@@ -88,7 +88,7 @@ Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec
 | 3320C, 3321A | Spoke-Quaero, a repository and a program of its own, fetched on the Spokes page | medium | Built | A Roda release that carries the new `spokes.json` (Roda's Spokes page reads the list from Roda's newest release) | The next Roda release |
 | 3322A | A window from the Roda menu's Tools box; the Data room (3322B) later | small | Part built | A run in a live Roda; a line under programs | The next Roda release |
 | 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero | A look at the window by eye; a Spoke-Quaero release with the decimal rule (v0.1.0 has not) | - |
-| 3328A, 3329A, 3330A-3336A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), not in a release yet | The v0.1.2 release; Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye | Erlend's yes to release v0.1.2 |
+| 3328A, 3329A, 3330A-3336A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), released as Spoke-Quaero v0.1.2 (17 Dec 2026) | Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye; whether Roda's Spokes page picks up v0.1.2 without a new Roda release: not checked | - |
 | 3328A (the "then" part) | Snowflake and Databricks, and .xlsx in (slice 3) | large | Not built | Everything | The MSSQL and ODBC slice |
 
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
@@ -2297,7 +2297,7 @@ The slices:
    CSV and .xlsx (3322A-3327C). Then Roda's side: the submodule, "CSV/SQL..." in the Tools box, greyed with the reason
    when the program is missing, and the part on the Spokes page.
 2. MSSQL and ODBC (3328A, 3329A, 3330A-3336A), with secrets in Windows' credential storage until Spoke-Ego exists.
-   Built 17 Dec 2026 (Spoke-Quaero PR 2); not in a release yet.
+   Built 17 Dec 2026 (Spoke-Quaero PR 2) and released as v0.1.2 the same day.
 3. Snowflake and Databricks; .xlsx in.
 4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
    INSPIRATION-VALUE.md.
