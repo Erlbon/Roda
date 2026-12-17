@@ -2343,7 +2343,7 @@ Slice 4, page "Spoke-Quaero: a fuller SQL window" (17 Dec 2026, Erlend: "yes, a"
 
 | Card | Decision | State |
 |---|---|---|
-| 3370B | Query tabs with their own SQL, target and result, kept between runs; `.sql` files open as tabs, Save SQL, a prompt when closing a changed file | **Built** in Spoke-Quaero PR 6 (open, not merged). Tested; run through UI Automation, not by hand |
+| 3370B | Query tabs with their own SQL, target and result, kept between runs; `.sql` files open as tabs, Save SQL, a prompt when closing a changed file | **Built** in Spoke-Quaero PR 6 (merged 17 Dec 2026, not released). Tested; run through UI Automation, not by hand |
 | 3371B | The SQL box gets colours and completion (SQL words, names of opened files' tables and columns, server tables already opened); needs an editor control (AvalonEdit, MIT, unchecked against .NET 10) | **Decided, not built** (second slice) |
 | 3372A | History: the last 500 runs in a file on this PC, a History window with Use and Clear | **Built** in PR 6. History window not looked at by eye |
 | 3373A | The tree goes down to columns and types, for servers, files, sheets and kept results; a double-click on a column inserts its name | **Built** in PR 6. Files tested and run; a real server's column call not tried |
