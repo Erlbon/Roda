@@ -109,7 +109,7 @@ namespace Roda.ActionCentre
 
         // --- disk -----------------------------------------------------------------------------------------------
 
-        private static List<(string Key, Alert Alert)> ReadDiskResults()
+        private List<(string Key, Alert Alert)> ReadDiskResults()
         {
             var result = new List<(string Key, Alert Alert)>();
             try
@@ -182,18 +182,40 @@ namespace Roda.ActionCentre
         /// open "Free up space" (3070B 3071B, Roda.MenuBar's FreeSpaceWindow, which this project cannot see); RodaPE keeps
         /// the hand-off below.
         /// </summary>
-        public static Action<string, bool> OpenFreeSpace { get; set; } = (driveRoot, folders) =>
-        {
-            if (folders) VigilRunnerBridge.LaunchDiskMap(driveRoot);
-            else VigilRunnerBridge.LaunchCleanup(driveRoot);
-        };
+        public static Action<string, bool> OpenFreeSpace { get; set; }
 
-        private static void AddDiskActions(Alert a, string driveRoot)
+        private void AddDiskActions(Alert a, string driveRoot)
         {
             a.ActionText = "Clean up space";
-            a.Act = () => OpenFreeSpace(driveRoot, false);
+            a.Act = () => (OpenFreeSpace ?? HandOffFreeSpace)(driveRoot, false);
             a.SecondText = "See what's using space";
-            a.SecondAct = () => OpenFreeSpace(driveRoot, true);
+            a.SecondAct = () => (OpenFreeSpace ?? HandOffFreeSpace)(driveRoot, true);
+        }
+
+        /// <summary>3812A: the PEroxide preview starts in the background with no window, so the panel says it is looking,
+        /// or why it could not start.</summary>
+        private void HandOffFreeSpace(string driveRoot, bool folders)
+        {
+            if (folders) { VigilRunnerBridge.LaunchDiskMap(driveRoot); return; }
+            (bool looking, string error) = VigilRunnerBridge.LaunchCleanup(driveRoot);
+            if (looking)
+                _center.Post(new Alert
+                {
+                    Key = "freespace:preview",
+                    Source = "Disk",
+                    Title = "Looking for things to clean...",
+                    Message = $"PEroxide is reading what can be cleaned on {driveRoot}. Nothing is deleted.",
+                    Colour = AlertColour.Blue,
+                });
+            else if (error != null)
+                _center.Post(new Alert
+                {
+                    Key = "freespace:preview",
+                    Source = "Disk",
+                    Title = "Could not start the clean-up",
+                    Message = error,
+                    Colour = AlertColour.Yellow,
+                });
         }
 
         private void PostStartupAlert(StartupEntry entry, StartupJudgement judged)

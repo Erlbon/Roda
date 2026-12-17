@@ -155,12 +155,6 @@ namespace Roda.Common
             }
         }
 
-        private bool _foldersOpenDesktopOverlay = true;
-        public bool FoldersOpenDesktopOverlay
-        {
-            get => _foldersOpenDesktopOverlay;
-            set => Set(ref _foldersOpenDesktopOverlay, value);
-        }
         #endregion
 
         #region Desktop
@@ -621,6 +615,15 @@ namespace Roda.Common
         {
             get => _actionCentrePlacements;
             set => Set(ref _actionCentrePlacements, value ?? "");
+        }
+
+        // 3707A (17 Dec 2026): the program icons the person put on the status panel's rail, see TrayRailIcons. Empty =
+        // none: every icon is in the tray list.
+        private string _trayRailIcons = "";
+        public string TrayRailIcons
+        {
+            get => _trayRailIcons;
+            set => Set(ref _trayRailIcons, value ?? "");
         }
 
         private bool _actionCentreFullAlert;

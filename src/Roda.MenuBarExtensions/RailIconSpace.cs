@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Roda.ActionCentre;
+using Roda.Common;
 using ManagedShell.WindowsTray;
 
 namespace Roda.MenuBarExtensions
@@ -21,7 +22,8 @@ namespace Roda.MenuBarExtensions
     /// do two rows of icons"): two icons side by side in a space as tall as the rail leaves, with a chevron above and below,
     /// as wide as the rail, only while the icons do not all fit (3064A). A click scrolls two rows, the mouse wheel one. A
     /// balloon scrolls its icon into view; an icon out of view that changes puts an amber dot on the chevron that points to
-    /// it, until it is scrolled into view (3065A).
+    /// it, until it is scrolled into view (3065A). Only the icons the person put on the rail show (3707A); the first cell is
+    /// the tray list's button, which opens every icon, with the same dot for the ones that are not on the rail.
     /// </summary>
     internal sealed class RailIconSpace : Panel
     {
@@ -30,7 +32,8 @@ namespace Roda.MenuBarExtensions
         private const int RowsPerClick = 2;
 
         private readonly Button _up, _down;
-        private readonly Ellipse _upDot, _downDot;
+        private readonly Ellipse _upDot, _downDot, _listDot;
+        private readonly Button _listButton;
         private readonly ScrollViewer _scroll;
         private readonly ItemsControl _items;
         private readonly HashSet<NotifyIcon> _watched = new HashSet<NotifyIcon>();
@@ -40,17 +43,22 @@ namespace Roda.MenuBarExtensions
         /// <summary>Raised when icons come or go.</summary>
         public event Action ItemsChanged;
 
-        public RailIconSpace(NotificationArea area, Style chevron)
+        public RailIconSpace(NotificationArea area, Style chevron, SystemTray host)
         {
             // bound, as the menu bar's rows are: the area makes its lists when it starts, which can be after the rail
             var unpinned = new CollectionContainer();
             var pinned = new CollectionContainer();
             BindingOperations.SetBinding(unpinned, CollectionContainer.CollectionProperty, new Binding(nameof(NotificationArea.UnpinnedIcons)) { Source = area });
             BindingOperations.SetBinding(pinned, CollectionContainer.CollectionProperty, new Binding(nameof(NotificationArea.PinnedIcons)) { Source = area });
+            // 3707A: the tray list's button is the first cell of the space. Icons not chosen for the rail collapse
+            // themselves (SystemTrayIcon), so they give their place up and are still watched for the dot below
+            (_listButton, _listDot) = ListButton(chevron);
+            var list = new TrayList(area, host);
+            _listButton.Click += (s, e) => { _listDot.Visibility = Visibility.Collapsed; list.Open(_listButton); };
             _items = new ItemsControl
             {
                 Focusable = false,
-                ItemsSource = new CompositeCollection { unpinned, pinned },
+                ItemsSource = new CompositeCollection { _listButton, unpinned, pinned },
                 ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(TwoColumns)))
             };
             ((INotifyCollectionChanged)_items.Items).CollectionChanged += (s, e) => { Watch(); ItemsChanged?.Invoke(); };
@@ -76,7 +84,25 @@ namespace Roda.MenuBarExtensions
         }
 
         /// <summary>True while there are program icons at all.</summary>
-        public bool HasItems => _items.Items.Count > 0;
+        public bool HasItems => _items.Items.OfType<NotifyIcon>().Any();
+
+        /// <summary>3707A: one button that opens the tray list, with an amber dot while an icon that is not on the rail
+        /// has changed or shown a balloon since the list was last opened.</summary>
+        private static (Button, Ellipse) ListButton(Style style)
+        {
+            var glyph = new Path { Data = Geometry.Parse("M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"), Stretch = Stretch.Uniform,
+                                   Width = 16, Height = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            glyph.SetResourceReference(Shape.FillProperty, "RodaBarText");
+            var dot = new Ellipse { Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                                    Margin = new Thickness(0, 2, 2, 0), Visibility = Visibility.Collapsed };
+            dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+            var grid = new Grid();
+            grid.Children.Add(glyph);
+            grid.Children.Add(dot);
+            var button = new Button { Style = style, Content = grid, ToolTip = "All program icons", Height = RowHeight };
+            System.Windows.Automation.AutomationProperties.SetName(button, "All program icons");
+            return (button, dot);
+        }
 
         private (Button, Ellipse) Chevron(Style style, string data, string name, int by)
         {
@@ -137,6 +163,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>3065A: a balloon from this icon brings it into view.</summary>
         public void ShowIcon(NotifyIcon icon)
         {
+            if (OffTheRail(icon)) { _listDot.Visibility = Visibility.Visible; return; }   // 3707A: a balloon from the list
             int row = RowOf(icon);
             if (row < 0) return;
             _offset = RailLayout.OffsetShowing(row, _offset, _rows, _shown);
@@ -169,11 +196,16 @@ namespace Roda.MenuBarExtensions
         {
             if (e.PropertyName != nameof(NotifyIcon.Icon) || !(sender is NotifyIcon icon)) return;
             if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => Icon_PropertyChanged(sender, e))); return; }
+            if (OffTheRail(icon)) { _listDot.Visibility = Visibility.Visible; return; }   // 3707A
             int row = RowOf(icon);
             if (row < 0 || InView(row)) return;
             _changedOutOfView.Add(icon);
             ShowDots();
         }
+
+        /// <summary>3707A: an icon that is in the tray list only (not a double of Roda's own item, which is nowhere).</summary>
+        private static bool OffTheRail(NotifyIcon icon) =>
+            !TrayDoublesNow.IsDouble(icon) && !TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, TrayRailIcons.KeyOf(icon.Path, icon.Title));
 
         private void ShowDots()
         {

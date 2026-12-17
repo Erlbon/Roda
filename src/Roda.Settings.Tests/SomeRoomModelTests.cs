@@ -121,6 +121,23 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void OpeningAChatThatAlreadyExistsSelectsItAndDoesNotLeaveAPendingOpenForTheNextNewChat()
+        {
+            ConnectedDemoAccount();
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            _m.Deselect();
+
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            Assert.Same(_m.Conversations.Single(), _m.Selected);
+            _m.Deselect();
+
+            Event("{\"event\":\"conversation\",\"conversation\":\"c2\",\"title\":\"other\",\"kind\":\"dm\"}");
+            Assert.Null(_m.Selected);
+        }
+
+        [Fact]
         public void ASentLineShowsAtOnceIsNotDoubledByTheEnginesOwnMessageAndFailsOnSentFalse()
         {
             ConnectedDemoAccount();
