@@ -80,6 +80,14 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 | 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
 | 123A | Dossier takes This PC (its Home page) and the Recycle Bin (its Trash); Control Panel and other Windows-only places stay with Explorer | **Built** in Roda (`FileManagerChoice.DossierTarget`) and in Dossier (build 2026-12-16#02 reads `home://` and `trash://` from the command line) |
 
+### Section 3ba: The info room on an old Android phone (17 Dec 2026)
+
+Detail rows: [section 3ba](#3ba-planned-the-info-room-on-an-old-android-phone-by-feeding-phoneboxs-agent-17-dec-2026-questions-3660-3669).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (17 Dec, "A: Feed its agent") | PhoneBox runs as its own program; Roda fetches its agent as a part and pushes alerts and values to it | medium | Not built | Everything | Questions 3660-3669 |
+
 ### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3329 and 3350-3356)
 
 Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec-2026-cards-3320-3329-and-3350-3356-all-answered).
@@ -2310,6 +2318,52 @@ The slices:
 3. Snowflake and Databricks; .xlsx in.
 4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
    INSPIRATION-VALUE.md.
+
+## 3ba. Planned: the info room on an old Android phone, by feeding PhoneBox's agent (17 Dec 2026, questions 3660-3669)
+
+Erlend, 9 Dec 2026: "to use an old android phone as an infoscreen - like a 'info room'" (`INSPIRATION.md`, "Info screen
+on an old Android phone: PhoneBox"; `INSPIRATION-VALUE.md`, row 11). Decided 17 Dec 2026: "A: Feed its agent". PhoneBox
+runs as a program of its own, and Roda feeds it; nothing of PhoneBox is ported into Roda. This also covers gap G15
+(events out of Roda, read-only first). The open choices are on a decision page (questions 3660-3669, claimed in
+`docs/action-centre-handover.md`).
+
+**What PhoneBox is** (checked on GitHub, 17 Dec 2026, release v0.11.6 of 16 Dec 2026): ersinkoc/phonebox, MIT (its
+LICENSE file), about 17.5k stars, several releases a day. The old phone runs PhoneBox's Android app (Kotlin and a
+WebView, Android 5.0 or newer, sideloaded APK). The PC runs PhoneBox's agent (.NET 10, a tray icon on Windows, settings
+and a layout editor at `http://127.0.0.1:8765`). They talk over USB (adb reverse) or, when switched on, over Wi-Fi or
+Tailscale. Every page is a 12 x 6 grid of widgets; the agent already reads CPU, GPU, RAM, disks, media, AI quotas and
+AI sessions itself.
+
+**What Roda found that settles the route** (each read in PhoneBox's repository on 17 Dec 2026):
+
+| Fact | Source | What it means for Roda |
+|---|---|---|
+| Each release carries `SHA256SUMS-<version>.txt` listing every asset, among them `PhoneBoxAgent-<version>-win-x64.zip` (75 MB) and `PhoneBox-<version>-win-x64-setup.exe` (52 MB) | release v0.11.6, downloaded and read | Roda's part checks (2319A) apply unchanged: `Releases.Sums` takes any `SHA256SUMS*` name. The agent zip fits the part flow as scrcpy's zip does. Not code-signed (`INSPIRATION.md`), so no `"signer"` |
+| From the same PC, `POST /api/push/{key}` and `POST /api/notify` need no key. Other machines use `https://<pc>:8766` with the webhook key | `docs/GUIDE.md`, "Webhooks" | Roda pushes to `127.0.0.1:8765` and stores no key. The push-key question needs no card |
+| A pushed value is text, a number or JSON with `value`, `title`, `sub`, `level` (ok, warn, error), `items` (a list) and `ttl`; at most 64 KB and 200 keys; values survive a restart of the agent | `docs/GUIDE.md`, `PushStore.cs` | Roda's alerts fit one key as a list with levels; PhoneBox's built-in "Pushed value" widget shows it with no code on the phone |
+| `/api/notify` takes `title`, `text`, `level`, `vibrate`, `sound`, `wake`, `page`: a toast on the phone | `docs/GUIDE.md` | An urgent Roda alert can wake the phone |
+| The agent brings no adb. It looks for one in its `adbPath` setting, then PATH, the Android SDK folder and winget's `Google.PlatformTools`; PhoneBox's own setup installs adb with winget when none is found | `AdbReverse.cs` (`FindAdb`), `setup.ps1` | Roda can point the agent at the adb in its scrcpy part, so one adb runs |
+| The agent restarts an adb server that has not answered for a minute (`adb kill-server`, then ends the adb process) | `AdbReverse.cs` (`RestartAdbServerAsync`) | With one adb this cuts a hung server for both; scrcpy's session drops then. Only when hung |
+| Settings live in `config.json` (in `%APPDATA%\PhoneBox`, or the file named by `--config`); edits by hand are picked up on the next request | `Config.cs`, `docs/GUIDE.md` | Roda can write `adbPath` and keep the agent's settings in Roda's folder |
+| Plugins (widgets in a folder) do not run on Android 9 or older, nor on a low-memory Android 10 | `docs/GUIDE.md`, "Plugins" | A ready-made Roda plugin would not show on many old phones; the built-in widgets do |
+
+**The adb risk** (asked to check): two adb programs of different versions fight over the one adb server on port 5037.
+That is adb's own behaviour (a client that finds a server of another version stops it and starts its own), known, not
+tried here. It happens only if PhoneBox finds another adb than the one in Roda's scrcpy part, for example the one
+PhoneBox's own setup installs with winget. Pointing the agent's `adbPath` at scrcpy's `adb.exe` avoids it (question
+3664).
+
+**Steps** (a plan, not cards; the choices are 3660-3669):
+
+| Step | What | Where |
+|---|---|---|
+| I1 | PhoneBox's agent as a part in `spokes.json`, from ersinkoc/phonebox's own releases, checked against its SHA256SUMS | Roda (`spokes.json`) |
+| I2 | Roda starts the agent with its settings in Roda's folder and `adbPath` set to scrcpy's adb | Roda |
+| I3 | Roda pushes its alerts (the status panel's, Vigil's among them) and a first set of values to `127.0.0.1:8765` | Roda (`Roda.ActionCentre`) |
+| I4 | Where a person first meets it, and how the phone gets its page | Roda, after the page |
+| I5 | Later: the next values (rooms, machines, Code room jobs), MQTT, and pushes from Spokes | Roda and Spokes |
+
+Not tried: anything on a real phone or with the real agent running.
 
 ## 4. Later (ask again when this list is planned)
 
