@@ -133,7 +133,8 @@ namespace Roda.Common
 
             if (fill == null) frame.Background = FootBar(mark, frame.ActualHeight);
             else Paint(frame, Border.BackgroundProperty, fill);
-            if (enabled && host.IsKeyboardFocused) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine");
+            // the frame marks focus that came by key (Tab, arrows), not the focus a mouse click leaves behind
+            if (enabled && host.IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine");
             else Paint(frame, Border.BorderBrushProperty, line);
         }
 
