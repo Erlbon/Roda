@@ -17,6 +17,7 @@ using Capio.Engine.Managers;
 using Capio.Engine.Managers.Chocolatey;
 using Capio.Engine.Operations;
 using Capio.Engine.Packages;
+using ManagedShell.Common.Logging;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
@@ -266,13 +267,26 @@ namespace Roda.Programs
             }
 
             if (!await batch.WaitToGoAsync().ConfigureAwait(false)) { Rest(Stopped); return; }
-            if (!File.Exists(HelperPath)) { Rest(op => Result(op, OperationOutcome.Failed, L("RodaPrograms.exe is missing beside Roda.exe."))); return; }
+            // 3404: an administrator runs only the copy in %ProgramFiles%\Roda that only administrators can change
+            var copy = await Roda.Common.ProtectedFolder.EnsureAsync("roda", Roda.Common.ProtectedFolder.RunningTag, batch.OnAskingForRights).ConfigureAwait(false);
+            if (copy.Cancelled) { Rest(op => Result(op, OperationOutcome.Refused, L("Not done: this needs administrator rights, and the prompt was answered no."))); return; }
+            if (copy.Problem != null)
+            {
+                ShellLogger.Warning($"Programs: no protected copy of Roda for the helper: {copy.Problem}");
+                Rest(op => Result(op, OperationOutcome.Failed, F("Not done: Roda could not make the protected copy that administrator rights need: {0}.", copy.Problem)));
+                return;
+            }
+            string helper = copy.Folder != null ? Path.Combine(copy.Folder, "RodaPrograms.exe") : HelperPath;
+            if (copy.Folder == null)
+                ShellLogger.Warning("Programs: this Roda has no release on GitHub to check a protected copy against; RodaPrograms.exe runs from Roda's own folder");
+            if (copy.Folder != null ? !Roda.Common.ProtectedFolder.IsProtected(helper) : !File.Exists(helper))
+            { Rest(op => Result(op, OperationOutcome.Failed, L("RodaPrograms.exe is missing beside Roda.exe."))); return; }
             string resultFile = Path.Combine(Path.GetTempPath(), "roda-programs-" + Guid.NewGuid().ToString("N") + ".json");
             string controlFile = ControlFileFor(resultFile);
             try
             {
                 batch.WriteControl(controlFile);
-                var start = new ProcessStartInfo(HelperPath, HelperArguments(ops, resultFile, accept: ops.All(o => o.Kind == OperationKind.Install)))
+                var start = new ProcessStartInfo(helper, HelperArguments(ops, resultFile, accept: ops.All(o => o.Kind == OperationKind.Install)))
                 {
                     UseShellExecute = true,
                     Verb = "runas",
