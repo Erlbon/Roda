@@ -90,7 +90,7 @@ public static class RodaTools
     public static string Build([Description("x64 (the default, the build to test) or rodape")] string platform = "x64")
     {
         string? running = RunningExe();
-        if (running != null && SameFile(running, ExePath(platform))) QuitRoda();
+        if (running != null && SameFile(running, ExePath())) QuitRoda();
         return Dotnet($"build \"{Solution}\" -nologo -v:q -clp:NoSummary {PlatformArgs(platform)}", 600);
     }
 
@@ -98,7 +98,7 @@ public static class RodaTools
         "It takes over the user's desktop: menu bar, RodaBar, action centre. Quits a running Roda first.")]
     public static string Start([Description("x64 (the default; Roda is 64-bit only)")] string platform = "x64")
     {
-        string exe = ExePath(platform);
+        string exe = ExePath();
         if (!File.Exists(exe)) return $"Not built yet: {exe} (roda_build first).";
         if (RunningExe() != null) QuitRoda();
         Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = false });
@@ -160,7 +160,7 @@ public static class RodaTools
         _ => "-p:Platform=x64",
     };
 
-    private static string ExePath(string platform) =>
+    private static string ExePath() =>
         Path.Combine(SourceDir, "Roda", "bin", "x64", "Debug", "net10.0-windows", "win-x64", "Roda.exe");
 
     private static bool SameFile(string a, string b) =>
@@ -182,15 +182,16 @@ public static class RodaTools
     {
         string? running = RunningExe();
         if (running == null) return "Roda was not running.";
-        string exe = File.Exists(running) ? running : ExePath("x64");
+        string exe = File.Exists(running) ? running : ExePath();
         using Process? q = Process.Start(new ProcessStartInfo(exe, "/quit") { UseShellExecute = false });
         if (q == null) return "Could not run Roda.exe /quit.";
-        q.WaitForExit(25000);
+        if (!q.WaitForExit(25000))
+            return "Roda did not end within 25 seconds. Do not kill it: Explorer's taskbar would stay hidden.";
         return q.ExitCode switch
         {
             0 => "Roda ended cleanly.",
             2 => "Roda was not running.",
-            _ => $"Roda did not end within 20 seconds (exit code {q.ExitCode}). Do not kill it: Explorer's taskbar would stay hidden.",
+            _ => $"Roda did not end cleanly (exit code {q.ExitCode}). Do not kill it: Explorer's taskbar would stay hidden.",
         };
     }
 
@@ -204,7 +205,10 @@ public static class RodaTools
             var w = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
             var r = new StreamReader(pipe, Encoding.UTF8);
             w.WriteLine(JsonSerializer.Serialize(new { cmd, args }));
-            return r.ReadLine() ?? "{\"ok\":false,\"error\":\"Roda closed the channel without an answer.\"}";
+            Task<string?> answer = r.ReadLineAsync();
+            if (!answer.Wait(30000))
+                return "{\"ok\":false,\"error\":\"Roda took the command but gave no answer within 30 seconds.\"}";
+            return answer.Result ?? "{\"ok\":false,\"error\":\"Roda closed the channel without an answer.\"}";
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)
         {
@@ -224,6 +228,7 @@ public static class RodaTools
         string dir = Path.Combine(root, "Home", Environment.UserName, "Logs");
         if (!Directory.Exists(dir))
             dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "Logs");
+        if (!Directory.Exists(dir)) return "(no log)";
         var newest = new DirectoryInfo(dir).GetFiles("*.log").Where(f => !f.Name.Contains("Backup"))
             .OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
         if (newest == null) return "(no log)";

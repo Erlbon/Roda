@@ -101,9 +101,9 @@ namespace Roda.ActionCentre
             });
         }
 
-        private void Offer(string key, Alert alert)
+        private void Offer(string key, Alert alert, string detail = null)
         {
-            if (_tracker.ShouldPost(key, alert))
+            if (_tracker.ShouldPost(key, alert, detail))
                 _center.Post(alert);
         }
 
@@ -148,8 +148,9 @@ namespace Roda.ActionCentre
                     _updateCheckRunning = false;
                     if (t.Status != TaskStatus.RanToCompletion || t.Result == null) return;
                     Alert a = AlertRules.WindowsUpdate(t.Result.Value);
+                    string failed = t.Result.Value.FailedTitle;   // a different update failing posts again
                     if (a != null) AddOpenWindowsUpdate(a);
-                    Offer("windows-update", a);
+                    Offer("windows-update", a, failed);
                 }));
             });
         }
@@ -230,10 +231,33 @@ namespace Roda.ActionCentre
             return alert;
         }
 
+        /// <summary>The alert's Turn off goes through the same code as the Startup list window, so the value's kind is kept,
+        /// the turn-off is logged for Undo after a restart and a machine-wide entry says it needs administrator rights (card 3429).</summary>
         private void TurnOffStartupEntry(StartupEntry entry)
         {
-            if (StartupQuarantine.TryDisable(entry, out var record, out string error))
+#if !RODAPE
+            Task.Run(() =>
             {
+                var item = StartupList.Match(entry, StartupList.Read(null, newIsNotAPoint: true).Items);
+                var log = StartupTurnOffLog.Default();
+                string error = item == null ? "That startup entry is no longer there." : StartupTurnOff.TurnOff(item, log, StartupQuarantine.QuarantineFolder);
+                return (error, turned: error == null ? log.Items[log.Items.Count - 1] : null, log);
+            }).ContinueWith(t => _ui.BeginInvoke(new Action(() =>
+            {
+                if (_stopped) return;
+                if (t.Status != TaskStatus.RanToCompletion || t.Result.error != null)
+                {
+                    _center.Post(new Alert
+                    {
+                        Key = "startup:off:" + entry.Key,
+                        Source = "Startup",
+                        Title = $"Could not turn off {entry.Name}",
+                        Message = t.Status == TaskStatus.RanToCompletion ? t.Result.error : t.Exception.GetBaseException().Message,
+                        Colour = AlertColour.Yellow,
+                    });
+                    return;
+                }
+                var (_, turned, log) = t.Result;
                 _center.Post(new Alert
                 {
                     Key = "startup:off:" + entry.Key,
@@ -244,42 +268,29 @@ namespace Roda.ActionCentre
                     ActionText = "Undo",
                     Act = () =>
                     {
-                        if (StartupQuarantine.TryUndo(record, out string undoErr))
-                        {
-                            _center.Post(new Alert
+                        string undoErr = StartupTurnOff.Undo(turned, log);
+                        string key = "startup:undo:" + entry.Key;
+                        _center.Post(undoErr == null
+                            ? new Alert
                             {
-                                Key = "startup:undo:" + entry.Key,
+                                Key = key,
                                 Source = "Startup",
                                 Title = $"Restored: {entry.Name}",
                                 Message = "Put back in startup.",
                                 Colour = AlertColour.Green,
-                            });
-                        }
-                        else
-                        {
-                            _center.Post(new Alert
+                            }
+                            : new Alert
                             {
-                                Key = "startup:undo:" + entry.Key,
+                                Key = key,
                                 Source = "Startup",
                                 Title = $"Could not restore {entry.Name}",
                                 Message = undoErr,
                                 Colour = AlertColour.Yellow,
                             });
-                        }
                     },
                 });
-            }
-            else
-            {
-                _center.Post(new Alert
-                {
-                    Key = "startup:off:" + entry.Key,
-                    Source = "Startup",
-                    Title = $"Could not turn off {entry.Name}",
-                    Message = error,
-                    Colour = AlertColour.Yellow,
-                });
-            }
+            })));
+#endif
         }
     }
 }

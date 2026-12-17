@@ -13,14 +13,15 @@ using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Roda.Ai;
+using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops
 {
     public sealed class AnswerWindow : Window
     {
-        private static readonly Brush Field = Frozen(0x0e, 0x14, 0x28);
-        private static readonly Brush Light = Frozen(0xe8, 0xec, 0xf6);
-        private static readonly Brush Muted = Frozen(0x9a, 0xa6, 0xc4);
+        private static readonly Brush Field = Frozen(Color.FromRgb(0x0e, 0x14, 0x28));
+        private static readonly Brush Light = Frozen(Color.FromRgb(0xe8, 0xec, 0xf6));
+        private static readonly Brush Muted = Frozen(Color.FromRgb(0x9a, 0xa6, 0xc4));
 
         private readonly WebView2 _view = new WebView2();
         private readonly JobEntry _job;
@@ -51,7 +52,7 @@ namespace Roda.FeatureDesktops
                 var prompt = new TextBox
                 {
                     Text = job.FullPrompt, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 150, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Background = Frozen(0x14, 0x21, 0x3F), Foreground = Light, BorderBrush = Frozen(0x2a, 0x3a, 0x66), Padding = new Thickness(5, 3, 5, 3), Margin = new Thickness(0, 4, 0, 2),
+                    Background = Frozen(Color.FromRgb(0x14, 0x21, 0x3F)), Foreground = Light, BorderBrush = Frozen(Color.FromRgb(0x2a, 0x3a, 0x66)), Padding = new Thickness(5, 3, 5, 3), Margin = new Thickness(0, 4, 0, 2),
                 };
                 head.Children.Add(new Expander { Header = "Prompt", Foreground = Light, Margin = new Thickness(0, 4, 0, 0), Content = prompt });
             }
@@ -110,13 +111,6 @@ namespace Roda.FeatureDesktops
                 if (e.IsUserInitiated) WebPageWindow.OpenElsewhere(e.Uri);
             };
             core.NavigateToString(AnswerPage.Html(_job.AnswerText));
-        }
-
-        private static Brush Frozen(byte r, byte g, byte b)
-        {
-            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-            brush.Freeze();
-            return brush;
         }
     }
 }

@@ -20,8 +20,8 @@ namespace Roda.MenuBarExtensions
 
         private void CameraMenuItem_SubmenuOpened(object sender, RoutedEventArgs e)
         {
-            if (!(CameraMenuItem.Items[0] is Border))   // 3150A: the title strip, put in once
-                CameraMenuItem.Items.Insert(0, FlyoutTitle.Create("Screen grabber", "SearchTitleBackground", "SearchTitleText"));
+            if (!(CameraMenuItem.Items[0] is MenuItem first && first.Header is Roda.Common.FlyoutTitleStrip))   // 3150A: the title strip, put in once
+                CameraMenuItem.Items.Insert(0, Roda.Common.FlyoutTitleStrip.AsMenuItem("M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z", "Screen grabber"));
             string folder = ScreenGrabService.LastFolder;
             OpenFolderItem.IsEnabled = !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder);
             var send = ScreenGrabService.ShowSendToAi ? Visibility.Visible : Visibility.Collapsed;
@@ -81,7 +81,7 @@ namespace Roda.MenuBarExtensions
             // command line starts its window there)
             string drive = System.Environment.GetEnvironmentVariable("SystemDrive") ?? "X:";
             string dossier = drive + @"\Program Files\Dossier\dossier.exe";
-            if (File.Exists(dossier) && ShellHelper.StartProcess(dossier, "\"" + folder + "\"")) return;
+            if (File.Exists(dossier) && ShellHelper.StartProcess(dossier, Roda.Common.FileManagerChoice.QuotedPath(folder))) return;
 #endif
             ShellHelper.StartProcess(folder);
         }

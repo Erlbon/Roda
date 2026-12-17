@@ -71,7 +71,7 @@ namespace Roda.MenuBar
 
         /// <summary>Spoke-Capio slice 5 (10 Dec 2026): "Install programs". Roda change (16 Dec 2026): the menu itself
         /// turns into the install list, in the same columns and categories (ProgramsMenu.Install.cs).</summary>
-        private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
 #if !RODAPE
@@ -740,6 +740,16 @@ namespace Roda.MenuBar
 
         #region All programs and search (Roda, card 485, question 450C)
         private const int MaxResults = 30;
+        private const int MaxSettingsResults = 5;
+
+        /// <summary>881: a Settings page found by the search opens with its ms-settings: link.</summary>
+        private void settingsRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is MenuItem item) || !(item.DataContext is Roda.Common.WindowsSettings.SettingsPage page)) return;
+            MenuBar.ProgramsMenu.IsSubmenuOpen = false;
+            if (!ManagedShell.Common.Helpers.ShellHelper.StartProcess(page.Target))
+                ManagedShell.Common.Logging.ShellLogger.Warning($"Programs menu: could not open the Settings page {page.Name} ({page.Target})");
+        }
         private List<ApplicationInfo> _installed = new List<ApplicationInfo>();   // programs, for A to Z
         private List<ApplicationInfo> _findable = new List<ApplicationInfo>();    // programs and helpers, for the search
 
@@ -823,12 +833,21 @@ namespace Roda.MenuBar
                 .Where(a => seen.Add(a.Name + "|" + (a.Target ?? a.Path)))
                 .OrderBy(a => a.IsHelper ? 1 : 0)
                 .ThenBy(a => a.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .ThenByDescending(LaunchCounts.Count)   // 878: the most started first
                 .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Take(MaxResults)
                 .ToList();
 
             resultsList.ItemsSource = results;
             txtNoResults.Visibility = results.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            // 881: Windows Settings pages that match, under the programs (not while Roda is the logon shell, where Windows
+            // Settings may not open, 484; not in the PE, which has no Settings app)
+            var pages = IsPE || ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell
+                ? new List<Roda.Common.WindowsSettings.SettingsPage>()
+                : Roda.Common.WindowsSettings.SettingsMenuRules.SearchLinks(Roda.Common.WindowsSettings.WindowsSettingsPages.All,
+                      query, Roda.Common.WindowsSettings.PcParts.Last, MaxSettingsResults);
+            settingsList.ItemsSource = pages;
+            txtSettingsHead.Visibility = pages.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             SetMaxHeight();
             resultsScroller.MaxHeight = programsScroller.MaxHeight;
             resultsScroller.Visibility = Visibility.Visible;
@@ -965,31 +984,35 @@ namespace Roda.MenuBar
         }
 
         // Drawn icons (16 x 16, stroke only, the RodaBar style), chosen by the heading's words or its freedesktop name.
+        private const string GlobeIcon = "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M1.5,8 h13 M8,1.5 c-3,3.5 -3,9.5 0,13 M8,1.5 c3,3.5 3,9.5 0,13";
+        private const string WrenchIcon = "M10.5,1.5 a3.5,3.5 0 0 0 -3,5 L2,12 l2,2 l5.5,-5.5 a3.5,3.5 0 0 0 5,-3 l-2,2 l-2,-0.5 l-0.5,-2 z";
+        private const string ToolboxIcon = "M1.5,5.5 h13 v8 h-13 z M5.5,5.5 v-2.5 h5 v2.5 M1.5,9 h13";
+
         private static readonly Dictionary<string, string> IconPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             // sections
             { "rescue", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M8,5 v6 M5,8 h6" },
-            { "temp work", "M1.5,5.5 h13 v8 h-13 z M5.5,5.5 v-2.5 h5 v2.5 M1.5,9 h13" },
+            { "temp work", ToolboxIcon },
             { "install", "M8,1.5 v8 M4.5,6.5 L8,10 L11.5,6.5 M1.5,11 v3 h13 v-3" },
             // groups
             { "component and os testing", "M1,8.5 h3 l2,-5 l3,9 l2,-4 h4" },
             { "data retrieval", "M2.5,3.5 h11 v9 h-11 z M2.5,9.5 h11 M11,11 h0.5" },
-            { "repair", "M10.5,1.5 a3.5,3.5 0 0 0 -3,5 L2,12 l2,2 l5.5,-5.5 a3.5,3.5 0 0 0 5,-3 l-2,2 l-2,-0.5 l-0.5,-2 z" },
+            { "repair", WrenchIcon },
             { "files", "M1.5,3.5 h5 l1.5,1.5 h6.5 v8.5 h-13 z" },
             { "remote", "M1.5,2.5 h13 v8 h-13 z M5,14 h6 M8,10.5 v3.5 M5.5,7 l2.5,-2.5 l2.5,2.5" },
-            { "internet", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M1.5,8 h13 M8,1.5 c-3,3.5 -3,9.5 0,13 M8,1.5 c3,3.5 3,9.5 0,13" },
+            { "internet", GlobeIcon },
             // Roda addition (8 Dec 2026, 2375B): freedesktop's main categories
             { "AudioVideo", "M1.5,3.5 h13 v9 h-13 z M6.5,5.5 v5 l4,-2.5 z" },
             { "Development", "M5,4 L1.5,8 L5,12 M11,4 L14.5,8 L11,12 M9.5,2.5 L6.5,13.5" },
             { "Education", "M1,6 L8,2.5 L15,6 L8,9.5 z M4,7.5 v3.5 c2,2 6,2 8,0 v-3.5 M14,6.5 v4" },
             { "Game", "M2.5,5.5 h11 a2,2 0 0 1 2,2 v2 a2,2 0 0 1 -2,2 h-11 a2,2 0 0 1 -2,-2 v-2 a2,2 0 0 1 2,-2 z M4,8.5 h3 M5.5,7 v3 M10.5,8 h0.5 M12.5,9.5 h0.5" },
             { "Graphics", "M1.5,2.5 h13 v11 h-13 z M1.5,11 l4,-4 l3,3 l2,-2 l4,4 M10.5,5.5 h0.5" },
-            { "Network", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M1.5,8 h13 M8,1.5 c-3,3.5 -3,9.5 0,13 M8,1.5 c3,3.5 3,9.5 0,13" },
+            { "Network", GlobeIcon },
             { "Office", "M3.5,1.5 h6 l3,3 v10 h-9 z M9.5,1.5 v3 h3 M5.5,7.5 h5 M5.5,9.5 h5 M5.5,11.5 h3" },
             { "Science", "M6,1.5 h4 M7,1.5 v4.5 L2.5,13.5 h11 L9,6 v-4.5 M4.5,10 h7" },
             { "Settings", "M2,4 h12 M2,8 h12 M2,12 h12 M5,2.5 v3 M10,6.5 v3 M7,10.5 v3" },
-            { "System", "M10.5,1.5 a3.5,3.5 0 0 0 -3,5 L2,12 l2,2 l5.5,-5.5 a3.5,3.5 0 0 0 5,-3 l-2,2 l-2,-0.5 l-0.5,-2 z" },
-            { "Utility", "M1.5,5.5 h13 v8 h-13 z M5.5,5.5 v-2.5 h5 v2.5 M1.5,9 h13" },
+            { "System", WrenchIcon },
+            { "Utility", ToolboxIcon },
             { "HealthFitness", "M8,13.5 C3,10 1.5,7.5 1.5,5.5 a3,3 0 0 1 6.5,-1 a3,3 0 0 1 6.5,1 c0,2 -1.5,4.5 -6.5,8 z" },
             { "", "M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13" }
         };
@@ -1322,6 +1345,10 @@ namespace Roda.MenuBar
             return item;
         }
 
+        /// <summary>A category name must not be blank or the name of another category in the same list (the lookups go by name).</summary>
+        private static bool UsableName(string name, CategoryList list, Category renaming) =>
+            !string.IsNullOrWhiteSpace(name) && !list.Any(c => c != renaming && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+
         private void miProgramsAddCategory_Click(object sender, RoutedEventArgs e)
         {
             MenuItem mi = sender as MenuItem;
@@ -1337,7 +1364,7 @@ namespace Roda.MenuBar
                 DisplayString.sInterface_OK,
                 DisplayString.sInterface_Cancel,
                 (bool? result) => {
-                    if (result == true)
+                    if (result == true && UsableName(inputControl.Text, Grabber.CategoryList, null))
                     {
                         Category newCat = new Category(inputControl.Text);
                         Grabber.CategoryList.Add(newCat);
@@ -1397,7 +1424,7 @@ namespace Roda.MenuBar
                 DisplayString.sInterface_Rename,
                 DisplayString.sInterface_Cancel,
                 (bool? result) => {
-                    if (result == true)
+                    if (result == true && UsableName(inputControl.Text, category.ParentCategoryList, category))
                     {
                         ProgramSorter.RenameMoves(category.Name, inputControl.Text);   // Roda (8 Dec 2026, 2382C)
                         category.Name = inputControl.Text;

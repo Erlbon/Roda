@@ -277,15 +277,43 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | State | How it looks | Card |
 |---|---|---|
 | Rest | Menu bar: flat (no box, no border, 2590A). Window bar: gently raised (`RodaBarRise` + `RodaBarLine`, 2900A) so open windows read immediately as pressable buttons | 2590A, 2900A |
-| Hover | Raised, lit from above (`MenuHeaderButtonRaised`), with the theme's hover frame on both bars; the window button's close cross shows | 2590A, 2900A, Erlend 11 Dec 2026 (PR #117), 2591A |
-| Open (its menu is open) | Pushed in (`MenuHeaderButtonSunken`), with the open frame, kept while open | 2590A, the depth principle (PR #117) |
+| Hover | Raised, lit from above (`MenuHeaderButtonRaised`), with the theme's hover frame on both bars, unless the theme sets its own (`RodaIconHover`, below); the window button's close cross shows | 2590A, 2900A, Erlend 11 Dec 2026 (PR #117), 2591A, 3280D |
+| Open (its menu or flyout is open) | Pushed in (`MenuHeaderButtonSunken`), with the open frame, kept while open | 2590A, the depth principle (PR #117) |
+| Switched on (the pin pinned, a timer running, do not disturb, presenting) | The active plate (`RodaBarActive` + `RodaBarLine`) under the accent glyph | 3282A |
 | Active (the window in front) | Its window button gets the accent-topped box (`RodaBarActive` + `RodaBarAmber`), and keeps its close cross | 2591A; `RodaBar.xaml` |
 | Minimised | The whole window button dimmed; no italics | 2595A |
 | Not responding, asking for attention, just opened | States of a window button | `RodaBar.xaml` (questions 110-120) |
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
 | Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
 | Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls | 13 Dec 2026 |
-| Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`) | section 11 |
+| Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
+
+**Icons on the rail and the menu bar (3280D to 3285A, 16 Dec 2026).** Every icon there is framed by one class, `IconFrame`
+(`Roda.Common`): the buttons (`StripButton`), the menu items (`FlatMenuButton`, which also frames the menu bar's
+buttons), volume, the battery, the program icons and the menu-bar copies of the panel buttons. The place draws the
+frame; the icon only supplies its picture and says when its flyout is open (`IconFrame.SetOpen`) or it is switched on
+(`IconFrame.SetSelected`). Rest is flat unless a theme gives the rail one plate (3281C). Each state reads one theme key,
+and a theme that does not define it gets the default shown here (3280D: what is raised or not differs from theme to
+theme, so a theme may choose; unset, it is the depth rule above):
+
+| State | Theme keys (fill, line) | Used when the theme sets none |
+|---|---|---|
+| Rest | `RodaIconPlate`, `RodaIconPlateLine` | nothing |
+| Hover | `RodaIconHover`, `RodaIconHoverLine` | `MenuHeaderButtonRaised`, `MenuHeaderButtonHoverBorder` | 
+| Open, pressed | `RodaIconOpen`, `RodaIconOpenLine` | `MenuHeaderButtonSunken`, `MenuHeaderButtonOpenBorder` |
+| Switched on | `RodaIconOn`, `RodaIconOnLine` | `RodaBarActive`, `RodaBarLine` |
+| Keyboard focus | `RodaIconFocusLine` | `RodaBarAmber` |
+
+A frame with no line in its template (the rail's menu items) gets a 1 DIP one when `IconFrame` first paints it, so the focus,
+hover and open lines can show; it is taken out of the frame's padding, and an icon moves by at most 1 DIP.
+
+Option C of 3280 (built 16 Dec 2026; Dark, Glass, Light, Metal Dark and Metal Light choose it from 17 Dec, the Wood themes do not): a theme that defines `RodaIconHoverMark` (a solid brush,
+usually `RodaBarAmber`) gets a hover with no plate: the glyph turns that colour and a 2 DIP bar of it runs along the
+frame's foot. The glyph follows if the icon draws in `RodaBarText` (the rail's paths) or in its menu item's foreground
+(the bar's); an icon that fixes its own stroke brush stays as it is. Open, pressed, on and focus look as before.
+
+Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
+focus frame shows, and Enter or Space does what a click does (16 Dec 2026). A program's icon also answers the Apps key (the menu key) and Shift+F10 as a right click: the program's own menu opens beside the icon.
 
 ## 7. Words
 
@@ -306,7 +334,7 @@ windows stay on the window bar. How things are built today:
 | Kind | Used for | Goes away | Examples |
 |---|---|---|---|
 | Menu | A list to pick from, opened from a bar button | On a pick, a click outside or Esc | Roda, Programs, Places, Machines, Settings, folders, the desktop list, the front program's window menu |
-| Pop-up | One control and its details, opened from a status icon | On a click outside or on the icon again | The volume pop-up (3ag) |
+| Pop-up | One control and its details, opened from a status icon; the icon shows its open frame while it is open (3284A) | On a click outside or on the icon again | The volume pop-up (3ag) |
 | Panel | Things to watch or keep at hand, at a screen edge, full height | When the pointer leaves, unless pinned | Status panel, program panel |
 | Window | Work of its own, with a title bar, on the window bar | When closed | Roda settings, RodaFind, Machines' dialogs, What is where |
 

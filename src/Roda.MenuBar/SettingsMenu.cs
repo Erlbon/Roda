@@ -19,6 +19,7 @@ using System.Windows.Shapes;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Common.WindowsSettings;
 using Roda.Machines;
 
@@ -150,7 +151,7 @@ namespace Roda.MenuBar
 
         private void Open()
         {
-            _parts = _lastParts;
+            _parts = PcParts.Last;
             ReadPartsInBackground();
             _shellMode = EnvironmentHelper.IsAppRunningAsShell;
             WindowsLinesRead -= OnWindowsLinesRead;
@@ -182,7 +183,6 @@ namespace Roda.MenuBar
         // Bluetooth's and the network adapters' readings can take a moment, so the menu never waits for them: it
         // opens with the last reading and follows when a new one differs.
 
-        private static PcParts _lastParts = PcParts.Unknown;
         private static DateTime _partsRead = DateTime.MinValue;
         private static int _partsReading;
         private static event EventHandler PartsRead;
@@ -196,8 +196,8 @@ namespace Roda.MenuBar
                 try
                 {
                     PcParts parts = SettingsMenuReader.ReadParts();
-                    bool changed = parts.Known != _lastParts.Known || parts.Has != _lastParts.Has;
-                    _lastParts = parts;
+                    bool changed = parts.Known != PcParts.Last.Known || parts.Has != PcParts.Last.Has;
+                    PcParts.Last = parts;
                     _partsRead = DateTime.UtcNow;
                     ShellLogger.Debug($"Settings menu: parts known {parts.Known}, present {parts.Has}");
                     if (changed) PartsRead?.Invoke(null, EventArgs.Empty);
@@ -212,7 +212,7 @@ namespace Roda.MenuBar
         private void OnPartsRead(object sender, EventArgs e) => _root.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!_root.IsSubmenuOpen) return;
-            _parts = _lastParts;
+            _parts = PcParts.Last;
             if (_search != null && _search.Text.Length > 0) ShowResults();
             else if (!AnySubmenuOpen()) Build(keepSearch: true);
         }));
@@ -322,10 +322,21 @@ namespace Roda.MenuBar
             if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
             heading.ToolTip = folded ? "Show the lines" : "Fold the box";
             heading.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the menu must not take the press and close (16 Dec 2026)
+            void toggle() => _settings.SettingsMenuFolded = SettingsMenuRules.ToggleFold(_settings.SettingsMenuFolded, id);
             heading.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                _settings.SettingsMenuFolded = SettingsMenuRules.ToggleFold(_settings.SettingsMenuFolded, id);
+                toggle();
+            };
+            // a keyboard stop in the menu's column walk (MenuBoxes.OnColumnKeys); Enter or Space folds it
+            heading.Focusable = true;
+            heading.FocusVisualStyle = null;
+            System.Windows.Automation.AutomationProperties.SetName(heading, string.Format(AutoTranslate.Text(folded ? "Show {0}" : "Fold {0}"), title));
+            heading.KeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Enter && e.Key != Key.Space) return;
+                e.Handled = true;
+                toggle();
             };
             return heading;
         }
@@ -459,6 +470,10 @@ namespace Roda.MenuBar
             homeButton.Child.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             Grey(homeButton, home);
             homeButton.MouseLeftButtonUp += (s, e) => { e.Handled = true; Launch(home); };
+            IconFrame.MakeFocusable(homeButton, () => Launch(home));
+            System.Windows.Automation.AutomationProperties.SetName(homeButton, AutoTranslate.Text("Home"));
+            homeButton.GotKeyboardFocus += (s, e) => homeButton.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
+            homeButton.LostKeyboardFocus += (s, e) => homeButton.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             var grid = new DockPanel();
             DockPanel.SetDock(homeButton, Dock.Right);
             grid.Children.Add(homeButton);

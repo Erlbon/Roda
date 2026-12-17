@@ -37,6 +37,9 @@ namespace Roda.Common.Garrio
         /// <summary>3233B: a typed key is at least this long. Length protects an archive; there is no rule about capitals or symbols.</summary>
         public const int MinLength = 10;
 
+        /// <summary>Windows' credential store takes 2560 bytes, which is 1280 characters (WindowsCredentials.Write throws above it).</summary>
+        private const int MaxLength = 1280;
+
         private const int StrongLength = 16;
         private const string KeyAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         private const int GeneratedLength = 32;
@@ -47,6 +50,7 @@ namespace Roda.Common.Garrio
         {
             if (string.IsNullOrEmpty(key)) return "Type a key.";
             if (key.Length < MinLength) return "Too short. Use at least 10 characters. A few words in a row make a good, easy key.";
+            if (key.Length > MaxLength) return "Too long. Use at most 1280 characters.";
             if (!string.Equals(key, again, StringComparison.Ordinal)) return "The two keys are not the same.";
             return null;
         }

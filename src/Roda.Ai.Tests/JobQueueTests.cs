@@ -119,6 +119,22 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void AnAnswerFileInASiblingFolderWithTheSameStartIsNotRead()
+        {
+            string sibling = _root + "-evil";
+            Directory.CreateDirectory(sibling);
+            try
+            {
+                File.WriteAllText(Path.Combine(sibling, "secret.txt"), "not yours", new UTF8Encoding(false));
+                Put("done", "20261212-184900-sib",
+                    @"{ ""id"": ""20261212-184900-sib"", ""agent"": ""script"", ""state"": ""done"", ""startedAt"": ""2026-12-12 18:49:05"", ""endedAt"": ""2026-12-12 18:49:30"", ""action"": { },
+                        ""result"": { ""resultFile"": ""..\\" + Path.GetFileName(sibling) + @"\\secret.txt"" } }");
+                Assert.Null(Assert.Single(JobQueue.Read(_root, Now).Today).AnswerText);
+            }
+            finally { Directory.Delete(sibling, true); }
+        }
+
+        [Fact]
         public void FailedAndLostShowTheirNoteAndCancelledShowsNone()
         {
             Put("done", "20261212-100000-f", @"{ ""id"": ""20261212-100000-f"", ""agent"": ""script"", ""state"": ""failed"", ""endedAt"": ""2026-12-12 10:00:30"", ""note"": ""command not found: nope"", ""action"": { } }");
@@ -223,6 +239,8 @@ namespace Roda.Ai.Tests
         {
             Put("queue", "broken", "{ not json");
             Put("queue", "noid", @"{ ""agent"": ""script"" }");
+            Put("queue", "array", "[]");
+            Put("queue", "number", "7");
             Put("queue", "20261212-180100-ok", Script("20261212-180100-ok"));
             Assert.Single(JobQueue.Read(_root, Now).Queued);
         }

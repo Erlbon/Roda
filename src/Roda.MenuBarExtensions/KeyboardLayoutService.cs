@@ -269,11 +269,16 @@ namespace Roda.MenuBarExtensions
 
         // ---- the current layout ---------------------------------------------------------------------------------
 
-        /// <summary>The layout of the window the user is typing in (the foreground window's thread).</summary>
+        /// <summary>The layout of the window the user is typing in: the thread of the window with the keyboard focus
+        /// (897: in Teams, WebView2 and new Notepad that is not the foreground window's thread), else the foreground
+        /// window's thread.</summary>
         public static IntPtr GetForegroundLayout()
         {
             IntPtr fg = GetForegroundWindow();
             uint tid = fg == IntPtr.Zero ? 0 : GetWindowThreadProcessId(fg, out _);
+            var gui = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+            if (tid != 0 && GetGUIThreadInfo(tid, ref gui) && gui.hwndFocus != IntPtr.Zero)
+                tid = GetWindowThreadProcessId(gui.hwndFocus, out _);
             IntPtr hkl = GetKeyboardLayout(tid);
             // RodaPE change (1 Dec 2026, VM: "0000" at boot and while a Command Prompt is in front): a console window
             // (and "no foreground window") reports HKL 0. Then show this process's own layout instead - Roda starts
@@ -456,7 +461,7 @@ namespace Roda.MenuBarExtensions
             {
                 ShellLogger.Error("Keyboard: " + wpeError);
                 r.Message = r.Ok
-                    ? r.Message + " (wpeutil failed, so programs started later may still get the old layout: " + wpeError + ")"
+                    ? $"{r.Message} (wpeutil failed, so programs started later may still get the old layout: {wpeError})"
                     : wpeError + " " + r.Message;
             }
             return r;
@@ -486,6 +491,18 @@ namespace Roda.MenuBarExtensions
 
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO
+        {
+            public int cbSize;
+            public uint flags;
+            public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+            public int rcLeft, rcTop, rcRight, rcBottom;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO info);
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);

@@ -72,9 +72,6 @@ namespace Roda.Machines
             return list;
         }
 
-        /// <summary>The disk's image in QMP query-block's answer (the drive called disk0).</summary>
-        public static JsonNode DiskImageFromQueryBlock(JsonNode queryBlock) => ImagesFromQueryBlock(queryBlock).disk;
-
         /// <summary>The disk's image and the other drives' images in QMP query-block's answer.</summary>
         public static (JsonNode disk, List<JsonNode> others) ImagesFromQueryBlock(JsonNode queryBlock)
         {

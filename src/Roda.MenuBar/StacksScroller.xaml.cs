@@ -84,12 +84,6 @@ namespace Roda.MenuBar
                     Scroller.ItemsSource = new FolderView(folder).DisplayItems;
                 }
 
-                if (Settings.Instance.EnableDynamicDesktop && Settings.Instance.FoldersOpenDesktopOverlay &&
-                    Settings.Instance.EnableDesktop && !GroupPolicyHelper.NoDesktop)
-                {
-                    OpenButton.ToolTip = new ToolTip { Content = DisplayString.sStacks_OpenOnDesktop };
-                }
-
                 isLoaded = true;
             }
         }

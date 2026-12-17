@@ -182,7 +182,7 @@ namespace Roda.FeatureDesktops
         private void AiJobRerun(string id)
         {
             try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) Debug.WriteLine("Feature desktops: job " + id + " cannot be run again"); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
             JobQueueSnapshot s = AiJobs(true);
             foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
         }
@@ -198,7 +198,11 @@ namespace Roda.FeatureDesktops
                 using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
                 Task<string> err = p.StandardError.ReadToEndAsync();
                 p.StandardOutput.ReadToEndAsync();
-                if (!p.WaitForExit(30000)) return "The dispatcher could not be changed: it took more than 30 seconds";
+                if (!p.WaitForExit(30000))
+                {
+                    p.Kill(true);
+                    return "The dispatcher could not be changed: it took more than 30 seconds";
+                }
                 if (p.ExitCode == 0) return null;
                 string line = err.Result.Trim().Split('\n')[0].Trim();
                 if (line.Length == 0) return $"The dispatcher could not be changed: the script ended with exit code {p.ExitCode}";

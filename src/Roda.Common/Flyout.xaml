@@ -1,0 +1,86 @@
+<!-- Roda addition (16 Dec 2026, 3152A). Licensed under the Apache License 2.0, like the rest of this tree.
+     What the flyouts share: the one button, the 4 px cut-corner button of Wi-Fi's foot, raised, with a thin line, in the
+     theme's bar colours. It replaced NetButton, ComputerButton, ClipActionButton and Windows' own buttons, as each flyout moved
+     onto FlyoutFrame. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:deco="clr-namespace:Roda.Common">
+    <!-- the close cross at the right end of a title strip (3150A) -->
+    <Style x:Key="FlyoutClose" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <deco:DecoBorder x:Name="Bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                        <Viewbox Width="10" Height="10">
+                            <Path Data="M0,0 L9,9 M9,0 L0,9" Stroke="{DynamicResource RodaBarText}" StrokeThickness="1.5"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Viewbox>
+                    </deco:DecoBorder>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FlyoutButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
+        <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}" />
+        <Setter Property="Background" Value="{DynamicResource RodaBarRise}" />
+        <Setter Property="Padding" Value="11,4,11,4" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <deco:DecoBorder x:Name="Bd" CornerRadius="4" Padding="{TemplateBinding Padding}" BorderThickness="1"
+                                     BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </deco:DecoBorder>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- the same in the theme accent: the button to press now (a 169.254 address, a sign-in page, Wi-Fi switched off) -->
+    <Style x:Key="FlyoutButtonHot" TargetType="Button" BasedOn="{StaticResource FlyoutButton}">
+        <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
+    </Style>
+</ResourceDictionary>

@@ -53,10 +53,18 @@ namespace Roda.Common
                 OnRail(target) ? BesideRail(target, popupSize) : Place(target, popupSize, targetSize);
         }
 
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ContextMenu, object> _fitted = new();
+
         /// <summary>A right-click menu of something on the rail opens beside the rail, as its other menus do.</summary>
         public static void Fit(ContextMenu menu, FrameworkElement target)
         {
             menu.PlacementTarget = target;
+            if (!_fitted.TryGetValue(menu, out _))   // Fit runs on every ContextMenuOpening: the handlers are added once (card 3446)
+            {
+                _fitted.Add(menu, null);
+                menu.Opened += (s, e) => { if (menu.PlacementTarget is FrameworkElement t) IconFrame.SetOpen(t, true); };
+                menu.Closed += (s, e) => { if (menu.PlacementTarget is FrameworkElement t) IconFrame.SetOpen(t, false); };
+            }
             if (!OnRail(target)) return;
             menu.Placement = PlacementMode.Custom;
             menu.CustomPopupPlacementCallback = (popupSize, targetSize, offset) => BesideRail(target, popupSize);

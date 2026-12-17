@@ -30,7 +30,7 @@ namespace Roda.MenuBarExtensions
         {
             if (_service != null) return _service;
             try { _service = new AudioService((System.Windows.Application.Current?.Dispatcher) ?? Dispatcher.CurrentDispatcher); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: no audio service: " + ex.Message); _service = null; }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: no audio service: " + ex.Message); _service = null; }
             return _service;
         }
     }
@@ -40,6 +40,7 @@ namespace Roda.MenuBarExtensions
     internal sealed class VolumeSurface
     {
         private readonly FrameworkElement _hit;
+        private readonly FrameworkElement _framed;
         private readonly Action<VolumeState, bool> _showIcon;
         private readonly Action<string> _showTip;
         private readonly Action<bool> _showAvailable;
@@ -47,9 +48,9 @@ namespace Roda.MenuBarExtensions
         private AudioService _svc;
         private VolumeFlyout _flyout;
 
-        public VolumeSurface(FrameworkElement hit, Action<VolumeState, bool> showIcon, Action<string> showTip, Action<bool> showAvailable)
+        public VolumeSurface(FrameworkElement hit, Action<VolumeState, bool> showIcon, Action<string> showTip, Action<bool> showAvailable, FrameworkElement framed = null)
         {
-            _hit = hit; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
+            _hit = hit; _framed = framed ?? hit; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
             hit.Loaded += (s, e) => { Connect(); Refresh(); };
             hit.Unloaded += (s, e) => Disconnect();
             hit.MouseWheel += OnWheel;
@@ -104,7 +105,7 @@ namespace Roda.MenuBarExtensions
                     _svc.SetPercent(VolumeLogic.Percent(VolumeLogic.Wheel(_svc.Percent / 100f, notches, shift)));
                     Refresh();
                 }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: " + ex.Message); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: " + ex.Message); }
             }
             e.Handled = true;
         }
@@ -113,7 +114,7 @@ namespace Roda.MenuBarExtensions
         public void Toggle()
         {
             if (!Connect() || !_svc.Available) return;
-            if (_flyout == null) _flyout = new VolumeFlyout(_hit, _svc);
+            if (_flyout == null) _flyout = new VolumeFlyout(_hit, _svc, _framed);
             _flyout.Toggle();
         }
     }
@@ -148,19 +149,21 @@ namespace Roda.MenuBarExtensions
             public double Smooth;
         }
 
-        public VolumeFlyout(FrameworkElement target, AudioService svc)
+        public VolumeFlyout(FrameworkElement target, AudioService svc, FrameworkElement framed)
         {
             _svc = svc;
-            // 2881A (13 Dec 2026): cut corners (6 px) and top thin double line, like Roda's menus and panels.
-            var frame = new DecoBorder { Padding = new Thickness(12), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), RuleEdge = Dock.Top, Child = _body, MinWidth = 300 };
+            // 2881A (13 Dec 2026): cut feet (6 px) and top thin double line, like Roda's menus and panels; the inside is the flyout template (3150A-3155A)
+            _body.Margin = new Thickness(12);
+            var inside = new FlyoutFrame { IconData = StatusIcons.VolumePath(VolumeState.Full), Title = "Volume", ShowClose = true, Body = _body };
+            var frame = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(0, 0, 6, 6), RuleEdge = Dock.Top, Child = inside };
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             frame.SetResourceReference(DecoBorder.RuleProperty, "RodaBarLine");
             _frame = frame;
             _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = true, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
-            _popup.Opened += (s, e) => { _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
-            _popup.Closed += (s, e) => { _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
+            _popup.Opened += (s, e) => { IconFrame.SetOpen(framed, true); _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
+            _popup.Closed += (s, e) => { IconFrame.SetOpen(framed, false); _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
             // Track mouse-down-outside closes without leaking a strong DependencyPropertyDescriptor static listener.
             _popup.PreviewMouseDown += (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; };
             _meter.Tick += (s, e) => Meter();
@@ -205,10 +208,18 @@ namespace Roda.MenuBarExtensions
 
         private static Border Clickable(UIElement child, Action onClick, string name)
         {
-            var b = new Border { Background = Brushes.Transparent, Child = child, Cursor = Cursors.Hand, CornerRadius = new CornerRadius(4), Focusable = false };
-            b.MouseEnter += (s, e) => b.Background = new SolidColorBrush(Color.FromArgb(0x30, 128, 128, 128));
+            var b = new DecoBorder { Background = Brushes.Transparent, Child = child, Cursor = Cursors.Hand, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Focusable = true, FocusVisualStyle = null };
+            b.MouseEnter += (s, e) => b.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             b.MouseLeave += (s, e) => b.Background = Brushes.Transparent;
+            b.GotKeyboardFocus += (s, e) => b.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
+            b.LostKeyboardFocus += (s, e) => b.BorderBrush = Brushes.Transparent;
             b.MouseLeftButtonUp += (s, e) => { onClick(); e.Handled = true; };
+            b.KeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Enter && e.Key != Key.Space) return;
+                onClick();
+                e.Handled = true;
+            };
             System.Windows.Automation.AutomationProperties.SetName(b, name);
             return b;
         }
@@ -222,11 +233,6 @@ namespace Roda.MenuBarExtensions
             _body.Children.Clear();
             _rows.Clear();
             _signature = null;
-
-            // 3150A: the title strip, across the frame's padding
-            FrameworkElement title = FlyoutTitle.Create("Volume", "RodaBarPanel", "RodaBarText");
-            title.Margin = new Thickness(-12, -12, -12, 8);
-            _body.Children.Add(title);
 
             // 1. the speaker button, the stepped edge with a needle, the percent (2701A, 2707A)
             _masterIcon = SpeakerIcon(22);
@@ -302,7 +308,7 @@ namespace Roda.MenuBarExtensions
         {
             var list = _svc.Programs();
             _signature = Signature(list);
-            var section = new StackPanel { Margin = new Thickness(0, 0, list.Count > 4 ? 14 : 0, 0) };   // room for the scroll bar
+            var section = new StackPanel();
             var sep = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 4, 0, 2) };
             sep.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             _body.Children.Add(sep);
@@ -356,11 +362,7 @@ namespace Roda.MenuBarExtensions
                 section.Children.Add(grid);
                 if (_speakerOpen.Contains(key)) section.Children.Add(BuildProgramSpeakers(info));
             }
-            _body.Children.Add(new ScrollViewer
-            {
-                Content = section, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                MaxHeight = 4 * RowHeight + 8
-            });
+            _body.Children.Add(section);   // 3154A: no scroll bar of its own; the frame's body scrolls
         }
 
         /// <summary>Per-program speaker (887, experimental): the unofficial Windows call, hidden when Windows refuses.</summary>
@@ -371,7 +373,7 @@ namespace Roda.MenuBarExtensions
             label.Opacity = 0.7; label.Margin = new Thickness(8, 2, 8, 2);
             box.Children.Add(label);
             string current = null;
-            try { current = _svc.ProgramSpeakerOf(info.Pids); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: " + ex.Message); }
+            try { current = _svc.ProgramSpeakerOf(info.Pids); } catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: " + ex.Message); }
 
             void Add(string text, string id)
             {
@@ -442,7 +444,7 @@ namespace Roda.MenuBarExtensions
         private void Try(Action a, Action after)
         {
             try { a(); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: " + ex.Message); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: " + ex.Message); }
             after?.Invoke();
         }
 

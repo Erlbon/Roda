@@ -47,7 +47,6 @@ namespace Roda.MenuBar
         private string _signature;
         private PanelView _view;
         private bool _menuOpen;
-        private bool? _managerPresent;
 
         internal MachinesPanel(Action close, MachinesService service)
         {
@@ -195,8 +194,8 @@ namespace Roda.MenuBar
             void Set(TextBlock label, bool on)
             {
                 var b = (DecoBorder)label.Parent;
-                b.Background = on ? new SolidColorBrush(Color.FromRgb(0x2F, 0x7F, 0xED)) : Brushes.Transparent;
-                if (on) label.Foreground = Brushes.White;
+                if (on) b.SetResourceReference(Border.BackgroundProperty, "RodaAccent"); else b.Background = Brushes.Transparent;
+                if (on) label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarPanel");
                 else label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             }
             Set(_groupsLabel, !_atoZ);
@@ -217,10 +216,11 @@ namespace Roda.MenuBar
 
         /// <summary>The menu item around the panel takes the mouse, so the press is handled here and the action runs
         /// on the release (as the Programs menu's buttons do).</summary>
-        private static void Click(UIElement element, Action act)
+        private static void Click(FrameworkElement element, Action act)
         {
             element.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
             element.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
+            IconFrame.MakeKeyboardButton(element, act, AutomationProperties.GetName(element));   // 3462: Tab, Enter and Space reach it
         }
 
         private void ShowAddMenu(UIElement anchor)
@@ -263,10 +263,9 @@ namespace Roda.MenuBar
             var label = (TextBlock)_editToggle.Child;
             if (_editing)
             {
-                var blue = new SolidColorBrush(Color.FromRgb(0x2F, 0x7F, 0xED));
-                _editToggle.Background = blue;
-                _editToggle.BorderBrush = blue;
-                label.Foreground = Brushes.White;
+                _editToggle.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+                _editToggle.SetResourceReference(Border.BorderBrushProperty, "RodaAccent");
+                label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarPanel");
             }
             else
             {
@@ -355,6 +354,7 @@ namespace Roda.MenuBar
             ShowEdit();
             _scroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 120);
             Refresh(true);
+            FindProgramsInBackground();
             // after the menu has taken the keyboard, so typing right after opening lands in the box
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
             {
@@ -363,22 +363,36 @@ namespace Roda.MenuBar
             }));
         }
 
+        // The disk walk that finds the programs runs off the UI thread; the Tools lines appear when it is done.
+        private HashSet<string> _programsFound = new HashSet<string>();
+
+        private void FindProgramsInBackground()
+        {
+            System.Threading.Tasks.Task.Run(() => ClientPrograms.Several.Where(ClientPrograms.IsOnThisPc).Select(p => p.Id).ToHashSet())
+                .ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (t.Result.SetEquals(_programsFound)) return;
+                    _programsFound = t.Result;
+                    Refresh(false);
+                })), System.Threading.Tasks.TaskContinuationOptions.OnlyOnRanToCompletion);
+        }
+
         /// <summary>Draws again from the service's last reading; with <paramref name="force"/> false, only when something
         /// shown has changed, so the lists do not jump (2925B).</summary>
         internal void Refresh(bool force)
         {
             if ((_menuOpen || _editId != null) && !force) return;   // an open editor is not redrawn under the typing
             var svc = _service;
-            _managerPresent ??= System.IO.File.Exists(HyperV.ManagerPath);
             var view = MachinesPanelModel.Build(svc.Current, svc.Store.Data, new PanelQuery
             {
                 Search = _search.Text,
                 Tag = _tag,
                 AtoZ = _atoZ,
                 ShowHidden = svc.Store.Data.ShowHidden,
-                HyperVManagerPresent = _managerPresent == true,
+                ShowStoppedContainers = svc.Store.Data.ShowStoppedContainers,
+                HyperVManagerPresent = System.IO.File.Exists(HyperV.ManagerPath),
                 SpiceViewerFound = svc.Current.QemuMachines.Any(m => m.SpicePort > 0) && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null,
-                ProgramsFound = ClientPrograms.Several.Where(ClientPrograms.IsOnThisPc).Select(p => p.Id).ToHashSet(),
+                ProgramsFound = _programsFound,
             });
             if (!force && view.Signature == _signature) return;
             _signature = view.Signature;
@@ -522,7 +536,16 @@ namespace Roda.MenuBar
             if (l.Machine != null) return MachineLine(l);
             if (l.Peer != null) return PeerLine(l);
             if (l.Incoming) return IncomingLine(l);
+            if (l.IsGroup) return GroupLine(l);
             return ToolLine(l, dark);
+        }
+
+        /// <summary>A compose project's name over its containers (1955C).</summary>
+        private static UIElement GroupLine(PanelLine l)
+        {
+            var text = new TextBlock { Text = l.Text, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0) };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return Row(text, false);
         }
 
         /// <summary>A line of a box; one that can be pressed is lit under the pointer.</summary>
@@ -556,7 +579,7 @@ namespace Roda.MenuBar
             {
                 string t = tag;
                 var chip = Chip(t, _editing ? null : () => SetTag(t, true), true);
-                chip.Background = new SolidColorBrush(Color.FromArgb(0x30, 0x2F, 0x7F, 0xED));
+                chip.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
                 chips.Children.Add(chip);
             }
             Put(grid, chips, 2);
@@ -735,6 +758,8 @@ namespace Roda.MenuBar
                     var program = ClientPrograms.ById(programId);
                     MachinesMenu.Run(() => ClientPrograms.StartProgram(program), program.Name);
                     break;
+                case PanelTool.StartContainerProgram: MachinesMenu.Service.StartContainerProgram(programId); break;   // 1956A
+                case PanelTool.ToggleStoppedContainers: MachinesMenu.Service.Store.Update(d => d.ShowStoppedContainers = !d.ShowStoppedContainers); break;   // 1955C
             }
         }
 
@@ -771,7 +796,7 @@ namespace Roda.MenuBar
             var show = Pill(L("Show"), () => { _close(); _service.Connect(m); });
             show.Padding = new Thickness(10, 1, 10, 1);
             buttons.Children.Add(show);
-            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox ? L("Stop") : L("Shut down");
+            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : L("Shut down");
             var stop = Pill(stopWord, () =>
             {
                 _close();
@@ -809,6 +834,8 @@ namespace Roda.MenuBar
             if (m.IsConnected && m.Kind == MachineKind.Rdp) return tip + Environment.NewLine + L("Connected: click to show the window");
             if (m.IsConnected) return tip + Environment.NewLine + L("Connected: click to open another SSH session");
             if (m.IsRemote) return tip;
+            if (m.Kind == MachineKind.Container)
+                return $"{tip}, {m.Container.Image}" + Environment.NewLine + (m.State == MachineState.Running ? L("Click to open a shell in it") : L("Click to open a shell in it (starts it first)"));
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
 

@@ -26,19 +26,9 @@ namespace Roda.MenuBarExtensions
             await ReadStateAsync();
             List<(string Name, int? Battery)> devices = await Task.Run(BluetoothBatteries.ReadConnected);
             deviceList.Children.Clear();
-            if (devices.Count == 0) deviceList.Children.Add(Line("No device connected", true));
+            if (devices.Count == 0) deviceList.Children.Add(FlyoutRow.Create("No device connected", quiet: true));
             foreach ((string name, int? battery) in devices)
-            {
-                var row = new DockPanel { Margin = new Thickness(15, 6, 15, 6) };
-                if (battery is int pct)
-                {
-                    TextBlock level = Line(pct + " %", true);
-                    DockPanel.SetDock(level, Dock.Right);
-                    row.Children.Add(level);
-                }
-                row.Children.Add(Line(name, false));
-                deviceList.Children.Add(row);
-            }
+                deviceList.Children.Add(FlyoutRow.Create(name, battery is int pct ? pct + " %" : null));
         }
 
         private async Task ReadStateAsync()
@@ -62,14 +52,6 @@ namespace Roda.MenuBarExtensions
         {
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true }); }
             catch (Exception ex) { ShellLogger.Warning("Bluetooth: could not open Windows' Bluetooth settings: " + ex.Message); }
-        }
-
-        private static TextBlock Line(string text, bool quiet)
-        {
-            var t = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, Margin = quiet && text.StartsWith("No ") ? new Thickness(15, 10, 15, 10) : new Thickness(0) };
-            t.SetResourceReference(TextBlock.ForegroundProperty, quiet ? "SearchResultSubtext" : "SearchResultText");
-            t.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
-            return t;
         }
     }
 }

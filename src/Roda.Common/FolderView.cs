@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows.Data;
 using ManagedShell.ShellFolders;
@@ -26,11 +25,6 @@ namespace Roda.Common
         
         private ICollectionView GetCollectionView(ShellFolder location)
         {
-            if (location == null)
-            {
-                return CollectionViewSource.GetDefaultView(new List<ShellItem>());
-            }
-
             ICollectionView cvs = CollectionViewSource.GetDefaultView(location.Files);
 
             if (location.IsFileSystem)
@@ -54,20 +48,23 @@ namespace Roda.Common
             return cvs;
         }
 
+        /// <summary>Whether an item of the desktop's list is a desktop icon: the files of the user's and the public desktop,
+        /// and the Recycle Bin (900). The rest are links to other folders which are also in the Places menu, and, in newer
+        /// Windows 11 builds, the Desktop itself.</summary>
+        public static bool ShownOnDesktop(string itemPath, string desktopPath, string publicDesktopPath)
+        {
+            if (RecycleBin.IsBin(itemPath)) return true;
+            if (string.Equals(itemPath, desktopPath, StringComparison.OrdinalIgnoreCase)) return false;
+            return itemPath.StartsWith(desktopPath, StringComparison.OrdinalIgnoreCase) || itemPath.StartsWith(publicDesktopPath, StringComparison.OrdinalIgnoreCase);
+        }
+
         private bool IconsSource_Filter(object obj)
         {
             if (obj is ShellFile file)
             {
                 if (isDesktop)
                 {
-                    // the desktop folder includes some links to other folders which are also in the Places menu
-                    if (!file.Path.StartsWith(path) && !file.Path.StartsWith(PublicDesktopPath))
-                    {
-                        return false;
-                    }
-
-                    // in newer Windows 11 builds, the Desktop also lists itself
-                    if (file.Path == path)
+                    if (!ShownOnDesktop(file.Path, path, PublicDesktopPath))
                     {
                         return false;
                     }

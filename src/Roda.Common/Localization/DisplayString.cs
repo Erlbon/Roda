@@ -215,6 +215,7 @@ namespace Roda.Common.Localization
         public static string sRodaMenu_Lock => getString();
 
         public static string sRodaMenu_LogOff => getString();
+        public static string sRodaMenu_SwitchUser => getString();
 
         public static string sAbout_Version => getString();
 

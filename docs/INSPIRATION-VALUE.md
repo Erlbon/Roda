@@ -30,7 +30,9 @@ How to read it:
 4. **ClosedXML**: send any result or CSV out as .xlsx, and read .xlsx in. MIT, C#. Medium.
 5. **Kiri in the container reader (1953B)**: Kiri speaks the Docker Engine API, so the
    planned Docker.DotNet reader sees it with almost no code; one more name in the list of
-   container programs. Small. (Lower value than 1-4, but nearly free.)
+   container programs. Small. (Lower value than 1-4, but nearly free.) Built 16 Dec 2026 with 1953B, not merged:
+   Roda reads Kiri on its pipe `\\.\pipe\kiri` (from `libracoder/kiri`, `docs/features.md`) and starts it with
+   `kiri-win.exe`; no library was needed. Not run against a real Kiri.
 
 Items 1-4 together are a first CSV/SQL client: one window, a CSV or a database on the left,
 SQL in the middle, a grid below, export to CSV or xlsx. DuckLake (opt-in workspace, decision A)
@@ -187,7 +189,7 @@ Things these projects do that Roda neither has nor plans in `ROADMAP.md`.
 First, four needs that are written in `INSPIRATION.md` but have no section in `ROADMAP.md`
 yet: the CSV/SQL client, the spreadsheet (ReoGrid + Grist), local file versions (BitShelter),
 and the info room on an old phone (PhoneBox). Each needs its own roadmap section when it is
-planned. The gaps below are beyond those four.
+planned. The info room has one since 17 Dec 2026 (ROADMAP 3ba: Roda feeds PhoneBox's own agent, which also covers G15). The gaps below are beyond those four.
 
 | # | Gap | Shown by | Where it would fit | Rough effort |
 |---|---|---|---|---|
@@ -233,7 +235,9 @@ Already planned, where a project matches a planned item:
 
 ## Open for when the CSV/SQL client is planned
 
-Not asked now; for the build thread or a decision page then:
+Answered 16 Dec 2026 (ROADMAP section 3az): connections' secrets are Spoke-Ego's (3z), held in Windows' credential
+storage until Ego exists; the client is a Spoke of its own, Spoke-Quaero (3320C, 3321A), and Oracle goes through ODBC
+(3329A). The questions as they stood:
 - Where the client's connections live: in Windows' Credential Manager as INSPIRATION.md says,
   or in Spoke-Ego (G6).
 - Which Spoke carries it: Quadrum (as filed) or a Spoke of its own. A Spoke has one licence

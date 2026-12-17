@@ -6,6 +6,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Common;
@@ -85,8 +86,10 @@ namespace Roda
             var inner = new StackPanel();
             if (bold != null) inner.Children.Add(new TextBlock { Text = bold, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
             inner.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
-            return new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(0x8A, 0x64, 0x10)), BorderThickness = new Thickness(1, 1, 1, 1),
-                Background = new SolidColorBrush(Color.FromArgb(0x30, 0xE8, 0xA3, 0x3D)), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 6, 0, 6), Child = inner };
+            var box = new Border { BorderThickness = new Thickness(1, 1, 1, 1), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 6, 0, 6), Child = inner };
+            box.SetResourceReference(Border.BorderBrushProperty, "SettingsWarning");
+            box.SetResourceReference(Border.BackgroundProperty, "SettingsWarningTint");
+            return box;
         }
 
         private KeyField Field(string label)
@@ -134,13 +137,17 @@ namespace Roda
                 _stack.Children.Add(_problem);
 
                 var row = new WrapPanel();
-                var make = new TextBlock { Text = "Make one for me", TextDecorations = TextDecorations.Underline, Cursor = Cursors.Hand, Foreground = Brushes.SteelBlue, Margin = new Thickness(0, 0, 14, 0) };
-                make.MouseLeftButtonUp += (s, e) => MakeOne(show);
+                var make = new TextBlock { Margin = new Thickness(0, 0, 14, 0) };
+                var makeLink = new Hyperlink(new Run(Roda.Common.Localization.AutoTranslate.Text("Make one for me")));
+                makeLink.Click += (s, e) => MakeOne(show);
+                make.Inlines.Add(makeLink);
                 row.Children.Add(make);
                 if (_mode == HistoryKeyMode.Make)
                 {
-                    var blank = new TextBlock { Text = "Keep my history unencrypted instead...", TextDecorations = TextDecorations.Underline, Cursor = Cursors.Hand, Foreground = Brushes.SteelBlue };
-                    blank.MouseLeftButtonUp += (s, e) => { var owner = Owner; Close(); ShowFor(owner, HistoryKeyMode.Blank, _secrets); };
+                    var blank = new TextBlock();
+                    var blankLink = new Hyperlink(new Run(Roda.Common.Localization.AutoTranslate.Text("Keep my history unencrypted instead...")));
+                    blankLink.Click += (s, e) => { var owner = Owner; Close(); ShowFor(owner, HistoryKeyMode.Blank, _secrets); };
+                    blank.Inlines.Add(blankLink);
                     row.Children.Add(blank);
                 }
                 _stack.Children.Add(row);
@@ -191,7 +198,22 @@ namespace Roda
 
         private void CopyKey()
         {
-            try { System.Windows.Clipboard.SetDataObject(_key.Value, true); }
+            string key = _key.Value;
+            try
+            {
+                var data = new DataObject();
+                data.SetText(key);
+                // the formats Windows' clipboard history and cloud sync, and Roda's own history, leave alone (card 3407)
+                foreach (string format in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" })
+                    data.SetData(format, new System.IO.MemoryStream(new byte[4]));
+                System.Windows.Clipboard.SetDataObject(data, true);
+                var dispatcher = Dispatcher;
+                System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(60)).ContinueWith(_ => dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { if (System.Windows.Clipboard.ContainsText() && System.Windows.Clipboard.GetText() == key) System.Windows.Clipboard.Clear(); }
+                    catch (COMException) { }
+                })));
+            }
             catch (COMException) { _problem.Text = "Windows would not let Roda use the clipboard. Select the key and copy it by hand."; }
         }
 
@@ -210,7 +232,7 @@ namespace Roda
                     string problem = HistoryKeyRules.Problem(_key.Value, _again.Value);
                     if (_key.Value.Length == 0) _problem.Text = "";
                     else _problem.Text = problem ?? HistoryKeyRules.Strength(_key.Value) ?? "";
-                    _problem.Foreground = problem != null && _key.Value.Length > 0 ? Brushes.Firebrick : TryFindResource("SettingsMutedText") as Brush ?? Brushes.Gray;
+                    _problem.SetResourceReference(TextBlock.ForegroundProperty, problem != null && _key.Value.Length > 0 ? "SettingsBad" : "SettingsMutedText");
                     _go.IsEnabled = problem == null && _tick.IsChecked == true && (_mode != HistoryKeyMode.Change || !string.IsNullOrEmpty(_old.Value));
                     break;
             }
@@ -231,7 +253,7 @@ namespace Roda
                     if (!_secrets.ChangeHistoryKey(_old.Value, _key.Value))
                     {
                         _problem.Text = "The old key is not the key Roda holds.";
-                        _problem.Foreground = Brushes.Firebrick;
+                        _problem.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                         return;
                     }
                     break;

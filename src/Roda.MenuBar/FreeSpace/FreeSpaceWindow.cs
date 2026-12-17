@@ -106,13 +106,20 @@ namespace Roda.MenuBar.FreeSpace
             Grid.SetColumn(right, 2);
             cols.Children.Add(right);
 
-            var close = new Button { Content = "Close", MinWidth = 80, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            var close = new Button { Content = "Close", MinWidth = 80, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
             close.Click += (s, e) => Close();
+            // 3293B (16 Dec 2026): duplicates are one more way to free space, beside the cleaner
+            var duplicates = new Button { Content = $"Find duplicates on {drive.Substring(0, 2)}", MinWidth = 160, Padding = new Thickness(10, 2, 10, 2) };
+            duplicates.Click += (s, e) => FindDuplicates.Open(_drive);
+            var buttons = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+            DockPanel.SetDock(duplicates, Dock.Left);
+            buttons.Children.Add(duplicates);
+            buttons.Children.Add(close);
             var root = new DockPanel { Margin = new Thickness(14) };
             DockPanel.SetDock(_free, Dock.Top);
-            DockPanel.SetDock(close, Dock.Bottom);
+            DockPanel.SetDock(buttons, Dock.Bottom);
             root.Children.Add(_free);
-            root.Children.Add(close);
+            root.Children.Add(buttons);
             root.Children.Add(cols);
             Content = root;
 
@@ -126,9 +133,9 @@ namespace Roda.MenuBar.FreeSpace
             Closed += (s, e) => { _closing.Cancel(); _getting?.Cancel(); };
             Loaded += async (s, e) =>
             {
-                ShowFree();
                 try
                 {
+                    ShowFree();
                     // one side at a time (the Spoke Manager fetches one part at a time anyway): the one the alert's
                     // button asked for first
                     if (foldersFirst)
@@ -260,6 +267,39 @@ namespace Roda.MenuBar.FreeSpace
             wheel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        /// <summary>Waits for <paramref name="work"/> while the status line shows how long it has run, once a second: a long
+        /// step must never look frozen.</summary>
+        private async Task<T> WithElapsedAsync<T>(Task<T> work, TextBlock status, RodaWheel wheel, Func<string, string> text, bool pollProgress = false)
+        {
+            var started = DateTime.UtcNow;
+            Busy(status, wheel, text("0:00"), true);
+            while (!work.IsCompleted)
+            {
+                await Task.WhenAny(work, Task.Delay(1000, _closing.Token));
+                if (work.IsCompleted) break;
+                string elapsed = $"{DateTime.UtcNow - started:m\\:ss}";
+                var p = pollProgress ? ReadProgress() : null;
+                if (p == null) { Busy(status, wheel, text(elapsed), true); continue; }
+                // item n has started, so n-1 are done
+                double done = (p.Value.N - 1.0) / p.Value.Of;
+                Busy(status, wheel, text($"{elapsed}, {done * 100:0} %, now kind {p.Value.N} of {p.Value.Of}"), true);
+                wheel.Progress = done;
+            }
+            return await work;
+        }
+
+        private string ProgressFile => Path.Combine(_work, "progress.jsonl");
+
+        private (int N, int Of, string Id)? ReadProgress()
+        {
+            try
+            {
+                using var f = new FileStream(ProgressFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                return FreeSpaceRules.ReadProgress(new StreamReader(f).ReadToEnd());
+            }
+            catch (IOException) { return null; }   // not written yet, or being written
+        }
+
         // ---- fetching what is missing (3072A) ---------------------------------------------------------------------------
 
         /// <summary>The part's folder, fetched first when it is not on this PC; null (with the reason shown and logged)
@@ -324,12 +364,15 @@ namespace Roda.MenuBar.FreeSpace
             try
             {
                 Directory.CreateDirectory(_work);
-                var (listCode, listJson, listErr) = await RunAsync(python, $"-I \"{script}\" list");
+                var (listCode, listJson, listErr) = await WithElapsedAsync(RunAsync(python, $"-I \"{script}\" list"), _cleanStatus, _cleanBar,
+                    t => $"Looking for things to clean on {_drive.Substring(0, 2)}... {t}. Step 1 of 2: reading PEroxide's list. Nothing is deleted.");
                 var items = FreeSpaceRules.ReadItems(listJson);
                 if (listCode != 0 || items.Count == 0) return Failed("its list of items could not be read", listErr);
                 string outJson = Path.Combine(_work, "look.json");
                 File.Delete(outJson);
-                var (code, _, err) = await RunAsync(python, FreeSpaceRules.PeroxideArgs(script, "preview", items.Select(i => i.Id), _drive, _work, outJson));
+                File.Delete(ProgressFile);
+                var (code, _, err) = await WithElapsedAsync(RunAsync(python, FreeSpaceRules.PeroxideArgs(script, "preview", items.Select(i => i.Id), _drive, _work, outJson)), _cleanStatus, _cleanBar,
+                    t => $"Looking for things to clean on {_drive.Substring(0, 2)}... {t}. Step 2 of 2: measuring {items.Count} kinds. This can take a few minutes. Nothing is deleted.", pollProgress: true);
                 var result = File.Exists(outJson) ? FreeSpaceRules.ReadResult(File.ReadAllText(outJson)) : null;
                 if (code != 0 || result == null) return Failed("its look did not finish", err);
                 foreach (var i in items) i.Bytes = result.Bytes.TryGetValue(i.Id, out long b) ? b : 0;
@@ -423,21 +466,17 @@ namespace Roda.MenuBar.FreeSpace
                     InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
                 folder.SetAccessControl(rights);
                 File.Delete(outJson);
+                File.Delete(ProgressFile);
                 // 3073B: Windows asks once for an administrator; the window stays hidden (the result comes back in the file)
-                var p = Process.Start(new ProcessStartInfo(python, FreeSpaceRules.PeroxideArgs(script, "clean", ticked.Select(i => i.Id), _drive, _work, outJson))
+                using var p = Process.Start(new ProcessStartInfo(python, FreeSpaceRules.PeroxideArgs(script, "clean", ticked.Select(i => i.Id), _drive, _work, outJson))
                 {
                     UseShellExecute = true,
                     Verb = "runas",
                     WindowStyle = ProcessWindowStyle.Hidden,
                     WorkingDirectory = _work,
                 });
-                var started = DateTime.UtcNow;
                 var exited = p.WaitForExitAsync(_closing.Token);
-                while (!exited.IsCompleted)
-                {
-                    await Task.WhenAny(exited, Task.Delay(1000, _closing.Token));
-                    Busy(_cleanStatus, _cleanBar, $"Cleaning... {DateTime.UtcNow - started:m\\:ss}. Files in use are left alone.", true);
-                }
+                await WithElapsedAsync(exited.ContinueWith(_ => 0), _cleanStatus, _cleanBar, t => $"Cleaning... {t}. Files in use are left alone.", pollProgress: true);
                 await exited;
                 var result = File.Exists(outJson) ? FreeSpaceRules.ReadResult(File.ReadAllText(outJson)) : null;
                 ShowFree();
@@ -486,7 +525,8 @@ namespace Roda.MenuBar.FreeSpace
             {
                 Directory.CreateDirectory(_work);
                 File.Delete(outJson);
-                var (code, _, err) = await RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson));
+                var (code, _, err) = await WithElapsedAsync(RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson)), _folderStatus, _folderBar,
+                    t => $"Adding up the folders on {_drive.Substring(0, 2)}... {t}. This can take a minute or two. It only reads.");
                 double aspect = _map.Aspect;
                 var (root, map) = code == 0 && File.Exists(outJson)
                     ? await Task.Run(() => { string text = File.ReadAllText(outJson); return (FreeSpaceRules.ReadGdu(text), SpaceMapView.Prepare(text, aspect)); })

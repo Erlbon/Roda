@@ -79,7 +79,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         public int bMuted;
         public float fMasterVolume;
         public uint nChannels;
-        public IntPtr afChannelVolumes;
+        public float afChannelVolumes;   // float[1] in endpointvolume.h: an IntPtr here made the struct 8 bytes longer than the buffer (card 3451)
     }
 
     /// <summary>propsys.h: IPropertyStore</summary>

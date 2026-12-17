@@ -119,7 +119,7 @@ namespace Roda
             if (part == null) return;
 
             chkWheelWallpaper.IsEnabled = false;
-            var get = new Button { Content = DisplayString.Translate("Get Roda's wallpapers"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 0, 6) };
+            var get = new Button { Style = (Style)FindResource("RodaButtonStyle"), Content = DisplayString.Translate("Get Roda's wallpapers"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 0, 6) };
             var status = new TextBlock { Style = TryFindResource("SetupNote") as Style, Text = DisplayString.Translate("Roda's wheel needs its pictures (about 4 MB from github.com/Erlbon/Roda); nothing is downloaded until you press the button.") };
             pnlWallpaper.Children.Insert(0, status);
             pnlWallpaper.Children.Insert(0, get);
@@ -201,11 +201,11 @@ namespace Roda
 
         #region Changes
 
-        private void cboLangSelect_DropDownClosed(object sender, EventArgs e)
+        private void cboLangSelect_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             // Roda change (6 Dec 2026, 2027A): no restart at the pick. The language is saved at once, and Roda restarts
             // in it once, when "Start using Roda" is pressed (Close or Esc: from Roda's next start).
-            if (!(cboLangSelect.SelectedValue is string picked) || picked == _settings.Language) return;
+            if (_loading || !(cboLangSelect.SelectedValue is string picked) || picked == _settings.Language) return;
             _settings.Language = picked;
             // the note about the restart is the one text in the language just picked (the rest of the window keeps its language until the restart)
             AutoTranslate.SetKeep(txtLanguageNote, true);

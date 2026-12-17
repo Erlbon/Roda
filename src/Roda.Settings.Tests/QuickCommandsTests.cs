@@ -118,6 +118,8 @@ namespace Roda.Settings.Tests
         [InlineData(" Lås PC ", PcCommand.Lock)]
         [InlineData("sleep", PcCommand.Sleep)]
         [InlineData("dvalemodus", PcCommand.Hibernate)]
+        [InlineData("Switch user", PcCommand.SwitchUser)]
+        [InlineData("bytt bruker", PcCommand.SwitchUser)]
         [InlineData("sign  out", PcCommand.SignOut)]
         [InlineData("logg av", PcCommand.SignOut)]
         [InlineData("Restart", PcCommand.Restart)]
@@ -125,6 +127,8 @@ namespace Roda.Settings.Tests
         [InlineData("shut down", PcCommand.ShutDown)]
         [InlineData("slå av", PcCommand.ShutDown)]
         [InlineData("my IP", PcCommand.MyIp)]
+        [InlineData("Empty Recycle Bin", PcCommand.EmptyRecycleBin)]
+        [InlineData("tøm papirkurven", PcCommand.EmptyRecycleBin)]
         public void A_system_command_says_which(string text, PcCommand command)
         {
             Assert.Equal(command, QuickCommands.Pc(text));
@@ -134,9 +138,12 @@ namespace Roda.Settings.Tests
         [Theory]
         [InlineData("restart manager")]
         [InlineData("lock screen")]
+        [InlineData("switch user accounts")]
         [InlineData("shutdown timer")]
         [InlineData("sleep sounds")]
         [InlineData("ip")]
+        [InlineData("empty recycle bin settings")]
+        [InlineData("empty")]
         [InlineData("")]
         [InlineData(null)]
         public void Other_text_is_no_system_command(string text)

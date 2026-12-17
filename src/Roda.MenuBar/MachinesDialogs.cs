@@ -507,6 +507,7 @@ namespace Roda.MenuBar
 
         private readonly MachinesStore _store;
         private readonly RemoteComputer _editing;
+        private readonly string _newProtocol;
         private readonly TextBox _name = new TextBox { Width = 260 };
         private readonly TextBox _address = new TextBox { Width = 260 };
         private readonly TextBox _user = new TextBox { Width = 260 };
@@ -546,7 +547,11 @@ namespace Roda.MenuBar
         /// <summary><paramref name="protocol"/> ("rdp" or "ssh") is what a new computer starts as: the Add menu has a line for each.</summary>
         public static void ShowFor(MachinesStore store, RemoteComputer editing = null, string protocol = null)
         {
-            if (_open != null) { _open.Activate(); return; }
+            if (_open != null)
+            {
+                if (_open._editing == editing && (editing != null || _open._newProtocol == protocol)) { _open.Activate(); return; }
+                _open.Close();
+            }
             _open = new AddRemoteComputerWindow(store, editing, protocol);
             _open.Closed += (s, e) => _open = null;
             _open.Show();
@@ -556,6 +561,7 @@ namespace Roda.MenuBar
         {
             _store = store;
             _editing = editing;
+            _newProtocol = protocol;
             Title = editing == null ? L("Add a remote computer") : L("Edit remote computer");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             SizeToContent = SizeToContent.WidthAndHeight;
@@ -614,25 +620,11 @@ namespace Roda.MenuBar
             BuildDriveCheckboxes(dev.Drives);
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            List<FrameworkElement> Row(int r, string label, FrameworkElement content)
-            {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
-                Grid.SetRow(l, r);
-                grid.Children.Add(l);
-                content.Margin = new Thickness(0, 4, 0, 4);
-                Grid.SetRow(content, r);
-                Grid.SetColumn(content, 1);
-                grid.Children.Add(content);
-                return new List<FrameworkElement> { l, content };
-            }
-            Row(0, L("Name in Roda"), _name);
-            Row(1, L("Address"), _address);
-            _userRow = Row(2, L("User name"), _user);
-            Row(3, L("Connect with"), _protocol);
+            var rows = new DialogRows();
+            rows.Row(L("Name in Roda"), _name);
+            rows.Row(L("Address"), _address);
+            _userRow = rows.Row(L("User name"), _user);
+            rows.Row(L("Connect with"), _protocol);
 
             // 2567A: Saved gateway picker + "Gateways..." manager button
             var gwRow = new StackPanel { Orientation = Orientation.Horizontal };
@@ -648,17 +640,17 @@ namespace Roda.MenuBar
                 ReloadWakeRelays(keepRelay);
             };
             gwRow.Children.Add(manageGw);
-            _gatewayRow = Row(4, L("Gateway"), gwRow);
-            _screensRow.AddRange(Row(5, L("Screens"), _screens));
+            _gatewayRow = rows.Row(L("Gateway"), gwRow);
+            _screensRow.AddRange(rows.Row(L("Screens"), _screens));
 
             // 2569A: Wake-on-LAN MAC address, optional wake-before-connect, and optional SSH relay
             var wakePanel = new StackPanel();
             wakePanel.Children.Add(_mac);
             wakePanel.Children.Add(_wakeFirst);
-            Row(6, L("MAC address"), wakePanel);
-            _wakeRelayRow.AddRange(Row(7, L("Wake through"), _wakeRelay));
+            rows.Row(L("MAC address"), wakePanel);
+            _wakeRelayRow.AddRange(rows.Row(L("Wake through"), _wakeRelay));
 
-            panel.Children.Add(grid);
+            panel.Children.Add(rows.Grid);
             panel.Children.Add(_screenDrawing);
 
             ReloadGateways(editing?.GatewayId);
@@ -1161,7 +1153,11 @@ namespace Roda.MenuBar
 
         public static void ShowFor(MachinesStore store, bool database, RemoteComputer editing = null)
         {
-            if (_open != null) { _open.Activate(); return; }
+            if (_open != null)
+            {
+                if (_open._editing == editing && _open._protocols == (database ? ServerProtocols.Databases : ServerProtocols.Files)) { _open.Activate(); return; }
+                _open.Close();
+            }
             _open = new AddServerWindow(store, database, editing);
             _open.Closed += (s, e) => _open = null;
             _open.Show();
@@ -1191,30 +1187,14 @@ namespace Roda.MenuBar
             _user.Text = editing?.User ?? "";
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            int row = 0;
-            List<FrameworkElement> Row(string label, FrameworkElement content)
-            {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
-                Grid.SetRow(l, row);
-                grid.Children.Add(l);
-                content.Margin = new Thickness(0, 4, 0, 4);
-                Grid.SetRow(content, row);
-                Grid.SetColumn(content, 1);
-                grid.Children.Add(content);
-                row++;
-                return new List<FrameworkElement> { l, content };
-            }
-            Row(L("Name in Roda"), _name);
-            Row(L("Kind"), _kind);
-            Row(L("Server"), _server);
-            _portRow.AddRange(Row(L("Port (empty: the usual one)"), _port));
-            Row(database ? L("Database") : L("Folder or share"), _path);
-            Row(L("User name"), _user);
-            panel.Children.Add(grid);
+            var rows = new DialogRows();
+            rows.Row(L("Name in Roda"), _name);
+            rows.Row(L("Kind"), _kind);
+            rows.Row(L("Server"), _server);
+            _portRow.AddRange(rows.Row(L("Port (empty: the usual one)"), _port));
+            rows.Row(database ? L("Database") : L("Folder or share"), _path);
+            rows.Row(L("User name"), _user);
+            panel.Children.Add(rows.Grid);
             panel.Children.Add(_note);
             panel.Children.Add(_problem);
 
@@ -1293,7 +1273,11 @@ namespace Roda.MenuBar
 
         public static void ShowFor(MachinesStore store, RemoteComputer editing = null)
         {
-            if (_open != null) { _open.Activate(); return; }
+            if (_open != null)
+            {
+                if (_open._editing == editing) { _open.Activate(); return; }
+                _open.Close();
+            }
             _open = new AddIcaWindow(store, editing);
             _open.Closed += (s, e) => _open = null;
             _open.Show();
@@ -1303,50 +1287,24 @@ namespace Roda.MenuBar
         {
             _store = store;
             _editing = editing;
-            Title = editing == null ? L("Add a Citrix entry") : L("Edit Citrix entry");
-            SetResourceReference(StyleProperty, "RodaDialogWindow");
-            SizeToContent = SizeToContent.WidthAndHeight;
-            ResizeMode = ResizeMode.NoResize;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            ShowInTaskbar = true;
-            Topmost = true;
+            DialogRows.Dialog(this, editing == null ? L("Add a Citrix entry") : L("Edit Citrix entry"));
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            int row = 0;
-            void Row(string label, FrameworkElement content, FrameworkElement extra = null)
-            {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
-                Grid.SetRow(l, row);
-                grid.Children.Add(l);
-                content.Margin = new Thickness(0, 4, 0, 4);
-                Grid.SetRow(content, row);
-                Grid.SetColumn(content, 1);
-                grid.Children.Add(content);
-                if (extra != null)
-                {
-                    extra.Margin = new Thickness(6, 4, 0, 4);
-                    Grid.SetRow(extra, row);
-                    Grid.SetColumn(extra, 2);
-                    grid.Children.Add(extra);
-                }
-                row++;
-            }
-            var browse = new Button { Content = L("Browse..."), MinWidth = 70 };
+            var browse = new Button { Content = L("Browse..."), MinWidth = 70, Margin = new Thickness(6, 0, 0, 0) };
             browse.Click += (s, e) =>
             {
                 var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L("Citrix files") + " (*.ica)|*.ica", CheckFileExists = true };
                 if (dialog.ShowDialog(this) == true) _address.Text = dialog.FileName;
             };
-            Row(L("Name in Roda"), _name);
-            Row(L("File or address"), _address, browse);
-            panel.Children.Add(grid);
+            var addressRow = new StackPanel { Orientation = Orientation.Horizontal };
+            addressRow.Children.Add(_address);
+            addressRow.Children.Add(browse);
+            var rows = new DialogRows();
+            rows.Row(L("Name in Roda"), _name);
+            rows.Row(L("File or address"), addressRow);
+            panel.Children.Add(rows.Grid);
             panel.Children.Add(new TextBlock { Text = L("An .ica file, or the address of your Citrix Workspace (https://...). Windows opens it with Citrix Workspace or your browser. No password here."), TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) });
             panel.Children.Add(_problem);
 

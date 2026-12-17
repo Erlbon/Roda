@@ -31,6 +31,7 @@ namespace Roda.Common
             if (item == null) return;
             if (_applied.TryGetValue(item, out _)) return;   // an item built again from a template is wired once
             _applied.Add(item, null);
+            IconFrame.Attach(item, () => item.Template?.FindName("Border", item) as Border);
             if (item.IsLoaded) Update(item);
             item.Loaded += (s, e) => Update(item);
             item.MouseEnter += (s, e) => Update(item);
@@ -89,22 +90,8 @@ namespace Roda.Common
                 b.CornerRadius = new CornerRadius(4);
                 b.SnapsToDevicePixels = true;
             }
-            // the depth principle (docs/design.md): raised, lit from above, under the pointer; pushed in while open
-            if (item.IsSubmenuOpen)
-            {
-                b.SetResourceReference(Border.BackgroundProperty, "MenuHeaderButtonSunken");
-                b.SetResourceReference(Border.BorderBrushProperty, "MenuHeaderButtonOpenBorder");
-            }
-            else if (item.IsMouseOver)
-            {
-                b.SetResourceReference(Border.BackgroundProperty, "MenuHeaderButtonRaised");
-                b.SetResourceReference(Border.BorderBrushProperty, "MenuHeaderButtonHoverBorder");
-            }
-            else
-            {
-                b.Background = Brushes.Transparent;
-                b.BorderBrush = Brushes.Transparent;
-            }
+            IconFrame.SetOpen(item, item.IsSubmenuOpen);
+            IconFrame.Refresh(item);
         }
     }
 }

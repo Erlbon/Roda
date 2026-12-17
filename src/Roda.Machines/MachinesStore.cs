@@ -27,6 +27,12 @@ namespace Roda.Machines
 
         public bool ShowHidden { get; set; }
 
+        /// <summary>1955C: stopped containers show too ("Show stopped ones").</summary>
+        public bool ShowStoppedContainers { get; set; }
+
+        /// <summary>1957A: the one alert about Docker Desktop's own updates has been given.</summary>
+        public bool DockerDesktopNoted { get; set; }
+
         /// <summary>QEMU machine folders added from elsewhere (2631A; the menu line that added them went with 2916); those in
         /// C:\Roda\Machines are found by themselves.</summary>
         public List<string> QemuFolders { get; set; } = new List<string>();
@@ -60,45 +66,64 @@ namespace Roda.Machines
         private readonly string _file;
         private readonly object _lock = new object();
 
+        // True when the file exists but could not be read (a lock, not a bad file): nothing is saved over it until a read works (card 3423)
+        private bool _unreadable;
+
         public MachinesStore(string file)
         {
             _file = file;
-            Data = Load(file);
+            Data = Load(file, out _unreadable);
         }
 
         public MachinesData Data { get; private set; }
 
         public event EventHandler Changed;
 
-        public static MachinesData Load(string file)
+        public static MachinesData Load(string file) => Load(file, out _);
+
+        private static MachinesData Load(string file, out bool unreadable)
         {
-            try
+            unreadable = false;
+            for (int attempt = 0; ; attempt++)
             {
-                if (file != null && File.Exists(file))
+                try
                 {
-                    var data = JsonSerializer.Deserialize<MachinesData>(File.ReadAllText(file), Options);
-                    if (data != null)
-                    {
-                        data.Computers ??= new List<RemoteComputer>();
-                        data.Tags ??= new Dictionary<string, List<string>>();
-                        data.RodaNames ??= new Dictionary<string, string>();
-                        data.QemuFolders ??= new List<string>();
-                        data.Gateways ??= new List<RemoteGateway>();
-                        data.DefaultPrograms ??= new Dictionary<string, string>();
-                        data.RdpDefaults ??= new RdpDefaults();
-                        data.FoldedBoxes ??= new List<string>();
-                        data.Pinned ??= new List<string>();
-                        data.BoxColours ??= new Dictionary<string, string>();
-                        MigrateFolders(data);
-                        return data;
-                    }
+                    return Read(file) ?? new MachinesData();
+                }
+                catch (IOException) when (attempt == 0)
+                {
+                    System.Threading.Thread.Sleep(300);   // antivirus or a sync tool may hold the file for a moment
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    unreadable = true;
+                    return new MachinesData();
+                }
+                catch (Exception)
+                {
+                    try { File.Copy(file, file + ".bad", true); } catch (IOException) { }   // kept, so the next save does not destroy it
+                    return new MachinesData();
                 }
             }
-            catch
-            {
-                // a broken file is kept as it is and Roda starts with an empty list; the next save replaces it
-            }
-            return new MachinesData();
+        }
+
+        private static MachinesData Read(string file)
+        {
+            if (file == null || !File.Exists(file)) return null;
+            var data = JsonSerializer.Deserialize<MachinesData>(File.ReadAllText(file), Options);
+            if (data == null) return null;
+            data.Computers ??= new List<RemoteComputer>();
+            data.Tags ??= new Dictionary<string, List<string>>();
+            data.RodaNames ??= new Dictionary<string, string>();
+            data.QemuFolders ??= new List<string>();
+            data.Gateways ??= new List<RemoteGateway>();
+            data.DefaultPrograms ??= new Dictionary<string, string>();
+            data.RdpDefaults ??= new RdpDefaults();
+            data.FoldedBoxes ??= new List<string>();
+            data.Pinned ??= new List<string>();
+            data.BoxColours ??= new Dictionary<string, string>();
+            MigrateFolders(data);
+            return data;
         }
 
         /// <summary>2932A: each machine's folder becomes a tag of the same name, and the folders go. A folder nothing
@@ -121,12 +146,17 @@ namespace Roda.Machines
         {
             lock (_lock)
             {
+                if (_unreadable)
+                {
+                    var again = Load(_file, out _unreadable);
+                    if (!_unreadable) Data = again;
+                }
                 change(Data);
                 foreach (var id in Data.Tags.Where(p => p.Value == null || p.Value.Count == 0).Select(p => p.Key).ToList())
                 {
                     Data.Tags.Remove(id);
                 }
-                if (_file != null)
+                if (_file != null && !_unreadable)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(_file));
                     string temp = _file + ".new";
@@ -151,17 +181,27 @@ namespace Roda.Machines
             }
         }
 
-        public RemoteGateway FindGateway(string id) =>
-            string.IsNullOrWhiteSpace(id)
-                ? null
-                : Data.Gateways.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
-
-        public List<Machine> RemoteMachines() => Data.Computers.Select(c => new Machine
+        public RemoteGateway FindGateway(string id)
         {
-            Id = "remote:" + c.Id,
-            Kind = c.Kind,
-            InternalName = string.IsNullOrWhiteSpace(c.User) ? c.Address : c.User + "@" + c.Address,
-            Remote = c,
-        }).ToList();
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            lock (_lock) return Data.Gateways.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public List<Machine> RemoteMachines()
+        {
+            lock (_lock)
+                return Data.Computers.Select(c => new Machine
+                {
+                    Id = "remote:" + c.Id,
+                    Kind = c.Kind,
+                    InternalName = string.IsNullOrWhiteSpace(c.User) ? c.Address : c.User + "@" + c.Address,
+                    Remote = c,
+                }).ToList();
+        }
+
+        public List<string> QemuFolders()
+        {
+            lock (_lock) return Data.QemuFolders.ToList();
+        }
     }
 }

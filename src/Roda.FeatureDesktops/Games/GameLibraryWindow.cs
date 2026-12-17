@@ -19,6 +19,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -70,6 +71,63 @@ namespace Roda.FeatureDesktops.Games
 
         public FeatureDesktop Desktop { get; }
 
+#if !RODAPE   // console games are a desktop-build part (Spoke-Otium is not in RodaPE)
+        /// <summary>The console games' library (2805C), shown instead of Steam's when the switch says Consoles.</summary>
+        public ConsoleLibraryView Consoles { get; } = new ConsoleLibraryView();
+
+        /// <summary>The switch was turned: true for Consoles, false for Steam.</summary>
+        public event Action<bool> LibraryChosen;
+
+        private readonly Button _steamSide = new Button { Content = "Steam" };
+        private readonly Button _consoleSide = new Button { Content = "Consoles" };
+
+        private bool ShowingConsoles => Consoles.Visibility == Visibility.Visible;
+
+        /// <summary>Shows the console games (true) or Steam's (false), and lights that side of the switch.</summary>
+        public void ShowConsoles(bool consoles)
+        {
+            Consoles.Visibility = consoles ? Visibility.Visible : Visibility.Collapsed;
+            _steamSide.Background = consoles ? Brushes.Transparent : PlayBrush;
+            _consoleSide.Background = consoles ? PlayBrush : Brushes.Transparent;
+            if (consoles) Consoles.Focus();
+        }
+
+        private UIElement Switch()
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (Button b in new[] { _steamSide, _consoleSide })
+            {
+                b.Foreground = Brushes.White;
+                b.Background = Brushes.Transparent;
+                b.BorderThickness = new Thickness(0);
+                b.Padding = new Thickness(14, 4, 14, 4);
+                b.Focusable = false;
+                b.Cursor = Cursors.Hand;
+                b.Template = FlatButton();
+                bool consoles = b == _consoleSide;
+                b.Click += (s, e) =>
+                {
+                    ShowConsoles(consoles);
+                    LibraryChosen?.Invoke(consoles);
+                };
+                row.Children.Add(b);
+            }
+            ShowConsoles(false);
+            return new Border
+            {
+                Child = row,
+                Background = Frozen(Color.FromArgb(0xc0, 0x0e, 0x14, 0x20)),
+                BorderBrush = Line,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(2),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 16, 20, 0),
+            };
+        }
+#endif
+
         public GameLibraryWindow(FeatureDesktop desktop)
         {
             Desktop = desktop;
@@ -113,6 +171,12 @@ namespace Roda.FeatureDesktops.Games
             FeaturePoster.Band(_poster, FeatureKinds.Games);
             FeaturePoster.Fill(_emptyPoster, FeatureKinds.Games).Children.Add(_emptyPanel);   // under the name
             outer.Children.Add(_emptyPoster);
+#if !RODAPE
+            // 2805C: console games have a library of their own beside Steam's, behind a switch in the upper right corner
+            Consoles.Visibility = Visibility.Collapsed;
+            outer.Children.Add(Consoles);
+            outer.Children.Add(Switch());
+#endif
             Content = outer;
 
             PreviewKeyDown += OnKey;
@@ -122,13 +186,6 @@ namespace Roda.FeatureDesktops.Games
                 HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
                 Place(_place);
             };
-        }
-
-        private static Brush Frozen(Color c)
-        {
-            var b = new SolidColorBrush(c);
-            b.Freeze();
-            return b;
         }
 
         #region Place and z-order (2239A)
@@ -242,7 +299,7 @@ namespace Roda.FeatureDesktops.Games
                 _hero.Children.Add(_poster);
                 return;
             }
-            ImageSource hero = Load(g.HeroPath, 1920);
+            ImageSource hero = LoadPicture(_images, g.HeroPath, 1920);
             if (hero != null)
                 _hero.Children.Add(new Image { Source = hero, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             else
@@ -254,7 +311,7 @@ namespace Roda.FeatureDesktops.Games
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Height = 160,
             });
-            ImageSource logo = Load(g.LogoPath, 800);
+            ImageSource logo = LoadPicture(_images, g.LogoPath, 800);
             if (logo != null)
                 _hero.Children.Add(new Image { Source = logo, MaxHeight = 140, MaxWidth = 520, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
             else
@@ -349,7 +406,7 @@ namespace Roda.FeatureDesktops.Games
             return b;
         }
 
-        private static ControlTemplate FlatButton()
+        internal static ControlTemplate FlatButton()
         {
             var bd = new FrameworkElementFactory(typeof(Border), "bd");
             bd.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
@@ -372,7 +429,7 @@ namespace Roda.FeatureDesktops.Games
             _row.Children.Clear();
             foreach (SteamGame g in _games)
             {
-                ImageSource pic = Load(g.HeaderPath, 460);
+                ImageSource pic = LoadPicture(_images, g.HeaderPath, 460);
                 UIElement inner;
                 if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill };
                 else
@@ -406,6 +463,7 @@ namespace Roda.FeatureDesktops.Games
                     e.Handled = true;
                 };
                 tile.ContextMenu = MenuFor(g);
+                System.Windows.Automation.AutomationProperties.SetName(tile, g.Name);
                 _row.Children.Add(tile);
             }
         }
@@ -432,33 +490,57 @@ namespace Roda.FeatureDesktops.Games
 
         private void OnKey(object sender, KeyEventArgs e)
         {
-            if (_games.Count == 0) return;
+#if !RODAPE
+            if (ShowingConsoles) return;   // the console library reads its own keys
+#endif
+            if (HandleKey(e.Key)) e.Handled = true;
+        }
+
+#if !RODAPE
+        /// <summary>A pad's press, as the key it stands for (3330A), on the side showing.</summary>
+        public void PadKey(Key key)
+        {
+            if (ShowingConsoles) Consoles.HandleKey(key);
+            else HandleKey(key);
+        }
+
+        /// <summary>The pad's B turns the "Steam · Consoles" switch (3333A), as a click on the other side does.</summary>
+        public void PadSwitchSide()
+        {
+            bool consoles = !ShowingConsoles;
+            ShowConsoles(consoles);
+            LibraryChosen?.Invoke(consoles);
+        }
+#endif
+
+        private bool HandleKey(Key key)
+        {
+            if (_games.Count == 0) return false;
             int i = _games.IndexOf(Selected);
             if (i < 0)
             {
                 // the startup poster: a key picks the first game (End the last), and starts none
-                if (e.Key is not (Key.Left or Key.Right or Key.Home or Key.End or Key.Enter)) return;
-                Select(e.Key == Key.End ? _games[^1] : _games[0], true);
-                e.Handled = true;
-                return;
+                if (key is not (Key.Left or Key.Right or Key.Home or Key.End or Key.Enter)) return false;
+                Select(key == Key.End ? _games[^1] : _games[0], true);
+                return true;
             }
-            switch (e.Key)
+            switch (key)
             {
                 case Key.Left: Select(_games[Math.Max(0, i - 1)], true); break;
                 case Key.Right: Select(_games[Math.Min(_games.Count - 1, i + 1)], true); break;
                 case Key.Home: Select(_games[0], true); break;
                 case Key.End: Select(_games[^1], true); break;
                 case Key.Enter: ActionAsked?.Invoke(_games[i], GameAction.Play); break;
-                default: return;
+                default: return false;
             }
-            e.Handled = true;
+            return true;
         }
 
-        /// <summary>A picture from Steam's cache, read once and kept; null when missing or unreadable.</summary>
-        private ImageSource Load(string path, int width)
+        /// <summary>A picture file, read once and kept in <paramref name="cache"/>; null when missing or unreadable (looked for again next time).</summary>
+        internal static ImageSource LoadPicture(Dictionary<string, ImageSource> cache, string path, int width)
         {
             if (string.IsNullOrEmpty(path)) return null;
-            if (_images.TryGetValue(path, out ImageSource cached)) return cached;
+            if (cache.TryGetValue(path, out ImageSource cached)) return cached;
             ImageSource img = null;
             try
             {
@@ -475,7 +557,7 @@ namespace Roda.FeatureDesktops.Games
                 }
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Games: picture " + path + ": " + ex.Message); }
-            _images[path] = img;
+            if (img != null) cache[path] = img;
             return img;
         }
 

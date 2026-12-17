@@ -343,8 +343,8 @@ namespace Roda.Machines.Tests
         public void FromQueryBlockTheDisk()
         {
             var qb = JsonNode.Parse("[{\"device\":\"cd0\",\"inserted\":{\"image\":{\"format\":\"raw\"}}},{\"device\":\"disk0\",\"inserted\":{\"image\":" + Info + "}}]");
-            Assert.Equal(2, QemuSnapshots.FromImageInfo(QemuSnapshots.DiskImageFromQueryBlock(qb)).Count);
-            Assert.Null(QemuSnapshots.DiskImageFromQueryBlock(JsonNode.Parse("[]")));
+            Assert.Equal(2, QemuSnapshots.FromImageInfo(QemuSnapshots.ImagesFromQueryBlock(qb).disk).Count);
+            Assert.Null(QemuSnapshots.ImagesFromQueryBlock(JsonNode.Parse("[]")).disk);
         }
 
         [Fact]
@@ -451,17 +451,6 @@ namespace Roda.Machines.Tests
                 Assert.Equal("GenericError", ex.ErrorClass);
             }
             Assert.True(server.Wait(5000));
-        }
-
-        [Fact]
-        public void NothingThereDoesNotAnswer()
-        {
-            using var t = new TempFolder();
-            Assert.False(QmpClient.Answers(Path.Combine(t.Path, "qmp.sock"), TimeSpan.FromSeconds(1)));
-            // a file left where a QEMU that ended had its socket (.NET removes its own socket files on close)
-            string stale = Path.Combine(t.Path, "stale.sock");
-            File.WriteAllText(stale, "");
-            Assert.False(QmpClient.Answers(stale, TimeSpan.FromSeconds(1)));
         }
 
         [Fact]

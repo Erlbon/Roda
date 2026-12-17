@@ -101,7 +101,6 @@
     <SolidColorBrush Color="#FFF5F6FA" x:Key="DialogButtonDisabledBackground" />
     <SolidColorBrush Color="#FF9AA1B0" x:Key="DialogButtonDisabledForeground" />
     <SolidColorBrush Color="#FF8A6410" x:Key="DialogButtonDefaultBorder" />
-    <SolidColorBrush Color="#FF9AA1B0" x:Key="DisabledColor" />
 
     <!-- The Settings window -->
     <SolidColorBrush Color="#FFF5F6FA" x:Key="SettingsWindowBackground" />
@@ -114,6 +113,11 @@
     <SolidColorBrush Color="#FFFFFFFF" x:Key="SettingsTextBoxBackground" />
     <SolidColorBrush Color="#FF1D2330" x:Key="SettingsText" />
     <SolidColorBrush Color="#FF636B7D" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF2F6B3A" x:Key="SettingsGood" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="SettingsWarning" />
+    <SolidColorBrush Color="#308A6410" x:Key="SettingsWarningTint" />
+    <SolidColorBrush Color="#FF9B2D2D" x:Key="SettingsBad" />
+    <SolidColorBrush Color="#FF3C5F86" x:Key="SettingsLink" />
     <SolidColorBrush Color="#FFF5F6FA" x:Key="SettingsButtonBackground" />
     <SolidColorBrush Color="#FFD9DDE7" x:Key="SettingsButtonBorder" />
     <SolidColorBrush Color="#FFFFFFFF" x:Key="SettingsButtonHoverBackground" />
@@ -127,6 +131,7 @@
     <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarRise" />
     <SolidColorBrush Color="#FFECDFBD" x:Key="RodaBarActive" />
     <SolidColorBrush Color="#FF8A6410" x:Key="RodaBarAmber" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="RodaIconHoverMark" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarText" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarActiveText" />
     <SolidColorBrush Color="#FF636B7D" x:Key="RodaBarMuted" />

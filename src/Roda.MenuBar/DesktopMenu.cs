@@ -116,7 +116,7 @@ namespace Roda.MenuBar
             string program = _front.Name;
             _name = new TextBlock
             {
-                Text = DesktopButtonLogic.NameText(program, model.ShortName.Replace("_", "__")),
+                Text = DesktopButtonLogic.NameText(program, model.ShortName),
                 FontSize = 14.5,
                 FontWeight = FontWeights.Bold,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -193,7 +193,7 @@ namespace Roda.MenuBar
             {
                 var ball = new Ellipse { Width = 7, Height = 7, Fill = Tint(Fore, 0.6), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
                 var hit = new Border { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
-                string tip = DesktopButtonLogic.DotTip(dot);
+                string tip = DesktopButtonLogic.DotTip(dot.DisplayName);
                 hit.ToolTip = tip;
                 AutomationProperties.SetName(hit, tip);
                 hit.MouseEnter += (s, e) => { ball.Fill = Fore; ball.Width = ball.Height = 9; };
@@ -221,7 +221,7 @@ namespace Roda.MenuBar
                 StrokeLineJoin = PenLineJoin.Round,
                 Width = 9, Height = 13,
                 VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
-                Opacity = enabled ? 0.85 : 0.25,
+                Opacity = enabled ? 0.85 : IconFrame.DisabledOpacity,
             };
             var hit = new Border { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
             string tip = left ? "Previous desktop" : "Next desktop";
@@ -244,15 +244,20 @@ namespace Roda.MenuBar
         }
 
         /// <summary>A part of the button that acts on its own: the click does not open the list (2611A).</summary>
-        private static void Clickable(UIElement part, Action action)
+        private static void Clickable(FrameworkElement part, Action action)
         {
+            void run()
+            {
+                try { action(); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: " + ex.Message); }
+            }
             part.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
             part.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                try { action(); }
-                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: " + ex.Message); }
+                run();
             };
+            IconFrame.MakeKeyboardButton(part, run, AutomationProperties.GetName(part));   // 3461: Tab, Enter and Space reach the window menu too
         }
 
         // 2197B, 2611A: the wheel goes to the next (down) or previous (up) desktop, one step per notch, not faster than
@@ -333,7 +338,7 @@ namespace Roda.MenuBar
             {
                 counts.TryGetValue(d.Id, out int n);
                 MenuItem item = Row(d, n, fore, back);
-                item.ToolTip = d.IsCurrent ? "The desktop you are on" : $"Go to {d.DisplayName}";
+                item.ToolTip = d.IsCurrent ? "The desktop you are on" : DesktopButtonLogic.DotTip(d.DisplayName);
                 DesktopInfo target = d;
                 item.Click += (s, e) => _service.Switch(target);
                 // 2871A: the PC's screens are desktops in a remote session, so a row shows what is on its screen
@@ -356,7 +361,7 @@ namespace Roda.MenuBar
                 MenuItem item = Row(d, line.Windows, fore, back);
                 // 2355C: what another screen shows is greyed
                 item.IsEnabled = group.Here || !d.IsCurrent;
-                item.ToolTip = !d.IsCurrent ? $"Go to {d.DisplayName}" : group.Here ? "The desktop you are on" : "Shown on that screen now";
+                item.ToolTip = !d.IsCurrent ? DesktopButtonLogic.DotTip(d.DisplayName) : group.Here ? "The desktop you are on" : "Shown on that screen now";
                 ToolTipService.SetShowOnDisabled(item, true);
                 item.Click += (s, e) => ScreenDesktops.Current?.Show(d.Id, _screenDevice);
                 _root.Items.Add(item);

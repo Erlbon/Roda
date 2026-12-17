@@ -226,25 +226,6 @@ namespace Roda.DynamicDesktop
             }
         }
 
-        private void RodaDesktopWindow_MouseUp(object sender, MouseButtonEventArgs e)
-        {
-            switch (e.ChangedButton)
-            {
-                case MouseButton.Left:
-                    break;
-                case MouseButton.Right:
-                    // Handled by RodaDesktopWindow_MouseRightButtonUp
-                    break;
-                case MouseButton.Middle:
-                    break;
-                case MouseButton.XButton1:
-                    if (_settings.EnableDynamicDesktop) _desktopManager.NavigationManager.NavigateBackward();
-                    break;
-                case MouseButton.XButton2:
-                    if (_settings.EnableDynamicDesktop) _desktopManager.NavigationManager.NavigateForward();
-                    break;
-            }
-        }
         #endregion
 
         #region Change notifications

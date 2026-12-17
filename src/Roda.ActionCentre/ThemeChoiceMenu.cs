@@ -24,11 +24,14 @@ namespace Roda.ActionCentre
             [ThemeNames.MetalDark] = ("#FF3A3F46", "#FFE8EAEE"),
             [ThemeNames.Light] = ("#FFF5F6FA", "#FF1D2330"),
             [ThemeNames.MetalLight] = ("#FFE2E4E8", "#FF1D2330"),
+            [ThemeNames.WoodLight] = ("#FFE7DFD3", "#FF32291B"),
+            [ThemeNames.WoodDark] = ("#FF3F2923", "#FFF1E8E5"),
         };
 
         public static ContextMenu Build()
         {
             var menu = new ContextMenu();
+            menu.Items.Add(FlyoutTitleStrip.AsMenuItem("M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 3v18", "Theme"));
 #if !RODAPE
             string current = ThemeNames.ToDisplay(Settings.Instance?.Theme);
             AddGroup(menu, "Dark", ThemeModes.DarkList(ThemeNames.Own), current);
@@ -39,7 +42,7 @@ namespace Roda.ActionCentre
 
         private static void AddGroup(ContextMenu menu, string title, List<string> themes, string current)
         {
-            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+            if (menu.Items.Count > 1) menu.Items.Add(new Separator());   // the title strip is the first item
             menu.Items.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, Opacity = 0.7, Margin = new Thickness(10, 4, 10, 2), Focusable = false });
             foreach (string theme in themes)
             {

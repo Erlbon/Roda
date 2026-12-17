@@ -46,7 +46,7 @@ namespace Roda.MenuBarExtensions
             }
 #endif
             _grabber = new ScreenGrabber(ReadOptions,
-                                         folder => _settings.ScreenGrabLastFolder = folder ?? "",
+                                         folder => settings.ScreenGrabLastFolder = folder ?? "",   // not _settings: Stop clears it while a grab is open (card 3449)
                                          line => ShellLogger.Warning(line));
             // 9 Dec 2026: a copied grab goes into the status panel while it is pinned open on the grab's screen
             _grabber.PostToPanel = PostToPanel;

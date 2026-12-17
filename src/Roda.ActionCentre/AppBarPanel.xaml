@@ -35,12 +35,19 @@
                                 <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
                             </deco:DecoBorder>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="IsMouseOver" Value="True"/>
+                                        <Condition Property="IsEnabled" Value="True"/>
+                                    </MultiTrigger.Conditions>
                                     <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
                                     <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}"/>
-                                </Trigger>
+                                </MultiTrigger>
                                 <Trigger Property="IsKeyboardFocused" Value="True">
                                     <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -62,8 +69,7 @@
             <!-- The strip at the top, as in the action centre: the title and the pin. -->
             <DockPanel Grid.Row="0" Margin="12,12,10,6">
                 <Button x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the program panel open">
-                    <!-- 10 Dec 2026: the pushpin stuck in the cork, as in the status panel (IconPin) -->
-                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
+                    <ContentControl x:Name="PinIcon" Width="22" Height="22" Focusable="False" ContentTemplate="{DynamicResource Icon.PinOut}"/>
                 </Button>
                 <!-- 2662A (10 Dec 2026): a tab per room, Android-style (the name, a line under the one shown); with
                      only Programs there is no tab row, just the title -->

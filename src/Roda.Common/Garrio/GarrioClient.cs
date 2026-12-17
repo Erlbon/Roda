@@ -319,6 +319,10 @@ namespace Roda.Common.Garrio
             {
                 // not one of ours (a stray log line); ignored like any unknown line
             }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // Credential Manager failed while answering "ready" (OpenHistory): the connection stays up, history stays unopened (card 3439)
+            }
         }
 
         private void SetState(GarrioState state)

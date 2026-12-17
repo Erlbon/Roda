@@ -175,9 +175,9 @@ namespace Roda.FeatureDesktops
             try
             {
                 if (p.Path != null)
-                    Process.Start(new ProcessStartInfo(p.Path) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetDirectoryName(p.Path) });
+                    Process.Start(new ProcessStartInfo(p.Path) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetDirectoryName(p.Path) })?.Dispose();
                 else
-                    Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + p.AppUserModelId) { UseShellExecute = true });
+                    Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + p.AppUserModelId) { UseShellExecute = true })?.Dispose();
             }
             catch (Exception ex) { Debug.WriteLine("Feature desktops: could not start " + p.Program?.Name + ": " + ex.Message); }
         }

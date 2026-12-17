@@ -180,7 +180,7 @@ namespace Roda.MenuBarExtensions
             if (e.ChangedButton != MouseButton.Middle) return;
             e.Handled = true;
             string text = ClockSupport.CopyFormats(DateTime.Now)[0].Text;
-            if (Copy(text)) Flash("Copied " + text);
+            if (Copy(text)) Flash($"Copied {text}");
         }
 
         private static bool Copy(string text) => Roda.Common.ClipboardWrite.TrySetText(text);

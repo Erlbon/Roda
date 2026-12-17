@@ -87,8 +87,6 @@ namespace Roda.FeatureDesktops
             finally { _filling = false; }
         }
 
-        private Brush Res(string key, Brush fallback) => TryFindResource(key) as Brush ?? fallback;
-
         /// <summary>The screens to scale, as they stand; the picked one outlined in blue, feature screens tinted.</summary>
         private void Draw(IReadOnlyList<FeatureDesktopHost.PageScreen> screens)
         {

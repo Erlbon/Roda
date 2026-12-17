@@ -211,6 +211,7 @@ namespace Roda.Common
             if (!InBoxes)
             {
                 _boxes.Clear();
+                ForgetColumns();
                 return base.ArrangeOverride(arrangeSize);
             }
             if (InColumns) PlaceColumns(arrangeSize.Width);
@@ -224,6 +225,7 @@ namespace Roda.Common
         private double Place(double width)
         {
             _boxes.Clear();
+            ForgetColumns();
             _places = new List<KeyValuePair<UIElement, Rect>>();
             double y = Edge, start = -1;
             UIElement heading = null;
@@ -486,14 +488,21 @@ namespace Roda.Common
         }
 
         /// <summary>Lays out the plain lines and the columns; width NaN: as wide as they need. Returns the size.</summary>
-        private Size PlaceColumns(double width)
+        private void ForgetColumns()
         {
-            _boxes.Clear();
             _columnOf.Clear();
             _boxOf.Clear();
             _boxViews.Clear();
+        }
+
+        private Size PlaceColumns(double width)
+        {
+            _boxes.Clear();
+            ForgetColumns();
             _places = new List<KeyValuePair<UIElement, Rect>>();
             var (plain, boxes, nowhere, lead) = Group();
+            var current = new HashSet<UIElement>(boxes.Select(b => b.Key));   // lines rebuilt since: their old keys go (card 3447)
+            foreach (UIElement gone in _first.Keys.Where(k => !current.Contains(k)).ToList()) _first.Remove(gone);
             double leadHeight = lead.Sum(l => l.DesiredSize.Height), leadWidth = lead.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max();
             foreach (UIElement e in nowhere) _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
 
@@ -605,26 +614,28 @@ namespace Roda.Common
         private void OnColumnKeys(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (!InColumns || e.Handled) return;
-            var lines = _places.Where(p => _columnOf.ContainsKey(p.Key) && p.Key is MenuItem m && m.IsEnabled && m.Focusable && m.IsVisible)
-                .Select(p => (Item: (MenuItem)p.Key, Column: _columnOf[p.Key], Rect: p.Value)).ToList();
+            // a heading that folds its box is a stop too (3457): Enter or Space folds it
+            var lines = _places.Where(p => _columnOf.ContainsKey(p.Key) && p.Key is FrameworkElement f && f.IsVisible &&
+                    ((p.Key is MenuItem m && m.IsEnabled && m.Focusable) || (p.Key is Separator h && MenuBoxes.GetFoldable(h) && h.Focusable)))
+                .Select(p => (Item: (FrameworkElement)p.Key, Column: _columnOf[p.Key], Rect: p.Value)).ToList();
             if (lines.Count == 0) return;
             int at = lines.FindIndex(l => l.Item.IsKeyboardFocusWithin);
-            MenuItem to = null;
+            FrameworkElement to = null;
             switch (e.Key)
             {
                 case Key.Down:
-                    if (at >= 0 && lines[at].Item.IsSubmenuOpen) return;
+                    if (at >= 0 && lines[at].Item is MenuItem { IsSubmenuOpen: true }) return;
                     to = lines[at < 0 ? 0 : (at + 1) % lines.Count].Item;
                     break;
                 case Key.Up:
-                    if (at >= 0 && lines[at].Item.IsSubmenuOpen) return;
+                    if (at >= 0 && lines[at].Item is MenuItem { IsSubmenuOpen: true }) return;
                     to = lines[at <= 0 ? lines.Count - 1 : at - 1].Item;
                     break;
                 case Key.Left:
                 case Key.Right:
                     if (at < 0) return;
                     var here = lines[at];
-                    if (e.Key == Key.Right && here.Item.HasItems) return;   // Right opens its submenu, as ever
+                    if (e.Key == Key.Right && here.Item is MenuItem { HasItems: true }) return;   // Right opens its submenu, as ever
                     int column = here.Column + (e.Key == Key.Right ? 1 : -1);
                     var beside = lines.Where(l => l.Column == column && l.Rect.Height > 0).ToList();
                     if (beside.Count == 0) return;
@@ -639,12 +650,29 @@ namespace Roda.Common
             e.Handled = true;
         }
 
+        private Brush _penBrush, _thumbSource, _thumbBrush;
+        private Pen _pen;
+
+        // the scroll thumb is the theme's muted brush at half strength, rebuilt only when the theme brush changes
+        private Brush ThumbBrush()
+        {
+            var source = TryFindResource("RodaMuted") as SolidColorBrush;
+            if (source != _thumbSource || _thumbBrush == null)
+            {
+                _thumbSource = source;
+                _thumbBrush = new SolidColorBrush(source?.Color ?? Colors.Gray) { Opacity = 0.5 };
+                _thumbBrush.Freeze();
+            }
+            return _thumbBrush;
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             base.OnRender(dc);
             if (!Boxed) return;
             Brush fill = TintFill ?? Fill, line = TintLine ?? Line;
-            var pen = line == null ? null : new Pen(line, 1);
+            if (line != _penBrush) { _pen = line == null ? null : new Pen(line, 1); _penBrush = line; }
+            var pen = _pen;
             foreach (Rect b in _boxes)
             {
                 Rect r = new Rect(b.X + 0.5, b.Y + 0.5, Math.Max(0, b.Width - 1), Math.Max(0, b.Height - 1));
@@ -654,7 +682,7 @@ namespace Roda.Common
                 dc.DrawGeometry(fill, pen, DecoGeometry.Chamfer(r, new CornerRadius(Corner), new Thickness(0)));
                 dc.Pop();
             }
-            var thumbBrush = new SolidColorBrush(Color.FromArgb(0x77, 0x80, 0x80, 0x80));
+            Brush thumbBrush = ThumbBrush();
             foreach (var view in _boxViews)
             {
                 Rect? track = Track(view.Area, view.Box);

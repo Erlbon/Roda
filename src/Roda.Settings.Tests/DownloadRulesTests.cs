@@ -25,6 +25,14 @@ namespace Roda.Settings.Tests
         }
 
         [Theory]
+        [InlineData("RodaSetup.exe.ab12cd34ef56.part", true)]
+        [InlineData("RodaSetup.exe.part", true)]
+        [InlineData("RodaSetup.exe.sig.ab12cd34ef56.part", false)]
+        [InlineData("RodaSetup.exe2.part", false)]
+        public void OnlyAPartialFileOfThatFileIsDeletedAsAnOldOne(string candidate, bool expected) =>
+            Assert.Equal(expected, DownloadRules.IsPartOf("RodaSetup.exe", candidate));
+
+        [Theory]
         [InlineData(0, 100, 0)]
         [InlineData(40, 100, 40)]
         [InlineData(100, 100, 100)]   // whole: only the check is left
@@ -165,6 +173,85 @@ namespace Roda.Settings.Tests
             Assert.False(File.Exists(part));
         }
 
+        private static Task<(string path, string error)> FetchFromOwnServer(FlakyServer server, string folder)
+        {
+            var release = ReleaseRules.OnOwnServer(new GitHubRelease { Repository = "scummvm/scummvm", Tag = "v2026.4.0" },
+                server.Url + "scummvm-2026.4.0-win32-x86_64.zip", Payload.Length);
+            return ReleaseFetch.DownloadCheckedAsync(release, release.Assets[0], folder, null);
+        }
+
+        [Fact]
+        public async Task AFileOnItsProjectsOwnServer_IsCheckedAgainstTheSha256BesideIt()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var (path, error) = await FetchFromOwnServer(server, folder);
+            Assert.Null(error);
+            Assert.Equal(Payload, File.ReadAllBytes(path));
+        }
+
+        [Fact]
+        public async Task AFileThatDoesNotMatchTheSha256BesideIt_IsRefused_AndNothingIsKept()
+        {
+            using var server = new FlakyServer(Payload) { Beside = new string('0', 64) };
+            string folder = NewFolder();
+            var (path, error) = await FetchFromOwnServer(server, folder);
+            Assert.Null(path);
+            Assert.Equal("the downloaded file does not match the checksum published beside it", error);
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+
+        private static Task<(string path, string error)> FetchWithoutSums(FlakyServer server, string folder, string fingerprint)
+        {
+            var file = new ReleaseFile { Name = "ares-windows-x64.zip", Size = Payload.Length, Url = server.Url + "ares-windows-x64.zip", Sha256 = fingerprint };
+            var release = new GitHubRelease { Repository = "ares-emulator/ares", Tag = "v148", Assets = new[] { file } };
+            return ReleaseFetch.DownloadCheckedAsync(release, file, folder, null);
+        }
+
+        [Fact]
+        public async Task AReleaseWithoutSha256Sums_IsCheckedAgainstGitHubsFingerprint()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var (path, error) = await FetchWithoutSums(server, folder, server.Hash);
+            Assert.Null(error);
+            Assert.Equal(Payload, File.ReadAllBytes(path));
+        }
+
+        [Fact]
+        public async Task AReleaseWithoutSha256Sums_WhoseFileDoesNotMatchGitHubsFingerprint_IsRefused_AndNothingIsKept()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var (path, error) = await FetchWithoutSums(server, folder, new string('0', 64));
+            Assert.Null(path);
+            Assert.Equal("the downloaded file does not match GitHub's fingerprint", error);
+            Assert.Empty(Directory.GetFiles(folder));
+
+            (path, error) = await FetchWithoutSums(server, folder, null);
+            Assert.Null(path);
+            Assert.Equal("the release has neither a SHA256SUMS file nor GitHub's fingerprint", error);
+        }
+
+        [Fact]
+        public async Task AFixedFile_IsCheckedAgainstTheSha256InRodasPartsList_AndAMismatchIsRefused()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var good = ReleaseRules.Pinned("mrbumpy409/GeneralUser-GS", "2.0.3", server.Url + "GeneralUser-GS.sf2", server.Hash, Payload.Length);
+            var (path, error) = await ReleaseFetch.DownloadCheckedAsync(good, good.Assets[0], folder, null);
+            Assert.Null(error);
+            Assert.Equal(Payload, File.ReadAllBytes(path));
+            Assert.Equal(new Version(2, 0, 3), good.Version);
+
+            string other = NewFolder();
+            var bad = ReleaseRules.Pinned("mrbumpy409/GeneralUser-GS", "2.0.3", server.Url + "GeneralUser-GS.sf2", new string('0', 64), Payload.Length);
+            (path, error) = await ReleaseFetch.DownloadCheckedAsync(bad, bad.Assets[0], other, null);
+            Assert.Null(path);
+            Assert.Equal("the downloaded file does not match the checksum in Roda's parts list", error);
+            Assert.Empty(Directory.GetFiles(other));
+        }
+
         private static string NewFolder()
         {
             string folder = Path.Combine(Path.GetTempPath(), "roda-download-test-" + Guid.NewGuid().ToString("N"));
@@ -192,6 +279,8 @@ namespace Roda.Settings.Tests
             public long DropFirstAfter { get; init; }
             public bool IgnoreRange { get; init; }
             public int Status { get; init; } = 200;
+            /// <summary>The hash the ".sha256" beside a file says; null for the file's own.</summary>
+            public string Beside { get; init; }
             public string Hash { get; }
             public string Url { get; }
             private readonly ConcurrentQueue<string> _requests = new();
@@ -234,6 +323,11 @@ namespace Roda.Settings.Tests
                         if (target.EndsWith("SHA256SUMS"))
                         {
                             await Send(stream, 200, "OK", Encoding.ASCII.GetBytes($"{Hash}  setup.exe\n"), null);
+                            return;
+                        }
+                        if (target.EndsWith(".sha256"))
+                        {
+                            await Send(stream, 200, "OK", Encoding.ASCII.GetBytes($"{Beside ?? Hash}\n"), null);   // the hash alone, as ScummVM's
                             return;
                         }
                         int n = Interlocked.Increment(ref _fileRequests);

@@ -125,14 +125,14 @@ namespace Roda
             {
                 Child = grid,
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(40, 128, 128, 128)),
                 Padding = new Thickness(0, 2, 0, 4),
             };
+            border.SetResourceReference(Border.BorderBrushProperty, "SettingsButtonBorder");
             if (part.Id == _spokeHighlight)
             {
-                border.Background = new SolidColorBrush(Color.FromArgb(40, 0, 120, 215));
+                border.SetResourceReference(Border.BackgroundProperty, "SettingsTabHoverBackground");
+                border.SetResourceReference(Border.BorderBrushProperty, "SettingsTabSelectedMarker");
                 border.BorderThickness = new Thickness(2, 0, 0, 1);
-                border.BorderBrush = SystemColors.HighlightBrush;
             }
             return border;
         }
@@ -231,9 +231,12 @@ namespace Roda
         }
 
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
-        private async Task addOrUpdatePart(PartEntry part)
+        private async Task<bool> addOrUpdatePart(PartEntry part)
         {
             var manager = SpokeManager.Instance;
+            // 3664A: a part that needs another (PhoneBox needs scrcpy's adb) adds that one first, with its own question
+            PartEntry needed = part.Needs == null ? null : manager.Find(part.Needs);
+            if (needed != null && !manager.IsThere(needed) && !await addOrUpdatePart(needed)) return false;
             setSpokeBusy(true);
             try
             {
@@ -247,13 +250,13 @@ namespace Roda
                 if (!state.CanAdd && !state.CanUpdate || lookup.File == null)
                 {
                     showSpokeProgress(part.Id, null);
-                    return;
+                    return false;
                 }
                 // 2773: the first part put in the Roda folder asks where that is, once
                 if (manager.InRodaFolder(part) && !Roda.MenuBar.RodaFolderQuestion.EnsureChosen(this))
                 {
                     showSpokeProgress(part.Id, null);
-                    return;
+                    return false;
                 }
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
@@ -261,8 +264,8 @@ namespace Roda
                         part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, folder),
                     state.CanUpdate ? DisplayString.Translate("Update a part") : DisplayString.Translate("Add a part"),
                     DisplayString.Translate("Download"));
-                if (!yes) { showSpokeProgress(part.Id, null); return; }
-                await installPart(part);
+                if (!yes) { showSpokeProgress(part.Id, null); return false; }
+                return await installPart(part);
             }
             finally
             {
@@ -283,7 +286,11 @@ namespace Roda
                 showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
                 return false;
             }
-            showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
+            showSpokeProgress(part.Id, string.Format(DisplayString.Translate(part.IsPinned
+                ? "{0} matches the checksum in Roda's parts list and is in place."
+                : part.Download != null
+                ? "{0} matches the checksum published beside it and is in place."
+                : "{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
             afterPartChanged(part);
             return true;
         }
@@ -295,7 +302,8 @@ namespace Roda
             var window = new SpokeRemoveWindow(this, part, manager.FolderOf(part), manager.DataFolderOf(part));
             if (window.ShowDialog() != true) return;
             if (!await stopIfRunning(part)) return;
-            string error = manager.Remove(part, window.AlsoData);
+            bool alsoData = window.AlsoData;
+            string error = await Task.Run(() => manager.Remove(part, alsoData));   // the part's own uninstaller can take minutes
             showSpokeProgress(part.Id, error == null
                 ? string.Format(DisplayString.Translate("{0} is removed."), part.ShownName)
                 : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error)));
@@ -305,6 +313,12 @@ namespace Roda
         // 3253A: a running program cannot be replaced or deleted; ask, then stop it (nothing starts again until it is needed)
         private async Task<bool> stopIfRunning(PartEntry part)
         {
+            // PhoneBox's agent is ended without a question: Roda starts it again when the part changes (3663A, 3665A)
+            if (part.Id == "phonebox")
+            {
+                await Roda.ActionCentre.InfoScreenAgent.StopAsync(SpokeManager.Instance.FolderOf(part));
+                return true;
+            }
             string question = SpokeManager.RunningQuestion?.Invoke(part.Id);
             if (question == null) return true;
             if (!await askAsync(DisplayString.Translate(question), DisplayString.Translate("Garrio is running"), DisplayString.Translate("Stop and continue"))) return false;
@@ -416,10 +430,10 @@ namespace Roda
                 panel.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("Its settings and data are in {0}; they stay unless this is ticked."), dataFolder), TextWrapping = TextWrapping.Wrap, Opacity = 0.8, Foreground = text, Margin = new Thickness(0, 2, 0, 0) });
             }
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-            var ok = new Button { Content = DisplayString.Translate("Remove"), IsDefault = true, MinWidth = 90, Height = 26, Margin = new Thickness(0, 0, 8, 0) };
+            var ok = new Button { Content = DisplayString.Translate("Remove"), IsDefault = true, MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => DialogResult = true;
             buttons.Children.Add(ok);
-            buttons.Children.Add(new Button { Content = DisplayString.Translate("Cancel"), IsCancel = true, MinWidth = 90, Height = 26 });
+            buttons.Children.Add(new Button { Content = DisplayString.Translate("Cancel"), IsCancel = true, MinWidth = 90 });
             panel.Children.Add(buttons);
             Content = panel;
         }

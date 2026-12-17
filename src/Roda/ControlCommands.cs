@@ -586,6 +586,7 @@ namespace Roda
             nameof(Settings.FileManager),
             nameof(Settings.EnableDeveloperTools),
             nameof(Settings.KeepDeveloperChannelOn),
+            nameof(Settings.WineDroidPath),   // a program Roda would start (card 3406)
         };
 
         private static object SettingCmd(IDictionary<string, string> args)

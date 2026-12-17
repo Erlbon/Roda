@@ -23,11 +23,19 @@
 //                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
 //         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
+//         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
 //         "setup": "{AppId}",              optional: the release file is the part's own Inno Setup program (Dossier): Roda
 //                                          runs it silently into the folder, and has its uninstaller take it away; the
 //                                          AppId finds a copy its own setup put elsewhere (16 Dec 2026)
+//         "download": "https://.../{version}/x-{version}.zip",   optional, instead of "asset" (3341A, 17 Dec 2026): the
+//                                          project's own server has the zip, its GitHub releases only the version (the
+//                                          latest tag); the zip is checked against "<zip>.sha256" beside it
+//         "sha256": "<64 hex>", "version": "2.0.3",   optional, with "download" (3381C, 17 Dec 2026): a project with no
+//                                          release or tag at all (GeneralUser GS): "download" is one fixed https file (no
+//                                          "{version}", any kind of file), checked against this SHA-256 and copied into the
+//                                          folder as it is; its name is the "check"; a newer file needs a new list
 //         "signer": "Example Signer" } optional: the name on the certificate its .exe and .dll files must be signed
 //                                          with; switches the signature check on for this part (2627A 2675A)
 //     ] }
@@ -60,6 +68,8 @@ namespace Roda.Common.Spokes
         public string Folder { get; init; }
         public string Check { get; init; }
         public string Data { get; init; }
+        /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
+        public string Needs { get; init; }
         public string Licence { get; init; }
         public string NeededBy { get; init; }
         public Version MinRoda { get; init; }
@@ -69,6 +79,21 @@ namespace Roda.Common.Spokes
         /// <summary>The Inno Setup AppId (with its braces) of a part whose release file is its own setup program, which Roda
         /// runs silently into the part's folder; null for a part that is a zip.</summary>
         public string Setup { get; init; }
+
+        /// <summary>3341A: for a project whose GitHub releases carry no files (ScummVM), where its own server has the
+        /// file: an https address with "{version}" for the version in the project's latest GitHub tag. The file is
+        /// checked against the "&lt;file&gt;.sha256" published beside it. Null for a part whose file is on its release.</summary>
+        public string Download { get; init; }
+
+        /// <summary>3381C, 17 Dec 2026: for a project with no GitHub release or tag (GeneralUser GS), the SHA-256 of the
+        /// one fixed file "download" names; the file is checked against it. Null for every other part.</summary>
+        public string Sha256 { get; init; }
+
+        /// <summary>The version of that fixed file, as the list states it; with <see cref="Sha256"/> only.</summary>
+        public string PinnedVersion { get; init; }
+
+        /// <summary>True for a part whose one fixed file and its SHA-256 are in the list itself.</summary>
+        public bool IsPinned => Sha256 != null;
 
         /// <summary>True when the manager fetches it (not built in).</summary>
         public bool IsSeparate => Kind != PartKind.BuiltIn;
@@ -121,6 +146,7 @@ namespace Roda.Common.Spokes
         }
 
         private static readonly Regex IdRx = new Regex("^[a-z0-9][a-z0-9-]{0,39}$", RegexOptions.CultureInvariant);
+        private static readonly Regex Sha256Rx = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
         private static readonly Regex FolderNameRx = new Regex(@"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$", RegexOptions.CultureInvariant);
 
         /// <summary>
@@ -181,20 +207,36 @@ namespace Roda.Common.Spokes
                 Folder = Str(p, "folder"),
                 Check = Str(p, "check"),
                 Data = Str(p, "data"),
+                Needs = Str(p, "needs"),
                 Licence = Str(p, "licence"),
                 NeededBy = Str(p, "neededBy"),
                 MinRoda = UpdateRules.ParseVersion(Str(p, "minRoda")),
                 MaxRoda = UpdateRules.ParseVersion(Str(p, "maxRoda")),
                 Signer = Str(p, "signer")?.Trim(),
                 Setup = Str(p, "setup")?.Trim(),
+                Download = Str(p, "download")?.Trim(),
+                Sha256 = Str(p, "sha256")?.Trim().ToLowerInvariant(),
+                PinnedVersion = Str(p, "version")?.Trim(),
             };
             if (!e.IsSeparate) return e;
             // a part the manager fetches must say from where, what and to where, all within the rules
-            if (e.Repository == null || string.IsNullOrWhiteSpace(e.Asset)) return null;
-            if (e.Setup == null ? !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+            if (e.Repository == null) return null;
+            if (e.IsPinned)
+            {
+                if (e.Setup != null || e.Asset != null || !Sha256Rx.IsMatch(e.Sha256) || UpdateRules.ParseVersion(e.PinnedVersion) == null) return null;
+                if (ReleaseRules.PinnedName(e.Download) != e.Check) return null;
+            }
+            else if (e.PinnedVersion != null) return null;
+            else if (e.Download != null)
+            {
+                if (e.Setup != null || ReleaseRules.DownloadUrl(e.Download, "v1.0.0") == null) return null;
+            }
+            else if (string.IsNullOrWhiteSpace(e.Asset)) return null;
+            else if (e.Setup == null ? !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
                                 : !(e.Asset.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && PartFiles.SetupIdOk(e.Setup))) return null;
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
+            if (e.Needs != null && (!IdRx.IsMatch(e.Needs) || e.Needs == e.Id)) return null;
             if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;
             return e;
         }

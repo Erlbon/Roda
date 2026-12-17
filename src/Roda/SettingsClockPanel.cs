@@ -1,4 +1,5 @@
 using Roda.Clock;
+using Roda.Common.Localization;
 using Roda.MenuBarExtensions;
 using System;
 using System.Collections.Generic;
@@ -289,7 +290,7 @@ namespace Roda
             foreach (string l in _settings.ClockCounts)
             {
                 ClockCount c = ClockCount.Parse(l);
-                _countList.Items.Add(c == null ? l : c.Describe(now, week) + "   (" + PlaceNames[(int)c.Place].ToLowerInvariant() + ")");
+                _countList.Items.Add(c == null ? l : $"{c.Describe(now, week)}   ({AutoTranslate.Text(PlaceNames[(int)c.Place]).ToLowerInvariant()})");
             }
             _countList.SelectedIndex = select;
         }

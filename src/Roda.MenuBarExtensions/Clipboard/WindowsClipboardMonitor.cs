@@ -100,13 +100,8 @@ namespace Roda.MenuBarExtensions.Clipboard
                     {
                         ct.ThrowIfCancellationRequested();
 
-                        if (!await NativeClipboardAccess.Semaphore.WaitAsync(1500, ct).ConfigureAwait(false))
-                        {
-                            ShellLogger.Warning($"Clipboard monitor: seq={sequenceNumber} timed out waiting for Roda clipboard lock.");
-                            return;
-                        }
-
-                        try
+                        // No lock held across the await: the read runs on the UI thread, where the clipboard writer runs too, so the two
+                        // never overlap, and a lock held here made a paste wait on the UI thread for up to 2 s (card 3440).
                         {
                             ct.ThrowIfCancellationRequested();
 
@@ -142,10 +137,6 @@ namespace Roda.MenuBarExtensions.Clipboard
                                 return;
                             }
                         }
-                        finally
-                        {
-                            NativeClipboardAccess.Semaphore.Release();
-                        }
 
                         await Task.Delay(backoffs[attempt], ct).ConfigureAwait(false);
                     }
@@ -163,7 +154,23 @@ namespace Roda.MenuBarExtensions.Clipboard
 
         private enum ReadStatus { Success, Retry, Skipped }
 
+        // The privacy flags and the data must belong to the same clipboard content (card 3411): if the sequence number moved on
+        // before or during the read, the capture is dropped and the newer change's own handler reads it.
         private (ReadStatus Status, ClipboardCapture Capture, string Detail) ReadClipboardOnStaThread(uint seq)
+        {
+            if (!StillSequence(seq)) return (ReadStatus.Skipped, null, "the clipboard changed again");
+            var result = ReadClipboardUnchecked();
+            if (result.Status == ReadStatus.Success && !StillSequence(seq)) return (ReadStatus.Skipped, null, "the clipboard changed again while it was read");
+            return result;
+        }
+
+        private static bool StillSequence(uint seq)
+        {
+            uint now = WindowsClipboardInterop.GetClipboardSequenceNumber();
+            return now == 0 || now == seq;
+        }
+
+        private (ReadStatus Status, ClipboardCapture Capture, string Detail) ReadClipboardUnchecked()
         {
             IntPtr hwnd = _hwndSource?.Handle ?? IntPtr.Zero;
             ClipboardInspection info = WindowsClipboardInterop.InspectClipboard(hwnd);

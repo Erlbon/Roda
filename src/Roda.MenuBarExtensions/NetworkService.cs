@@ -78,7 +78,7 @@ namespace Roda.MenuBarExtensions
 
         public bool CanJoin => NetworkLogic.CanJoin(Kind);
         public bool CanForget => HasProfile || OnStick;
-        public string Name => (Connected ? "✓ " : "") + (string.IsNullOrEmpty(Ssid) ? "(hidden network)" : Ssid);
+        public string Name => (Connected ? "✓ " : "") + Ssid;
         public string Details
         {
             get
@@ -128,6 +128,7 @@ namespace Roda.MenuBarExtensions
     public sealed class NetworkService : IDisposable
     {
         private IntPtr _handle = IntPtr.Zero;
+        private bool _disposed;   // read and written under _lock
         private WlanNative.WlanNotificationCallback _callback; // kept in a field so the GC does not take it
         private readonly object _lock = new object();
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
@@ -256,8 +257,8 @@ namespace Roda.MenuBarExtensions
                 break;
             }
             info.Dns = p.DnsAddresses.Where(d => d.AddressFamily == AddressFamily.InterNetwork).Select(d => d.ToString()).ToList();
-            try { info.Mac = NetworkLogic.MacText(ni.GetPhysicalAddress()?.GetAddressBytes()); } catch { }
-            try { info.Speed = ni.Speed; } catch { }
+            try { info.Mac = NetworkLogic.MacText(ni.GetPhysicalAddress()?.GetAddressBytes()); } catch (Exception ex) { ShellLogger.Debug($"Network: no MAC address for {ni.Name}: {ex.Message}"); }
+            try { info.Speed = ni.Speed; } catch (Exception ex) { ShellLogger.Debug($"Network: no speed for {ni.Name}: {ex.Message}"); }
         }
 
         private static bool IsAdmin()
@@ -273,7 +274,17 @@ namespace Roda.MenuBarExtensions
         private static bool IsSafeConnectionName(string name) =>
             !string.IsNullOrWhiteSpace(name) && !name.Any(c => char.IsControl(c));
 
-        private static string PsLiteral(string s) => "'" + (s ?? "").Replace("'", "''") + "'";
+        // PowerShell ends a single-quoted string at ' and at the typographic quotes U+2018, U+2019, U+201A and U+201B too
+        internal static string PsLiteral(string s)
+        {
+            var sb = new System.Text.StringBuilder("'");
+            foreach (char c in s ?? "")
+            {
+                sb.Append(c);
+                if (c == '\'' || (c >= '‘' && c <= '‛')) sb.Append(c);
+            }
+            return sb.Append('\'').ToString();
+        }
 
         /// <summary>Runs a PowerShell script elevated (one UAC prompt) via -EncodedCommand, avoiding cmd.exe shell parsing.</summary>
         private static bool RunElevatedPowerShell(string script, out string message)
@@ -444,6 +455,7 @@ namespace Roda.MenuBarExtensions
         {
             lock (_lock)
             {
+                if (_disposed) { _openMessage = "Wi-Fi was closed."; return false; }   // a call that began before Dispose must not open a new handle (card 3441)
                 if (_handle != IntPtr.Zero) return true;
                 try
                 {
@@ -542,7 +554,7 @@ namespace Roda.MenuBarExtensions
                 }
                 RaiseChanged();
             }
-            catch { }
+            catch (Exception ex) { ShellLogger.Warning($"Network: Wi-Fi notification failed: {ex.Message}"); }
         }
 
         /// <summary>Windows' own sentence for a WLAN reason code (1199A); null when there is none.</summary>
@@ -558,7 +570,7 @@ namespace Roda.MenuBarExtensions
                     return s.Length > 0 ? s : null;
                 }
             }
-            catch { }
+            catch (Exception ex) { ShellLogger.Debug($"Network: no text for WLAN reason {reason}: {ex.Message}"); }
             return "Reason code " + reason + ".";
         }
 
@@ -1087,7 +1099,7 @@ namespace Roda.MenuBarExtensions
                 if (folder != null && Directory.Exists(folder))
                     foreach (string f in Directory.GetFiles(folder, "wifi-*.xml")) set.Add(Path.GetFileName(f));
             }
-            catch { }
+            catch (Exception ex) { ShellLogger.Debug($"Network: could not list the stick's Wi-Fi files: {ex.Message}"); }
             return set;
         }
 
@@ -1138,6 +1150,7 @@ namespace Roda.MenuBarExtensions
             {
                 handle = _handle;
                 _handle = IntPtr.Zero;
+                _disposed = true;
             }
             // Close outside _lock: WlanCloseHandle blocks until active WLAN notifications return,
             // and subscribers to Changed may re-enter NetworkService and acquire _lock.

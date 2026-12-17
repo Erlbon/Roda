@@ -138,7 +138,7 @@ namespace Roda.ActionCentre
             shadowTurn.Children.Add(new TranslateTransform(0.8, 1.3));
             // soft without a blur effect (which was redrawn at every move of a hand and cost a third of the face's
             // processor time): a darker middle and a lighter fringe, the outline drawn wide and round
-            _shadows.Children.Add(new Polygon { Points = points, Fill = Rgb(0x000000, ShadowBlur ? (byte)0x70 : (byte)0x48), Stroke = ShadowBlur ? null : Rgb(0x000000, 0x26), StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round, RenderTransform = shadowTurn });
+            _shadows.Children.Add(new Polygon { Points = points, Fill = Rgb(0x000000, 0x48), Stroke = Rgb(0x000000, 0x26), StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round, RenderTransform = shadowTurn });
             var hand = new Polygon { Points = points, Fill = fill, Stroke = stroke, StrokeThickness = strokeThickness, StrokeLineJoin = PenLineJoin.Round, RenderTransform = turn };
             Children.Add(hand);
             return hand;
@@ -146,12 +146,8 @@ namespace Roda.ActionCentre
 
         private void AddShadowLayer()
         {
-            if (ShadowBlur) _shadows.Effect = new BlurEffect { Radius = 1.6, KernelType = KernelType.Gaussian };
             Children.Add(_shadows);
         }
-
-        /// <summary>The old blurred shadows; kept only so the two can be compared.</summary>
-        internal static bool ShadowBlur = false;
 
         private static LinearGradientBrush Across(int left, int right)
         {

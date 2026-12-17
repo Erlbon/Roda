@@ -318,6 +318,7 @@ namespace Roda.FeatureDesktops
             }
             // the browser's app window: its own keys, Alt+Left and F5, sent to it in front
             SetForeground(o.BrowserWindow);
+            if (Native.GetForegroundWindow() != o.BrowserWindow) return;   // Windows refused: the keys would go to another window
             if (back) { Key(VK_MENU, false); Key(VK_LEFT, false); Key(VK_LEFT, true); Key(VK_MENU, true); }
             else { Key(VK_F5, false); Key(VK_F5, true); }
         }

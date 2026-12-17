@@ -67,9 +67,6 @@ namespace Roda.MenuBarExtensions.Clipboard
         [DllImport("user32.dll")]
         public static extern IntPtr GetClipboardOwner();
 
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetOpenClipboardWindow();
-
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool OpenClipboard(IntPtr hWndNewOwner);

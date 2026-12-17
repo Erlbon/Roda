@@ -40,6 +40,11 @@
     <SolidColorBrush Color="#FF12171F" x:Key="SettingsTextBoxBackground" />
     <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsText" />
     <SolidColorBrush Color="#FF9AA4B5" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF6CC47E" x:Key="SettingsGood" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsWarning" />
+    <SolidColorBrush Color="#30E8A33D" x:Key="SettingsWarningTint" />
+    <SolidColorBrush Color="#FFFF7A7A" x:Key="SettingsBad" />
+    <SolidColorBrush Color="#FF7FB2E5" x:Key="SettingsLink" />
     <SolidColorBrush Color="#FF1E2535" x:Key="SettingsButtonBackground" />
     <SolidColorBrush Color="#FF313B4F" x:Key="SettingsButtonBorder" />
     <SolidColorBrush Color="#FF2A3346" x:Key="SettingsButtonHoverBackground" />
@@ -50,6 +55,8 @@
     <!-- Roda change (3 Dec 2026): RodaBar's palette, moved here from RodaBar.xaml so a theme can change it. These are the
          Ianitor colours it always had, so RodaBar looks the same in every theme that does not set them. -->
     <SolidColorBrush Color="#FF12171F" x:Key="RodaBarBack" />
+    <!-- 16 Dec 2026: the status panel's rail has no ground of its own unless a theme gives one (the wood themes, grain running up and down) -->
+    <SolidColorBrush Color="Transparent" x:Key="RodaRailBase" />
     <SolidColorBrush Color="#FF313B4F" x:Key="RodaBarLine" />
     <SolidColorBrush Color="#FF1E2535" x:Key="RodaBarRise" />
     <SolidColorBrush Color="#FF2A3448" x:Key="RodaBarActive" />
@@ -70,6 +77,17 @@
     <SolidColorBrush Color="#FF56627C" x:Key="RodaBarHoverLine" />
     <SolidColorBrush Color="#FF9AA3B5" x:Key="RodaBarCloseGlyph" />
     <SolidColorBrush Color="#FF7A2E33" x:Key="RodaBarCloseHover" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarCloseHoverGlyph" />
+    <!-- The stripe and badge colours of the alerts (AlertItem.ColourBrush); a theme file may set its own -->
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="RodaAlertNeutral" />
+    <SolidColorBrush Color="#FF4FBF8A" x:Key="RodaAlertGreen" />
+    <SolidColorBrush Color="#FFF2D14B" x:Key="RodaAlertYellow" />
+    <SolidColorBrush Color="#FFE5534B" x:Key="RodaAlertRed" />
+    <SolidColorBrush Color="#FF4DA3FF" x:Key="RodaAlertBlue" />
+    <SolidColorBrush Color="#FFE0473C" x:Key="RodaDanger" />
+    <SolidColorBrush Color="#FF3FA85A" x:Key="RodaBarProgressGood" />
+    <SolidColorBrush Color="#FFE0A820" x:Key="RodaBarProgressWarn" />
+    <SolidColorBrush Color="#FFD04B4B" x:Key="RodaBarProgressBad" />
     <SolidColorBrush Color="#FF12171F" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FFE8A33D</Color>
     <!-- The highlight: the menu bar's left-most mark and word, the Programs menu's headings; and the menu's grey text -->
@@ -696,6 +714,9 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
+                        </Trigger>
+                        <Trigger Property="IsDefault" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource DialogButtonDefaultBorder}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
@@ -1418,7 +1439,7 @@
                             Background="Transparent"
                             BorderBrush="Transparent"
                             Padding="0">
-                        <Border x:Name="Border">
+                        <deco:DecoBorder x:Name="Border" CornerRadius="4">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"
@@ -1431,7 +1452,7 @@
                                                   RecognizesAccessKey="True"
                                                   ContentSource="Header" />
                             </Grid>
-                        </Border>
+                        </deco:DecoBorder>
                     </Border>
                     <!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
                     <ControlTemplate.Triggers>
@@ -1467,7 +1488,7 @@
                             Background="Transparent"
                             BorderBrush="Transparent"
                             Padding="0,0,13,0">
-                        <Border x:Name="Border">
+                        <deco:DecoBorder x:Name="Border" CornerRadius="4">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"
@@ -1515,7 +1536,7 @@
                                     </Border>
                                 </Popup>
                             </Grid>
-                        </Border>
+                        </deco:DecoBorder>
                     </Border>
                     <!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
                     <ControlTemplate.Triggers>
@@ -1683,6 +1704,12 @@
                             <Setter TargetName="head"
                                     Property="Cursor"
                                     Value="Hand" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused"
+                                 Value="True">
+                            <Setter TargetName="head"
+                                    Property="Background"
+                                    Value="{DynamicResource ResourceKey=RodaBarHover}" />
                         </Trigger>
                         <Trigger Property="common:MenuBoxes.Folded"
                                  Value="True">
@@ -2291,140 +2318,6 @@
         <Setter Property="TextTrimming"
                 Value="CharacterEllipsis" />
     </Style>
-    <Style x:Key="TaskThumbCloseButton"
-           TargetType="{x:Type Button}">
-        <Setter Property="Background"
-                Value="Transparent" />
-        <Setter Property="Foreground"
-                Value="{DynamicResource ResourceKey=TaskThumbCloseButtonForeground}" />
-        <Setter Property="Border.CornerRadius"
-                Value="3" />
-        <Setter Property="Margin"
-                Value="0" />
-        <Setter Property="Padding"
-                Value="3" />
-        <Setter Property="Height"
-                Value="16" />
-        <Setter Property="Width"
-                Value="16" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border Background="{TemplateBinding Background}"
-                            CornerRadius="{TemplateBinding Border.CornerRadius}"
-                            Margin="{TemplateBinding Margin}"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver"
-                     Value="True">
-                <Trigger.Setters>
-                    <Setter Property="Background"
-                            Value="{DynamicResource ResourceKey=TaskThumbCloseButtonHoverBackground}" />
-                </Trigger.Setters>
-            </Trigger>
-            <Trigger Property="IsPressed"
-                     Value="True">
-                <Trigger.Setters>
-                    <Setter Property="Background"
-                            Value="{DynamicResource ResourceKey=TaskThumbCloseButtonPressedBackground}" />
-                </Trigger.Setters>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <!-- Style for task list -->
-    <Style x:Key="RodaTaskListPopupStyle"
-           TargetType="{x:Type Border}">
-        <Setter Property="Background"
-                Value="{DynamicResource ResourceKey=MenuBackgroundGradient}" />
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource ResourceKey=MenuBorderBrush}" />
-        <Setter Property="BorderThickness"
-                Value="1" />
-        <Setter Property="CornerRadius"
-                Value="5" />
-        <Setter Property="Padding"
-                Value="0,3,0,3" />
-        <Setter Property="Effect"
-                Value="{DynamicResource ResourceKey=MenuShadow}" />
-    </Style>
-    <Style x:Key="TaskListStyle"
-           BasedOn="{StaticResource TaskbarListView}"
-           TargetType="{x:Type ListView}">
-        <Style.Triggers>
-            <Trigger Property="HasItems"
-                     Value="False">
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="{x:Type ListView}">
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="0,3">
-                                <Border BorderThickness="0,0,1,0"
-                                        BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
-                                        Width="100"
-                                        Margin="0,-3">
-                                </Border>
-                                <TextBlock Style="{StaticResource NoItemsTextBlock}"
-                                           Padding="8,4,0,4"
-                                           Width="350"
-                                           Text="{Binding Path=(l10n:DisplayString.sTaskbar_Empty)}" />
-                            </StackPanel>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="RodaTaskListButtonStyle"
-           TargetType="{x:Type Button}">
-        <Setter Property="OverridesDefaultStyle"
-                Value="true" />
-        <Setter Property="FontFamily"
-                Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
-        <Setter Property="FontSize"
-                Value="{DynamicResource ResourceKey=MediumFontSize}" />
-        <Setter Property="Foreground"
-                Value="{DynamicResource ResourceKey=MenuItemForeground}" />
-        <Setter Property="Width"
-                Value="350" />
-        <Setter Property="Height"
-                Value="24" />
-        <Setter Property="VerticalAlignment"
-                Value="Center" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Border"
-                            BorderThickness="0"
-                            Background="Transparent"
-                            Margin="0,0,0,0">
-                        <ContentPresenter Margin="5,0,5,0"
-                                          HorizontalAlignment="Left"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver"
-                                 Value="true">
-                            <Setter Property="Background"
-                                    TargetName="Border"
-                                    Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed"
-                                 Value="true">
-                            <Setter Property="Background"
-                                    TargetName="Border"
-                                    Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
     <!-- Style for list button on taskbar -->
     <Style x:Key="RodaTaskbarButtonList"
            TargetType="{x:Type ToggleButton}">
@@ -2577,76 +2470,15 @@
         <Setter Property="Margin"
                 Value="12,7,12,17" />
     </Style>
-    <Style x:Key="RodaButtonStyle"
-           TargetType="{x:Type Button}">
-        <Setter Property="OverridesDefaultStyle"
-                Value="true" />
-        <Setter Property="FontFamily"
-                Value="{DynamicResource ResourceKey=DialogFontFamily}" />
-        <Setter Property="FontSize"
-                Value="{DynamicResource ResourceKey=LargeFontSize}" />
-        <Setter Property="MinWidth"
-                Value="100" />
-        <Setter Property="MinHeight"
-                Value="30" />
-        <Setter Property="VerticalAlignment"
-                Value="Center" />
-        <Setter Property="Foreground"
-                Value="{DynamicResource ResourceKey=DialogButtonNormalForeground}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <deco:DecoBorder x:Name="Border"
-                                     BorderThickness="1"
-                                     CornerRadius="4"
-                                     BorderBrush="{DynamicResource ResourceKey=DialogButtonNormalBorder}"
-                                     Padding="15,0"
-                                     Background="{DynamicResource ResourceKey=DialogButtonNormalBackground}">
-                        <ContentPresenter Margin="0,0,0,0"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </deco:DecoBorder>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsEnabled"
-                                 Value="false">
-                            <Setter TargetName="Border"
-                                    Property="Background"
-                                    Value="{DynamicResource ResourceKey=DialogButtonDisabledBackground}" />
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=DialogButtonDisabledForeground}" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="Background"
-                                    Value="{DynamicResource ResourceKey=DialogButtonHoverBackground}" />
-                            <Setter TargetName="Border"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource ResourceKey=DialogButtonHoverBorder}" />
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=DialogButtonHoverForeground}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="Background"
-                                    Value="{DynamicResource ResourceKey=DialogButtonPressedBackground}" />
-                            <Setter TargetName="Border"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource ResourceKey=DialogButtonPressedBorder}" />
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=DialogButtonPressedForeground}" />
-                        </Trigger>
-                        <Trigger Property="IsDefault"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="BorderBrush"
-                                    Value="{DynamicResource ResourceKey=DialogButtonDefaultBorder}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+    <!-- 3458 (17 Dec 2026): one dialog button. The look is RodaDialogButton's (raised, pushed in while pressed, the focus border);
+         this style only gives the dialog its size and font. -->
+    <Style x:Key="RodaButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource RodaDialogButton}">
+        <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=DialogFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource ResourceKey=LargeFontSize}" />
+        <Setter Property="MinWidth" Value="100" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Padding" Value="15,0" />
     </Style>
     <Style x:Key="RodaMessageButton"
            TargetType="{x:Type Button}"
@@ -3377,906 +3209,6 @@
                         Value="{StaticResource VerticalScrollBar}" />
             </Trigger>
         </Style.Triggers>
-    </Style>
-
-    <!-- Programs menu styles -->
-    <Style x:Key="ProgramsMenuButton"
-           TargetType="{x:Type Button}">
-        <Setter Property="Foreground"
-                Value="{DynamicResource ResourceKey=ProgramsMenuCategoryForeground}" />
-        <Setter Property="Background"
-                Value="Transparent" />
-        <Setter Property="HorizontalAlignment"
-                Value="Stretch" />
-        <Setter Property="FontFamily"
-                Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
-        <Setter Property="FontWeight"
-                Value="Normal" />
-        <Setter Property="FontSize"
-                Value="{DynamicResource ResourceKey=MediumFontSize}" />
-        <Setter Property="Height"
-                Value="24" />
-        <Setter Property="MinWidth"
-                Value="140" />
-        <Setter Property="OverridesDefaultStyle"
-                Value="true" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Border"
-                            Background="#01000000"
-                            BorderThickness="0">
-                        <ContentPresenter Margin="10,0,10,2"
-                                          HorizontalAlignment="Left"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="Background"
-                                    Value="{DynamicResource ResourceKey=ProgramsMenuCategoryHoverBackground}" />
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=MenuItemForeground}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="Background"
-                                    Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="ProgramsTabItem"
-           TargetType="{x:Type TabItem}">
-        <Setter Property="Foreground"
-                Value="{DynamicResource ResourceKey=MenuItemForeground}" />
-        <Setter Property="Background"
-                Value="Transparent" />
-        <Setter Property="HorizontalAlignment"
-                Value="Stretch" />
-        <Setter Property="FontFamily"
-                Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
-        <Setter Property="FontWeight"
-                Value="Normal" />
-        <Setter Property="FontSize"
-                Value="{DynamicResource ResourceKey=MediumFontSize}" />
-        <Setter Property="Height"
-                Value="24" />
-        <Setter Property="MinWidth"
-                Value="140" />
-        <Setter Property="MaxWidth"
-                Value="220" />
-        <Setter Property="HeaderTemplate">
-            <Setter.Value>
-                <DataTemplate>
-                    <TextBlock Text="{Binding Path=DisplayName}"
-                               TextTrimming="CharacterEllipsis" />
-                </DataTemplate>
-            </Setter.Value>
-        </Setter>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="TabItem">
-                    <Border Name="Tab"
-                            Background="Transparent">
-                        <ContentPresenter x:Name="ContentSite"
-                                          VerticalAlignment="Center"
-                                          HorizontalAlignment="Left"
-                                          ContentSource="Header"
-                                          Margin="10,0" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger SourceName="Tab"
-                                 Property="IsMouseOver"
-                                 Value="True">
-                            <Setter TargetName="Tab"
-                                    Property="Background"
-                                    Value="{DynamicResource ResourceKey=ProgramsMenuCategoryHoverBackground}" />
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=MenuItemForeground}" />
-                        </Trigger>
-                        <Trigger Property="IsSelected"
-                                 Value="True">
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=MenuItemForeground}" />
-                            <Setter Property="FontWeight"
-                                    Value="SemiBold" />
-                        </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsSelected"
-                                           Value="False" />
-                                <Condition SourceName="Tab"
-                                           Property="IsMouseOver"
-                                           Value="False" />
-                            </MultiTrigger.Conditions>
-                            <Setter Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=ProgramsMenuCategoryForeground}" />
-                        </MultiTrigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Path=ShowInMenu}"
-                         Value="False">
-                <Setter Property="Visibility"
-                        Value="Collapsed" />
-            </DataTrigger>
-            <Trigger Property="IsSelected"
-                     Value="True">
-                <Setter Property="Foreground"
-                        Value="{DynamicResource ResourceKey=MenuItemForeground}" />
-            </Trigger>
-            <Trigger Property="IsSelected"
-                     Value="False">
-                <Setter Property="Foreground"
-                        Value="{DynamicResource ResourceKey=ProgramsMenuCategoryForeground}" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="ProgramsTabControl"
-           TargetType="{x:Type TabControl}">
-        <Setter Property="Background"
-                Value="Transparent" />
-        <Setter Property="Padding"
-                Value="0,3" />
-        <Setter Property="Margin"
-                Value="0,-3" />
-        <Setter Property="TabStripPlacement"
-                Value="Right" />
-        <Setter Property="OverridesDefaultStyle"
-                Value="True" />
-        <Setter Property="UseLayoutRounding"
-                Value="True" />
-        <Style.Resources>
-            <Style TargetType="TabItem"
-                   BasedOn="{StaticResource ProgramsTabItem}">
-            </Style>
-        </Style.Resources>
-    </Style>
-
-    <!-- Calendar -->
-    <Style x:Key="RodaCalendarItemStyle"
-           TargetType="{x:Type CalendarItem}">
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type CalendarItem}">
-                    <ControlTemplate.Resources>
-                        <DataTemplate x:Key="{x:Static CalendarItem.DayTitleTemplateResourceKey}">
-                            <TextBlock Foreground="#FFFFFFFF"
-                                       FontWeight="Normal"
-                                       FontSize="{DynamicResource ResourceKey=MediumFontSize}"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,5,0,5"
-                                       Text="{Binding}"
-                                       VerticalAlignment="Center" />
-                        </DataTemplate>
-                    </ControlTemplate.Resources>
-
-                    <Grid x:Name="PART_Root">
-                        <Grid.Resources>
-                            <SolidColorBrush x:Key="DisabledColor"
-                                             Color="#A5FFFFFF" />
-                        </Grid.Resources>
-
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="Disabled">
-                                    <Storyboard>
-                                        <DoubleAnimation Duration="0"
-                                                         To="1"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         Storyboard.TargetName="PART_DisabledVisual" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-
-                        <Border BorderThickness="0"
-                                Background="Transparent">
-                            <Border BorderBrush="#FFFFFFFF"
-                                    BorderThickness="0">
-                                <Grid>
-                                    <Grid.Resources>
-                                        <ControlTemplate x:Key="PreviousButtonTemplate"
-                                                         TargetType="{x:Type Button}">
-                                            <Grid Cursor="Hand">
-                                                <VisualStateManager.VisualStateGroups>
-                                                    <VisualStateGroup x:Name="CommonStates">
-                                                        <VisualState x:Name="Normal" />
-                                                        <VisualState x:Name="MouseOver">
-                                                            <Storyboard>
-                                                                <ColorAnimation Duration="0"
-                                                                                To="#FFA9C822"
-                                                                                Storyboard.TargetProperty="(Shape.Fill).(SolidColorBrush.Color)"
-                                                                                Storyboard.TargetName="path" />
-                                                            </Storyboard>
-                                                        </VisualState>
-                                                        <VisualState x:Name="Disabled">
-                                                            <Storyboard>
-                                                                <DoubleAnimation Duration="0"
-                                                                                 To=".5"
-                                                                                 Storyboard.TargetProperty="(Shape.Fill).(Brush.Opacity)"
-                                                                                 Storyboard.TargetName="path" />
-                                                            </Storyboard>
-                                                        </VisualState>
-                                                    </VisualStateGroup>
-                                                </VisualStateManager.VisualStateGroups>
-
-                                                <Rectangle Fill="Transparent"
-                                                           Opacity="1"
-                                                           Stretch="Fill" />
-
-                                                <Grid>
-                                                    <Path x:Name="path"
-                                                          Data="M288.75,232.25 L288.75,240.625 L283,236.625 z"
-                                                          Fill="#FF528cec"
-                                                          HorizontalAlignment="Left"
-                                                          Height="10"
-                                                          Margin="5,-6,0,0"
-                                                          Stretch="Fill"
-                                                          VerticalAlignment="Center"
-                                                          Width="6" />
-                                                </Grid>
-                                            </Grid>
-                                        </ControlTemplate>
-
-                                        <ControlTemplate x:Key="NextButtonTemplate"
-                                                         TargetType="{x:Type Button}">
-                                            <Grid Cursor="Hand">
-                                                <VisualStateManager.VisualStateGroups>
-                                                    <VisualStateGroup x:Name="CommonStates">
-                                                        <VisualState x:Name="Normal" />
-                                                        <VisualState x:Name="MouseOver">
-                                                            <Storyboard>
-                                                                <ColorAnimation Duration="0"
-                                                                                To="#FFA9C822"
-                                                                                Storyboard.TargetProperty="(Shape.Fill).(SolidColorBrush.Color)"
-                                                                                Storyboard.TargetName="path" />
-                                                            </Storyboard>
-                                                        </VisualState>
-
-                                                        <VisualState x:Name="Disabled">
-                                                            <Storyboard>
-                                                                <DoubleAnimation Duration="0"
-                                                                                 To=".5"
-                                                                                 Storyboard.TargetProperty="(Shape.Fill).(Brush.Opacity)"
-                                                                                 Storyboard.TargetName="path" />
-                                                            </Storyboard>
-                                                        </VisualState>
-                                                    </VisualStateGroup>
-                                                </VisualStateManager.VisualStateGroups>
-
-                                                <Rectangle Fill="Transparent"
-                                                           Opacity="1"
-                                                           Stretch="Fill" />
-
-                                                <Grid>
-                                                    <Path x:Name="path"
-                                                          Data="M282.875,231.875 L282.875,240.375 L288.625,236 z"
-                                                          Fill="#FF528cec"
-                                                          HorizontalAlignment="Right"
-                                                          Height="10"
-                                                          Margin="0,-6,5,0"
-                                                          Stretch="Fill"
-                                                          VerticalAlignment="Center"
-                                                          Width="6" />
-                                                </Grid>
-                                            </Grid>
-                                        </ControlTemplate>
-
-                                        <ControlTemplate x:Key="HeaderButtonTemplate"
-                                                         TargetType="{x:Type Button}">
-                                            <Grid Cursor="Hand">
-                                                <VisualStateManager.VisualStateGroups>
-                                                    <VisualStateGroup x:Name="CommonStates">
-                                                        <VisualState x:Name="Normal" />
-                                                        <VisualState x:Name="MouseOver">
-                                                            <Storyboard>
-                                                                <DoubleAnimation Duration="0"
-                                                                                 To=".7"
-                                                                                 Storyboard.TargetProperty="Opacity"
-                                                                                 Storyboard.TargetName="buttonContent" />
-                                                            </Storyboard>
-                                                        </VisualState>
-
-                                                        <VisualState x:Name="Disabled">
-                                                            <Storyboard>
-                                                                <DoubleAnimation Duration="0"
-                                                                                 To=".5"
-                                                                                 Storyboard.TargetProperty="Opacity"
-                                                                                 Storyboard.TargetName="buttonContent" />
-                                                            </Storyboard>
-                                                        </VisualState>
-                                                    </VisualStateGroup>
-                                                </VisualStateManager.VisualStateGroups>
-
-                                                <ContentPresenter x:Name="buttonContent"
-                                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
-                                                                  Content="{TemplateBinding Content}"
-                                                                  TextElement.Foreground="White"
-                                                                  TextElement.FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                                                  Margin="1,3,1,9" />
-                                            </Grid>
-                                        </ControlTemplate>
-                                    </Grid.Resources>
-
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="*" />
-                                    </Grid.RowDefinitions>
-
-                                    <Grid Grid.Row="0"
-                                          Grid.ColumnSpan="3"
-                                          HorizontalAlignment="Stretch">
-                                        <Button x:Name="PART_PreviousButton"
-                                                Grid.Column="0"
-                                                Focusable="False"
-                                                HorizontalAlignment="Left"
-                                                Height="20"
-                                                Grid.Row="0"
-                                                Margin="20,0,0,0"
-                                                Template="{StaticResource PreviousButtonTemplate}"
-                                                Width="28" />
-                                        <Button x:Name="PART_HeaderButton"
-                                                Grid.Column="1"
-                                                FontWeight="Normal"
-                                                Focusable="False"
-                                                FontSize="{DynamicResource ResourceKey=MediumFontSize}"
-                                                HorizontalAlignment="Center"
-                                                Grid.Row="0"
-                                                Template="{StaticResource HeaderButtonTemplate}"
-                                                VerticalAlignment="Center" />
-                                        <Button x:Name="PART_NextButton"
-                                                Grid.Column="2"
-                                                Focusable="False"
-                                                HorizontalAlignment="Right"
-                                                Height="20"
-                                                Grid.Row="0"
-                                                Margin="0,0,20,0"
-                                                Template="{StaticResource NextButtonTemplate}"
-                                                Width="28" />
-                                    </Grid>
-                                    <Grid x:Name="PART_MonthView"
-                                          Grid.ColumnSpan="3"
-                                          HorizontalAlignment="Center"
-                                          Margin="6,-1,6,6"
-                                          Grid.Row="1"
-                                          Visibility="Visible">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                    </Grid>
-
-                                    <Grid x:Name="PART_YearView"
-                                          Grid.ColumnSpan="3"
-                                          HorizontalAlignment="Center"
-                                          Margin="6,-3,7,6"
-                                          Grid.Row="1"
-                                          Visibility="Hidden">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                    </Grid>
-                                </Grid>
-                            </Border>
-                        </Border>
-
-                        <Rectangle x:Name="PART_DisabledVisual"
-                                   Fill="{StaticResource DisabledColor}"
-                                   Opacity="0"
-                                   RadiusY="2"
-                                   RadiusX="2"
-                                   Stretch="Fill"
-                                   Stroke="{StaticResource DisabledColor}"
-                                   StrokeThickness="1"
-                                   Visibility="Collapsed" />
-                    </Grid>
-
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsEnabled"
-                                 Value="False">
-                            <Setter Property="Visibility"
-                                    TargetName="PART_DisabledVisual"
-                                    Value="Visible" />
-                        </Trigger>
-
-                        <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Calendar}}}"
-                                     Value="Year">
-                            <Setter Property="Visibility"
-                                    TargetName="PART_MonthView"
-                                    Value="Hidden" />
-                            <Setter Property="Visibility"
-                                    TargetName="PART_YearView"
-                                    Value="Visible" />
-                        </DataTrigger>
-
-                        <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Calendar}}}"
-                                     Value="Decade">
-                            <Setter Property="Visibility"
-                                    TargetName="PART_MonthView"
-                                    Value="Hidden" />
-                            <Setter Property="Visibility"
-                                    TargetName="PART_YearView"
-                                    Value="Visible" />
-                        </DataTrigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="RodaCalendarDayButtonStyle"
-           TargetType="{x:Type CalendarDayButton}">
-        <Setter Property="FontSize"
-                Value="{DynamicResource ResourceKey=MediumFontSize}" />
-        <Setter Property="HorizontalContentAlignment"
-                Value="Center" />
-        <Setter Property="VerticalContentAlignment"
-                Value="Center" />
-        <Setter Property="MinWidth"
-                Value="28" />
-        <Setter Property="MinHeight"
-                Value="28" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="CalendarDayButton">
-                    <Grid>
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0:0:0.1" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="MouseOver">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Background"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".5"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Pressed">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Background"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".5"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Disabled">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Background"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Content"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".35"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="SelectionStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Unselected" />
-                                <VisualState x:Name="Selected">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="SelectedBackground"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".75"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="CalendarButtonFocusStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="CalendarButtonFocused">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="FocusVisual"
-                                                                       Storyboard.TargetProperty="Visibility"
-                                                                       Duration="0">
-                                            <DiscreteObjectKeyFrame KeyTime="0"
-                                                                    Value="{x:Static Visibility.Visible}" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="CalendarButtonUnfocused">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="FocusVisual"
-                                                                       Storyboard.TargetProperty="Visibility"
-                                                                       Duration="0">
-                                            <DiscreteObjectKeyFrame KeyTime="0"
-                                                                    Value="{x:Static Visibility.Collapsed}" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="ActiveStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Active" />
-                                <VisualState x:Name="Inactive">
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Content"
-                                                        Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[2].(GradientStop.Color)"
-                                                        To="#33FFFFFF"
-                                                        Duration="0" />
-                                        <ColorAnimation Storyboard.TargetName="Content"
-                                                        Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[3].(GradientStop.Color)"
-                                                        To="#33FFFFFF"
-                                                        Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="DayStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="RegularDay" />
-                                <VisualState x:Name="Today">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="TodayBackground"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Content"
-                                                         Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[1].(GradientStop.Offset)"
-                                                         To="1"
-                                                         Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Content"
-                                                         Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[2].(GradientStop.Offset)"
-                                                         To="1"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="BlackoutDayStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="NormalDay" />
-                                <VisualState x:Name="BlackoutDay">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="BlackoutVisual"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".2"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-
-                        <Rectangle x:Name="TodayBackground"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Opacity="0"
-                                   Fill="#FF528cec" />
-                        <Rectangle x:Name="SelectedBackground"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Opacity="0"
-                                   Fill="{TemplateBinding Background}" />
-                        <Rectangle x:Name="Background"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Opacity="0"
-                                   Fill="{TemplateBinding Background}" />
-
-                        <ContentControl x:Name="Content"
-                                        IsTabStop="False"
-                                        Content="{TemplateBinding Content}"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                        FontSize="{TemplateBinding FontSize}"
-                                        Margin="5,1,5,1">
-                            <ContentControl.Foreground>
-                                <LinearGradientBrush>
-                                    <GradientStop Offset="0"
-                                                  Color="White" />
-                                    <GradientStop Offset="0"
-                                                  Color="White" />
-                                    <GradientStop Offset="0"
-                                                  Color="White" />
-                                    <GradientStop Offset="1"
-                                                  Color="White" />
-                                </LinearGradientBrush>
-                            </ContentControl.Foreground>
-                        </ContentControl>
-
-                        <Path x:Name="BlackoutVisual"
-                              Opacity="0"
-                              Margin="3"
-                              HorizontalAlignment="Stretch"
-                              VerticalAlignment="Stretch"
-                              RenderTransformOrigin="0.5,0.5"
-                              Fill="#FF000000"
-                              Stretch="Fill"
-                              Data="M8.1772461,11.029181 L10.433105,11.029181 L11.700684,12.801641 L12.973633,11.029181 L15.191895,11.029181 L12.844727,13.999395 L15.21875,17.060919 L12.962891,17.060919 L11.673828,15.256231 L10.352539,17.060919 L8.1396484,17.060919 L10.519043,14.042364 z" />
-                        <Rectangle x:Name="FocusVisual"
-                                   Visibility="Collapsed"
-                                   IsHitTestVisible="false"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Stroke="#FF6DBDD1" />
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="RodaCalendarButtonStyle"
-           TargetType="{x:Type CalendarButton}">
-        <Setter Property="FontSize"
-                Value="{DynamicResource ResourceKey=MediumFontSize}" />
-        <Setter Property="HorizontalContentAlignment"
-                Value="Center" />
-        <Setter Property="VerticalContentAlignment"
-                Value="Center" />
-        <Setter Property="Margin"
-                Value="4" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="CalendarButton">
-                    <Grid>
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0:0:0.1" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="MouseOver">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Background"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".5"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Pressed">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Background"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".5"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Disabled">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Background"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Content"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".35"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="SelectionStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Unselected" />
-                                <VisualState x:Name="Selected">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="SelectedBackground"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".75"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="CalendarButtonFocusStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="CalendarButtonFocused">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="FocusVisual"
-                                                                       Storyboard.TargetProperty="Visibility"
-                                                                       Duration="0">
-                                            <DiscreteObjectKeyFrame KeyTime="0"
-                                                                    Value="{x:Static Visibility.Visible}" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="CalendarButtonUnfocused">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="FocusVisual"
-                                                                       Storyboard.TargetProperty="Visibility"
-                                                                       Duration="0">
-                                            <DiscreteObjectKeyFrame KeyTime="0"
-                                                                    Value="{x:Static Visibility.Collapsed}" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="ActiveStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Active" />
-                                <VisualState x:Name="Inactive">
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Content"
-                                                        Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[2].(GradientStop.Color)"
-                                                        To="#33FFFFFF"
-                                                        Duration="0" />
-                                        <ColorAnimation Storyboard.TargetName="Content"
-                                                        Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[3].(GradientStop.Color)"
-                                                        To="#33FFFFFF"
-                                                        Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="DayStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="RegularDay" />
-                                <VisualState x:Name="Today">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="TodayBackground"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Content"
-                                                         Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[1].(GradientStop.Offset)"
-                                                         To="1"
-                                                         Duration="0" />
-                                        <DoubleAnimation Storyboard.TargetName="Content"
-                                                         Storyboard.TargetProperty="(ContentControl.Foreground).(GradientBrush.GradientStops)[2].(GradientStop.Offset)"
-                                                         To="1"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="BlackoutDayStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition GeneratedDuration="0" />
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="NormalDay" />
-                                <VisualState x:Name="BlackoutDay">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="BlackoutVisual"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To=".2"
-                                                         Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-
-                        <Rectangle x:Name="TodayBackground"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Opacity="0"
-                                   Fill="#FF528cec" />
-                        <Rectangle x:Name="SelectedBackground"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Opacity="0"
-                                   Fill="{TemplateBinding Background}" />
-                        <Rectangle x:Name="Background"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Opacity="0"
-                                   Fill="{TemplateBinding Background}" />
-
-                        <ContentControl x:Name="Content"
-                                        IsTabStop="False"
-                                        Content="{TemplateBinding Content}"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                        FontSize="{TemplateBinding FontSize}"
-                                        Margin="5,1,5,1">
-                            <ContentControl.Foreground>
-                                <LinearGradientBrush>
-                                    <GradientStop Offset="0"
-                                                  Color="White" />
-                                    <GradientStop Offset="0"
-                                                  Color="White" />
-                                    <GradientStop Offset="0"
-                                                  Color="White" />
-                                    <GradientStop Offset="1"
-                                                  Color="White" />
-                                </LinearGradientBrush>
-                            </ContentControl.Foreground>
-                        </ContentControl>
-
-                        <Path x:Name="BlackoutVisual"
-                              Opacity="0"
-                              Margin="3"
-                              HorizontalAlignment="Stretch"
-                              VerticalAlignment="Stretch"
-                              RenderTransformOrigin="0.5,0.5"
-                              Fill="#FF000000"
-                              Stretch="Fill"
-                              Data="M8.1772461,11.029181 L10.433105,11.029181 L11.700684,12.801641 L12.973633,11.029181 L15.191895,11.029181 L12.844727,13.999395 L15.21875,17.060919 L12.962891,17.060919 L11.673828,15.256231 L10.352539,17.060919 L8.1396484,17.060919 L10.519043,14.042364 z" />
-                        <Rectangle x:Name="FocusVisual"
-                                   Visibility="Collapsed"
-                                   IsHitTestVisible="false"
-                                   RadiusX="1"
-                                   RadiusY="1"
-                                   Stroke="#FF6DBDD1" />
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="RodaCalendarStyle"
-           TargetType="{x:Type Calendar}">
-        <Setter Property="Background"
-                Value="Transparent" />
-        <Setter Property="CalendarButtonStyle"
-                Value="{DynamicResource RodaCalendarButtonStyle}" />
-        <Setter Property="CalendarDayButtonStyle"
-                Value="{DynamicResource RodaCalendarDayButtonStyle}" />
-        <Setter Property="UseLayoutRounding"
-                Value="True" />
-        <Setter Property="BorderBrush"
-                Value="Transparent" />
-        <Setter Property="BorderThickness"
-                Value="0" />
-
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Calendar}">
-                    <StackPanel x:Name="PART_Root"
-                                HorizontalAlignment="Center">
-                        <CalendarItem x:Name="PART_CalendarItem"
-                                      BorderBrush="{TemplateBinding BorderBrush}"
-                                      BorderThickness="{TemplateBinding BorderThickness}"
-                                      Background="{TemplateBinding Background}"
-                                      Style="{StaticResource RodaCalendarItemStyle}" />
-                    </StackPanel>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
     </Style>
 
     <!-- Button Style for Systray Expander -->

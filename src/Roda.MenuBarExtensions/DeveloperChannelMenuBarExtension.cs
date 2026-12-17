@@ -19,7 +19,7 @@ namespace Roda.MenuBarExtensions
         public override UserControl StartControl(IMenuBar host)
         {
             var text = new TextBlock { Text = "Developer channel on", Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
+            text.SetResourceReference(TextBlock.ForegroundProperty, Roda.Common.IconFrame.HasGlyph ? "RodaIconInk" : "RodaBarAmber");   // on a plate the amber is unreadable
             var item = new MenuItem { Header = text, ToolTip = "Any program you run can control Roda through this channel. Click to switch it off." };
             item.SetResourceReference(FrameworkElement.StyleProperty, "RodaMenuItemButtonMenuStyle");
             item.Click += (s, e) => _settings.EnableDeveloperTools = false;

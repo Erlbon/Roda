@@ -24,9 +24,6 @@ namespace Roda.ActionCentre
         private DispatcherTimer _dockGrace;  // stops the docked screen a while after the panel closed
         private bool _phoneScrollHooked;
 
-        /// <summary>The Phone room's stage now (for the control channel's state); null when there is no Phone room.</summary>
-        public string PhoneStage => _phone?.Stage.ToString();
-
         private void SwapPhone()
         {
             if (_phone != null) _phone.Changed -= OnPhoneChanged;
@@ -54,14 +51,15 @@ namespace Roda.ActionCentre
                 _phone.Watching(watching);
                 if (watching) _phone.Refresh();
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Phone room: " + ex.Message); }
+            catch (Exception ex) { Failed("Phone room", ex); }
             if (shown) RebuildPhone();
         }
 
-        private void PhoneDo(string what, Action action)
+        /// <summary>Runs a phone action; a failure is logged, and told to the user unless the action runs by itself (not from a click).</summary>
+        private void PhoneDo(string what, Action action, bool tell = true)
         {
             try { action(); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Phone room: " + what + ": " + ex.Message); }
+            catch (Exception ex) { Failed($"Phone room: {what}", ex, tell ? Text("The phone did not do that.") : null); }
         }
 
         // ---- Drawing ----
@@ -84,6 +82,12 @@ namespace Roda.ActionCentre
                 case PhoneRoomStage.Pairing: DrawPairing(); break;
                 case PhoneRoomStage.Unauthorized: DrawUnauthorized(); break;
                 default: DrawPhone(stage); break;
+            }
+            if (stage != PhoneRoomStage.Pairing && stage != PhoneRoomStage.Unauthorized)
+            {
+                // 3668C: the app goes onto the phone only by this button, never by an offer
+                if (_phone.InfoScreenThere) PhoneFootLines.Children.Add(FootLine("Put the PhoneBox app on the phone", "Needs USB debugging and a cable", () => _phone.PutInfoScreenApp()));
+                else PhoneFootLines.Children.Add(FootLine("Use an old phone as an info screen", "Get PhoneBox...", () => _phone.GetInfoScreen()));
             }
             PhoneSwitch.Visibility = PhoneSwitch.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             PhoneFoot.Visibility = PhoneFootLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -305,7 +309,7 @@ namespace Roda.ActionCentre
 
             var picture = new Button { Style = (Style)FindResource("LineButton"), Content = body, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center,
                                        HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = stage == PhoneRoomStage.Ready,
-                                       Opacity = PhoneRoomRules.PictureOpacity(stage), Margin = new Thickness(0, 0, 0, 6) };
+                                       Margin = new Thickness(0, 0, 0, 6) };
             picture.Click += (s, e) => PhoneDo("screen", () => _phone.ShowScreen());
             picture.MouseRightButtonUp += (s, e) =>
             {
@@ -429,7 +433,7 @@ namespace Roda.ActionCentre
                 _dockGrace.Tick += (s, e) =>
                 {
                     _dockGrace.Stop();
-                    if (!DockWanted) PhoneDo("undock", () => _phone?.Undock());
+                    if (!DockWanted) PhoneDo("undock", () => _phone?.Undock(), tell: false);
                 };
             }
             if (!_dockGrace.IsEnabled) _dockGrace.Start();
@@ -455,7 +459,7 @@ namespace Roda.ActionCentre
             var r = DockRect();
             if (r.Width <= 0 || r.Height <= 0) return;
             IntPtr hwnd = _phone.DockedWindow;
-            if (hwnd == IntPtr.Zero) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height));
+            if (hwnd == IntPtr.Zero) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height), tell: false);
             else Native.PlaceTopmost(hwnd, r.X, r.Y, r.Width, r.Height);
         }
 
@@ -472,7 +476,7 @@ namespace Roda.ActionCentre
         private FrameworkElement NavButtons(PhoneRoomStage stage)
         {
             bool works = PhoneRoomRules.ButtonsWork(stage);
-            var row = new UniformGrid { Columns = 3, Width = 150, HorizontalAlignment = HorizontalAlignment.Center, Opacity = works ? 1.0 : 0.45 };
+            var row = new UniformGrid { Columns = 3, Width = 150, HorizontalAlignment = HorizontalAlignment.Center };
             row.Children.Add(NavButton(new Polygon { Points = new PointCollection { new Point(11, 0), new Point(11, 12), new Point(1, 6) }, StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round },
                                        "Back", PhoneButton.Back, works));
             row.Children.Add(NavButton(new Ellipse { Width = 12, Height = 12, StrokeThickness = 1.6 }, "Home", PhoneButton.Home, works));
@@ -498,7 +502,7 @@ namespace Roda.ActionCentre
         private void DrawApps(PhoneRoomStage stage)
         {
             IReadOnlyList<AndroidTile> apps = _phone.Apps;
-            if (stage == PhoneRoomStage.Ready && apps.Count > 0) PhoneDo("icons", () => _phone.WantIcons());
+            if (stage == PhoneRoomStage.Ready && apps.Count > 0) PhoneDo("icons", () => _phone.WantIcons(), tell: false);
             if (apps.Count == 0)
             {
                 Para(_phone.ReadingApps ? "Reading the phone's apps..." : stage == PhoneRoomStage.Away ? "The apps show when the phone is back." : "No apps found on the phone.", muted: true);

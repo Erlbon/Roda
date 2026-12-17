@@ -175,6 +175,16 @@ namespace Roda.MenuBar.Spokes
 
         private async Task<PartLookup> LookUpAsync(PartEntry part, Dictionary<string, LatestAnswer> answers, CancellationToken cancel)
         {
+            if (part.IsPinned)
+            {
+                // 3381C: one fixed file whose SHA-256 is in the list; the project has no release to ask about
+                var (pinnedSize, pinnedError) = await ReleaseFetch.SizeAsync(part.Download, cancel).ConfigureAwait(false);
+                if (pinnedError != null) return new PartLookup { Error = pinnedError };
+                if (pinnedSize == null) return new PartLookup { NoRelease = true };
+                var pinned = ReleaseRules.Pinned(part.Repository, part.PinnedVersion, part.Download, part.Sha256, pinnedSize.Value);
+                ShellLogger.Info($"Spokes: {part.Id}: {part.PinnedVersion}, fixed file {part.Download}");
+                return new PartLookup { Release = pinned, File = pinned.Assets[0], Fits = true };
+            }
             if (!answers.TryGetValue(part.Repository, out var answer))
             {
                 answer = await ReleaseFetch.LatestAsync(part.Repository, cancel).ConfigureAwait(false);
@@ -183,6 +193,21 @@ namespace Roda.MenuBar.Spokes
             if (answer.Error != null) return new PartLookup { Error = answer.Error };
             if (answer.NoRelease || answer.Release == null) return new PartLookup { NoRelease = true };
             var release = answer.Release;
+            if (part.Download != null)
+            {
+                // 3341A: the version from the GitHub tag, the file from the project's own server
+                string url = ReleaseRules.DownloadUrl(part.Download, release.Tag);
+                if (url == null)
+                {
+                    ShellLogger.Warning($"Spokes: {part.Id}: no download address from the tag {release.Tag}");
+                    return new PartLookup { Error = "Roda cannot make a download address from the project's latest tag" };
+                }
+                var (size, sizeError) = await ReleaseFetch.SizeAsync(url, cancel).ConfigureAwait(false);
+                if (sizeError != null) return new PartLookup { Error = sizeError };
+                var own = ReleaseRules.OnOwnServer(release, url, size ?? 0);
+                ShellLogger.Info($"Spokes: {part.Id}: {release.Repository} {release.Tag}, file {(size != null ? url : "not on the server yet")}");
+                return new PartLookup { Release = own, File = size != null ? own.Assets[0] : null, Fits = true };
+            }
             var file = release.Find(part.Asset);
             bool fits = true, newerRodaFits = false;
             if (file != null && release.Find(SpokeList.PartFileName) is ReleaseFile partFile)
@@ -240,10 +265,21 @@ namespace Roda.MenuBar.Spokes
                 // 2675A: a part with a signer is put in place only when every .exe and .dll in it is signed by that name
                 Func<string, string> vet = part.Signer == null ? null : root => PartSignature.WhyNotSigned(root, part.Signer, Signatures);
                 if (part.Setup != null)
+                {
+                    string why = part.Signer == null ? null : PartSignature.WhyFileNotSigned(zip, lookup.File.Name, part.Signer, Signatures);
+                    if (why != null) throw new InvalidDataException(why);
                     await Task.Run(() => PartFiles.RunSetup(zip, folder, part.Check), cancel).ConfigureAwait(false);   // the release file is its own setup
+                    if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: the setup is signed by {part.Signer}");
+                }
+                else if (part.IsPinned)
+                {
+                    await Task.Run(() => PartFiles.PlaceFile(zip, folder, part.Check), cancel).ConfigureAwait(false);   // 3381C: the file as it is
+                }
                 else
+                {
                     await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check, vet), cancel).ConfigureAwait(false);
-                if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: every .exe and .dll is signed by {part.Signer}");
+                    if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: every .exe and .dll is signed by {part.Signer}");
+                }
                 string version = lookup.Release.Version?.ToString();
                 Records.Set(part.Id, new InstalledPart
                 {
@@ -368,7 +404,7 @@ namespace Roda.MenuBar.Spokes
                 ShellLogger.Info($"Spokes: {part.Id} removed from {folder}{(alsoData ? ", with its settings and data" : "")}");
                 return null;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.ComponentModel.Win32Exception || e is InvalidOperationException)
             {
                 ShellLogger.Warning($"Spokes: {part.Id} could not be removed from {folder}: {e.Message}");
                 return e.Message;

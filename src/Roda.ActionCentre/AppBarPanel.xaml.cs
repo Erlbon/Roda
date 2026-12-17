@@ -153,11 +153,8 @@ namespace Roda.ActionCentre
 
         private void UpdatePinLook()
         {
-            Brush on = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            // 10 Dec 2026: pinned, the pushpin is filled amber with its part lines in the colour behind it (as the status panel)
-            PinIcon.Data = (Geometry)TryFindResource(_options.Pinned ? "IconPin" : "IconPinOff");
-            PinIcon.Stroke = _options.Pinned ? PanelWindow.PinCutBrush(PinButton) : (Brush)TryFindResource("RodaBarText");
-            PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
+            PanelWindow.SetPinLook(PinIcon, _options.Pinned);
+            Roda.Common.IconFrame.SetSelected(PinButton, _options.Pinned);
             PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the program panel open";
         }
 
@@ -208,9 +205,6 @@ namespace Roda.ActionCentre
                 });
             }
         }
-
-        /// <summary>The number of lines now shown (for the control channel's state).</summary>
-        public int LineCount => Lines.Children.OfType<Button>().Count(b => b.Tag is ProgramLine);
 
         private static string Signature(IReadOnlyList<ProgramLine> lines, IntPtr foreground)
         {
@@ -318,7 +312,16 @@ namespace Roda.ActionCentre
                 else if (!string.IsNullOrEmpty(line.AppId)) ManagedShell.Common.Helpers.ShellHelper.ActivateApplication(line.AppId);
                 else if (!string.IsNullOrEmpty(line.ExePath)) Process.Start(new ProcessStartInfo(line.ExePath) { UseShellExecute = true });
             }
-            catch (Exception ex) { Debug.WriteLine("App bar: could not start " + line.Name + ": " + ex.Message); }
+            catch (Exception ex) { Failed($"App bar: could not start {line.Name}", ex, string.Format(Text("Could not start {0}"), line.Name)); }
+        }
+
+        private static string Text(string english) => Roda.Common.Localization.AutoTranslate.Text(english);
+
+        /// <summary>Writes a failed action to the log; with <paramref name="tell"/> the user is told too (a click that does nothing says nothing otherwise).</summary>
+        private static void Failed(string log, Exception ex, string tell = null)
+        {
+            ManagedShell.Common.Logging.ShellLogger.Warning(log + ": " + ex.Message);
+            if (tell != null) Roda.Common.RodaMessage.Show(tell + Environment.NewLine + ex.Message, "Roda", Roda.Common.RodaMessageImage.Warning);
         }
 
         private void StartAsOtherUser(ProgramLine line)
@@ -329,7 +332,7 @@ namespace Roda.ActionCentre
                 else if (!string.IsNullOrEmpty(line.ExePath))
                     Process.Start(new ProcessStartInfo(line.ExePath) { UseShellExecute = true, Verb = "runasuser" });
             }
-            catch (Exception ex) { Debug.WriteLine("App bar: run as another user, " + line.Name + ": " + ex.Message); }   // also when the box is cancelled
+            catch (Exception ex) { Failed($"App bar: run as another user, {line.Name}", ex); }   // also when the box is cancelled, so the user is not told
         }
 
         private bool CanRunAsOtherUser(ProgramLine line) =>
@@ -343,7 +346,7 @@ namespace Roda.ActionCentre
                 if (line.IsPinned) _programs.StartAsAdministrator(line.Pinned);
                 else Roda.Common.RunAsAdministrator.Start(line.ExePath);
             }
-            catch (Exception ex) { Debug.WriteLine("App bar: run as administrator, " + line.Name + ": " + ex.Message); }
+            catch (Exception ex) { Failed($"App bar: run as administrator, {line.Name}", ex); }
         }
 
         private bool CanRunAsAdministrator(ProgramLine line) =>
@@ -399,7 +402,7 @@ namespace Roda.ActionCentre
             mi.Click += (s, e) =>
             {
                 try { action(); }
-                catch (Exception ex) { Debug.WriteLine("App bar: " + text + ": " + ex.Message); }
+                catch (Exception ex) { Failed($"App bar: {text}", ex); }
             };
             return mi;
         }
@@ -428,7 +431,7 @@ namespace Roda.ActionCentre
             files = TakeApks(files);   // 2652B: APKs are added to the Android room, the rest pinned
             if (files.Length == 0) return;
             try { _programs.PinFiles(files); }
-            catch (Exception ex) { Debug.WriteLine("App bar: pinning dropped files: " + ex.Message); }
+            catch (Exception ex) { Failed("App bar: pinning dropped files", ex, Text("Could not pin the dropped files")); }
         }
     }
 }

@@ -175,7 +175,6 @@ namespace Roda.ActionCentre
         public bool PanelShown => _panel != null && _panel.IsShown;
         public bool Pinned => _options.Pinned;
         public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
-        public int StripCount => _edges.Strips.Count;
         public IReadOnlyList<System.Drawing.Rectangle> Strips => _edges.Strips.Select(s => s.Bounds).ToList();
 
         /// <summary>The lines as shown: name, pinned, and the number of windows.</summary>

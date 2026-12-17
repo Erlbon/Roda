@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -67,8 +68,11 @@ namespace Roda
             _settings = settings;
             InitializeComponent();
             Title = Text("Change board");
+            MaxHeight = SystemParameters.WorkArea.Height;
+            MaxWidth = SystemParameters.WorkArea.Width;
             Build();
             FillPicker(_settings.BoardFiles.FirstOrDefault());
+            Closing += (s, e) => WriteFields();   // closing with the cursor still in a box
         }
 
         private static string Text(string english) => AutoTranslate.Text(english);
@@ -95,6 +99,9 @@ namespace Roda
             var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             _boardPicker.SelectionChanged += (s, e) => { if (!_loading && _boardPicker.SelectedItem is string p) LoadBoard(p); };
             _boardPicker.Margin = new Thickness(0, 0, 6, 0);
+            AutomationProperties.SetName(_boardPicker, Text("Change board"));
+            AutomationProperties.SetName(_number, Text("Number"));
+            AutomationProperties.SetName(_newTitle, Text("Title"));
             bar.Children.Add(_boardPicker);
             bar.Children.Add(Btn("Add board...", AddBoard));
             bar.Children.Add(Btn("Remove board", RemoveBoard));
@@ -154,6 +161,7 @@ namespace Roda
         private static void Row(Panel to, string label, FrameworkElement field)
         {
             to.Children.Add(new TextBlock { Text = label, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 2) });
+            AutomationProperties.SetName(field, label);
             to.Children.Add(field);
         }
 
@@ -211,7 +219,7 @@ namespace Roda
             {
                 _board = null;
                 _path = null;
-                Say(Text("This board could not be read:") + " " + ex.Message, true);
+                Say(Text($"This board could not be read: {ex.Message}"), true);
             }
             _selected = null;
             Refresh();
@@ -227,12 +235,17 @@ namespace Roda
             };
             if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
             string path = dlg.FileName;
-            if (!_settings.BoardFiles.Contains(path)) _settings.BoardFiles = _settings.BoardFiles.Concat(new[] { path }).ToArray();
             if (!File.Exists(path))
             {
                 var fresh = new Board.Board { Name = new DirectoryInfo(Path.GetDirectoryName(path) ?? "").Name };
-                BoardStore.Save(path, fresh);
+                try { BoardStore.Save(path, fresh); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    Say(Text($"The board could not be created: {ex.Message}"), true);
+                    return;
+                }
             }
+            if (!_settings.BoardFiles.Contains(path)) _settings.BoardFiles = _settings.BoardFiles.Concat(new[] { path }).ToArray();
             FillPicker(path);
         }
 
@@ -249,7 +262,7 @@ namespace Roda
             try { BoardStore.Save(_path, _board); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Say(Text("The board could not be saved:") + " " + ex.Message, true);
+                Say(Text($"The board could not be saved: {ex.Message}"), true);
             }
         }
 
@@ -273,7 +286,7 @@ namespace Roda
                 if (_board == null) continue;
                 foreach (var card in _board.Cards.Where(c => c.Column == column))
                 {
-                    var line = new ListBoxItem { Content = new TextBlock { Text = card.Number + "  " + card.Title, TextWrapping = TextWrapping.Wrap }, Tag = card };
+                    var line = new ListBoxItem { Content = new TextBlock { Text = LineText(card), TextWrapping = TextWrapping.Wrap }, Tag = card };
                     // 3190B: a decided card that is not built yet stands out (the rule of 10 Dec: decided, not built, is work left)
                     if (column == BoardColumns.Decided) line.SetResourceReference(Control.ForegroundProperty, "RodaBarAmber");
                     list.Items.Add(line);
@@ -320,16 +333,24 @@ namespace Roda
         private void WriteFields()
         {
             if (_loading || _selected == null) return;
+            string risk = _risk.SelectedItem as string ?? "", effort = _effort.SelectedItem as string ?? "";
+            if (_selected.Title == _title.Text && _selected.Owner == _owner.Text && _selected.Risk == risk && _selected.Approver == _approver.Text
+                && _selected.Link == _link.Text && _selected.Effort == effort && _selected.Notes == _notes.Text) return;
             _selected.Title = _title.Text;
             _selected.Owner = _owner.Text;
-            _selected.Risk = _risk.SelectedItem as string ?? "";
+            _selected.Risk = risk;
             _selected.Approver = _approver.Text;
             _selected.Link = _link.Text;
-            _selected.Effort = _effort.SelectedItem as string ?? "";
+            _selected.Effort = effort;
             _selected.Notes = _notes.Text;
             Save();
-            Refresh();
+            // Only this card's line is redrawn: rebuilding the lists here swallowed the click on another card that made this box lose focus.
+            foreach (var list in _lists.Values)
+                foreach (ListBoxItem line in list.Items)
+                    if (line.Tag == _selected) ((TextBlock)line.Content).Text = LineText(_selected);
         }
+
+        private static string LineText(Card card) => card.Number + "  " + card.Title;
 
         private void AddCard()
         {
@@ -347,7 +368,7 @@ namespace Roda
         private void MoveSelected()
         {
             if (_selected == null || _moveTo.SelectedItem == null) return;
-            string target = (string)_moveTo.SelectedItem;   // read first: WriteFields redraws the form and resets this box to the card's column
+            string target = (string)_moveTo.SelectedItem;
             WriteFields();
             MoveCard(_selected, target);
         }
@@ -385,11 +406,11 @@ namespace Roda
             try
             {
                 File.WriteAllText(dlg.FileName, BoardCsv.Export(_board), new UTF8Encoding(true));   // the byte-order mark makes Excel read it as UTF-8
-                Say(Text("Exported to") + " " + dlg.FileName, false);
+                Say(Text($"Exported to {dlg.FileName}"), false);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Say(Text("The CSV could not be written:") + " " + ex.Message, true);
+                Say(Text($"The CSV could not be written: {ex.Message}"), true);
             }
         }
 
@@ -403,13 +424,17 @@ namespace Roda
                 var result = BoardCsv.Import(_board, File.ReadAllText(dlg.FileName), DateTime.Now);
                 Save();
                 Refresh();
-                string line = Text("Imported:") + " " + result.Added + " " + Text("added") + ", " + result.Updated + " " + Text("updated") + ", " + result.Skipped + " " + Text("skipped (no number)");
-                if (result.Refused.Count > 0) line += ". " + Text("Refused:") + " " + string.Join(" ", result.Refused);
+                string line = Text($"Imported: {result.Added} added, {result.Updated} updated, {result.Skipped} skipped (no number)");
+                if (result.Refused.Count > 0)
+                {
+                    string refused = string.Join(" ", result.Refused);
+                    line += ". " + Text($"Refused: {refused}");
+                }
                 Say(line, result.Refused.Count > 0);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Say(Text("The CSV could not be read:") + " " + ex.Message, true);
+                Say(Text($"The CSV could not be read: {ex.Message}"), true);
             }
         }
 

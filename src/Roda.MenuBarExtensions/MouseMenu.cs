@@ -4,6 +4,7 @@
 // from the mouse (Erlend: "It makes sense to keep them separated"). Hidden while no device answers. The desktop build only.
 
 using OpenLogi.Core.DeviceInfo;
+using Roda.ActionCentre;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -84,7 +85,7 @@ namespace Roda.MenuBarExtensions
         private FrameworkElement KeyboardButton(BatteryRing ring)
         {
             var button = new Button { Content = new Border { Child = ring, Padding = new Thickness(8, 3, 8, 3) } };
-            button.SetResourceReference(StyleProperty, "StripButton");
+            BarObjectUi.UseStripStyle(button);
             button.Click += (s, e) => BarObjects.OpenSettingsTab?.Invoke("keys");
             return button;
         }

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.Programs\Roda.Programs.csproj" />
+    <ProjectReference Include="..\Roda.Programs.Elevated\Roda.Programs.Elevated.csproj" />
   </ItemGroup>
 
 </Project>

@@ -47,8 +47,17 @@ namespace Roda.MenuBarExtensions
             MouseWheel += OnWheel;
 
             _write = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, async (s, e) => await WriteWheelAsync(), Dispatcher) { IsEnabled = false };
-            Loaded += async (s, e) => Show(await Task.Run(ScreenMonitors.Read));
+            // a screen that did not answer at sign-in or while waking is asked again when Windows reports a change of screens
+            Loaded += async (s, e) =>
+            {
+                Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+                Show(await Task.Run(ScreenMonitors.Read));
+            };
+            Unloaded += (s, e) => Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         }
+
+        private void OnDisplaySettingsChanged(object sender, EventArgs e) =>
+            Dispatcher.InvokeAsync(async () => Show(await Task.Run(ScreenMonitors.Read)));
 
         private void Show(List<ScreenMonitor> screens)
         {

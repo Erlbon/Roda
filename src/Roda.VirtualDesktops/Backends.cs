@@ -221,7 +221,8 @@ namespace Roda.VirtualDesktops
                 using RegistryKey k = Registry.CurrentUser.OpenSubKey(Key);
                 List<Guid> ids = DesktopLogic.ParseIds(k?.GetValue("CurrentVirtualDesktop") as byte[]);
                 if (ids.Count == 1) return ids[0];
-                int session = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+                using var self = System.Diagnostics.Process.GetCurrentProcess();
+                int session = self.SessionId;
                 using RegistryKey s = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo\{session}\VirtualDesktops");
                 ids = DesktopLogic.ParseIds(s?.GetValue("CurrentVirtualDesktop") as byte[]);
                 return ids.Count == 1 ? ids[0] : (Guid?)null;
@@ -260,13 +261,13 @@ namespace Roda.VirtualDesktops
             int steps = to - from;
             for (int i = 0; i < Math.Abs(steps); i++)
             {
-                PressWinCtrl(steps > 0 ? (ushort)0x27 : (ushort)0x25);   // VK_RIGHT, VK_LEFT
+                if (!PressWinCtrl(steps > 0 ? (ushort)0x27 : (ushort)0x25)) return false;   // VK_RIGHT, VK_LEFT; refused for example while an elevated window is in front
                 Thread.Sleep(60);
             }
             return true;
         }
 
-        private static void PressWinCtrl(ushort vk)
+        private static bool PressWinCtrl(ushort vk)
         {
             const ushort LWin = 0x5B, Ctrl = 0xA2;
             Win32.INPUT Key(ushort k, bool up, bool extended) => new Win32.INPUT
@@ -279,7 +280,7 @@ namespace Roda.VirtualDesktops
                 Key(LWin, false, true), Key(Ctrl, false, false), Key(vk, false, true),
                 Key(vk, true, true), Key(Ctrl, true, false), Key(LWin, true, true),
             };
-            Win32.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Win32.INPUT>());
+            return Win32.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Win32.INPUT>()) == inputs.Length;
         }
 
         public Guid? Create() => null;

@@ -1,6 +1,6 @@
 // Roda addition (new file, 7 Dec 2026). Licensed under the Apache License 2.0.
-// The Win32 calls the feature desktops took over from the AI desktop (folded in, 2295A): finding and describing windows, moving them, title bars, DWM live
-// pictures, efficiency mode, and the monitors' EDID ids.
+// The Win32 calls the feature desktops took over from the AI desktop (folded in, 2295A): describing windows, placing them, clipping their top, and
+// the monitors' EDID ids.
 
 using System;
 using System.Collections.Generic;
@@ -24,47 +24,13 @@ namespace Roda.FeatureDesktops
             return sb.ToString();
         }
 
-        internal static string ClassName(IntPtr h)
-        {
-            var sb = new StringBuilder(256);
-            return GetClassName(h, sb, sb.Capacity) > 0 ? sb.ToString() : "";
-        }
-
         internal static bool IsCloaked(IntPtr h) =>
             DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
-
-        /// <summary>A window a person would call a window: visible, top level, not owned, not a tool window, with a title.</summary>
-        internal static bool IsAppWindow(IntPtr h)
-        {
-            if (!IsWindowVisible(h) || GetWindow(h, GW_OWNER) != IntPtr.Zero || IsCloaked(h)) return false;
-            if ((GetWindowLong(h, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return false;
-            return GetWindowTextLength(h) > 0;
-        }
-
-        internal static List<IntPtr> TopWindows()
-        {
-            var list = new List<IntPtr>();
-            EnumWindows((h, l) => { list.Add(h); return true; }, IntPtr.Zero);
-            return list;
-        }
 
         internal static uint Pid(IntPtr h)
         {
             GetWindowThreadProcessId(h, out uint pid);
             return pid;
-        }
-
-        internal static string ProgramPath(uint pid)
-        {
-            IntPtr p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-            if (p == IntPtr.Zero) return null;
-            try
-            {
-                var sb = new StringBuilder(1024);
-                int size = sb.Capacity;
-                return QueryFullProcessImageName(p, 0, sb, ref size) ? sb.ToString() : null;
-            }
-            finally { CloseHandle(p); }
         }
 
         /// <summary>Whether a process runs as administrator (elevated): null when Windows will not say.</summary>
@@ -175,15 +141,12 @@ namespace Roda.FeatureDesktops
             if (IsIconic(h) || IsZoomed(h)) ShowWindow(h, SW_RESTORE);
             Rectangle outer = WindowRect(h), seen = VisibleRect(h);
             int l = seen.Left - outer.Left, t = seen.Top - outer.Top, r = outer.Right - seen.Right, b = outer.Bottom - seen.Bottom;
-            if (l < 0 || l > 30) l = 0; if (t < 0 || t > 30) t = 0; if (r < 0 || r > 30) r = 0; if (b < 0 || b > 30) b = 0;
+            if (l < 0 || l > 30) l = 0;
+            if (t < 0 || t > 30) t = 0;
+            if (r < 0 || r > 30) r = 0;
+            if (b < 0 || b > 30) b = 0;
             uint flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER | (zOrder ? 0 : SWP_NOZORDER);
             SetWindowPos(h, insertAfter, target.Left - l, target.Top - t, target.Width + l + r, target.Height + t + b, flags);
-        }
-
-        internal static void MoveTo(IntPtr h, Point topLeft)
-        {
-            if (IsZoomed(h)) ShowWindow(h, SW_RESTORE);
-            SetWindowPos(h, IntPtr.Zero, topLeft.X, topLeft.Y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
         }
 
         internal static void SetBounds(IntPtr h, Rectangle r) =>
@@ -208,52 +171,6 @@ namespace Roda.FeatureDesktops
         {
             if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
             SetForegroundWindow(h);
-        }
-
-        // ---- title bars (1938D) ----
-
-        internal const int CaptionBits = WS_CAPTION | WS_THICKFRAME;
-
-        internal static int Style(IntPtr h) => GetWindowLong(h, GWL_STYLE);
-
-        /// <summary>Takes the title bar and edges off; returns the style before, or null when there was none to take.</summary>
-        internal static int? TakeTitleBar(IntPtr h)
-        {
-            int style = GetWindowLong(h, GWL_STYLE);
-            if ((style & WS_CAPTION) != WS_CAPTION) return null;
-            SetWindowLong(h, GWL_STYLE, style & ~CaptionBits);
-            SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-            return style;
-        }
-
-        internal static void GiveTitleBarBack(IntPtr h, int style)
-        {
-            int now = GetWindowLong(h, GWL_STYLE);
-            SetWindowLong(h, GWL_STYLE, now | (style & CaptionBits));
-            SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        }
-
-        // ---- efficiency mode (1991B) ----
-
-        /// <summary>Windows' efficiency mode: low priority and EcoQoS (never frozen). Returns the priority class before, or 0.</summary>
-        internal static uint SetEfficiency(int pid, bool on, uint restorePriority)
-        {
-            IntPtr p = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, false, (uint)pid);
-            if (p == IntPtr.Zero) return 0;
-            try
-            {
-                uint before = GetPriorityClass(p);
-                var state = new PROCESS_POWER_THROTTLING_STATE
-                {
-                    Version = 1,
-                    ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-                    StateMask = on ? PROCESS_POWER_THROTTLING_EXECUTION_SPEED : 0,
-                };
-                SetProcessInformation(p, ProcessPowerThrottling, ref state, Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>());
-                SetPriorityClass(p, on ? IDLE_PRIORITY_CLASS : (restorePriority != 0 ? restorePriority : NORMAL_PRIORITY_CLASS));
-                return before;
-            }
-            finally { CloseHandle(p); }
         }
 
         // ---- monitors ----
@@ -282,46 +199,19 @@ namespace Roda.FeatureDesktops
             return top < source.Height ? new Rectangle(0, top, source.Width, source.Height - top) : Rectangle.Empty;
         }
 
-        // ---- events ----
-
-        internal delegate void WinEventDelegate(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
-
-        internal static IntPtr Hook(uint min, uint max, WinEventDelegate proc) =>
-            SetWinEventHook(min, max, IntPtr.Zero, proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-
-        internal const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
-        internal const uint EVENT_SYSTEM_MOVESIZESTART = 0x000A;
-        internal const uint EVENT_SYSTEM_MOVESIZEEND = 0x000B;
-        internal const uint EVENT_SYSTEM_MINIMIZEEND = 0x0017;
-        internal const uint EVENT_OBJECT_SHOW = 0x8002;
-        internal const int OBJID_WINDOW = 0;
-
-        [DllImport("user32.dll")] internal static extern bool UnhookWinEvent(IntPtr hook);
-        [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
-        [DllImport("user32.dll")] internal static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] internal static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] internal static extern bool IsZoomed(IntPtr h);
-        [DllImport("user32.dll")] internal static extern IntPtr GetAncestor(IntPtr h, uint flags);
-        internal const uint GA_ROOT = 2;
 
         // ---- Win32 ----
 
-        private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
-        private const int WS_CAPTION = 0x00C00000, WS_THICKFRAME = 0x00040000, WS_EX_TOOLWINDOW = 0x80;
-        private const uint GW_OWNER = 4;
         private const int DWMWA_CLOAKED = 14, DWMWA_EXTENDED_FRAME_BOUNDS = 9;
         private const int SW_RESTORE = 9;
         private static readonly IntPtr HWND_TOP = IntPtr.Zero;
-        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20, SWP_NOOWNERZORDER = 0x200;
-        private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000, PROCESS_SET_INFORMATION = 0x0200;
-        private const uint IDLE_PRIORITY_CLASS = 0x40, NORMAL_PRIORITY_CLASS = 0x20;
-        private const int ProcessPowerThrottling = 4;
-        private const uint PROCESS_POWER_THROTTLING_EXECUTION_SPEED = 0x1;
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
+        private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
-        private const uint WINEVENT_OUTOFCONTEXT = 0, WINEVENT_SKIPOWNPROCESS = 2;
         private const ushort VT_LPWSTR = 31;
 
-        private delegate bool EnumWindowsProc(IntPtr h, IntPtr l);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct RECT
@@ -329,9 +219,6 @@ namespace Roda.FeatureDesktops
             public int Left, Top, Right, Bottom;
             public Rectangle ToRectangle() => Rectangle.FromLTRB(Left, Top, Right, Bottom);
         }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct PROCESS_POWER_THROTTLING_STATE { public uint Version, ControlMask, StateMask; }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         private struct DISPLAY_DEVICE
@@ -359,17 +246,10 @@ namespace Roda.FeatureDesktops
             [PreserveSig] int Commit();
         }
 
-        [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventDelegate proc, uint pid, uint thread, uint flags);
-        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc cb, IntPtr l);
-        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
-        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr h, int index);
-        [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetWindowLong(IntPtr h, int index, int value);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder sb, int max);
         [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr h);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder sb, int max);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -378,11 +258,7 @@ namespace Roda.FeatureDesktops
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT value, int size);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr p, int flags, StringBuilder sb, ref int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetApplicationUserModelId(IntPtr p, ref int len, StringBuilder sb);
-        [DllImport("kernel32.dll")] private static extern uint GetPriorityClass(IntPtr p);
-        [DllImport("kernel32.dll")] private static extern bool SetPriorityClass(IntPtr p, uint cls);
-        [DllImport("kernel32.dll")] private static extern bool SetProcessInformation(IntPtr p, int cls, ref PROCESS_POWER_THROTTLING_STATE info, int size);
         [DllImport("shell32.dll")] private static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, out IPropertyStore store);
         [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PROPVARIANT pv);
     }

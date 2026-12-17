@@ -171,16 +171,6 @@ namespace Roda.Common
             set => Set(ref _enableDesktop, value);
         }
 
-        // Roda change (6 Dec 2026, Erlend: "get it the hell out"): Cairo's dynamic desktop (the desktop browsing into
-        // folders, with its navigation toolbar) is gone. Always false, whatever an older settings.json holds, so a folder
-        // opened on the desktop opens in a window. The toolbar's saved place (DesktopNavigationToolbarLocation) is
-        // dropped; an old settings.json that still has it is read without error.
-        public bool EnableDynamicDesktop
-        {
-            get => false;
-            set { }
-        }
-
         private string _desktopDirectory;
         public string DesktopDirectory
         {

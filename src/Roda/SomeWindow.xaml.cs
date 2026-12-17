@@ -34,6 +34,8 @@ namespace Roda
         private readonly Button _accounts;
         private readonly Button _stop;
         private readonly TextBlock _status = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
+        private (SomeRoomModel.Conversation Conversation, int Lines, int Failed) _drawn;
+        private bool _sending;
 
         public static void ShowOne()
         {
@@ -140,7 +142,7 @@ namespace Roda
             DrawLeft();
             DrawMessages();
             int connected = _model.Accounts.Count(a => a.Connected), attention = _model.Accounts.Count(a => a.NeedsAttention);
-            _status.Text = connected + " " + Text("connected") + (attention > 0 ? "   " + attention + " " + Text("needs attention") : "");
+            _status.Text = Text(attention > 0 ? $"{connected} connected   {attention} needs attention" : $"{connected} connected");
         }
 
         private void DrawLeft()
@@ -152,7 +154,10 @@ namespace Roda
             {
                 var head = new StackPanel { Margin = new Thickness(0, 8, 0, 2) };
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), Fill = a.Connected ? Brushes.SeaGreen : a.NeedsAttention ? Brushes.DarkOrange : Brushes.Gray });
+                var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), ToolTip = Text(a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected") };
+                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, a.Connected ? "RodaBarProgressGood" : a.NeedsAttention ? "RodaBarAmber" : "RodaBarMuted");
+                System.Windows.Automation.AutomationProperties.SetName(dot, (string)dot.ToolTip);
+                row.Children.Add(dot);
                 row.Children.Add(new TextBlock { Text = (a.Protocol.Length > 0 ? a.Protocol + ", " : "") + a.Title, FontWeight = FontWeights.SemiBold });
                 head.Children.Add(row);
                 if (a.NeedsAttention)
@@ -178,6 +183,14 @@ namespace Roda
                     var name = new TextBlock { Text = c.Title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = c == _model.Selected ? FontWeights.Bold : FontWeights.Normal };
                     line.Children.Add(name);
                     line.MouseLeftButtonUp += (s, e) => _model.Select(conv);
+                    line.Focusable = true;
+                    line.KeyDown += (s, e) =>
+                    {
+                        if (e.Key != Key.Enter && e.Key != Key.Space) return;
+                        e.Handled = true;
+                        _model.Select(conv);
+                    };
+                    System.Windows.Automation.AutomationProperties.SetName(line, c.Title);
                     _left.Children.Add(line);
                 }
             }
@@ -187,6 +200,10 @@ namespace Roda
         {
             var c = _model.Selected;
             _title.Text = c == null ? Text("Pick a conversation, or start one with New chat.") : c.Title;
+            var shown = (c, c?.Lines.Count ?? 0, c?.Lines.Count(l => l.Failed) ?? 0);
+            if (shown == _drawn) return;
+            bool atEnd = _sending || c != _drawn.Conversation || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1;
+            _drawn = shown;
             _messages.Children.Clear();
             if (c == null) return;
             foreach (var l in c.Lines.Skip(Math.Max(0, c.Lines.Count - 200)))
@@ -200,12 +217,14 @@ namespace Roda
                 box.Children.Add(text);
                 _messages.Children.Add(box);
             }
-            _scroll.ScrollToEnd();
+            if (atEnd) _scroll.ScrollToEnd();
         }
 
         private void Send()
         {
+            _sending = true;
             if (_model.SendText(_input.Text)) _input.Clear();
+            _sending = false;
         }
 
         private void ShowContacts()
@@ -239,6 +258,7 @@ namespace Roda
             panel.Children.Add(name);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var add = Btn("Add", () => { });
+            add.IsDefault = true;
             add.Click += (s, e) =>
             {
                 if (service.SelectedItem == null || name.Text.Trim().Length == 0) return;

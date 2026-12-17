@@ -122,9 +122,12 @@ namespace Roda.Settings.Tests
         {
             string cs = Src("Roda.Common", "FlatMenuButton.cs");
             Assert.Contains("SetBinding(WatchedTemplateProperty", cs);
-            Assert.Contains("\"MenuHeaderButtonRaised\"", cs);
-            Assert.Contains("\"MenuHeaderButtonSunken\"", cs);
             Assert.DoesNotContain("\"MenuHeaderHoverBackground\"", cs);   // the old flat hover fill
+            // 16 Dec 2026 (3280D): the colours of every state are IconFrame's, and a theme that sets none gets raised and pushed in
+            Assert.Contains("IconFrame.Attach(item", cs);
+            string frame = Src("Roda.Common", "IconFrame.cs");
+            Assert.Contains("\"MenuHeaderButtonRaised\"", frame);
+            Assert.Contains("\"MenuHeaderButtonSunken\"", frame);
         }
 
         // Erlend, 12 Dec 2026, closing cards 2790-2799: "build the thin set". Today's icons keep their drawings and get

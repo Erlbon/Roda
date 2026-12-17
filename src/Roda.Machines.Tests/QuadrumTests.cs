@@ -18,6 +18,8 @@ namespace Roda.Machines.Tests
         [InlineData("10.0.0.5::5910", 0, "10.0.0.5", 5910)]
         [InlineData("[::1]:5901", 0, "::1", 5901)]
         [InlineData("lab.local", 5907, "lab.local", 5907)]
+        [InlineData("fd7a:115c:a1e0::1", 0, "fd7a:115c:a1e0::1", 5900)]
+        [InlineData("2001:db8::", 0, "2001:db8::", 5900)]
         public void ParseHostPort_HandlesStandardVncForms(string address, int explicitPort, string expectedHost, int expectedPort)
         {
             var (host, port) = QuadrumLauncher.ParseHostPort(address, explicitPort);
@@ -185,10 +187,20 @@ namespace Roda.Machines.Tests
             Assert.Equal("ops@bastion.example:2222", SshTunnel.FormatJumpSpec(jump));
             Assert.Equal("-J ops@bastion.example:2222 alex@10.20.0.5", RemoteParse.SshTarget(sshPc, jump));
 
-            string tunnelArgs = SshTunnel.BuildTunnelArgs(54321, "10.20.0.8", 3389, jump);
+            string tunnelArgs = string.Join(" ", SshTunnel.BuildTunnelArgs(54321, "10.20.0.8", 3389, jump));
             Assert.Contains("-L 127.0.0.1:54321:10.20.0.8:3389", tunnelArgs);
             Assert.Contains("-p 2222", tunnelArgs);
-            Assert.Contains("ops@bastion.example", tunnelArgs);
+            Assert.EndsWith("-- ops@bastion.example", tunnelArgs);
+        }
+
+        [Fact]
+        public void A_hostile_address_never_becomes_ssh_options()
+        {
+            var jump = new RemoteGateway { Host = "bastion.example", User = "ops", Port = 22 };
+            Assert.Null(SshTunnel.BuildTunnelArgs(54321, "x -o ProxyCommand=calc", 3389, jump));
+            Assert.Null(SshTunnel.BuildTunnelArgs(54321, "-oProxyCommand=calc", 3389, jump));
+            Assert.Null(SshTunnel.BuildTunnelArgs(54321, "10.20.0.8", 3389, new RemoteGateway { Host = "a -o X=y", User = "ops" }));
+            Assert.Null(SshTunnel.BuildTunnelArgs(54321, "10.20.0.8", 3389, new RemoteGateway { Host = "bastion.example", User = "o ps" }));
         }
 
         [Fact]

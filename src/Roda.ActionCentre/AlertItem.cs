@@ -40,7 +40,7 @@ namespace Roda.ActionCentre
         private static readonly Brush Neutral = Frozen("#FF9AA4B5");
         private static readonly Brush Green = Frozen("#FF4FBF8A");
         private static readonly Brush Yellow = Frozen("#FFF2D14B");
-        internal static readonly Brush Red =Frozen("#FFE5534B");
+        internal static readonly Brush Red = Frozen("#FFE5534B");
         private static readonly Brush Blue = Frozen("#FF4DA3FF");
 
         private static Brush Frozen(string hex)
@@ -52,14 +52,15 @@ namespace Roda.ActionCentre
 
         public static Brush ColourBrush(AlertColour c)
         {
-            switch (c)
+            (string key, Brush fallback) = c switch
             {
-                case AlertColour.Green: return Green;
-                case AlertColour.Yellow: return Yellow;
-                case AlertColour.Red: return Red;
-                case AlertColour.Blue: return Blue;
-                default: return Neutral;
-            }
+                AlertColour.Green => ("RodaAlertGreen", Green),
+                AlertColour.Yellow => ("RodaAlertYellow", Yellow),
+                AlertColour.Red => ("RodaAlertRed", Red),
+                AlertColour.Blue => ("RodaAlertBlue", Blue),
+                _ => ("RodaAlertNeutral", Neutral),
+            };
+            return Application.Current?.TryFindResource(key) as Brush ?? fallback;
         }
 
         public static string FormatTime(DateTime t, DateTime now)
@@ -93,9 +94,12 @@ namespace Roda.ActionCentre
 
         public static AlertItem FromHistory(HistoryEntry h, DateTime now)
         {
+            bool grouped = h.Count > 1;
             return new AlertItem
             {
-                Id = h.Alert.Id, Source = T(h.Alert.Source), Title = T(h.Alert.Title), Message = T(h.Alert.Message),
+                Id = h.Alert.Id, Source = T(h.Alert.Source),
+                Title = grouped ? $"{T(h.Alert.Group)} ({h.Count})" : T(h.Alert.Title),
+                Message = grouped ? T("Latest:") + " " + T(h.Alert.Title) : T(h.Alert.Message),
                 Stripe = ColourBrush(h.Alert.Colour),
                 Badge = T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),
                 Time = FormatTime(h.Alert.Created, now), Detail = $"{T("ended")} {FormatTime(h.Ended, now)}",

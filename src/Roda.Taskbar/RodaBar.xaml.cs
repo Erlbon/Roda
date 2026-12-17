@@ -58,7 +58,6 @@ namespace Roda.Taskbar
         private static readonly List<RodaBar> Bars = new List<RodaBar>();
         private readonly DispatcherTimer _timer;
         private readonly DateTime _startedAt = DateTime.Now;
-        private static readonly uint OwnPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         private IntPtr _lastActive = IntPtr.Zero;
         private static IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
         private DateTime _popupClosedAt = DateTime.MinValue;
@@ -319,7 +318,7 @@ namespace Roda.Taskbar
 
                 IntPtr fg = RodaBarNative.GetForegroundWindow();
                 IntPtr fgRoot = fg == IntPtr.Zero ? IntPtr.Zero : GetAncestor(fg, GA_ROOTOWNER);
-                bool fgIsOurs = fg == Handle || (fg != IntPtr.Zero && RodaBarNative.GetProcessId(fg) == OwnPid);
+                bool fgIsOurs = fg == Handle || (fg != IntPtr.Zero && RodaBarNative.GetProcessId(fg) == RodaBarNative.OwnPid);
                 if (!fgIsOurs) _lastActive = fg;
 
                 foreach (var entry in _entries)
@@ -358,6 +357,13 @@ namespace Roda.Taskbar
                         entry.IconTries++; // RodaPE change (2 Dec 2026, card 426): gives up after 3 tries
                         FetchIconInBackground(entry); // RodaPE change (2 Dec 2026, card 446): no longer on the UI thread
                     }
+
+                    // 870: progress strip and badge, as the program set them through the taskbar
+                    var progress = Roda.Common.TaskProgress.KindOf(mw == null ? 0 : (int)mw.ProgressState);
+                    entry.Progress = progress;
+                    entry.ProgressFraction = Roda.Common.TaskProgress.Fraction(progress, mw?.ProgressValue ?? 0);
+                    entry.OverlayIcon = mw?.OverlayIcon;
+                    entry.OverlayText = mw?.OverlayIconDescription;
 
                     entry.State = ComputeState(entry, mw, fgIsOurs ? _lastActive : fg, fgIsOurs ? RootOf(_lastActive) : fgRoot);
                     entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);
@@ -802,7 +808,7 @@ namespace Roda.Taskbar
             menu.Items.Add(MenuEntry("Size", "IconSize", !zoomed && RodaBarNative.CanSize(entry.Handle),
                 () => AfterMenu(() => RodaBarNative.StartSize(entry.Handle))));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
-            menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", onTop ? "IconPin" : "IconPinOff", true, () => SetKeepOnTop(entry, !onTop)));
+            menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", Roda.Common.IconSets.Key(onTop ? Roda.Common.IconSets.PinIn : Roda.Common.IconSets.PinOut), true, () => SetKeepOnTop(entry, !onTop)));
             menu.Items.Add(new Separator());
             // Roda addition (12 Dec 2026): a new copy as administrator (Windows asks; also Ctrl+Shift+click, 868)
             menu.Items.Add(MenuEntry("Start a new copy as administrator", "IconApp", RunAsAdministrator.CanRun(entry.ExePath),
@@ -841,22 +847,25 @@ namespace Roda.Taskbar
 
         private MenuItem MenuEntry(string text, string iconKey, bool enabled, Action action)
         {
-            var item = new MenuItem
+            var item = new MenuItem { Header = text, IsEnabled = enabled };
+            // The icon follows the menu's own text colour, so it reads in a light or a dark menu theme.
+            if (FindResource(iconKey) is DataTemplate drawing)   // an icon of the set (the pushpin)
             {
-                Header = text,
-                IsEnabled = enabled,
-                Icon = new System.Windows.Shapes.Path
+                var icon = new ContentControl { ContentTemplate = drawing, Width = 16, Height = 16, Focusable = false };
+                icon.SetBinding(Control.ForegroundProperty, new System.Windows.Data.Binding("Foreground") { Source = item });
+                item.Icon = icon;
+            }
+            else
+            {
+                var icon = new System.Windows.Shapes.Path
                 {
                     Data = (Geometry)FindResource(iconKey),
                     Style = (Style)FindResource("RodaBarGlyph"),
                     Stroke = Brushes.Black
-                }
-            };
-            // The icon follows the menu's own text colour, so it reads in a light or a dark menu theme.
-            ((System.Windows.Shapes.Path)item.Icon).SetBinding(Shape.StrokeProperty,
-                new System.Windows.Data.Binding("Foreground") { Source = item });
-            // 10 Dec 2026: the pushpin (IconPin) has three parts close together; a thinner line keeps them apart
-            if (iconKey == "IconPin" || iconKey == "IconPinOff") ((System.Windows.Shapes.Path)item.Icon).StrokeThickness = 1.1;
+                };
+                icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { Source = item });
+                item.Icon = icon;
+            }
             item.Click += (s, e) => { action(); QueueRefresh(); };
             return item;
         }

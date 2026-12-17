@@ -48,9 +48,14 @@ namespace Roda
         private static TextBlock RowLabel(string text, double width = 200) =>
             new TextBlock { Text = text, MinWidth = width, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 3, 10, 4) };
 
-        private static Button SmallButton(string text, Action click)
+        private static Button SmallButton(string text, Action click, string name = null)
         {
             var b = new Button { Content = text, MinWidth = 26, Margin = new Thickness(2, 1, 2, 1), Padding = new Thickness(6, 0, 6, 0) };
+            if (name != null)
+            {
+                b.ToolTip = name;
+                System.Windows.Automation.AutomationProperties.SetName(b, name);
+            }
             b.Click += (s, e) => click();
             return b;
         }
@@ -70,8 +75,8 @@ namespace Roda
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 string id = sw.Id;
-                row.Children.Add(SmallButton("↑", () => _settings.MenuBarItemOrder = MenuBarItemOrder.Move(_settings.MenuBarItemOrder, id, -1)));
-                row.Children.Add(SmallButton("↓", () => _settings.MenuBarItemOrder = MenuBarItemOrder.Move(_settings.MenuBarItemOrder, id, 1)));
+                row.Children.Add(SmallButton("↑", () => _settings.MenuBarItemOrder = MenuBarItemOrder.Move(_settings.MenuBarItemOrder, id, -1), string.Format(AutoTranslate.Text("Move {0} left"), sw.Label)));
+                row.Children.Add(SmallButton("↓", () => _settings.MenuBarItemOrder = MenuBarItemOrder.Move(_settings.MenuBarItemOrder, id, 1), string.Format(AutoTranslate.Text("Move {0} right"), sw.Label)));
                 row.Children.Add(RowLabel(sw.Label, 180));
                 MenuBarItemSwitch captured = sw;
                 if (sw.Kind == MenuBarItemSwitchKind.Place)
@@ -249,8 +254,11 @@ namespace Roda
                 {
                     face.Cursor = System.Windows.Input.Cursors.Hand;
                     string device = screen.DeviceName;
-                    face.MouseLeftButtonUp += (s, e) =>
-                        _settings.MenuBarScreenModes = MenuBarScreenModes.Set(_settings.MenuBarScreenModes, device, MenuBarScreenModes.Next(mode));
+                    void next() => _settings.MenuBarScreenModes = MenuBarScreenModes.Set(_settings.MenuBarScreenModes, device, MenuBarScreenModes.Next(mode));
+                    face.MouseLeftButtonUp += (s, e) => next();
+                    IconFrame.MakeKeyboardButton(face, next, string.Format(AutoTranslate.Text("Screen {0}: change the menu bar"), n),
+                        focused => outline.SetResourceReference(Shape.StrokeProperty, focused ? "RodaBarAmber" : "SettingsText"));
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(face, mode == MenuBarScreenMode.Full ? AutoTranslate.Text("Full bar") : mode == MenuBarScreenMode.Short ? AutoTranslate.Text("Short bar") : AutoTranslate.Text("No bar"));
                 }
                 Canvas.SetLeft(face, (screen.Bounds.Left - left) * scale + 2);
                 Canvas.SetTop(face, (screen.Bounds.Top - top) * scale + 2);
@@ -387,7 +395,7 @@ namespace Roda
             {
                 bool taken = HotKeyStatus.IsTaken(name);
                 mark.Visibility = taken ? Visibility.Visible : Visibility.Collapsed;
-                mark.Foreground = Brushes.Firebrick;
+                mark.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                 mark.Inlines.Clear();
                 mark.Inlines.Add(new Run("taken"));
                 mark.ToolTip = "Windows or another program already uses this key.";

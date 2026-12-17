@@ -23,11 +23,15 @@ namespace Roda.Common.Updates
         public DateTime Published { get; init; }
         public string PageUrl { get; init; }
         public IReadOnlyList<ReleaseFile> Assets { get; init; } = Array.Empty<ReleaseFile>();
+        /// <summary>3341A: the files are on the project's own server, each checked against the "&lt;file&gt;.sha256" beside
+        /// it, not a SHA256SUMS (<see cref="ReleaseRules.OnOwnServer"/>).</summary>
+        public bool OwnServer { get; init; }
+        /// <summary>3381C: one fixed file whose SHA-256 is in Roda's parts list (<see cref="ReleaseRules.Pinned"/>).</summary>
+        public bool Pinned { get; init; }
 
         /// <summary>The release's SHA256SUMS file (SHA256SUMS, SHA256SUMS.txt); null when it has none.</summary>
         public ReleaseFile Sums =>
-            Assets.FirstOrDefault(a => a.Name.Equals("SHA256SUMS", StringComparison.OrdinalIgnoreCase) || a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
-            ?? Assets.FirstOrDefault(a => a.Name.StartsWith("SHA256SUMS", StringComparison.OrdinalIgnoreCase) && !a.Name.EndsWith(".asc", StringComparison.OrdinalIgnoreCase) && !a.Name.EndsWith(".sig", StringComparison.OrdinalIgnoreCase));
+            Assets.FirstOrDefault(a => a.Name.Equals("SHA256SUMS", StringComparison.OrdinalIgnoreCase) || a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
 
         /// <summary>The first file whose name fits the pattern ("*" stands for any run of characters); null when none.</summary>
         public ReleaseFile Find(string pattern) => string.IsNullOrEmpty(pattern) ? null : Assets.FirstOrDefault(a => ReleaseRules.NameFits(a.Name, pattern));
@@ -140,10 +144,75 @@ namespace Roda.Common.Updates
                 Draft = Bool(r, "draft"),
                 Prerelease = Bool(r, "prerelease"),
                 Published = published,
-                PageUrl = Str(r, "html_url") ?? (repository != null ? ReleasesPage(repository) : null),
+                PageUrl = GitHubPageOnly(Str(r, "html_url")) ?? (repository != null ? ReleasesPage(repository) : null),
                 Assets = files,
             };
         }
+
+        private static readonly Regex VersionText = new Regex(@"^[0-9][0-9A-Za-z.-]*$", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// 3341A: a part's "download" address for a tag: "{version}" becomes the tag from its first digit ("v2026.4.0"
+        /// gives 2026.4.0). Null when the address is not https, holds no "{version}" or names no zip, or the tag has no
+        /// version that is safe in an address.
+        /// </summary>
+        public static string DownloadUrl(string template, string tag)
+        {
+            if (string.IsNullOrEmpty(template) || !template.Contains("{version}") || string.IsNullOrEmpty(tag)) return null;
+            int first = tag.IndexOfAny("0123456789".ToCharArray());
+            string version = first < 0 ? null : tag.Substring(first);
+            if (version == null || !VersionText.IsMatch(version) || version.Contains("..")) return null;
+            string url = template.Replace("{version}", version);
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
+            string name = uri.Segments.LastOrDefault();
+            return name != null && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? url : null;
+        }
+
+        /// <summary>
+        /// 3341A: the release of a part whose file is on its project's own server: the GitHub release's tag and version,
+        /// with the file at <paramref name="url"/> and the "&lt;file&gt;.sha256" beside it as its files.
+        /// </summary>
+        public static GitHubRelease OnOwnServer(GitHubRelease tagged, string url, long size)
+        {
+            string name = Uri.UnescapeDataString(new Uri(url).Segments.Last());
+            return new GitHubRelease
+            {
+                Repository = tagged.Repository,
+                Tag = tagged.Tag,
+                Version = tagged.Version,
+                Draft = tagged.Draft,
+                Prerelease = tagged.Prerelease,
+                Published = tagged.Published,
+                PageUrl = tagged.PageUrl,
+                OwnServer = true,
+                Assets = new[]
+                {
+                    new ReleaseFile { Name = name, Size = size, Url = url },
+                    new ReleaseFile { Name = name + ".sha256", Url = url + ".sha256" },
+                },
+            };
+        }
+
+        /// <summary>3381C: the file name of a fixed https address (no "{version}"); null when the address is not one.</summary>
+        public static string PinnedName(string url)
+        {
+            if (string.IsNullOrEmpty(url) || url.Contains('{') || !Uri.TryCreate(url, UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
+            string name = Uri.UnescapeDataString(uri.Segments.Last());
+            return name.Length == 0 || name.EndsWith("/") || name == "." || name == ".." || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0 ? null : name;
+        }
+
+        /// <summary>
+        /// 3381C: the "release" of a part with one fixed file: the list's version, and the file with the list's SHA-256 as
+        /// its fingerprint, so the download is checked against that alone.
+        /// </summary>
+        public static GitHubRelease Pinned(string repository, string version, string url, string sha256, long size) => new GitHubRelease
+        {
+            Repository = repository,
+            Tag = version,
+            Version = UpdateRules.ParseVersion(version),
+            Pinned = true,
+            Assets = new[] { new ReleaseFile { Name = Uri.UnescapeDataString(new Uri(url).Segments.Last()), Size = size, Url = url, Sha256 = sha256 } },
+        };
 
         /// <summary>
         /// 2319A, 2627A: a downloaded file may be used only if its fingerprint is the one in the release's SHA256SUMS,
@@ -158,6 +227,10 @@ namespace Roda.Common.Updates
                 return "the downloaded file does not match GitHub's fingerprint";
             return null;
         }
+
+        /// <summary>The page URL is opened in the browser, so only a github.com page is taken (card 3401).</summary>
+        internal static string GitHubPageOnly(string url) =>
+            url != null && url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) ? url : null;
 
         private static string Str(JsonElement e, string name) =>
             e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

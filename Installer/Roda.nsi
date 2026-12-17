@@ -166,7 +166,16 @@ Section "Roda"
   ${EndIf}
 
   ; 2775A: an update from the old place (%LOCALAPPDATA%\Programs\Roda) removes the old copy; Roda moves its settings
+  ; 3421: only a folder named Roda or System is taken away; a registry value pointing at any other folder holding a Roda.exe is left alone
+  StrCpy $0 $OldDir 7 -7
+  StrCpy $1 $OldDir 5 -5
+  StrCpy $2 0
+  ${If} $0 == "\System"
+  ${OrIf} $1 == "\Roda"
+    StrCpy $2 1
+  ${EndIf}
   ${If} $OldDir != $INSTDIR
+  ${AndIf} $2 == 1
   ${AndIf} ${FileExists} "$OldDir\Roda.exe"
     DetailPrint "Removing Roda's old copy in $OldDir"
     RMDir /r "$OldDir"
@@ -253,7 +262,7 @@ Function .onInstFailed
     Exec '"$OldDir\Roda.exe"'
   ${EndIf}
   ; no /SD: a silent update says so too
-  MessageBox MB_OK|MB_ICONSTOP "Roda was not updated: a file in its folder is in use. Restart Windows, then install the update again."
+  MessageBox MB_OK|MB_ICONSTOP "Roda was not updated. A file in its folder may be in use. Restart Windows, then install the update again."
 FunctionEnd
 
 ; The page shows only while Roda's folder is not set (2773). A C:\Roda that already holds Roda's things is not asked
@@ -413,7 +422,7 @@ Section "Uninstall"
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegKey HKCU "${UNINSTKEY}"
   RMDir /r "$SMPROGRAMS\Roda"
-  ; Guard against tampered Install_Dir / /D= pointing outside a Roda folder
+  ; Guard against /D= pointing outside a Roda folder
   ${If} ${FileExists} "$INSTDIR\Roda.exe"
     RMDir /r "$INSTDIR"
   ${EndIf}

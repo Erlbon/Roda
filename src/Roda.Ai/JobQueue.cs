@@ -166,8 +166,8 @@ namespace Roda.Ai
         /// <summary>One job file; null when it is not a usable job. The folder says which list it is in.</summary>
         public static JobEntry Parse(string json, bool inQueue, bool inRunning, string root)
         {
-            JsonNode n = JsonNode.Parse(json);
-            string id = Str(n?["id"]);
+            if (!(JsonNode.Parse(json) is JsonObject n)) return null;
+            string id = Str(n["id"]);
             if (!SafeId(id)) return null;
             string agent = Str(n["agent"]) ?? "script";
             bool claude = agent == "claude-code", agy = agent == "agy";
@@ -266,12 +266,16 @@ namespace Roda.Ai
         private static string Number(JsonNode n) =>
             n is JsonValue v && v.TryGetValue(out double d) ? Math.Round(d, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) : null;
 
+        /// <summary>True when the full path is below the root. The separator matters: "root-evil" starts with "root" (card 3417).</summary>
+        private static bool IsInside(string root, string full) =>
+            full.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
         private static string ReadAnswer(string root, string relative)
         {
             try
             {
                 string full = Path.GetFullPath(Path.Combine(root, relative));
-                if (!full.StartsWith(Path.GetFullPath(root), StringComparison.OrdinalIgnoreCase)) return null;   // never outside the dispatcher folder
+                if (!IsInside(root, full)) return null;   // never outside the dispatcher folder
                 return File.Exists(full) ? File.ReadAllText(full, Encoding.UTF8) : null;
             }
             catch (IOException) { return null; }

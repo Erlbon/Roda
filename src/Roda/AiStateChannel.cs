@@ -24,6 +24,7 @@ namespace Roda
     {
         internal static string PipeName => "Roda.AiState." + Process.GetCurrentProcess().SessionId;
         private const int MaxLine = 8192;
+        private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(5);
 
         // ---- the client half: Roda.exe /ai-state ... ----
 
@@ -210,16 +211,18 @@ namespace Roda
                 try
                 {
                     var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, NamedPipeServerStream.MaxAllowedServerInstances,
-                        PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
-                    pipe.WaitForConnection();
+                        PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+                    try { pipe.WaitForConnection(); }
+                    catch { pipe.Dispose(); throw; }
                     // read on the pool, so the next pipe is waiting at once (hooks can come close together)
-                    ThreadPool.QueueUserWorkItem(_ =>
+                    ThreadPool.QueueUserWorkItem(async _ =>
                     {
                         try
                         {
                             using (pipe)
+                            using (var limit = new CancellationTokenSource(ReadLimit))   // a client that connects and sends nothing
                             {
-                                AiStateMessage m = AiStateMessage.FromJson(ReadLine(pipe));
+                                AiStateMessage m = AiStateMessage.FromJson(await ReadLine(pipe, limit.Token));
                                 dispatch(() => AiHub.Sessions.Apply(m, DateTime.Now));
                             }
                         }
@@ -237,11 +240,11 @@ namespace Roda
             }
         }
 
-        private static string ReadLine(Stream s)
+        private static async System.Threading.Tasks.Task<string> ReadLine(Stream s, CancellationToken cancel)
         {
             var bytes = new List<byte>();
-            int b;
-            while ((b = s.ReadByte()) >= 0 && b != '\n' && bytes.Count < MaxLine) bytes.Add((byte)b);
+            var one = new byte[1];
+            while (await s.ReadAsync(one, 0, 1, cancel) == 1 && one[0] != '\n' && bytes.Count < MaxLine) bytes.Add(one[0]);
             return Encoding.UTF8.GetString(bytes.ToArray()).TrimEnd('\r');
         }
 
@@ -263,6 +266,7 @@ namespace Roda
                 {
                     Key = key,
                     Source = "AI",
+                    Group = AiHub.Profiles.Find(c.Session.Client)?.Name ?? c.Session.Client ?? "AI",
                     Title = c.Session.Name + " is waiting for you",
                     Message = (AiHub.Profiles.Find(c.Session.Client)?.Name ?? c.Session.Client ?? "An AI session") + " needs an answer.",
                     Colour = Roda.ActionCentre.AlertColour.Blue,

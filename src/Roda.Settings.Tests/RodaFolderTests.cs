@@ -13,8 +13,12 @@ namespace Roda.Settings.Tests
     /// Roda.Places may build a Roda folder from Windows' profile folders itself. Step 5 (2775A 2776A): an installed Roda
     /// keeps its small files in Home and finds its folder from where it runs.
     /// </summary>
-    public class RodaFolderTests
+    public class RodaFolderTests : IDisposable
     {
+        private readonly TempDir _temp = new TempDir();
+
+        public void Dispose() => _temp.Dispose();
+
         private static string Local => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         private static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
@@ -193,6 +197,22 @@ namespace Roda.Settings.Tests
             Assert.False(RodaFolderMove.IsInside(root + "2", root));
         }
 
+        [Fact]
+        public void Deleting_a_folder_with_a_junction_in_it_removes_the_link_and_not_its_target()
+        {
+            string roda = Temp("rodafolder"), outside = Temp("outside");
+            File.WriteAllText(Path.Combine(outside, "precious.txt"), "keep");
+            string link = Path.Combine(roda, "link");
+            using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{outside}\"") { CreateNoWindow = true, UseShellExecute = false }))
+                p.WaitForExit();
+            Assert.True(Directory.Exists(link));
+
+            RodaFolderMove.Delete(roda);
+
+            Assert.False(Directory.Exists(roda));
+            Assert.Equal("keep", File.ReadAllText(Path.Combine(outside, "precious.txt")));
+        }
+
         private sealed class SyncProgress : IProgress<long>
         {
             private readonly Action<long> _report;
@@ -200,9 +220,9 @@ namespace Roda.Settings.Tests
             public void Report(long value) => _report(value);
         }
 
-        private static string Temp(string name)
+        private string Temp(string name)
         {
-            string dir = Path.Combine(Path.GetTempPath(), "roda-folder-tests", Guid.NewGuid().ToString("N"), name);
+            string dir = Path.Combine(_temp.Path, name);
             Directory.CreateDirectory(dir);
             return dir;
         }

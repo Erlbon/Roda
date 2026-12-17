@@ -133,65 +133,38 @@ namespace Roda.MenuBarExtensions
         private static List<string[]> DriverlessDevices()
         {
             List<string[]> result = new List<string[]>();
-            IntPtr set = SetupNative.SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, SetupNative.DIGCF_ALLCLASSES | SetupNative.DIGCF_PRESENT);
+            IntPtr set = SetupApi.SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, SetupApi.DIGCF_ALLCLASSES | SetupApi.DIGCF_PRESENT);
             if (set == new IntPtr(-1)) throw new InvalidOperationException("SetupDiGetClassDevs failed (" + Marshal.GetLastWin32Error() + ")");
             try
             {
-                SetupNative.SP_DEVINFO_DATA data = new SetupNative.SP_DEVINFO_DATA { cbSize = (uint)Marshal.SizeOf<SetupNative.SP_DEVINFO_DATA>() };
-                for (uint i = 0; SetupNative.SetupDiEnumDeviceInfo(set, i, ref data); i++)
+                SetupApi.SP_DEVINFO_DATA data = new SetupApi.SP_DEVINFO_DATA { cbSize = (uint)Marshal.SizeOf<SetupApi.SP_DEVINFO_DATA>() };
+                for (uint i = 0; SetupApi.SetupDiEnumDeviceInfo(set, i, ref data); i++)
                 {
-                    if (SetupNative.CM_Get_DevNode_Status(out uint status, out uint problem, data.DevInst, 0) != 0) continue;
-                    if ((status & SetupNative.DN_HAS_PROBLEM) == 0) continue;
+                    if (ConfigManager.CM_Get_DevNode_Status(out uint status, out uint problem, data.DevInst, 0) != 0) continue;
+                    if ((status & ConfigManager.DN_HAS_PROBLEM) == 0) continue;
                     if (problem != 1 && problem != 18 && problem != 28) continue; // not configured, reinstall, no driver installed
                     List<string> ids = new List<string>();
-                    ids.AddRange(MultiSz(set, ref data, SetupNative.SPDRP_HARDWAREID));
-                    ids.AddRange(MultiSz(set, ref data, SetupNative.SPDRP_COMPATIBLEIDS));
+                    ids.AddRange(MultiSz(set, ref data, SetupApi.SPDRP_HARDWAREID));
+                    ids.AddRange(MultiSz(set, ref data, SetupApi.SPDRP_COMPATIBLEIDS));
                     if (ids.Count > 0) result.Add(ids.ToArray());
                 }
             }
-            finally { SetupNative.SetupDiDestroyDeviceInfoList(set); }
+            finally { SetupApi.SetupDiDestroyDeviceInfoList(set); }
             return result;
         }
 
-        private static IEnumerable<string> MultiSz(IntPtr set, ref SetupNative.SP_DEVINFO_DATA data, uint property)
+        private static IEnumerable<string> MultiSz(IntPtr set, ref SetupApi.SP_DEVINFO_DATA data, uint property)
         {
             byte[] buf = new byte[4096];
-            if (!SetupNative.SetupDiGetDeviceRegistryPropertyW(set, ref data, property, out uint _, buf, (uint)buf.Length, out uint needed))
+            if (!SetupApi.SetupDiGetDeviceRegistryPropertyW(set, ref data, property, out uint _, buf, (uint)buf.Length, out uint needed))
                 return Enumerable.Empty<string>();
             string s = Encoding.Unicode.GetString(buf, 0, (int)Math.Min(needed, (uint)buf.Length));
             return s.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
         }
 
-        private static class SetupNative
+        private static class ConfigManager
         {
-            public const uint DIGCF_PRESENT = 0x2, DIGCF_ALLCLASSES = 0x4;
-            public const uint SPDRP_HARDWAREID = 1, SPDRP_COMPATIBLEIDS = 2;
             public const uint DN_HAS_PROBLEM = 0x400;
-
-            [StructLayout(LayoutKind.Sequential)]
-            public struct SP_DEVINFO_DATA
-            {
-                public uint cbSize;
-                public Guid ClassGuid;
-                public uint DevInst;
-                public IntPtr Reserved;
-            }
-
-            [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-            public static extern IntPtr SetupDiGetClassDevsW(IntPtr classGuid, string enumerator, IntPtr hwndParent, uint flags);
-
-            [DllImport("setupapi.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool SetupDiEnumDeviceInfo(IntPtr deviceInfoSet, uint memberIndex, ref SP_DEVINFO_DATA deviceInfoData);
-
-            [DllImport("setupapi.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool SetupDiGetDeviceRegistryPropertyW(IntPtr deviceInfoSet, ref SP_DEVINFO_DATA deviceInfoData, uint property,
-                out uint propertyRegDataType, byte[] propertyBuffer, uint propertyBufferSize, out uint requiredSize);
-
-            [DllImport("setupapi.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            public static extern bool SetupDiDestroyDeviceInfoList(IntPtr deviceInfoSet);
 
             [DllImport("cfgmgr32.dll")]
             public static extern uint CM_Get_DevNode_Status(out uint status, out uint problemNumber, uint devInst, uint flags);

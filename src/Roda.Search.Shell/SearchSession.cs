@@ -41,6 +41,7 @@ namespace Roda.Search.Shell
         private readonly StaReader<List<ApplicationInfo>> _programReader;
         private List<ApplicationInfo> _programs;
         private int _generation;
+        private bool _userMoved;
         private bool _turningOn;
 
         /// <param name="input">The text field the user types in.</param>
@@ -112,6 +113,7 @@ namespace Roda.Search.Shell
             string raw = _input.Text;
             string text = raw.Trim();
             int generation = ++_generation;
+            _userMoved = false;
             if (text.Length == 0)
             {
                 _rows.Clear();
@@ -129,6 +131,7 @@ namespace Roda.Search.Shell
                 _rows.Add(SearchRow.Header("Programs"));
                 foreach (var row in programRows) _rows.Add(row);
             }
+            SettingsRows(text);
             _rows.Add(SearchRow.Header("Files and folders"));
             _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
             SelectFirst();   // a clock request is chosen, so Enter acts on it
@@ -139,7 +142,7 @@ namespace Roda.Search.Shell
                 .ContinueWith(t =>
                 {
                     if (t.IsFaulted) _ = t.Exception;   // observe fault to prevent UnobservedTaskException
-                    if (generation != _generation) return; // the text changed meanwhile
+                    if (generation != _generation || !_isOpen()) return; // the text changed or the list closed meanwhile
                     ShowFiles(text, t.IsFaulted ? null : t.Result);
                 }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -356,8 +359,13 @@ namespace Roda.Search.Shell
                     if (!PowerHelper.CanHibernate()) return;   // hibernation is off: the row would do nothing
                     title = "Hibernate the PC";
                     break;
+                case PcCommand.SwitchUser: title = "Switch user"; break;
                 case PcCommand.SignOut: title = "Sign out"; break;
                 case PcCommand.Restart: title = "Restart the PC"; break;
+                case PcCommand.EmptyRecycleBin:
+                    if (RecycleBin.IsEmpty()) return;   // 900: nothing in it, so the row would do nothing
+                    title = "Empty the Recycle Bin";
+                    break;
                 default: title = "Shut down the PC"; break;
             }
             bool asks = command == PcCommand.SignOut || command == PcCommand.Restart || command == PcCommand.ShutDown;
@@ -381,9 +389,14 @@ namespace Roda.Search.Shell
                 case PcCommand.Lock: ShellHelper.Lock(); break;
                 case PcCommand.Sleep: SystemPower.SleepOrExplain(); break;
                 case PcCommand.Hibernate: PowerHelper.Hibernate(); break;
+                case PcCommand.SwitchUser: SystemPower.SwitchUser(); break;
                 case PcCommand.SignOut: SystemPower.ShowLogOffConfirmation(); break;
                 case PcCommand.Restart: SystemPower.ShowRebootConfirmation(); break;
                 case PcCommand.ShutDown: SystemPower.ShowShutdownConfirmation(); break;
+                case PcCommand.EmptyRecycleBin:
+                    int hr = RecycleBin.Empty();
+                    if (hr != 0) ShellLogger.Warning($"{_logName}: emptying the Recycle Bin answered 0x{hr:X8}.");
+                    break;
             }
         }
 
@@ -557,24 +570,56 @@ namespace Roda.Search.Shell
             var words = text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             if (_programs == null || words.Length == 0) return rows;
 
-            foreach (var app in _programs)
+            // 879: every typed word starts a word of the name. 878: names that start with the text first, then the most
+            // started (Roda's count plus Windows'), then A to Z.
+            var found = _programs
+                .Where(app => !string.IsNullOrEmpty(app?.Name) && NameMatch.EachWordStartsAWord(app.Name, words))
+                .OrderBy(app => app.Name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .ThenByDescending(LaunchCounts.Count)
+                .ThenBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Take(_maxPrograms);
+            foreach (var app in found)
             {
-                string name = app?.Name;
-                if (string.IsNullOrEmpty(name)) continue;
-                if (!NameMatch.EachWordStartsAWord(name, words)) continue;   // 879
                 rows.Add(new SearchRow
                 {
                     Kind = SearchRowKind.Program,
-                    Title = name,
+                    Title = app.Name,
                     Subtitle = "Program",
                     ToolTip = app.Path,
                     Icon = SafeIcon(app),
                     Payload = app
                 });
-                if (rows.Count >= _maxPrograms) break;
             }
             return rows;
         }
+
+        // 881 (16 Dec 2026): Windows Settings pages whose name or extra words match ("bluetooth", "night light"), under the
+        // programs. Not while Roda is the logon shell (Windows Settings may not open then, 484; the Settings menu greys
+        // its lines the same way, 2049A) and not in the PE (no Settings app). Nothing is chosen, so Enter still means
+        // "Show all".
+        private void SettingsRows(string text)
+        {
+#if !RODAPE
+            if (EnvironmentHelper.IsAppRunningAsShell) return;
+            var pages = Roda.Common.WindowsSettings.SettingsMenuRules.SearchLinks(
+                Roda.Common.WindowsSettings.WindowsSettingsPages.All, text, Roda.Common.WindowsSettings.PcParts.Last, MaxSettings);
+            if (pages.Count == 0) return;
+            _rows.Add(SearchRow.Header("Settings"));
+            foreach (var page in pages)
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Settings,
+                    Title = page.Name,
+                    Subtitle = page.Path.Length > 0 ? page.Path : "Windows Settings",
+                    ToolTip = page.Target,
+                    Payload = page
+                });
+            }
+#endif
+        }
+
+        private const int MaxSettings = 4;
 
         private void ShowFiles(string text, PipeResponse response)
         {
@@ -800,6 +845,13 @@ namespace Roda.Search.Shell
                     RunPc((PcCommand)row.Payload);
                     break;
 
+                case SearchRowKind.Settings:
+                    _close();
+                    var page = (Roda.Common.WindowsSettings.SettingsPage)row.Payload;
+                    if (!ShellHelper.StartProcess(page.Target))
+                        ShellLogger.Warning($"{_logName}: could not open the Settings page {page.Name} ({page.Target})");
+                    break;
+
                 case SearchRowKind.Web:
                     _close();
                     string address = WebSearchAddress + Uri.EscapeDataString((string)row.Payload);
@@ -857,6 +909,7 @@ namespace Roda.Search.Shell
                         // Enter before the debounce pause ran out: run the exact same synchronous command/machine/window
                         // providers as RunSearch so both paths stay consistent, otherwise open the search window.
                         _debounce.Stop();
+                        _generation++;   // a file search of an earlier text must not fill the rows below
                         string raw = _input.Text;
                         string trimmed = raw.Trim();
                         _rows.Clear();
@@ -889,6 +942,7 @@ namespace Roda.Search.Shell
         /// request is the exception and is chosen at once (1923B).</summary>
         private void SelectFirst()
         {
+            if (_userMoved) return;   // the files arrived after the user pressed Down: the choice stays
             _list.SelectedIndex = -1;
             // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
             // 2558A (9 Dec 2026): a command starts with a space, so it never collides with a program's name and is
@@ -930,6 +984,7 @@ namespace Roda.Search.Shell
         {
             int count = _rows.Count;
             if (count == 0) return;
+            _userMoved = true;
             int i = _list.SelectedIndex;
             for (int n = 0; n < count; n++)
             {

@@ -325,6 +325,18 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_part_that_is_its_own_setup_gets_the_same_check_on_that_one_file()
+        {
+            var check = new FakeSignatureCheck();
+            string setup = Path.Combine(Package("setup.exe"), "setup.exe");
+            Assert.NotNull(PartSignature.WhyFileNotSigned(setup, "setup.exe", "Example Signer", check));   // unsigned
+            check.Signers["setup.exe"] = "Someone Else";
+            Assert.NotNull(PartSignature.WhyFileNotSigned(setup, "setup.exe", "Example Signer", check));
+            check.Signers["setup.exe"] = "Example Signer";
+            Assert.Null(PartSignature.WhyFileNotSigned(setup, "setup.exe", "Example Signer", check));
+        }
+
+        [Fact]
         public void An_unsigned_file_is_refused_by_name()
         {
             var check = new FakeSignatureCheck();
@@ -385,6 +397,29 @@ namespace Roda.Settings.Tests
             check.Signers["vigil.exe"] = "Example Signer";
             PartFiles.UnpackInto(zip, target, "vigil.exe", root => PartSignature.WhyNotSigned(root, "Example Signer", check));
             Assert.Equal("new", File.ReadAllText(Path.Combine(target, "vigil.exe")));
+        }
+
+        [Fact]
+        public void An_update_that_cannot_move_a_running_file_leaves_the_old_part_whole()
+        {
+            string target = Path.Combine(_dir, "Spoke-Locked");
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "a.txt"), "old a");
+            File.WriteAllText(Path.Combine(target, "vigil.exe"), "old exe");
+            string zip = Path.Combine(_dir, "locked.zip");
+            using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+            {
+                foreach (string name in new[] { "vigil.exe", "a.txt" })
+                {
+                    using var w = new StreamWriter(archive.CreateEntry(name).Open());
+                    w.Write("new");
+                }
+            }
+            using (new FileStream(Path.Combine(target, "vigil.exe"), FileMode.Open, FileAccess.Read, FileShare.None))   // a running exe
+                Assert.ThrowsAny<IOException>(() => PartFiles.UnpackInto(zip, target, "vigil.exe"));
+            Assert.Equal("old exe", File.ReadAllText(Path.Combine(target, "vigil.exe")));
+            Assert.Equal("old a", File.ReadAllText(Path.Combine(target, "a.txt")));
+            Assert.Equal(2, Directory.GetFileSystemEntries(target).Length);   // no .new- or .old- folder left
         }
     }
 }

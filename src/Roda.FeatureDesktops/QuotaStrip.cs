@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops
 {
@@ -32,13 +33,6 @@ namespace Roda.FeatureDesktops
             Margin = new Thickness(0, 0, 10, 0);
             Background = Brushes.Transparent;   // the whole strip, bars included, takes the hover
             Visibility = Visibility.Collapsed;
-        }
-
-        private static Brush Frozen(Color c)
-        {
-            var b = new SolidColorBrush(c);
-            b.Freeze();
-            return b;
         }
 
         /// <summary>Draws the strip; null hides it. Left alone when nothing changed, so an open hover box stays open.</summary>

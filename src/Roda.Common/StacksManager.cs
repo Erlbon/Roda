@@ -204,6 +204,7 @@ namespace Roda.Common
             foreach (ShellFolder drive in RemovableDrives)
             {
                 unregisterRemovableDriveNotification(drive.Path);
+                drive.Dispose();
             }
 
             RemovableDrives.Clear();
@@ -347,6 +348,7 @@ namespace Roda.Common
             {
                 if (StackLocations[i].Path == path)
                 {
+                    StackLocations[i].Dispose();
                     StackLocations.RemoveAt(i);
                     break;
                 }
@@ -366,11 +368,18 @@ namespace Roda.Common
                 IndentChars = "    "
             };
             // RodaPE change (2 Dec 2026, card 425): written to .tmp, then swapped in (one .bak kept), never in place
-            Helpers.AtomicFile.Write(stackConfigFile, tmp =>
+            try
             {
-                using (System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(tmp, settings))
-                    serializer.Serialize(writer, locationPaths);
-            });
+                Helpers.AtomicFile.Write(stackConfigFile, tmp =>
+                {
+                    using (System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(tmp, settings))
+                        serializer.Serialize(writer, locationPaths);
+                });
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning($"StacksManager: Unable to save stacks config: {e.Message}");
+            }
         }
 
         private void deserializeStacks()
@@ -378,7 +387,7 @@ namespace Roda.Common
             string readFile = RodaPaths.ReadPath(stackConfigFile, RodaPaths.OldStacksConfigFile);   // card 439A
             if (ShellHelper.Exists(readFile))
             {
-                System.Xml.XmlReader reader = System.Xml.XmlReader.Create(readFile);
+                using System.Xml.XmlReader reader = System.Xml.XmlReader.Create(readFile);
 
                 if (serializer.Deserialize(reader) is List<string> locationPaths)
                 {
@@ -387,8 +396,6 @@ namespace Roda.Common
                         AddLocation(path);
                     }
                 }
-
-                reader.Close();
             }
             else
             {

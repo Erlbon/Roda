@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Roda.Common;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -36,7 +37,7 @@ namespace Roda.MenuBar
             }
 
             BorderThickness = new Thickness(1);
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x80, 0x80, 0x80));
+            this.SetResourceReference(BorderBrushProperty, "RodaBarLine");
             Padding = new Thickness(6);
             Margin = new Thickness(0, 4, 0, 2);
             Child = _canvas;
@@ -111,15 +112,11 @@ namespace Roda.MenuBar
                     Height = h,
                     Content = label,
                     Padding = new Thickness(2),
-                    Background = picked
-                        ? new SolidColorBrush(Color.FromRgb(0x3C, 0x5F, 0x86))
-                        : new SolidColorBrush(Color.FromArgb(0x28, 0x80, 0x80, 0x80)),
-                    BorderBrush = picked
-                        ? new SolidColorBrush(Color.FromRgb(0x23, 0x3D, 0x59))
-                        : new SolidColorBrush(Color.FromArgb(0x90, 0x80, 0x80, 0x80)),
                     BorderThickness = new Thickness(picked ? 2 : 1),
                 };
-                if (picked) btn.Foreground = Brushes.White;
+                btn.SetResourceReference(Control.BackgroundProperty, picked ? "RodaAccent" : "RodaBarRise");
+                btn.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
+                if (picked) btn.SetResourceReference(Control.ForegroundProperty, "MenuBackgroundGradient");   // the text on the accent, as the Phone room's buttons do
                 AutomationProperties.SetName(btn, L("Screen {0} ({1}×{2})", idx + 1, mon.width, mon.height));
                 btn.Click += (s, e) =>
                 {
@@ -297,6 +294,17 @@ namespace Roda.MenuBar
         private void RemoveSelected()
         {
             if (_list.SelectedItem is not ListBoxItem item || item.Tag is not string id) return;
+            int inUse = _store.Data.Computers.Count(c => string.Equals(c.GatewayId, id, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.WakeRelayGatewayId, id, StringComparison.OrdinalIgnoreCase));
+            if (inUse == 0) { Remove(id); return; }
+            RodaMessage.ShowOkCancel(this,
+                L("{0} saved computers connect through this gateway. They will connect without it if you remove it. Remove it?", inUse),
+                L("Remove selected"), RodaMessageImage.Warning, L("Remove"), null,
+                result => { if (result == true) Remove(id); });
+        }
+
+        private void Remove(string id)
+        {
             _store.Update(d =>
             {
                 d.Gateways.RemoveAll(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));

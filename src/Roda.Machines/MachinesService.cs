@@ -40,8 +40,13 @@ namespace Roda.Machines
         /// <summary>Active incoming Remote Desktop sessions on this PC (2573A).</summary>
         public List<IncomingSession> IncomingSessions { get; set; } = new List<IncomingSession>();
 
+        /// <summary>The container programs on the PC, running or not (1953B, 1956A).</summary>
+        public List<ContainerProgram> ContainerPrograms { get; set; } = new List<ContainerProgram>();
+
+        public List<Machine> Containers { get; set; } = new List<Machine>();
+
         public IEnumerable<Machine> All =>
-            VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Remote);
+            VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Containers).Concat(Remote);
 
         public bool IsEmpty => HyperV == HyperVAvailability.NotInstalled && VirtualMachines.Count == 0 && QemuMachines.Count == 0 && Wsl.Count == 0 && Sandbox == null && Remote.Count == 0;
     }
@@ -132,6 +137,8 @@ namespace Roda.Machines
                     snap.WhpxOn = Whpx.IsAvailable();
                     (snap.RemoteDesktopOn, snap.RemoteDesktopPort) = WindowsRemoteDesktop.Read();
                     try { snap.TailscalePeers = Tailscale.Read(); } catch { }
+                    try { (snap.ContainerPrograms, snap.Containers) = Containers.Read(snap.Wsl); } catch { }
+                    NoteDockerDesktop(snap.ContainerPrograms);
                     _fullDone = true;
                 }
                 else
@@ -143,12 +150,14 @@ namespace Roda.Machines
                     snap.RemoteDesktopOn = old.RemoteDesktopOn;
                     snap.RemoteDesktopPort = old.RemoteDesktopPort;
                     snap.TailscalePeers = old.TailscalePeers;
+                    snap.ContainerPrograms = old.ContainerPrograms;
+                    snap.Containers = old.Containers;
                 }
                 try
                 {
                     HashSet<string> busy;
                     lock (_lock) busy = new HashSet<string>(_pending.Where(p => DateTime.Now <= p.Value.until).Select(p => p.Key));
-                    snap.QemuMachines = Qemu.ReadMachines(Store.Data.QemuFolders.ToList(), snap.Qemu, full, busy);
+                    snap.QemuMachines = Qemu.ReadMachines(Store.QemuFolders(), snap.Qemu, full, busy);
                     KeepFromBefore(snap.QemuMachines, old.QemuMachines, busy);
                 }
                 catch
@@ -366,6 +375,11 @@ namespace Roda.Machines
                     case MachineKind.Ica:
                         ClientPrograms.OpenIca(m.Remote);
                         break;
+                    case MachineKind.Container:
+                        // until feature desktops (1959C) a container's way in is its shell, started first if stopped (1931A)
+                        if (m.State != MachineState.Running && !StartContainer(m)) return;
+                        Containers.OpenShell(m);
+                        break;
                     default:
                         if (m.IsRemote) MaybeWakeAndLearnMac(m);
                         var sshGw = Store.FindGateway(m.Remote?.GatewayId);
@@ -400,6 +414,7 @@ namespace Roda.Machines
         {
             if (m.Kind == MachineKind.HyperV) StartHyperV(m);
             else if (m.Kind == MachineKind.Qemu) StartQemu(m);
+            else if (m.Kind == MachineKind.Container) StartContainer(m);
             else if (m.Kind == MachineKind.Sandbox)
             {
                 MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(2));
@@ -440,6 +455,10 @@ namespace Roda.Machines
                 case MachineKind.Qemu:
                     Report(m, "Could not stop {0}", Qemu.TurnOff(Reread(m)));
                     break;
+                case MachineKind.Container:
+                    ClearPending(m);
+                    Report(m, "Could not stop {0}", Containers.Run(m, "stop"));
+                    break;
             }
             Refresh();
         });
@@ -462,9 +481,70 @@ namespace Roda.Machines
                 case MachineKind.Qemu:
                     Report(m, "Could not shut down {0}", Qemu.ShutDown(m));
                     break;
+                case MachineKind.Container:
+                    MarkPending(m, MachineState.Stopping, TimeSpan.FromMinutes(1));
+                    Report(m, "Could not stop {0}", Containers.Run(m, "stop"));
+                    ClearPending(m);
+                    break;
             }
             Refresh();
         });
+
+        // ---- containers (16 Dec 2026, 1953B-1957A) ----
+
+        private bool StartContainer(Machine m)
+        {
+            MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(1));
+            string failed = Containers.Run(m, "start");
+            if (failed == null) return true;
+            ClearPending(m);
+            Post(MachineAlertRule.StartFailed(m, failed));
+            return false;
+        }
+
+        public void RestartContainer(Machine m) => Task.Run(() =>
+        {
+            MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(1));
+            Report(m, "Could not restart {0}", Containers.Run(m, "restart"));
+            ClearPending(m);
+            Refresh();
+        });
+
+        public void OpenContainerLogs(Machine m) => Task.Run(() =>
+        {
+            try { Containers.OpenLogs(m); }
+            catch (Exception ex) { Report(m, "Could not show the logs of {0}", ex.Message); }
+        });
+
+        /// <summary>1956A: "Start Docker Desktop", "Start Podman", "Start Kiri".</summary>
+        public void StartContainerProgram(string name) => Task.Run(() =>
+        {
+            var program = Current.ContainerPrograms.FirstOrDefault(p => p.Name == name);
+            if (program?.StartExe == null) return;
+            string failed;
+            try { failed = Containers.StartProgram(program); }
+            catch (Exception ex) { failed = ex.Message; }
+            if (failed != null) Post(new MachineAlert { Key = "containers:" + name, Title = MachinesText.L("Could not start {0}", name), Message = failed, IsFailure = true });
+            Refresh();
+        });
+
+        /// <summary>1957A: once, the first time Docker Desktop is found, that it updates parts of itself in the background
+        /// and where that is turned off. Roda changes nothing in it.</summary>
+        private void NoteDockerDesktop(List<ContainerProgram> programs)
+        {
+            var desktop = programs.FirstOrDefault(p => p.Name == "Docker Desktop");
+            if (desktop == null || Store.Data.DockerDesktopNoted) return;
+            Store.Update(d => d.DockerDesktopNoted = true, false);
+            Post(new MachineAlert
+            {
+                Key = "containers:docker-desktop-updates",
+                Title = MachinesText.L("Docker Desktop updates itself"),
+                Message = MachinesText.L("Docker Desktop updates parts of itself in the background. To turn that off: in Docker Desktop, Settings, Software updates, switch off \"Automatically update components\"."),
+                IsInfo = true,
+                ActionText = desktop.StartExe != null ? MachinesText.L("Open Docker Desktop") : null,
+                Action = desktop.StartExe != null ? () => StartContainerProgram(desktop.Name) : null,
+            });
+        }
 
         public void Save(Machine m) => Task.Run(() =>
         {
@@ -739,7 +819,7 @@ namespace Roda.Machines
             }
 
             // MSJW fallback: when Spoke-Quadrum is absent (or for imported .rdp files), open Windows' mstsc.exe
-            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : null);
+            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : null, tunnel == null ? null : tunnel.Dispose);
         }
 
         private void ConnectQuadrumHost(Machine m)
@@ -877,7 +957,7 @@ namespace Roda.Machines
         public (int saved, List<string> notSaved) SaveRunningQemuMachines(TimeSpan limit)
         {
             List<Machine> running;
-            try { running = Qemu.ReadMachines(Store.Data.QemuFolders.ToList(), Current.Qemu, false).Where(m => m.State == MachineState.Running || m.State == MachineState.Paused).ToList(); }
+            try { running = Qemu.ReadMachines(Store.QemuFolders(), Current.Qemu, false).Where(m => m.State == MachineState.Running || m.State == MachineState.Paused).ToList(); }
             catch { return (0, new List<string>()); }
             Store.Apply(running);
             var tasks = running.Select(m => (m, task: Task.Run(() => SaveQemu(m, limit)))).ToList();

@@ -18,9 +18,6 @@ namespace Roda.Taskbar
 {
     internal static class RodaBarNative
     {
-        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
         [DllImport("user32.dll")] internal static extern bool IsWindow(IntPtr hWnd);
         [DllImport("user32.dll")] internal static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll")] internal static extern bool IsIconic(IntPtr hWnd);
@@ -29,45 +26,22 @@ namespace Roda.Taskbar
         [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
         [DllImport("user32.dll")] private static extern IntPtr GetLastActivePopup(IntPtr hWnd);
-        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
-        [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr hWnd);
-        // 32-bit user32.dll has no GetWindowLongPtrW/GetClassLongPtrW (they are macros for the plain
-        // functions there), so the x86 build must call GetWindowLongW/GetClassLongW instead.
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
-        [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")] private static extern IntPtr GetClassLongPtr64(IntPtr hWnd, int nIndex);
-        [DllImport("user32.dll", EntryPoint = "GetClassLongW")] private static extern int GetClassLong32(IntPtr hWnd, int nIndex);
-
-        private static IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex) =>
-            IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new IntPtr(GetWindowLong32(hWnd, nIndex));
-
-        private static IntPtr GetClassLongPtr(IntPtr hWnd, int nIndex) =>
-            IntPtr.Size == 8 ? GetClassLongPtr64(hWnd, nIndex) : new IntPtr(GetClassLong32(hWnd, nIndex));
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+        [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")] private static extern IntPtr GetClassLongPtr(IntPtr hWnd, int nIndex);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam, uint fuFlags, uint uTimeout, out IntPtr lpdwResult);
         [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int dwProcessId);
         [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
-        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
-        [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
-        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr hProcess, int flags, StringBuilder text, ref int size);
 
         private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
-        private const long WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x08000000;
-        private const long WS_CHILD = 0x40000000;
-        private const uint GW_OWNER = 4;
         private const int SW_MINIMIZE = 6, SW_RESTORE = 9, SW_MAXIMIZE = 3;
         private const uint WM_SYSCOMMAND = 0x0112, WM_GETICON = 0x007F;
         private const int SC_CLOSE = 0xF060;
         private const uint SMTO_ABORTIFHUNG = 0x2;
         private const int GCLP_HICON = -14, GCLP_HICONSM = -34;
-        private const int DWMWA_CLOAKED = 14;
-        private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
-        private static readonly uint OwnPid = (uint)Process.GetCurrentProcess().Id;
+        internal static readonly uint OwnPid = (uint)Environment.ProcessId;
 
         internal static List<IntPtr> FindTaskbarWindows() => Roda.Interop.WindowInterop.FindTaskbarWindows();
 

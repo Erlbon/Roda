@@ -3,8 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using System.Windows.Media;
 using Roda.Common;
 using Roda.Common.Localization;
@@ -69,7 +71,7 @@ namespace Roda.DynamicDesktop
             _desktopManager = manager;
             _settings = settings;
 
-            _settings.PropertyChanged += Settings_PropertyChanged;
+            _binTimer.Tick += BinTimer_Tick;
 
             setPosition();
             SetIconLocation();
@@ -324,6 +326,12 @@ namespace Roda.DynamicDesktop
                 return;
             }
 
+            // the Recycle Bin (900) is not a file: copy, cut, delete and the rest have nothing to work on, Enter opens it
+            if (!icon.File.IsFileSystem && e.Key != Key.Enter)
+            {
+                return;
+            }
+
             switch (e.Key)
             {
                 // [Ctrl] + [C] => Copy
@@ -419,8 +427,33 @@ namespace Roda.DynamicDesktop
         }
         #endregion
 
+        #region Recycle Bin (card 900)
+        // The bin is not a file, so no file watcher sees it fill or empty: its icon is read again when that changes.
+        private readonly DispatcherTimer _binTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        private bool? _binEmpty;
+
+        private async void BinTimer_Tick(object sender, EventArgs e)
+        {
+            ShellFile bin = Location?.Files.FirstOrDefault(f => RecycleBin.IsBin(f.Path));
+            if (bin == null) return;
+
+            bool empty = await Task.Run(RecycleBin.IsEmpty);
+            if (empty == _binEmpty) return;
+
+            _binEmpty = empty;
+            bin.Refresh();
+        }
+        #endregion
+
+        private void UserControl_Loaded(object sender, RoutedEventArgs e)
+        {
+            _binTimer.Start();
+            _settings.PropertyChanged += Settings_PropertyChanged;   // not in the constructor: Unloaded ends it, and the control is moved and loaded again
+        }
+
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            _binTimer.Stop();
             _settings.PropertyChanged -= Settings_PropertyChanged;
         }
     }

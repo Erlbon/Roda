@@ -74,9 +74,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>Shows the layout of the window being typed in. Cheap when nothing changed.</summary>
         private void UpdateCurrent(bool force)
         {
-            IntPtr hkl;
-            try { hkl = KeyboardLayoutService.GetForegroundLayout(); }
-            catch { return; }
+            IntPtr hkl = KeyboardLayoutService.GetForegroundLayout();
             if (!force && hkl == _lastHkl) return;
             _lastHkl = hkl;
 
@@ -146,7 +144,7 @@ namespace Roda.MenuBarExtensions
             searchHint.Text = $"Search all {Layouts.Count} layouts: name, language or code";
             if (shown.Count > 0) lstLayouts.SelectedIndex = 0;
             if (Layouts.Count == 0) ShowStatus("No keyboard layouts found (registry key or DLLs missing).");
-            else if (shown.Count == 0) ShowStatus("No layout matches \"" + q + "\".");
+            else if (shown.Count == 0) ShowStatus($"No layout matches \"{q}\".");
             else statusText.Visibility = Visibility.Collapsed;
         }
 
@@ -198,7 +196,7 @@ namespace Roda.MenuBarExtensions
         {
             if (_switching) return;
             _switching = true;
-            ShowStatus("Switching to " + layout.Name + " ...");
+            ShowStatus($"Switching to {layout.Name} ...");
             try
             {
                 KeyboardLayoutService.SwitchResult r = await KeyboardLayoutService.SwitchToAsync(layout);
@@ -217,7 +215,7 @@ namespace Roda.MenuBarExtensions
             catch (Exception ex)
             {
                 ShellLogger.Error($"Keyboard: switch to {layout} failed: {ex.Message}");
-                ShowStatus("Could not switch: " + ex.Message);
+                ShowStatus($"Could not switch: {ex.Message}");
             }
             finally
             {

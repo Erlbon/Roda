@@ -120,6 +120,66 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ScummVM_comes_from_its_own_server_at_the_version_of_its_latest_GitHub_tag()
+        {
+            var scummvm = SpokeList.BuiltInList().Single(p => p.Id == "scummvm");
+            Assert.Equal("https://downloads.scummvm.org/frs/scummvm/2026.4.0/scummvm-2026.4.0-win32-x86_64.zip",
+                ReleaseRules.DownloadUrl(scummvm.Download, "v2026.4.0"));
+            Assert.Null(ReleaseRules.DownloadUrl(scummvm.Download, "nightly"));                                  // no version in the tag
+            Assert.Null(ReleaseRules.DownloadUrl(scummvm.Download, "v1.0/../../x"));                             // nothing but a version goes into the address
+            Assert.Null(ReleaseRules.DownloadUrl("http://downloads.scummvm.org/{version}/s-{version}.zip", "v1.0.0"));   // https only
+            Assert.Empty(SpokeList.Parse(List("{\"id\":\"s\",\"name\":\"S\",\"kind\":\"program\",\"repository\":\"scummvm/scummvm\",\"download\":\"https://x.org/s.zip\",\"folder\":\"drive:S\",\"check\":\"s.exe\"}")));   // no {version}
+
+            var release = ReleaseRules.OnOwnServer(new GitHubRelease { Repository = "scummvm/scummvm", Tag = "v2026.4.0", Version = new Version(2026, 4, 0) },
+                ReleaseRules.DownloadUrl(scummvm.Download, "v2026.4.0"), 123_325_985);
+            Assert.Equal(new[] { "scummvm-2026.4.0-win32-x86_64.zip", "scummvm-2026.4.0-win32-x86_64.zip.sha256" }, release.Assets.Select(a => a.Name).ToArray());
+            Assert.Equal(123_325_985, release.Assets[0].Size);
+            Assert.Null(release.Sums);   // checked against the .sha256 beside it, never a SHA256SUMS
+        }
+
+        [Fact]
+        public void A_part_with_no_release_names_one_fixed_file_and_its_sha256_in_the_list()
+        {
+            static string Pinned(string download, string sha, string version, string check) =>
+                "{\"id\":\"gu\",\"name\":\"GU\",\"kind\":\"program\",\"repository\":\"mrbumpy409/GeneralUser-GS\",\"download\":\"" + download +
+                "\",\"sha256\":\"" + sha + "\",\"version\":\"" + version + "\",\"folder\":\"drive:GU\",\"check\":\"" + check + "\"}";
+            const string url = "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2";
+            string sha = new string('a', 64);
+            var part = SpokeList.Parse(List(Pinned(url, sha.ToUpperInvariant(), "2.0.3", "GeneralUser-GS.sf2"))).Single();
+            Assert.True(part.IsPinned);
+            Assert.Equal(sha, part.Sha256);
+            Assert.Equal("2.0.3", part.PinnedVersion);
+            Assert.Empty(SpokeList.Parse(List(Pinned(url, sha, "2.0.3", "other.sf2"))));                    // the check is the file itself
+            Assert.Empty(SpokeList.Parse(List(Pinned(url, "abc", "2.0.3", "GeneralUser-GS.sf2"))));          // not a SHA-256
+            Assert.Empty(SpokeList.Parse(List(Pinned(url, sha, "latest", "GeneralUser-GS.sf2"))));           // no version
+            Assert.Empty(SpokeList.Parse(List(Pinned("http" + url.Substring(5), sha, "2.0.3", "GeneralUser-GS.sf2"))));   // https only
+
+            var generalUser = SpokeList.BuiltInList().Single(p => p.Id == "generaluser-gs");   // 3381C, read 17 Dec 2026
+            Assert.True(generalUser.IsPinned);
+            Assert.Equal(url, generalUser.Download);
+        }
+
+        [Fact]
+        public void The_sha256_beside_a_file_may_hold_the_hash_alone_or_a_sha256sum_line()
+        {
+            const string hash = "fb60cfc0828ed86ef24a60c04b9390676493ab85892d81c56d1de90367d56736";
+            Assert.Equal(hash, UpdateRules.HashBeside(hash + "\n", "scummvm.zip"));                  // ScummVM's, 17 Dec 2026
+            Assert.Equal(hash, UpdateRules.HashBeside(hash + "  scummvm.zip\n", "scummvm.zip"));
+            Assert.Null(UpdateRules.HashBeside("not a hash\n", "scummvm.zip"));
+        }
+
+        [Fact]
+        public void A_part_may_name_one_other_part_it_needs_but_never_itself()
+        {
+            static string Agent(string needs) =>
+                "{\"id\":\"phonebox\",\"name\":\"PhoneBox\",\"kind\":\"program\",\"repository\":\"ersinkoc/phonebox\",\"asset\":\"PhoneBoxAgent-*-win-x64.zip\"," +
+                "\"folder\":\"drive:PhoneBox\",\"check\":\"PhoneBoxAgent.exe\",\"needs\":\"" + needs + "\"}";
+            Assert.Equal("scrcpy", Assert.Single(SpokeList.Parse(List(Agent("scrcpy")))).Needs);
+            Assert.Empty(SpokeList.Parse(List(Agent("phonebox"))));
+            Assert.Empty(SpokeList.Parse(List(Agent("../scrcpy"))));
+        }
+
+        [Fact]
         public void The_setup_runs_silently_with_no_optional_tasks_into_the_part_folder()
         {
             string args = PartFiles.SetupArguments(@"C:\Roda\Dossier");
@@ -132,7 +192,15 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "garrio", "peroxide", "gdu", "dossier" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox" }, list.Select(p => p.Id).ToArray());
+            var phoneBox = list[21];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
+            Assert.Equal("scrcpy", phoneBox.Needs);
+            Assert.True(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-x64.zip", phoneBox.Asset));
+            Assert.False(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-arm64.zip", phoneBox.Asset));
+            Assert.False(ReleaseRules.NameFits("PhoneBox-0.11.6-win-x64-setup.exe", phoneBox.Asset));
+            var dosBox = list[20];                                              // 3383A: the Windows x64 zip of DOSBox Staging 0.83.1's release
+            Assert.True(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1.zip", dosBox.Asset));
+            Assert.False(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1-setup.exe", dosBox.Asset));
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
@@ -481,6 +549,27 @@ namespace Roda.Settings.Tests
             string path = Path.Combine(_dir, "parts-installed.json");
             File.WriteAllText(path, "not json");
             Assert.Null(new PartRecords(path).Get("qemu"));
+        }
+
+        [Fact]
+        public void A_bad_record_is_kept_aside_and_a_locked_one_is_never_written_over()
+        {
+            string bad = Path.Combine(_dir, "bad", "parts-installed.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(bad));
+            File.WriteAllText(bad, "not json");
+            new PartRecords(bad).Set("qemu", new InstalledPart { Version = "1" });
+            Assert.Equal("not json", File.ReadAllText(bad + ".bad"));
+            Assert.Equal("1", new PartRecords(bad).Get("qemu").Version);
+
+            string locked = Path.Combine(_dir, "locked", "parts-installed.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(locked));
+            new PartRecords(locked).Set("a", new InstalledPart { Version = "1" });
+            var records = new PartRecords(locked);
+            using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Throws<IOException>(() => records.Set("b", new InstalledPart { Version = "2" }));
+            records.Set("b", new InstalledPart { Version = "2" });   // the lock is gone: read again, then saved with "a" still in it
+            Assert.Equal("1", new PartRecords(locked).Get("a").Version);
+            Assert.Equal("2", new PartRecords(locked).Get("b").Version);
         }
     }
 }

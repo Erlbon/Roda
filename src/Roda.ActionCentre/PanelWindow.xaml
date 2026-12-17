@@ -310,6 +310,9 @@
                                 <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
                                 <Setter TargetName="knob" Property="Fill" Value="{DynamicResource RodaBarText}"/>
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="track" Property="Background" Value="{DynamicResource RodaBarAmber}"/>
                                 <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
@@ -358,7 +361,7 @@
                  Show desktop and power, power the very last item in the lower-right corner (2789C). 3060, 3066 (14 Dec
                  2026): every item keeps its height, the program icons take what is left, and what is over is shared
                  evenly between the items (RailPanel). -->
-            <local:RailPanel x:Name="Rail" Grid.Column="0">
+            <local:RailPanel x:Name="Rail" Grid.Column="0" Background="{DynamicResource RodaRailBack}">
                 <!-- 3200 (16 Dec 2026, Erlend): the rail starts under the menu bar; this cell is the menu bar's line, and the
                      time's plate covers it (CornerClock). -->
                 <Border x:Name="RailTop" Height="28"/>
@@ -366,7 +369,7 @@
                      and keeps its 380 DIP of the screen, so windows end at it; the menu bar's arrow is gone (3201). -->
                 <Button x:Name="RailPin" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
                         Click="RailPin_Click" ToolTip="Keep the panel open">
-                    <Path x:Name="RailPinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPinOff}"/>
+                    <ContentControl x:Name="RailPinIcon" Width="22" Height="22" Focusable="False" ContentTemplate="{DynamicResource Icon.PinOut}"/>
                 </Button>
                 <!-- 1887C (6 Dec 2026): Windows and Roda between light and dark (Roda's command SwitchLightDark) -->
                 <Button x:Name="LightDarkButton" Style="{StaticResource StripButton}" Tag="SwitchLightDark" Click="Power_Click"
@@ -420,7 +423,7 @@
                      it stays on the rail, also when the panel is open and the rail has slid left. -->
                 <Button x:Name="RailPower" Style="{StaticResource StripButton}" Margin="0,2,0,6" Click="RailPower_Click"
                         ToolTip="Sleep, sign out, restart or shut down" AutomationProperties.Name="Power">
-                    <Viewbox Width="22" Height="22"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
+                    <ContentControl ContentTemplate="{DynamicResource Icon.PowerRail}" Focusable="False"/>
                 </Button>
             </local:RailPanel>
 
@@ -595,27 +598,27 @@
             <!-- 3122D (15 Dec 2026): the bottom line, open panel only, four plates as in the rail's first version, the word under the icon: Sleep (Roda says when this PC cannot sleep and
                  offers Hibernate, SystemPower.SleepOrExplain), Sign out, Restart and Shut down. -->
             <UniformGrid Grid.Row="5" Columns="4" Margin="4,4,4,6">
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
                     <StackPanel>
-                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False"/></Viewbox>
+                        <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Sleep" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
                     <StackPanel>
-                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.SignOut}" Focusable="False"/></Viewbox>
+                        <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.SignOut}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Sign out" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="Restart" Click="Power_Click" ToolTip="Restart">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="Restart" Click="Power_Click" ToolTip="Restart">
                     <StackPanel>
-                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Restart}" Focusable="False"/></Viewbox>
+                        <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.Restart}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Restart" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
                     <StackPanel>
-                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
+                        <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Shut down" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>

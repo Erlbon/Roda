@@ -98,7 +98,7 @@ namespace Roda.ActionCentre
                     };
                 if (o != BarObject.Tray) FitIconOnLoad(content);
                 // the menu bar's objects take the rail's text colour, as the panel's own buttons do
-                content.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
+                content.SetResourceReference(Control.ForegroundProperty, "RodaIconInk");
                 // an item that hides itself (the mouse and keyboard item while no device answers, 2891) takes its slot along
                 slot.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = content });
                 BarObjectUi.AttachMoving(slot, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
@@ -129,11 +129,15 @@ namespace Roda.ActionCentre
         {
             Control frame;
             FrameworkElement icon;
-            if (First<MenuItem>(content) is MenuItem item && item.Header is FrameworkElement header) { frame = item; icon = header; }
+            if (First<MenuItem>(content) is MenuItem item && item.Header is FrameworkElement header)
+            {
+                frame = item; icon = header;
+                if (header is Shape drawing && Roda.Common.IconFrame.HasGlyph) drawing.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
+            }
             else if (First<Path>(content) is Path path && path.Parent is Border border && border.TemplatedParent == null)
             {
                 IconLine.FitTo(path, 21);
-                path.SetResourceReference(Shape.StrokeProperty, "RodaBarText");   // drawn in the menu's text colour
+                path.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");   // drawn in the menu's text colour
                 border.Padding = new Thickness(0);
                 border.Width = SlotSize.Width;
                 border.Height = SlotSize.Height;
@@ -312,20 +316,29 @@ namespace Roda.ActionCentre
             DndTitle.Text = LevelName(level);
             DndStatus.Text = LevelText(level);
             Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
+            if (Roda.Common.IconFrame.HasGlyph)   // a theme with plates: the drawing on the plate is one colour
+            {
+                DndIcon.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
+                RailAlertCount.SetResourceReference(TextBlock.ForegroundProperty, "RodaIconInk");
+            }
+            else
+            {
+                DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
+                RailAlertCount.Foreground = amber;
+            }
+            Roda.Common.IconFrame.SetSelected(RailAlerts, level == StateLevel.DoNotDisturb || level == StateLevel.Presenting);
             PresentingDot.Fill = AlertItem.Red;
             PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
             if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);
             else PresentingDot.BeginAnimation(OpacityProperty, null);
         }
 
-        /// <summary>The bell opens a menu of the four levels, each with its icon and its text, the one now on ticked, and
-        /// "Show alerts" under a line (16 Dec 2026).</summary>
         /// <summary>Power, the rail's last item (16 Dec 2026, Erlend: "keep the power button on the rail even when it is
         /// unfolded"): a popup with Sleep, Sign out, Restart and Shut down, each through Roda's confirmation.</summary>
         private void RailPower_Click(object sender, RoutedEventArgs e)
         {
             var menu = new ContextMenu();
+            menu.Items.Add(FlyoutTitleStrip.AsMenuItem("M12 3v8 M6.3 6.8a8 8 0 1 0 11.4 0", "Power"));
             foreach ((string tag, string words) in new[] { ("Sleep", "Sleep"), ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") })
             {
                 var item = new MenuItem { Header = words };
@@ -337,6 +350,8 @@ namespace Roda.ActionCentre
             menu.IsOpen = true;
         }
 
+        /// <summary>The bell opens a menu of the four levels, each with its icon and its text, the one now on ticked, and
+        /// "Show alerts" under a line (16 Dec 2026).</summary>
         private void RailAlerts_Click(object sender, RoutedEventArgs e)
         {
             StateLevel now = StateButton.LevelOf(_center.Dnd);

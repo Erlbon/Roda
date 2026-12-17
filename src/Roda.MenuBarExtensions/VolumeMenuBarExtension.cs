@@ -9,7 +9,6 @@ namespace Roda.MenuBarExtensions
     class VolumeMenuBarExtension : UserControlMenuBarExtension
     {
         private readonly Settings _settings;
-        private Volume _volume;
 
         internal VolumeMenuBarExtension(Settings settings)
         {
@@ -27,8 +26,7 @@ namespace Roda.MenuBarExtensions
             if (!_settings.EnableMenuExtraVolume ||!EnvironmentHelper.IsWindows10OrBetter || !EnvironmentHelper.IsAppRunningAsShell)
                 return null;
 
-            _volume = new Volume();
-            return _volume;
+            return new Volume();
         }
     }
 }

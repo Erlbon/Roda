@@ -336,6 +336,7 @@ namespace Roda.MenuBar
             {
                 MinWidth = 200, Text = typed, Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center,
             };
+            _search.CaretIndex = typed.Length;   // a refill while the user types must not throw the caret back to the start
             _search.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
             _search.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "RodaBarText");
             System.Windows.Automation.AutomationProperties.SetName(_search, "Find a file");
@@ -434,6 +435,7 @@ namespace Roda.MenuBar
                 _root.IsSubmenuOpen = false;
                 click();
             };
+            IconFrame.MakeKeyboardButton(b, () => { _root.IsSubmenuOpen = false; click(); }, text, focused => Look(focused || b.IsMouseOver));
             return b;
         }
 

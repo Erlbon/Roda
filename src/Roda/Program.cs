@@ -206,6 +206,8 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, OpenChangeBoardCommand>();   // Roda addition (16 Dec 2026, 3194A)
                     services.AddSingleton<IRodaCommand, OpenStartupListCommand>();   // Roda addition (16 Dec 2026, 3220A)
                     services.AddSingleton<IRodaCommand, OpenSomeRoomCommand>();      // Roda addition (16 Dec 2026, 3240A)
+                    services.AddSingleton<IRodaCommand, FindDuplicatesCommand>();    // Roda addition (16 Dec 2026, 3293B)
+                    services.AddSingleton<IRodaCommand, OpenQuaeroCommand>();        // Roda addition (16 Dec 2026, 3322A)
                     if (!SafeMode.On)
                     {
                         services.AddHostedService<FirstRunService>();
@@ -233,6 +235,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, LockCommand>();
                     services.AddSingleton<IRodaCommand, SwitchLightDarkCommand>();   // Roda addition (6 Dec 2026, 1887C)
                     services.AddSingleton<IRodaCommand, LogOffCommand>();
+                    services.AddSingleton<IRodaCommand, SwitchUserCommand>();
                     // Roda change (6 Dec 2026, 2031B): OpenAppGrabberCommand deleted with the App Grabber's window
                     services.AddSingleton<IRodaCommand, OpenRodaSettingsCommand>();
                     services.AddSingleton<IRodaCommand, OpenControlPanelCommand>();
@@ -332,6 +335,24 @@ namespace Roda
             // the feature desktops since 2295A; they start with the menu bar's extensions)
             var settingsUi = _host.Services.GetRequiredService<ISettingsUIService>();
             Roda.FeatureDesktops.FeatureDesktopHost.OpenAiSettings = () => settingsUi.Show("ai");
+            // 2773: the Games room asks where Roda keeps its things before the first console game's library file
+            Roda.FeatureDesktops.FeatureDesktopHost.EnsureRodaFolder = owner => Roda.MenuBar.RodaFolderQuestion.EnsureChosen(owner);
+            // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
+            {
+                var place = spokes.PlaceOf(spokes.Find(id));
+                return place.There && !string.IsNullOrEmpty(place.Folder) ? System.IO.Path.Combine(place.Folder, exe) : null;
+            };
+            Roda.FeatureDesktops.FeatureDesktopHost.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
+            // 3380A, 3381C: how ScummVM plays MIDI music, from the Games page of Roda's settings
+            Roda.FeatureDesktops.FeatureDesktopHost.FluidSynthMusic = () => Settings.Instance.GamesFluidSynth;
+            Roda.FeatureDesktops.FeatureDesktopHost.OwnSoundFont = () => Settings.Instance.GamesSoundFont;
+            spokes.Changed += id => Roda.FeatureDesktops.FeatureDesktopHost.RaisePartsChanged();
+            // 3665A (ROADMAP 3ba): PhoneBox's agent starts with Roda when it is there, and the info screen gets Roda's alerts
+            Roda.ActionCentre.ActionCentreHost.Started += (s, e) => StartInfoScreen();
+            spokes.Changed += id => app.Dispatch(() => { if (id == "phonebox") StartInfoScreen(); else CountInfoScreenUpdates(); });
+            Roda.Programs.ProgramsService.Instance.Changed += (s, e) => app.Dispatch(CountInfoScreenUpdates);
             }
 #endif
             StartupMarks.Mark("channels");
@@ -357,6 +378,50 @@ namespace Roda
                 ActionText = "Show what happened",
                 Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
             });
+        }
+
+        private static Roda.ActionCentre.InfoScreenFeed _infoScreen;
+
+        /// <summary>3665A: starts PhoneBox's agent with scrcpy's adb (3664A) and feeds it; settings beside the part,
+        /// outside its folder, which an update empties.</summary>
+        private static async void StartInfoScreen()
+        {
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            var host = Roda.ActionCentre.ActionCentreHost.Instance;
+            var agentPart = spokes.Find("phonebox");
+            var adbPart = spokes.Find("scrcpy");
+            if (host == null || agentPart == null || adbPart == null) return;
+            var agent = spokes.PlaceOf(agentPart);
+            var adb = spokes.PlaceOf(adbPart);
+            if (!agent.There || !adb.There) return;
+            Roda.ActionCentre.AgentStart start;
+            try
+            {
+                start = await Roda.ActionCentre.InfoScreenAgent.StartAsync(System.IO.Path.Combine(agent.Folder, agentPart.Check),
+                    agent.Folder + " settings", System.IO.Path.Combine(adb.Folder, "adb.exe"));
+                if (start == Roda.ActionCentre.AgentStart.NoAnswer)
+                {
+                    ManagedShell.Common.Logging.ShellLogger.Warning("Info screen: PhoneBox's agent did not answer within 30 seconds");
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is System.ComponentModel.Win32Exception || ex is System.Text.Json.JsonException)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"Info screen: PhoneBox's agent could not be started: {ex.Message}");
+                return;
+            }
+            if (_infoScreen == null) _infoScreen = new Roda.ActionCentre.InfoScreenFeed(host.Center, Roda.ActionCentre.InfoScreenAgent.PostAsync);
+            else if (start == Roda.ActionCentre.AgentStart.Started) await _infoScreen.ResendAsync();   // after an update ended it
+            CountInfoScreenUpdates();
+        }
+
+        /// <summary>3660B: programs, parts and Roda itself, as the status panel offers them.</summary>
+        private static void CountInfoScreenUpdates()
+        {
+            if (_infoScreen == null) return;
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            int programs = Roda.Programs.ProgramsService.Instance.LastUpdates?.Items.Count(u => u.HeldBy == null) ?? 0;
+            _infoScreen.SetUpdatesWaiting(programs + spokes.UpdatesReady().Count + (spokes.RodaReady != null ? 1 : 0));
         }
 
         private static bool PostActionCentreAlert(string source, string key, string title, string message, bool red, string actionText, Action act)

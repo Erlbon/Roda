@@ -42,6 +42,7 @@ namespace Roda.MenuBarExtensions
         {
             if (_open != null)
             {
+                if (_open.WindowState == WindowState.Minimized) _open.WindowState = WindowState.Normal;
                 _open.Activate();
                 return;
             }
@@ -269,17 +270,10 @@ namespace Roda.MenuBarExtensions
 
         private void CopyDouble()
         {
-            if (Roda.Common.ClipboardWrite.TrySetText(_double.Text))
-            {
-                _copy.Content = "Copied";
-                var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
-                t.Tick += (s, e) => { t.Stop(); _copy.Content = "Copy"; };
-                t.Start();
-            }
-            else
-            {
-                _copy.Content = "Clipboard busy";
-            }
+            _copy.Content = Roda.Common.ClipboardWrite.TrySetText(_double.Text) ? "Copied" : "Clipboard busy";
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            t.Tick += (s, e) => { t.Stop(); _copy.Content = "Copy"; };
+            t.Start();
         }
     }
 }

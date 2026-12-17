@@ -11,11 +11,14 @@ namespace Roda.MenuBarExtensions.Commands
         public IRodaCommandInfo Info => _info;
 
         private readonly Settings _settings;
+#if RODAPE
         private readonly MenuBarExtensionsShellExtension _menuExtrasExtension;
+#endif
         private readonly ToggleCalendarCommandInfo _info = new ToggleCalendarCommandInfo();
 
         public ToggleCalendarCommand(IEnumerable<IShellExtension> shellExtensions, Settings settings)
         {
+#if RODAPE
             foreach (var shellExtension in shellExtensions)
             {
                 if (shellExtension is MenuBarExtensionsShellExtension menuExtrasExtension)
@@ -23,6 +26,7 @@ namespace Roda.MenuBarExtensions.Commands
                     _menuExtrasExtension = menuExtrasExtension;
                 }
             }
+#endif
 
             _settings = settings;
             _settings.PropertyChanged += Settings_PropertyChanged;

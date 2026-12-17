@@ -289,6 +289,17 @@ namespace Roda.Ai.Tests
             Assert.Null(list.Find("claude-code", "s0"));
         }
 
+        [Fact]
+        public void AFullListDropsTheSessionHeardFromLongestAgo_notTheOneWhoseStateChangedLongestAgo()
+        {
+            var list = new AiSessions();
+            for (int i = 0; i < AiSessions.MaxSessions; i++) list.Apply(M("s" + i, AiState.Working), T0.AddSeconds(i));
+            list.Apply(M("s0", AiState.Working), T0.AddMinutes(5));   // same state, but still talking
+            list.Apply(M("new", AiState.Working), T0.AddMinutes(6));
+            Assert.NotNull(list.Find("claude-code", "s0"));
+            Assert.Null(list.Find("claude-code", "s1"));
+        }
+
         [Theory]
         [InlineData(@"C:\Code\Roda", "Roda")]
         [InlineData("/home/me/proj/", "proj")]

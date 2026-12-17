@@ -176,5 +176,13 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal(new[] { "Windows Kits", "Debugging Tools" }, folders.ToArray());
             Assert.Empty(ProgramFacts.StartMenuFolders(@"C:\Users\x\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Foo.lnk"));
         }
+
+        // 883: a shortcut that is not advertised, or is gone, gives no Windows Installer target (and no exception)
+        [Fact]
+        public void A_shortcut_that_is_not_advertised_has_no_installer_target()
+        {
+            string missing = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".lnk");
+            Assert.Null(AppGrabberService.ResolveAdvertisedShortcut(missing));
+        }
     }
 }

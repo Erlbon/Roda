@@ -40,7 +40,8 @@ namespace Roda
         private readonly IThemeService _themeService;
         private readonly SettingsUIService _uiService;
         private readonly Settings _settings;
-        private string _languageAtOpen;
+        // the language this Roda draws with, from the first card opened: shared, so two cards restart Roda once (3521)
+        private static string _languageDrawn;
 
         internal SettingsUI(IRodaApplication rodaApplication,
             SettingsUIService uiService,
@@ -70,7 +71,7 @@ namespace Roda
             _settings = settings;
 
             DataContext = _settings;
-            _languageAtOpen = _settings.Language;
+            _languageDrawn ??= _settings.Language;
             ShowFileManagerChoice();
 
             // Roda change (4 Dec 2026, VM round boot 1: Settings opened but never drew): each start step is timed in
@@ -95,6 +96,7 @@ namespace Roda
             Step("statuspanel",loadStatusPanelTab);   // Roda addition (9 Dec 2026): SettingsStatusPanelTab.cs
             Step("ai", loadAiPage);             // Roda addition (7 Dec 2026, 2140A): SettingsAiPanel.cs
             Step("chat history", loadHistoryKey);   // Roda addition (16 Dec 2026, 3230A): SettingsHistoryKeyPanel.cs
+            Step("games", loadGames);   // Roda addition (17 Dec 2026, 3385A): SettingsGamesPanel.cs
             Step("updates", loadUpdates);        // Roda addition (7 Dec 2026, 2315C-2320A): SettingsUpdatesPanel.cs
 #if !RODAPE
             Step("box colours", () => pnlBoxColours.Children.Add(Roda.MenuBar.BoxColoursPanel.Create()));   // 2980A
@@ -117,7 +119,6 @@ namespace Roda
             Loaded += (s, e) => ShellLogger.Info("Settings: loaded");
 
             _settings.PropertyChanged += Settings_PropertyChanged;
-            _commandService = commandService;
         }
 
         /// <summary>Handled in code with 3as (13 Dec 2026): a line that cannot apply is hidden, not greyed: the other
@@ -161,7 +162,7 @@ namespace Roda
                     loadRadioGroups();
                     break;
                 case nameof(Settings.Language):
-                    pnlLanguageNote.Visibility = _settings.Language != _languageAtOpen ? Visibility.Visible : Visibility.Collapsed;
+                    pnlLanguageNote.Visibility = _settings.Language != _languageDrawn ? Visibility.Visible : Visibility.Collapsed;
                     break;
                 case nameof(Settings.EnableSysTray):   // the icon lists follow the switch at once, without a restart
                     loadNotificationSettings();
@@ -686,6 +687,8 @@ namespace Roda
             if (on) card.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
             else card.Background = System.Windows.Media.Brushes.Transparent;
             card.MouseLeftButtonUp += (s, e) => pickStart(way, now);
+            IconFrame.MakeKeyboardButton(card, () => pickStart(way, now), title);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(card, on ? Roda.Common.Localization.AutoTranslate.Text("Selected") : "");
             return card;
         }
 
@@ -811,7 +814,7 @@ namespace Roda
             _settings.PropertyChanged -= Settings_PropertyChanged;
             if (_uiService.SettingsUi == this) _uiService.SettingsUi = null;   // a part's card is not Roda settings
             // handled in code with 3as (13 Dec 2026): a new language is drawn by a new Roda, started as the window closes
-            if (_settings.Language != _languageAtOpen) _rodaApplication.RestartRoda();
+            if (_settings.Language != _languageDrawn && _rodaApplication.RestartRoda()) _languageDrawn = _settings.Language;   // one restart, whatever number of cards close
         }
 
         private void Window_SourceInitialized(object sender, EventArgs e)
@@ -890,12 +893,8 @@ namespace Roda
 
             if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
-                DirectoryInfo dir = new DirectoryInfo(fbd.SelectedPath);
-                if (dir != null)
-                {
-                    _settings.DesktopDirectory = fbd.SelectedPath;
-                    txtDesktopHome.Text = fbd.SelectedPath;
-                }
+                _settings.DesktopDirectory = fbd.SelectedPath;
+                txtDesktopHome.Text = fbd.SelectedPath;
             }
         }
 
@@ -1182,7 +1181,9 @@ namespace Roda
             }
             else
             {
+                _loadingBackground = true;   // showing the item must not replace the saved type (card 3426)
                 cboDesktopBackgroundType.SelectedItem = windowsDefaultBackgroundItem;
+                _loadingBackground = false;
                 desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
             }
         }
@@ -1238,9 +1239,11 @@ namespace Roda
                 ComboBoxItem item = cboDesktopBackgroundType.SelectedItem as ComboBoxItem;
                 windowsImageBackgroundStackPanel.Visibility = (item.Tag == windowsImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 rodaImageBackgroundStackPanel.Visibility = (item.Tag == rodaImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
-                _settings.DesktopBackgroundType = item.Name;
+                if (!_loadingBackground) _settings.DesktopBackgroundType = item.Name;
             }
         }
+
+        private bool _loadingBackground;
 
         private void cboWindowsBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

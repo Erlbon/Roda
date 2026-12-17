@@ -21,7 +21,7 @@ namespace Roda.MenuBarExtensions
         private readonly LogitechDevices _devices = LogitechDevices.Instance;
         // the speed is written once the slider has stood still for a moment, not on every step of a drag
         private readonly DispatcherTimer _speedWait;
-        private Action _writeSpeed;
+        private readonly Dictionary<LogitechDevice, Action> _writeSpeed = new Dictionary<LogitechDevice, Action>();
 
         public MouseFlyout()
         {
@@ -29,7 +29,9 @@ namespace Roda.MenuBarExtensions
             _speedWait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) =>
             {
                 _speedWait.Stop();
-                _writeSpeed?.Invoke();
+                var pending = _writeSpeed.Values.ToList();
+                _writeSpeed.Clear();
+                foreach (Action write in pending) write();
             }, Dispatcher) { IsEnabled = false };
         }
 
@@ -79,9 +81,9 @@ namespace Roda.MenuBarExtensions
             block.Children.Add(head);
 
             var meter = new Border { Height = 6, Margin = new Thickness(0, 5, 0, 6), HorizontalAlignment = HorizontalAlignment.Stretch };
-            meter.SetResourceReference(Border.BackgroundProperty, "SearchResultBackground0");
+            meter.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
             var fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Opacity = d.Online ? 1 : 0.4 };
-            fill.SetResourceReference(Border.BackgroundProperty, "SearchResultText");
+            fill.SetResourceReference(Border.BackgroundProperty, "RodaBarText");
             meter.Child = fill;
             meter.SizeChanged += (s, e) => fill.Width = e.NewSize.Width * (pct ?? 0) / 100.0;
             block.Children.Add(meter);
@@ -128,7 +130,7 @@ namespace Roda.MenuBarExtensions
             {
                 ushort dpi = steps[(int)Math.Round(e.NewValue)];
                 value.Text = $"{dpi} DPI";
-                _writeSpeed = async () => await _devices.SetSpeedAsync(d, dpi);
+                _writeSpeed[d] = async () => await _devices.SetSpeedAsync(d, dpi);
                 _speedWait.Stop();
                 _speedWait.Start();
             };
@@ -156,10 +158,16 @@ namespace Roda.MenuBarExtensions
                 int number = host.Index + 1;
                 var key = new Button
                 {
-                    Style = (Style)FindResource("ComputerButton"), Content = number.ToString(),
-                    Tag = host.IsCurrent ? "current" : null, IsEnabled = canChange,
+                    Style = (Style)FindResource("FlyoutButton"), Content = number.ToString(), MinWidth = 34, Padding = new Thickness(0, 3, 0, 3),
+                    Margin = new Thickness(0, 0, 6, 0), IsEnabled = canChange,
                     ToolTip = host.IsCurrent ? $"Computer {number}: this one" : $"Send it to computer {number}. It leaves this computer at once.",
                 };
+                if (host.IsCurrent)   // the one this is: bold, amber line, nothing to press
+                {
+                    key.FontWeight = FontWeights.Bold;
+                    key.Cursor = System.Windows.Input.Cursors.Arrow;
+                    key.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
+                }
                 if (!host.IsCurrent)
                     key.Click += async (s, e) => { await _devices.SwitchComputerAsync(d, (byte)host.Index); await _devices.RefreshAsync(); };
                 keys.Children.Add(key);
@@ -187,7 +195,7 @@ namespace Roda.MenuBarExtensions
         private static TextBlock Line(string text, bool quiet, bool wrap = false)
         {
             var t = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap };
-            t.SetResourceReference(TextBlock.ForegroundProperty, quiet ? "SearchResultSubtext" : "SearchResultText");
+            t.SetResourceReference(TextBlock.ForegroundProperty, quiet ? "RodaBarMuted" : "RodaBarText");
             t.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             return t;
         }

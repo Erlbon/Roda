@@ -67,6 +67,15 @@ namespace Roda.ActionCentre
         /// <summary>Opens the Spokes page on the part the room needs; nothing is downloaded without a yes there.</summary>
         void GetTools();
 
+        /// <summary>3662C: true when PhoneBox, the info screen's part, is on this PC (or not on Roda's list).</summary>
+        bool InfoScreenThere { get; }
+
+        /// <summary>3662C: "Use an old phone as an info screen": the same Add as the Spokes page's row.</summary>
+        void GetInfoScreen();
+
+        /// <summary>3668C: "Put the PhoneBox app on the phone": the agent installs it over USB; says what happened or what to do.</summary>
+        void PutInfoScreenApp();
+
         /// <summary>"Add your phone...": makes a pairing code and waits for the phone to scan it (2743A).</summary>
         void StartPairing();
 

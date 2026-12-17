@@ -11,70 +11,17 @@
              Loaded="UserControl_Loaded"
              Unloaded="UserControl_Unloaded">
     <UserControl.Resources><ResourceDictionary>
-        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="RodaControls.xaml" /></ResourceDictionary.MergedDictionaries>
-        <!-- 2881A (13 Dec 2026): 4 px cut-corner buttons in the theme's colours -->
-        <Style x:Key="NetButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchResultText}" />
-            <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ResourceKey=SearchResultSubtext}" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,6,4" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder Name="Bd"
-                                         CornerRadius="4"
-                                         Padding="10,3,10,3"
-                                         BorderThickness="1"
-                                         BorderBrush="{TemplateBinding BorderBrush}"
-                                         Background="{DynamicResource ResourceKey=SearchResultBackground0}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <!-- the same in the theme accent: the button to press now (a 169.254 address, a sign-in page, Wi-Fi switched off) -->
-        <Style x:Key="NetButtonHot" TargetType="Button" BasedOn="{StaticResource NetButton}">
-            <Setter Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-            <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
-        </Style>
-        <!-- a full-width flat row button (the hidden-network row) -->
-        <Style x:Key="RowButton" TargetType="Button">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Name="Bd" Padding="15,6,15,6" Background="{DynamicResource ResourceKey=SearchResultBackground0}">
-                            <ContentPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="RodaControls.xaml" /><ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Flyout.xaml" /></ResourceDictionary.MergedDictionaries>
         <Style x:Key="SectionHeader" TargetType="TextBlock">
             <Setter Property="Margin" Value="15,8,15,2" />
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchResultSubtext}" />
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=SmallFontFamily}" />
         </Style>
         <Style x:Key="TitleSmall" TargetType="TextBlock">
             <Setter Property="Margin" Value="15,0,15,4" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchTitleText}" />
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
         </Style>
     </ResourceDictionary></UserControl.Resources>
@@ -114,13 +61,45 @@
                              Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
                 </Grid>
             </MenuItem.Header>
-            <DockPanel><!-- 2360A (7 Dec 2026): the action centre's width from PanelColumn (was 420) -->
-                <!-- the top: the main link, its address line, the step line (1192A), details (1193A), and its buttons -->
-                <StackPanel DockPanel.Dock="Top"
-                            Background="{DynamicResource ResourceKey=SearchTitleBackground}">
+            <!-- 3150A to 3155A (16 Dec 2026): the one flyout template; this flyout's own parts (links, list, key box) stay as built -->
+            <deco:FlyoutFrame IconData="M5 12.5a10 10 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01 M2 9a14.5 14.5 0 0 1 20 0" Title="Network" ShowClose="True">
+                <deco:FlyoutFrame.Foot>
+                <StackPanel>
+                    <TextBlock Name="statusText"
+                               Visibility="Collapsed"
+                               TextWrapping="Wrap"
+                               Margin="0,0,6,6"
+                               Foreground="{DynamicResource RodaBarText}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                    <!-- 3139B (15 Dec 2026): airplane mode, a row with a switch -->
+                    <DockPanel Margin="0,0,6,6">
+                        <CheckBox Name="airplaneSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaSwitch}" VerticalAlignment="Center"
+                                  Click="airplaneSwitch_Click" AutomationProperties.Name="Airplane mode" />
+                        <TextBlock Text="Airplane mode" VerticalAlignment="Center" Foreground="{DynamicResource RodaBarText}"
+                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" ToolTip="Switch every radio off at once: Wi-Fi, Bluetooth and the rest" />
+                    </DockPanel>
+                    <WrapPanel>
+                        <Button Name="btnRepair" Style="{StaticResource FlyoutButton}" Content="Repair"
+                                ToolTip="Empty the DNS cache, renew the address, rejoin Wi-Fi, then check the internet again" Click="btnRepair_Click" />
+                        <Button Name="btnDisconnect" Style="{StaticResource FlyoutButton}" Content="Disconnect"
+                                ToolTip="Leave this Wi-Fi network" Click="btnDisconnect_Click" Visibility="Collapsed" />
+                        <Button Name="btnRescan" Style="{StaticResource FlyoutButton}" Content="Rescan"
+                                ToolTip="Look for Wi-Fi networks again" Click="btnRescan_Click" />
+                        <!-- 3032A (13 Dec 2026): the Wi-Fi scanner -->
+                        <Button Name="btnNearby" Style="{StaticResource FlyoutButton}" Content="Nearby networks..."
+                                ToolTip="Every access point in range, how crowded each channel is, and the least crowded channels" Click="btnNearby_Click" Visibility="Collapsed" />
+                        <Button Name="btnMore" Style="{StaticResource FlyoutButton}" Content="More..."
+                                ToolTip="Open Ianitor's Wi-Fi window" Click="btnMore_Click" Visibility="Collapsed" />
+                        <Button Name="btnSettings" Style="{StaticResource FlyoutButton}" Content="Network settings"
+                                ToolTip="Open Windows' network settings" Click="btnSettings_Click" Visibility="Collapsed" />
+                    </WrapPanel>
+                </StackPanel>
+                </deco:FlyoutFrame.Foot>
+                <StackPanel>
+                <StackPanel>
                     <TextBlock Name="titleText"
                                Margin="15,12,15,2"
-                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                               Foreground="{DynamicResource RodaBarText}"
                                FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                Text="Network" />
@@ -128,53 +107,16 @@
                     <TextBlock Name="diagText" Style="{StaticResource TitleSmall}" Visibility="Collapsed" />
                     <TextBlock Name="moreText" Style="{StaticResource TitleSmall}" Visibility="Collapsed" Opacity="0.85" />
                     <WrapPanel Margin="15,2,15,8">
-                        <Button Name="btnDetails" Style="{StaticResource NetButton}" Content="Details"
+                        <Button Name="btnDetails" Style="{StaticResource FlyoutButton}" Content="Details"
                                 ToolTip="DNS servers, MAC address and link speed" Click="btnDetails_Click" />
-                        <Button Name="btnSignIn" Style="{StaticResource NetButtonHot}" Content="Open the sign-in page"
+                        <Button Name="btnSignIn" Style="{StaticResource FlyoutButtonHot}" Content="Open the sign-in page"
                                 ToolTip="A hotel or cafe sign-in page is catching the traffic: open it to sign in" Click="btnSignIn_Click" Visibility="Collapsed" />
-                        <Button Name="btnPublicDns" Style="{StaticResource NetButtonHot}" Content="Use public DNS"
+                        <Button Name="btnPublicDns" Style="{StaticResource FlyoutButtonHot}" Content="Use public DNS"
                                 ToolTip="Ask Cloudflare (1.1.1.1) and Google (8.8.8.8) for names instead of the router" Click="btnPublicDns_Click" Visibility="Collapsed" />
-                        <Button Name="btnRouterDns" Style="{StaticResource NetButton}" Content="Back to the router's DNS"
+                        <Button Name="btnRouterDns" Style="{StaticResource FlyoutButton}" Content="Back to the router's DNS"
                                 ToolTip="Undo Use public DNS" Click="btnRouterDns_Click" Visibility="Collapsed" />
                     </WrapPanel>
                 </StackPanel>
-
-                <!-- buttons at the bottom -->
-                <StackPanel DockPanel.Dock="Bottom"
-                            Background="{DynamicResource ResourceKey=SearchTitleBackground}">
-                    <TextBlock Name="statusText"
-                               Visibility="Collapsed"
-                               TextWrapping="Wrap"
-                               Margin="15,8,15,0"
-                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                    <!-- 3139B (15 Dec 2026): airplane mode, a row with a switch -->
-                    <DockPanel Margin="15,8,15,0">
-                        <CheckBox Name="airplaneSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaSwitch}" VerticalAlignment="Center"
-                                  Click="airplaneSwitch_Click" AutomationProperties.Name="Airplane mode" />
-                        <TextBlock Text="Airplane mode" VerticalAlignment="Center" Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" ToolTip="Switch every radio off at once: Wi-Fi, Bluetooth and the rest" />
-                    </DockPanel>
-                    <WrapPanel Margin="15,8,15,6">
-                        <Button Name="btnRepair" Style="{StaticResource NetButton}" Content="Repair"
-                                ToolTip="Empty the DNS cache, renew the address, rejoin Wi-Fi, then check the internet again" Click="btnRepair_Click" />
-                        <Button Name="btnDisconnect" Style="{StaticResource NetButton}" Content="Disconnect"
-                                ToolTip="Leave this Wi-Fi network" Click="btnDisconnect_Click" Visibility="Collapsed" />
-                        <Button Name="btnRescan" Style="{StaticResource NetButton}" Content="Rescan"
-                                ToolTip="Look for Wi-Fi networks again" Click="btnRescan_Click" />
-                        <!-- 3032A (13 Dec 2026): the Wi-Fi scanner -->
-                        <Button Name="btnNearby" Style="{StaticResource NetButton}" Content="Nearby networks..."
-                                ToolTip="Every access point in range, how crowded each channel is, and the least crowded channels" Click="btnNearby_Click" Visibility="Collapsed" />
-                        <Button Name="btnMore" Style="{StaticResource NetButton}" Content="More..."
-                                ToolTip="Open Ianitor's Wi-Fi window" Click="btnMore_Click" Visibility="Collapsed" />
-                        <Button Name="btnSettings" Style="{StaticResource NetButton}" Content="Network settings"
-                                ToolTip="Open Windows' network settings" Click="btnSettings_Click" Visibility="Collapsed" />
-                    </WrapPanel>
-                </StackPanel>
-
-                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="560"
-                              Background="{DynamicResource ResourceKey=SearchResultBackground1}">
-                    <StackPanel>
                         <!-- wired links, a USB-tethered phone among them; each with Renew address (1190A) -->
                         <StackPanel Name="wiredSection" Visibility="Collapsed">
                             <TextBlock Style="{StaticResource SectionHeader}" Text="WIRED" />
@@ -184,40 +126,40 @@
                         <TextBlock Style="{StaticResource SectionHeader}" Text="WI-FI" />
                         <!-- the connected Wi-Fi's own row: its address and Renew address (1190A) -->
                         <DockPanel Name="wifiLinkRow" Margin="15,2,15,4" Visibility="Collapsed">
-                            <Button Name="btnRenewWifi" DockPanel.Dock="Right" Style="{StaticResource NetButton}" Margin="6,0,0,0"
+                            <Button Name="btnRenewWifi" DockPanel.Dock="Right" Style="{StaticResource FlyoutButton}" Margin="6,0,0,0"
                                     Content="Renew address" ToolTip="ipconfig /release and /renew for the Wi-Fi adapter" Click="btnRenewWifi_Click" />
                             <TextBlock Name="wifiLinkText" VerticalAlignment="Center" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                       Foreground="{DynamicResource RodaBarText}"
                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                         </DockPanel>
                         <TextBlock Name="wifiMessage"
                                    Margin="15,2,15,6"
                                    TextWrapping="Wrap"
                                    Visibility="Collapsed"
-                                   Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                   Foreground="{DynamicResource RodaBarText}"
                                    FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                         <WrapPanel Name="wifiActions" Margin="15,0,15,6" Visibility="Collapsed">
-                            <Button Name="btnRadioOn" Style="{StaticResource NetButtonHot}" Content="Turn Wi-Fi on"
+                            <Button Name="btnRadioOn" Style="{StaticResource FlyoutButtonHot}" Content="Turn Wi-Fi on"
                                     ToolTip="Wi-Fi is switched off in software" Click="btnRadioOn_Click" Visibility="Collapsed" />
-                            <Button Name="btnFindDriver" Style="{StaticResource NetButtonHot}" Content="Find a driver on this PC's Windows"
+                            <Button Name="btnFindDriver" Style="{StaticResource FlyoutButtonHot}" Content="Find a driver on this PC's Windows"
                                     ToolTip="Look in the Windows on this PC's disk for a driver for a device that has none, and load it" Click="btnFindDriver_Click" Visibility="Collapsed" />
-                            <Button Name="btnLocation" Style="{StaticResource NetButtonHot}" Content="Open location settings"
+                            <Button Name="btnLocation" Style="{StaticResource FlyoutButtonHot}" Content="Open location settings"
                                     ToolTip="Windows' Privacy &amp; security, Location" Click="btnLocation_Click" Visibility="Collapsed" />
                         </WrapPanel>
 
                         <ListView Name="lstNetworks"
                                   BorderThickness="0"
-                                  Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                                  Background="Transparent"
                                   AlternationCount="2"
                                   Focusable="False"
                                   ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListView.ItemContainerStyle>
                                 <Style TargetType="ListViewItem">
-                                    <Setter Property="Focusable" Value="False" />
                                     <Setter Property="Cursor" Value="Hand" />
                                     <Setter Property="ToolTip" Value="Click to connect" />
                                     <EventSetter Event="PreviewMouseLeftButtonUp" Handler="NetworkItem_Click" />
+                                    <EventSetter Event="KeyDown" Handler="NetworkItem_KeyDown" />
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -228,10 +170,10 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RodaBarRise}" />
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RodaBarRise}" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -239,10 +181,10 @@
                                     </Setter>
                                     <Style.Triggers>
                                         <Trigger Property="ItemsControl.AlternationIndex" Value="0">
-                                            <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground0}" />
+                                            <Setter Property="Background" Value="Transparent" />
                                         </Trigger>
                                         <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                            <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground1}" />
+                                            <Setter Property="Background" Value="Transparent" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -252,7 +194,7 @@
                                     <DockPanel>
                                         <!-- 1194B: Forget on each saved network -->
                                         <Button DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                Style="{StaticResource NetButton}" Content="Forget"
+                                                Style="{StaticResource FlyoutButton}" Content="Forget"
                                                 ToolTip="Forget this network and its key" Click="ForgetButton_Click">
                                             <Button.Visibility>
                                                 <Binding Path="CanForget">
@@ -265,15 +207,15 @@
                                         <!-- 14 Dec 2026 (bug 4): the name on a line of its own and the details under it; beside
                                              the details and Forget the name was cut to "C..." -->
                                         <StackPanel Opacity="{Binding RowOpacity}">
-                                            <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                            <TextBlock Foreground="{DynamicResource RodaBarText}"
                                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                        FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                        TextTrimming="CharacterEllipsis"
                                                        Text="{Binding Name}" />
-                                            <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                            <TextBlock Foreground="{DynamicResource RodaBarMuted}"
                                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                        Text="{Binding Details}" />
-                                            <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                            <TextBlock Foreground="{DynamicResource RodaBarMuted}"
                                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                        FontStyle="Italic"
                                                        TextWrapping="Wrap"
@@ -295,10 +237,10 @@
                         </ListView>
 
                         <!-- 1195A: a network that does not broadcast its name -->
-                        <Button Name="btnHidden" Style="{StaticResource RowButton}" Click="btnHidden_Click" Visibility="Collapsed"
+                        <Button Name="btnHidden" Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left" Margin="15,4,0,6" Click="btnHidden_Click" Visibility="Collapsed"
                                 ToolTip="Join a network whose name is not broadcast">
                             <TextBlock Text="Other network (hidden name)..."
-                                       Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                       Foreground="{DynamicResource RodaBarText}"
                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                        FontSize="{DynamicResource ResourceKey=LargeFontSize}" />
                         </Button>
@@ -306,41 +248,41 @@
                         <!-- the key box, opened under the list when a WPA2/WPA3 network or the hidden row is picked -->
                         <Border Name="keyPanel"
                                 Visibility="Collapsed"
-                                Background="{DynamicResource ResourceKey=SearchTitleBackground}"
+                                Background="{DynamicResource RodaBarBack}"
                                 Padding="15,8,15,10">
                             <StackPanel>
                                 <TextBlock Name="keyLabel"
                                            Margin="0,0,0,4"
                                            TextWrapping="Wrap"
-                                           Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                           Foreground="{DynamicResource RodaBarText}"
                                            FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 <StackPanel Name="namePanel" Visibility="Collapsed" Margin="0,0,0,6">
                                     <TextBlock Text="Network name:" Margin="0,0,0,2"
-                                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                               Foreground="{DynamicResource RodaBarText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                                    <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}" CornerRadius="4" Padding="7,3,7,3">
+                                    <deco:DecoBorder Background="Transparent" CornerRadius="4" Padding="7,3,7,3">
                                         <TextBox Name="nameBox"
                                                  BorderThickness="0"
                                                  Background="Transparent"
-                                                 Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                                 CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
+                                                 Foreground="{DynamicResource RodaBarText}"
+                                                 CaretBrush="{DynamicResource RodaBarText}"
                                                  FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                  FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                  PreviewKeyDown="keyBox_PreviewKeyDown" />
                                     </deco:DecoBorder>
                                     <TextBlock Text="Key (leave empty for an open network):" Margin="0,6,0,2"
-                                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                               Foreground="{DynamicResource RodaBarText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 </StackPanel>
-                                <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                                <deco:DecoBorder Background="Transparent"
                                                  CornerRadius="4"
                                                  Padding="7,3,7,3">
                                     <Grid>
                                         <PasswordBox Name="keyBox"
                                                      BorderThickness="0"
                                                      Background="Transparent"
-                                                     Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                                     CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
+                                                     Foreground="{DynamicResource RodaBarText}"
+                                                     CaretBrush="{DynamicResource RodaBarText}"
                                                      FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                      FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                      PreviewKeyDown="keyBox_PreviewKeyDown" />
@@ -348,8 +290,8 @@
                                                  BorderThickness="0"
                                                  Background="Transparent"
                                                  Visibility="Collapsed"
-                                                 Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                                 CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
+                                                 Foreground="{DynamicResource RodaBarText}"
+                                                 CaretBrush="{DynamicResource RodaBarText}"
                                                  FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                  FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                  PreviewKeyDown="keyBox_PreviewKeyDown" />
@@ -360,25 +302,24 @@
                                           Checked="chkShowKey_Changed"
                                           Unchecked="chkShowKey_Changed">
                                     <TextBlock Text="Show the key"
-                                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                               Foreground="{DynamicResource RodaBarText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 </CheckBox>
                                 <!-- 1196A: off by default; only in RodaPE with the stick found -->
                                 <CheckBox Name="chkRemember" Margin="0,4,0,0" Visibility="Collapsed">
                                     <TextBlock TextWrapping="Wrap"
                                                Text="Remember on this stick (the key is stored on the stick, readable by anyone who has it)"
-                                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                               Foreground="{DynamicResource RodaBarText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 </CheckBox>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                                    <Button Name="btnConnect" Style="{StaticResource NetButton}" Content="Connect" Click="btnConnect_Click" />
-                                    <Button Name="btnCancelKey" Style="{StaticResource NetButton}" Content="Cancel" Margin="0,0,0,4" Click="btnCancelKey_Click" />
+                                    <Button Name="btnConnect" Style="{StaticResource FlyoutButton}" Content="Connect" Click="btnConnect_Click" />
+                                    <Button Name="btnCancelKey" Style="{StaticResource FlyoutButton}" Content="Cancel" Margin="0,0,0,4" Click="btnCancelKey_Click" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
+                </StackPanel>
+            </deco:FlyoutFrame>
         </MenuItem>
     </Menu>
 </UserControl>

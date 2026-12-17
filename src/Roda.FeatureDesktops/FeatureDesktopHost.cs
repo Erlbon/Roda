@@ -92,7 +92,7 @@ namespace Roda.FeatureDesktops
             _shell = shell;
             _dispatcher = Dispatcher.CurrentDispatcher;
             _set = FeatureDesktopSet.FromText(options.FeatureDesktops);
-            _programs.Add(new GamePrograms(() => _steam));   // the Games list (2241A, 2242B)
+            _programs.Add(new GamePrograms(() => _steam, IsConsoleGameProgram));   // the Games list (2241A, 2242B), with the console game (E3)
 #if !RODAPE
             _programs.Add(new AiPrograms());                  // the AI list: the client profiles of kind "ai" (1988A)
 #endif

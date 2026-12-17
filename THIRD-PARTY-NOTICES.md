@@ -281,6 +281,32 @@ PC" (`Spoke.Vigil.Core`, 13 Dec 2026; desktop build only). It ships Eric Zimmerm
 Serilog (Apache 2.0) and System.Text.Encoding.CodePages (MIT), which land beside `Roda.exe`. Its notices are in
 `Spokes/Spoke-Vigil/THIRD-PARTY-NOTICES.md` (distributed beside Roda.exe as `THIRD-PARTY-NOTICES-Vigil.md`).
 
+## Spoke-Otium (Apache 2.0)
+
+Source: https://github.com/Erlbon/Spoke-Otium, in `Spokes/Spoke-Otium` (a git submodule). The console games in the Games
+room (`Otium.Engine`, 16 Dec 2026; desktop build only). Its game names come from libretro-database (CC BY-SA 4.0); its
+notices are in `Spokes/Spoke-Otium/THIRD-PARTY-NOTICES.md`.
+
+ares (https://github.com/ares-emulator/ares, ISC), which starts the games, is not part of Roda: the Spokes page fetches it
+from ares's own releases when the person says yes, and Roda starts it as a program of its own.
+
+ScummVM (https://www.scummvm.org, GPL-3.0), which starts the ScummVM games, is not part of Roda either: the Spokes page
+fetches it from downloads.scummvm.org when the person says yes, checks it against the checksum published beside it, and
+Roda starts it as a program of its own.
+
+## SDL3 (zlib)
+
+Source: https://github.com/libsdl-org/SDL, release 3.4.22. `SDL3.dll` comes with Roda beside `Roda.exe`, unchanged from
+SDL's own Windows x64 release (3331A), and reads the pads for the Games room (3330A). Its licence is beside it as
+`LICENSE-SDL3.txt`. The zlib licence: "This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of this software. Permission is granted
+to anyone to use this software for any purpose, including commercial applications, and to alter it and redistribute
+it freely, subject to the following restrictions: 1. The origin of this software must not be misrepresented; you must
+not claim that you wrote the original software. If you use this software in a product, an acknowledgment in the
+product documentation would be appreciated but is not required. 2. Altered source versions must be plainly marked as
+such, and must not be misrepresented as being the original software. 3. This notice may not be removed or altered from
+any source distribution." Copyright (C) 1997-2026 Sam Lantinga.
+
 ## Microsoft.Web.WebView2 (Microsoft WebView2 SDK License)
 
 Source: https://www.nuget.org/packages/Microsoft.Web.WebView2. Used by `src/Roda.FeatureDesktops` for Web page feature
@@ -420,3 +446,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+## Wood textures for Wood Light and Wood Dark (CC0 1.0)
+
+The wood grain in `Resources/woodLight*.jpg` and `Resources/woodDark*.jpg` is made from two photographed veneers released under CC0 1.0 (public domain dedication), rotated, colour-graded and overlaid by Roda: "Okoume Veneer" and "Sapele Veneer" from Poly Haven (polyhaven.com), 1K diffuse maps. No attribution is required; it is given here as a courtesy.

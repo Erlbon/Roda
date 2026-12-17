@@ -49,6 +49,7 @@ namespace Roda.ActionCentre
             _item.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
             ToolTipService.SetPlacement(_item, System.Windows.Controls.Primitives.PlacementMode.Bottom);
             _item.Click += (s, e) => Press();
+            Roda.Common.FlatMenuButton.Box(_item);
 
             var menu = new Menu();
             menu.SetResourceReference(StyleProperty, "RodaMenuBarMainContainerStyle");
@@ -146,6 +147,7 @@ namespace Roda.ActionCentre
                     break;
             }
 
+            Roda.Common.IconFrame.SetSelected(_item, amber);
             if (_icon == null) { }
             else if (amber) _icon.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
             else _icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = _item });

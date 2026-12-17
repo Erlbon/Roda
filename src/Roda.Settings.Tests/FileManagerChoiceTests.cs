@@ -25,6 +25,14 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_drive_root_keeps_its_closing_quote()
+        {
+            Assert.Equal("\"D:\\\\\"", FileManagerChoice.QuotedPath("D:\\"));
+            Assert.Equal("--explorer \"D:\\\\\"", FileManagerChoice.DossierArguments("D:\\"));
+            Assert.Equal("\"D:\\Pictures\"", FileManagerChoice.QuotedPath("D:\\Pictures"));
+        }
+
+        [Fact]
         public void This_PC_and_the_Recycle_Bin_become_Dossiers_Home_page_and_Trash()
         {
             Assert.Equal("home://", FileManagerChoice.DossierTarget("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));

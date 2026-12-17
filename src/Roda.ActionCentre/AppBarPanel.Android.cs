@@ -21,9 +21,6 @@ namespace Roda.ActionCentre
         private bool _drawerDirty = true;
         private AndroidTile _infoFor;   // the App info page is shown for this app; null = the grid
 
-        /// <summary>The room shown now (for the control channel).</summary>
-        public string Room => _room;
-
         private void SetupRooms()
         {
             EventHandler onAndroidCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
@@ -36,7 +33,15 @@ namespace Roda.ActionCentre
                 AndroidRooms.CurrentChanged -= onAndroidCurrentChanged;
                 PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
                 if (_android != null) { _android.Changed -= OnAndroidChanged; _android = null; }
-                if (_phone != null) { _phone.Changed -= OnPhoneChanged; _phone = null; }
+                if (_phone != null)
+                {
+                    // AppBarHost.End closes the panel without UpdateDock, so the docked screen is put away here
+                    _dockGrace?.Stop();
+                    HideDock();
+                    PhoneDo("undock", () => _phone.Undock(), tell: false);
+                    _phone.Changed -= OnPhoneChanged;
+                    _phone = null;
+                }
             };
             SwapPhone();
             AttachAndroid();
@@ -152,9 +157,6 @@ namespace Roda.ActionCentre
 
         // ---- The drawer ----
 
-        /// <summary>The number of app tiles now shown (for the control channel's state).</summary>
-        public int TileCount => Drawer.Children.Count;
-
         private void RebuildDrawer()
         {
             if (_room != PanelRooms.Android || !_drawerDirty || MenuOpen) return;
@@ -233,7 +235,7 @@ namespace Roda.ActionCentre
         private void OpenApp(AndroidTile app)
         {
             try { _android?.Open(app); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Android room: open " + app.Package + ": " + ex.Message); }
+            catch (Exception ex) { Failed($"Android room: open {app.Package}", ex, string.Format(Text("Could not open {0}"), app.Name)); }
         }
 
         // As Android's long-press menu: App info first, then the rest.
@@ -270,7 +272,7 @@ namespace Roda.ActionCentre
         private void AddApk_Click(object sender, RoutedEventArgs e)
         {
             try { _android?.AddApk(); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Android room: add APK: " + ex.Message); }
+            catch (Exception ex) { Failed("Android room: add APK", ex, Text("Could not add the APK")); }
         }
 
         // ---- App info (2668A), as Android's: icon and name, Open / Remove / Stop, then storage, size and files ----
@@ -313,11 +315,10 @@ namespace Roda.ActionCentre
             stack.Children.Add(Plain(text, 13));
             if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, 11.5));
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 1), IsEnabled = enabled };
-            if (!enabled) b.Opacity = 0.45;
             b.Click += (s, e) =>
             {
                 try { action(); }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Android room: " + text + ": " + ex.Message); }
+                catch (Exception ex) { Failed($"Android room: {text}", ex, string.Format(Text("{0} did not work"), Text(text))); }
             };
             return b;
         }

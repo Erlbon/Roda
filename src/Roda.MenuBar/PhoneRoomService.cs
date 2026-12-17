@@ -82,7 +82,7 @@ namespace Roda.MenuBar
             _settings = settings;
             _timer = new Timer(_ => Refresh(), null, Timeout.Infinite, Timeout.Infinite);
             // the room reads again when the Spokes page adds, updates or removes the scrcpy part
-            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id => { if (id == "scrcpy") Refresh(); };
+            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id => { if (id == "scrcpy") Refresh(); else if (id == "phonebox") Raise(); };
         }
 
         public PhoneRoomStage Stage { get { lock (_gate) return _stage; } }
@@ -359,6 +359,7 @@ namespace Roda.MenuBar
             bool changed;
             lock (_gate)
             {
+                if (_stage == PhoneRoomStage.Pairing) return;   // a check that began before "Add your phone" must not wipe the QR code
                 changed = _stage != stage || _status != status || _phone?.Serial != phone?.Serial || _phone?.DisplayName != phone?.DisplayName;
                 if (stage != PhoneRoomStage.Ready) StopIcons();
                 _stage = stage;
@@ -381,6 +382,25 @@ namespace Roda.MenuBar
                 }
                 Roda.MenuBar.Spokes.SpokeManager.ShowPage("scrcpy");
             });
+        }
+
+        // 3662C: the info screen's part; its Add fetches scrcpy too when that is missing (3664A, "needs")
+        public bool InfoScreenThere
+        {
+            get
+            {
+                var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+                var part = spokes.Find("phonebox");
+                return part == null || spokes.IsThere(part);
+            }
+        }
+
+        public void GetInfoScreen() => Ui(() => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke("phonebox"));
+
+        public async void PutInfoScreenApp()
+        {
+            string said = await InfoScreenAgent.PutAppOnPhoneAsync();
+            Ui(() => RodaMessage.Show(said, L("Your phone"), RodaMessageImage.Information));
         }
 
         // ---- Adding a phone (2743A) ----

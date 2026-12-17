@@ -53,17 +53,12 @@ namespace Roda.MenuBar
         {
             _dispatcher = Dispatcher.CurrentDispatcher;
             _proc = OnEvent;
-            try
-            {
-                // our own windows are skipped: the front program menu keeps the last program while Roda's menus are in front
-                Hooks[0] = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-                Hooks[1] = SetWinEventHook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-                Hooks[2] = SetWinEventHook(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-            }
-            catch (Exception ex)
-            {
-                ManagedShell.Common.Logging.ShellLogger.Warning("Foreground events: no hook, the front program name will not follow: " + ex.Message);
-            }
+            // our own windows are skipped: the front program menu keeps the last program while Roda's menus are in front
+            Hooks[0] = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            Hooks[1] = SetWinEventHook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            Hooks[2] = SetWinEventHook(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            if (Array.Exists(Hooks, h => h == IntPtr.Zero))
+                ManagedShell.Common.Logging.ShellLogger.Warning("Foreground events: a hook failed, the front program name may not follow");
         }
 
         private static void Remove()

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -332,39 +331,22 @@ namespace Roda.Common
         }
         #endregion
 
-        private bool IsModal()
-        {
-            return (bool)typeof(Window).GetField("_showingAsDialog", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(this);
-        }
-
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {
-            if (IsModal())
-                DialogResult = true;
-            else
-                Close();
-
+            Close();
             ResultCallback?.Invoke(true);
         }
 
         private void NoButton_Click(object sender, RoutedEventArgs e)
         {
-            if (IsModal())
-                DialogResult = false;
-            else
-                Close();
-
+            Close();
             ResultCallback?.Invoke(false);
         }
 
         // Cancel answers null, so a question with two answers and Cancel (ShowChoice) can tell Cancel from the second
         private void CancelButton_Click(object sender, RoutedEventArgs e)
         {
-            if (IsModal())
-                DialogResult = false;
-            else
-                Close();
-
+            Close();
             ResultCallback?.Invoke(null);
         }
 

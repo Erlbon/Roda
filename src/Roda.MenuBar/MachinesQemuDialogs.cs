@@ -167,6 +167,7 @@ namespace Roda.MenuBar
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(box);
             var browse = new Button { Content = "...", Width = 32, Margin = new Thickness(6, 0, 0, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(browse, L("Browse..."));
             browse.Click += (s, e) =>
             {
                 var dlg = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = $"{L("Discs")} (*.iso)|*.iso" };
@@ -174,6 +175,7 @@ namespace Roda.MenuBar
                 if (dlg.ShowDialog(this) == true) box.Text = dlg.FileName;
             };
             var clear = new Button { Content = "x", Width = 26, Margin = new Thickness(4, 0, 0, 0), ToolTip = L("Take the disc out") };
+            System.Windows.Automation.AutomationProperties.SetName(clear, L("Take the disc out"));
             clear.Click += (s, e) => box.Text = "";
             row.Children.Add(browse);
             row.Children.Add(clear);

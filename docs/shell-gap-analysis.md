@@ -7,8 +7,8 @@ decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (16 Dec).** Of 109 shell jobs, Roda has 53, has 24 in part, misses 28, and 4 are
-still untried (9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869 and 903 were built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+**Summary (17 Dec).** Of 109 shell jobs, Roda has 56, has 26 in part, misses 23, and 4 are
+still untried (17 Dec VM round E: 870, 900 and 877 went to Has, 868, 869 and 897 to Part; before that 56, 26, 23 and 4; counted row by row 16 Dec; 9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885, 897 and 900 were built, and 883 half built; then 881 built, 870 built with delivery unproven, and 878 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
 from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
 no VM has seen yet, the last two have none.
 
@@ -35,7 +35,7 @@ Status words:
 | Replace a bar that hangs (not crashed) | Part | Built 14 Dec: `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, so the ladder takes over. It does not replace one bar alone. Not tried live | 934 |
 | Broadcast `TaskbarCreated` so tray icons come back | Has | ManagedShell notification area (not re-read 16 Dec) | - |
 | Lock, sign out, sleep, hibernate, restart, shut down | Has | System menu, ManagedShell `PowerHelper`/`ShellHelper` | 483 |
-| Switch user | Missing | Decided | 885 |
+| Switch user | Has | 16 Dec: "Switch user" in the Roda menu's This PC box and typed in the search ("switch user", "bytt bruker"); it goes to the sign-in screen and keeps the session. Not tried live | 885 |
 | Alt+F4 on the desktop opens Shut down | Part | Code is there (`Desktop.xaml.cs`, from Cairo); untested, so one box on every press is not shown | 901 |
 | Ctrl+Alt+Del screen, UAC prompts | Has | Windows' own (Winlogon, consent.exe); not the shell's job | - |
 | Start-up speed | Part | "Start faster at sign-in" and a loading wheel built (1b624923, 11 Dec); not measured on a real desktop | 498 |
@@ -47,9 +47,9 @@ Status words:
 | All programs, desktop and Store apps | Has | Programs menu, AppGrabber, freedesktop categories | 485, 2370C-2389A |
 | Hide, uninstall, reorder | Has | Edit mode (PR #26), "Uninstall..." in the right-click menu | 2383A-2389A |
 | Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
-| Most used / recent programs first | Missing | Decided; the menu sorts by name only | 878 |
-| Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). Not tried live | 879, 880 |
-| MSI-advertised and shell-item shortcuts | Missing | Decided; such programs can be absent today (`AppGrabberService` reads the shortcut's path only) | 883 |
+| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group on top of the menu is not built: the card's place ("above Recently installed") is gone, so where it goes is Erlend's choice. VM 17 Dec (E06): programs-used.txt counted Notepad 2 and PowerShell 1 after those starts | 878 |
+| Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). VM 17 Dec (E06): "win pow" found Windows PowerShell, "ote" found no program (open-window rows still match inside titles), "note pad" found no Notepad | 879, 880 |
+| MSI-advertised and shell-item shortcuts | Part | 16 Dec: an advertised (Windows Installer) shortcut that names no program file is resolved to the installed program (`AppGrabberService.ResolveAdvertisedShortcut`). Shell-item shortcuts (no file path) are not resolved. Not tried live | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
 | Explorer's right-click menu on entries | Missing | Later; the Programs menu has its own menu | 884 |
 | Win key opens the menu | Part | `MenuBarHotKeyService.cs`. 13 Dec: opened when Win went down, so a Win shortcut nothing else handled opened the Programs menu. 13 Dec fix (759b74cb): the menu now opens on a tap of Win (HSHELL_TASKMAN) and on Ctrl+Esc. Not seen in a VM since, nor in Win+Shift+S captures. VM re-test | - |
@@ -64,8 +64,8 @@ Status words:
 | --- | --- | --- | --- |
 | Find files | Has | RodaFind, RodaSearchHost (now the Spoke-Indago part, not read 16 Dec), menu-bar box, Win+S | 4c |
 | Find programs by typing | Has | Programs menu | 485 |
-| Find Settings pages by name | Part | The Settings menu has a search line. The Programs menu and the Alt+Space search do not reach the pages | 881 |
-| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. Not there: switch user and empty Recycle Bin (wait for 885 and 900) | 911, 912, 913 |
+| Find Settings pages by name | Has | The Settings menu has a search line. 16 Dec (881): the Programs menu search and the box and Alt+Space search also list matching Windows Settings pages (not Control Panel applets or Windows tools), hidden while Roda is the logon shell, where Settings may not open (484). VM 17 Dec (E05, Roda as the shell): "bluetooth" shows no Settings group, as intended; beside Explorer (D05 setup, Alt+Space) "bluetooth" shows a Settings group (USB, Mouse, Radios, Devices) and Enter opened Settings at Bluetooth & devices > USB; the Programs menu search and the menu-bar box were not tried | 881 |
+| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. "switch user" too (885). "empty recycle bin" too (900). Re-checked in code 16 Dec: the sums and the window switching are in the box and Alt+Space (911, 912 were marked Not built by mistake). VM 17 Dec (E07): "my ip", "week", "date", lock (and signing in again), restart and shut down (each asks first) worked; sleep has a row (not run); hibernate has none in the VM | 911, 912, 913 |
 | Web results | Has | A Bing row, last in the box search (5e619e5e, 11 Dec); not shown for sums and clock commands. "Not wanted so far" no longer holds | - |
 
 ## 4. Taskbar
@@ -80,16 +80,16 @@ Status words:
 | Window switcher | Has | RodaBar Switch, Window list | - |
 | Auto-hide | Missing | Decided; also "hide only when needed" | 867, 933 |
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
-| Middle-click new copy, Ctrl+Shift as admin | Has | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. Not tried live | 868 |
-| Drag a file over a button | Has | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. Not tried live | 869 |
-| Progress strip and overlay badge (`ITaskbarList3`) | Missing | Decided, "soon" | 870 |
-| End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. Not tried live | 871 |
+| Middle-click new copy, Ctrl+Shift as admin | Part | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. VM 17 Dec (E01): Notepad works, both ways. On a File Explorer window no new window opens, but Roda starts a stray explorer.exe (parent Roda, no window), which ran RunOnce and popped up a cmd.exe window | 868 |
+| Drag a file over a button | Part | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. VM 17 Dec (E03): the button part works and nothing is dropped. The Show desktop part could not be tried: with the status rail on the right the bar has no Show desktop button (it is a right-click on the Desktop 1 button since 16 Dec), so the drag only works where the bar shows its own foot | 869 |
+| Progress strip and overlay badge (`ITaskbarList3`) | Has | 16 Dec: the window bar's buttons show a progress strip (green, yellow paused, red error) and the program's badge on the icon, from ManagedShell's window record. VM 17 Dec (E04, a classic console window, Roda as the logon shell): the strip showed amber, red and pale, then green, and the badge dot on the icon, in 36 screenshots. The tooltip text was not checked. A Windows Terminal window gets nothing from a script that sets progress on the hidden console window (the script's limit, not Roda's) | 870 |
+| End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. VM 17 Dec (E02): Move and Size work, Size and Move are greyed when maximised, End task ended Notepad with unsaved text at once with no question, and on File Explorer the line is shown greyed | 871 |
 | Thumbnail previews and peek | Missing | Later (Cairo's code can come back) | 931 |
 | Thumbnail toolbar buttons (play/pause in preview) | Missing | Not decided; needs 931 | - |
 | Minimise animation into the button | Missing | Decided | 872 |
-| Win+1..9 | Has | 16 Dec: Win+N brings forward or minimises the Nth button's window, Shift+Win+N starts a new copy; only where Roda owns the Win keys. Not tried live | 903 |
+| Win+1..9 | Has | 16 Dec: Win+N brings forward or minimises the Nth button's window, Shift+Win+N starts a new copy; only where Roda owns the Win keys. VM 17 Dec (E08, Roda as the shell): Win+1 brought a window forward and minimised it again, Shift+Win+1 opened a new copy, Win+9 did nothing (tried with Terminal windows) | 903 |
 | Mouse wheel on buttons | Missing | Later | 875 |
-| Re-initialise after Explorer restarts | Part | Bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built. VM re-test | 877 |
+| Re-initialise after Explorer restarts | Has | VM 17 Dec (D05, Roda started by hand beside Explorer): Explorer ended and started again twice, Roda kept running, its bars and window buttons stayed right, Windows' taskbar stayed hidden (window check, no flash in 45 frames 0.3 s apart). Not tried: Roda as the logon shell when Explorer comes back (the shell flag is read once at start, below). Before the test it was judged Part: bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built, and 16 Dec it was judged not small: ManagedShell already sets its taskbar-list window again and hides Explorer's taskbar again, and the shell flag is read once at start (changing it live is a decision). VM test row D05 | 877 |
 
 ## 5. Notification area and system items
 
@@ -110,7 +110,7 @@ Status words:
 | Wireless device batteries | Part | `BluetoothBatteries.cs`, `LogitechDevices.cs`, a ring per mouse or keyboard. No headsets found | 935 |
 | Bluetooth | Part | PR #281, `BluetoothFlyout`: radio on/off and connected devices with battery. No pairing, no connecting to paired devices | 2362A |
 | Brightness | Has | PR #282, `BrightnessFlyout.cs`: a slider per screen, WMI for built-in and DDC/CI for external screens | 2362A |
-| Keyboard layout | Part | Wrong in Teams, WebView2, new Notepad (13 Dec); no fix seen | 897 |
+| Keyboard layout | Part | Was wrong in Teams, WebView2, new Notepad (13 Dec). 16 Dec: reads the layout of the thread with the keyboard focus (`GetGUIThreadInfo`). VM 17 Dec (E09): the item opens a picker with both layouts and its tooltip changed to the chosen one, but Windows used one layout for every window (Notepad twice and Explorer all read 0414:0414), so "follows the window with the focus" was not shown. Needs a run with "different input method for each app window" turned on | 897 |
 | Mic, camera, location in use | Missing | Decided | 935, 1926B |
 | Safely remove hardware | Untested ⚠ | Comes as a tray icon; no Roda code; on the VM list | 902 |
 | AutoPlay on a new drive | Untested ⚠ | Shell Hardware Detection service starts it; Explorer shows it | - |
@@ -150,7 +150,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Desktop icons, keys, drag and drop | Has | `Roda.DynamicDesktop` | 493 |
 | Right-click menus, New menu, file operations | Has | ManagedShell `ShellItemContextMenu`, `ShellNewMenu`, `FileOperationWorker` (not re-read 16 Dec) | - |
 | Wallpaper, per screen, slideshow | Part | Wheel wallpapers (set on every screen) and the info stamp. A picture of its own per screen, or a slideshow, was not found in `WheelWallpaperService.cs` | 3p, 3s |
-| Recycle Bin | Missing | The Files menu dropped the bin (31efb818). Delete sends to the bin, but there is no desktop icon, Open or Empty | 900 |
+| Recycle Bin | Has | Built 16 Dec: the bin is a desktop icon with Windows' own menu (Open, Empty), its picture follows full / empty (checked every 3 s), and "empty recycle bin" works typed. VM 17 Dec (D06): all of it seen working; the picture was full in the first screenshot after a delete, about 14 s later, so the 3 s was not timed. Windows' own "hide the icon" setting is not read | 900 |
 | "File in use" with End task | Missing | Decided | 918 |
 | Show desktop per screen | Has | Right-click on the Show desktop button (659c72f9) | 876 |
 
@@ -216,10 +216,11 @@ hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
    sign-out and restart, Shift at sign-in.
 2. **What is still Missing and daily:** the Settings app (484; no fix yet), other programs' toasts (487), Snap and
    Task View (the keys are held but nothing answers).
-3. **Small taskbar ports from RetroBar (Apache):** finish 877, then auto-hide 867 (868, 871, 869 and 903
+3. **Small taskbar ports from RetroBar (Apache):** 877 tried in the VM 17 Dec (nothing lost beside Explorer), then auto-hide 867 (868, 871, 869 and 903
    built 16 Dec).
-4. **Daily-use gaps:** 870 progress and badge, 878 for the Programs menu (879 built 16 Dec), 885 Switch user, 901 Alt+F4 (test
-   it), 900 desktop Recycle Bin, 897 keyboard layout.
+4. **Daily-use gaps:** 878's "Most used" group on top (the count and the ranking are built; where the group goes is
+   Erlend's choice), 901 Alt+F4 (test it) (870 progress and badge, 881 Settings pages in search, 879, 885 Switch user,
+   897 keyboard layout and 900 desktop Recycle Bin built 16 Dec).
 5. **Quick Settings:** Bluetooth, brightness and airplane mode are built; battery saver, night light, mobile
    hotspot and the accessibility toggles have no card yet, so they need Erlend's decision first. Bluetooth
    pairing is the open part of 2362A.

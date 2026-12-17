@@ -265,9 +265,7 @@ namespace Roda.MenuBarExtensions.Clipboard
         private void UpdatePauseButton()
         {
             bool paused = _service.Store.IsPaused;
-            btnPause.Content = paused ? "Resume" : "Pause";
-            AutomationProperties.SetName(btnPause, paused ? "Resume clipboard capture" : "Pause clipboard capture");
-            btnPause.SetResourceReference(BorderBrushProperty, paused ? "RodaBarAmber" : "RodaBarLine");
+            swCapture.IsChecked = !paused;
         }
 
         private void UpdateFilterChips()
@@ -282,6 +280,8 @@ namespace Roda.MenuBarExtensions.Clipboard
         {
             btn.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
             btn.SetResourceReference(BorderBrushProperty, active ? "RodaBarAmber" : "RodaBarLine");
+            btn.SetResourceReference(BackgroundProperty, active ? "RodaBarActive" : "RodaBarRise");
+            AutomationProperties.SetItemStatus(btn, active ? "Selected" : "");
         }
 
         private void ShowNotice(string text)
@@ -292,10 +292,10 @@ namespace Roda.MenuBarExtensions.Clipboard
 
         private void OnWindowDeactivated(object sender, EventArgs e)
         {
-            if (!_suppressDeactivate)
-            {
-                HidePopup();
-            }
+            if (_suppressDeactivate) return;
+            // 3153A: hiding inside the click that took the focus (a click on another rail icon) cancels that click, so the
+            // icon needed a second one; hide once the click is done
+            Dispatcher.BeginInvoke(new Action(() => { if (!IsActive) HidePopup(); }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
@@ -328,9 +328,11 @@ namespace Roda.MenuBarExtensions.Clipboard
                 return;
             }
 
+            // a button with the focus keeps Enter, Delete and Ctrl+Z for itself
+            bool onButton = Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase;
             if (e.Key == Key.Enter)
             {
-                if (lstItems.SelectedItem is ClipboardRowView row)
+                if (!onButton && lstItems.SelectedItem is ClipboardRowView row)
                 {
                     bool copyOnly = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
                     ActivateEntry(row.Entry, paste: !copyOnly);
@@ -339,7 +341,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                 return;
             }
 
-            if (e.Key == Key.Delete && !txtSearch.IsFocused)
+            if (e.Key == Key.Delete && !txtSearch.IsFocused && !onButton)
             {
                 if (lstItems.SelectedItem is ClipboardRowView row)
                 {
@@ -349,7 +351,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                 return;
             }
 
-            if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) != 0 && !txtSearch.IsFocused && _service.Store.CanUndo)
+            if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) != 0 && !txtSearch.IsFocused && !onButton && _service.Store.CanUndo)
             {
                 PerformUndo();
                 e.Handled = true;
@@ -416,7 +418,7 @@ namespace Roda.MenuBarExtensions.Clipboard
 
         private void OnPauseClick(object sender, RoutedEventArgs e)
         {
-            _service.Store.IsPaused = !_service.Store.IsPaused;
+            _service.Store.IsPaused = swCapture.IsChecked != true;
             UpdatePauseButton();
         }
 
@@ -442,8 +444,6 @@ namespace Roda.MenuBarExtensions.Clipboard
             _service.Store.DismissUndo();
             pnlUndo.Visibility = Visibility.Collapsed;
         }
-
-        private void OnCloseClick(object sender, RoutedEventArgs e) => HidePopup();
 
         private void OnItemClick(object sender, MouseButtonEventArgs e)
         {

@@ -22,7 +22,7 @@ namespace Roda.Settings.Tests
         /// <summary>The parts of Roda that make up the shell's bars and panels.</summary>
         internal static readonly string[] BarParts = { "Roda.MenuBar", "Roda.MenuBarExtensions", "Roda.Taskbar", "Roda.ActionCentre" };
 
-        private static readonly Regex UiAssignment = new(@"\b(Text|Header|Content|ToolTip|Title|Message|SetName|SetHelpText)\b\s*[=(,]");
+        private static readonly Regex UiAssignment = new(@"\b(Text|Header|Content|ToolTip|Title|Message|SetName|SetHelpText|ShowStatus|Line|Flash)\b\s*[=(,]");
         // A literal with words next to a +. A literal that starts a line of its own ("\nClick for networks.") is fine:
         // the tables translate a text line by line.
         private static readonly Regex GluedWords = new(@"""(?!\\n)[^""]*[A-Za-z][^""]*""\s*\+|\+\s*""(?!\\n)[^""]*[A-Za-z][^""]*""");

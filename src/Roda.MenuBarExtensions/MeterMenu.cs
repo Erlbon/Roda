@@ -5,6 +5,7 @@
 // The desktop build only.
 
 using ManagedShell.Common.Helpers;
+using Roda.ActionCentre;
 using Roda.InfoStamp;
 using System;
 using System.Collections.Generic;
@@ -43,7 +44,7 @@ namespace Roda.MenuBarExtensions
                     Children = { Bar(_cpuFill, 0), Bar(_ramFill, 3) }
                 }
             };
-            button.SetResourceReference(StyleProperty, "StripButton");
+            BarObjectUi.UseStripStyle(button);
             AutomationProperties.SetName(button, "CPU and RAM");
             button.Click += (s, e) => { Close(); ShellHelper.StartTaskManager(); };
             button.MouseEnter += (s, e) => _hoverDelay.Start();
@@ -109,6 +110,7 @@ namespace Roda.MenuBarExtensions
             _popup.PlacementTarget = target;
             _popup.Placement = ReferenceEquals(Window.GetWindow(this), Roda.Common.PanelColumn.Rail) ? PlacementMode.Left : PlacementMode.Bottom;
             _popup.IsOpen = true;
+            Roda.Common.IconFrame.SetOpen(target, true);
             ReadPrograms();
             _listTimer.Start();
         }
@@ -117,6 +119,7 @@ namespace Roda.MenuBarExtensions
         {
             _listTimer.Stop();
             _popup.IsOpen = false;
+            if (_popup.PlacementTarget != null) Roda.Common.IconFrame.SetOpen(_popup.PlacementTarget, false);
         }
 
         private async void ReadPrograms()

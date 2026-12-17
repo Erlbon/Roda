@@ -186,7 +186,15 @@ namespace Roda.DynamicDesktop.InfoStamp
             if (W11ppiHandover.WriteMarker(_markerPath, Environment.ProcessId, Process.GetCurrentProcess().ProcessName, DateTime.Now))
                 ShellLogger.Info($"InfoStamp: wrote {_markerPath} (W11PPI's panel steps aside for this user while Roda runs)");
 
-            PanelState state = PanelStateNow();
+            Task.Run(PanelStateNow).ContinueWith(t =>
+            {
+                if (t.IsFaulted || !_running) return;
+                StepAsideFor(t.Result);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private void StepAsideFor(PanelState state)
+        {
             if (state == PanelState.None) return;
 
             // the wallpaper Windows shows may be W11PPI's copy with its panel burned in: the clean picture goes back once
@@ -196,9 +204,9 @@ namespace Roda.DynamicDesktop.InfoStamp
             if (W11ppiHandover.IsPanelPicture(current, cache) && File.Exists(clean))
             {
                 ShellLogger.Info($"InfoStamp: the wallpaper was W11PPI's panel picture {current}; set back to its clean picture {clean}");
-                SetWallpaper(clean);
+                Wallpaper.WindowsWallpaper.SetBack(clean, null, null);
                 Alert("stamp:w11ppi-picture", "The info stamp took over from W11PPI's panel",
-                    "The wallpaper was W11PPI's copy with its old panel drawn in; Roda set it back to the clean picture (" + clean + ").",
+                    $"The wallpaper was W11PPI's copy with its old panel drawn in; Roda set it back to the clean picture ({clean}).",
                     false, null, null);
             }
 
@@ -228,12 +236,13 @@ namespace Roda.DynamicDesktop.InfoStamp
             {
                 _steppedBack = true;
                 string why = PackagedProcess()
-                    ? " Roda was started from inside another app, so its note to W11PPI (" + _markerPath + ") went to that app's own folder, where W11PPI cannot see it."
-                    : " W11PPI did not see Roda's note to it (" + _markerPath + ").";
+                    ? $" Roda was started from inside another app, so its note to W11PPI ({_markerPath}) went to that app's own folder, where W11PPI cannot see it."
+                    : $" W11PPI did not see Roda's note to it ({_markerPath}).";
                 ShellLogger.Warning($"InfoStamp: W11PPI drew its panel at {newest:HH:mm:ss} although the stamp is on; the stamp steps back (2325C).{why}");
                 ClearViews();
+                string drewAt = newest.Value.ToString("HH:mm");
                 Alert("stamp:w11ppi-drawing", "W11PPI's info panel is on the wallpaper, so Roda's stamp has stepped back",
-                    "W11PPI's panel drew over the wallpaper at " + newest.Value.ToString("HH:mm") + " although Roda's stamp is on." + why +
+                    $"W11PPI's panel drew over the wallpaper at {drewAt} although Roda's stamp is on.{why}" +
                     " So the two are not shown together, the stamp waits until the panel stops. Switching W11PPI's panel off is for every user on this PC and asks for administrator rights; " +
                     "the stamp then comes back. \"Give the panel back to W11PPI\" in Roda's desktop settings undoes it.",
                     false, "Switch W11PPI's panel off", SwitchOffAndComeBack);
@@ -270,7 +279,7 @@ namespace Roda.DynamicDesktop.InfoStamp
                 if (W11ppiHandover.IsPanelPicture(current, _w11ppiCache) && File.Exists(clean))
                 {
                     ShellLogger.Info($"InfoStamp: W11PPI's panel is off; the wallpaper {current} set back to its clean picture {clean}");
-                    SetWallpaper(clean);
+                    Wallpaper.WindowsWallpaper.SetBack(clean, null, null);
                 }
                 ComeBack();
             }, TaskScheduler.FromCurrentSynchronizationContext());
@@ -337,17 +346,10 @@ namespace Roda.DynamicDesktop.InfoStamp
         /// Posts an alert; while the action centre is not there yet (Roda is still starting), tries again every five
         /// seconds for a minute.
         /// </summary>
-        private static void Alert(string key, string title, string message, bool red, string actionText, Action act, int triesLeft = 12)
+        private static void Alert(string key, string title, string message, bool red, string actionText, Action act)
         {
             if (PostAlert == null) return;
-            if (PostAlert(key, title, message, red, actionText, act) || triesLeft <= 0) return;
-            var retry = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-            retry.Tick += (s, e) =>
-            {
-                retry.Stop();
-                Alert(key, title, message, red, actionText, act, triesLeft - 1);
-            };
-            retry.Start();
+            AlertRetry.Post(() => PostAlert(key, title, message, red, actionText, act));
         }
 
         /// <summary>
@@ -357,13 +359,19 @@ namespace Roda.DynamicDesktop.InfoStamp
         /// </summary>
         private static string CurrentWallpaper() => Wallpaper.WindowsWallpaper.Current();
 
-        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool SystemParametersInfo(uint action, uint param, string value, uint flags);
+        private string _placementWallpaper;
+        private DateTime _placementWallpaperAt;
 
-        private static void SetWallpaper(string path)
+        // The stamp is drawn every 5 seconds and each ask of Windows is a COM activation: once a minute is soon enough
+        // for the spot to follow a new picture.
+        private string WallpaperForPlacement()
         {
-            const uint SPI_SETDESKWALLPAPER = 0x0014, SPIF_UPDATEINIFILE = 0x01, SPIF_SENDCHANGE = 0x02;
-            SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, path, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+            if (DateTime.UtcNow - _placementWallpaperAt > TimeSpan.FromMinutes(1))
+            {
+                _placementWallpaper = CurrentWallpaper();
+                _placementWallpaperAt = DateTime.UtcNow;
+            }
+            return _placementWallpaper;
         }
 
         // ------------------------------------------------------------------ the facts (2021B)
@@ -469,7 +477,8 @@ namespace Roda.DynamicDesktop.InfoStamp
                 return;
             }
             List<StampRow> rows = VisibleRows();
-            StampSpot spot = StampPlacement.Resolve(StampPlacement.ParseSpot(_settings.InfoStampSpot), CurrentWallpaper());
+            StampSpot setting = StampPlacement.ParseSpot(_settings.InfoStampSpot);
+            StampSpot spot = StampPlacement.Resolve(setting, setting == StampSpot.Auto ? WallpaperForPlacement() : null);
             string title = StampRows.Title(_facts.HostName == null ? null : _facts, StampRows.HiddenKinds(_settings.InfoStampHiddenRows));
             var wanted = WinForms.Screen.AllScreens.Where(s => StampPlacement.ShowOn(s.DeviceName, s.Primary, _settings.InfoStampScreens)).ToList();
             var names = new HashSet<string>(wanted.Select(s => s.DeviceName), StringComparer.OrdinalIgnoreCase);

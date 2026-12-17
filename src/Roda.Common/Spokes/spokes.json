@@ -35,7 +35,7 @@
       "about": "Starts console games with ares, in full screen, with the keys, settings and system files each game needs.",
       "repository": "Erlbon/Spoke-Otium",
       "licence": "Apache-2.0; ares, the program it starts, is ISC",
-      "neededBy": "Console games in the Games room (being built)"
+      "neededBy": "Console games in the Games room (the Consoles side of its library)"
     },
     {
       "id": "vigil",
@@ -118,6 +118,18 @@
       "neededBy": "VNC computers and QEMU screens in Roda's own window (Machines menu)"
     },
     {
+      "id": "quaero",
+      "name": "Spoke-Quaero",
+      "kind": "spoke",
+      "about": "SQL on CSV files: opens a CSV where it lies, runs SQL on it, shows the rows and exports them to CSV or Excel.",
+      "repository": "Erlbon/Spoke-Quaero",
+      "asset": "Spoke-Quaero-*-win-x64.zip",
+      "folder": "programs:Spoke-Quaero",
+      "check": "Quaero.exe",
+      "licence": "Apache-2.0; carries DuckDB and ClosedXML (MIT)",
+      "neededBy": "CSV/SQL (the Roda menu)"
+    },
+    {
       "id": "garrio",
       "name": "Spoke-Garrio",
       "kind": "spoke",
@@ -154,6 +166,18 @@
       "neededBy": "See what's using space (the low-disk alert)"
     },
     {
+      "id": "czkawka",
+      "name": "czkawka",
+      "kind": "program",
+      "about": "Finds duplicate files, empty folders and broken files. It only looks; what you tick goes to the Recycle Bin.",
+      "repository": "Erlbon/czkawka",
+      "asset": "czkawka_cli*.zip",
+      "folder": "drive:czkawka",
+      "check": "czkawka_cli.exe",
+      "licence": "MIT, a program of its own; czkawka_cli as qarmin/czkawka publishes it, with its licence beside it",
+      "neededBy": "Find duplicates (the Roda menu, and Free up space)"
+    },
+    {
       "id": "dossier",
       "name": "Dossier",
       "kind": "program",
@@ -165,6 +189,69 @@
       "check": "dossier.exe",
       "licence": "GPL-3.0-or-later, a program of its own; its source is in its repository",
       "neededBy": "Folders opening in Dossier (Settings, Folders open in a window with)"
+    },
+    {
+      "id": "ares",
+      "name": "ares",
+      "kind": "program",
+      "about": "Plays games of the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and other consoles.",
+      "repository": "ares-emulator/ares",
+      "asset": "ares-windows-x64.zip",
+      "folder": "drive:ares",
+      "check": "ares.exe",
+      "licence": "ISC, a program of its own, fetched from ares's own releases; Roda never ships it",
+      "neededBy": "Console games in the Games room (NES to PlayStation)"
+    },
+    {
+      "id": "scummvm",
+      "name": "ScummVM",
+      "kind": "program",
+      "about": "Plays classic adventure and role-playing games, such as Monkey Island, Beneath a Steel Sky and Myst, from their own files.",
+      "repository": "scummvm/scummvm",
+      "download": "https://downloads.scummvm.org/frs/scummvm/{version}/scummvm-{version}-win32-x86_64.zip",
+      "folder": "drive:ScummVM",
+      "check": "scummvm.exe",
+      "licence": "GPL-3.0, a program of its own, fetched from scummvm.org and checked against the checksum published beside it; Roda never ships it",
+      "neededBy": "ScummVM games in the Games room"
+    },
+    {
+      "id": "generaluser-gs",
+      "name": "GeneralUser GS",
+      "kind": "program",
+      "about": "A SoundFont, a file of instrument sounds, that gives older games' MIDI music fuller sound than the one inside ScummVM.",
+      "repository": "mrbumpy409/GeneralUser-GS",
+      "download": "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2",
+      "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+      "version": "2.0.3",
+      "folder": "drive:GeneralUser GS",
+      "check": "GeneralUser-GS.sf2",
+      "licence": "GeneralUser GS License v2.0 (S. Christian Collins): free to use, also in software; one fixed file from the author's repository, checked against the checksum in Roda's list; Roda never ships it",
+      "neededBy": "MIDI music of ScummVM games in the Games room"
+    },
+    {
+      "id": "dosbox-staging",
+      "name": "DOSBox Staging",
+      "kind": "program",
+      "about": "Plays DOS games, with their sound cards and MIDI music, from their own folders, CD images and floppy images.",
+      "repository": "dosbox-staging/dosbox-staging",
+      "asset": "dosbox-staging-windows-x64-*.zip",
+      "folder": "drive:DOSBox Staging",
+      "check": "dosbox.exe",
+      "licence": "GPL-2.0 or later, a program of its own, fetched from DOSBox Staging's own releases and checked against GitHub's fingerprint; Roda never ships it",
+      "neededBy": "DOS games in the Games room"
+    },
+    {
+      "id": "phonebox",
+      "name": "PhoneBox",
+      "kind": "program",
+      "about": "Turns an old Android phone into an info screen that shows Roda's alerts; it uses scrcpy's adb to reach the phone.",
+      "repository": "ersinkoc/phonebox",
+      "asset": "PhoneBoxAgent-*-win-x64.zip",
+      "folder": "drive:PhoneBox",
+      "check": "PhoneBoxAgent.exe",
+      "needs": "scrcpy",
+      "licence": "MIT, a program of its own (PhoneBox's PC agent); its phone app comes from the same release",
+      "neededBy": "The info screen (the Phone room's \"Use an old phone as an info screen\")"
     }
   ]
 }

@@ -85,7 +85,8 @@ namespace Roda.Common
 
             if (!Directory.Exists(folder)) return walk;
             foreach (var f in Entries(folder, false)) Consider(f.Path, f.Length, f.Changed, f.Attributes);
-            foreach (string sub in Directory.EnumerateDirectories(folder, "*", new EnumerationOptions { IgnoreInaccessible = true }))
+            foreach (string sub in Directory.EnumerateDirectories(folder, "*", new EnumerationOptions { IgnoreInaccessible = true })
+                .Where(s => (File.GetAttributes(s) & FileAttributes.ReparsePoint) == 0))
             {
                 long size = 0;
                 bool done = true;
@@ -104,8 +105,8 @@ namespace Roda.Common
 
         private static IEnumerable<(string Path, long Length, DateTime Changed, FileAttributes Attributes)> Entries(string folder, bool below)
         {
-            // Hidden and system files count towards a folder's size, as in the folder's Properties. The old "My Music"
-            // style links (hidden system junctions) are not followed; the depth limit ends any other loop.
+            // Hidden and system files count towards a folder's size, as in the folder's Properties. No link (junction or
+            // symlink) is followed: it leads out of the folder, maybe into a loop.
             var options = new EnumerationOptions
             {
                 RecurseSubdirectories = below, IgnoreInaccessible = true, AttributesToSkip = 0, MaxRecursionDepth = 32,
@@ -114,8 +115,7 @@ namespace Roda.Common
                 (ref FileSystemEntry e) => (e.ToFullPath(), e.Length, e.LastWriteTimeUtc.LocalDateTime, e.Attributes), options)
             {
                 ShouldIncludePredicate = (ref FileSystemEntry e) => !e.IsDirectory,
-                ShouldRecursePredicate = (ref FileSystemEntry e) =>
-                    (e.Attributes & FileAttributes.ReparsePoint) == 0 || (e.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0,
+                ShouldRecursePredicate = (ref FileSystemEntry e) => (e.Attributes & FileAttributes.ReparsePoint) == 0,
             };
         }
 

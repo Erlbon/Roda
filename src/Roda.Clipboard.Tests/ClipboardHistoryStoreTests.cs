@@ -207,13 +207,24 @@ namespace Roda.Clipboard.Tests
         [Fact]
         public void Privacy_filter_honors_windows_flags_and_excluded_apps()
         {
-            var store = new ClipboardHistoryStore(_tempDir);
+            var store = new ClipboardHistoryStore(_tempDir, new ClipboardHistoryOptions { ExcludedApps = new[] { "KeePassXC", "Bitwarden" } });
 
             Assert.Null(store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "secret1", ExcludeFromMonitor = true }));
             Assert.Null(store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "secret2", CanIncludeInHistory = false }));
             Assert.Null(store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "secret3", SourceApp = "KeePassXC.exe" }));
             Assert.Null(store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "secret4", SourceExePath = @"C:\Program Files\Bitwarden\Bitwarden.exe" }));
             Assert.NotNull(store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "public text", SourceApp = "notepad" }));
+            Assert.Single(store.GetAll());
+        }
+
+        [Fact]
+        public void An_unreadable_history_with_no_backup_is_kept_aside_not_saved_over()
+        {
+            File.WriteAllText(Path.Combine(_tempDir, "history.csv"), "CORRUPTED_GARBAGE");
+            var store = new ClipboardHistoryStore(_tempDir);
+            store.Load();
+            store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "after" });
+            Assert.Equal("CORRUPTED_GARBAGE", File.ReadAllText(Path.Combine(_tempDir, "history.csv.corrupt")));
             Assert.Single(store.GetAll());
         }
 

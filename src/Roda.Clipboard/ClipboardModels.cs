@@ -66,18 +66,10 @@ namespace Roda.Clipboard
         public const int DefaultRetentionDays = 30;
         public const int DefaultLargeTextThresholdChars = 8192;
 
-        public static readonly string[] DefaultExcludedApps =
-        {
-            "KeePass",
-            "KeePassXC",
-            "Bitwarden",
-            "1Password"
-        };
-
         public int MaxItems { get; set; } = DefaultMaxItems;
         public int RetentionDays { get; set; } = DefaultRetentionDays;
         public int LargeTextThresholdChars { get; set; } = DefaultLargeTextThresholdChars;
         public bool HonorWindowsPrivacyFlags { get; set; } = true;
-        public IReadOnlyList<string> ExcludedApps { get; set; } = DefaultExcludedApps;
+        public IReadOnlyList<string> ExcludedApps { get; set; } = Array.Empty<string>();   // the default list lives in Settings.ClipboardExcludedApps
     }
 }

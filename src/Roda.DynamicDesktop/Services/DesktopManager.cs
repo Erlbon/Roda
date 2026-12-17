@@ -56,7 +56,11 @@ namespace Roda.DynamicDesktop.Services
 
                 if (value)
                 {
-                    OpenOverlay();
+                    if (!OpenOverlay())
+                    {
+                        _isOverlayOpen = false;
+                        return;
+                    }
                 }
                 else
                 {
@@ -183,7 +187,6 @@ namespace Roda.DynamicDesktop.Services
             if (NavigationManager == null)
             {
                 NavigationManager = new NavigationManager();
-                NavigationManager.PropertyChanged += NavigationManager_PropertyChanged;
             }
 
             if (DesktopIconsControl == null)
@@ -208,18 +211,13 @@ namespace Roda.DynamicDesktop.Services
 
         // Roda change (6 Dec 2026, Erlend: "get it the hell out"): Cairo's desktop navigation toolbar (back, up, home,
         // browse, forward over the desktop) is deleted, with its Settings tick. The desktop always shows the Desktop
-        // folder; a folder opened on it opens in a window (Settings.EnableDynamicDesktop is always false).
+        // folder; a folder opened on it opens in a window.
 
         private void DestroyDesktopBrowser()
         {
             DesktopOverlayWindow?.Close();
             DesktopOverlayWindow = null;
-            if (NavigationManager != null)
-            {
-                NavigationManager.PropertyChanged -= NavigationManager_PropertyChanged;
-                NavigationManager.Dispose();
-                NavigationManager = null;
-            }
+            NavigationManager = null;
 
             // remove desktop icons control
             DesktopWindow?.grid.Children.Clear();
@@ -248,7 +246,7 @@ namespace Roda.DynamicDesktop.Services
             DestroyDesktopBrowser();
             DestroyDesktopWindow();
             DestroyShellWindow();
-            ToggleDesktopIcons(true);
+            ShellHelper.ToggleDesktopIcons(true);   // not through ToggleDesktopIcons: the setting is already off here (3499)
         }
 
         private void ToggleDesktopIcons(bool enable)
@@ -300,11 +298,6 @@ namespace Roda.DynamicDesktop.Services
             {
                 DesktopWindow.grid.Children.Add(DesktopIconsControl);
             }
-        }
-
-        public void SetPath(string path)
-        {
-            NavigationManager.NavigateTo(path);
         }
 
         public void ResetPosition(bool displayChanged)
@@ -386,7 +379,7 @@ namespace Roda.DynamicDesktop.Services
         #endregion
 
         #region Overlay
-        private void OpenOverlay()
+        private bool OpenOverlay()
         {
             if (DesktopOverlayWindow == null && DesktopWindow != null && DesktopIconsControl != null)
             {
@@ -409,15 +402,17 @@ namespace Roda.DynamicDesktop.Services
 
                 // remove the mask image
                 DesktopOverlayWindow.grid.Children.Remove(maskImage);
+                return true;
             }
-            else if (DesktopOverlayWindow != null)
+
+            if (DesktopOverlayWindow != null)
             {
                 _logger.LogDebug("Desktop overlay already open, ignoring");
+                return true;
             }
-            else
-            {
-                _logger.LogWarning("Attempted to show desktop overlay using uninitialized properties");
-            }
+
+            _logger.LogWarning("Attempted to show desktop overlay using uninitialized properties");
+            return false;
         }
 
         private void CloseOverlay()
@@ -499,34 +494,6 @@ namespace Roda.DynamicDesktop.Services
         private void WorkAreaChanged(object sender, EventArgs e)
         {
             ResetPosition(false);
-        }
-
-        private void NavigationManager_PropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != "CurrentPath")
-                return;
-
-            if (DesktopIconsControl.Location != null &&
-                DesktopIconsControl.Location.Path == NavigationManager.CurrentItem.Path)
-                return;
-
-            // dispose of current directory so that we don't keep a lock on it
-            ShellFolder previousFolder = null;
-            if (DesktopIconsControl.Location != null)
-            {
-                previousFolder = DesktopIconsControl.Location;
-            }
-
-            DesktopIconsControl.SetIconLocation();
-
-            try
-            {
-                previousFolder?.Dispose();
-            }
-            catch (Exception exception)
-            {
-                _logger.LogWarning($"Exception during ShellFolder disposal: {exception.Message}");
-            }
         }
 
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)

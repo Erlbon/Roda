@@ -78,7 +78,26 @@ namespace Roda.Machines
             return CaptureCore(psi, encoding, timeoutMs);
         }
 
+        /// <summary>Runs a program hidden with an explicit argument list: null when it ends well, otherwise why not
+        /// (what it wrote to stderr, or that it did not start or did not end in time).</summary>
+        public static string RunForError(string program, IEnumerable<string> arguments, int timeoutMs)
+        {
+            var psi = new ProcessStartInfo(program);
+            foreach (string a in arguments) psi.ArgumentList.Add(a);
+            var (code, _, error) = RunCore(psi, Encoding.UTF8, timeoutMs);
+            if (code == 0) return null;
+            if (code == null) return error;
+            return string.IsNullOrWhiteSpace(error) ? MachinesText.L("{0} ended with code {1}.", Path.GetFileName(program), code) : error.Trim();
+        }
+
         private static string CaptureCore(ProcessStartInfo psi, Encoding encoding, int timeoutMs)
+        {
+            var (code, output, _) = RunCore(psi, encoding, timeoutMs);
+            return code == null ? null : output;
+        }
+
+        // code is null when the program did not start or did not end in time; error then says which
+        private static (int? code, string output, string error) RunCore(ProcessStartInfo psi, Encoding encoding, int timeoutMs)
         {
             try
             {
@@ -88,20 +107,19 @@ namespace Roda.Machines
                 psi.RedirectStandardError = true;
                 psi.StandardOutputEncoding = encoding;
                 using var p = Process.Start(psi);
-                if (p == null) return null;
+                if (p == null) return (null, null, MachinesText.L("{0} did not start.", Path.GetFileName(psi.FileName)));
                 var output = p.StandardOutput.ReadToEndAsync();
                 var error = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(timeoutMs))
                 {
                     try { p.Kill(); } catch { }
-                    return null;
+                    return (null, null, MachinesText.L("{0} did not answer in time.", Path.GetFileName(psi.FileName)));
                 }
-                _ = error.GetAwaiter().GetResult();
-                return output.GetAwaiter().GetResult();
+                return (p.ExitCode, output.GetAwaiter().GetResult(), error.GetAwaiter().GetResult());
             }
-            catch
+            catch (Exception ex)
             {
-                return null;
+                return (null, null, ex.Message);
             }
         }
     }
@@ -211,6 +229,9 @@ namespace Roda.Machines
     {
         public static string MstscPath => Path.Combine(Environment.SystemDirectory, "mstsc.exe");
 
+        /// <summary>Windows' own PowerShell by full path, so a powershell.exe in another folder is never started, least of all elevated (card 3414).</summary>
+        public static string PowerShellPath => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+
         /// <summary>Where Roda keeps its own .rdp files (2114A); set by the host (beside machines.json).</summary>
         public static string RdpFolder { get; set; }
 
@@ -231,27 +252,29 @@ namespace Roda.Machines
             return full;
         }
 
-        public static void ConnectRdp(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null)
+        /// <summary><paramref name="onClosed"/> runs when mstsc ends (or at once when it did not start): the caller's SSH tunnel is closed there (card 3442).</summary>
+        public static void ConnectRdp(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null, Action onClosed = null)
         {
+            var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
             if (string.IsNullOrEmpty(addressOverride) && !string.IsNullOrWhiteSpace(pc.RdpFile) && File.Exists(pc.RdpFile))
-            {
-                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
                 psi.ArgumentList.Add(pc.RdpFile);
-                using var p = Process.Start(psi);
-                return;
-            }
-            if (!string.IsNullOrEmpty(RdpFolder))
-            {
-                string file = WriteOwnRdpFile(pc, gateway, addressOverride);
-                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
-                psi.ArgumentList.Add(file);
-                using var p = Process.Start(psi);
-                return;
-            }
-            {
-                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
+            else if (!string.IsNullOrEmpty(RdpFolder))
+                psi.ArgumentList.Add(WriteOwnRdpFile(pc, gateway, addressOverride));
+            else
                 psi.ArgumentList.Add("/v:" + (addressOverride ?? pc.Address));
-                using var p = Process.Start(psi);
+            Process p = null;
+            try
+            {
+                p = Process.Start(psi);
+                if (p == null) { onClosed?.Invoke(); return; }
+                p.EnableRaisingEvents = true;
+                p.Exited += (s, e) => { p.Dispose(); onClosed?.Invoke(); };
+            }
+            catch
+            {
+                p?.Dispose();
+                onClosed?.Invoke();
+                throw;
             }
         }
 
@@ -430,12 +453,6 @@ namespace Roda.Machines
             if (control) psi.ArgumentList.Add("/control");
             psi.ArgumentList.Add("/prompt");
             using var p = Process.Start(psi);
-        }
-
-        public static void Connect(RemoteComputer pc, RemoteGateway gateway = null)
-        {
-            if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc, gateway);
-            else ConnectRdp(pc, gateway);
         }
     }
 

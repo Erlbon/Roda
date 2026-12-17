@@ -60,7 +60,8 @@ namespace Roda.ActionCentre
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
 
-            _center.Changed += (s, e) => Refresh();
+            EventHandler onRefresh = (s, e) => Refresh();
+            _center.Changed += onRefresh;
             _slideTimer.Tick += SlideTick;
 
             BuildClockBlock();   // 2546A (9 Dec 2026), PanelWindow.Clock.cs
@@ -88,8 +89,10 @@ namespace Roda.ActionCentre
             Closed += (s, e) =>
             {
                 _slideTimer.Stop();
+                _blockTick.Stop();
                 host.PlacementsChanged -= onPlacementsChanged;
                 center.Changed -= onCenterChanged;
+                _center.Changed -= onRefresh;
             };
             ShowAlertCount();
             TickRailClock();
@@ -236,7 +239,6 @@ namespace Roda.ActionCentre
             {
                 var items = _center.Active.Select(a => AlertItem.FromActive(a, now, _foldChoice.TryGetValue(a.Id, out bool open) ? open : (bool?)null)).ToList();
                 AlertList.ItemsSource = items;
-                int held = _center.HeldCount;
                 ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
                 ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
                 EmptyText.Text = "No alerts.";
@@ -250,45 +252,29 @@ namespace Roda.ActionCentre
         private static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15,
             new Duration(TimeSpan.FromSeconds(1.2))) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
 
-        /// <summary>The colour of the pinned pushpin's part lines: what is behind the pin, so the lines read as cut into
-        /// the amber. The button's own background when it has one (a switched-on button), otherwise the panel's.</summary>
-        internal static Brush PinCutBrush(Button button)
+        /// <summary>The pushpin (17 Dec 2026): stuck in with its shadow while pinned, the whole needle while not. The needle
+        /// takes the text colour, or the plate's ink in a theme with plates.</summary>
+        internal static void SetPinLook(ContentControl icon, bool pinned)
         {
-            if (button.Background is SolidColorBrush own && own.Color.A > 0) return own;
-            return (Brush)button.TryFindResource("RodaSurfaceBack") ?? Brushes.Black;
+            icon.SetResourceReference(ContentControl.ContentTemplateProperty, Roda.Common.IconSets.Key(pinned ? Roda.Common.IconSets.PinIn : Roda.Common.IconSets.PinOut));
+            bool plated = icon.TryFindResource("RodaIconGlyph") != null;
+            icon.SetResourceReference(Control.ForegroundProperty, plated ? "RodaIconInk" : "RodaBarText");
         }
 
         /// <summary>7 Dec 2026: the panel's buttons are flat; one that is switched on (the pin, do not disturb, the open
         /// timers block) looks pushed. Erlend: "keep all flat default, and then show as pushed when they are selected".</summary>
-        private void SetSelected(Button button, bool on)
-        {
-            if (on)
-            {
-                button.SetResourceReference(Control.BackgroundProperty, "RodaBarActive");
-                button.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
-            }
-            else
-            {
-                button.Background = Brushes.Transparent;
-                button.BorderBrush = Brushes.Transparent;
-            }
-        }
+        private static void SetSelected(Button button, bool on) => Roda.Common.IconFrame.SetSelected(button, on);
 
         /// <summary>The rail's pin (13 Dec 2026): pinning opens the panel and keeps its room on the screen; unpinning gives
         /// the room back to the windows and leaves the panel open until it is closed.</summary>
         private void RailPin_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.SetPinned(!_options.Pinned);
 
-        /// <summary>Pinned, the pushpin is in the cork, filled amber, its part lines cut in the pushed button's colour
-        /// (PIN-CANDIDATE-9AD8C562); unpinned, it is out of the cork.</summary>
         private void UpdatePinLook()
         {
             bool on = _options.Pinned;
             RailPin.ToolTip = on ? "Unpin: give the room back to the windows" : "Keep the panel open";
             SetSelected(RailPin, on);
-            RailPinIcon.Data = (Geometry)TryFindResource(on ? "IconPin" : "IconPinOff");
-            RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, on ? "RodaBarActive" : "RodaBarText");
-            if (on) RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaBarAmber");
-            else RailPinIcon.Fill = Brushes.Transparent;
+            SetPinLook(RailPinIcon, on);
         }
 
         /// <summary>The rail's pin, the control channel (1804A), or closing a pinned panel.</summary>

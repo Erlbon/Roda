@@ -19,11 +19,6 @@ namespace Roda.AppGrabber
 {
     public class AppGrabberService : DependencyObject, IAppGrabber, IDisposable
     {
-        // TODO: Do something better than static properties here
-
-        private static DependencyProperty programsListProperty = DependencyProperty.Register("ProgramsList", typeof(List<ApplicationInfo>), typeof(AppGrabberService), new PropertyMetadata(new List<ApplicationInfo>()));
-
-
         private static readonly string[] excludedNames = { "documentation", "help", "install", "more info", "read me", "read first", "readme", "remove", "setup", "what's new", "support", "on the web", "safe mode" };
 
         public static readonly string[] ExecutableExtensions = {
@@ -42,30 +37,6 @@ namespace Roda.AppGrabber
         };
 
         public CategoryList CategoryList { get; set; }
-
-        public List<ApplicationInfo> ProgramList
-        {
-            get
-            {
-                ProgramList = GetApps();
-                var retObject = GetValue(programsListProperty) as List<ApplicationInfo>;
-
-                return retObject;
-            }
-            private set
-            {
-                if (Dispatcher.CheckAccess())
-                {
-                    SetValue(programsListProperty, value);
-                }
-                else
-                {
-                    Dispatcher.Invoke((Action)(() => ProgramList = value), null);
-                }
-            }
-        }
-
-        public List<ApplicationInfo> NewApps { get; private set; }
 
         private Category _quickLaunch = null;
         public Category QuickLaunch
@@ -101,7 +72,6 @@ namespace Roda.AppGrabber
             _oldConfigFile = configFile == null ? RodaPaths.OldAppConfigFile : null;
 
             Load();
-            NewApps = new List<ApplicationInfo>();
         }
 
         public void Load()
@@ -583,6 +553,9 @@ namespace Roda.AppGrabber
                         link.GetPath(builder, 260, out ManagedShell.ShellFolders.Structs.WIN32_FIND_DATA pfd, ManagedShell.ShellFolders.Enums.SLGP_FLAGS.SLGP_RAWPATH);
 
                         target = builder.ToString();
+                        // 883: an advertised (Windows Installer) shortcut names no program file of its own
+                        if (string.IsNullOrEmpty(target) || !File.Exists(target) || !ExecutableExtensions.Contains(Path.GetExtension(target), StringComparer.OrdinalIgnoreCase))
+                            target = ResolveAdvertisedShortcut(filePath) ?? target;
                         // Roda addition (11 Dec 2026): for ProgramFilter
                         StringBuilder arguments = new StringBuilder(1024);
                         link.GetArguments(arguments, arguments.Capacity);
@@ -634,6 +607,25 @@ namespace Roda.AppGrabber
             }
         }
 
+        [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+        private static extern int MsiGetShortcutTarget(string shortcutPath, StringBuilder productCode, StringBuilder featureId, StringBuilder componentCode);
+
+        [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+        private static extern int MsiGetComponentPath(string productCode, string componentCode, StringBuilder path, ref int pathLength);
+
+        /// <summary>883: the program file an advertised (Windows Installer) shortcut starts, or null when the shortcut is
+        /// not advertised or its program is not installed on this PC.</summary>
+        public static string ResolveAdvertisedShortcut(string shortcutPath)
+        {
+            var product = new StringBuilder(39);
+            var component = new StringBuilder(39);
+            if (MsiGetShortcutTarget(shortcutPath, product, null, component) != 0) return null;
+            int length = 260;
+            var path = new StringBuilder(length);
+            int state = MsiGetComponentPath(product.ToString(), component.ToString(), path, ref length);
+            return state == 3 || state == 4 ? path.ToString() : null;   // INSTALLSTATE_LOCAL, INSTALLSTATE_SOURCE
+        }
+
         private List<ApplicationInfo> mergeLists(List<List<ApplicationInfo>> listOfApplicationLists)
         {
             List<ApplicationInfo> rval = new List<ApplicationInfo>(listOfApplicationLists[0].Count);
@@ -671,11 +663,12 @@ namespace Roda.AppGrabber
 
             if (app.AllowRunAsAdmin && app.AlwaysAdmin)
             {
-                LaunchProgramVerb(app, "runas");
+                LaunchProgramVerb(app, "runas");   // counts the start itself
             }
             // RodaPE change (2 Dec 2026, card 424): null-safe (an entry without <Target> crashed every launch in shell mode)
             else if (EnvironmentHelper.IsAppRunningAsShell && (app.Target ?? "").EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase))
             {
+                LaunchCounts.Record(app);
                 // special case: if we are shell and launching explorer, give it a parameter so that it doesn't do shell things.
                 if (!ShellHelper.StartProcess(app.Path, ShellFolderPath.ComputerFolder.Value))
                 {
@@ -684,6 +677,7 @@ namespace Roda.AppGrabber
             }
             else
             {
+                LaunchCounts.Record(app);   // 878
                 // Store apps that are FullTrust can be activated, which works even without Explorer
                 // Non-FullTrust apps will not launch without Explorer and will hang us, so don't use activation for them
                 if (app.IsStoreApp && app.AllowRunAsAdmin)
@@ -737,6 +731,7 @@ namespace Roda.AppGrabber
             }
 
             ClearNew(app);
+            LaunchCounts.Record(app);   // 878
 
             string path = app.Path;
 
@@ -976,7 +971,6 @@ namespace Roda.AppGrabber
     {
         CategoryList CategoryList { get; set; }
         Category QuickLaunch { get; }
-        List<ApplicationInfo> ProgramList { get; }
         List<ApplicationInfo> GetInstalledApps();   // Roda addition (card 485)
         // Roda addition (8 Dec 2026, 2370C 2371A): the shared program list
         IReadOnlyList<ApplicationInfo> InstalledApps { get; }
