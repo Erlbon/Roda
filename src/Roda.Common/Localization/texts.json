@@ -4988,7 +4988,8 @@
   "Nothing was cleaned: Roda could not make the protected copy of PEroxide: {0}.": "Ingenting ble ryddet: Roda kunne ikke lage den beskyttede kopien av PEroxide: {0}.",
   "Nothing was cleaned: the protected copy of PEroxide did not pass Roda's check.": "Ingenting ble ryddet: den beskyttede kopien av PEroxide besto ikke Rodas kontroll.",
   "Cleaning... Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected.": "Rydder... Filer som er i bruk, får være. PEroxide har ingen utgivelse på GitHub å kontrollere mot, så det kjører fra sin egen mappe, som ikke er beskyttet.",
-  "Cleaning... {0}. Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected.": "Rydder... {0}. Filer som er i bruk, får være. PEroxide har ingen utgivelse på GitHub å kontrollere mot, så det kjører fra sin egen mappe, som ikke er beskyttet."
+  "Cleaning... {0}. Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected.": "Rydder... {0}. Filer som er i bruk, får være. PEroxide har ingen utgivelse på GitHub å kontrollere mot, så det kjører fra sin egen mappe, som ikke er beskyttet.",
+  "Roda could not make the protected copy that administrator rights need: ": "Roda kunne ikke lage den beskyttede kopien som administratorrettigheter krever: "
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",

@@ -78,6 +78,21 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ProgramToElevate_NeverFallsBackToTheOwnFolderWhenThereIsAProblem_OnlyWhenTheReleaseIsNotOnGitHub()
+        {
+            const string own = "own-folder-Roda.exe";
+            Assert.Null(ProtectedFolder.ProgramToElevate(new ProtectedCopy(null, false, "Roda could not ask GitHub: offline", false), "roda", "Roda.exe", own, out string offline));
+            Assert.Equal("Roda could not ask GitHub: offline", offline);
+            Assert.Null(ProtectedFolder.ProgramToElevate(new ProtectedCopy(null, false, null, true), "roda", "Roda.exe", own, out string no));
+            Assert.Null(no);
+            Assert.Equal(own, ProtectedFolder.ProgramToElevate(new ProtectedCopy(null, true, null, false), "roda", "Roda.exe", own, out string noRelease));
+            Assert.Null(noRelease);
+            // a copy that was reported but does not pass the check (here: it is not there) is never elevated
+            Assert.Null(ProtectedFolder.ProgramToElevate(new ProtectedCopy(ProtectedFolder.PathOf("roda"), false, null, false), "roda", "Roda.exe", own, out string failed));
+            Assert.Contains("did not pass", failed);
+        }
+
+        [Fact]
         public void WhyNot_NeedsAnExistingFileInAFolderThatPassesTheAccessCheck()
         {
             string root = Path.Combine(_temp, "Roda");

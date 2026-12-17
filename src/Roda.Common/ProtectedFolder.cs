@@ -186,6 +186,22 @@ namespace Roda.Common
             return new ProtectedCopy(folder, false, null, false);
         }
 
+        /// <summary>The program to elevate after <see cref="EnsureAsync"/>: the file in the protected copy (only when it passes
+        /// <see cref="IsProtected"/>), or <paramref name="ownProgram"/> when this release is not on GitHub (nothing to check
+        /// against; the caller logs it). Null when nothing may be elevated: <paramref name="problem"/> says why, and is null
+        /// when Windows' question was answered No.</summary>
+        public static string ProgramToElevate(ProtectedCopy copy, string part, string file, string ownProgram, out string problem)
+        {
+            problem = copy.Problem;
+            if (copy.Cancelled || copy.Problem != null) return null;
+            if (copy.Folder == null) return ownProgram;
+            string protectedFile = PathOf(part, file);
+            string why = WhyNot(protectedFile, Root, AccessProblemOf);
+            if (why == null) return protectedFile;
+            problem = "the copy in " + copy.Folder + " did not pass Roda's check: " + why;
+            return null;
+        }
+
         private static bool TagOk(string tag) => System.Text.RegularExpressions.Regex.IsMatch(tag, "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$");
 
         private static (bool Ok, string Problem, bool Cancelled) RunInstallStep(string part, string tag)
