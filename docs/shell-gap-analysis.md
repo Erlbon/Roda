@@ -7,8 +7,8 @@ decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (17 Dec).** Of 109 shell jobs, Roda has 55, has 27 in part, misses 23, and 4 are
-still untried (17 Dec VM round E: 870 and 900 went to Has, 868, 869 and 897 to Part; before that 56, 26, 23 and 4; counted row by row 16 Dec; 9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885, 897 and 900 were built, and 883 half built; then 881 built, 870 built with delivery unproven, and 878 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+**Summary (17 Dec).** Of 109 shell jobs, Roda has 56, has 26 in part, misses 23, and 4 are
+still untried (17 Dec VM round E: 870, 900 and 877 went to Has, 868, 869 and 897 to Part; before that 56, 26, 23 and 4; counted row by row 16 Dec; 9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885, 897 and 900 were built, and 883 half built; then 881 built, 870 built with delivery unproven, and 878 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
 from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
 no VM has seen yet, the last two have none.
 
@@ -64,7 +64,7 @@ Status words:
 | --- | --- | --- | --- |
 | Find files | Has | RodaFind, RodaSearchHost (now the Spoke-Indago part, not read 16 Dec), menu-bar box, Win+S | 4c |
 | Find programs by typing | Has | Programs menu | 485 |
-| Find Settings pages by name | Has | The Settings menu has a search line. 16 Dec (881): the Programs menu search and the box and Alt+Space search also list matching Windows Settings pages (not Control Panel applets or Windows tools), hidden while Roda is the logon shell, where Settings may not open (484). VM 17 Dec (E05, Roda as the shell): "bluetooth" shows no Settings group, as intended; the group beside Explorer is not tried | 881 |
+| Find Settings pages by name | Has | The Settings menu has a search line. 16 Dec (881): the Programs menu search and the box and Alt+Space search also list matching Windows Settings pages (not Control Panel applets or Windows tools), hidden while Roda is the logon shell, where Settings may not open (484). VM 17 Dec (E05, Roda as the shell): "bluetooth" shows no Settings group, as intended; beside Explorer (D05 setup, Alt+Space) "bluetooth" shows a Settings group (USB, Mouse, Radios, Devices) and Enter opened Settings at Bluetooth & devices > USB; the Programs menu search and the menu-bar box were not tried | 881 |
 | Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. "switch user" too (885). "empty recycle bin" too (900). Re-checked in code 16 Dec: the sums and the window switching are in the box and Alt+Space (911, 912 were marked Not built by mistake). VM 17 Dec (E07): "my ip", "week", "date", lock (and signing in again), restart and shut down (each asks first) worked; sleep has a row (not run); hibernate has none in the VM | 911, 912, 913 |
 | Web results | Has | A Bing row, last in the box search (5e619e5e, 11 Dec); not shown for sums and clock commands. "Not wanted so far" no longer holds | - |
 
@@ -89,7 +89,7 @@ Status words:
 | Minimise animation into the button | Missing | Decided | 872 |
 | Win+1..9 | Has | 16 Dec: Win+N brings forward or minimises the Nth button's window, Shift+Win+N starts a new copy; only where Roda owns the Win keys. VM 17 Dec (E08, Roda as the shell): Win+1 brought a window forward and minimised it again, Shift+Win+1 opened a new copy, Win+9 did nothing (tried with Terminal windows) | 903 |
 | Mouse wheel on buttons | Missing | Later | 875 |
-| Re-initialise after Explorer restarts | Part | Bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built, and 16 Dec it was judged not small: ManagedShell already sets its taskbar-list window again and hides Explorer's taskbar again, and the shell flag is read once at start (changing it live is a decision). VM test row D05 | 877 |
+| Re-initialise after Explorer restarts | Has | VM 17 Dec (D05, Roda started by hand beside Explorer): Explorer ended and started again twice, Roda kept running, its bars and window buttons stayed right, Windows' taskbar stayed hidden (window check, no flash in 45 frames 0.3 s apart). Not tried: Roda as the logon shell when Explorer comes back (the shell flag is read once at start, below). Before the test it was judged Part: bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built, and 16 Dec it was judged not small: ManagedShell already sets its taskbar-list window again and hides Explorer's taskbar again, and the shell flag is read once at start (changing it live is a decision). VM test row D05 | 877 |
 
 ## 5. Notification area and system items
 
@@ -216,7 +216,7 @@ hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
    sign-out and restart, Shift at sign-in.
 2. **What is still Missing and daily:** the Settings app (484; no fix yet), other programs' toasts (487), Snap and
    Task View (the keys are held but nothing answers).
-3. **Small taskbar ports from RetroBar (Apache):** 877 needs the VM test (D05) first, then auto-hide 867 (868, 871, 869 and 903
+3. **Small taskbar ports from RetroBar (Apache):** 877 tried in the VM 17 Dec (nothing lost beside Explorer), then auto-hide 867 (868, 871, 869 and 903
    built 16 Dec).
 4. **Daily-use gaps:** 878's "Most used" group on top (the count and the ranking are built; where the group goes is
    Erlend's choice), 901 Alt+F4 (test it) (870 progress and badge, 881 Settings pages in search, 879, 885 Switch user,
