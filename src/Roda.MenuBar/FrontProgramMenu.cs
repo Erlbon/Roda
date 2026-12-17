@@ -28,7 +28,7 @@ namespace Roda.MenuBar
         private readonly ContextMenu _menu = new ContextMenu();
         private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
         private readonly string _deviceName;
-        private readonly int _ownPid = Process.GetCurrentProcess().Id;
+        private readonly int _ownPid = Environment.ProcessId;
         private bool _wanted = true;
         private IntPtr _front;
         private IntPtr _target;   // the window the open menu acts on

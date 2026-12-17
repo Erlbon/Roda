@@ -376,6 +376,9 @@ namespace Roda.Clock.Tests
             Assert.Equal(TimeSpan.FromMinutes(25), back.Left(left));
             back.LoadState(new[] { "rubbish", "timer|x|nope", "" });
             Assert.False(back.AnyActive);
+            // a damaged tick count is skipped, not a crash at start (card 3456)
+            back.LoadState(new[] { "timer|x|600000000|-5|0|0", "timer|y|600000000|9999999999999999999|0|0", "stopwatch|-1|0|" });
+            Assert.False(back.AnyActive);
         }
 
         [Fact]

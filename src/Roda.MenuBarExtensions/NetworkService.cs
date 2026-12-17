@@ -128,6 +128,7 @@ namespace Roda.MenuBarExtensions
     public sealed class NetworkService : IDisposable
     {
         private IntPtr _handle = IntPtr.Zero;
+        private bool _disposed;   // read and written under _lock
         private WlanNative.WlanNotificationCallback _callback; // kept in a field so the GC does not take it
         private readonly object _lock = new object();
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
@@ -454,6 +455,7 @@ namespace Roda.MenuBarExtensions
         {
             lock (_lock)
             {
+                if (_disposed) { _openMessage = "Wi-Fi was closed."; return false; }   // a call that began before Dispose must not open a new handle (card 3441)
                 if (_handle != IntPtr.Zero) return true;
                 try
                 {
@@ -1148,6 +1150,7 @@ namespace Roda.MenuBarExtensions
             {
                 handle = _handle;
                 _handle = IntPtr.Zero;
+                _disposed = true;
             }
             // Close outside _lock: WlanCloseHandle blocks until active WLAN notifications return,
             // and subscribers to Changed may re-enter NetworkService and acquire _lock.

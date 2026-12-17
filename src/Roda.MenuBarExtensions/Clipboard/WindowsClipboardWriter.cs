@@ -21,13 +21,6 @@ namespace Roda.MenuBarExtensions.Clipboard
         {
             if (store == null || entry == null) return (false, 0, "No entry selected.");
 
-            if (!NativeClipboardAccess.Semaphore.Wait(2000))
-            {
-                string msg = $"Clipboard busy (held by {ClipboardWrite.DescribeLockHolder()}).";
-                ShellLogger.Warning($"Clipboard write: timed out waiting for Roda semaphore ({msg})");
-                return (false, 0, msg);
-            }
-
             try
             {
                 switch (entry.Kind)
@@ -78,10 +71,6 @@ namespace Roda.MenuBarExtensions.Clipboard
             {
                 ShellLogger.Warning($"Clipboard write: failed for {entry.Kind} ({entry.Id}): {ex.Message}");
                 return (false, 0, ex.Message);
-            }
-            finally
-            {
-                NativeClipboardAccess.Semaphore.Release();
             }
         }
     }

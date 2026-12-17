@@ -100,13 +100,8 @@ namespace Roda.MenuBarExtensions.Clipboard
                     {
                         ct.ThrowIfCancellationRequested();
 
-                        if (!await NativeClipboardAccess.Semaphore.WaitAsync(1500, ct).ConfigureAwait(false))
-                        {
-                            ShellLogger.Warning($"Clipboard monitor: seq={sequenceNumber} timed out waiting for Roda clipboard lock.");
-                            return;
-                        }
-
-                        try
+                        // No lock held across the await: the read runs on the UI thread, where the clipboard writer runs too, so the two
+                        // never overlap, and a lock held here made a paste wait on the UI thread for up to 2 s (card 3440).
                         {
                             ct.ThrowIfCancellationRequested();
 
@@ -141,10 +136,6 @@ namespace Roda.MenuBarExtensions.Clipboard
                                 ShellLogger.Warning($"Clipboard monitor: seq={sequenceNumber} read failed after {attempt + 1} tries ({detail}; held by {ClipboardWrite.DescribeLockHolder()}).");
                                 return;
                             }
-                        }
-                        finally
-                        {
-                            NativeClipboardAccess.Semaphore.Release();
                         }
 
                         await Task.Delay(backoffs[attempt], ct).ConfigureAwait(false);

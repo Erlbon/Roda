@@ -28,7 +28,7 @@ namespace Roda.Common
             string s = text.Trim();
             if (s.StartsWith("=")) s = s.Substring(1);
             if (s.EndsWith("=")) s = s.Substring(0, s.Length - 1);
-            if (!LooksLikeSum(s)) return null;
+            if (!LooksLikeSum(s) || LooksLikeDate(s)) return null;
 
             var parser = new Parser(s);
             double? value = parser.Run();
@@ -62,6 +62,10 @@ namespace Roda.Common
         {
             return double.Parse(value.ToString("G12", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
         }
+
+        // "2024-05", "2024-05-17" and "12-05" are a date or a part number, not a subtraction (card 3444)
+        private static bool LooksLikeDate(string s) =>
+            System.Text.RegularExpressions.Regex.IsMatch(s, @"^(\d{4}-\d{1,2}(-\d{1,2})?|\d+(-\d+)*-0\d+(-\d+)*)$");
 
         private static bool LooksLikeSum(string s)
         {
@@ -150,9 +154,23 @@ namespace Roda.Common
             // unary := ("-" | "+") unary | power, so -2^2 is -(2^2)
             private double Unary()
             {
-                if (Take('-')) return -Unary();
-                if (Take('+')) return Unary();
-                return Power();
+                if (!Enter()) return Fail();
+                try
+                {
+                    if (Take('-')) return -Unary();
+                    if (Take('+')) return Unary();
+                    return Power();
+                }
+                finally { _depth--; }
+            }
+
+            // Every "-", "(" and "^" nests one call deeper: a pasted wall of them must fail, not end Roda with a stack overflow
+            private int _depth;
+            private bool Enter()
+            {
+                if (_depth >= 200) return false;
+                _depth++;
+                return true;
             }
 
             // power := primary ("^" unary)?, right to left: 2^3^2 is 2^9
@@ -173,7 +191,10 @@ namespace Roda.Common
                 if (c == '(')
                 {
                     _i++;
-                    double v = Expression();
+                    if (!Enter()) return Fail();
+                    double v;
+                    try { v = Expression(); }
+                    finally { _depth--; }
                     return Take(')') ? v : Fail();
                 }
                 if (char.IsDigit(c) || c == '.' || c == ',') return Number();

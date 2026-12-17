@@ -15,7 +15,7 @@ namespace Roda.MenuBarExtensions.Clipboard
     /// </summary>
     internal sealed class ForegroundWindowTracker : IDisposable
     {
-        private readonly uint _ownPid = (uint)Process.GetCurrentProcess().Id;
+        private readonly uint _ownPid = (uint)Environment.ProcessId;
         private readonly WindowsClipboardInterop.WinEventDelegate _callback;
         private IntPtr _hook;
         private IntPtr _lastExternalHwnd;

@@ -252,27 +252,29 @@ namespace Roda.Machines
             return full;
         }
 
-        public static void ConnectRdp(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null)
+        /// <summary><paramref name="onClosed"/> runs when mstsc ends (or at once when it did not start): the caller's SSH tunnel is closed there (card 3442).</summary>
+        public static void ConnectRdp(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null, Action onClosed = null)
         {
+            var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
             if (string.IsNullOrEmpty(addressOverride) && !string.IsNullOrWhiteSpace(pc.RdpFile) && File.Exists(pc.RdpFile))
-            {
-                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
                 psi.ArgumentList.Add(pc.RdpFile);
-                using var p = Process.Start(psi);
-                return;
-            }
-            if (!string.IsNullOrEmpty(RdpFolder))
-            {
-                string file = WriteOwnRdpFile(pc, gateway, addressOverride);
-                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
-                psi.ArgumentList.Add(file);
-                using var p = Process.Start(psi);
-                return;
-            }
-            {
-                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
+            else if (!string.IsNullOrEmpty(RdpFolder))
+                psi.ArgumentList.Add(WriteOwnRdpFile(pc, gateway, addressOverride));
+            else
                 psi.ArgumentList.Add("/v:" + (addressOverride ?? pc.Address));
-                using var p = Process.Start(psi);
+            Process p = null;
+            try
+            {
+                p = Process.Start(psi);
+                if (p == null) { onClosed?.Invoke(); return; }
+                p.EnableRaisingEvents = true;
+                p.Exited += (s, e) => { p.Dispose(); onClosed?.Invoke(); };
+            }
+            catch
+            {
+                p?.Dispose();
+                onClosed?.Invoke();
+                throw;
             }
         }
 

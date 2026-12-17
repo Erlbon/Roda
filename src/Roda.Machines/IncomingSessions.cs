@@ -1,6 +1,7 @@
 // Roda addition (13 Dec 2026, Spoke-Quadrum Slice 5: card 2573A incoming connections & 30-day history).
 // Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -407,10 +408,14 @@ namespace Roda.Machines
                     StandardOutputEncoding = Encoding.UTF8,
                 });
                 if (p == null) return "";
-                string output = p.StandardOutput.ReadToEnd();
-                p.WaitForExit(8000);
-                succeeded = p.HasExited && p.ExitCode == 0;
-                return succeeded ? output : "";
+                Task<string> output = p.StandardOutput.ReadToEndAsync();   // the timeout starts now, not after the pipe closes (card 3455)
+                if (!p.WaitForExit(8000))
+                {
+                    try { p.Kill(true); } catch { }
+                    return "";
+                }
+                succeeded = p.ExitCode == 0;
+                return succeeded ? output.GetAwaiter().GetResult() : "";
             }
             catch
             {

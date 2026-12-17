@@ -320,6 +320,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** make `AskAndRunAsAdministrator` async: ask on the UI thread, `await Task.Run(() => StartupAdminLauncher.Run(job))`, then update `_log`, `_message` and call `Reload()` after the await, the same shape as `ReadAsAdministrator`.
 **Effort:** small. **Recommendation:** Yes (a frozen shell and a possible kill from one UAC prompt).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3439. Garrio client: one exception in the read loop ends the connection for good (01.1)
 - **What:** `GarrioClient.cs:277-303` `Serve` catches only IOException, ObjectDisposedException and OperationCanceledException; `Dispatch` (`305-322`) only JsonException; `Run` (`188-204`) has no catch and `_state` is never reset. The only reachable thrower is `WindowsCredentials.Read` (`WindowsCredentials.cs:48-55`, `Win32Exception` for any error but 1168) via `OpenHistory` (`GarrioClient.cs:103-109`). The one `EventReceived` subscriber (`SomeRoomHost.cs:46-50`) only clones and calls `OnUi(...)`, so a throwing subscriber is not a trigger. The reviewer's cite `WindowsCredentials.cs:247-254` is wrong, the throw is at line 54.
@@ -327,6 +328,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** catch in `Dispatch`/`Serve`, log it and keep reading; reset the state if the loop ever exits abnormally.
 **Effort:** small. **Recommendation:** Yes (silent dead connection; small catch).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3440. Clipboard history paste can freeze the UI for 2 seconds (09.2)
 - **What:** `WindowsClipboardWriter.cs:24` does `Semaphore.Wait(2000)` on the UI thread (its doc line 18 says so). `WindowsClipboardMonitor.cs:103-123` holds the same semaphore across `await _dispatcher.InvokeAsync(...)`. `RestoreEntry` (`ClipboardService.cs:165-167`) is called from `ActivateEntry` (`ClipboardPopupWindow.xaml.cs:372`). Not run.
@@ -334,6 +336,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Make `WriteEntry` async and use `WaitAsync`, or have the monitor release the semaphore before `InvokeAsync` (hold it only around the native part).
 **Effort:** medium. **Recommendation:** Yes (UI freeze on a common action, if rare).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3441. NetworkService opens a new Wi-Fi handle after Dispose (10.1)
 - **What:** `NetworkService.cs:447` `if (_handle != IntPtr.Zero) return true;` is the only test in `EnsureOpen`. `Dispose` (1132-1148) zeroes `_handle` and there is no `_disposed` flag. Callers run in `Task.Run` (`NetworkMenu.xaml.cs:100-103`), and `Refresh` holds the service it captured before `Unloaded` disposes it (59-71). The later `_handle == IntPtr.Zero` checks (577, 682, 729) come after `EnsureOpen`.
@@ -341,6 +344,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Add a `volatile bool _disposed` set in `Dispose`. At the top of `EnsureOpen`: `if (_disposed) { _openMessage = "Wi-Fi was closed."; return false; }`.
 **Effort:** small. **Recommendation:** Yes (certain leak, one guard).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3442. An SSH tunnel is left running when Remote Desktop falls back to mstsc (14.3)
 - **What:** `src/Roda.Machines/MachinesService.cs:783` opens the tunnel; only the Quadrum exit callback (`:808`) disposes it on the RDP path. When `preferMstsc` (`:793-798`) is set, Quadrum is missing (`exe == null`), `RdpFile` is set, or `StartRdpSession` returns false, line `:822` calls `Remote.ConnectRdp(..., "127.0.0.1:port")` and returns with `tunnel` never disposed. The VNC and Quadrum-host paths do dispose (`:759/765/864/870`). That nothing kills `ssh.exe` when Roda exits was not checked.
@@ -348,6 +352,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** keep the tunnel and dispose it when mstsc ends (`ConnectRdp` returns void today; return the `Process`), or track open tunnels in the service and dispose them in `MachinesService.Dispose`.
 **Effort:** medium. **Recommendation:** Yes (a process and port leak per connection).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3443. Placing windows of other programs can freeze Roda's UI thread (13.5)
 - **What:** no `SWP_ASYNCWINDOWPOS` (`0x4000`) in the project (grep). `SetWindowPos` on other programs' windows is called from the UI thread at `WinApi.cs:180`, `FeatureDesktopHost.cs:878-879`, `Frames.cs:44-45, 70-71`. `_safetyScan` is a `DispatcherTimer` every 3 s (`FeatureDesktopHost.cs:99`) that calls `ArrangeAll` (`:821`), but `PlaceAll` calls `Place` only when the layout changed or the window is off by more than 4 px (`Placing.cs:53-55`), and `SafetyScan` returns early with no feature screen (`:812`).
@@ -362,6 +367,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** stop at a nesting depth of about 200; do not treat date-shaped input (leading zeros, no spaces) as a sum.
 **Effort:** small. **Recommendation:** Yes (a crash from a paste box).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3445. StacksManager: two leaks, an early-use trap and an unclosed reader (03.8, 03.9, 03.10)
 - **What:** (03.8) `StacksManager.cs:204-209` clears the list without `Dispose()` and `344-354` does `RemoveAt` without dispose; `RemoveStackCommand.cs:40` uses this overload, while the other overload (`338-342`, used at `StacksContainer.xaml.cs:35`) disposes. Whether `ShellFolder.Dispose` closes the watcher is in ManagedShell, not read. (03.9) `26-27` and `59` take `Application.Current.Dispatcher` in a static singleton; it only matters if touched before the Application exists, and the verifier found no such caller. (03.10) `381-391`: `reader.Close()` runs only after a successful `Deserialize`.
@@ -369,6 +375,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** dispose each item before `Clear()`/`RemoveAt`; `using var reader`; make `Instance` lazy only if a caller can come early.
 **Effort:** small. **Recommendation:** Yes (03.8 and 03.10 are clear; 03.9 only if cheap).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3446. PanelColumn.Fit adds Opened/Closed handlers on every context menu opening (03.7)
 - **What:** `PanelColumn.cs:57-65` adds the handlers each call; `PanelWindow.Rail.cs:211-214` calls it on every `ContextMenuOpening`. Other callers of the overload (`BarObjectUi.cs:142`, `PanelWindow.Rail.cs:338, 368`) were not checked for call count.
@@ -376,6 +383,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** make `Fit` idempotent per menu (a `ConditionalWeakTable`, as `FlatMenuButton.cs:26` does) or wire once where the menu is made.
 **Effort:** small. **Recommendation:** Yes (growing leak, small fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3447. BoxedMenuPanel keeps stale layout state (02.4)
 - **What:** `MenuBoxes.cs:302` `_first` is set at 575 and never pruned; `_boxViews.Clear()` only in `PlaceColumns:494`; `ArrangeOverride:211-217` and `Place:224-227` do not clear it. Part (b), old scroll thumbs after a layout-mode change, is theoretical (no caller changes `Columns` at run time).
@@ -383,6 +391,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** in `PlaceColumns` drop `_first` entries whose key is not in the current boxes; clear `_boxViews` and `_columnOf` in `Place` and in the `!InBoxes` branch.
 **Effort:** small. **Recommendation:** Yes (small leak fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3448. UpdateLook: `async void Due()` has no catch around the Roda check (06.14)
 - **What:** `UpdateLook.cs:35-40` is `async void` with no try/catch. The verifier traced the callees: `ReleaseFetch.LatestAsync` (`ReleaseFetch.cs:43-72`) catches HttpRequest, TaskCanceled and IO; `ReleaseRules.Parse` (`Releases.cs:73-85`) catches `JsonException`; `UpdateRules.FromRelease` (`111-127`) only reads fields. No concrete trigger found.
@@ -397,6 +406,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Capture `settings` in a local for the lambda.
 **Effort:** small. **Recommendation:** Yes (one-line capture).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3450. async void and unguarded launches go to the crash handler (07.6, 12.2)
 - **What:** `FindDuplicates.cs:25` is `async void`; `:33` and `:80` call `HostControl.OpenDuplicates` with no catch, while `FilesMenu.cs:440-444` wraps `HostControl.OpenWindow` in try. `FreeSpaceWindow.cs:136` calls `ShowFree()` before the `try` at 137, and `ShowFree` (256-261) builds a `DriveInfo` that can throw for a drive that went away. `WindowsToastAlerts.cs:49, 71` are `async void` and an async lambda; `Poll` catches only COM, IO and UnauthorizedAccess (:122) and `Read` dereferences `n.Notification.Visual` and `n.AppInfo` unguarded (:131-136).
@@ -404,6 +414,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Move `ShowFree()` into the `try`; wrap the two `OpenDuplicates` calls as `FilesMenu.Find` does. Add one `catch (Exception)` at the boundary of `Poll` (log the type only) and read each toast in its own try.
 **Effort:** small. **Recommendation:** Yes (cheap guards at the entry points).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3451. AUDIO_VOLUME_NOTIFICATION_DATA is declared 8 bytes too large (09.13)
 - **What:** `CoreAudioInterop.cs:76-83` declares `Guid`, `int`, `float`, `uint`, then `IntPtr afChannelVolumes`. The SDK field is `float[1]` after offset 28, 32 bytes in all (the verifier's knowledge of `endpointvolume.h`, not the repo). The managed layout puts the `IntPtr` at offset 32, size 40. `AudioService.cs:108` `Marshal.PtrToStructure` reads it.
@@ -411,6 +422,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Read the fields by offset (`Marshal.ReadInt32`/`ReadSingle`/`PtrToStructure<Guid>` at 0, 16, 20), or declare `float afChannelVolumes` and read only that.
 **Effort:** small. **Recommendation:** Yes (small and removes undefined behaviour).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3452. ReadTimeStatus can leave a stuck w32tm and a blocked thread (11.8)
 - **What:** `ActionCentreHost.Clock.cs:331-332` does `ReadToEnd()` and only then `WaitForExit(5000)`, with no `Kill`. `CheckTimeSyncCore` (189) awaits it.
@@ -418,6 +430,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `p.WaitForExit(5000)` first with `ReadToEndAsync`, and `p.Kill()` on time-out.
 **Effort:** small. **Recommendation:** Yes (small and removes an unbounded wait).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3453. Process objects are not disposed (07.17)
 - **What:** `AndroidRoomService.cs:321-329` `FindProcess` returns inside the loop, leaving later `Process` objects undisposed. `FrontProgramMenu.cs:31` uses `Process.GetCurrentProcess().Id` (leaks a `Process`; `Environment.ProcessId` is used elsewhere). `AndroidRoomService.cs:197` disposes only on the happy path. `FreeSpaceWindow.cs:434` has no dispose for `p`. Same pattern: `Clipboard/ForegroundWindowTracker.cs:18` (09 nit, confirmed).
@@ -425,6 +438,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Dispose in `finally`; use `Environment.ProcessId`.
 **Effort:** small. **Recommendation:** Yes (small leaks, mechanical fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3454. Terminal tab-row search runs on the UI thread, and a failed result is cached for good (13.6)
 - **What:** `WinApi.cs:133-149` `TabRowCut` does `FindFirst(TreeScope.Descendants ...)`, a cross-process UI Automation search. `Frames.cs:34-38` calls it on the UI thread once per window and stores the result, including 0, so `ContainsKey` (`:34`) is never false again for that window.
@@ -439,6 +453,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** read asynchronously first, then `WaitForExit(timeout)`, or reuse `Terminal.RunForError`.
 **Effort:** small. **Recommendation:** Yes (hang with no message).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 ### 3456. A damaged tick value in the clock settings file crashes action centre start (16.14)
 - **What:** `src/Roda.Clock/ClockTimers.cs:340-343` and `:348-350` `long.TryParse` then `new DateTime(ticks, DateTimeKind.Utc)`, which throws for negative or too-large ticks. The only non-test caller, `ActionCentreHost.Clock.cs:25`, has no try. The method otherwise skips bad lines (a test covers "rubbish").
@@ -446,6 +461,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** check `0 <= ticks <= DateTime.MaxValue.Ticks` before constructing; add a test line with a negative tick.
 **Effort:** small. **Recommendation:** Yes (settings file is a boundary).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 3 (crashes), branch claude/review-b3-crashes.
 
 
 ## 4. The common button and icon standard
