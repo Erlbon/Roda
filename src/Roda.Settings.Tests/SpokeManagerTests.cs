@@ -147,6 +147,17 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_part_may_name_one_other_part_it_needs_but_never_itself()
+        {
+            static string Agent(string needs) =>
+                "{\"id\":\"phonebox\",\"name\":\"PhoneBox\",\"kind\":\"program\",\"repository\":\"ersinkoc/phonebox\",\"asset\":\"PhoneBoxAgent-*-win-x64.zip\"," +
+                "\"folder\":\"drive:PhoneBox\",\"check\":\"PhoneBoxAgent.exe\",\"needs\":\"" + needs + "\"}";
+            Assert.Equal("scrcpy", Assert.Single(SpokeList.Parse(List(Agent("scrcpy")))).Needs);
+            Assert.Empty(SpokeList.Parse(List(Agent("phonebox"))));
+            Assert.Empty(SpokeList.Parse(List(Agent("../scrcpy"))));
+        }
+
+        [Fact]
         public void The_setup_runs_silently_with_no_optional_tasks_into_the_part_folder()
         {
             string args = PartFiles.SetupArguments(@"C:\Roda\Dossier");
@@ -159,7 +170,12 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "phonebox" }, list.Select(p => p.Id).ToArray());
+            var phoneBox = list[19];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
+            Assert.Equal("scrcpy", phoneBox.Needs);
+            Assert.True(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-x64.zip", phoneBox.Asset));
+            Assert.False(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-arm64.zip", phoneBox.Asset));
+            Assert.False(ReleaseRules.NameFits("PhoneBox-0.11.6-win-x64-setup.exe", phoneBox.Asset));
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
