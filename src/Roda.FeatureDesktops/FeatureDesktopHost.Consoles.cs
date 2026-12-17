@@ -66,6 +66,11 @@ namespace Roda.FeatureDesktops
         private static string ScummVmConfig => Path.Combine(GamesFolder, "ScummVM", "scummvm.ini");
         private static string ScummVmSaves => Path.Combine(SavesFolder, "ScummVM");
 
+        /// <summary>3383A: DOSBox Staging, a part of its own like ScummVM, from its GitHub release (3342A); Roda never ships
+        /// it. Roda's settings file for it is written before each DOS game (3672A).</summary>
+        internal const string DosBoxPart = "dosbox-staging";
+        private static string DosBoxConfig => Path.Combine(GamesFolder, "DOSBox", "roda.conf");
+
         /// <summary>3382A: the folder for the person's own MT-32 ROM files; Roda never fetches them.</summary>
         public static string Mt32RomsFolder => Path.Combine(GamesFolder, "MT-32 ROMs");
 
@@ -74,6 +79,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>True when the ScummVM part is on the PC; the music settings only show then (3385A).</summary>
         public static bool ScummVmThere => ScummVmExe != null;
+
+        /// <summary>True when the DOSBox Staging part is on the PC; the music settings show then too (3383A).</summary>
+        public static bool DosBoxThere => DosBoxExe != null;
 
         /// <summary>3380A: General MIDI through FluidSynth (true) or ScummVM's own choice. Set by Roda's start from the
         /// settings; null in tests, where it is on.</summary>
@@ -103,6 +111,24 @@ namespace Roda.FeatureDesktops
                 string file = PartProgram?.Invoke(GeneralUserPartId, "GeneralUser-GS.sf2");
                 return file != null && File.Exists(file) ? file : null;
             }
+        }
+
+        private static string DosBoxExe
+        {
+            get
+            {
+                string exe = PartProgram?.Invoke(DosBoxPart, "dosbox.exe");
+                return exe != null && File.Exists(exe) ? exe : null;
+            }
+        }
+
+        /// <summary>3672A: a DOS game's music, from the same SoundFont as ScummVM's (but DOSBox has none inside it, so no
+        /// SoundFont file means Windows' synth) and the MT-32 ROMs when the person switched the game to MT-32.</summary>
+        private DosMusic DosMusicNow(GameEntry g)
+        {
+            string font = OwnSoundFont?.Invoke();
+            string soundFont = !(FluidSynthMusic?.Invoke() ?? true) ? null : !string.IsNullOrEmpty(font) && File.Exists(font) ? font : GeneralUserSoundFont;
+            return new DosMusic(soundFont, Mt32RomsFound ? Mt32RomsFolder : null, ConsoleLibrary.DosMt32.Contains(g.Path));
         }
 
         private static string ScummVmExe
@@ -336,6 +362,7 @@ namespace Roda.FeatureDesktops
         {
             if (system.Ares != null) return new StarterState { Name = "ares", Found = AresExe != null, PartId = AresPart };
             if (system == GameSystems.ScummVm) return new StarterState { Name = "ScummVM", Found = ScummVmExe != null, PartId = ScummVmPart };
+            if (system == GameSystems.Dos) return new StarterState { Name = "DOSBox Staging", Found = DosBoxExe != null, PartId = DosBoxPart };
             Emulator e = Emulators.WithId(system.Emulator);
             if (e == null) return new StarterState();
             return new StarterState { Name = e.Name, Found = Emulators.Find(e, ConsoleLibrary) != null, EmulatorId = e.Id };
@@ -350,10 +377,18 @@ namespace Roda.FeatureDesktops
                 catch (Exception ex) { Debug.WriteLine("Games: opening the folder of " + g.Path + ": " + ex.Message); }
                 return;
             }
-            _ = PlayConsoleGame(owner, g);
+            if (a == ConsoleAction.ChooseProgram) { ChooseDosProgram(owner, g); return; }
+            if (a == ConsoleAction.SwitchMusic)
+            {
+                if (!ConsoleLibrary.DosMt32.Remove(g.Path)) ConsoleLibrary.DosMt32.Add(g.Path);
+                SaveConsoleLibrary();
+                ShowConsoleGames();
+                return;
+            }
+            _ = PlayConsoleGame(owner, g, a == ConsoleAction.RunSetup ? g.Dos?.Setups.FirstOrDefault() : null);
         }
 
-        private async Task PlayConsoleGame(GameLibraryWindow owner, GameEntry g)
+        private async Task PlayConsoleGame(GameLibraryWindow owner, GameEntry g, string dosProgram = null)
         {
             if (_consoleRun != null && IsRunning(_consoleRun.ProcessId))
             {
@@ -365,7 +400,48 @@ namespace Roda.FeatureDesktops
             if (EnsureRodaFolder != null && !EnsureRodaFolder(owner)) return;
             if (g.System.Ares != null) await PlayWithAres(owner, g);
             else if (g.ScummVm != null) PlayWithScummVm(g);
+            else if (g.Dos != null) PlayWithDosBox(owner, g, dosProgram ?? g.Dos.Program);
             else PlayWithEmulator(owner, g);
+        }
+
+        /// <summary>Starts a DOS game, or its setup (3673A), in DOSBox Staging. A game whose program Roda could not tell
+        /// asks for it first (3671A).</summary>
+        private void PlayWithDosBox(GameLibraryWindow owner, GameEntry g, string program)
+        {
+            string exe = DosBoxExe;
+            if (exe == null)
+            {
+                GetPart?.Invoke(DosBoxPart);   // the Spokes page, where the person says yes to fetching it
+                return;
+            }
+            if (program == null && g.Dos.Floppy == null)
+            {
+                ChooseDosProgram(owner, g);
+                return;
+            }
+            try
+            {
+                Process p = DosBox.Start(exe, g.Dos, program, DosBoxConfig, DosMusicNow(g));
+                Started(g, p.Id, exe);
+                p.EnableRaisingEvents = true;
+                p.Exited += (s, ev) => _dispatcher.BeginInvoke(new Action(() => Ended(p.Id)));
+            }
+            catch (Exception ex) { TellNotStarted(g, ex.Message); }
+        }
+
+        /// <summary>3671A: the person picks the program that starts a DOS game, from its folder; Roda remembers it.</summary>
+        private void ChooseDosProgram(Window owner, GameEntry g)
+        {
+            var picker = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = string.Format(System.Globalization.CultureInfo.InvariantCulture, "The program that starts {0}", g.Name),
+                InitialDirectory = g.Dos.Folder,
+                Filter = "DOS programs (*.exe;*.com;*.bat)|*.exe;*.com;*.bat",
+            };
+            if (picker.ShowDialog(owner) != true) return;
+            ConsoleLibrary.DosPrograms[g.Dos.Folder] = picker.FileName;
+            SaveConsoleLibrary();
+            ScanConsoles();
         }
 
         private void PlayWithScummVm(GameEntry g)
@@ -553,6 +629,7 @@ namespace Roda.FeatureDesktops
         {
             w.Consoles.CoverPath = CoverOf;
             w.Consoles.Starter = StarterFor;
+            w.Consoles.DosMt32 = g => Mt32RomsFound ? ConsoleLibrary.DosMt32.Contains(g.Path) : null;
             w.Consoles.ActionAsked += (g, a) => ActOnConsoleGame(w, g, a);
             w.Consoles.ConsoleNamed += NameConsole;
             w.Consoles.FolderAsked += () => AskForGamesFolder(w);
