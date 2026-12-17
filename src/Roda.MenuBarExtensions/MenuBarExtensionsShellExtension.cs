@@ -121,11 +121,13 @@ namespace Roda.MenuBarExtensions
             // Windows Action Center item, 1530A). Started before the menu bar extensions are added, so the menu-bar
             // button finds it.
             BarObjects.NotificationArea = _shellManager.NotificationArea;   // the program icons in the rail (12 Dec 2026)
+            Roda.FeatureDesktops.FeatureDesktopHost.RoomTray = room => new RoomTrayIcons(room, _shellManager.NotificationArea);   // 3700A
             BarObjects.CreateSearchBox = MenuExtras.OfType<FileSearchMenuBarExtension>().First().RailBox;
             BarObjects.OpenSettingsTab = tab => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", tab));   // 3135B: the keyboard ring opens the Keys page
             _rodaApplication.Dispatch(() =>
             {
                 Roda.Common.Logging.StartupMarks.Mark("queued before action centre");   // Roda addition (8 Dec 2026): fine laps
+                Roda.Common.StatusColumn.SetOnLeft(_settings.SwapPanelSides);
                 _settings.PropertyChanged += ActionCentreSettingChanged;
                 ApplyActionCentreSetting();
                 Roda.Common.Logging.StartupMarks.Mark("action centre");
@@ -167,6 +169,20 @@ namespace Roda.MenuBarExtensions
         {
             if (e.PropertyName == nameof(Settings.EnableMenuExtraActionCenter))
                 _rodaApplication.Dispatch(ApplyActionCentreSetting);
+            else if (e.PropertyName == nameof(Settings.SwapPanelSides))
+                _rodaApplication.Dispatch(ApplyPanelSides);
+        }
+
+        // Swap left and right: both panels are built again on their new edges, and the bars make their ends again
+        // (StatusColumn.Changed). The side is fixed in each panel when it is made, so a running panel cannot just move.
+        private void ApplyPanelSides()
+        {
+            if (Roda.Common.StatusColumn.OnLeft == _settings.SwapPanelSides) return;
+            StopActionCentre();
+            StopAppBar();
+            Roda.Common.StatusColumn.SetOnLeft(_settings.SwapPanelSides);
+            ApplyActionCentreSetting();
+            ApplyAppBarSetting();
         }
 
         private void ApplyActionCentreSetting()

@@ -48,6 +48,7 @@ namespace Roda.ActionCentre
             SurfaceGlass.Follow(this);
 #endif
             InitializeComponent();
+            if (OnLeft) MirrorLayout();
             Rail.FootFrom = RailUser;
 #if RODAPE
             LightDarkButton.Visibility = Visibility.Collapsed;   // 1887C: Windows PE has no light/dark mode to switch
@@ -122,8 +123,33 @@ namespace Roda.ActionCentre
         /// <summary>The rail's width in device pixels at the window's scale.</summary>
         private int RailPx => (int)Math.Round(Roda.Common.StatusColumn.RailWidth * DpiScale);
 
+        /// <summary>The panel stands on the left edge (swapped sides): the rail is its right-hand column and the content
+        /// opens on its left. Fixed when the window is made; a change of side makes the host build the panel again.</summary>
+        private bool OnLeft { get; } = Roda.Common.StatusColumn.OnLeft;
+
+        /// <summary>Rail on the right of the window, content on the left, the lines on the matching edges.</summary>
+        private void MirrorLayout()
+        {
+            PanelFrame.BorderThickness = new Thickness(0, 0, 1, 0);
+            PanelFrame.RuleEdge = Dock.Right;
+            FrameGrid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            FrameGrid.ColumnDefinitions[1].Width = new GridLength(59);
+            Grid.SetColumn(Rail, 1);
+            Grid.SetColumn(ContentFrame, 0);
+            ContentFrame.BorderThickness = new Thickness(0, 0, 1, 0);
+        }
+
         /// <summary>The left edge for how far the panel is open: 0 = closed (only the rail on screen), 1 = open.</summary>
-        private int XFor(double open) => _target.Right - RailPx - (int)Math.Round((_target.Width - RailPx) * Math.Max(0, Math.Min(1, open)));
+        private int XFor(double open)
+        {
+            double o = Math.Max(0, Math.Min(1, open));
+            int hidden = (int)Math.Round((_target.Width - RailPx) * (1 - o));
+            return OnLeft ? _target.Left - hidden : _target.Right - RailPx - (int)Math.Round((_target.Width - RailPx) * o);
+        }
+
+        /// <summary>The corner clock's anchor: the content column's edge that faces the clock, which sits in the screen's
+        /// top corner on the panel's side.</summary>
+        private int ContentEdge(double open) => OnLeft ? XFor(open) + _target.Width - RailPx : XFor(open) + RailPx;
 
         /// <summary>Puts the closed panel, the rail, at the right edge of <paramref name="target"/>'s screen (device pixels:
         /// the open panel's rectangle). Called once when the status panel starts.</summary>
@@ -201,7 +227,7 @@ namespace Roda.ActionCentre
             if (!_corner.IsVisible) FitRailClock();
             if (!IsVisible) Show();
             Native.PlaceTopmost(_hwnd, XFor(IsShown ? 1 : 0), _target.Top, _target.Width, _target.Height);
-            _corner.FollowPanel(XFor(IsShown ? 1 : 0) + RailPx);
+            _corner.FollowPanel(ContentEdge(IsShown ? 1 : 0));
         }
 
         private void SlideTick(object sender, EventArgs e)
@@ -212,7 +238,7 @@ namespace Roda.ActionCentre
             if (!_yielded)
             {
                 Native.PlaceTopmost(_hwnd, XFor(open), _target.Top, _target.Width, _target.Height);
-                _corner.FollowPanel(XFor(open) + RailPx);
+                _corner.FollowPanel(ContentEdge(open));
             }
             if (t >= 1)
             {

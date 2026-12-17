@@ -72,6 +72,31 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void With_the_sides_swapped_a_menu_from_the_rail_opens_on_its_right_level_with_the_item()
+        {
+            // rail on the left edge, its right edge at 120 px; the item at 40,150
+            (double x, double y) = StatusColumn.RightOfRail(120, 40, 150, 1200, 0, 1800);
+            Assert.Equal(120, 40 + x);   // its left edge on the rail's right edge, never over the rail
+            Assert.Equal(0, y);
+
+            // an item low on the rail: moved up so the menu stays on the screen
+            (_, y) = StatusColumn.RightOfRail(120, 40, 1500, 1200, 0, 1800);
+            Assert.Equal(600, 1500 + y);
+        }
+
+        [Fact]
+        public void The_left_edge_is_free_unless_another_screen_lies_beyond_it()
+        {
+            var main = new System.Drawing.Rectangle(0, 0, 2560, 1440);
+            var leftOfMain = new System.Drawing.Rectangle(-2560, -14, 2560, 1440);
+            var above = new System.Drawing.Rectangle(10, -1440, 2560, 1440);
+            var all = new[] { main, leftOfMain, above };
+            Assert.False(StatusColumn.LeftEdgeIsFree(main, all));
+            Assert.True(StatusColumn.LeftEdgeIsFree(leftOfMain, all));
+            Assert.True(StatusColumn.LeftEdgeIsFree(above, all));
+        }
+
+        [Fact]
         public void The_state_raises_Changed_only_when_it_changes() // 2614B
         {
             int raised = 0;

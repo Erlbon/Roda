@@ -76,6 +76,8 @@ namespace Roda.FeatureDesktops.Games
         private readonly List<(GameSystem System, List<GameEntry> Games)> _groups = new List<(GameSystem, List<GameEntry>)>();
 
         private List<GameEntry> _games = new List<GameEntry>();
+        private IReadOnlyList<GameEntry> _all = Array.Empty<GameEntry>();
+        private LibraryArea _area = LibraryArea.Consoles;
         private string _selected;
         private bool? _covers;
         private IReadOnlyList<string> _folders = Array.Empty<string>();
@@ -141,10 +143,24 @@ namespace Roda.FeatureDesktops.Games
         /// selection stays on the same game where it can.</summary>
         public void SetGames(IReadOnlyList<GameEntry> games, IReadOnlyList<string> folders, bool? covers, bool scanning)
         {
-            _games = games?.ToList() ?? new List<GameEntry>();
+            _all = games ?? Array.Empty<GameEntry>();
             _folders = folders ?? Array.Empty<string>();
             _covers = covers;
             _scanning = scanning;
+            ShowGames();
+        }
+
+        /// <summary>The part of the console library this view shows (3704A): ScummVM's games, DOS games, or the rest (the
+        /// consoles, and the games Roda could not place).</summary>
+        public LibraryArea Area
+        {
+            get => _area;
+            set { _area = value; ShowGames(); }
+        }
+
+        private void ShowGames()
+        {
+            _games = _all.Where(g => _area == LibraryArea.ScummVm ? g.ScummVm != null : _area == LibraryArea.Dos ? g.Dos != null : g.ScummVm == null && g.Dos == null).ToList();
             _groups.Clear();
             foreach (var group in _games.GroupBy(g => g.System))
                 _groups.Add((group.Key, group.ToList()));
@@ -200,7 +216,9 @@ namespace Roda.FeatureDesktops.Games
             _emptyPanel.Children.Clear();
             string text = _scanning ? "Looking for console games..."
                 : _folders.Count == 0 ? "Console games live in a folder of your choice. Roda looks through it and puts each game on its console's shelf."
-                : string.Format(CultureInfo.InvariantCulture, "No console games were found in {0}.", string.Join(", ", _folders));
+                : string.Format(CultureInfo.InvariantCulture,
+                    _area == LibraryArea.ScummVm ? "No ScummVM games were found in {0}." : _area == LibraryArea.Dos ? "No DOS games were found in {0}." : "No console games were found in {0}.",
+                    string.Join(", ", _folders));
             _emptyPanel.Children.Add(new TextBlock { Text = text, Foreground = Text, FontSize = 16, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
             if (!_scanning)
             {

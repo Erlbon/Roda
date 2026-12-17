@@ -375,6 +375,9 @@ namespace Roda.FeatureDesktops
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
+#if !RODAPE   // RoomTray is declared in the console code, which RodaPE leaves out
+                    bar.RoomTray = RoomTray?.Invoke(d.Kind);   // 3700A
+#endif
 #if !RODAPE
                     bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
                     bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
@@ -861,7 +864,7 @@ namespace Roda.FeatureDesktops
 
             WindowFacts facts = FactsOf(hwnd);
             if (facts == null) return;
-            if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) HoldGame(hwnd);
+            if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) { HoldGame(hwnd); PutSteamGameInTab(hwnd, facts.ProgramPath); }
             _dragStart.TryGetValue(hwnd, out string dragStart);
             WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
             if (d.Verdict == WindowVerdict.Stay)

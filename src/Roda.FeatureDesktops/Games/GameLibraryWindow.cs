@@ -72,31 +72,39 @@ namespace Roda.FeatureDesktops.Games
         public FeatureDesktop Desktop { get; }
 
 #if !RODAPE   // console games are a desktop-build part (Spoke-Otium is not in RodaPE)
-        /// <summary>The console games' library (2805C), shown instead of Steam's when the switch says Consoles.</summary>
+        /// <summary>The console games' library (2805C), shown instead of Steam's on every tab but Steam (3704A).</summary>
         public ConsoleLibraryView Consoles { get; } = new ConsoleLibraryView();
 
-        /// <summary>The switch was turned: true for Consoles, false for Steam.</summary>
-        public event Action<bool> LibraryChosen;
+        /// <summary>The switch was turned to a tab (3704A: Steam, Consoles, ScummVM, DOS).</summary>
+        public event Action<LibraryArea> LibraryChosen;
 
-        private readonly Button _steamSide = new Button { Content = "Steam" };
-        private readonly Button _consoleSide = new Button { Content = "Consoles" };
-
-        private bool ShowingConsoles => Consoles.Visibility == Visibility.Visible;
-
-        /// <summary>Shows the console games (true) or Steam's (false), and lights that side of the switch.</summary>
-        public void ShowConsoles(bool consoles)
+        private static readonly (LibraryArea Area, string Name)[] Areas =
         {
-            Consoles.Visibility = consoles ? Visibility.Visible : Visibility.Collapsed;
-            _steamSide.Background = consoles ? Brushes.Transparent : PlayBrush;
-            _consoleSide.Background = consoles ? PlayBrush : Brushes.Transparent;
-            if (consoles) Consoles.Focus();
+            (LibraryArea.Steam, "Steam"), (LibraryArea.Consoles, "Consoles"), (LibraryArea.ScummVm, "ScummVM"), (LibraryArea.Dos, "DOS"),
+        };
+
+        private readonly List<Button> _areaButtons = new List<Button>();
+        private LibraryArea _area = LibraryArea.Steam;
+
+        private bool ShowingConsoles => _area != LibraryArea.Steam;
+
+        /// <summary>Shows one tab's library and lights its side of the switch.</summary>
+        public void ShowArea(LibraryArea area)
+        {
+            _area = area;
+            Consoles.Visibility = area == LibraryArea.Steam ? Visibility.Collapsed : Visibility.Visible;
+            if (area != LibraryArea.Steam) Consoles.Area = area;
+            for (int i = 0; i < Areas.Length; i++) _areaButtons[i].Background = Areas[i].Area == area ? PlayBrush : Brushes.Transparent;
+            if (area != LibraryArea.Steam) Consoles.Focus();
         }
 
         private UIElement Switch()
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (Button b in new[] { _steamSide, _consoleSide })
+            foreach (var (area, name) in Areas)
             {
+                var b = new Button { Content = name };
+                _areaButtons.Add(b);
                 b.Foreground = Brushes.White;
                 b.Background = Brushes.Transparent;
                 b.BorderThickness = new Thickness(0);
@@ -104,15 +112,14 @@ namespace Roda.FeatureDesktops.Games
                 b.Focusable = false;
                 b.Cursor = Cursors.Hand;
                 b.Template = FlatButton();
-                bool consoles = b == _consoleSide;
                 b.Click += (s, e) =>
                 {
-                    ShowConsoles(consoles);
-                    LibraryChosen?.Invoke(consoles);
+                    ShowArea(area);
+                    LibraryChosen?.Invoke(area);
                 };
                 row.Children.Add(b);
             }
-            ShowConsoles(false);
+            ShowArea(LibraryArea.Steam);
             return new Border
             {
                 Child = row,
@@ -509,12 +516,12 @@ namespace Roda.FeatureDesktops.Games
             else HandleKey(key);
         }
 
-        /// <summary>The pad's B turns the "Steam · Consoles" switch (3333A), as a click on the other side does.</summary>
+        /// <summary>The pad's B turns the switch to the next tab (3333A, 3704A), as a click on it does.</summary>
         public void PadSwitchSide()
         {
-            bool consoles = !ShowingConsoles;
-            ShowConsoles(consoles);
-            LibraryChosen?.Invoke(consoles);
+            LibraryArea next = Areas[(Array.FindIndex(Areas, a => a.Area == _area) + 1) % Areas.Length].Area;
+            ShowArea(next);
+            LibraryChosen?.Invoke(next);
         }
 #endif
 

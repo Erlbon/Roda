@@ -619,6 +619,14 @@ namespace Roda.Common
 
         // 3707A (17 Dec 2026): the program icons the person put on the status panel's rail, see TrayRailIcons. Empty =
         // none: every icon is in the tray list.
+        // 3700A (17 Dec 2026): the program icons that belong to one room only, see TrayRoomIcons. Empty = none.
+        private string _trayRoomIcons = "";
+        public string TrayRoomIcons
+        {
+            get => _trayRoomIcons;
+            set => Set(ref _trayRoomIcons, value ?? "");
+        }
+
         private string _trayRailIcons = "";
         public string TrayRailIcons
         {
@@ -867,6 +875,23 @@ namespace Roda.Common
                     SetEnum(ref _menuBarEdge, value);
                 }
             }
+        }
+
+        /// <summary>Menu bar and window bar trade edges in one step. Set one at a time, the same-edge auto-hide rule in
+        /// the setters would switch auto-hide off half way through; swapped together they never share an edge.</summary>
+        public void SwapBarEdges()
+        {
+            AppBarEdge menu = _menuBarEdge;
+            SetEnum(ref _menuBarEdge, _TaskbarEdge, nameof(MenuBarEdge));
+            SetEnum(ref _TaskbarEdge, menu, nameof(TaskbarEdge));
+        }
+
+        private bool _swapPanelSides;
+        /// <summary>The status panel on the left edge and the program panel on the right (for those who need it).</summary>
+        public bool SwapPanelSides
+        {
+            get => _swapPanelSides;
+            set => Set(ref _swapPanelSides, value);
         }
 
         private bool _showStacksRemovableDrives = false;

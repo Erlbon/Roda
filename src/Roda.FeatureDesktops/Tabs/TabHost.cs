@@ -5,12 +5,14 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Roda.FeatureDesktops.Tabs
 {
@@ -22,19 +24,27 @@ namespace Roda.FeatureDesktops.Tabs
             public int ProcessId;
             public IntPtr Window;
             public Button Button;
+            public ProcessPriorityClass? Priority;   // what the program ran at before it went to the background
         }
 
         private readonly StackPanel _strip = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly Border _area = new Border();   // no background: what is under it (the host's own content) stays clickable
         private readonly List<Tab> _tabs = new List<Tab>();
         private readonly Button _home;
+        private readonly HashSet<int> _adding = new HashSet<int>();
         private Tab _active;
         private Window _owner;
         private Rect _placed;
         private FocusGuard _guard;
 
+        private readonly DispatcherTimer _keepMuted = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+
         /// <summary>A tab's program has ended and its tab is gone; the argument is the tab's name.</summary>
         public event Action<string> TabEnded;
+
+        /// <summary>Mutes (true) or unmutes a program by its process, for the programs in the background (3709A). Set by
+        /// whoever knows the sound system; none means no muting.</summary>
+        public Action<int, bool> MuteProgram { get; set; }
 
         /// <summary>The home tab, when there is one, is the host's own content: no program's window shows. The strip is
         /// there only while a program has a tab.</summary>
@@ -54,6 +64,9 @@ namespace Roda.FeatureDesktops.Tabs
             Children.Add(_area);
             LayoutUpdated += (s, e) => Place();
             IsVisibleChanged += (s, e) => Place();
+            // a program has no sound session until it first plays, so a program in the background is muted again every
+            // 2 seconds, and the one in front unmuted
+            _keepMuted.Tick += (s, e) => ApplyBackground(priority: false);
         }
 
         public int Count => _tabs.Count;
@@ -64,8 +77,12 @@ namespace Roda.FeatureDesktops.Tabs
         {
             Window owner = Window.GetWindow(this);
             if (owner == null) return false;
-            IntPtr window = await FindWindowAsync(processId);
-            if (window == IntPtr.Zero) return false;
+            // a program that opens several windows is announced once for each: it gets one tab
+            if (_tabs.Any(t => t.ProcessId == processId) || !_adding.Add(processId)) return false;
+            IntPtr window;
+            try { window = await FindWindowAsync(processId); }
+            finally { _adding.Remove(processId); }
+            if (window == IntPtr.Zero || _tabs.Any(t => t.ProcessId == processId)) return false;
             Hook(owner);
 
             TabNative.Own(window, new WindowInteropHelper(owner).Handle);
@@ -75,6 +92,7 @@ namespace Roda.FeatureDesktops.Tabs
             _strip.Children.Add(tab.Button);
             _tabs.Add(tab);
             _strip.Visibility = Visibility.Visible;
+            _keepMuted.Start();
             Select(tab, focus: true);
             Watch(tab);
             return true;
@@ -94,7 +112,35 @@ namespace Roda.FeatureDesktops.Tabs
             foreach (Tab t in _tabs) Mark(t.Button, t == tab);
             _placed = Rect.Empty;
             Place();
+            ApplyBackground(priority: true);
             if (focus && tab != null) TabNative.Focus(tab.Window);
+        }
+
+        /// <summary>3709A: a program in a background tab (any tab but the active one, all of them while the home tab shows)
+        /// runs at below-normal priority and is muted; the active one runs as it did and is not muted. Nothing is
+        /// suspended.</summary>
+        private void ApplyBackground(bool priority)
+        {
+            foreach (Tab t in _tabs)
+            {
+                bool background = t != _active;
+                if (priority) SetPriority(t, background);
+                MuteProgram?.Invoke(t.ProcessId, background);
+            }
+        }
+
+        private static void SetPriority(Tab tab, bool background)
+        {
+            try
+            {
+                using Process p = Process.GetProcessById(tab.ProcessId);
+                tab.Priority ??= p.PriorityClass;
+                p.PriorityClass = background ? ProcessPriorityClass.BelowNormal : tab.Priority.Value;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is System.ComponentModel.Win32Exception)
+            {
+                // the program has ended, or is not Roda's to change
+            }
         }
 
         private static void Mark(Button button, bool selected)
@@ -113,7 +159,7 @@ namespace Roda.FeatureDesktops.Tabs
             owner.SizeChanged += (s, e) => Place();
             owner.StateChanged += (s, e) => { _placed = Rect.Empty; Place(); };
             _guard = new FocusGuard(() => Showing && _active != null ? (_active.Window, _active.ProcessId) : (IntPtr.Zero, 0));
-            owner.Closed += (s, e) => { _tabs.Clear(); _guard.Dispose(); };
+            owner.Closed += (s, e) => { _tabs.Clear(); _keepMuted.Stop(); _guard.Dispose(); };
         }
 
         private bool Showing => _owner != null && IsVisible && _owner.WindowState != WindowState.Minimized && _area.ActualWidth > 0;
@@ -155,7 +201,7 @@ namespace Roda.FeatureDesktops.Tabs
         {
             if (!_tabs.Remove(tab)) return;
             _strip.Children.Remove(tab.Button);
-            if (_tabs.Count == 0) _strip.Visibility = Visibility.Collapsed;
+            if (_tabs.Count == 0) { _strip.Visibility = Visibility.Collapsed; _keepMuted.Stop(); }
             if (_active == tab) Select(_tabs.Count > 0 ? _tabs[_tabs.Count - 1] : null, focus: false);
             TabEnded?.Invoke(tab.Name);
         }

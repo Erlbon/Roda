@@ -15,13 +15,14 @@ namespace Roda.ActionCentre
     /// </summary>
     public static class EdgeGeometry
     {
-        /// <summary>The screens that get a reserved strip on this side. Right: only a free right edge (1797A).
-        /// Left: every screen (1798A, 1799A): a free left edge gets the strip like the right side, and where the left
-        /// edge meets another screen the strip is what stops the pointer from passing straight over.</summary>
-        public static List<Rectangle> ScreensWithStrip(PanelSide side, IReadOnlyList<Rectangle> screens)
+        /// <summary>The screens that get a reserved strip on this side. The status panel (freeEdgeOnly): only a screen
+        /// whose edge on that side is free (1797A). The program panel: every screen (1798A, 1799A): a free edge gets the
+        /// strip like the status panel, and where the edge meets another screen the strip is what stops the pointer from
+        /// passing straight over.</summary>
+        public static List<Rectangle> ScreensWithStrip(PanelSide side, IReadOnlyList<Rectangle> screens, bool freeEdgeOnly)
         {
-            if (side == PanelSide.Left) return screens.ToList();
-            return screens.Where(s => ScreenEdges.RightEdgeIsFree(s, screens)).ToList();
+            if (!freeEdgeOnly) return screens.ToList();
+            return screens.Where(s => side == PanelSide.Right ? ScreenEdges.RightEdgeIsFree(s, screens) : ScreenEdges.LeftEdgeIsFree(s, screens)).ToList();
         }
 
         /// <summary>The open panel's rectangle: against the strip's outer edge (the screen edge), between the menu bar

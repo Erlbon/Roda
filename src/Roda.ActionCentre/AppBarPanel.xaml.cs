@@ -48,6 +48,7 @@ namespace Roda.ActionCentre
         private bool _sliding;
         private bool _slideOpening;
         private System.Drawing.Rectangle _target;
+        private readonly PanelSide _side;
         private const int SlideMs = 170;
 
         private string _signature;
@@ -65,14 +66,21 @@ namespace Roda.ActionCentre
         public event Action PinChanged;
 
         /// <param name="pickWindow">The window a click on a running program brings forward (the one used last, 1817A).</param>
-        public AppBarPanel(IAppBarOptions options, IAppBarPrograms programs, Func<ProgramLine, OpenWindow> pickWindow)
+        /// <param name="side">The edge the panel stands on: the left one, or the right one when the sides are swapped.</param>
+        public AppBarPanel(IAppBarOptions options, IAppBarPrograms programs, Func<ProgramLine, OpenWindow> pickWindow, PanelSide side = PanelSide.Left)
         {
+            _side = side;
 #if !RODAPE
             // 1878B (6 Dec 2026): see-through at the theme's step, blur behind (SurfaceGlass); the PE build stays solid
             AllowsTransparency = true;
             SurfaceGlass.Follow(this);
 #endif
             InitializeComponent();
+            if (_side == PanelSide.Right)
+            {
+                PanelFrame.BorderThickness = new Thickness(1, 0, 0, 0);
+                PanelFrame.RuleEdge = Dock.Left;
+            }
             _options = options;
             _programs = programs;
             _pickWindow = pickWindow;
@@ -100,7 +108,7 @@ namespace Roda.ActionCentre
             _slideOpening = true;
             _slideStart = DateTime.UtcNow;
             _sliding = true;
-            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(PanelSide.Left, _target, 0), _target.Top, _target.Width, _target.Height);
+            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(_side, _target, 0), _target.Top, _target.Width, _target.Height);
             _slideTimer.Start();
             OnOpenedRooms();
         }
@@ -110,7 +118,8 @@ namespace Roda.ActionCentre
         {
             System.Drawing.Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
             double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-            SlideIn(new System.Drawing.Rectangle(wa.Left, wa.Top, (int)Math.Round(_widthDip * scale), wa.Height));
+            int w = (int)Math.Round(_widthDip * scale);
+            SlideIn(new System.Drawing.Rectangle(_side == PanelSide.Right ? wa.Right - w : wa.Left, wa.Top, w, wa.Height));
         }
 
         public void MoveTo(System.Drawing.Rectangle target)
@@ -139,7 +148,7 @@ namespace Roda.ActionCentre
             double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double shown = _slideOpening ? eased : 1 - eased;
-            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(PanelSide.Left, _target, shown), _target.Top, _target.Width, _target.Height);
+            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(_side, _target, shown), _target.Top, _target.Width, _target.Height);
             if (t >= 1)
             {
                 _slideTimer.Stop();

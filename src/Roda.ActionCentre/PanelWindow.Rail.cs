@@ -21,7 +21,8 @@ namespace Roda.ActionCentre
     {
         /// <summary>The rail's rectangle on screen (device pixels), open or closed; and its window. The program icons in
         /// the rail tell Windows where they are with it.</summary>
-        public System.Drawing.Rectangle RailBounds => new System.Drawing.Rectangle(XFor(IsShown ? 1 : 0), _target.Top, RailPx, _target.Height);
+        public System.Drawing.Rectangle RailBounds => new System.Drawing.Rectangle(
+            OnLeft ? XFor(IsShown ? 1 : 0) + _target.Width - RailPx : XFor(IsShown ? 1 : 0), _target.Top, RailPx, _target.Height);
 
         public IntPtr RailHandle => _hwnd;
 

@@ -32,6 +32,15 @@ namespace Roda.MenuBarExtensions
             set { SetValue(HostProperty, value); }
         }
 
+        /// <summary>3700A: the room whose bar this icon is in; it shows there only if it belongs to that room.</summary>
+        public static DependencyProperty RoomProperty = DependencyProperty.Register("Room", typeof(string), typeof(SystemTrayIcon));
+
+        public string Room
+        {
+            get { return (string)GetValue(RoomProperty); }
+            set { SetValue(RoomProperty, value); }
+        }
+
         /// <summary>3707A: true for an icon in the tray list, which shows every icon; on the rail only the chosen ones show.</summary>
         public static DependencyProperty InListProperty = DependencyProperty.Register("InList", typeof(bool), typeof(SystemTrayIcon));
 
@@ -118,7 +127,7 @@ namespace Roda.MenuBarExtensions
                 applyEffects();
             }
 
-            if (TrayDoubles.Affects(e.PropertyName) || e.PropertyName == nameof(Settings.TrayRailIcons))
+            if (TrayDoubles.Affects(e.PropertyName) || e.PropertyName == nameof(Settings.TrayRailIcons) || e.PropertyName == nameof(Settings.TrayRoomIcons))
             {
                 hideIfDouble();
             }
@@ -130,13 +139,15 @@ namespace Roda.MenuBarExtensions
         }
 
         // Roda addition (12 Dec 2026, 1761): Windows' own volume, network or battery icon is hidden while Roda shows its
-        // own (menu bar or status panel), so there are never two volume icons. 3707A: on the rail an icon the person did
-        // not put there is hidden too (it is in the tray list); the menu bar and the list itself show every icon.
+        // own (menu bar or status panel), so there are never two volume icons. 3707A, 3700A: where the icon shows is
+        // TrayRoomIcons.Visible's rule (the rail: only ticked icons; a room's bar: only that room's; the list: all).
         private void hideIfDouble()
         {
-            bool offTheRail = !InList && Host?.IsRail == true && _notifyIcon != null
-                && !TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, TrayRailIcons.KeyOf(_notifyIcon.Path, _notifyIcon.Title));
-            Visibility = _notifyIcon != null && (TrayDoublesNow.IsDouble(_notifyIcon) || offTheRail) ? Visibility.Collapsed : Visibility.Visible;
+            if (_notifyIcon == null) return;
+            string key = TrayRailIcons.KeyOf(_notifyIcon.Path, _notifyIcon.Title);
+            bool shown = TrayRoomIcons.Visible(InList, Room, Host?.IsRail == true, TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key),
+                                               TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, key));
+            Visibility = shown && !TrayDoublesNow.IsDouble(_notifyIcon) ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void applyEffects()

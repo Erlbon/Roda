@@ -507,10 +507,12 @@ namespace Roda.Taskbar
             return true;
 #else
             bool belongs = StatusColumn.BelongsOn(_settings?.EnableMenuExtraActionCenter ?? false, false, false,
-                Screen == null || StatusColumn.RightEdgeIsFreeFor(Screen.DeviceName));
+                Screen == null || StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
             // pinned, the whole panel keeps its room, and the bar ends at it as the windows do (14 Dec 2026: it ran under it)
-            double column = StatusColumn.IsOpen && StatusColumn.IsPinned ? StatusColumn.PanelWidth : StatusColumn.RailWidth;
-            foot.Margin = new Thickness(0, 0, belongs ? column : 0, 0);
+            double column = belongs ? (StatusColumn.IsOpen && StatusColumn.IsPinned ? StatusColumn.PanelWidth : StatusColumn.RailWidth) : 0;
+            // swapped sides: the rail is at the left edge, so the bar starts after it instead
+            foot.Margin = new Thickness(0, 0, StatusColumn.OnLeft ? 0 : column, 0);
+            barRoot.Margin = new Thickness(4 + (StatusColumn.OnLeft ? column : 0), 0, 4, 0);
             btnDesktop.Visibility = belongs ? Visibility.Collapsed : Visibility.Visible;
             btnList.Visibility = btnDesktop.Visibility;
             if (!belongs)
@@ -900,11 +902,13 @@ namespace Roda.Taskbar
             if (DateTime.Now - bar._popupClosedAt < TimeSpan.FromSeconds(1)) return true;
             // 13 Dec 2026: the open rail stands the panel's width from the edge; the list is wider than the content, so it
             // opens left of the rail either way
-            double railLeft = bar.Screen.Bounds.Right / bar.DpiScale - (StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.RailWidth);
+            double railEdge = StatusColumn.OnLeft
+                ? bar.Screen.Bounds.Left / bar.DpiScale + (StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.RailWidth)
+                : bar.Screen.Bounds.Right / bar.DpiScale - (StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.RailWidth);
             double y = System.Windows.Forms.Control.MousePosition.Y / bar.DpiScale;
             bar.listPopup.PlacementTarget = null;
-            bar.listPopup.Placement = PlacementMode.Left;
-            bar.listPopup.PlacementRectangle = new Rect(railLeft, y, 0, 0);
+            bar.listPopup.Placement = StatusColumn.OnLeft ? PlacementMode.Right : PlacementMode.Left;
+            bar.listPopup.PlacementRectangle = new Rect(railEdge, y, 0, 0);
             bar.ListToggle_Click(bar, null);
             return true;
         }
