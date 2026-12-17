@@ -41,7 +41,7 @@ namespace Roda.Settings.Tests
                     var window = new Window
                     {
                         Content = panel, Left = -3000, Top = -3000, Width = 300, Height = 300, ShowActivated = false,
-                        WindowStyle = WindowStyle.None, Opacity = 0, ShowInTaskbar = false
+                        WindowStyle = WindowStyle.None, AllowsTransparency = true, Opacity = 0, ShowInTaskbar = false
                     };
                     window.Show();
                     var frame = new DispatcherFrame();

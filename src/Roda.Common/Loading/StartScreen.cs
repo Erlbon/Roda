@@ -33,12 +33,12 @@ namespace Roda.Common.Loading
         /// <summary>The error it ended with, for the tests; a start never fails because of its wheel.</summary>
         internal static Exception Failed { get; private set; }
 
-        internal static Thread Show(int x, int y, int size)
+        internal static Thread Show(int x, int y, int size, bool visible = true)
         {
             Failed = null;
             var thread = new Thread(() =>
             {
-                try { Run(x, y, size); }
+                try { Run(x, y, size, visible); }
                 catch (Exception ex) { Failed = ex; }
             })
             { IsBackground = true, Name = "Roda start" };
@@ -47,13 +47,13 @@ namespace Roda.Common.Loading
             return thread;
         }
 
-        private static void Run(int x, int y, int size)
+        private static void Run(int x, int y, int size, bool visible)
         {
             var parameters = new HwndSourceParameters("Roda start", size, size)
             {
                 PositionX = x,
                 PositionY = y,
-                WindowStyle = WS_POPUP | WS_VISIBLE,
+                WindowStyle = visible ? WS_POPUP | WS_VISIBLE : WS_POPUP,
                 ExtendedWindowStyle = WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
                 UsesPerPixelOpacity = true,
             };

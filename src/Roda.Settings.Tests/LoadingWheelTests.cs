@@ -114,7 +114,7 @@ namespace Roda.Settings.Tests
         public void The_start_screen_goes_away_by_itself_when_Roda_is_ready()
         {
             StartupMarks.Start();
-            var thread = StartScreen.Show(-4000, -4000, 200);
+            var thread = StartScreen.Show(0, 0, 200, visible: false);
             StartupMarks.Mark("host build");
             Thread.Sleep(700);
             Assert.True(thread.IsAlive, StartScreen.Failed?.ToString() ?? "ended too soon");
