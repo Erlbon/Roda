@@ -80,6 +80,15 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 | 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
 | 123A | Dossier takes This PC (its Home page) and the Recycle Bin (its Trash); Control Panel and other Windows-only places stay with Explorer | **Built** in Roda (`FileManagerChoice.DossierTarget`) and in Dossier (build 2026-12-16#02 reads `home://` and `trash://` from the command line) |
 
+### Section 3ba: The info room on an old Android phone (17 Dec 2026)
+
+Detail rows: [section 3ba](#3ba-planned-the-info-room-on-an-old-android-phone-by-feeding-phoneboxs-agent-17-dec-2026-questions-3660-3669).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (17 Dec, "A: Feed its agent"), 3662C, 3663A, 3664A, 3665A | PhoneBox's agent as a part (with scrcpy's adb), offered on the Spokes page and in the Phone room, started by Roda | medium | Built, not run | A run with the real agent and an old phone; an update while the agent runs | A Roda release with the new `spokes.json` |
+| 3660B, 3661B, 3666B, 3667A | Alerts, do not disturb and updates waiting pushed to the agent; urgent alerts pop up; a ready "Roda" page; the words "info screen" | medium | Built, not run | A run against the real agent | As above |
+
 ### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3329 and 3350-3356)
 
 Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec-2026-cards-3320-3329-and-3350-3356-all-answered).
@@ -2256,7 +2265,7 @@ Erlend, 16 Dec 2026, after the Startup doctor's reading was merged into Spoke-Vi
 | 3224B | "Keep" is tied to the name, where it starts, and the file (path, date and size); a changed file comes back as new, "changed since you kept it" | **Built**: `StartupKeepStore` (the id plus the file's path, size and date), tested |
 | 3225B | The watcher keeps its two places (Run keys, startup folders) but Vigil judges each new entry: the alert carries the mark and the reasons, and a "Looks fine" entry is a quiet notice. Scheduled tasks and services in the watcher are a later step | **Built** (16 Dec 2026): `StartupList.Judge` and `Match` (Vigil's key per entry), `AlertSources.StartupAlert`: red and urgent for Suspicious, yellow for Look at this, a green notice that goes away after 2 minutes for Looks fine; Spoke-Vigil PR 7 makes newness cost no point, since every entry the watcher sees is new. If Vigil cannot judge, the alert is the plain one. Tested: the match and the alert colours. **Not checked:** a real new entry on a running Roda. The watcher still covers only Run keys and startup folders |
 | 3226A | What cannot be read without administrator rights is shown plainly, with one button that asks Windows for the administrator prompt and reads the rest, for that window only | **Built** (16 Dec 2026): "Read the rest as administrator" appears when Vigil says some of the list could not be read; it starts `Roda.exe /startup-admin <job file>` with Windows' administrator prompt (`StartupAdminLauncher`, `StartupAdmin.Execute`), which reads the list or does one Turn off or Undo, writes its answer to a file and ends; Roda itself never runs elevated. Checked: the helper mode ran on a throw-away file without elevation, and a test covers `Execute`. **Not checked:** the administrator prompt itself and a real elevated read |
-| 3280D | Hover on the rail's icons: each theme decides (raised, flat tile, or an accent mark); a theme that sets nothing gets the depth rule as written (raised, lit from above). Erlend, 16 Dec 2026: "what is raised or not can differ from theme to theme" | **Built** (16 Dec 2026): `IconFrame` (Roda.Common) reads `RodaIconHover` / `RodaIconHoverLine` and falls back to `MenuHeaderButtonRaised` / `MenuHeaderButtonHoverBorder`, so no theme file changed. Option C (accent glyph and a bar under it) is built (16 Dec 2026, a theme sets `RodaIconHoverMark`); no theme chooses it yet |
+| 3280D | Hover on the rail's icons: each theme decides (raised, flat tile, or an accent mark); a theme that sets nothing gets the depth rule as written (raised, lit from above). Erlend, 16 Dec 2026: "what is raised or not can differ from theme to theme" | **Built** (16 Dec 2026): `IconFrame` (Roda.Common) reads `RodaIconHover` / `RodaIconHoverLine` and falls back to `MenuHeaderButtonRaised` / `MenuHeaderButtonHoverBorder`, so no theme file changed. Option C (accent glyph and a bar under it) is built (16 Dec 2026, a theme sets `RodaIconHoverMark`); Dark, Glass, Light, Metal Dark and Metal Light choose it (17 Dec 2026), the Wood themes do not |
 | 3281C | Rest: flat, but a theme or icon set may give every rail icon one plate through one key | **Built**: `RodaIconPlate` / `RodaIconPlateLine`, empty in every theme on main; Wood Dark's brass plates are the wood thread's to set |
 | 3282A | The "on" state (pin pinned, timer running, do not disturb, presenting): accent glyph on the active plate | **Built**: `IconFrame.SetSelected`, keys `RodaIconOn` / `RodaIconOnLine`, falling back to `RodaBarActive` / `RodaBarLine` |
 | 3283A | Disabled: dimmed to 45%, no hover, press or focus | **Built**: `IconFrame.DisabledOpacity`; volume with no sound device is now disabled, not just dimmed |
@@ -2310,6 +2319,66 @@ The slices:
 3. Snowflake and Databricks; .xlsx in.
 4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
    INSPIRATION-VALUE.md.
+
+## 3ba. Planned: the info room on an old Android phone, by feeding PhoneBox's agent (17 Dec 2026, questions 3660-3669)
+
+Erlend, 9 Dec 2026: "to use an old android phone as an infoscreen - like a 'info room'" (`INSPIRATION.md`, "Info screen
+on an old Android phone: PhoneBox"; `INSPIRATION-VALUE.md`, row 11). Decided 17 Dec 2026: "A: Feed its agent". PhoneBox
+runs as a program of its own, and Roda feeds it; nothing of PhoneBox is ported into Roda. This also covers gap G15
+(events out of Roda, read-only first). The open choices are on a decision page (questions 3660-3669, claimed in
+`docs/action-centre-handover.md`).
+
+**What PhoneBox is** (checked on GitHub, 17 Dec 2026, release v0.11.6 of 16 Dec 2026): ersinkoc/phonebox, MIT (its
+LICENSE file), about 17.5k stars, several releases a day. The old phone runs PhoneBox's Android app (Kotlin and a
+WebView, Android 5.0 or newer, sideloaded APK). The PC runs PhoneBox's agent (.NET 10, a tray icon on Windows, settings
+and a layout editor at `http://127.0.0.1:8765`). They talk over USB (adb reverse) or, when switched on, over Wi-Fi or
+Tailscale. Every page is a 12 x 6 grid of widgets; the agent already reads CPU, GPU, RAM, disks, media, AI quotas and
+AI sessions itself.
+
+**What Roda found that settles the route** (each read in PhoneBox's repository on 17 Dec 2026):
+
+| Fact | Source | What it means for Roda |
+|---|---|---|
+| Each release carries `SHA256SUMS-<version>.txt` listing every asset, among them `PhoneBoxAgent-<version>-win-x64.zip` (75 MB) and `PhoneBox-<version>-win-x64-setup.exe` (52 MB) | release v0.11.6, downloaded and read | Roda's part checks (2319A) apply unchanged: `Releases.Sums` takes any `SHA256SUMS*` name. The agent zip fits the part flow as scrcpy's zip does. Not code-signed (`INSPIRATION.md`), so no `"signer"` |
+| From the same PC, `POST /api/push/{key}` and `POST /api/notify` need no key. Other machines use `https://<pc>:8766` with the webhook key | `docs/GUIDE.md`, "Webhooks" | Roda pushes to `127.0.0.1:8765` and stores no key. The push-key question needs no card |
+| A pushed value is text, a number or JSON with `value`, `title`, `sub`, `level` (ok, warn, error), `items` (a list) and `ttl`; at most 64 KB and 200 keys; values survive a restart of the agent | `docs/GUIDE.md`, `PushStore.cs` | Roda's alerts fit one key as a list with levels; PhoneBox's built-in "Pushed value" widget shows it with no code on the phone |
+| `/api/notify` takes `title`, `text`, `level`, `vibrate`, `sound`, `wake`, `page`: a toast on the phone | `docs/GUIDE.md` | An urgent Roda alert can wake the phone |
+| The agent brings no adb. It looks for one in its `adbPath` setting, then PATH, the Android SDK folder and winget's `Google.PlatformTools`; PhoneBox's own setup installs adb with winget when none is found | `AdbReverse.cs` (`FindAdb`), `setup.ps1` | Roda can point the agent at the adb in its scrcpy part, so one adb runs |
+| The agent restarts an adb server that has not answered for a minute (`adb kill-server`, then ends the adb process) | `AdbReverse.cs` (`RestartAdbServerAsync`) | With one adb this cuts a hung server for both; scrcpy's session drops then. Only when hung |
+| Settings live in `config.json` (in `%APPDATA%\PhoneBox`, or the file named by `--config`); edits by hand are picked up on the next request | `Config.cs`, `docs/GUIDE.md` | Roda can write `adbPath` and keep the agent's settings in Roda's folder |
+| Plugins (widgets in a folder) do not run on Android 9 or older, nor on a low-memory Android 10 | `docs/GUIDE.md`, "Plugins" | A ready-made Roda plugin would not show on many old phones; the built-in widgets do |
+
+**The adb risk** (asked to check): two adb programs of different versions fight over the one adb server on port 5037.
+That is adb's own behaviour (a client that finds a server of another version stops it and starts its own), known, not
+tried here. It happens only if PhoneBox finds another adb than the one in Roda's scrcpy part, for example the one
+PhoneBox's own setup installs with winget. Pointing the agent's `adbPath` at scrcpy's `adb.exe` avoids it (question
+3664).
+
+**Steps** (a plan, not cards; the choices are 3660-3669):
+
+| Step | What | Where |
+|---|---|---|
+| I1 | PhoneBox's agent as a part in `spokes.json`, from ersinkoc/phonebox's own releases, checked against its SHA256SUMS | Roda (`spokes.json`) |
+| I2 | Roda starts the agent with its settings in Roda's folder and `adbPath` set to scrcpy's adb | Roda |
+| I3 | Roda pushes its alerts (the status panel's, Vigil's among them) and a first set of values to `127.0.0.1:8765` | Roda (`Roda.ActionCentre`) |
+| I4 | Where a person first meets it, and how the phone gets its page | Roda, after the page |
+| I5 | Later: the next values (rooms, machines, Code room jobs), MQTT, and pushes from Spokes | Roda and Spokes |
+
+Not tried: anything on a real phone or with the real agent running.
+
+**Answered 17 Dec 2026** (page "Roda: the info room on an old phone", outside the repo; Erlend: "3660B 3661B 3662C 3663A
+3664A 3665A 3666B 3667A", every one the recommendation):
+
+| Card | Decided | State |
+|---|---|---|
+| 3660B | Roda sends its alerts (the status panel's, Vigil's among them) as one list, plus two values: whether do not disturb is on, and how many updates are waiting. Rooms and running machines come in a later slice; no hardware readings (PhoneBox reads those itself) | **Built 17 Dec 2026** (`InfoScreenFeed`, keys `roda-alerts`, `roda-dnd`, `roda-updates`; updates waiting = programs offered + parts with an update + Roda itself). Tested with a fake agent; not run against the real one |
+| 3661B | Alerts show as a list on the phone; urgent ones also pop up, vibrate and light the screen. Alerts held by do not disturb wait, as in the status panel; an alert dismissed in Roda leaves the phone | **Built 17 Dec 2026** (`/api/notify` with `wake`, once per alert; what the agent did not take is sent again at the next change). Tested with a fake agent |
+| 3662C | Both: a row "PhoneBox" on the Spokes page, and a line in the Phone room, "Use an old phone as an info screen", whose Get button adds the same part; the line goes once PhoneBox is there | **Built 17 Dec 2026**: the part `phonebox` in `spokes.json`; the line is in the Phone room's foot (not while pairing). Not looked at on a screen |
+| 3663A | The agent zip as a Roda part (`PhoneBoxAgent-<version>-win-x64.zip`), in Roda's folder, updated by Roda's "Check for updates", its settings kept beside it (`--config`) | **Built 17 Dec 2026**: into `C:\Roda\PhoneBox`, settings in `C:\Roda\PhoneBox settings` (outside the part's folder, which an update empties). Not fetched for real yet. Open: an update while the agent runs (its exe is in use; PhoneBox has no stop command, only `/api/restart`); PhoneBox keeps its pushed values in `%APPDATA%\PhoneBox\data.json` whatever `--config` says |
+| 3664A | Roda sets the agent's `adbPath` to the adb in Roda's scrcpy part; PhoneBox needs the scrcpy part, and Add fetches both | **Built 17 Dec 2026**: a new optional `"needs"` in `spokes.json`; Add asks for the needed part first. `adbPath` is written before the agent's first start. Tested (list rules); the Add itself not run |
+| 3665A | Roda starts the agent at its own start when the part is there, uses a running agent if there is one, and leaves it running when Roda closes or restarts | **Built 17 Dec 2026** (`InfoScreenAgent.StartAsync`, from `Program.cs` when the alert store starts and when the part is added). Not run |
+| 3666B | Roda adds a ready "Roda" page to PhoneBox's settings once, the first time it starts the agent: the alerts list and the two values, beside PhoneBox's own clock and CPU | **Built 17 Dec 2026** (`InfoScreenSettings.WithRodaPage`, once, after the agent has written its own pages, only for an agent started with Roda's settings). Tested on JSON; not run against the agent |
+| 3667A | Roda calls it an **info screen** ("Use an old phone as an info screen"); "room" stays the word for a left-bar tab | **Built 17 Dec 2026** (the Phone room's line, in English and Norwegian) |
 
 ## 4. Later (ask again when this list is planned)
 

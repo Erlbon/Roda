@@ -211,6 +211,7 @@ namespace Roda.Common
             if (!InBoxes)
             {
                 _boxes.Clear();
+                ForgetColumns();
                 return base.ArrangeOverride(arrangeSize);
             }
             if (InColumns) PlaceColumns(arrangeSize.Width);
@@ -224,6 +225,7 @@ namespace Roda.Common
         private double Place(double width)
         {
             _boxes.Clear();
+            ForgetColumns();
             _places = new List<KeyValuePair<UIElement, Rect>>();
             double y = Edge, start = -1;
             UIElement heading = null;
@@ -486,14 +488,21 @@ namespace Roda.Common
         }
 
         /// <summary>Lays out the plain lines and the columns; width NaN: as wide as they need. Returns the size.</summary>
-        private Size PlaceColumns(double width)
+        private void ForgetColumns()
         {
-            _boxes.Clear();
             _columnOf.Clear();
             _boxOf.Clear();
             _boxViews.Clear();
+        }
+
+        private Size PlaceColumns(double width)
+        {
+            _boxes.Clear();
+            ForgetColumns();
             _places = new List<KeyValuePair<UIElement, Rect>>();
             var (plain, boxes, nowhere, lead) = Group();
+            var current = new HashSet<UIElement>(boxes.Select(b => b.Key));   // lines rebuilt since: their old keys go (card 3447)
+            foreach (UIElement gone in _first.Keys.Where(k => !current.Contains(k)).ToList()) _first.Remove(gone);
             double leadHeight = lead.Sum(l => l.DesiredSize.Height), leadWidth = lead.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max();
             foreach (UIElement e in nowhere) _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
 

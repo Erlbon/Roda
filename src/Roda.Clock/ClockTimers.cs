@@ -325,6 +325,15 @@ namespace Roda.Clock
             return lines.ToArray();
         }
 
+        // a damaged tick count must be skipped like any bad line: new DateTime throws for one outside its range (card 3456)
+        private static bool TryUtcTicks(string text, out DateTime time)
+        {
+            time = default;
+            if (!long.TryParse(text, out long ticks) || ticks < 0 || ticks > DateTime.MaxValue.Ticks) return false;
+            time = new DateTime(ticks, DateTimeKind.Utc);
+            return true;
+        }
+
         /// <summary>Reads <see cref="StateLines"/> back at start. A timer that ended while Roda was not running gives
         /// its alert at the next poll, saying so.</summary>
         public void LoadState(IEnumerable<string> lines)
@@ -340,14 +349,14 @@ namespace Roda.Clock
                 if (p.Length >= 6 && p[0] == "timer" && long.TryParse(p[2], out long len) && len > 0)
                 {
                     var c = new ClockCountdown { Name = p[1], Length = TimeSpan.FromTicks(len), IsSnooze = p[5] == "1" };
-                    if (long.TryParse(p[3], out long end)) c.EndUtc = new DateTime(end, DateTimeKind.Utc);
+                    if (TryUtcTicks(p[3], out DateTime end)) c.EndUtc = end;
                     else if (long.TryParse(p[4], out long left) && left > 0) c.LeftWhenPaused = TimeSpan.FromTicks(left);
                     else continue;
                     _countdowns.Add(c);
                 }
                 else if (p.Length >= 4 && p[0] == "stopwatch")
                 {
-                    if (long.TryParse(p[1], out long started)) _stopwatchStartedUtc = new DateTime(started, DateTimeKind.Utc);
+                    if (TryUtcTicks(p[1], out DateTime started)) _stopwatchStartedUtc = started;
                     if (long.TryParse(p[2], out long banked)) _stopwatchBanked = TimeSpan.FromTicks(banked);
                     foreach (string lap in p[3].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                         if (long.TryParse(lap, out long t)) _lapTotals.Add(TimeSpan.FromTicks(t));

@@ -1,6 +1,7 @@
 // Roda addition (13 Dec 2026, Spoke-Quadrum Slice 4: card 2569A Wake-on-LAN).
 // Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -188,7 +189,6 @@ namespace Roda.Machines
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardError = true,
-                    RedirectStandardOutput = true,
                 };
                 foreach (string a in args) psi.ArgumentList.Add(a);
                 using var p = Process.Start(psi);
@@ -197,13 +197,15 @@ namespace Roda.Machines
                     error = MachinesText.L("Could not start ssh.exe for Wake-on-LAN.");
                     return false;
                 }
-                string stderr = p.StandardError.ReadToEnd();
+                // read in the background so the timeout starts now: a relay that connects and hangs kept ReadToEnd waiting for good (card 3455)
+                Task<string> stderrRead = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(12000))
                 {
-                    try { p.Kill(); } catch { }
+                    try { p.Kill(true); } catch { }
                     error = MachinesText.L("Timed out sending Wake-on-LAN through the SSH relay.");
                     return false;
                 }
+                string stderr = stderrRead.GetAwaiter().GetResult();
                 if (p.ExitCode != 0)
                 {
                     error = string.IsNullOrWhiteSpace(stderr)

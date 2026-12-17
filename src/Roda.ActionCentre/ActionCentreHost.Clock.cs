@@ -328,9 +328,13 @@ namespace Roda.ActionCentre
                 using (Process p = Process.Start(start))
                 {
                     if (p == null) return null;
-                    string output = p.StandardOutput.ReadToEnd();
-                    p.WaitForExit(5000);
-                    return output;
+                    Task<string> output = p.StandardOutput.ReadToEndAsync();
+                    if (!p.WaitForExit(5000))
+                    {
+                        p.Kill(true);   // a hung w32tm kept its pipe open and the time check waited for it for good (card 3452)
+                        return null;
+                    }
+                    return output.GetAwaiter().GetResult();
                 }
             }
             catch (Exception ex)

@@ -1,5 +1,6 @@
 // Roda addition (11 Dec 2026, 1629B): the search fields' calculator.
 using System.Globalization;
+using System.Linq;
 using Roda.Common;
 using Xunit;
 
@@ -59,9 +60,21 @@ namespace Roda.Settings.Tests
         [InlineData("sqrt 4")]
         [InlineData("notepad(1)")]
         [InlineData("(notes)")]
+        [InlineData("2024-05")]         // a month, not 2019
+        [InlineData("2024-05-17")]
+        [InlineData("12-05")]           // leading zero: a part number
         public void Leaves_what_is_not_a_sum(string text)
         {
             Assert.Null(Calculator.Evaluate(text));
+        }
+
+        [Fact]
+        public void A_pasted_wall_of_brackets_or_minus_signs_gives_no_answer_and_no_stack_overflow()
+        {
+            Assert.Null(Calculator.Evaluate(new string('(', 50000) + "1" + new string(')', 50000)));
+            Assert.Null(Calculator.Evaluate(new string('-', 50000) + "1+1"));
+            Assert.Null(Calculator.Evaluate("1" + string.Concat(Enumerable.Repeat("^-", 50000)) + "1"));
+            Assert.Equal(2, Calculator.Evaluate("((((1))))+1"));
         }
 
         [Fact]
