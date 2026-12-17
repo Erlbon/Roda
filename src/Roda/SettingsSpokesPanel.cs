@@ -231,9 +231,12 @@ namespace Roda
         }
 
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
-        private async Task addOrUpdatePart(PartEntry part)
+        private async Task<bool> addOrUpdatePart(PartEntry part)
         {
             var manager = SpokeManager.Instance;
+            // 3664A: a part that needs another (PhoneBox needs scrcpy's adb) adds that one first, with its own question
+            PartEntry needed = part.Needs == null ? null : manager.Find(part.Needs);
+            if (needed != null && !manager.IsThere(needed) && !await addOrUpdatePart(needed)) return false;
             setSpokeBusy(true);
             try
             {
@@ -247,13 +250,13 @@ namespace Roda
                 if (!state.CanAdd && !state.CanUpdate || lookup.File == null)
                 {
                     showSpokeProgress(part.Id, null);
-                    return;
+                    return false;
                 }
                 // 2773: the first part put in the Roda folder asks where that is, once
                 if (manager.InRodaFolder(part) && !Roda.MenuBar.RodaFolderQuestion.EnsureChosen(this))
                 {
                     showSpokeProgress(part.Id, null);
-                    return;
+                    return false;
                 }
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
@@ -261,8 +264,8 @@ namespace Roda
                         part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, folder),
                     state.CanUpdate ? DisplayString.Translate("Update a part") : DisplayString.Translate("Add a part"),
                     DisplayString.Translate("Download"));
-                if (!yes) { showSpokeProgress(part.Id, null); return; }
-                await installPart(part);
+                if (!yes) { showSpokeProgress(part.Id, null); return false; }
+                return await installPart(part);
             }
             finally
             {

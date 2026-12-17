@@ -213,6 +213,19 @@
       "check": "scummvm.exe",
       "licence": "GPL-3.0, a program of its own, fetched from scummvm.org and checked against the checksum published beside it; Roda never ships it",
       "neededBy": "ScummVM games in the Games room"
+    },
+    {
+      "id": "phonebox",
+      "name": "PhoneBox",
+      "kind": "program",
+      "about": "Turns an old Android phone into an info screen that shows Roda's alerts; it uses scrcpy's adb to reach the phone.",
+      "repository": "ersinkoc/phonebox",
+      "asset": "PhoneBoxAgent-*-win-x64.zip",
+      "folder": "drive:PhoneBox",
+      "check": "PhoneBoxAgent.exe",
+      "needs": "scrcpy",
+      "licence": "MIT, a program of its own (PhoneBox's PC agent); its phone app comes from the same release",
+      "neededBy": "The info screen (the Phone room's \"Use an old phone as an info screen\")"
     }
   ]
 }
