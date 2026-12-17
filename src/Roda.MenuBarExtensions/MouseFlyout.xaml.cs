@@ -21,7 +21,7 @@ namespace Roda.MenuBarExtensions
         private readonly LogitechDevices _devices = LogitechDevices.Instance;
         // the speed is written once the slider has stood still for a moment, not on every step of a drag
         private readonly DispatcherTimer _speedWait;
-        private Action _writeSpeed;
+        private readonly Dictionary<LogitechDevice, Action> _writeSpeed = new Dictionary<LogitechDevice, Action>();
 
         public MouseFlyout()
         {
@@ -29,7 +29,9 @@ namespace Roda.MenuBarExtensions
             _speedWait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) =>
             {
                 _speedWait.Stop();
-                _writeSpeed?.Invoke();
+                var pending = _writeSpeed.Values.ToList();
+                _writeSpeed.Clear();
+                foreach (Action write in pending) write();
             }, Dispatcher) { IsEnabled = false };
         }
 
@@ -128,7 +130,7 @@ namespace Roda.MenuBarExtensions
             {
                 ushort dpi = steps[(int)Math.Round(e.NewValue)];
                 value.Text = $"{dpi} DPI";
-                _writeSpeed = async () => await _devices.SetSpeedAsync(d, dpi);
+                _writeSpeed[d] = async () => await _devices.SetSpeedAsync(d, dpi);
                 _speedWait.Stop();
                 _speedWait.Start();
             };

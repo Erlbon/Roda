@@ -73,6 +73,12 @@
     <SolidColorBrush Color="#FF9AA3B5" x:Key="RodaBarCloseGlyph" />
     <SolidColorBrush Color="#FF7A2E33" x:Key="RodaBarCloseHover" />
     <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarCloseHoverGlyph" />
+    <!-- The stripe and badge colours of the alerts (AlertItem.ColourBrush); a theme file may set its own -->
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="RodaAlertNeutral" />
+    <SolidColorBrush Color="#FF4FBF8A" x:Key="RodaAlertGreen" />
+    <SolidColorBrush Color="#FFF2D14B" x:Key="RodaAlertYellow" />
+    <SolidColorBrush Color="#FFE5534B" x:Key="RodaAlertRed" />
+    <SolidColorBrush Color="#FF4DA3FF" x:Key="RodaAlertBlue" />
     <SolidColorBrush Color="#FFE0473C" x:Key="RodaDanger" />
     <SolidColorBrush Color="#FF3FA85A" x:Key="RodaBarProgressGood" />
     <SolidColorBrush Color="#FFE0A820" x:Key="RodaBarProgressWarn" />

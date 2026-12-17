@@ -34,6 +34,8 @@ namespace Roda
         private readonly Button _accounts;
         private readonly Button _stop;
         private readonly TextBlock _status = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
+        private (SomeRoomModel.Conversation Conversation, int Lines, int Failed) _drawn;
+        private bool _sending;
 
         public static void ShowOne()
         {
@@ -198,6 +200,10 @@ namespace Roda
         {
             var c = _model.Selected;
             _title.Text = c == null ? Text("Pick a conversation, or start one with New chat.") : c.Title;
+            var shown = (c, c?.Lines.Count ?? 0, c?.Lines.Count(l => l.Failed) ?? 0);
+            if (shown == _drawn) return;
+            bool atEnd = _sending || c != _drawn.Conversation || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1;
+            _drawn = shown;
             _messages.Children.Clear();
             if (c == null) return;
             foreach (var l in c.Lines.Skip(Math.Max(0, c.Lines.Count - 200)))
@@ -211,12 +217,14 @@ namespace Roda
                 box.Children.Add(text);
                 _messages.Children.Add(box);
             }
-            _scroll.ScrollToEnd();
+            if (atEnd) _scroll.ScrollToEnd();
         }
 
         private void Send()
         {
+            _sending = true;
             if (_model.SendText(_input.Text)) _input.Clear();
+            _sending = false;
         }
 
         private void ShowContacts()

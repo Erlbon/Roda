@@ -119,8 +119,9 @@ namespace Roda.Common.Garrio
         /// <summary>3243A: sends add_account; the account shows once the engine answers account_added.</summary>
         public bool AddAccount(string protocol, string name)
         {
-            _pendingAdds.Enqueue((protocol, name));
-            return _send("add_account", new (string, object)[] { ("protocol", protocol), ("name", name) });
+            bool ok = _send("add_account", new (string, object)[] { ("protocol", protocol), ("name", name) });
+            if (ok) _pendingAdds.Enqueue((protocol, name));
+            return ok;
         }
 
         /// <summary>3244A "Try again": a disconnected account starts a new attempt (engine command enable_account).</summary>
@@ -128,8 +129,9 @@ namespace Roda.Common.Garrio
 
         public bool OpenChat(string accountId, string contactId)
         {
-            _pendingOpens.Enqueue(accountId);
-            return _send("open_dm", new (string, object)[] { ("account", accountId), ("contact", contactId) });
+            bool ok = _send("open_dm", new (string, object)[] { ("account", accountId), ("contact", contactId) });
+            if (ok) _pendingOpens.Enqueue(accountId);
+            return ok;
         }
 
         public void Select(Conversation conversation)
@@ -153,9 +155,9 @@ namespace Roda.Common.Garrio
             if (c == null || string.IsNullOrWhiteSpace(text)) return false;
             var line = new Line { From = "You", Own = true, Text = text, Time = _now() };
             c.Lines.Add(line);
-            _unconfirmedOwn.Enqueue((c.Id, text));
             bool ok = _send("send", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id), ("text", text) });
-            if (!ok) line.Failed = true;
+            if (ok) _unconfirmedOwn.Enqueue((c.Id, text));
+            else line.Failed = true;
             Changed?.Invoke();
             return ok;
         }
