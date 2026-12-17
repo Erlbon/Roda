@@ -98,6 +98,41 @@ namespace Roda.FeatureDesktops.Games
             catch (Exception) { return null; }
         }
 
+        /// <summary>3705B (17 Dec 2026): starts Steam with no window (steam.exe -silent) when it is not running, and
+        /// returns once it answers (its ActiveProcess pid is set) or after 45 seconds, so a game started from Roda's
+        /// library does not bring Steam's own window up. False when Steam could not be started.</summary>
+        public static async System.Threading.Tasks.Task<bool> EnsureRunningQuietlyAsync(string steamPath)
+        {
+            if (IsSteamRunning()) return true;
+            string exe = System.IO.Path.Combine(steamPath ?? "", "steam.exe");
+            if (!File.Exists(exe)) return false;
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-silent") { UseShellExecute = false })?.Dispose(); }
+            catch (Exception) { return false; }
+            for (int i = 0; i < 90; i++)
+            {
+                await System.Threading.Tasks.Task.Delay(500);
+                if (SteamAnswers()) return true;
+            }
+            return false;
+        }
+
+        private static bool IsSteamRunning()
+        {
+            System.Diagnostics.Process[] found = System.Diagnostics.Process.GetProcessesByName("steam");
+            foreach (System.Diagnostics.Process p in found) p.Dispose();
+            return found.Length > 0;
+        }
+
+        private static bool SteamAnswers()
+        {
+            try
+            {
+                using Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam\ActiveProcess");
+                return k?.GetValue("pid") is int pid && pid != 0;
+            }
+            catch (Exception) { return false; }
+        }
+
         /// <summary>The Steam game running now (HKCU\Software\Valve\Steam RunningAppID), 0 for none.</summary>
         public static uint RunningAppIdFromRegistry()
         {
