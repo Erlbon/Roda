@@ -165,6 +165,34 @@ namespace Roda.Settings.Tests
             Assert.False(File.Exists(part));
         }
 
+        private static Task<(string path, string error)> FetchFromOwnServer(FlakyServer server, string folder)
+        {
+            var release = ReleaseRules.OnOwnServer(new GitHubRelease { Repository = "scummvm/scummvm", Tag = "v2026.4.0" },
+                server.Url + "scummvm-2026.4.0-win32-x86_64.zip", Payload.Length);
+            return ReleaseFetch.DownloadCheckedAsync(release, release.Assets[0], folder, null);
+        }
+
+        [Fact]
+        public async Task AFileOnItsProjectsOwnServer_IsCheckedAgainstTheSha256BesideIt()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var (path, error) = await FetchFromOwnServer(server, folder);
+            Assert.Null(error);
+            Assert.Equal(Payload, File.ReadAllBytes(path));
+        }
+
+        [Fact]
+        public async Task AFileThatDoesNotMatchTheSha256BesideIt_IsRefused_AndNothingIsKept()
+        {
+            using var server = new FlakyServer(Payload) { Beside = new string('0', 64) };
+            string folder = NewFolder();
+            var (path, error) = await FetchFromOwnServer(server, folder);
+            Assert.Null(path);
+            Assert.Equal("the downloaded file does not match the checksum published beside it", error);
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+
         private static string NewFolder()
         {
             string folder = Path.Combine(Path.GetTempPath(), "roda-download-test-" + Guid.NewGuid().ToString("N"));
@@ -192,6 +220,8 @@ namespace Roda.Settings.Tests
             public long DropFirstAfter { get; init; }
             public bool IgnoreRange { get; init; }
             public int Status { get; init; } = 200;
+            /// <summary>The hash the ".sha256" beside a file says; null for the file's own.</summary>
+            public string Beside { get; init; }
             public string Hash { get; }
             public string Url { get; }
             private readonly ConcurrentQueue<string> _requests = new();
@@ -234,6 +264,11 @@ namespace Roda.Settings.Tests
                         if (target.EndsWith("SHA256SUMS"))
                         {
                             await Send(stream, 200, "OK", Encoding.ASCII.GetBytes($"{Hash}  setup.exe\n"), null);
+                            return;
+                        }
+                        if (target.EndsWith(".sha256"))
+                        {
+                            await Send(stream, 200, "OK", Encoding.ASCII.GetBytes($"{Beside ?? Hash}\n"), null);   // the hash alone, as ScummVM's
                             return;
                         }
                         int n = Interlocked.Increment(ref _fileRequests);

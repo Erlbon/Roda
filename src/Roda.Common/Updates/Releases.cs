@@ -23,6 +23,9 @@ namespace Roda.Common.Updates
         public DateTime Published { get; init; }
         public string PageUrl { get; init; }
         public IReadOnlyList<ReleaseFile> Assets { get; init; } = Array.Empty<ReleaseFile>();
+        /// <summary>3341A: the files are on the project's own server, each checked against the "&lt;file&gt;.sha256" beside
+        /// it, not a SHA256SUMS (<see cref="ReleaseRules.OnOwnServer"/>).</summary>
+        public bool OwnServer { get; init; }
 
         /// <summary>The release's SHA256SUMS file (SHA256SUMS, SHA256SUMS.txt); null when it has none.</summary>
         public ReleaseFile Sums =>
@@ -142,6 +145,50 @@ namespace Roda.Common.Updates
                 Published = published,
                 PageUrl = GitHubPageOnly(Str(r, "html_url")) ?? (repository != null ? ReleasesPage(repository) : null),
                 Assets = files,
+            };
+        }
+
+        private static readonly Regex VersionText = new Regex(@"^[0-9][0-9A-Za-z.-]*$", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// 3341A: a part's "download" address for a tag: "{version}" becomes the tag from its first digit ("v2026.4.0"
+        /// gives 2026.4.0). Null when the address is not https, holds no "{version}" or names no zip, or the tag has no
+        /// version that is safe in an address.
+        /// </summary>
+        public static string DownloadUrl(string template, string tag)
+        {
+            if (string.IsNullOrEmpty(template) || !template.Contains("{version}") || string.IsNullOrEmpty(tag)) return null;
+            int first = tag.IndexOfAny("0123456789".ToCharArray());
+            string version = first < 0 ? null : tag.Substring(first);
+            if (version == null || !VersionText.IsMatch(version) || version.Contains("..")) return null;
+            string url = template.Replace("{version}", version);
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
+            string name = uri.Segments.LastOrDefault();
+            return name != null && name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? url : null;
+        }
+
+        /// <summary>
+        /// 3341A: the release of a part whose file is on its project's own server: the GitHub release's tag and version,
+        /// with the file at <paramref name="url"/> and the "&lt;file&gt;.sha256" beside it as its files.
+        /// </summary>
+        public static GitHubRelease OnOwnServer(GitHubRelease tagged, string url, long size)
+        {
+            string name = Uri.UnescapeDataString(new Uri(url).Segments.Last());
+            return new GitHubRelease
+            {
+                Repository = tagged.Repository,
+                Tag = tagged.Tag,
+                Version = tagged.Version,
+                Draft = tagged.Draft,
+                Prerelease = tagged.Prerelease,
+                Published = tagged.Published,
+                PageUrl = tagged.PageUrl,
+                OwnServer = true,
+                Assets = new[]
+                {
+                    new ReleaseFile { Name = name, Size = size, Url = url },
+                    new ReleaseFile { Name = name + ".sha256", Url = url + ".sha256" },
+                },
             };
         }
 

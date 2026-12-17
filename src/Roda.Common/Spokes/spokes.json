@@ -201,6 +201,18 @@
       "check": "ares.exe",
       "licence": "ISC, a program of its own, fetched from ares's own releases; Roda never ships it",
       "neededBy": "Console games in the Games room (NES to PlayStation)"
+    },
+    {
+      "id": "scummvm",
+      "name": "ScummVM",
+      "kind": "program",
+      "about": "Plays classic adventure and role-playing games, such as Monkey Island, Beneath a Steel Sky and Myst, from their own files.",
+      "repository": "scummvm/scummvm",
+      "download": "https://downloads.scummvm.org/frs/scummvm/{version}/scummvm-{version}-win32-x86_64.zip",
+      "folder": "drive:ScummVM",
+      "check": "scummvm.exe",
+      "licence": "GPL-3.0, a program of its own, fetched from scummvm.org and checked against the checksum published beside it; Roda never ships it",
+      "neededBy": "ScummVM games in the Games room"
     }
   ]
 }
