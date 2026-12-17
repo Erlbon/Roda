@@ -2971,7 +2971,6 @@
   "App diagnostics": "Appdiagnostikk",
   "Automatic file downloads": "Automatiske filnedlastinger",
   "Downloads folder": "Mappen Nedlastinger",
-  "Library": "Bibliotek",
   "Music library": "Musikkbibliotek",
   "Pictures": "Bilder",
   "Videos": "Videoer",
@@ -6833,7 +6832,6 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
-  "MSCTFIME UI": "a window class name, compared in code",
   "Jost, Segoe UI": "a font name, not shown as prose",
   "MSCTFIME UI": "a Windows window class name, not shown",
   "Snowflake": "a product's name, the same in every language",
