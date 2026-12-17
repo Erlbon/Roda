@@ -376,6 +376,18 @@ namespace Roda.FeatureDesktops
             else MoveToMonitor(hwnd, monitorId);
         }
 
+        /// <summary>3705B: a Steam game's window goes in a tab of the library, as a console game's does. Steam starts the
+        /// game, so it is found by its window: a program from a game's folder. A game in exclusive full screen cannot be
+        /// placed and stays as it is (2243C).</summary>
+        private void PutSteamGameInTab(IntPtr hwnd, string programPath)
+        {
+            SteamGame g = _steam?.GameOf(programPath);
+            GameLibraryWindow library = _libraries.Values.FirstOrDefault();
+            if (g == null || library == null || ExclusiveFullScreen(hwnd)) return;
+            Native.ProgramPath(hwnd, out uint pid);
+            _ = library.Tabs.AddAsync(g.Name, (int)pid);
+        }
+
         private void HoldGame(IntPtr hwnd)
         {
             _held.Start(hwnd.ToInt64(), DateTime.UtcNow);

@@ -790,7 +790,7 @@ namespace Roda.FeatureDesktops
 
             WindowFacts facts = FactsOf(hwnd);
             if (facts == null) return;
-            if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) HoldGame(hwnd);
+            if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) { HoldGame(hwnd); PutSteamGameInTab(hwnd, facts.ProgramPath); }
             _dragStart.TryGetValue(hwnd, out string dragStart);
             WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
             if (d.Verdict == WindowVerdict.Stay)
