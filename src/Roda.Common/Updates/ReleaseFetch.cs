@@ -157,18 +157,25 @@ namespace Roda.Common.Updates
             if (release == null || file == null) return (null, "the release has no such file");
             // 3341A: a file on its project's own server is checked against the "<file>.sha256" beside it (ScummVM's)
             ReleaseFile sumsFile = release.OwnServer ? release.Find(file.Name + ".sha256") : release.Sums;
-            if (sumsFile == null) return (null, "the release has no SHA256SUMS file");
+            // 3342A: a project that publishes no SHA256SUMS (ares) is checked against GitHub's own fingerprint alone
+            bool fingerprintOnly = sumsFile == null && !release.OwnServer && file.Sha256 != null;
+            if (sumsFile == null && !fingerprintOnly)
+                return (null, release.OwnServer ? "the release has no SHA256SUMS file" : "the release has neither a SHA256SUMS file nor GitHub's fingerprint");
             if (string.IsNullOrWhiteSpace(file.Name) || file.Name == "." || file.Name == ".." || file.Name != Path.GetFileName(file.Name))
                 return (null, "the release has no such file");
-            if (!DownloadRules.AllowedUrl(file.Url) || !DownloadRules.AllowedUrl(sumsFile.Url)) return (null, "Roda downloads only over HTTPS");
+            if (!DownloadRules.AllowedUrl(file.Url) || (sumsFile != null && !DownloadRules.AllowedUrl(sumsFile.Url))) return (null, "Roda downloads only over HTTPS");
             string path = Path.Combine(folder, file.Name);
             string part = null;
             try
             {
                 Directory.CreateDirectory(folder);
-                ShellLogger.Info($"Releases: downloading {sumsFile.Url}");
-                string sums = await ReadTextBoundedAsync(sumsFile.Url, MaxSumsBytes, cancel).ConfigureAwait(false);
-                string sumsHex = release.OwnServer ? UpdateRules.HashBeside(sums, file.Name) : UpdateRules.HashFromSums(sums, file.Name);
+                string sumsHex = file.Sha256;
+                if (!fingerprintOnly)
+                {
+                    ShellLogger.Info($"Releases: downloading {sumsFile.Url}");
+                    string sums = await ReadTextBoundedAsync(sumsFile.Url, MaxSumsBytes, cancel).ConfigureAwait(false);
+                    sumsHex = release.OwnServer ? UpdateRules.HashBeside(sums, file.Name) : UpdateRules.HashFromSums(sums, file.Name);
+                }
                 part = Path.Combine(folder, DownloadRules.PartName(file.Name, sumsHex));
                 foreach (string old in Directory.GetFiles(folder, file.Name + "*.part"))
                 {
@@ -186,6 +193,7 @@ namespace Roda.Common.Updates
                     actual = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
                 string why = ReleaseRules.WhyNotSafe(actual, sumsHex, file.Sha256);
                 if (why != null && release.OwnServer) why = sumsHex == null ? "the checksum published beside the file could not be read" : "the downloaded file does not match the checksum published beside it";
+                if (why != null && fingerprintOnly) why = "the downloaded file does not match GitHub's fingerprint";
                 if (why != null)
                 {
                     ShellLogger.Warning($"Releases: {file.Name} refused: {why} (file {actual}, SHA256SUMS {sumsHex ?? "none"}, GitHub {file.Sha256 ?? "none"}); deleted");
@@ -193,7 +201,7 @@ namespace Roda.Common.Updates
                     return (null, why);
                 }
                 File.Move(part, path, overwrite: true);
-                ShellLogger.Info($"Releases: {file.Name} matches the release's SHA256SUMS{(file.Sha256 != null ? " and GitHub's fingerprint" : "")} ({actual})");
+                ShellLogger.Info($"Releases: {file.Name} matches {(fingerprintOnly ? "GitHub's fingerprint (no SHA256SUMS)" : "the release's SHA256SUMS")}{(!fingerprintOnly && file.Sha256 != null ? " and GitHub's fingerprint" : "")} ({actual})");
                 return (path, null);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
