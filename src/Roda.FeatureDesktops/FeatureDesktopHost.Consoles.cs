@@ -659,12 +659,12 @@ namespace Roda.FeatureDesktops
             Action redraw = () => _dispatcher.BeginInvoke(new Action(ScanConsoles));
             PartsChanged += redraw;
             w.Closed += (s, e) => PartsChanged -= redraw;
-            w.LibraryChosen += consoles =>
+            w.LibraryChosen += area =>
             {
-                w.Desktop.ShowConsoles = consoles;
+                w.Desktop.LibraryArea = area;
                 Save();
             };
-            w.ShowConsoles(w.Desktop.ShowConsoles ?? _steam?.Found != true);
+            w.ShowArea(w.Desktop.LibraryArea ?? (_steam?.Found == true ? LibraryArea.Steam : LibraryArea.Consoles));
             w.Consoles.SetGames(_consoleGames, ConsoleLibrary.Folders, ConsoleLibrary.Covers, _consoleScanning);
             if (_consoleGames.Count == 0 && !_consoleScanning) ScanConsoles();
             StartPads();
