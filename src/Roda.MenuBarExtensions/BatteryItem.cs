@@ -66,7 +66,7 @@ namespace Roda.MenuBarExtensions
             {
                 return (System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) == 0;
             }
-            catch { return true; }
+            catch { return false; }   // unknown counts as none, so Windows' own power icon stays visible
         }
 
         private void Tip(string text)

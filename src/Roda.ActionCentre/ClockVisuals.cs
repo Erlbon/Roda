@@ -413,15 +413,19 @@ namespace Roda.ActionCentre
             if (d == today && _inPanel)
             {
                 // the status panel: a filled square in the highlight, the number in the panel's back colour
-                var square = new Rectangle { RadiusX = 6, RadiusY = 6, Width = 24, Height = 22 };
-                square.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+                var square = new Roda.Common.DecoBorder { CornerRadius = new CornerRadius(5), Width = 24, Height = 22 };
+                square.SetResourceReference(Border.BackgroundProperty, "RodaBarAmber");
                 cell.Children.Add(square);
                 number.FontWeight = FontWeights.SemiBold;
                 number.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarBack");
             }
             cell.Children.Add(number);
             if (d == today && !_inPanel)
-                cell.Children.Add(new Rectangle { RadiusX = 3, RadiusY = 3, StrokeThickness = 1, Margin = new Thickness(1) }.Ink());
+            {
+                var outline = new Roda.Common.DecoBorder { CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), Margin = new Thickness(1) };
+                outline.SetBinding(Border.BorderBrushProperty, new Binding { Path = new PropertyPath(TextElement.ForegroundProperty), RelativeSource = RelativeSource.Self });
+                cell.Children.Add(outline);
+            }
             IReadOnlyList<string> tasks = _tasksOn(d);
             if (tasks.Count > 0)
             {
