@@ -229,6 +229,18 @@
       "neededBy": "MIDI music of ScummVM games in the Games room"
     },
     {
+      "id": "dosbox-staging",
+      "name": "DOSBox Staging",
+      "kind": "program",
+      "about": "Plays DOS games, with their sound cards and MIDI music, from their own folders, CD images and floppy images.",
+      "repository": "dosbox-staging/dosbox-staging",
+      "asset": "dosbox-staging-windows-x64-*.zip",
+      "folder": "drive:DOSBox Staging",
+      "check": "dosbox.exe",
+      "licence": "GPL-2.0 or later, a program of its own, fetched from DOSBox Staging's own releases and checked against GitHub's fingerprint; Roda never ships it",
+      "neededBy": "DOS games in the Games room"
+    },
+    {
       "id": "phonebox",
       "name": "PhoneBox",
       "kind": "program",

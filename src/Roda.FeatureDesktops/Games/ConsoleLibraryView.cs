@@ -26,6 +26,12 @@ namespace Roda.FeatureDesktops.Games
     {
         Play,
         OpenFolder,
+        /// <summary>3671A: pick the program that starts a DOS game.</summary>
+        ChooseProgram,
+        /// <summary>3673A: run a DOS game's own setup.</summary>
+        RunSetup,
+        /// <summary>3672A: switch a DOS game between General MIDI and MT-32 music.</summary>
+        SwitchMusic,
     }
 
     /// <summary>How a console's games can be started on this PC, for the game's line.</summary>
@@ -98,6 +104,9 @@ namespace Roda.FeatureDesktops.Games
 
         /// <summary>How a console's games are started on this PC.</summary>
         public Func<GameSystem, StarterState> Starter { get; set; } = s => new StarterState();
+
+        /// <summary>3672A: a DOS game's music, true for MT-32; null when there are no MT-32 ROMs, and no choice is shown.</summary>
+        public Func<GameEntry, bool?> DosMt32 { get; set; } = g => null;
 
         public ConsoleLibraryView()
         {
@@ -260,6 +269,8 @@ namespace Roda.FeatureDesktops.Games
             else if (!starter.Found && starter.EmulatorId != null)
                 buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Point at {0}...", starter.Name), Line, true, () => EmulatorAsked?.Invoke(starter.EmulatorId)));
             buttons.Children.Add(Flat("Open its folder", Line, true, () => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder)));
+            foreach (var (header, action, isChecked) in DosLines(g))
+                buttons.Children.Add(Flat(isChecked == null ? header : isChecked.Value ? "Music: MT-32" : "Music: General MIDI", Line, starter.Found, () => ActionAsked?.Invoke(g, action)));
             _line.Children.Add(buttons);
 
             string note = g.System == null ? "Roda cannot tell which console this game is for. Say which, and Roda remembers it."
@@ -300,7 +311,18 @@ namespace Roda.FeatureDesktops.Games
         }
 
         /// <summary>The consoles a file can be named as; never ScummVM, whose games only its own detection names (3340A).</summary>
-        private static IEnumerable<GameSystem> NameableSystems => GameSystems.All.Where(s => s != GameSystems.ScummVm);
+        private static IEnumerable<GameSystem> NameableSystems => GameSystems.All.Where(s => s != GameSystems.ScummVm && s != GameSystems.Dos);
+
+        /// <summary>A DOS game's own lines (3671A-3673A): its program, its setup, its music. Empty for any other game.</summary>
+        private List<(string Header, ConsoleAction Action, bool? Checked)> DosLines(GameEntry g)
+        {
+            var lines = new List<(string, ConsoleAction, bool?)>();
+            if (g.Dos == null) return lines;
+            if (g.Dos.Floppy == null) lines.Add(("Choose program...", ConsoleAction.ChooseProgram, null));
+            if (g.Dos.Setups.Count > 0) lines.Add(("Run setup", ConsoleAction.RunSetup, null));
+            if (DosMt32(g) is bool mt32) lines.Add(("MT-32 music", ConsoleAction.SwitchMusic, mt32));
+            return lines;
+        }
 
         private ContextMenu ConsoleMenu(GameEntry g)
         {
@@ -408,6 +430,17 @@ namespace Roda.FeatureDesktops.Games
             var folder = new MenuItem { Header = "Open its folder" };
             folder.Click += (s, e) => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder);
             m.Items.Add(folder);
+            foreach (var (header, action, isChecked) in DosLines(g))
+            {
+                var item = new MenuItem { Header = header, IsCheckable = isChecked != null, IsChecked = isChecked == true };
+                item.Click += (s, e) => ActionAsked?.Invoke(g, action);
+                m.Items.Add(item);
+            }
+            if (g.Dos != null)
+            {
+                m.Opened += (s, e) => Select(g, false);
+                return m;
+            }
             var console = new MenuItem { Header = g.System == null ? "Which console?" : "Another console" };
             foreach (GameSystem s in NameableSystems)
             {

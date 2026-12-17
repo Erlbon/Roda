@@ -11,7 +11,7 @@ namespace Roda
     // Roda addition (17 Dec 2026, ROADMAP 3ao, 3380A 3381C 3382A 3385A): the "Games" page of Roda Settings, with the group
     // "Music for older games": which synth plays ScummVM games' General MIDI music, the SoundFont, and the folder for the
     // person's own MT-32 ROM files. Roda writes the choice into its own ScummVM settings file each time a game starts
-    // (FeatureDesktopHost.Consoles.cs). The page shows only once the ScummVM part is on the PC. Desktop build only.
+    // (FeatureDesktopHost.Consoles.cs). The page shows only once the ScummVM or the DOSBox Staging part is on the PC. Desktop build only.
     public partial class SettingsUI
     {
         private void loadGames()
@@ -27,7 +27,7 @@ namespace Roda
 #if !RODAPE
         private void buildGames()
         {
-            TabGames.Visibility = FeatureDesktopHost.ScummVmThere ? Visibility.Visible : Visibility.Collapsed;
+            TabGames.Visibility = FeatureDesktopHost.ScummVmThere || FeatureDesktopHost.DosBoxThere ? Visibility.Visible : Visibility.Collapsed;
             Settings settings = Settings.Instance;
             pnlGames.Children.Clear();
             pnlGames.Children.Add(new TextBlock { Text = "Music for older games", Style = GroupHeader });
@@ -73,6 +73,8 @@ namespace Roda
             }));
             pnlGames.Children.Add(GamesRow("MT-32 ROMs", romLine));
             pnlGames.Children.Add(Note("Games written for the Roland MT-32 sound right only with its own ROM files, copied from a unit you own: MT32_CONTROL.ROM and MT32_PCM.ROM, or CM32L_CONTROL.ROM and CM32L_PCM.ROM. Roda never fetches them. When they are in the folder, those games use ScummVM's MT-32 emulator and the rest use the synth above.", 125));
+            if (FeatureDesktopHost.DosBoxThere)
+                pnlGames.Children.Add(Note("DOS games play General MIDI through DOSBox Staging's FluidSynth with the same SoundFont. The one inside ScummVM is not a file DOSBox can read, so until GeneralUser GS or a file of your own is there, they use Windows' synth. A DOS game is switched to MT-32 on its own menu in the Games room.", 125));
         }
 
         private static StackPanel GamesRow(string label, UIElement content)
