@@ -17,7 +17,7 @@ namespace Roda.ActionCentre.Tests
         [Fact]
         public void LeftStrips_everyScreenOnErlendsDesk_alsoWhereTheLeftEdgeMeetsAnotherScreen()
         {
-            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Left, Desk);
+            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Left, Desk, freeEdgeOnly: false);
             Assert.Equal(4, strips.Count);
             Assert.Contains(Main, strips);   // 1799A: the main screen's left edge meets the left screen
             Assert.False(ScreenEdges.LeftEdgeIsFree(Main, Desk));
@@ -26,15 +26,23 @@ namespace Roda.ActionCentre.Tests
         [Fact]
         public void RightStrips_onlyFreeRightEdges_asBefore()
         {
-            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Right, Desk);
+            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Right, Desk, freeEdgeOnly: true);
             Assert.Equal(new[] { Main, Above, Small }, strips.ToArray());
+        }
+
+        [Fact]
+        public void StatusPanelOnTheLeft_onlyFreeLeftEdges()
+        {
+            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Left, Desk, freeEdgeOnly: true);
+            Assert.DoesNotContain(Main, strips);   // the main screen's left edge meets the left screen
+            Assert.Contains(Left, strips);
         }
 
         [Fact]
         public void OneScreen_aStripOnBothSides()
         {
-            Assert.Single(EdgeGeometry.ScreensWithStrip(PanelSide.Left, new[] { Main }));
-            Assert.Single(EdgeGeometry.ScreensWithStrip(PanelSide.Right, new[] { Main }));
+            Assert.Single(EdgeGeometry.ScreensWithStrip(PanelSide.Left, new[] { Main }, freeEdgeOnly: false));
+            Assert.Single(EdgeGeometry.ScreensWithStrip(PanelSide.Right, new[] { Main }, freeEdgeOnly: true));
         }
 
         [Fact]

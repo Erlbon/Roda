@@ -48,6 +48,10 @@ namespace Roda.ActionCentre
         // primary screen. Shared with the app bar (EdgeStripSet, 6 Dec 2026).
         private readonly EdgeStripSet _edges;
 
+        // The edge the panel stands on: the right one, or the left one when the sides are swapped. Fixed for this host;
+        // a change of side starts a new one.
+        private readonly PanelSide _side;
+
         // Where the full-screen programs are (device pixels): the panel stays shut only on their screens.
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
 
@@ -62,7 +66,8 @@ namespace Roda.ActionCentre
         private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand, Func<BarObject, UIElement> createObject, ShellManager shell)
         {
             _options = options;
-            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth);
+            _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Left : PanelSide.Right;
+            _edges = new EdgeStripSet(shell, _side, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth, freeEdgeOnly: true);
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
@@ -267,7 +272,8 @@ namespace Roda.ActionCentre
                 : System.Windows.Forms.Screen.PrimaryScreen;
             double scale = _edges.Current != null && _edges.Current.DpiScale > 0 ? _edges.Current.DpiScale : _panel.DpiScale;
             int w = (int)Math.Round(PanelWindow.PanelWidthDip * scale);
-            return new System.Drawing.Rectangle(screen.Bounds.Right - w, screen.Bounds.Top, w, screen.Bounds.Height);
+            int x = _side == PanelSide.Left ? screen.Bounds.Left : screen.Bounds.Right - w;
+            return new System.Drawing.Rectangle(x, screen.Bounds.Top, w, screen.Bounds.Height);
         }
 
         /// <summary>Called by the host application when full-screen programs start or stop (ManagedShell's
@@ -373,13 +379,13 @@ namespace Roda.ActionCentre
             if (_edges.Any)
             {
                 EdgeStrip strip = _edges.Current;
-                nearEdge = strip != null && EdgeGeometry.AtScreenEdge(PanelSide.Right, strip.Bounds, strip.WorkArea, p,
+                nearEdge = strip != null && EdgeGeometry.AtScreenEdge(_side, strip.Bounds, strip.WorkArea, p,
                     (int)Math.Round(HotEdgeDip * (strip.DpiScale > 0 ? strip.DpiScale : 1)));
             }
             else
             {
                 Screen primary = Screen.PrimaryScreen;
-                nearEdge = EdgeGeometry.AtScreenEdge(PanelSide.Right, primary.Bounds, primary.WorkingArea, p);
+                nearEdge = EdgeGeometry.AtScreenEdge(_side, primary.Bounds, primary.WorkingArea, p);
             }
 
             if (!_panel.IsShown) { _openedByEdge = false; if (_trigger.IsOpen) _trigger.CloseManually(); }

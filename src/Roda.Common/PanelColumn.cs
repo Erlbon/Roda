@@ -94,8 +94,12 @@ namespace Roda.Common
                 Point topLeft = item.PointToScreen(new Point(0, 0));
                 Point railLeft = Rail.PointToScreen(new Point(0, 0));
                 var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)railLeft.X + 1, (int)topLeft.Y + 1));
-                (double x, double y) = StatusColumn.LeftOfRail(railLeft.X, topLeft.X, topLeft.Y, sizePx.Width, sizePx.Height,
-                                                               screen.Bounds.Top, screen.Bounds.Bottom);
+                (double x, double y) = StatusColumn.OnLeft
+                    // the rail is the window's right-hand column: its right edge is the window's right edge
+                    ? StatusColumn.RightOfRail(Rail.PointToScreen(new Point(Rail.ActualWidth, 0)).X, topLeft.X, topLeft.Y, sizePx.Height,
+                                               screen.Bounds.Top, screen.Bounds.Bottom)
+                    : StatusColumn.LeftOfRail(railLeft.X, topLeft.X, topLeft.Y, sizePx.Width, sizePx.Height,
+                                              screen.Bounds.Top, screen.Bounds.Bottom);
                 return (topLeft, new Point(topLeft.X + x, topLeft.Y + y));
             }
             catch (InvalidOperationException) { return null; }   // not on screen

@@ -98,7 +98,8 @@ namespace Roda.MenuBarExtensions
             if (!_vertical || ActionCentreHost.Instance == null || icon == null) return MouseHelper.GetCursorPositionParam();
             try
             {
-                int x = ActionCentreHost.Instance.RailBounds.Left - 1;
+                System.Drawing.Rectangle rail = ActionCentreHost.Instance.RailBounds;
+                int x = Roda.Common.StatusColumn.OnLeft ? rail.Right + 1 : rail.Left - 1;
                 int y = (int)icon.PointToScreen(new Point(0, 0)).Y;
                 return (uint)(((y & 0xFFFF) << 16) | (x & 0xFFFF));
             }

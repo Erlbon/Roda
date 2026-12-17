@@ -348,8 +348,8 @@
          opens on its right against the screen edge. 3200, 3201 (16 Dec 2026): the pin on the rail pins it open and the
          hot edge opens and closes it; the menu bar's arrow is gone. 2901A (13 Dec 2026): thin double line on the
          panel's inner (left) edge. -->
-    <deco:DecoBorder BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0" Rule="{DynamicResource RodaBarLine}" RuleEdge="Left">
-        <Grid>
+    <deco:DecoBorder x:Name="PanelFrame" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0" Rule="{DynamicResource RodaBarLine}" RuleEdge="Left">
+        <Grid x:Name="FrameGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="59"/>
                 <ColumnDefinition Width="*"/>
@@ -427,7 +427,7 @@
                 </Button>
             </local:RailPanel>
 
-        <Border Grid.Column="1" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
+        <Border x:Name="ContentFrame" Grid.Column="1" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
         <Grid x:Name="Root">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>   <!-- the menu bar's line: the time sits at its right end (2950) -->

@@ -29,7 +29,7 @@ namespace Roda.MenuBarExtensions
             double scale = host?.RailDpiScale ?? 1;
             return new MenuBarDimensions
             {
-                ScreenEdge = 2,   // ABE_RIGHT
+                ScreenEdge = Roda.Common.StatusColumn.OnLeft ? 0 : 2,   // ABE_LEFT, ABE_RIGHT
                 DpiScale = scale,
                 Left = r.Left / scale,
                 Top = r.Top / scale,

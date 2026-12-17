@@ -34,6 +34,7 @@ namespace Roda.MenuBar
             var left = new DockPanel { LastChildFill = true };
             left.Children.Add(RodaMenuBar);
             Grid.SetColumn(left, 0);
+            _leftHalf = left;
 
             var style = (Style)FindResource("RodaMenuBarMainContainerStyle");
             _centreMenu = new Menu { Style = style, VerticalAlignment = VerticalAlignment.Top };
@@ -98,6 +99,7 @@ namespace Roda.MenuBar
         }));
 
         private Border _head;
+        private DockPanel _leftHalf;
         private System.ComponentModel.PropertyChangedEventHandler _headSettingsHandler;
 
         /// <summary>2789C, 2795B: where the status panel's rail runs down the right edge (a full bar with a free right edge and
@@ -107,9 +109,11 @@ namespace Roda.MenuBar
         private void updateHead()
         {
             if (_head == null) return;
-            bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.RightEdgeIsFreeFor(Screen.DeviceName));
-            double rail = StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.CornerWidth;
-            _head.Margin = new Thickness(0, 0, belongs ? rail : 0, 0);
+            bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
+            double rail = belongs ? (StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.CornerWidth) : 0;
+            // swapped sides: the rail is at the left edge and the bar's left half keeps clear of it instead
+            _head.Margin = new Thickness(0, 0, StatusColumn.OnLeft ? 0 : rail, 0);
+            _leftHalf.Margin = new Thickness(StatusColumn.OnLeft ? rail : 0, 0, 0, 0);
         }
 
         private void closeCentre()

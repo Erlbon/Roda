@@ -17,6 +17,7 @@ namespace Roda.ActionCentre
         private readonly string _owner;
         private readonly Action<EdgeStrip> _prepare;
         private readonly double _restWidthDip;
+        private readonly bool _freeEdgeOnly;
 
         public PanelSide Side { get; }
         public List<EdgeStrip> Strips { get; } = new List<EdgeStrip>();
@@ -27,9 +28,11 @@ namespace Roda.ActionCentre
         /// <param name="owner">For log lines ("Action centre", "App bar").</param>
         /// <param name="prepare">Called for each new strip before it is shown (may be null).</param>
         /// <param name="restWidthDip">The strips' width while nothing is pinned: the borderline, or the status panel's rail.</param>
-        public EdgeStripSet(ShellManager shell, PanelSide side, string owner, Action<EdgeStrip> prepare = null, double restWidthDip = EdgeStrip.StripWidthDip)
+        public EdgeStripSet(ShellManager shell, PanelSide side, string owner, Action<EdgeStrip> prepare = null, double restWidthDip = EdgeStrip.StripWidthDip,
+            bool freeEdgeOnly = false)
         {
             _shell = shell;
+            _freeEdgeOnly = freeEdgeOnly;
             _restWidthDip = restWidthDip;
             Side = side;
             _owner = owner;
@@ -45,7 +48,7 @@ namespace Roda.ActionCentre
         {
             if (_shell == null) return;
             List<AppBarScreen> screens = AppBarScreen.FromAllScreens();
-            List<System.Drawing.Rectangle> wanted = EdgeGeometry.ScreensWithStrip(Side, screens.Select(s => s.Bounds).ToList());
+            List<System.Drawing.Rectangle> wanted = EdgeGeometry.ScreensWithStrip(Side, screens.Select(s => s.Bounds).ToList(), _freeEdgeOnly);
             // 7 Dec 2026, 1964B: no strip on a feature desktop's screen (every kind, the AI one too since 2295A, through
             // ScreenRoles)
             foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds)))

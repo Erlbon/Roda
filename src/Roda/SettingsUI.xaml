@@ -571,6 +571,16 @@
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>
+                    <Button Name="btnSwapBars"
+                            Content="{Binding Path=(l10n:DisplayString.sSettings_SwapBars)}"
+                            HorizontalAlignment="Left"
+                            Margin="5,3,5,4"
+                            Click="btnSwapBars_Click" />
+                    <Button Name="btnSwapPanels"
+                            Content="{Binding Path=(l10n:DisplayString.sSettings_SwapPanels)}"
+                            HorizontalAlignment="Left"
+                            Margin="5,3,5,4"
+                            Click="btnSwapPanels_Click" />
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_MenuExtras)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <StackPanel Orientation="Horizontal">

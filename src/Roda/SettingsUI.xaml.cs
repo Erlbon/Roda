@@ -923,6 +923,16 @@ namespace Roda
             _settings.TaskbarMode = 2;
         }
 
+        private void btnSwapBars_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.SwapBarEdges();
+        }
+
+        private void btnSwapPanels_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.SwapPanelSides = !_settings.SwapPanelSides;
+        }
+
         private void radTaskbarPosBottom_Click(object sender, RoutedEventArgs e)
         {
             _settings.TaskbarEdge = AppBarEdge.Bottom;
