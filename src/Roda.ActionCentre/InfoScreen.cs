@@ -160,6 +160,37 @@ namespace Roda.ActionCentre
         };
     }
 
+    /// <summary>What the "Put PhoneBox on the phone" button can do now, from the agent's /api/info.</summary>
+    public enum AppInstall { NoAgent, NoPhone, NeedsAllow, AlreadyThere, Install }
+
+    /// <summary>
+    /// 3668C: PhoneBox's app goes onto the phone only when the person presses the button (never offered by Roda: next
+    /// to screen mirroring an offer is too easy to misunderstand). The agent installs it itself; Roda reads what the
+    /// agent sees and says what to do on the phone.
+    /// </summary>
+    public static class InfoScreenPhone
+    {
+        public static AppInstall Plan(string infoJson)
+        {
+            if (infoJson == null) return AppInstall.NoAgent;
+            using var doc = JsonDocument.Parse(infoJson);
+            bool Any(string name) => doc.RootElement.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0;
+            if (Any("appMissing")) return AppInstall.Install;
+            if (Any("unauthorized")) return AppInstall.NeedsAllow;
+            return Any("devices") ? AppInstall.AlreadyThere : AppInstall.NoPhone;
+        }
+
+        /// <summary>The words for what cannot be done yet; null when the install can go ahead.</summary>
+        public static string Say(AppInstall plan) => plan switch
+        {
+            AppInstall.NoAgent => DisplayString.Translate("PhoneBox is not running yet. Wait a moment and try again."),
+            AppInstall.NoPhone => DisplayString.Translate("No phone is plugged in. On the phone, turn on USB debugging in Developer options, then plug it in with a USB cable and press the button again."),
+            AppInstall.NeedsAllow => DisplayString.Translate("A question is waiting on the phone's screen. Tick Always allow from this computer, tap Allow, then press the button again."),
+            AppInstall.AlreadyThere => DisplayString.Translate("The PhoneBox app is already on the phone."),
+            _ => null,
+        };
+    }
+
     public enum AgentStart { NoAnswer, AlreadyRunning, Started }
 
     /// <summary>3665A: PhoneBox's agent, started by Roda and left running when Roda closes or restarts.</summary>
@@ -213,6 +244,33 @@ namespace Roda.ActionCentre
             if (string.IsNullOrEmpty(exe) || string.IsNullOrEmpty(folder)) return false;
             string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             return Path.GetFullPath(exe).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// 3668C: asks the agent to put its app on the phone, when its /api/info says one lacks it. The agent downloads
+        /// the APK, checks it against the release's SHA256SUMS and installs it with adb (minutes on a slow line).
+        /// Returns what to tell the person.
+        /// </summary>
+        public static async Task<string> PutAppOnPhoneAsync()
+        {
+            string info;
+            try { info = await Http.GetStringAsync("/api/info"); }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException) { info = null; }
+            AppInstall plan = InfoScreenPhone.Plan(info);
+            if (plan != AppInstall.Install) return InfoScreenPhone.Say(plan);
+            try
+            {
+                using var slow = new HttpClient { BaseAddress = new Uri(Address), Timeout = TimeSpan.FromMinutes(5) };
+                using var answer = await slow.PostAsync("/api/phone/install", new StringContent("", Encoding.UTF8, "application/json"));
+                if (answer.IsSuccessStatusCode) return DisplayString.Translate("The PhoneBox app is on the phone. Open it there to connect.");
+                using var doc = JsonDocument.Parse(await answer.Content.ReadAsStringAsync());
+                string why = doc.RootElement.TryGetProperty("error", out var e) ? e.GetString() : null;
+                return DisplayString.Translate("PhoneBox could not put its app on the phone: ") + why;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException)
+            {
+                return DisplayString.Translate("PhoneBox could not put its app on the phone: ") + ex.Message;
+            }
         }
 
         /// <summary>The settings file the running agent uses (its /api/info); null when no agent answers.</summary>

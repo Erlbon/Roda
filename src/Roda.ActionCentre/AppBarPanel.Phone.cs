@@ -86,8 +86,12 @@ namespace Roda.ActionCentre
                 case PhoneRoomStage.Unauthorized: DrawUnauthorized(); break;
                 default: DrawPhone(stage); break;
             }
-            if (stage != PhoneRoomStage.Pairing && stage != PhoneRoomStage.Unauthorized && !_phone.InfoScreenThere)
-                PhoneFootLines.Children.Add(FootLine("Use an old phone as an info screen", "Get PhoneBox...", () => _phone.GetInfoScreen()));
+            if (stage != PhoneRoomStage.Pairing && stage != PhoneRoomStage.Unauthorized)
+            {
+                // 3668C: the app goes onto the phone only by this button, never by an offer
+                if (_phone.InfoScreenThere) PhoneFootLines.Children.Add(FootLine("Put the PhoneBox app on the phone", "Needs USB debugging and a cable", () => _phone.PutInfoScreenApp()));
+                else PhoneFootLines.Children.Add(FootLine("Use an old phone as an info screen", "Get PhoneBox...", () => _phone.GetInfoScreen()));
+            }
             PhoneSwitch.Visibility = PhoneSwitch.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             PhoneFoot.Visibility = PhoneFootLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateDock();
