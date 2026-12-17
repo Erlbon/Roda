@@ -99,12 +99,14 @@ namespace Roda.Common
         }
 
         /// <summary>Lets an icon that is not a Button take the keyboard: Tab reaches it, the focus frame (RodaIconFocusLine) shows
-        /// and Enter or Space does what a click does. An icon with a right-click menu passes <paramref name="contextMenu"/>:
+        /// and Enter or Space does what a click does. The host's tooltip becomes its screen-reader name. An icon with a right-click menu passes <paramref name="contextMenu"/>:
         /// the Apps key (the menu key) and Shift+F10 do what a right click does.</summary>
         public static void MakeFocusable(FrameworkElement host, Action activate, Action contextMenu = null)
         {
             host.Focusable = true;
             host.FocusVisualStyle = null;
+            host.Loaded += (s, e) => Localization.AccessibleNames.Apply(host);
+            host.GotKeyboardFocus += (s, e) => Localization.AccessibleNames.Apply(host);
             host.KeyDown += (s, e) =>
             {
                 bool shiftF10 = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 && (e.Key == Key.F10 || (e.Key == Key.System && e.SystemKey == Key.F10));
@@ -120,14 +122,37 @@ namespace Roda.Common
             };
         }
 
+        /// <summary>A control built from a Border, a Grid or a TextBlock that acts as a button: Tab reaches it, Enter or Space
+        /// does what a click does, a screen reader reads <paramref name="name"/>, and the keyboard focus shows as an amber
+        /// border (a Border) or through <paramref name="showFocus"/>.</summary>
+        public static void MakeKeyboardButton(FrameworkElement host, Action activate, string name, Action<bool> showFocus = null)
+        {
+            MakeFocusable(host, activate);
+            System.Windows.Automation.AutomationProperties.SetName(host, name);
+            Brush rest = null;
+            host.GotKeyboardFocus += (s, e) =>
+            {
+                if (showFocus != null) { showFocus(true); return; }
+                if (host is not Border border) return;
+                rest = border.BorderBrush;
+                if (border.BorderThickness == default) border.BorderThickness = new Thickness(1);
+                border.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
+            };
+            host.LostKeyboardFocus += (s, e) =>
+            {
+                if (showFocus != null) { showFocus(false); return; }
+                if (host is Border border) border.BorderBrush = rest;
+            };
+        }
+
         /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>
         public static void Refresh(DependencyObject d)
         {
             if (!(d is FrameworkElement host) || !_entries.TryGetValue(host, out Entry entry)) return;
             bool enabled = host.IsEnabled;
             // the host's own opacity is left alone unless this is the one that dimmed it
-            if (!enabled) { host.Opacity = DisabledOpacity; entry.Dimmed = true; }
-            else if (entry.Dimmed) { host.Opacity = 1; entry.Dimmed = false; }
+            if (!enabled) { host.SetCurrentValue(UIElement.OpacityProperty, DisabledOpacity); entry.Dimmed = true; }
+            else if (entry.Dimmed) { host.InvalidateProperty(UIElement.OpacityProperty); entry.Dimmed = false; }
 
             if (!(entry.Frame() is Border frame)) return;
 

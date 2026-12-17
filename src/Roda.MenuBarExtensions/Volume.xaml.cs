@@ -24,7 +24,9 @@ namespace Roda.MenuBarExtensions
             _surface = new VolumeSurface(this,
                 (state, muted) => { imgOpenVolume.Data = Geometry.Parse(StatusIcons.VolumePath(state)); imgOpenVolume.Opacity = muted ? 0.55 : 1; },
                 tip => { miOpenVolume.ToolTip = tip; System.Windows.Automation.AutomationProperties.SetName(miOpenVolume, tip); },
-                available => miOpenVolume.Opacity = available ? 1 : 0.45);
+                available => miOpenVolume.Opacity = available ? 1 : 0.45,
+                miOpenVolume);
+            FlatMenuButton.Apply(miOpenVolume);
         }
 
         private void miOpenSoundSettings_Click(object sender, RoutedEventArgs e)

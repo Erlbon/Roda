@@ -2,7 +2,7 @@
 
 Status: decided (3150A to 3155A, every answer A, 16 Dec 2026) and approved to build ("Accept, build it", after the
 mockup `flyouts.html`, drawn from the real menus). Written as a draft by another thread; the lines marked [Q] are the
-decided answers. Built so far (steps 1 to 3 of the order of work): `FlyoutFrame`, `FlyoutTitleStrip`, `FlyoutRow` and `FlyoutButton` in
+decided answers. Built so far (steps 1 to 3 of the order of work): `FlyoutFrame`, `FlyoutTitleStrip`, `FlyoutRow` (the read-only row: text and detail, no states, nothing to press; a row with an action gets its states when the first flyout needs one) and `FlyoutButton` in
 `Roda.Common`, and Bluetooth, Volume, Brightness, Mouse and keyboard, Network (Wi-Fi) and Keyboard layout moved onto them; the Screen grabber (a real menu of items) has the title strip only. Step 3 added Clipboard and Search on the frame, and the strip on Power, Theme choice and the Clock card. Step 4 deleted `ComputerButton` (the computer keys are FlyoutButtons) and put the strip on the right-click menu of every rail and bar icon. 3153A (17 Dec 2026): driven on the rail, one pair needed two clicks (Clipboard then Search) and is fixed. `PanelColumn.Fit` keeps its 380 width: the Screen grabber and the context menus are real menus with no frame to carry it.
 
 **Where this differs from the draft's "The box" below:** the box round a menu-hosted flyout is the one the theme's popup
@@ -35,7 +35,7 @@ common on/off switch only.
    edge, 1 px outline. Uses `DecoBorder`.
 3. Colours only from theme keys (`RodaBarPanel` ground, `RodaBarLine` lines, `RodaBarText`, `RodaBarMuted`,
    `RodaBarRise` for a lit row, `RodaAccent` only for on or connected). No literal colour in a flyout.
-4. Width 380 DIP, always (2360A), set by `FlyoutFrame`, not by the content and not by `PanelColumn.Fit`'s child hack.
+4. Width 380 DIP, always (2360A), set by `PanelColumn.Fit` on the popup (`FlyoutFrame` is the inside only and does not set it), not by the content.
    Remove the inner fixed widths (Bluetooth 300, Mouse 340, Brightness 300, Clipboard 456 [Q 3155]).
 5. Type: Jost; 11 px and below Atkinson Hyperlegible Next. Title 15 semibold, rows 13, detail 12 muted, section label 11.
 

@@ -152,7 +152,10 @@ namespace Roda
             {
                 var head = new StackPanel { Margin = new Thickness(0, 8, 0, 2) };
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), Fill = a.Connected ? Brushes.SeaGreen : a.NeedsAttention ? Brushes.DarkOrange : Brushes.Gray });
+                var dot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), ToolTip = Text(a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected") };
+                dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, a.Connected ? "RodaBarProgressGood" : a.NeedsAttention ? "RodaBarAmber" : "RodaBarMuted");
+                System.Windows.Automation.AutomationProperties.SetName(dot, (string)dot.ToolTip);
+                row.Children.Add(dot);
                 row.Children.Add(new TextBlock { Text = (a.Protocol.Length > 0 ? a.Protocol + ", " : "") + a.Title, FontWeight = FontWeights.SemiBold });
                 head.Children.Add(row);
                 if (a.NeedsAttention)
@@ -178,6 +181,14 @@ namespace Roda
                     var name = new TextBlock { Text = c.Title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = c == _model.Selected ? FontWeights.Bold : FontWeights.Normal };
                     line.Children.Add(name);
                     line.MouseLeftButtonUp += (s, e) => _model.Select(conv);
+                    line.Focusable = true;
+                    line.KeyDown += (s, e) =>
+                    {
+                        if (e.Key != Key.Enter && e.Key != Key.Space) return;
+                        e.Handled = true;
+                        _model.Select(conv);
+                    };
+                    System.Windows.Automation.AutomationProperties.SetName(line, c.Title);
                     _left.Children.Add(line);
                 }
             }
@@ -239,6 +250,7 @@ namespace Roda
             panel.Children.Add(name);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var add = Btn("Add", () => { });
+            add.IsDefault = true;
             add.Click += (s, e) =>
             {
                 if (service.SelectedItem == null || name.Text.Trim().Length == 0) return;

@@ -12,24 +12,6 @@
              Unloaded="UserControl_Unloaded">
     <UserControl.Resources><ResourceDictionary>
         <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="RodaControls.xaml" /><ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Flyout.xaml" /></ResourceDictionary.MergedDictionaries>
-        <!-- a full-width flat row button (the hidden-network row) -->
-        <Style x:Key="RowButton" TargetType="Button">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Name="Bd" Padding="15,6,15,6" Background="Transparent">
-                            <ContentPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RodaBarRise}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <Style x:Key="SectionHeader" TargetType="TextBlock">
             <Setter Property="Margin" Value="15,8,15,2" />
             <Setter Property="FontSize" Value="11" />
@@ -174,10 +156,10 @@
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListView.ItemContainerStyle>
                                 <Style TargetType="ListViewItem">
-                                    <Setter Property="Focusable" Value="False" />
                                     <Setter Property="Cursor" Value="Hand" />
                                     <Setter Property="ToolTip" Value="Click to connect" />
                                     <EventSetter Event="PreviewMouseLeftButtonUp" Handler="NetworkItem_Click" />
+                                    <EventSetter Event="KeyDown" Handler="NetworkItem_KeyDown" />
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -255,7 +237,7 @@
                         </ListView>
 
                         <!-- 1195A: a network that does not broadcast its name -->
-                        <Button Name="btnHidden" Style="{StaticResource RowButton}" Click="btnHidden_Click" Visibility="Collapsed"
+                        <Button Name="btnHidden" Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left" Margin="15,4,0,6" Click="btnHidden_Click" Visibility="Collapsed"
                                 ToolTip="Join a network whose name is not broadcast">
                             <TextBlock Text="Other network (hidden name)..."
                                        Foreground="{DynamicResource RodaBarText}"

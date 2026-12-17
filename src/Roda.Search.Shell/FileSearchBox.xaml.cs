@@ -24,6 +24,7 @@ namespace Roda.Search.Shell
         public FileSearchBox(IMenuBar host, IAppGrabber appGrabber, ManagedShell.ShellManager shell)
         {
             InitializeComponent();
+            RodaSearchMenu.ToolTip = Roda.ActionCentre.BarObjectUi.Name(Roda.ActionCentre.BarObject.Search);
             SearchHeader.Data = System.Windows.Media.Geometry.Parse(Roda.Common.StatusIcons.Search);
             Roda.Common.PanelColumn.Follow(RodaSearchMenu);   // 2360A (7 Dec 2026): opens in the action centre's column
             Host = host;

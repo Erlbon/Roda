@@ -195,8 +195,8 @@ namespace Roda.MenuBar
             void Set(TextBlock label, bool on)
             {
                 var b = (DecoBorder)label.Parent;
-                b.Background = on ? new SolidColorBrush(Color.FromRgb(0x2F, 0x7F, 0xED)) : Brushes.Transparent;
-                if (on) label.Foreground = Brushes.White;
+                if (on) b.SetResourceReference(Border.BackgroundProperty, "RodaAccent"); else b.Background = Brushes.Transparent;
+                if (on) label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarPanel");
                 else label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             }
             Set(_groupsLabel, !_atoZ);
@@ -217,10 +217,11 @@ namespace Roda.MenuBar
 
         /// <summary>The menu item around the panel takes the mouse, so the press is handled here and the action runs
         /// on the release (as the Programs menu's buttons do).</summary>
-        private static void Click(UIElement element, Action act)
+        private static void Click(FrameworkElement element, Action act)
         {
             element.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
             element.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
+            IconFrame.MakeKeyboardButton(element, act, AutomationProperties.GetName(element));   // 3462: Tab, Enter and Space reach it
         }
 
         private void ShowAddMenu(UIElement anchor)
@@ -263,10 +264,9 @@ namespace Roda.MenuBar
             var label = (TextBlock)_editToggle.Child;
             if (_editing)
             {
-                var blue = new SolidColorBrush(Color.FromRgb(0x2F, 0x7F, 0xED));
-                _editToggle.Background = blue;
-                _editToggle.BorderBrush = blue;
-                label.Foreground = Brushes.White;
+                _editToggle.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+                _editToggle.SetResourceReference(Border.BorderBrushProperty, "RodaAccent");
+                label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarPanel");
             }
             else
             {
@@ -566,7 +566,7 @@ namespace Roda.MenuBar
             {
                 string t = tag;
                 var chip = Chip(t, _editing ? null : () => SetTag(t, true), true);
-                chip.Background = new SolidColorBrush(Color.FromArgb(0x30, 0x2F, 0x7F, 0xED));
+                chip.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
                 chips.Children.Add(chip);
             }
             Put(grid, chips, 2);

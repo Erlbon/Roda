@@ -105,5 +105,21 @@ namespace Roda.Settings.Tests
                 Assert.Equal(0.4, icon.Opacity);
             });
         }
+
+        [Fact]
+        public void An_icon_with_its_own_opacity_gets_it_back_after_a_disable_and_enable_3503()
+        {
+            OnWpfThread(() =>
+            {
+                Border icon = Icon();
+                icon.Opacity = 0.4;
+                icon.IsEnabled = false;
+                IconFrame.Refresh(icon);
+                Assert.Equal(IconFrame.DisabledOpacity, icon.Opacity);
+                icon.IsEnabled = true;
+                IconFrame.Refresh(icon);
+                Assert.Equal(0.4, icon.Opacity);
+            });
+        }
     }
 }

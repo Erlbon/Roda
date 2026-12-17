@@ -310,6 +310,9 @@
                                 <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
                                 <Setter TargetName="knob" Property="Fill" Value="{DynamicResource RodaBarText}"/>
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="track" Property="Background" Value="{DynamicResource RodaBarAmber}"/>
                                 <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>

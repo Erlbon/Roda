@@ -18,7 +18,7 @@ namespace Roda.MenuBarExtensions
     /// </summary>
     public sealed class VolumePanelItem : UserControl
     {
-        private readonly Border _hit;
+        private readonly Roda.Common.DecoBorder _hit;
         private readonly Path _icon;
         private readonly VolumeSurface _surface;
 
@@ -29,7 +29,7 @@ namespace Roda.MenuBarExtensions
             _icon.Width = StatusIcons.BarSize;
             _icon.Height = StatusIcons.BarSize;
             _icon.StrokeThickness = StatusIcons.StrokeThickness;
-            _hit = new Border { Background = Brushes.Transparent, Child = _icon, Cursor = Cursors.Hand, MinWidth = 38, Height = 30, Padding = new Thickness(8, 3, 8, 3) };
+            _hit = new Roda.Common.DecoBorder { Background = Brushes.Transparent, Child = _icon, Cursor = Cursors.Hand, MinWidth = 38, Height = 30, Padding = new Thickness(8, 3, 8, 3) };
             _surface = new VolumeSurface(_hit,
                 (state, muted) => { _icon.Data = Geometry.Parse(StatusIcons.VolumePath(state)); _icon.Opacity = muted ? 0.55 : 1; },
                 tip => { ToolTip = tip; AutomationProperties.SetName(this, tip); },

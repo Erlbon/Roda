@@ -17,7 +17,7 @@ namespace Roda.MenuBarExtensions
         private readonly BatteryRing _icon;
         private readonly TextBlock _text;
         private readonly StackPanel _row;
-        private readonly Border _frame;
+        private readonly Roda.Common.DecoBorder _frame;
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
 
         public BatteryItem()
@@ -30,7 +30,7 @@ namespace Roda.MenuBarExtensions
             _row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
             _row.Children.Add(_icon);
             _row.Children.Add(_text);
-            _frame = new Border { Background = Brushes.Transparent, Height = 30, Child = _row, Cursor = System.Windows.Input.Cursors.Hand };
+            _frame = new Roda.Common.DecoBorder { Background = Brushes.Transparent, Height = 30, Child = _row, Cursor = System.Windows.Input.Cursors.Hand };
             Content = _frame;
             Roda.Common.IconFrame.Attach(_frame, _frame);
             Roda.Common.IconFrame.MakeFocusable(_frame, OpenPowerSettings);
@@ -69,6 +69,12 @@ namespace Roda.MenuBarExtensions
             catch { return true; }
         }
 
+        private void Tip(string text)
+        {
+            ToolTip = text;
+            _frame.ToolTip = text;
+        }
+
         private void Refresh()
         {
             try
@@ -78,7 +84,7 @@ namespace Roda.MenuBarExtensions
                 {
                     _text.Text = "";
                     _icon.Opacity = 0.45;
-                    ToolTip = "Battery: this PC has none";
+                    Tip("Battery: this PC has none");
                     return;
                 }
                 _icon.Opacity = 1;
@@ -88,12 +94,12 @@ namespace Roda.MenuBarExtensions
                 _icon.Percent = pct;
                 _icon.Charging = charging;
                 _text.Text = pct + " %";
-                ToolTip = charging ? $"Battery: {pct} %, charging" : plugged ? $"Battery: {pct} %, plugged in" : $"Battery: {pct} %, on battery";
+                Tip(charging ? $"Battery: {pct} %, charging" : plugged ? $"Battery: {pct} %, plugged in" : $"Battery: {pct} %, on battery");
             }
             catch (Exception ex)
             {
                 _icon.Opacity = 0.45;
-                ToolTip = "Battery (could not be read)";
+                Tip("Battery (could not be read)");
                 System.Diagnostics.Debug.WriteLine("Battery item: " + ex.Message);
             }
         }

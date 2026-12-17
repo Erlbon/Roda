@@ -307,7 +307,7 @@ namespace Roda.ActionCentre
 
             var picture = new Button { Style = (Style)FindResource("LineButton"), Content = body, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center,
                                        HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = stage == PhoneRoomStage.Ready,
-                                       Opacity = PhoneRoomRules.PictureOpacity(stage), Margin = new Thickness(0, 0, 0, 6) };
+                                       Margin = new Thickness(0, 0, 0, 6) };
             picture.Click += (s, e) => PhoneDo("screen", () => _phone.ShowScreen());
             picture.MouseRightButtonUp += (s, e) =>
             {
@@ -474,7 +474,7 @@ namespace Roda.ActionCentre
         private FrameworkElement NavButtons(PhoneRoomStage stage)
         {
             bool works = PhoneRoomRules.ButtonsWork(stage);
-            var row = new UniformGrid { Columns = 3, Width = 150, HorizontalAlignment = HorizontalAlignment.Center, Opacity = works ? 1.0 : 0.45 };
+            var row = new UniformGrid { Columns = 3, Width = 150, HorizontalAlignment = HorizontalAlignment.Center };
             row.Children.Add(NavButton(new Polygon { Points = new PointCollection { new Point(11, 0), new Point(11, 12), new Point(1, 6) }, StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round },
                                        "Back", PhoneButton.Back, works));
             row.Children.Add(NavButton(new Ellipse { Width = 12, Height = 12, StrokeThickness = 1.6 }, "Home", PhoneButton.Home, works));

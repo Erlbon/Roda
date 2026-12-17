@@ -4882,7 +4882,15 @@
   "{0} is not on this PC, and Roda could not get it: {1}.": "{0} er ikke på denne PC-en, og Roda kunne ikke hente den: {1}.",
   "{0} is not on this PC. Getting it was stopped.": "{0} er ikke på denne PC-en. Hentingen ble stoppet.",
   "{0} is not on this PC. Getting it...": "{0} er ikke på denne PC-en. Henter den...",
-  "{0} is not on this PC. Getting it{1}...": "{0} er ikke på denne PC-en. Henter den{1}..."
+  "{0} is not on this PC. Getting it{1}...": "{0} er ikke på denne PC-en. Henter den{1}...",
+  "Move {0} left": "Flytt {0} til venstre",
+  "Move {0} right": "Flytt {0} til høyre",
+  "Capture clipboard history": "Ta opp utklippshistorikk",
+  "Fold {0}": "Fold sammen {0}",
+  "Show {0}": "Vis {0}",
+  "Done: {0}": "Ferdig: {0}",
+  "Edit: {0}": "Rediger: {0}",
+  "Screen {0}: change the menu bar": "Skjerm {0}: endre menylinjen"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",

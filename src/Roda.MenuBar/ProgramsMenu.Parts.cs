@@ -92,7 +92,7 @@ namespace Roda.MenuBar
             else Grabber.LaunchProgram(tile.App);
         }
 
-        private void topTakeOff_Click(object sender, MouseButtonEventArgs e)
+        private void topTakeOff_Click(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
             if (!(sender is FrameworkElement fe) || !(fe.DataContext is ProgramsMenuTile tile) || tile.App is null) return;
@@ -228,10 +228,10 @@ namespace Roda.MenuBar
 
         private static bool AtoZ => !IsPE && Settings.Instance.ProgramsMenuView == "AtoZ";
 
-        private void btnGroups_Click(object sender, MouseButtonEventArgs e) => ChangeView(e, "Groups");
-        private void btnAtoZ_Click(object sender, MouseButtonEventArgs e) => ChangeView(e, "AtoZ");
+        private void btnGroups_Click(object sender, RoutedEventArgs e) => ChangeView(e, "Groups");
+        private void btnAtoZ_Click(object sender, RoutedEventArgs e) => ChangeView(e, "AtoZ");
 
-        private void ChangeView(MouseButtonEventArgs e, string view)
+        private void ChangeView(RoutedEventArgs e, string view)
         {
             e.Handled = true;
             Settings.Instance.ProgramsMenuView = view;

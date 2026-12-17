@@ -37,8 +37,12 @@ namespace Roda.MenuBar
         /// <summary>The buttons act on the press: the menu item around the menu takes the click.</summary>
         private void WireInstallBar()
         {
-            void OnPress(UIElement element, Action action) =>
+            void OnPress(UIElement element, Action action)
+            {
                 element.PreviewMouseLeftButtonDown += (s, e) => { e.Handled = true; action(); };
+                // the mouse press is handled above, so a Click comes only from the keyboard (3463)
+                if (element is System.Windows.Controls.Button key) key.Click += (s, e) => { e.Handled = true; action(); };
+            }
 
             OnPress(btnInstallDone, EndInstalling);
             OnPress(btnInstallRun, () => _ = InstallTickedAsync());

@@ -40,6 +40,7 @@ namespace Roda.MenuBarExtensions
     internal sealed class VolumeSurface
     {
         private readonly FrameworkElement _hit;
+        private readonly FrameworkElement _framed;
         private readonly Action<VolumeState, bool> _showIcon;
         private readonly Action<string> _showTip;
         private readonly Action<bool> _showAvailable;
@@ -47,9 +48,9 @@ namespace Roda.MenuBarExtensions
         private AudioService _svc;
         private VolumeFlyout _flyout;
 
-        public VolumeSurface(FrameworkElement hit, Action<VolumeState, bool> showIcon, Action<string> showTip, Action<bool> showAvailable)
+        public VolumeSurface(FrameworkElement hit, Action<VolumeState, bool> showIcon, Action<string> showTip, Action<bool> showAvailable, FrameworkElement framed = null)
         {
-            _hit = hit; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
+            _hit = hit; _framed = framed ?? hit; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
             hit.Loaded += (s, e) => { Connect(); Refresh(); };
             hit.Unloaded += (s, e) => Disconnect();
             hit.MouseWheel += OnWheel;
@@ -113,7 +114,7 @@ namespace Roda.MenuBarExtensions
         public void Toggle()
         {
             if (!Connect() || !_svc.Available) return;
-            if (_flyout == null) _flyout = new VolumeFlyout(_hit, _svc);
+            if (_flyout == null) _flyout = new VolumeFlyout(_hit, _svc, _framed);
             _flyout.Toggle();
         }
     }
@@ -148,7 +149,7 @@ namespace Roda.MenuBarExtensions
             public double Smooth;
         }
 
-        public VolumeFlyout(FrameworkElement target, AudioService svc)
+        public VolumeFlyout(FrameworkElement target, AudioService svc, FrameworkElement framed)
         {
             _svc = svc;
             // 2881A (13 Dec 2026): cut feet (6 px) and top thin double line, like Roda's menus and panels; the inside is the flyout template (3150A-3155A)
@@ -161,8 +162,8 @@ namespace Roda.MenuBarExtensions
             _frame = frame;
             _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = true, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
-            _popup.Opened += (s, e) => { IconFrame.SetOpen(target, true); _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
-            _popup.Closed += (s, e) => { IconFrame.SetOpen(target, false); _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
+            _popup.Opened += (s, e) => { IconFrame.SetOpen(framed, true); _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
+            _popup.Closed += (s, e) => { IconFrame.SetOpen(framed, false); _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
             // Track mouse-down-outside closes without leaking a strong DependencyPropertyDescriptor static listener.
             _popup.PreviewMouseDown += (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; };
             _meter.Tick += (s, e) => Meter();
@@ -207,10 +208,18 @@ namespace Roda.MenuBarExtensions
 
         private static Border Clickable(UIElement child, Action onClick, string name)
         {
-            var b = new Border { Background = Brushes.Transparent, Child = child, Cursor = Cursors.Hand, CornerRadius = new CornerRadius(4), Focusable = false };
-            b.MouseEnter += (s, e) => b.Background = new SolidColorBrush(Color.FromArgb(0x30, 128, 128, 128));
+            var b = new DecoBorder { Background = Brushes.Transparent, Child = child, Cursor = Cursors.Hand, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Focusable = true, FocusVisualStyle = null };
+            b.MouseEnter += (s, e) => b.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             b.MouseLeave += (s, e) => b.Background = Brushes.Transparent;
+            b.GotKeyboardFocus += (s, e) => b.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
+            b.LostKeyboardFocus += (s, e) => b.BorderBrush = Brushes.Transparent;
             b.MouseLeftButtonUp += (s, e) => { onClick(); e.Handled = true; };
+            b.KeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Enter && e.Key != Key.Space) return;
+                onClick();
+                e.Handled = true;
+            };
             System.Windows.Automation.AutomationProperties.SetName(b, name);
             return b;
         }
