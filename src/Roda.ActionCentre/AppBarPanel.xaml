@@ -58,7 +58,7 @@
     </Window.Resources>
 
     <!-- 2881A (13 Dec 2026): thin double line on the panel's inner (right) edge -->
-    <deco:DecoBorder BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,1,0" Rule="{DynamicResource RodaBarLine}" RuleEdge="Right">
+    <deco:DecoBorder x:Name="PanelFrame" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,1,0" Rule="{DynamicResource RodaBarLine}" RuleEdge="Right">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

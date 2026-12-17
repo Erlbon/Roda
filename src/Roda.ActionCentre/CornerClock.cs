@@ -22,7 +22,9 @@ namespace Roda.ActionCentre
             FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 8, 0)
         };
-        private int _textWidthPx, _heightPx, _contentLeftPx = int.MaxValue;
+        // On the left edge (swapped sides) the clock is in the top-left corner and the "content edge" is the right one
+        private readonly bool _onLeft = StatusColumn.OnLeft;
+        private int _textWidthPx, _heightPx, _contentLeftPx = StatusColumn.OnLeft ? int.MinValue : int.MaxValue;
         private readonly IActionCentreOptions _options;
         private readonly IntPtr _hwnd;
         private System.Drawing.Rectangle _screen;
@@ -46,7 +48,8 @@ namespace Roda.ActionCentre
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             // 3202 (16 Dec 2026, Erlend): the time is a plate of its own on the rail's ground, with a line on its left
             // edge; the menu bar's line runs under it. Wider than the rail, it grows to the left and the rail stays as it is.
-            var plate = new Border { BorderThickness = new Thickness(1, 0, 0, 0), Child = _text };
+            if (_onLeft) _text.HorizontalAlignment = HorizontalAlignment.Left;
+            var plate = new Border { BorderThickness = _onLeft ? new Thickness(0, 0, 1, 0) : new Thickness(1, 0, 0, 0), Child = _text };
             plate.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             Content = plate;
             // owned by the panel's window, so always above it; the native owner, since the panel may not be shown yet
@@ -115,7 +118,7 @@ namespace Roda.ActionCentre
             const int HTTRANSPARENT = -1;
             if (msg != WM_NCHITTEST || _screen.IsEmpty) return IntPtr.Zero;
             int x = (short)(lParam.ToInt64() & 0xFFFF);
-            if (x >= _screen.Right - _textWidthPx) return IntPtr.Zero;
+            if (_onLeft ? x < _screen.Left + _textWidthPx : x >= _screen.Right - _textWidthPx) return IntPtr.Zero;
             handled = true;
             return (IntPtr)HTTRANSPARENT;
         }
@@ -123,6 +126,12 @@ namespace Roda.ActionCentre
         private void Reposition()
         {
             if (_screen.IsEmpty || _textWidthPx == 0) return;
+            if (_onLeft)
+            {
+                int right = Math.Max(_screen.Left + _textWidthPx, _contentLeftPx);
+                Native.PlaceTopmost(_hwnd, _screen.Left, _screen.Top, right - _screen.Left, _heightPx);
+                return;
+            }
             int left = Math.Min(_screen.Right - _textWidthPx, _contentLeftPx);
             Native.PlaceTopmost(_hwnd, left, _screen.Top, _screen.Right - left, _heightPx);
         }

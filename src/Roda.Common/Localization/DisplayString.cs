@@ -617,6 +617,10 @@ namespace Roda.Common.Localization
 
         public static string sSettings_PositionTop => getString();
 
+        public static string sSettings_SwapBars => getString();
+
+        public static string sSettings_SwapPanels => getString();
+
         public static string sSettings_Taskbar_DisplayMode => getString();
 
         public static string sSettings_Taskbar_DisplayModeAppBar => getString();

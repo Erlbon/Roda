@@ -52,16 +52,43 @@ namespace Roda.Common
             return true;
         }
 
-        /// <summary>The same for the screen with this device name (true when it cannot be found).</summary>
-        public static bool RightEdgeIsFreeFor(string deviceName)
+        /// <summary>The mirror of <see cref="RightEdgeIsFree"/>: no other screen lies beyond the screen's left edge.</summary>
+        public static bool LeftEdgeIsFree(System.Drawing.Rectangle screen, IEnumerable<System.Drawing.Rectangle> all)
+        {
+            foreach (System.Drawing.Rectangle other in all)
+            {
+                if (other == screen) continue;
+                bool across = other.Right >= screen.Left && other.Left < screen.Left;
+                if (across && screen.Top < other.Bottom && other.Top < screen.Bottom) return false;
+            }
+            return true;
+        }
+
+        /// <summary>The panel's edge is free for the screen with this device name: the right edge, or the left one when
+        /// the sides are swapped (true when the screen cannot be found).</summary>
+        public static bool PanelEdgeIsFreeFor(string deviceName)
         {
             try
             {
                 var screens = System.Windows.Forms.Screen.AllScreens;
                 var mine = screens.FirstOrDefault(s => string.Equals(s.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase));
-                return mine == null || RightEdgeIsFree(mine.Bounds, screens.Select(s => s.Bounds));
+                if (mine == null) return true;
+                var all = screens.Select(s => s.Bounds);
+                return OnLeft ? LeftEdgeIsFree(mine.Bounds, all) : RightEdgeIsFree(mine.Bounds, all);
             }
             catch { return true; }
+        }
+
+        /// <summary>Swap left and right: the status panel and its rail stand on the left edge (and the program panel on the
+        /// right). Read by every bar and panel; set once at start and when the setting changes.</summary>
+        public static bool OnLeft { get; private set; }
+
+        /// <summary>Sets <see cref="OnLeft"/>; the bars, which listen to <see cref="Changed"/>, make their ends again.</summary>
+        public static void SetOnLeft(bool onLeft)
+        {
+            if (OnLeft == onLeft) return;
+            OnLeft = onLeft;
+            Changed?.Invoke();
         }
 
         // ---- shared state: the panel's, read by every bar ----
@@ -117,6 +144,15 @@ namespace Roda.Common
         {
             double top = Math.Max(screenTop, Math.Min(itemTop, screenBottom - menuHeight));
             return (railLeft - itemLeft - menuWidth, top - itemTop);
+        }
+
+        /// <summary>The mirror of <see cref="LeftOfRail"/> for a rail on the left edge: the menu's left edge on the rail's
+        /// right edge, the top as there.</summary>
+        public static (double x, double y) RightOfRail(double railRight, double itemLeft, double itemTop, double menuHeight,
+                                                       double screenTop, double screenBottom)
+        {
+            double top = Math.Max(screenTop, Math.Min(itemTop, screenBottom - menuHeight));
+            return (railRight - itemLeft, top - itemTop);
         }
 
         /// <summary>14 Dec 2026: the rail's bell opens and closes the panel, but leaves a pinned, open panel open and pinned

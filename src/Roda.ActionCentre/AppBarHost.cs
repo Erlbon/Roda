@@ -31,6 +31,7 @@ namespace Roda.ActionCentre
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private readonly WindowWatcher _windows;
         private AppBarPanel _panel;
+        private readonly PanelSide _side;
         private int _tick;
         private bool _listDirty = true;
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
@@ -42,7 +43,9 @@ namespace Roda.ActionCentre
             _programs = programs;
             _windows = new WindowWatcher(shell);
             // a file dragged onto a strip opens the app bar there, so it can be dropped to pin it (1820A)
-            _edges = new EdgeStripSet(shell, PanelSide.Left, "App bar", strip => strip.OpenOnDrag(OpenOnStrip));
+            // the program panel takes the edge the status panel leaves: the left one, or the right one when swapped
+            _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Right : PanelSide.Left;
+            _edges = new EdgeStripSet(shell, _side, "App bar", strip => strip.OpenOnDrag(OpenOnStrip));
         }
 
         /// <param name="shell">Roda's ShellManager: the strips are app bars through it, and its window list feeds the
@@ -64,7 +67,7 @@ namespace Roda.ActionCentre
 
         private void Begin()
         {
-            _panel = new AppBarPanel(_options, _programs, line => AppBarLines.PickWindow(line, _windows.LastUsed));
+            _panel = new AppBarPanel(_options, _programs, line => AppBarLines.PickWindow(line, _windows.LastUsed), _side);
             _panel.PinChanged += OnPinChanged;
             _panel.WidthChanged += OnWidthChanged;
             _programs.PinnedChanged += OnPinnedChanged;
@@ -148,7 +151,8 @@ namespace Roda.ActionCentre
                 // no strips (the preview rig): the primary screen's left edge
                 System.Drawing.Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
                 double scale = System.Windows.Media.VisualTreeHelper.GetDpi(_panel).DpiScaleX;
-                _panel.MoveTo(new System.Drawing.Rectangle(wa.Left, wa.Top, (int)Math.Round(_panel.WidthDip * scale), wa.Height));
+                int w = (int)Math.Round(_panel.WidthDip * scale);
+                _panel.MoveTo(new System.Drawing.Rectangle(_side == PanelSide.Right ? wa.Right - w : wa.Left, wa.Top, w, wa.Height));
             }
         }
 
@@ -293,7 +297,7 @@ namespace Roda.ActionCentre
             else
             {
                 Screen primary = Screen.PrimaryScreen;
-                nearEdge = EdgeGeometry.AtScreenEdge(PanelSide.Left, primary.Bounds, primary.WorkingArea, p);
+                nearEdge = EdgeGeometry.AtScreenEdge(_side, primary.Bounds, primary.WorkingArea, p);
             }
 
             // Over the panel, or its right-click menu is open (the menu may reach beyond the panel).
