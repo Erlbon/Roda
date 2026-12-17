@@ -79,16 +79,17 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 | 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
 | 123A | Dossier takes This PC (its Home page) and the Recycle Bin (its Trash); Control Panel and other Windows-only places stay with Explorer | **Built** in Roda (`FileManagerChoice.DossierTarget`) and in Dossier (build 2026-12-16#02 reads `home://` and `trash://` from the command line) |
 
-### Section 3az: The CSV/SQL client, Spoke-Quaero (16 Dec 2026, cards 3320-3329)
+### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3336)
 
-Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-dec-2026-cards-3320-3329-all-answered).
+Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec-2026-cards-3320-3336-all-answered).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 3320C, 3321A | Spoke-Quaero, a repository and a program of its own, fetched on the Spokes page | medium | Built | A Roda release that carries the new `spokes.json` (Roda's Spokes page reads the list from Roda's newest release) | The next Roda release |
 | 3322A | A window from the Roda menu's Tools box; the Data room (3322B) later | small | Part built | A run in a live Roda; a line under programs | The next Roda release |
 | 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero | A look at the window by eye; a Spoke-Quaero release with the decimal rule (v0.1.0 has not) | - |
-| 3328A, 3329A | MSSQL and ODBC next (Netezza, Oracle through ODBC), then Snowflake and Databricks | large | Not built | Everything | The CSV slice |
+| 3328A, 3329A, 3330A-3336A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), not in a release yet | The v0.1.2 release; Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye | Erlend's yes to release v0.1.2 |
+| 3328A (the "then" part) | Snowflake and Databricks, and .xlsx in (slice 3) | large | Not built | Everything | The MSSQL and ODBC slice |
 
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
 
@@ -2257,7 +2258,7 @@ Erlend, 16 Dec 2026, after the Startup doctor's reading was merged into Spoke-Vi
 
 Part of the build, not a card: Roda carries Spoke-Vigil at a commit from before the startup check, so the build moves it up. Argus's Startup page stays until this window works (3171B).
 
-## 3az. Decided: the CSV/SQL client, Spoke-Quaero (16 Dec 2026, cards 3320-3329, all answered)
+## 3az. Decided: the CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3336, all answered)
 
 Erlend, 16 Dec 2026: "open new session for the csv/sql client", from "Do these first", items 1-4 in
 `docs/INSPIRATION-VALUE.md` (DuckDB; Microsoft.Data.SqlClient and ODBC; the Snowflake connector and the ADBC Databricks
@@ -2281,14 +2282,22 @@ the first of the two questions left in INSPIRATION-VALUE.md; 3320C answers the s
 | 3325A | The grid fetches rows as you scroll: the status line gives the full count, every row can be reached, only rows near the screen are held. Export always writes all rows | **Built** (as 3323A): `RowPages`, pages of 500 rows, 8 held. A 2-million-row CSV (68 MB) counted in 0.2 s, about 300 MB in all, the last row reached by scrolling. The grid's own sorting is off |
 | 3326B | Export to CSV and to .xlsx (ClosedXML) in the first slice; reading .xlsx in comes in the next slice | **Built** (as 3323A): `ExportCsv` (DuckDB's COPY), `ExportXlsx`; a result over Excel's 1,048,575 rows is refused with the reason. Tested, and run through the window's Save dialog. Not built: .xlsx in |
 | 3327C | The CSV export's separator: the separator of the CSV the query read, when it read one (or several with the same separator); otherwise the list separator Windows has set for the user (semicolon on a Norwegian PC). Shown beside Export, and can be changed | **Built** (as 3323A): `SourcesElseWindows`, `SeparatorFor`. Tested. The decimal sign follows the same rule (Erlend, 16 Dec 2026: B): the CSVs the query read, otherwise Windows' decimal sign; a comma-separated export always gets a point. A semicolon CSV's 12,5 is now read as a number (DuckDB's sniffer does not look for a decimal comma). Spoke-Quaero PR 1, merged 16 Dec 2026, not in a release yet; tested, not tried by hand |
-| 3328A | Next after the CSV slice: MSSQL and ODBC (Microsoft.Data.SqlClient, System.Data.Odbc), covering MSSQL, Netezza (IBM's ODBC driver) and Oracle (Oracle's ODBC driver); then Snowflake and Databricks | Not built |
-| 3329A | Oracle through ODBC only; nothing of Oracle's ships with the client, so the Spoke stays under one open licence. Oracle's own driver can be looked at in the Oracle slice if ODBC proves clumsy | Not built |
+| 3328A | Next after the CSV slice: MSSQL and ODBC (Microsoft.Data.SqlClient, System.Data.Odbc), covering MSSQL, Netezza (IBM's ODBC driver) and Oracle (Oracle's ODBC driver); then Snowflake and Databricks | **Built** in Spoke-Quaero (PR 2, merged 17 Dec 2026), with one change decided on the way (17 Dec 2026, Erlend: "B, ODBC only"): MSSQL goes through Microsoft's ODBC driver too, not Microsoft.Data.SqlClient, because SqlClient needs `Microsoft.Data.SqlClient.SNI.dll`, which is under Microsoft's own distribution terms (use only inside the app, users must accept protective terms, indemnity), not an open licence. Alternatives looked at: SqlClient's managed networking switch (`UseManagedNetworkingOnWindows`; Microsoft calls it for testing, no non-domain Windows sign-in; not finished here), TdsLib (login only), Cosmo (`CosmoSQLClient.MsSql`: DLLs only, its repo not public, NTLM only; Erlend: "We cannot use cosmo if we do not have the code"). Snowflake and Databricks are not built (slice 3) |
+| 3329A | Oracle through ODBC only; nothing of Oracle's ships with the client, so the Spoke stays under one open licence. Oracle's own driver can be looked at in the Oracle slice if ODBC proves clumsy | **Built** the same way (every kind goes through ODBC). Not tried: no Oracle driver on the build PC |
+| 3330A | A server's rows are copied into the DuckDB result table, so the grid, paging and export are the CSV's own (about 100 lines instead of about 300 for a second engine) | **Built**: `QueryEngine.RunServer`, `Load`. Tested on a fake reader and on a local SQL Server (300,000 rows in 4 s) |
+| 3331B | "Keep as table..." keeps a result as a named DuckDB table, so a later query can join it with the CSVs | **Built**: `KeepResult`, "Kept results" in the list. Tested (a join with a CSV) |
+| 3332A | One connection dialog with a Kind box (SQL Server, ODBC driver, ODBC connection text) that decides the fields; a Test button | **Built**: `ConnectionDialog`. The window opens in all three kinds; not looked at by eye. "Trust the server's certificate" is a tick on the SQL Server kind (a server with its own certificate needs it) |
+| 3333A | Saved connections in `connections.json` under `Spoke-Quaero` in Application Data, without the password; the password in Windows' Credential Manager (a `Pwd=` in an ODBC text is moved there) | **Built**: `ConnectionStore`. Tested: the password never reaches the file |
+| 3334A | Read-only by default, with "Allow changes" per connection; the guard looks at the words outside quotes and comments (a single select or with query, no insert, update, delete, into, exec and the like), not a parser | **Built**: `ReadOnlyGuard`. Tested |
+| 3335C | A big server result: row count while it arrives, a Cancel button, and a stop that keeps nothing when the PC has under 1 GB of free memory | **Built**. Tested on a fake reader (cancel and the low-memory stop). A first guard of "memory load over 90 %" stopped every fetch on a PC at 94 %, so it is free bytes, not a percentage |
+| 3336A | The server's tables and views in the left list, loaded when the connection is opened; a double-click puts the name in the SQL | **Built**: `ServerConnection.Tables` (ODBC's schema list). Tried on the local SQL Server |
 
 The slices:
 1. CSV: open a CSV (Open, drag and drop, or on the command line), SQL on it with DuckDB, the scrolling grid, export to
    CSV and .xlsx (3322A-3327C). Then Roda's side: the submodule, "CSV/SQL..." in the Tools box, greyed with the reason
    when the program is missing, and the part on the Spokes page.
-2. MSSQL and ODBC (3328A, 3329A), with secrets in Windows' credential storage until Spoke-Ego exists.
+2. MSSQL and ODBC (3328A, 3329A, 3330A-3336A), with secrets in Windows' credential storage until Spoke-Ego exists.
+   Built 17 Dec 2026 (Spoke-Quaero PR 2); not in a release yet.
 3. Snowflake and Databricks; .xlsx in.
 4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
    INSPIRATION-VALUE.md.
