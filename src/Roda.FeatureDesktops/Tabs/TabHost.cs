@@ -1,0 +1,206 @@
+// Roda addition (17 Dec 2026, card 3708A). Licensed under the Apache License 2.0, like the rest of this tree.
+// A strip of tabs with a program's own window in each: the host window owns the program's window, which has its frame
+// taken off and is put on the tab area (owned windows, not SetParent, as tried on 17 Dec 2026 with Character Map and
+// ScummVM). Only the active tab's window is shown. It knows nothing about games: a tab is a name and a process.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+
+namespace Roda.FeatureDesktops.Tabs
+{
+    public sealed class TabHost : Grid
+    {
+        private sealed class Tab
+        {
+            public string Name;
+            public int ProcessId;
+            public IntPtr Window;
+            public Button Button;
+        }
+
+        private readonly StackPanel _strip = new StackPanel { Orientation = Orientation.Horizontal };
+        private readonly Border _area = new Border { Background = Brushes.Transparent };
+        private readonly List<Tab> _tabs = new List<Tab>();
+        private Tab _active;
+        private Window _owner;
+        private Rect _placed;
+
+        /// <summary>A tab's program has ended and its tab is gone; the argument is the tab's name.</summary>
+        public event Action<string> TabEnded;
+
+        public TabHost()
+        {
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            SetRow(_area, 1);
+            Children.Add(_strip);
+            Children.Add(_area);
+            LayoutUpdated += (s, e) => Place();
+            IsVisibleChanged += (s, e) => Place();
+        }
+
+        public int Count => _tabs.Count;
+
+        /// <summary>Puts a running program in a new tab and shows it. Waits up to 30 seconds for the program's window.
+        /// False when the program ended or never showed a window.</summary>
+        public async Task<bool> AddAsync(string name, int processId)
+        {
+            Window owner = Window.GetWindow(this);
+            if (owner == null) return false;
+            IntPtr window = await FindWindowAsync(processId);
+            if (window == IntPtr.Zero) return false;
+            Hook(owner);
+
+            TabNative.Own(window, new WindowInteropHelper(owner).Handle);
+            var tab = new Tab { Name = name, ProcessId = processId, Window = window };
+            tab.Button = new Button { Content = name, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(0) };
+            tab.Button.Click += (s, e) => Select(tab);
+            _strip.Children.Add(tab.Button);
+            _tabs.Add(tab);
+            Select(tab);
+            Watch(tab);
+            return true;
+        }
+
+        public void Select(int index)
+        {
+            if (index >= 0 && index < _tabs.Count) Select(_tabs[index]);
+        }
+
+        private void Select(Tab tab)
+        {
+            _active = tab;
+            foreach (Tab t in _tabs)
+            {
+                if (t == tab) t.Button.SetResourceReference(BackgroundProperty, "SearchTitleBackground");
+                else t.Button.Background = Brushes.Transparent;
+                t.Button.SetResourceReference(Control.ForegroundProperty, "SearchTitleText");
+            }
+            _placed = Rect.Empty;
+            Place();
+        }
+
+        private void Hook(Window owner)
+        {
+            if (_owner == owner) return;
+            _owner = owner;
+            owner.LocationChanged += (s, e) => Place();
+            owner.SizeChanged += (s, e) => Place();
+            owner.StateChanged += (s, e) => { _placed = Rect.Empty; Place(); };
+            owner.Closed += (s, e) => _tabs.Clear();
+        }
+
+        /// <summary>The active tab's window on the tab area, every other window hidden; all hidden while the host is not
+        /// showing or its window is minimised.</summary>
+        private void Place()
+        {
+            bool showing = _owner != null && IsVisible && _owner.WindowState != WindowState.Minimized && _area.ActualWidth > 0;
+            Rect area = Rect.Empty;
+            if (showing)
+            {
+                DpiScale dpi = VisualTreeHelper.GetDpi(this);
+                Point top = _area.PointToScreen(new Point(0, 0));
+                area = new Rect(top.X, top.Y, _area.ActualWidth * dpi.DpiScaleX, _area.ActualHeight * dpi.DpiScaleY);
+            }
+            if (area == _placed) return;
+            _placed = area;
+            foreach (Tab t in _tabs)
+            {
+                if (showing && t == _active) TabNative.Show(t.Window, area);
+                else TabNative.Hide(t.Window);
+            }
+        }
+
+        private void Watch(Tab tab)
+        {
+            try
+            {
+                Process p = Process.GetProcessById(tab.ProcessId);
+                p.EnableRaisingEvents = true;
+                p.Exited += (s, e) => Dispatcher.BeginInvoke(new Action(() => Remove(tab)));
+                if (p.HasExited) Remove(tab);
+            }
+            catch (ArgumentException) { Remove(tab); }
+        }
+
+        private void Remove(Tab tab)
+        {
+            if (!_tabs.Remove(tab)) return;
+            _strip.Children.Remove(tab.Button);
+            if (_active == tab) { _active = null; if (_tabs.Count > 0) Select(_tabs[_tabs.Count - 1]); }
+            TabEnded?.Invoke(tab.Name);
+        }
+
+        private static async Task<IntPtr> FindWindowAsync(int processId)
+        {
+            for (int i = 0; i < 150; i++)
+            {
+                IntPtr found = WindowPicker.Pick(TabNative.WindowsOf(processId));
+                if (found != IntPtr.Zero) return found;
+                await Task.Delay(200);
+            }
+            return IntPtr.Zero;
+        }
+    }
+
+    internal static class TabNative
+    {
+        private delegate bool EnumProc(IntPtr h, IntPtr l);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc p, IntPtr l);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
+
+        private const int GWLP_HWNDPARENT = -8, GWL_STYLE = -16, SW_HIDE = 0, SW_SHOWNA = 8;
+        private const uint GW_OWNER = 4, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
+        private const long WS_CAPTION = 0xC00000, WS_THICKFRAME = 0x40000;
+
+        public static List<WindowInfo> WindowsOf(int processId)
+        {
+            var found = new List<WindowInfo>();
+            EnumWindows((h, l) =>
+            {
+                GetWindowThreadProcessId(h, out uint pid);
+                if (pid != (uint)processId) return true;
+                GetWindowRect(h, out RECT r);
+                var cls = new System.Text.StringBuilder(256);
+                GetClassName(h, cls, cls.Capacity);
+                found.Add(new WindowInfo(h, IsWindowVisible(h), cls.ToString(), r.R - r.L, r.B - r.T, GetWindow(h, GW_OWNER) != IntPtr.Zero));
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        /// <summary>The program's window is owned by the host (it stays above it and goes with it), without a title bar or
+        /// frame, so it looks part of the tab.</summary>
+        public static void Own(IntPtr window, IntPtr owner)
+        {
+            SetWindowLongPtr(window, GWLP_HWNDPARENT, owner);
+            long style = GetWindowLongPtr(window, GWL_STYLE).ToInt64() & ~(WS_CAPTION | WS_THICKFRAME);
+            SetWindowLongPtr(window, GWL_STYLE, new IntPtr(style));
+        }
+
+        public static void Show(IntPtr window, Rect screen)
+        {
+            SetWindowPos(window, IntPtr.Zero, (int)Math.Round(screen.X), (int)Math.Round(screen.Y), (int)Math.Round(screen.Width),
+                         (int)Math.Round(screen.Height), SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            ShowWindow(window, SW_SHOWNA);
+        }
+
+        public static void Hide(IntPtr window) => ShowWindow(window, SW_HIDE);
+    }
+}
