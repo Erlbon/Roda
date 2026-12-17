@@ -602,5 +602,14 @@ namespace Roda.Network.Tests
             Assert.Equal("Hjemme", NetworkLogic.SsidText(Encoding.UTF8.GetBytes("Hjemme")));
             Assert.Equal("Blåbær", NetworkLogic.SsidText(Encoding.UTF8.GetBytes("Blåbær")));
         }
+
+        [Fact]
+        public void A_connection_name_cannot_end_the_elevated_PowerShell_string_early()
+        {
+            Assert.Equal("'Home'", NetworkService.PsLiteral("Home"));
+            Assert.Equal("'Erlend''s'", NetworkService.PsLiteral("Erlend's"));
+            Assert.Equal("'Erlend’’s LAN'", NetworkService.PsLiteral("Erlend’s LAN"));
+            Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
+        }
     }
 }

@@ -66,6 +66,15 @@ namespace Roda.Settings.Tests
             Assert.False(UpdateRules.IsNewer(new Version(0, 4, 605, 45356), new Version(0, 4, 605)));
 
         [Fact]
+        public void A_release_page_outside_github_is_never_taken_as_the_page_to_open()
+        {
+            Assert.Equal("https://github.com/Erlbon/Roda/releases/tag/x", ReleaseRules.GitHubPageOnly("https://github.com/Erlbon/Roda/releases/tag/x"));
+            Assert.Null(ReleaseRules.GitHubPageOnly("https://github.com.evil.example/x"));
+            Assert.Null(ReleaseRules.GitHubPageOnly("file:///C:/Windows/System32/calc.exe"));
+            Assert.Null(ReleaseRules.GitHubPageOnly(null));
+        }
+
+        [Fact]
         public void ParseLatest_finds_the_setup_and_the_sums()
         {
             var r = UpdateRules.ParseLatest(Latest());

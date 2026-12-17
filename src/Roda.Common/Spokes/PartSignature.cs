@@ -3,7 +3,8 @@
 // on its certificate) is put in place only when every .exe and .dll in its package passes Windows' own check
 // (WinVerifyTrust) and carries that name. It runs after the SHA256SUMS and fingerprint checks, on the unpacked package,
 // before anything is moved into the part's folder; a part that fails is refused and its download deleted. Parts without
-// "signer" keep the two checks. Roda's own setup update is not part of it (2675A).
+// "signer" keep the two checks. A part whose release file is its own setup gets the same check on that exe, before it
+// runs (card 3401). Roda's own setup update is not part of it (2675A).
 using System;
 using System.IO;
 using System.Linq;
@@ -43,18 +44,25 @@ namespace Roda.Common.Spokes
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
             foreach (string file in files)
             {
-                string shown = Path.GetRelativePath(folder, file);
-                SignatureInfo info;
-                try { info = check.Check(file); }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Security.Cryptography.CryptographicException)
-                {
-                    info = null;
-                }
-                if (info == null || !info.Trusted)
-                    return string.Format(DisplayString.Translate("{0} is not signed, or Windows does not trust its signature"), shown);
-                if (!string.Equals(info.Signer?.Trim(), signer.Trim(), StringComparison.OrdinalIgnoreCase))
-                    return string.Format(DisplayString.Translate("{0} is signed by {1}, not by {2}"), shown, info.Signer ?? "?", signer);
+                string why = WhyFileNotSigned(file, Path.GetRelativePath(folder, file), signer, check);
+                if (why != null) return why;
             }
+            return null;
+        }
+
+        /// <summary>The same check for one file (a part's own setup exe), named <paramref name="shown"/> in the reason.</summary>
+        public static string WhyFileNotSigned(string file, string shown, string signer, ISignatureCheck check)
+        {
+            SignatureInfo info;
+            try { info = check?.Check(file); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Security.Cryptography.CryptographicException)
+            {
+                info = null;
+            }
+            if (info == null || !info.Trusted)
+                return string.Format(DisplayString.Translate("{0} is not signed, or Windows does not trust its signature"), shown);
+            if (!string.Equals(info.Signer?.Trim(), signer.Trim(), StringComparison.OrdinalIgnoreCase))
+                return string.Format(DisplayString.Translate("{0} is signed by {1}, not by {2}"), shown, info.Signer ?? "?", signer);
             return null;
         }
     }

@@ -166,7 +166,16 @@ Section "Roda"
   ${EndIf}
 
   ; 2775A: an update from the old place (%LOCALAPPDATA%\Programs\Roda) removes the old copy; Roda moves its settings
+  ; 3421: only a folder named Roda or System is taken away; a registry value pointing at any other folder holding a Roda.exe is left alone
+  StrCpy $0 $OldDir 7 -7
+  StrCpy $1 $OldDir 5 -5
+  StrCpy $2 0
+  ${If} $0 == "\System"
+  ${OrIf} $1 == "\Roda"
+    StrCpy $2 1
+  ${EndIf}
   ${If} $OldDir != $INSTDIR
+  ${AndIf} $2 == 1
   ${AndIf} ${FileExists} "$OldDir\Roda.exe"
     DetailPrint "Removing Roda's old copy in $OldDir"
     RMDir /r "$OldDir"
@@ -413,7 +422,7 @@ Section "Uninstall"
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegKey HKCU "${UNINSTKEY}"
   RMDir /r "$SMPROGRAMS\Roda"
-  ; Guard against tampered Install_Dir / /D= pointing outside a Roda folder
+  ; Guard against /D= pointing outside a Roda folder
   ${If} ${FileExists} "$INSTDIR\Roda.exe"
     RMDir /r "$INSTDIR"
   ${EndIf}

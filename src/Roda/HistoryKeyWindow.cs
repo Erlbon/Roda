@@ -191,7 +191,22 @@ namespace Roda
 
         private void CopyKey()
         {
-            try { System.Windows.Clipboard.SetDataObject(_key.Value, true); }
+            string key = _key.Value;
+            try
+            {
+                var data = new DataObject();
+                data.SetText(key);
+                // the formats Windows' clipboard history and cloud sync, and Roda's own history, leave alone (card 3407)
+                foreach (string format in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" })
+                    data.SetData(format, new System.IO.MemoryStream(new byte[4]));
+                System.Windows.Clipboard.SetDataObject(data, true);
+                var dispatcher = Dispatcher;
+                System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(60)).ContinueWith(_ => dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { if (System.Windows.Clipboard.ContainsText() && System.Windows.Clipboard.GetText() == key) System.Windows.Clipboard.Clear(); }
+                    catch (COMException) { }
+                })));
+            }
             catch (COMException) { _problem.Text = "Windows would not let Roda use the clipboard. Select the key and copy it by hand."; }
         }
 

@@ -154,7 +154,7 @@ namespace Roda
         private void ReadAsAdministrator()
         {
             _status.Text = Text("Waiting for Windows to ask for permission...");
-            Task.Run(() => StartupAdminLauncher.Run(new StartupAdminJob { Action = "read" })).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+            Task.Run(() => StartupAdminLauncher.Run("read", null)).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (t.IsFaulted) _message = t.Exception.GetBaseException().Message;
                 else if (t.Result.Error != null) _message = Text(t.Result.Error);
@@ -163,16 +163,16 @@ namespace Roda
             })));
         }
 
-        /// <summary>Asks first, then does one turn off or undo as administrator. Null Turned means undo.</summary>
-        private bool AskAndRunAsAdministrator(StartupAdminJob job)
+        /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
+        private bool AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
         {
             if (MessageBox.Show(this, Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"),
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
-            var result = StartupAdminLauncher.Run(job);
+            var result = StartupAdminLauncher.Run(action, id);
             if (result.Error != null) { _message = Text(result.Error); return true; }
-            if (job.Action == "turnoff") _log.Add(result.Turned);
-            else _log.Remove(_log.Items.First(t => t.Id == job.Turned.Id && t.Where == job.Turned.Where && t.Name == job.Turned.Name));
-            _message = Text(job.Action == "turnoff" ? "Turned off:" : "Put back:") + " " + (job.Item?.Name ?? job.Turned.Title) + ".";
+            if (action == "turnoff") _log.Add(result.Turned);
+            else _log.Remove(_log.Items.First(t => t.Id == turned.Id && t.Where == turned.Where && t.Name == turned.Name));
+            _message = Text(action == "turnoff" ? "Turned off:" : "Put back:") + " " + title + ".";
             return true;
         }
 
@@ -231,7 +231,7 @@ namespace Roda
             string error = StartupTurnOff.TurnOff(r.Item, _log, StartupQuarantine.QuarantineFolder);
             if (error == StartupTurnOff.NeedsAdmin)
             {
-                AskAndRunAsAdministrator(new StartupAdminJob { Action = "turnoff", Item = r.Item, QuarantineFolder = StartupQuarantine.QuarantineFolder });
+                AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name, null);
                 Reload();
                 return;
             }
@@ -245,7 +245,7 @@ namespace Roda
             string error = StartupTurnOff.Undo(r.Turned, _log);
             if (error == StartupTurnOff.NeedsAdmin)
             {
-                AskAndRunAsAdministrator(new StartupAdminJob { Action = "undo", Turned = r.Turned });
+                AskAndRunAsAdministrator("undo", r.Turned.Id, r.Turned.Title, r.Turned);
                 Reload();
                 return;
             }

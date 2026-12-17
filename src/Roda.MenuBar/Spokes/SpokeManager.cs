@@ -240,10 +240,17 @@ namespace Roda.MenuBar.Spokes
                 // 2675A: a part with a signer is put in place only when every .exe and .dll in it is signed by that name
                 Func<string, string> vet = part.Signer == null ? null : root => PartSignature.WhyNotSigned(root, part.Signer, Signatures);
                 if (part.Setup != null)
+                {
+                    string why = part.Signer == null ? null : PartSignature.WhyFileNotSigned(zip, lookup.File.Name, part.Signer, Signatures);
+                    if (why != null) throw new InvalidDataException(why);
                     await Task.Run(() => PartFiles.RunSetup(zip, folder, part.Check), cancel).ConfigureAwait(false);   // the release file is its own setup
+                    if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: the setup is signed by {part.Signer}");
+                }
                 else
+                {
                     await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check, vet), cancel).ConfigureAwait(false);
-                if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: every .exe and .dll is signed by {part.Signer}");
+                    if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: every .exe and .dll is signed by {part.Signer}");
+                }
                 string version = lookup.Release.Version?.ToString();
                 Records.Set(part.Id, new InstalledPart
                 {
