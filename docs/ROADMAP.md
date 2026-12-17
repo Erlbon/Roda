@@ -495,6 +495,26 @@ Erlend, 12 Dec 2026, on seeing the Spokes page offer `%LOCALAPPDATA%\Programs\Sp
 | 2777A | Changing the folder while Roda runs from it: Roda copies `System` to the new place, closes, and a window of Roda's own (the new copy) moves everything else with progress and Cancel, then starts Roda again from the new place. The paths Windows keeps (logon shell, sign-in start, Start-menu folder, uninstall entry; the cursors and the .apk link already follow) are set right at every start | medium | Built | | 2775A, 2772A |
 | 2778A | Uninstalling takes Roda itself away and asks about the rest of the folder, each with its size, nothing ticked; the folder and its note stay unless everything is ticked | small | Built | | 2775A |
 
+### Section 3bc: Rooms: tabs in the Games room, and tray icons by room (17 Dec 2026, cards 3700-3705)
+
+Decided in chat on 17 Dec 2026, no decision page; the words in the table are Erlend's. His reason for rooms: "collecting all the similar content in one location, and also try to avoid extra programs that eats ram and power. A lot of wrappers does this." Projects looked at for these cards are in `docs/INSPIRATION.md` (GithubLauncher, Wintainium, LocalDesktopStore, Slate, Pavise; Playnite was already there). Where a "Missing" cell says what exists, it was read on `main` at `92e24813` and in Spoke-Otium at `83185bf` on 17 Dec 2026, in the code only; no Roda was run.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3700A | Windows tray icons show only where they are relevant, and some belong to one room only: "We would have all the tray applications ONLY where they are relevant, so some might just be for a single room"; "I hate them taking up space" | - | Not built | Nothing found for it. Roda's tray is ManagedShell's one list (card 874: icon order and dead icons removed, not built) | - |
+| 3701A | Discord is not in the global tray: "It belongs to the some room with garrio" (the chat room) | - | Not built | The chat room and Garrio's place in it (garrio engine decisions); 3700A | 3700A |
+| 3702A | The vital VPNs are built into Roda as standard; a VPN "might be in the hardware room". Tailscale and headscale are built in already (3y). Netbird: "Not at this stage, no" | - | Part built | Tailscale is in the Machines panel (3aq). The Hardware room has no page (1937C-1941B). Netbird stays an ordinary program with its own tray icon, hidden under 3700A | 3700A |
+| 3703A | The Games room becomes a launcher with tabs on top for the areas we define (Steam, ScummVM, DOSBox, ares and so on): "The other programs are then prohibited from stealing the focus from the active tab. We do NOT want steam to take over completely, and not be able to close, like we had a case on earlier. Applications here should not run fullscreen (unless we say they do), they will start windowed inside their own tab" | - | Not built | Today the library is one screen with a "Steam · Consoles" switch (2805C). ares starts with `--kiosk --fullscreen`, ScummVM and DOSBox Staging with `--fullscreen` (Spoke-Otium `AresLauncher`, `ScummVm`, `DosBox`). Only ares has a session object that tracks its process and windows, closes it politely and gives it focus (`AresSession`); none of the three has a tab frame, a windowed start or a focus guard | 2805C |
+| 3704A | Each tab has its own library: "each of these tabs has a different library" | - | Not built | The console games come from one list in Spoke-Otium (`GameLibrary`, one `GameEntry` per game with the console, ScummVM or DOS record attached); a tab would show its part of it | 3703A |
+| 3705B | The Steam tab shows Roda's own list of Steam games, with a button for Steam's own window: "It depends on how expensive it is, but B with button for A" | - | Part built | The list is built: Steam's own files are read without signing in (`SteamLibrary.cs`), and a menu has "Open Steam", "Open Big Picture" and "Steam Store" (`FeatureDesktopHost.Games.cs`). Missing: the tab itself, and starting Steam quietly (no such start found). The cost of the rest has not been counted | 3703A |
+
+Not decided, from the same talk (Claude's critique, no answer from Erlend yet):
+
+- The separate game volume mixer. Erlend: "I also think it might be smart with a seperate game volume mixer, but critique me in that and everything else". The critique was a Games slider apart from the system volume and background tabs muted, inside the existing volume control, not a mixer window of its own.
+- Whether a hidden tray icon's alert breaks through to the global tray (a dot on the tray button), and whether the tray keeps one small button or none. Whether Windows lets Roda tell an alert from an ordinary icon change has not been tried.
+- Which room each tray icon goes in. Only Discord and the VPN are answered; a proposed list for the rest (read from `HKCU\Control Panel\NotifyIconSettings`, which also holds old entries) was given, with no answer.
+- Whether the tab host is built once for every room, and whether a background tab is frozen or its programs only yield (Pavise's way). Both unanswered.
+
 ### Section 3ao: Emulators in the Games room
 
 Detail rows: section 3ao, "Questions for Erlend".
