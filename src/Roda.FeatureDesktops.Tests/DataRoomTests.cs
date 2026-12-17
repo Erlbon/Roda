@@ -64,5 +64,38 @@ namespace Roda.FeatureDesktops.Tests
             Assert.NotEmpty(fixedTab.Environments.Single().Id);
             Assert.Empty(fixedTab.Environments.Single().Places);
         }
+
+        // 3683A: DEFAULT and prod share a host, as in a real .databrickscfg; the named profile wins, a host with none gets no guess
+        private const string DatabricksConfig = "[DEFAULT]\nhost = https://adb-1.12.azuredatabricks.net\n[__settings__]\n[dev]\nhost = https://adb-2.5.azuredatabricks.net\n[prod]\nhost = https://adb-1.12.azuredatabricks.net\n[twin-a]\nhost = https://adb-3.1.azuredatabricks.net/\n[twin-b]\nhost = https://adb-3.1.azuredatabricks.net\n";
+
+        [Theory]
+        [InlineData("https://adb-2.5.azuredatabricks.net/browse", "dev")]
+        [InlineData("https://ADB-1.12.azuredatabricks.net", "prod")]
+        [InlineData("https://adb-3.1.azuredatabricks.net", null)]
+        [InlineData("https://adb-9.9.azuredatabricks.net", null)]
+        public void An_environment_matches_the_one_databricks_profile_with_its_host(string address, string profile)
+        {
+            Assert.Equal(profile, DataTools.DatabricksProfile(DatabricksConfig, address));
+        }
+
+        [Fact]
+        public void A_snowflake_environment_matches_the_connection_with_its_account()
+        {
+            const string toml = "[test]\naccount = \"acme_test\"\nuser = 'me'\n[prod]\naccount = \"acme-prod\"\n";
+            Assert.Equal("test", DataTools.SnowflakeConnection(toml, "https://acme-test.snowflakecomputing.com/console"));
+            Assert.Equal("prod", DataTools.SnowflakeConnection(toml, "https://ACME-PROD.snowflakecomputing.com"));
+            Assert.Null(DataTools.SnowflakeConnection(toml, "https://other.snowflakecomputing.com"));
+            Assert.Null(DataTools.SnowflakeConnection(toml, "https://app.snowflake.com/org/acct"));
+        }
+
+        [Fact]
+        public void The_terminal_gets_the_matched_profile_the_host_when_none_matches_and_never_a_name_with_a_quote()
+        {
+            Assert.Equal("$env:DATABRICKS_CONFIG_PROFILE = 'dev'", DataTools.TerminalCommand(DataKinds.Databricks, "https://adb-2.5.azuredatabricks.net", DatabricksConfig, null));
+            Assert.Equal("$env:DATABRICKS_HOST = 'https://adb-9.9.azuredatabricks.net'", DataTools.TerminalCommand(DataKinds.Databricks, "https://adb-9.9.azuredatabricks.net/x", DatabricksConfig, null));
+            Assert.Equal("$env:SNOWFLAKE_DEFAULT_CONNECTION_NAME = 'prod'", DataTools.TerminalCommand(DataKinds.Snowflake, "https://acme-prod.snowflakecomputing.com", null, "[prod]\naccount = 'acme-prod'\n"));
+            Assert.Equal("", DataTools.TerminalCommand(DataKinds.Snowflake, "https://acme-prod.snowflakecomputing.com", null, "[\"p'rod\"]\naccount = 'acme-prod'\n"));
+            Assert.Equal("", DataTools.TerminalCommand(DataKinds.Snowflake, "https://x.snowflakecomputing.com", null, null));
+        }
     }
 }
