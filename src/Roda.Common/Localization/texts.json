@@ -4785,6 +4785,8 @@
   "The browser add-on is on another drive than Roda's quarantine folder, so it cannot be moved.": "Tillegget ligger på en annen stasjon enn Rodas karantenemappe, så det kan ikke flyttes.",
   "The browser has put something in the add-on's place; remove that first.": "Nettleseren har lagt noe der tillegget lå. Fjern det først.",
   "That startup entry is no longer there.": "Det oppstartselementet finnes ikke lenger.",
+  "That entry is not in the list of turned-off entries.": "Det elementet står ikke i listen over avslåtte elementer.",
+  "The address or user name of this computer or its jump host cannot be given to ssh safely.": "Adressen eller brukernavnet til denne datamaskinen eller hoppverten kan ikke gis trygt til ssh.",
   "That startup file is no longer there.": "Den oppstartsfilen finnes ikke lenger.",
   "The quarantined file could not be found.": "Filen i karantene ble ikke funnet.",
   "This PC looks fine": "Denne PC-en ser bra ut",
@@ -6681,7 +6683,9 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
-  "Names": "a JSON field name the container programs write",
+  "the clipboard changed again": "a line in Roda's log, never shown",
+  "the clipboard changed again while it was read": "a line in Roda's log, never shown",
+  "Names":"a JSON field name the container programs write",
   "State": "a JSON field name the container programs write",
   "Image": "a JSON field name the container programs write",
   "Labels": "a JSON field name the container programs write",

@@ -229,6 +229,9 @@ namespace Roda.Machines
     {
         public static string MstscPath => Path.Combine(Environment.SystemDirectory, "mstsc.exe");
 
+        /// <summary>Windows' own PowerShell by full path, so a powershell.exe in another folder is never started, least of all elevated (card 3414).</summary>
+        public static string PowerShellPath => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+
         /// <summary>Where Roda keeps its own .rdp files (2114A); set by the host (beside machines.json).</summary>
         public static string RdpFolder { get; set; }
 

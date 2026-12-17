@@ -273,7 +273,17 @@ namespace Roda.MenuBarExtensions
         private static bool IsSafeConnectionName(string name) =>
             !string.IsNullOrWhiteSpace(name) && !name.Any(c => char.IsControl(c));
 
-        private static string PsLiteral(string s) => "'" + (s ?? "").Replace("'", "''") + "'";
+        // PowerShell ends a single-quoted string at ' and at the typographic quotes U+2018, U+2019, U+201A and U+201B too
+        internal static string PsLiteral(string s)
+        {
+            var sb = new System.Text.StringBuilder("'");
+            foreach (char c in s ?? "")
+            {
+                sb.Append(c);
+                if (c == '\'' || (c >= '‘' && c <= '‛')) sb.Append(c);
+            }
+            return sb.Append('\'').ToString();
+        }
 
         /// <summary>Runs a PowerShell script elevated (one UAC prompt) via -EncodedCommand, avoiding cmd.exe shell parsing.</summary>
         private static bool RunElevatedPowerShell(string script, out string message)
