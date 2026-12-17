@@ -19,10 +19,11 @@ namespace Roda.MenuBarExtensions
 
         public override UserControl StartControl(IMenuBar host)
         {
+            string ink = Roda.Common.IconFrame.HasGlyph ? "RodaIconInk" : "RodaBarAmber";   // on a plate the amber is unreadable
             var amber = new TextBlock { Text = "Extras are off" };
-            amber.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
+            amber.SetResourceReference(TextBlock.ForegroundProperty, ink);
             var arrow = new TextBlock { Text = " ▾" };
-            arrow.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
+            arrow.SetResourceReference(TextBlock.ForegroundProperty, ink);
             var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 0) };
             header.Children.Add(amber);
             header.Children.Add(arrow);
