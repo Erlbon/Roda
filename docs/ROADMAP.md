@@ -2364,6 +2364,17 @@ Slice 4, page "Spoke-Quaero: a fuller SQL window" (17 Dec 2026, Erlend: "yes, a"
 | 3376K | No row editing; keep read-only | Kept as is |
 | 3377B | Two slices: first tabs, history, tree, Cancel; second the editor and grid sorting | Slice 1 = PR 6, slice 2 = PR 7, both merged 17 Dec 2026; released with PR 5 as Spoke-Quaero v0.1.4 on 17 Dec 2026 (zip and SHA256SUMS, hash checked by downloading back; the zip is 86.2 MB, 0.2 MB more than v0.1.3, after keeping AvalonEdit's Windows Forms out of it) |
 
+Page "Snowflake and Databricks in Roda" (17 Dec 2026, after Erlend said he uses them "mostly notebooks and the web consoles, also CLI and AI", not a SQL editor), answered 3680B 3681C 3682B 3683A 3684B 3685A. **All decided, not built:**
+
+| Card | Decision | State |
+|---|---|---|
+| 3680B | The Data room (3322B) is built now, with a tile per Snowflake or Databricks entry and Quaero's window beside it. Not the Machines panel (A) and not plain launchers (C); a later pass can show the same entries in the Machines panel | **Decided, not built** |
+| 3681C | A choice on each entry, "Open in: Roda window / my browser", with the browser as the default until a console has been tried in a Web page room. Not yet checked: that either console and its sign-in popups work in WebView2 | **Decided, not built** |
+| 3682B | Saved places on each entry: a name and a pasted web address (notebook, dashboard); Roda only remembers where they are | **Decided, not built** |
+| 3683A | Roda finds each command-line tool (Databricks CLI, `snow`, `az`), shows found or not and the version, links the official download page for a missing one, and opens a terminal for an entry with the right profile chosen. Nothing downloads without a yes (411) | **Decided, not built** |
+| 3684B | A button on a Quaero result, "Save for an AI tool": the result is written to a file (CSV or Parquet) in a folder chosen, and the path is copied. An MCP server for Quaero (C) not wanted now | **Decided, not built** |
+| 3685A | Quaero's own Snowflake and Databricks features stay as they are, no more work | Kept as is |
+
 Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
 
 The six cards below, 3350A-3356A, were first numbered 3330-3336 on the decision page (answered 17 Dec 2026 as 3330A 3331B 3332A 3333A 3334A 3335C 3336A) and renumbered 3350-3356 the same day (first to 3340-3346, which the ScummVM claim took), because the Games controllers claim already held 3330-3339. The answers and letters are unchanged.
