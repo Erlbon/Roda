@@ -656,10 +656,6 @@
                                 Height="24"
                                 Padding="10,0">...</Button>
                     </StackPanel>
-                    <CheckBox IsChecked="{Binding Path=FoldersOpenDesktopOverlay, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkFoldersOpenDesktopOverlay">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_General_FoldersOpenDesktopOverlay)}" />
-                    </CheckBox>
                     <!-- Roda addition (16 Dec 2026, Dossier's Explorer mode, 121B): shown only when Dossier is on this PC. -->
                     <StackPanel Orientation="Horizontal" Name="pnlFileManager" Visibility="Collapsed">
                         <TextBlock Text="Folders open in a window with"

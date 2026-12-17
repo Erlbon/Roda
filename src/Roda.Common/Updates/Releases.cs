@@ -53,13 +53,17 @@ namespace Roda.Common.Updates
         /// <summary>The release page people can open.</summary>
         public static string ReleasesPage(string repository) => $"https://github.com/{repository}/releases";
 
-        /// <summary>The version in a tag: from its first digit ("roda-0.4.770", "v9.2.0", "qemu-9.2.0-roda.1"); null
-        /// when there is none.</summary>
+        private static readonly Regex DateTag = new Regex(@"^(\d{4})-(\d{2})-(\d{2})", RegexOptions.CultureInvariant);
+
+        /// <summary>The version in a tag: from its first digit ("roda-0.4.770", "v9.2.0", "qemu-9.2.0-roda.1"); a date
+        /// ("peroxide-2026-12-17") is read as 2026.12.17, since a version is cut at the first "-". Null when there is none.</summary>
         public static Version VersionFromAnyTag(string tag)
         {
             if (string.IsNullOrWhiteSpace(tag)) return null;
             int first = tag.IndexOfAny("0123456789".ToCharArray());
-            return first < 0 ? null : UpdateRules.ParseVersion(tag.Substring(first));
+            if (first < 0) return null;
+            string text = DateTag.Replace(tag.Substring(first), "$1.$2.$3");
+            return UpdateRules.ParseVersion(text);
         }
 
         /// <summary>True when a file name fits a pattern with "*" for any run of characters (case ignored).</summary>

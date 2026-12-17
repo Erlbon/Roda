@@ -578,8 +578,8 @@ namespace Roda.Taskbar
         }
 
         // 868 (16 Dec 2026): a middle-click starts a new copy of the program, or closes the window (Settings > Window
-        // bar: "Middle-click action"); Shift+middle-click does the other one. A Store app's window gives no program file
-        // to start (its windows name ApplicationFrameHost.exe), so a new copy does nothing there.
+        // bar: "Middle-click action"); Shift+middle-click does the other one. A Store app's window or a File Explorer
+        // window gives no program file to start (RunAsAdministrator.CanRun), so a new copy does nothing there.
         private void Entry_MouseUp(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Middle) return;

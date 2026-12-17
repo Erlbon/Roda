@@ -45,7 +45,6 @@ namespace Roda.MenuBar
 
         private readonly MenuItem _root;
         private readonly ICommandService _commands;
-        private readonly Func<bool> _openOnDesktop;
         private readonly IRodaApplication _app;
 
         private Task<StaAnswer<Top>[]> _reading;
@@ -57,11 +56,10 @@ namespace Roda.MenuBar
         private TextBox _search;
         private static readonly Dictionary<string, ImageSource> TypeIcons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
-        public FilesMenu(MenuItem root, ICommandService commands, Func<bool> openOnDesktop, IRodaApplication app)
+        public FilesMenu(MenuItem root, ICommandService commands, IRodaApplication app)
         {
             _root = root;
             _commands = commands;
-            _openOnDesktop = openOnDesktop;
             _app = app;
             MenuBoxes.SetOn(_root, true);
             MenuBoxes.SetColumns(_root, 2);
@@ -326,7 +324,7 @@ namespace Roda.MenuBar
         }
 
         private void Open(string path) =>
-            _commands.InvokeCommand(_openOnDesktop() ? "OpenLocation" : "OpenLocationInWindow", ("Path", path));
+            _commands.InvokeCommand("OpenLocationInWindow", ("Path", path));
 
         // ---- the line on top: find a file, This PC (and Android storage, 2655A) ----
 

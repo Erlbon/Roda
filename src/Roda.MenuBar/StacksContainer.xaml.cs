@@ -35,7 +35,7 @@ namespace Roda.MenuBar {
         
         private void Open_Click(object sender, RoutedEventArgs e)
         {
-            OpenDir((sender as ICommandSource).CommandParameter.ToString(), true);
+            OpenDir((sender as ICommandSource).CommandParameter.ToString());
         }
 
         private void NameLabel_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -56,7 +56,7 @@ namespace Roda.MenuBar {
                 ICommandSource cmdsrc = sender as ICommandSource;
                 if (cmdsrc?.CommandParameter is ShellFolder cmdparam)
                 {
-                    OpenDir(cmdparam.Path, !Settings.Instance.FoldersOpenDesktopOverlay); 
+                    OpenDir(cmdparam.Path);
                     e.Handled = true;
                 }
             }
@@ -66,10 +66,9 @@ namespace Roda.MenuBar {
         /// Launches the FileManager specified in the application Settings object to the specified directory.
         /// </summary>
         /// <param name="directoryPath">Directory to open.</param>
-        /// <param name="alwaysOpenWithShell">If true, user preferences will not be honored and the shell will always be used to open the directory.</param>
-        internal void OpenDir(string directoryPath, bool alwaysOpenWithShell) 
+        internal void OpenDir(string directoryPath)
         {
-            if (!MenuBar._commandService.InvokeCommand(alwaysOpenWithShell ? "OpenLocationInWindow" : "OpenLocation", ("Path", directoryPath)))
+            if (!MenuBar._commandService.InvokeCommand("OpenLocationInWindow", ("Path", directoryPath)))
             {
                 RodaMessage.Show(Common.Localization.DisplayString.sError_FileNotFoundInfo, Common.Localization.DisplayString.sError_OhNo, MessageBoxButton.OK, RodaMessageImage.Error);
             }

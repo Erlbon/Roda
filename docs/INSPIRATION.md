@@ -537,3 +537,118 @@ ideas only.
 - GEM (FreeGEM, GPL, to check) and QNX Photon (proprietary): looked at for ideas only.
 - Old hardware: hi-fi level meters, stepped attenuators and dials, as the volume control's
   stepped wedge already does (3ag).
+
+## Program updater: GithubLauncher (added 17 Dec 2026)
+
+Erlend, 17 Dec 2026: "Add this one for ideas for the program updater we have in program menu".
+Roda's own updater is the Spokes page with `spokes.json` (ROADMAP 3011A: Update, Update all,
+Check now; 2319A and 3342A for the checksum rules).
+
+- Link: https://github.com/SirDiabo/GithubLauncher
+- Licence: MIT (checked on GitHub 17 Dec 2026), so code may be used with its notice.
+- Status: archived. Last release 26 Jun 2026, last push 23 Nov 2026; about 2,080 stars. The
+  README names a maintained fork, Quiver Launcher (tgeorgiadis/quiver-launcher), not looked at.
+- Stack: C# on .NET 9, Avalonia (from the .axaml files).
+- What: one window that downloads, installs, updates and starts programs published as GitHub
+  releases. Files seen but not read: `Services/GameManager.cs` (download and install),
+  `Services/CLIHandler.cs` (command line), `Services/ShortcutHelper.cs` (shortcuts),
+  `Services/AppSettings.cs`; self-updates are throttled through an `update_check.json` with a
+  `LastCheckTime`.
+- Why it was archived (the author's own words, paraphrased): keeping the list of apps up to
+  date by hand became too much work. That is the same cost as keeping `spokes.json` current.
+- Ideas to look at, none of them checked in the code: a command line for install and update
+  (compare `/ctl parts`); desktop shortcuts for a part; a stored "last looked" time that stops
+  repeated checks (Roda already has "last looked", 3011A); a way to add a part from a GitHub
+  address, so the list is not only Roda's; how it picks the right asset from a release.
+- Not taken from it: the code was not read, so nothing is ported. Its checksum handling is not
+  known; Roda's rules (2319A, 3342A) stay.
+
+## Program updater: Wintainium (added 17 Dec 2026)
+
+Found in a GitHub search on 17 Dec 2026 for the updater idea above; Erlend picked it from the list.
+
+- Link: https://github.com/Ay1man2/Wintainium
+- Licence: GPL-3.0 (checked on GitHub 17 Dec 2026), so ideas only for Roda.
+- Size: C#, about 19 stars, created 15 Nov 2026, last push 14 Dec 2026. The README says it is a
+  personal project shared as it is and not maintained for others.
+- What (from the README; the code was not read): keeps hand-installed Windows programs
+  (emulators, PC ports, mods, tools) up to date from their release pages. Sources: GitHub,
+  GitLab, Gitea and Forgejo (Codeberg), itch.io, Dolphin's update feed and some project
+  servers. It starts the right kind of update per program: run the vendor's installer, start
+  the program so its own updater runs, download an installer and ask first, unpack a zip over
+  the folder after backing it up, download only, or open the release page.
+- Checks named in the README: https only; the plain file name from the release, so a release
+  cannot write elsewhere; downloads checked against a SHA-256; links open only if they are
+  https; when Windows Security removes a download it shows the detection name and the
+  published hash. Lookups are cached for an hour; an optional token is kept with DPAPI.
+- Ideas for the Spokes page: an update method per part (zip over the folder with a backup,
+  the part's own installer or updater); a Scan button that finds programs on the PC that Roda
+  has a part for; adding a part from a GitHub, GitLab or Forgejo address; releases with no
+  program inside (a patch, a data pack) tracked by the release installed; the antivirus note.
+  Roda has the checksum rules already (2319A, 3342A) and "last looked" (3011A).
+
+## Program updater: LocalDesktopStore (added 17 Dec 2026)
+
+Found in the same search; Erlend picked it.
+
+- Link: https://github.com/SysAdminDoc/LocalDesktopStore
+- Licence: MIT (checked on GitHub 17 Dec 2026), so code may be used with its notice.
+- Size: C#, about 6 stars, created 25 Apr 2026, last push 14 Sep 2026. Small and young.
+- What (from the README; the code was not read): turns the GitHub releases of one account, or
+  of several trusted owners, into a catalog of Windows programs to install or update.
+  It sends each release through the right path: MSI, MSIX, App Installer, Inno Setup, NSIS,
+  an installer program or a portable zip. It checks SHA-256 files beside the release, asks
+  for a trusted Authenticode signature on MSI and EXE packages, and remembers each
+  publisher so a changed signer is noticed. Background checks notify and never install.
+  It updates itself through Velopack.
+- Ideas for the Spokes page: choosing the install path from the kind of file in a release;
+  pinning the publisher of a part across updates; notify-only background checks. Roda's
+  parts are checked by checksum or GitHub's fingerprint (2319A, 3342A); a signature check
+  is not in Roda.
+- Velopack (https://github.com/velopack/velopack, MIT, C#, about 2.5k stars, pushed 14 Dec
+  2026) is the update framework it uses, with delta updates and rollback. It would be for
+  Roda's own update, not for its parts; not looked at beyond its GitHub page.
+
+## Rooms with tabs: Slate (added 17 Dec 2026)
+
+Erlend, 17 Dec 2026, on the Games room (Otium): tabs per area (Steam, ScummVM, DOS, ares),
+each tab with its own library, programs windowed inside their tab, and other programs not
+allowed to take the focus from the active tab (ROADMAP 2530A and section 3ao). Found in a GitHub
+search; Erlend picked it.
+
+- Link: https://github.com/divyanshudhruv/slate
+- Licence: GPL-3.0 (checked on GitHub 17 Dec 2026), so ideas only for Roda.
+- Size: Rust on gpui, about 6 stars, created 16 Oct 2026, last push 12 Dec 2026; the README
+  says it is under active development. Windows only.
+- What (from the README; the code was not read): "browser-style tabs for every Windows app".
+  Open windows become tabs in one host window. Any window can be added with a picker or by
+  dragging it onto the host; a tab dragged off puts its window back on the desktop; tab sets
+  can be saved and restored (running windows only); a tab shows a live preview on hover;
+  Ctrl+Tab, Ctrl+1..9 and Ctrl+W work while the host has focus.
+- It says it relies on Win32 window ownership, not on making windows children of the host.
+  Its own listed limit: while a menu or dialog of a hosted window is open, it draws above
+  the host. That is the approach suggested in the 17 Dec 2026 design talk (place the program's own
+  window in the tab; no reparenting), but it is not checked in the code.
+- Ideas for rooms: detach and re-attach a tab; saved tab sets per room; hover preview; the
+  tab shortcuts. Related and MIT, written in C#: workspacer (https://github.com/workspacer/workspacer,
+  about 1.8k stars, last push Jun 2025) and Whim (https://github.com/dalyIsaac/Whim, about 484
+  stars, pushed Mar 2026), tiling window managers whose window placement code could be ported
+  with a notice; neither does tabs. Not looked at beyond their GitHub pages.
+
+## Games room: Pavise, background programs while a game runs (added 17 Dec 2026)
+
+Erlend, 17 Dec 2026, the aim for rooms: avoid extra programs that eat RAM and power. Found in
+a GitHub search; Erlend picked it.
+
+- Link: https://github.com/dulaiduwang003/Pavise-Game
+- Licence: GPL-3.0 (checked on GitHub 17 Dec 2026), so ideas only for Roda.
+- Size: C#, about 3,100 stars, created 2 Aug 2026, last push 17 Dec 2026; about 1,000 files.
+- What (from the README; the code was not read): while a game is in front, background
+  programs (browsers, launchers, updaters) are told to yield: Idle CPU priority, efficiency
+  mode, low disk and memory priority. It can follow the situation (release them when
+  the person leaves the game) or stay strict. Programs on an allow list (voice chat,
+  streaming) are left alone. What it changed is restored after play, and a diagnostic log
+  records both. Settings are per game.
+- Ideas for the Games room: yielding background programs while a game tab is in front, with
+  an allow list and restore afterwards, instead of suspending them; per-game settings; a log
+  of what was changed. Whether it works well on a normal PC is not known; not tried.
