@@ -569,6 +569,11 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   (RodaBar.xaml, the "Keep on top" menu line), PinShapeOff (TitleBarPins.cs) and PinOut (Clock.Box.cs). The SHA-256 of
   the 24-grid string begins 7CD28B0D. Pinned stays 9AD8C562. Erlend saw it beside the old flat pin, tilted (C), on the
   title bar of a small window, and chose it ("A: needle showing").
+- 17 Dec 2026, replaced (Erlend, from his caret with a dot: "new pushpin idea"; thin lines, "lock it", "build them into Roda"):
+  the two cork pins above are gone from all five places. The pin is now two icons of the thin set, Icon.PinOut (the whole needle,
+  no shadow: not pinned, not kept on top) and Icon.PinIn (stuck in, the lower arm of the caret as its shadow: pinned, kept on top),
+  in Roda.Common/Icons/Thin.xaml (names in IconSets.PinIn and PinOut). The head is teal (0E9AA7) dead centre, the shadow
+  grey-blue (8B93A1), the needle the text colour or the plate ink (PanelWindow.SetPinLook). The host sets Width and Height.
 - Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
   - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
     ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after
