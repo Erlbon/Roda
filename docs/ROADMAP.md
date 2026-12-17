@@ -2336,7 +2336,8 @@ Slice 3, page "Spoke-Quaero: Snowflake, Databricks and .xlsx" (17 Dec 2026), ans
 | 3366A | Every visible sheet becomes a table, `file_sheet` | **Built** (`QueryEngine.OpenFile`). Tested, with a two-sheet file opened in the running app |
 | 3367B | The header is the first row with as many filled cells as the widest row | **Built**. Tested |
 | 3368B | A merged area is filled with its value below the header | **Built**. Tested |
-| 3369B | Microsoft Entra ID in the browser as a third sign-in on the SQL Server kind (`Authentication=ActiveDirectoryInteractive`); command-line tokens (3369C) not built | **Built**. Tested on the connection text; not tried against Azure |
+| 3369B | Microsoft Entra ID in the browser as a third sign-in on the SQL Server kind (`Authentication=ActiveDirectoryInteractive`) | **Built**. Tested on the connection text; not tried against Azure |
+| 3369C | Sign-in through the command-line tools (Erlend, 17 Dec 2026: "build command-line tokens for Databricks and Snowflake", then "A: connections.toml"). Databricks: `databricks auth token` each connect, token passed to the driver, kept nowhere. Snowflake: its CLI gives the ODBC driver no token, so Quaero reads the named entry of the CLI's `connections.toml` each connect. Azure CLI tokens not built | **Built** in Spoke-Quaero PR 5 (merged 17 Dec 2026), not released yet. Tested with a fake CLI and a sample file; not tried against a real account or a live driver |
 
 Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
 
