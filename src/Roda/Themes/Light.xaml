@@ -127,6 +127,7 @@
     <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarRise" />
     <SolidColorBrush Color="#FFECDFBD" x:Key="RodaBarActive" />
     <SolidColorBrush Color="#FF8A6410" x:Key="RodaBarAmber" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="RodaIconHoverMark" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarText" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarActiveText" />
     <SolidColorBrush Color="#FF636B7D" x:Key="RodaBarMuted" />
