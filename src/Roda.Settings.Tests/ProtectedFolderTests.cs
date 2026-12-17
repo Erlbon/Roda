@@ -1,0 +1,212 @@
+// Roda addition (17 Dec 2026, cards 3402 and 3404): the protected folder administrators run programs from.
+// The ACL rule is tried as a pure function; the elevated script's install logic is run for real in Windows PowerShell
+// on temporary folders, with only its Lock-Folder swapped for a plain CreateDirectory (a test is not an administrator,
+// so the real ACL work and the GitHub download are not run here).
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using Roda.Common;
+using Xunit;
+
+namespace Roda.Settings.Tests
+{
+    public class ProtectedFolderTests : IDisposable
+    {
+        private readonly string _temp = Path.Combine(Path.GetTempPath(), "roda-protected-" + Guid.NewGuid().ToString("N"));
+
+        public ProtectedFolderTests() => Directory.CreateDirectory(_temp);
+
+        public void Dispose() => Directory.Delete(_temp, recursive: true);
+
+        private static SecurityIdentifier Sid(WellKnownSidType type) => new(type, null);
+        private static readonly SecurityIdentifier Admins = Sid(WellKnownSidType.BuiltinAdministratorsSid);
+        private static readonly SecurityIdentifier System_ = Sid(WellKnownSidType.LocalSystemSid);
+        private static readonly SecurityIdentifier Users = Sid(WellKnownSidType.BuiltinUsersSid);
+
+        private static (SecurityIdentifier, int, bool) Rule(SecurityIdentifier sid, FileSystemRights rights) => (sid, (int)rights, true);
+
+        // ---- who may write ----
+
+        [Fact]
+        public void AdministratorsWrite_UsersOnlyReadAndRun_IsAccepted()
+        {
+            var rules = new[] { Rule(System_, FileSystemRights.FullControl), Rule(Admins, FileSystemRights.FullControl), Rule(Users, FileSystemRights.ReadAndExecute) };
+            Assert.Null(ProtectedFolder.AccessProblem(Admins, rules));
+        }
+
+        [Theory]
+        [InlineData(FileSystemRights.Modify)]
+        [InlineData(FileSystemRights.WriteData)]
+        [InlineData(FileSystemRights.AppendData)]
+        [InlineData(FileSystemRights.Delete)]
+        [InlineData(FileSystemRights.DeleteSubdirectoriesAndFiles)]
+        [InlineData(FileSystemRights.ChangePermissions)]
+        [InlineData(FileSystemRights.TakeOwnership)]
+        public void AFolderUsersCanChange_IsRefused(FileSystemRights usersGet)
+        {
+            var rules = new[] { Rule(Admins, FileSystemRights.FullControl), Rule(Users, usersGet) };
+            Assert.StartsWith("writable by", ProtectedFolder.AccessProblem(Admins, rules));
+        }
+
+        [Fact]
+        public void AFolderOwnedByAUser_OrWithAGenericWriteEntry_IsRefused()
+        {
+            var me = WindowsIdentity.GetCurrent().User;
+            Assert.StartsWith("owned by", ProtectedFolder.AccessProblem(me, new[] { Rule(Admins, FileSystemRights.FullControl) }));
+            // the generic GENERIC_WRITE form Windows keeps on inherit-only entries
+            Assert.StartsWith("writable by", ProtectedFolder.AccessProblem(Admins, new[] { (Users, 0x40000000, true) }));
+        }
+
+        // ---- is it protected ----
+
+        [Fact]
+        public void IsProtected_RefusesPathsOutsideTheFolder_DotDotAndTheUsersOwnFolders()
+        {
+            string program = Path.Combine(_temp, "mine", "python.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(program));
+            File.WriteAllText(program, "x");
+            Assert.False(ProtectedFolder.IsProtected(program));                       // a user's folder
+            Assert.False(ProtectedFolder.IsProtected(null));
+            Assert.False(ProtectedFolder.IsProtected(Path.Combine(ProtectedFolder.PathOf("peroxide"), "..", "..", "Windows")));
+            Assert.False(ProtectedFolder.IsProtected(Path.Combine(ProtectedFolder.Root, "PEroxide", "..", "PEroxide", "python.exe")));
+            Assert.False(ProtectedFolder.IsProtected(ProtectedFolder.Root));          // not inside a part folder
+        }
+
+        [Fact]
+        public void WhyNot_NeedsAnExistingFileInAFolderThatPassesTheAccessCheck()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            string program = Path.Combine(root, "PEroxide", "python.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(program));
+            File.WriteAllText(program, "x");
+
+            Assert.Null(ProtectedFolder.WhyNot(program, root, _ => null));
+            Assert.Contains("not there", ProtectedFolder.WhyNot(Path.Combine(root, "PEroxide", "missing.exe"), root, _ => null));
+            Assert.Equal("writable by users", ProtectedFolder.WhyNot(program, root, f => f.EndsWith("PEroxide") ? "writable by users" : null));
+            Assert.Equal("owned by someone", ProtectedFolder.WhyNot(program, root, f => f == root ? "owned by someone" : null));
+        }
+
+        [Fact]
+        public void WhyNot_RefusesAFolderThatIsALink()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            string elsewhere = Path.Combine(_temp, "elsewhere");
+            Directory.CreateDirectory(root);
+            Directory.CreateDirectory(elsewhere);
+            File.WriteAllText(Path.Combine(elsewhere, "python.exe"), "x");
+            string link = Path.Combine(root, "PEroxide");
+            using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{elsewhere}\"") { CreateNoWindow = true, UseShellExecute = false }))
+                p.WaitForExit();
+            try { Assert.Contains("a link", ProtectedFolder.WhyNot(Path.Combine(link, "python.exe"), root, _ => null)); }
+            finally { Directory.Delete(link); }
+        }
+
+        // ---- the elevated script's install logic, run in Windows PowerShell ----
+
+        private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+
+        private static byte[] Zip(params (string Name, string Text)[] files)
+        {
+            using var ms = new MemoryStream();
+            using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+                foreach (var (name, text) in files)
+                    using (var w = new StreamWriter(zip.CreateEntry(name).Open())) w.Write(text);
+            return ms.ToArray();
+        }
+
+        private (int Exit, string Output) Install(string root, byte[] zip, string hash, string tag = "peroxide-2026-12-17")
+        {
+            string zipFile = Path.Combine(_temp, "package.zip");
+            File.WriteAllBytes(zipFile, zip);
+            string script = ProtectedFolder.Functions
+                + "\nfunction Lock-Folder([string]$path) { [void][System.IO.Directory]::CreateDirectory($path) }\n"
+                + $"try {{ Install-Zip '{root}' 'PEroxide' 'python.exe' '{tag}' ([System.IO.File]::ReadAllBytes('{zipFile}')) '{hash}' }} catch {{ Write-Output $_.Exception.Message; exit 1 }}\n";
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
+            { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+            using var p = Process.Start(start);
+            string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+            p.WaitForExit();
+            return (p.ExitCode, output);
+        }
+
+        [Fact]
+        public void Install_WithTheRightHash_UnpacksTheFilesAndRecordsTheRelease()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            byte[] zip = Zip(("python.exe", "new"), ("app/peroxide.py", "script"));
+            var (exit, output) = Install(root, zip, Hash(zip).ToUpperInvariant());
+
+            Assert.True(exit == 0, output);
+            Assert.Equal("new", File.ReadAllText(Path.Combine(root, "PEroxide", "python.exe")));
+            Assert.Equal("script", File.ReadAllText(Path.Combine(root, "PEroxide", "app", "peroxide.py")));
+            Assert.Equal("peroxide-2026-12-17", File.ReadAllText(Path.Combine(root, "PEroxide", ".roda-tag")));
+            Assert.False(Directory.Exists(Path.Combine(root, "PEroxide.new")));
+        }
+
+        [Fact]
+        public void Install_WithAWrongHash_InstallsNothingAndKeepsTheEarlierCopy()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            Directory.CreateDirectory(Path.Combine(root, "PEroxide"));
+            File.WriteAllText(Path.Combine(root, "PEroxide", "python.exe"), "earlier");
+            byte[] zip = Zip(("python.exe", "tampered"));
+            var (exit, output) = Install(root, zip, Hash(Zip(("python.exe", "the real one"))));
+
+            Assert.NotEqual(0, exit);
+            Assert.Contains("SHA256SUMS", output);
+            Assert.Equal("earlier", File.ReadAllText(Path.Combine(root, "PEroxide", "python.exe")));
+            Assert.False(Directory.Exists(Path.Combine(root, "PEroxide.new")));
+        }
+
+        [Fact]
+        public void Install_WithNoHashInTheRelease_InstallsNothing()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            var (exit, _) = Install(root, Zip(("python.exe", "x")), "");
+            Assert.NotEqual(0, exit);
+            Assert.False(Directory.Exists(Path.Combine(root, "PEroxide")));
+        }
+
+        [Fact]
+        public void Install_OfAPackageWithAFileOutsideItsFolder_InstallsNothingAndKeepsTheEarlierCopy()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            Directory.CreateDirectory(Path.Combine(root, "PEroxide"));
+            File.WriteAllText(Path.Combine(root, "PEroxide", "python.exe"), "earlier");
+            byte[] zip = Zip(("python.exe", "new"), ("../outside.txt", "evil"));
+            var (exit, output) = Install(root, zip, Hash(zip));
+
+            Assert.NotEqual(0, exit);
+            Assert.Contains("outside its folder", output);
+            Assert.False(File.Exists(Path.Combine(root, "outside.txt")));
+            Assert.Equal("earlier", File.ReadAllText(Path.Combine(root, "PEroxide", "python.exe")));
+        }
+
+        [Fact]
+        public void Install_OfAPackageWithoutItsProgram_InstallsNothing()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            byte[] zip = Zip(("readme.txt", "no program here"));
+            var (exit, output) = Install(root, zip, Hash(zip));
+
+            Assert.NotEqual(0, exit);
+            Assert.Contains("python.exe", output);
+            Assert.False(Directory.Exists(Path.Combine(root, "PEroxide")));
+        }
+
+        [Fact]
+        public void TheScriptTakesOnlyAKnownPartAndATagWithoutQuotes()
+        {
+            Assert.Throws<ArgumentException>(() => ProtectedFolder.Script("python", "peroxide-2026-12-17"));
+            Assert.Throws<ArgumentException>(() => ProtectedFolder.Script("peroxide", "x'; calc; '"));
+            Assert.Throws<ArgumentException>(() => ProtectedFolder.Script("peroxide", "../x"));
+            Assert.Contains("Install-Part 'roda' 'roda-0.4.1090'", ProtectedFolder.Script("roda", "roda-0.4.1090"));
+        }
+    }
+}
