@@ -34,6 +34,10 @@ namespace Roda.FeatureDesktops
         /// part that knows the sound system.</summary>
         public static Action<int, bool> MuteProgram { get; set; }
 
+        /// <summary>3700A: the program icons that belong to a room, as a control for that room's bar; set by the part that
+        /// has Windows' tray.</summary>
+        public static Func<string, FrameworkElement> RoomTray { get; set; }
+
         private GameLibrary _consoleLibrary;
         private IReadOnlyList<GameEntry> _consoleGames = Array.Empty<GameEntry>();
         private bool _consoleScanning;

@@ -3603,6 +3603,9 @@
   "Opens the list of every open window, with full titles.": "Åpner listen over alle åpne vinduer, med hele titlene.",
   "Program icons": "Programikoner",
   "All program icons": "Alle programikoner",
+  "Library": "Bibliotek",
+  "Main tray": "Vanlig plass",
+  "The room whose bar shows this icon": "Rommet hvis linje viser dette ikonet",
   "On the rail": "På sidelisten",
   "Screen grabber": "Skjermfangst",
   "Theme": "Tema",
@@ -6821,6 +6824,7 @@
  },
  "_keep": {
   "Jost, Segoe UI": "a font name, not shown as prose",
+  "MSCTFIME UI": "a Windows window class name, not shown",
   "Snowflake": "a product's name, the same in every language",
   "Databricks": "a product's name, the same in every language",
   "Android room: open {0}": "a line in Roda's log, never shown",

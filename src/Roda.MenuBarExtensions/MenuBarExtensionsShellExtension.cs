@@ -115,6 +115,7 @@ namespace Roda.MenuBarExtensions
             // Windows Action Center item, 1530A). Started before the menu bar extensions are added, so the menu-bar
             // button finds it.
             BarObjects.NotificationArea = _shellManager.NotificationArea;   // the program icons in the rail (12 Dec 2026)
+            Roda.FeatureDesktops.FeatureDesktopHost.RoomTray = room => new RoomTrayIcons(room, _shellManager.NotificationArea);   // 3700A
             BarObjects.CreateSearchBox = MenuExtras.OfType<FileSearchMenuBarExtension>().First().RailBox;
             BarObjects.OpenSettingsTab = tab => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", tab));   // 3135B: the keyboard ring opens the Keys page
             _rodaApplication.Dispatch(() =>
