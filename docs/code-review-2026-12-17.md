@@ -37,7 +37,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** For parts Roda runs elevated, give Users read-only on the folder (no Modify). This is the cheapest part of the fix. A hash check of the two files before the elevated start is the stronger option.
 **Effort:** medium. **Recommendation:** Yes (real elevation path, small ACL change).
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Not built yet (17 Dec 2026): as worded the card gives no protection; Erlend decided the real fix (an elevated install step into %ProgramFiles%) is required and put it in the roadmap, section 3bb. Until then the gap is accepted. Plan written 17 Dec 2026 (design points 3807-3809 asked of Erlend); build waits on his answers.
+**Status:** Not built yet (17 Dec 2026): as worded the card gives no protection; Erlend decided the real fix (an elevated install step into %ProgramFiles%) is required and put it in the roadmap, section 3bb. Until then the gap is accepted. Plan written 17 Dec 2026 (design points 3807-3809 asked of Erlend); build waits on his answers. Built 17 Dec 2026 (PRs 416 and 421, decisions 3807A-3809A, 3824A-3826A): PEroxide elevates only from the protected copy. Not run: UAC, the elevated step, a real Program Files install.
 
 ### 3403. Typographic quotes break out of the elevated PowerShell script (10.2, 10.13)
 - **What:** `PsLiteral` doubles only the ASCII `'` (`NetworkService.cs:276`, in Roda.MenuBarExtensions). `IsSafeConnectionName` rejects only control characters (273-274). The script is built at 318 and 381-384 and run elevated through `-EncodedCommand` by `RunElevatedPowerShell` (279-308). It is reached only when the user is not admin (314, 379). No test mentions `PsLiteral` or `IsSafeConnectionName` (10.13, grep over all src).
@@ -53,7 +53,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** elevate only from a protected copy (the `%ProgramFiles%\Roda\SearchHost` pattern from 2825) for all four places, or do not give the user Modify on the elevated files. Removing the `:402` fallback and `:383` alone is not enough, because `ProgramsService.cs:264` and `InfoStampService.cs:316` stay open.
 **Effort:** large. **Recommendation:** Yes (a real elevation gap; you decide how much UAC consent already covers).
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Not built yet (17 Dec 2026): as worded the card gives no protection; Erlend decided the real fix (an elevated install step into %ProgramFiles%) is required and put it in the roadmap, section 3bb. Until then the gap is accepted. Plan written 17 Dec 2026 (design points 3807-3809 asked of Erlend); build waits on his answers.
+**Status:** Not built yet (17 Dec 2026): as worded the card gives no protection; Erlend decided the real fix (an elevated install step into %ProgramFiles%) is required and put it in the roadmap, section 3bb. Until then the gap is accepted. Plan written 17 Dec 2026 (design points 3807-3809 asked of Erlend); build waits on his answers. Built 17 Dec 2026 (PRs 416 and 421): the program helper, the W11PPI switch and the uninstaller elevate only from protected copies. Not run: UAC, the NSIS compile (makensis not installed), a standard user.
 
 ### 3405. SSH jump tunnel builds its command line from unchecked text (14.2)
 - **What:** `src/Roda.Machines/SshTunnel.cs:52` builds one argument string with `{remoteHost}` and `{dest}`, and `:73-77` starts `ssh.exe` with `UseShellExecute = true`. `Remote.IsSafeSshToken` (`Launchers.cs:383-386`) is used in ConnectSsh, ClientPrograms, WakeOnLan and QueryShadowSessions, but not here. Callers `MachinesService.cs:747, 783, 852` pass the host from `ParseHostPort(m.Remote.Address...)` with no check.
@@ -791,7 +791,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Use `FreeSpaceRules.PeroxideArgs` (or its `DriveArg`) for the preview (deduplicates). Trim or double the trailing backslash for the screen-grab folder. Decide what the user sees after the preview or hide the button in RodaPE.
 **Effort:** small. **Recommendation:** Yes (confirmed broken command line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Partly built in batch 5a, branch claude/review-b5a-core: command line fixed with FreeSpaceRules.PeroxideArgs and a trailing-backslash quote helper. Not built: what the user sees after the preview, or hiding the button in RodaPE (a design choice). Left: decision 3812 (what RodaPE shows after the preview).
+**Status:** Partly built in batch 5a, branch claude/review-b5a-core: command line fixed with FreeSpaceRules.PeroxideArgs and a trailing-backslash quote helper. Not built: what the user sees after the preview, or hiding the button in RodaPE (a design choice). Left: decision 3812 (what RodaPE shows after the preview). Built as 3812A (PR 415): RodaPE shows a status alert after the preview starts; not run in RodaPE.
 
 ### 3498. Chocolatey helper cannot work for a standard user (result file folder check) (15.1)
 - **What:** `ProgramsService.cs:256` puts the result file in Roda's `Path.GetTempPath()`; the helper (`Roda.Programs.Elevated/Program.cs:42-45`) rejects any parent that is not its own temp. When the prompt runs the helper as another account (`ProgramsService.cs:205-215`), the temps differ, `Main` returns 2 (`Program.cs:84-86`) and Roda shows "ended without a result" (`:291`). The control file sits beside the result file, so it has the same problem. Not run; read from both sides.
@@ -799,7 +799,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** pass a result folder both accounts can reach (a per-run folder with an ACL for the helper's account), or let the helper accept a folder the calling user owns after checking the ACL.
 **Effort:** medium. **Recommendation:** Yes (the feature does not work for standard users).
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Not built in batch 5a: the result folder must be reachable by both accounts, and a user-writable folder that an admin process writes into opens link and pre-planting attacks; the UAC-as-other-account flow cannot be run here. Needs a design with Erlend. Decision 3806 asked of Erlend (A: shared result folder; B: say a standard user needs an administrator account).
+**Status:** Not built in batch 5a: the result folder must be reachable by both accounts, and a user-writable folder that an admin process writes into opens link and pre-planting attacks; the UAC-as-other-account flow cannot be run here. Needs a design with Erlend. Decision 3806 asked of Erlend (A: shared result folder; B: say a standard user needs an administrator account). Built as 3806B (PR 415): a standard user is told before the prompt that Chocolatey programs need an administrator account.
 
 ### 3499. Turning Roda's desktop off beside Explorer leaves Explorer's icons hidden (16.1)
 - **What:** `DesktopManager.cs:24` `IsEnabled => _settings.EnableDesktop && ...`; `:254-258` `ToggleDesktopIcons` acts only `if (IsEnabled)`; `:537-557` on "EnableDesktop" off (non-shell) calls `TeardownDesktop()` -> `:251` `ToggleDesktopIcons(true)` with the setting already false. The hide is at `:148`. What `ShellHelper.ToggleDesktopIcons` does is ManagedShell code (not in the worktree; assumed from its name).
@@ -878,7 +878,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** enqueue only when `_send` returns true. Confirm the engine event before changing `ConversationSeen`.
 **Effort:** small. **Recommendation:** Yes (the enqueue part; check the engine event for the rest).
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Partly built in batch 5b, branch claude/review-b5b-ui: the queues are filled only when the send succeeds. Not built: ConversationSeen, because the engine event for an already-known contact is not in the repo. Left: decision 3811 (whether the engine sends the event for a known chat).
+**Status:** Partly built in batch 5b, branch claude/review-b5b-ui: the queues are filled only when the send succeeds. Not built: ConversationSeen, because the engine event for an already-known contact is not in the repo. Left: decision 3811 (whether the engine sends the event for a known chat). Built as 3811A (PR 412): the engine always emits conversation for open_dm (Spoke-Garrio src/host.c), so ConversationSeen selects the known chat.
 
 ### 3509. FilesScan follows non-hidden links into other places (01.23)
 - **What:** `FilesScan.cs:117-118` recurses when the entry is not a reparse point or not (hidden/system), so a plain junction or symlink is followed. The top-level subfolder is also enumerated directly (`88-92`, `Entries(sub, true)`), so a junction directly under the folder is walked even if the predicate is fixed.
@@ -1576,7 +1576,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete the `MouseUp` handler and its XAML attribute, `SetPath`, the interface line, `OpenLocationCommand` and its registration, and the setting checks.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: OpenLocationCommand was not deleted (many callers use OpenLocation by name); it was cut down to open-in-window only. Leftovers PR #405 (partly); decision 3810 (remove the dead Settings box and OpenLocationCommand).
+**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: OpenLocationCommand was not deleted (many callers use OpenLocation by name); it was cut down to open-in-window only. Leftovers PR #405 (partly); decision 3810 (remove the dead Settings box and OpenLocationCommand). Built as 3810A (PR 415): the dead Settings box, its setting and OpenLocationCommand are removed.
 
 ### 3598. Two copies of the same behaviour in the wallpaper and info stamp code (16.12)
 - **What:** (a) the `Alert` with a 5-second retry timer exists in `WheelWallpaperService.cs:204-215` and `InfoStampService.cs:340-351` (signatures differ by a `red` flag). (b) `InfoStampService.cs:363-367` `SetWallpaper` calls `SystemParametersInfo` and ignores the result; `WheelWallpaperService.cs:309-317` `SetOld` logs failure; `WindowsWallpaper.SetBack` (`:302`) is `internal` in the same assembly, and `SetBack(path, null, null)` is the same call.
@@ -1977,7 +1977,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `AccessibleNames.cs:30-31` only names `ButtonBase` and `MenuItem` (covered in 09.8/10.5). The clipboard history is stored on disk (`RodaFolder.Clipboard`); whether it is encrypted was not checked, which matters for 09.1. (not checked)
 **Effort:** small. **Recommendation:** Yes (small; the same-name buttons are worth doing for Narrator).
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR. Left: decision 3816 and 3818.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR. Left: decision 3816 and 3818. Built as 3823A (PR 414): BatteryItem.HasBattery returns false when the read fails.
 
 ### 3647. Small tidy-ups in Roda.MenuBarExtensions, part 2 (10 nits)
 - Dead state: `VolumeMenuBarExtension._volume` (`VolumeMenuBarExtension.cs:12, 30`) is assigned and never read; `SystemTrayMenuBarExtension._systemTrays` (14, 34, 41-45) is only added to and removed. (checked, confirmed)
@@ -1999,7 +1999,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `StartupWatcher.cs:107-115` `ReadLive` is called on the fast pool task in `AlertSources.CheckFast` with no guard; a throw would also drop the disk and CPU results of that round. `StartupWatcher.cs:144-163` `ReadFolder` ends with a bare `catch { }`. `IActionCentreOptions.cs:51` `bool TimeSyncCheck => false;` has no change event (why 11.1 needs more than a one-line fix). (not checked)
 **Effort:** small. **Recommendation:** Yes (the first two are confirmed bugs on a small scale).
 **Answer (Erlend, 17 Dec 2026):** Yes.
-**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR. Left: decision 3818 (corner radii).
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR. Left: decision 3818 (corner radii). Built as 3819A (PR 414): placeholder square and today marker use cut corners; not looked at on screen.
 
 ### 3649. Small tidy-ups in the status panel, part 2 (12 nits)
 - `IActionCentreOptions.cs:35-36` says "On by default" for `MirrorWindowsToasts`, but the member returns `false` (`Settings.cs:644` default is true). (checked, confirmed)
