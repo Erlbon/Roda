@@ -167,7 +167,7 @@ namespace Roda
         /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
         private async void AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
         {
-            if (!await Ask(Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"), RodaMessageImage.Default)) { Reload(); return; }
+            if (!await Ask(Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"), RodaMessageImage.Default)) { _message = ""; Reload(); return; }
             _status.Text = Text("Waiting for Windows to ask for permission...");
             StartupAdminResult result;
             try { result = await Task.Run(() => StartupAdminLauncher.Run(action, id)); }   // the UAC prompt waits for the user: never on the UI thread

@@ -41,6 +41,7 @@ namespace Roda.Search.Shell
         private readonly StaReader<List<ApplicationInfo>> _programReader;
         private List<ApplicationInfo> _programs;
         private int _generation;
+        private bool _userMoved;
         private bool _turningOn;
 
         /// <param name="input">The text field the user types in.</param>
@@ -112,6 +113,7 @@ namespace Roda.Search.Shell
             string raw = _input.Text;
             string text = raw.Trim();
             int generation = ++_generation;
+            _userMoved = false;
             if (text.Length == 0)
             {
                 _rows.Clear();
@@ -140,7 +142,7 @@ namespace Roda.Search.Shell
                 .ContinueWith(t =>
                 {
                     if (t.IsFaulted) _ = t.Exception;   // observe fault to prevent UnobservedTaskException
-                    if (generation != _generation) return; // the text changed meanwhile
+                    if (generation != _generation || !_isOpen()) return; // the text changed or the list closed meanwhile
                     ShowFiles(text, t.IsFaulted ? null : t.Result);
                 }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -907,6 +909,7 @@ namespace Roda.Search.Shell
                         // Enter before the debounce pause ran out: run the exact same synchronous command/machine/window
                         // providers as RunSearch so both paths stay consistent, otherwise open the search window.
                         _debounce.Stop();
+                        _generation++;   // a file search of an earlier text must not fill the rows below
                         string raw = _input.Text;
                         string trimmed = raw.Trim();
                         _rows.Clear();
@@ -939,6 +942,7 @@ namespace Roda.Search.Shell
         /// request is the exception and is chosen at once (1923B).</summary>
         private void SelectFirst()
         {
+            if (_userMoved) return;   // the files arrived after the user pressed Down: the choice stays
             _list.SelectedIndex = -1;
             // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
             // 2558A (9 Dec 2026): a command starts with a space, so it never collides with a program's name and is
@@ -980,6 +984,7 @@ namespace Roda.Search.Shell
         {
             int count = _rows.Count;
             if (count == 0) return;
+            _userMoved = true;
             int i = _list.SelectedIndex;
             for (int n = 0; n < count; n++)
             {

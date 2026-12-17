@@ -27,7 +27,8 @@ namespace Roda.Common.Logging.Other
 
             SetupLoggingSystem();
 
-            SetupLoggingSeverity();
+            // the options value wins at start: Program.cs raises it to Debug after an unclean end
+            ShellLogger.Severity = _settings.LogLevel.ToManagedShellLogSeverity();
 
             rodaSettings.PropertyChanged += RodaSettings_PropertyChanged;
 

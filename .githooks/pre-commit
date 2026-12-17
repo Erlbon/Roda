@@ -5,10 +5,13 @@ root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$root" || exit 1
 # Limit parallel MSBuild nodes when RODA_BUILD_NODES is set (default 3 to stay friendly to thermal/power limits).
 nodes="${RODA_BUILD_NODES:-3}"
-dotnet build "src/Roda.sln" -c Release -m:"$nodes" -v q -nologo > /dev/null 2>&1
+log="$(mktemp)" || exit 1
+trap 'rm -f "$log"' EXIT
+dotnet build "src/Roda.sln" -c Release -m:"$nodes" -v q -nologo > "$log" 2>&1
 code=$?
 if [ $code -ne 0 ]; then
-  echo "pre-commit: the solution does not build (dotnet build exit $code); not committing." >&2
+  echo "pre-commit: the solution does not build (dotnet build exit $code); not committing. The errors:" >&2
+  grep -E "error [A-Z]+[0-9]+:" "$log" | sort -u | head -n 20 >&2
   echo "pre-commit: run: dotnet build \"src/Roda.sln\" -c Release" >&2
   exit 1
 fi

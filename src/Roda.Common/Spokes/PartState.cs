@@ -317,7 +317,9 @@ namespace Roda.Common.Spokes
             string uninstaller = System.IO.Path.Combine(folder, "unins000.exe");
             if (!File.Exists(uninstaller)) return;
             using (var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uninstaller, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = false, CreateNoWindow = true }))
-                process?.WaitForExit((int)TimeSpan.FromMinutes(2).TotalMilliseconds);
+            {
+                if (!process.WaitForExit((int)TimeSpan.FromMinutes(2).TotalMilliseconds)) process.Kill(entireProcessTree: true);
+            }
             for (int i = 0; i < 120 && IsThere(folder, mustHave); i++) System.Threading.Thread.Sleep(500);
             if (IsThere(folder, mustHave)) throw new IOException("its uninstaller did not take it away");
         }

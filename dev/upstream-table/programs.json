@@ -18,7 +18,12 @@
   "Microsoft.Extensions.Options.ConfigurationExtensions",
   "Microsoft.NET.Test.Sdk",
   "System.Management",
-  "System.Text.Json",
+  "System.ServiceProcess.ServiceController",
+  "Markdig",
+  "Microsoft.Web.WebView2",
+  "Registry",
+  "QRCoder",
+  "ModelContextProtocol",
   "xunit",
   "xunit.runner.visualstudio",
   "Nerdbank.GitVersioning"
@@ -110,28 +115,28 @@
    "group": ".NET libraries and test tools",
    "program": "Microsoft.Extensions.* (Hosting, DI, Logging, Options, Configuration)",
    "repo": "dotnet/runtime",
-   "repo_note": "(NuGet packages 6.0.0 and 6.0.1)",
-   "ours_ref": "v6.0.0",
+   "repo_note": "(NuGet packages 10.0.0)",
+   "ours_ref": "v10.0.0",
    "compare_ref": "skip",
-   "manifest_token": "Microsoft.Extensions.Hosting\" Version=\"6.0.1",
-   "ours_label": "6.0.0 and 6.0.1 (.NET 6 line)",
+   "manifest_token": "Microsoft.Extensions.Hosting\" Version=\"10.0.0",
+   "ours_label": "10.0.0 (.NET 10 line)",
    "patches": [
     "None."
    ],
    "sent": [],
    "issues_read": "No (no record found).",
-   "ahead_note": "not meaningful: the .NET 6 line has been out of support since Nov 2024; GitHub's newest release is a much newer line"
+   "ahead_note": "not meaningful: compared by release line, not by commits"
   },
   {
    "id": "dotnet-sysmgmt",
    "group": ".NET libraries and test tools",
    "program": "System.Management",
    "repo": "dotnet/runtime",
-   "repo_note": "(NuGet package 7.0.2)",
-   "ours_ref": "v7.0.2",
+   "repo_note": "(NuGet package 11.0.1)",
+   "ours_ref": "v11.0.1",
    "compare_ref": "skip",
-   "manifest_token": "System.Management\" Version=\"7.0.2",
-   "ours_label": "7.0.2",
+   "manifest_token": "System.Management\" Version=\"11.0.1",
+   "ours_label": "11.0.1",
    "patches": [
     "None."
    ],
@@ -140,21 +145,106 @@
    "ahead_note": "not meaningful: compared by release line, not by commits"
   },
   {
-   "id": "dotnet-json",
+   "id": "dotnet-servicecontroller",
    "group": ".NET libraries and test tools",
-   "program": "System.Text.Json",
+   "program": "System.ServiceProcess.ServiceController (Roda.Machines)",
    "repo": "dotnet/runtime",
-   "repo_note": "(NuGet package 8.0.5)",
-   "ours_ref": "v8.0.5",
+   "repo_note": "(NuGet package 8.0.1)",
+   "ours_ref": "v8.0.1",
    "compare_ref": "skip",
-   "manifest_token": "System.Text.Json\" Version=\"8.0.5",
-   "ours_label": "8.0.5",
+   "manifest_token": "System.ServiceProcess.ServiceController\" Version=\"8.0.1",
+   "ours_label": "8.0.1",
    "patches": [
     "None."
    ],
    "sent": [],
    "issues_read": "No (no record found).",
    "ahead_note": "not meaningful: compared by release line, not by commits"
+  },
+  {
+   "id": "markdig",
+   "group": ".NET libraries and test tools",
+   "program": "Markdig (the answer window draws Markdown)",
+   "repo": "xoofx/markdig",
+   "repo_note": "(NuGet package 1.6.0)",
+   "ours_ref": "1.6.0",
+   "compare_ref": null,
+   "manifest_token": "Markdig\" Version=\"1.6.0",
+   "ours_label": "1.6.0",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  },
+  {
+   "id": "webview2",
+   "group": ".NET libraries and test tools",
+   "program": "Microsoft.Web.WebView2 (web pages in Roda's own windows)",
+   "repo": "MicrosoftEdge/WebView2Feedback",
+   "repo_note": "(NuGet package 1.0.4370.26; the repo is the feedback tracker, with no source and no tag for this package)",
+   "ours_ref": null,
+   "compare_ref": "skip",
+   "manifest_token": "Microsoft.Web.WebView2\" Version=\"1.0.4370.26",
+   "ours_label": "1.0.4370.26",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": "not meaningful: the repo holds issues only"
+  },
+  {
+   "id": "registry",
+   "group": ".NET libraries and test tools",
+   "program": "Registry (offline hive reader, shipped with Spoke-Vigil's Check this PC)",
+   "repo": "EricZimmerman/Registry",
+   "repo_note": "(NuGet package 2026.10.1)",
+   "ours_ref": "2026.10.1",
+   "compare_ref": null,
+   "manifest_token": "Registry\" Version=\"2026.10.1",
+   "ours_label": "2026.10.1",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  },
+  {
+   "id": "qrcoder",
+   "group": ".NET libraries and test tools",
+   "program": "QRCoder (the Phone room's pairing code)",
+   "repo": "codebude/QRCoder",
+   "repo_note": "(NuGet package 1.9.0)",
+   "ours_ref": "v1.9.0",
+   "compare_ref": null,
+   "manifest_token": "QRCoder\" Version=\"1.9.0",
+   "ours_label": "1.9.0",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  },
+  {
+   "id": "modelcontextprotocol",
+   "group": ".NET libraries and test tools",
+   "program": "ModelContextProtocol (Roda.Mcp, developer tool)",
+   "repo": "modelcontextprotocol/csharp-sdk",
+   "repo_note": "(NuGet package 2.4.1)",
+   "ours_ref": "v2.4.1",
+   "compare_ref": null,
+   "manifest_token": "ModelContextProtocol\" Version=\"2.4.1",
+   "ours_label": "2.4.1",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
   },
   {
    "id": "xunit",

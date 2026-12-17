@@ -71,7 +71,6 @@ namespace Roda.DynamicDesktop
             _desktopManager = manager;
             _settings = settings;
 
-            _settings.PropertyChanged += Settings_PropertyChanged;
             _binTimer.Tick += BinTimer_Tick;
 
             setPosition();
@@ -449,6 +448,7 @@ namespace Roda.DynamicDesktop
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
             _binTimer.Start();
+            _settings.PropertyChanged += Settings_PropertyChanged;   // not in the constructor: Unloaded ends it, and the control is moved and loaded again
         }
 
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)

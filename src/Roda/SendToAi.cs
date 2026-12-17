@@ -295,7 +295,7 @@ namespace Roda
         // 2137B: the clipboard gets the picture, Ctrl+V, then what it held before
         private static async Task PasteInto(SendTarget target, WinForms.DataObject data)
         {
-            if (_busy) return;
+            if (_busy) { ScreenGrabber.ShowNote("Still sending the last one"); return; }
             _busy = true;
             try
             {
@@ -322,7 +322,8 @@ namespace Roda
         // 2138A: the path typed into the terminal, never Enter
         private static async Task TypeInto(SendTarget target, string text)
         {
-            if (_busy || string.IsNullOrEmpty(text)) return;
+            if (string.IsNullOrEmpty(text)) return;
+            if (_busy) { ScreenGrabber.ShowNote("Still sending the last one"); return; }
             _busy = true;
             try
             {
@@ -418,7 +419,7 @@ namespace Roda
             SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
         }
 
-        private static INPUT KeyInput(ushort vk, char scan, bool up, bool unicode = false) => new INPUT
+        private static INPUT KeyInput(ushort vk, ushort scan, bool up, bool unicode = false) => new INPUT
         {
             type = INPUT_KEYBOARD,
             u = new InputUnion
@@ -512,7 +513,7 @@ namespace Roda
         [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct KEYBDINPUT { public ushort wVk; public char wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
+        private struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
