@@ -4418,6 +4418,7 @@
   "GitHub's answer has no release Roda can read": "GitHubs svar har ingen utgivelse Roda kan lese",
   "the release has no such file": "utgivelsen har ingen slik fil",
   "the release has no SHA256SUMS file": "utgivelsen har ingen SHA256SUMS-fil",
+  "the release has neither a SHA256SUMS file nor GitHub's fingerprint": "utgivelsen har verken en SHA256SUMS-fil eller GitHubs fingeravtrykk",
   "Roda's parts are changed on the PC that builds the stick": "Rodas deler endres på PC-en som lager minnepinnen",
   "this part is built into Roda": "denne delen er bygd inn i Roda",
   "it is not released yet": "den er ikke utgitt ennå",

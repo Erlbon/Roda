@@ -193,6 +193,38 @@ namespace Roda.Settings.Tests
             Assert.Empty(Directory.GetFiles(folder));
         }
 
+        private static Task<(string path, string error)> FetchWithoutSums(FlakyServer server, string folder, string fingerprint)
+        {
+            var file = new ReleaseFile { Name = "ares-windows-x64.zip", Size = Payload.Length, Url = server.Url + "ares-windows-x64.zip", Sha256 = fingerprint };
+            var release = new GitHubRelease { Repository = "ares-emulator/ares", Tag = "v148", Assets = new[] { file } };
+            return ReleaseFetch.DownloadCheckedAsync(release, file, folder, null);
+        }
+
+        [Fact]
+        public async Task AReleaseWithoutSha256Sums_IsCheckedAgainstGitHubsFingerprint()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var (path, error) = await FetchWithoutSums(server, folder, server.Hash);
+            Assert.Null(error);
+            Assert.Equal(Payload, File.ReadAllBytes(path));
+        }
+
+        [Fact]
+        public async Task AReleaseWithoutSha256Sums_WhoseFileDoesNotMatchGitHubsFingerprint_IsRefused_AndNothingIsKept()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var (path, error) = await FetchWithoutSums(server, folder, new string('0', 64));
+            Assert.Null(path);
+            Assert.Equal("the downloaded file does not match GitHub's fingerprint", error);
+            Assert.Empty(Directory.GetFiles(folder));
+
+            (path, error) = await FetchWithoutSums(server, folder, null);
+            Assert.Null(path);
+            Assert.Equal("the release has neither a SHA256SUMS file nor GitHub's fingerprint", error);
+        }
+
         private static string NewFolder()
         {
             string folder = Path.Combine(Path.GetTempPath(), "roda-download-test-" + Guid.NewGuid().ToString("N"));
