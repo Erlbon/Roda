@@ -74,9 +74,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>Shows the layout of the window being typed in. Cheap when nothing changed.</summary>
         private void UpdateCurrent(bool force)
         {
-            IntPtr hkl;
-            try { hkl = KeyboardLayoutService.GetForegroundLayout(); }
-            catch { return; }
+            IntPtr hkl = KeyboardLayoutService.GetForegroundLayout();
             if (!force && hkl == _lastHkl) return;
             _lastHkl = hkl;
 

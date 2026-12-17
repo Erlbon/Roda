@@ -152,22 +152,16 @@ namespace Roda.Common.Localization
                 var seen = new HashSet<string>();
                 string rx = Holes.Replace(System.Text.RegularExpressions.Regex.Escape(key).Replace(@"\{", "{"), h =>
                     seen.Add(h.Groups[1].Value) ? "(?<h" + h.Groups[1].Value + ">.+?)" : "(?:.+?)");
-                try
+                list.Add(new Pattern
                 {
-                    list.Add(new Pattern
-                    {
-                        Regex = new System.Text.RegularExpressions.Regex(
-                            "^" + rx + "$",
-                            System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
-                            TimeSpan.FromMilliseconds(50)),
-                        Translation = table[key],
-                        Anchor = LongestAnchor(key),
-                        OneLine = key.IndexOf('\n') < 0,
-                    });
-                }
-                catch (ArgumentException)
-                {
-                }
+                    Regex = new System.Text.RegularExpressions.Regex(
+                        "^" + rx + "$",
+                        System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                        TimeSpan.FromMilliseconds(50)),
+                    Translation = table[key],
+                    Anchor = LongestAnchor(key),
+                    OneLine = key.IndexOf('\n') < 0,
+                });
             }
             return list;
         }

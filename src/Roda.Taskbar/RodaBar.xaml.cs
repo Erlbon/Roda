@@ -58,7 +58,6 @@ namespace Roda.Taskbar
         private static readonly List<RodaBar> Bars = new List<RodaBar>();
         private readonly DispatcherTimer _timer;
         private readonly DateTime _startedAt = DateTime.Now;
-        private static readonly uint OwnPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         private IntPtr _lastActive = IntPtr.Zero;
         private static IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
         private DateTime _popupClosedAt = DateTime.MinValue;
@@ -319,7 +318,7 @@ namespace Roda.Taskbar
 
                 IntPtr fg = RodaBarNative.GetForegroundWindow();
                 IntPtr fgRoot = fg == IntPtr.Zero ? IntPtr.Zero : GetAncestor(fg, GA_ROOTOWNER);
-                bool fgIsOurs = fg == Handle || (fg != IntPtr.Zero && RodaBarNative.GetProcessId(fg) == OwnPid);
+                bool fgIsOurs = fg == Handle || (fg != IntPtr.Zero && RodaBarNative.GetProcessId(fg) == RodaBarNative.OwnPid);
                 if (!fgIsOurs) _lastActive = fg;
 
                 foreach (var entry in _entries)

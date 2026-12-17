@@ -302,7 +302,8 @@ namespace Roda
             var window = new SpokeRemoveWindow(this, part, manager.FolderOf(part), manager.DataFolderOf(part));
             if (window.ShowDialog() != true) return;
             if (!await stopIfRunning(part)) return;
-            string error = manager.Remove(part, window.AlsoData);
+            bool alsoData = window.AlsoData;
+            string error = await Task.Run(() => manager.Remove(part, alsoData));   // the part's own uninstaller can take minutes
             showSpokeProgress(part.Id, error == null
                 ? string.Format(DisplayString.Translate("{0} is removed."), part.ShownName)
                 : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error)));

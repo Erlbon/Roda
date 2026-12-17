@@ -1287,50 +1287,24 @@ namespace Roda.MenuBar
         {
             _store = store;
             _editing = editing;
-            Title = editing == null ? L("Add a Citrix entry") : L("Edit Citrix entry");
-            SetResourceReference(StyleProperty, "RodaDialogWindow");
-            SizeToContent = SizeToContent.WidthAndHeight;
-            ResizeMode = ResizeMode.NoResize;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            ShowInTaskbar = true;
-            Topmost = true;
+            DialogRows.Dialog(this, editing == null ? L("Add a Citrix entry") : L("Edit Citrix entry"));
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            int row = 0;
-            void Row(string label, FrameworkElement content, FrameworkElement extra = null)
-            {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
-                Grid.SetRow(l, row);
-                grid.Children.Add(l);
-                content.Margin = new Thickness(0, 4, 0, 4);
-                Grid.SetRow(content, row);
-                Grid.SetColumn(content, 1);
-                grid.Children.Add(content);
-                if (extra != null)
-                {
-                    extra.Margin = new Thickness(6, 4, 0, 4);
-                    Grid.SetRow(extra, row);
-                    Grid.SetColumn(extra, 2);
-                    grid.Children.Add(extra);
-                }
-                row++;
-            }
-            var browse = new Button { Content = L("Browse..."), MinWidth = 70 };
+            var browse = new Button { Content = L("Browse..."), MinWidth = 70, Margin = new Thickness(6, 0, 0, 0) };
             browse.Click += (s, e) =>
             {
                 var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L("Citrix files") + " (*.ica)|*.ica", CheckFileExists = true };
                 if (dialog.ShowDialog(this) == true) _address.Text = dialog.FileName;
             };
-            Row(L("Name in Roda"), _name);
-            Row(L("File or address"), _address, browse);
-            panel.Children.Add(grid);
+            var addressRow = new StackPanel { Orientation = Orientation.Horizontal };
+            addressRow.Children.Add(_address);
+            addressRow.Children.Add(browse);
+            var rows = new DialogRows();
+            rows.Row(L("Name in Roda"), _name);
+            rows.Row(L("File or address"), addressRow);
+            panel.Children.Add(rows.Grid);
             panel.Children.Add(new TextBlock { Text = L("An .ica file, or the address of your Citrix Workspace (https://...). Windows opens it with Citrix Workspace or your browser. No password here."), TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) });
             panel.Children.Add(_problem);
 
