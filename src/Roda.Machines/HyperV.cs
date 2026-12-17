@@ -254,8 +254,7 @@ namespace Roda.Machines
             string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
             try
             {
-                string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-                using var p = Process.Start(new ProcessStartInfo(ps,
+                using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath,
                     "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
                 p?.WaitForExit(60000);

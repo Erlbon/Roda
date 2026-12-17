@@ -228,8 +228,7 @@ namespace Roda.Machines
             string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(BuildScript(change)));
             try
             {
-                string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-                using var p = Process.Start(new ProcessStartInfo(ps, "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
+                using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath, "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
                 p?.WaitForExit(60000);
                 return p != null && p.HasExited && p.ExitCode == 0;
@@ -242,8 +241,7 @@ namespace Roda.Machines
 
         private static string RunPowerShell(string script)
         {
-            string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-            return Terminal.Capture(ps, new[] { "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script)) }, Encoding.UTF8, 20000);
+            return Terminal.Capture(Remote.PowerShellPath,new[] { "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script)) }, Encoding.UTF8, 20000);
         }
     }
 }

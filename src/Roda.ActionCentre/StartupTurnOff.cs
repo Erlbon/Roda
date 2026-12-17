@@ -131,7 +131,7 @@ namespace Roda.ActionCentre
                     case "task":
                     {
                         log.Add(t);
-                        string error = Schtasks("/Change /TN \"" + item.OffWhere + "\" /DISABLE");
+                        string error = Schtasks(item.OffWhere, "/DISABLE");
                         if (error != null) log.Remove(t);
                         return error;
                     }
@@ -193,7 +193,7 @@ namespace Roda.ActionCentre
                     }
                     case "task":
                     {
-                        string error = Schtasks("/Change /TN \"" + t.Where + "\" /ENABLE");
+                        string error = Schtasks(t.Where, "/ENABLE");
                         if (error != null) return error;
                         break;
                     }
@@ -222,12 +222,15 @@ namespace Roda.ActionCentre
             return create ? root.CreateSubKey(rest) : root.OpenSubKey(rest, writable);
         }
 
-        private static string Schtasks(string args)
+        private static string Schtasks(string taskName, string flag)
         {
-            using var p = Process.Start(new ProcessStartInfo("schtasks.exe", args)
+            if (taskName.Contains('"')) return "That scheduled task's name cannot be used.";
+            var start = new ProcessStartInfo("schtasks.exe")
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            });
+            };
+            foreach (string a in new[] { "/Change", "/TN", taskName, flag }) start.ArgumentList.Add(a);
+            using var p = Process.Start(start);
             string err = p.StandardError.ReadToEnd();
             p.StandardOutput.ReadToEnd();
             p.WaitForExit();

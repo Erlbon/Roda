@@ -140,7 +140,7 @@ namespace Roda.Common.Updates
                 Draft = Bool(r, "draft"),
                 Prerelease = Bool(r, "prerelease"),
                 Published = published,
-                PageUrl = Str(r, "html_url") ?? (repository != null ? ReleasesPage(repository) : null),
+                PageUrl = GitHubPageOnly(Str(r, "html_url")) ?? (repository != null ? ReleasesPage(repository) : null),
                 Assets = files,
             };
         }
@@ -158,6 +158,10 @@ namespace Roda.Common.Updates
                 return "the downloaded file does not match GitHub's fingerprint";
             return null;
         }
+
+        /// <summary>The page URL is opened in the browser, so only a github.com page is taken (card 3401).</summary>
+        internal static string GitHubPageOnly(string url) =>
+            url != null && url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) ? url : null;
 
         private static string Str(JsonElement e, string name) =>
             e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

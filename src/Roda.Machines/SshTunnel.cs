@@ -1,6 +1,7 @@
 // Roda addition (13 Dec 2026, Spoke-Quadrum Slice 3: card 2567A SSH jump host tunneling).
 // Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -36,8 +37,9 @@ namespace Roda.Machines
             return target;
         }
 
-        /// <summary>Builds arguments for <c>ssh.exe</c> local port forwarding.</summary>
-        public static string BuildTunnelArgs(int localPort, string remoteHost, int remotePort, RemoteGateway jump)
+        /// <summary>The arguments for <c>ssh.exe</c> local port forwarding, one item each; null when the target host, the jump host or the
+        /// user name could not be given to ssh safely (a space, a quote or a leading dash would add options).</summary>
+        public static string[] BuildTunnelArgs(int localPort, string remoteHost, int remotePort, RemoteGateway jump)
         {
             string host = (jump.Host ?? "").Trim();
             int jumpPort = jump.Port;
@@ -48,8 +50,13 @@ namespace Roda.Machines
                 if (jumpPort <= 0) jumpPort = parsed;
             }
             string dest = string.IsNullOrWhiteSpace(jump.User) ? host : jump.User.Trim() + "@" + host;
-            string portPart = jumpPort > 0 && jumpPort != 22 ? $" -p {jumpPort}" : "";
-            return $"-N -o ExitOnForwardFailure=yes -L 127.0.0.1:{localPort}:{remoteHost}:{remotePort}{portPart} {dest}";
+            if (!Remote.IsSafeSshToken(remoteHost) || !Remote.IsSafeSshToken(host) || !(string.IsNullOrWhiteSpace(jump.User) || Remote.IsSafeSshToken(jump.User.Trim())))
+                return null;
+            var args = new List<string> { "-N", "-o", "ExitOnForwardFailure=yes", "-L", $"127.0.0.1:{localPort}:{remoteHost}:{remotePort}" };
+            if (jumpPort > 0 && jumpPort != 22) { args.Add("-p"); args.Add(jumpPort.ToString()); }
+            args.Add("--");
+            args.Add(dest);
+            return args.ToArray();
         }
 
         /// <summary>Starts Windows' <c>ssh.exe</c> to forward <c>127.0.0.1:&lt;localPort&gt;</c> to
@@ -64,17 +71,25 @@ namespace Roda.Machines
             }
 
             int localPort = PickFreeLoopbackPort();
-            string args = BuildTunnelArgs(localPort, remoteHost, remotePort, jump);
+            string[] args = BuildTunnelArgs(localPort, remoteHost, remotePort, jump);
+            if (args == null)
+            {
+                error = MachinesText.L("The address or user name of this computer or its jump host cannot be given to ssh safely.");
+                return null;
+            }
 
             Process proc;
             try
             {
                 // Run ssh.exe visibly so key passphrases / 2FA prompts work naturally without storing credentials (1810C)
-                proc = Process.Start(new ProcessStartInfo("ssh.exe", args)
+                var start = new ProcessStartInfo("ssh.exe")
                 {
-                    UseShellExecute = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = false,
                     WindowStyle = ProcessWindowStyle.Minimized,
-                });
+                };
+                foreach (string a in args) start.ArgumentList.Add(a);
+                proc = Process.Start(start);
             }
             catch (Exception ex)
             {
