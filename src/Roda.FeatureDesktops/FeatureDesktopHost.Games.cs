@@ -175,7 +175,7 @@ namespace Roda.FeatureDesktops
                     _libraries[d.MonitorId] = w;
                     ShowGames(w);
                     SetUpConsoles(w);
-#if !RODAPE   // MuteProgram is declared in the console code, which RodaPE leaves out
+#if !RODAPE   // MuteProgram is set by the desktop build only
                     w.Tabs.MuteProgram = (pid, mute) => MuteProgram?.Invoke(pid, mute);
 #endif
                     w.Show();

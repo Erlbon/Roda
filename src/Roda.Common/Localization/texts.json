@@ -1409,7 +1409,6 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
-  "Library": "Bibliotek",
   "Music for older games": "Musikk til eldre spill",
   "How ScummVM games play their music. Roda writes it into its own ScummVM settings file each time a game starts.": "Hvordan ScummVM-spill spiller musikken sin. Roda skriver det inn i sin egen innstillingsfil for ScummVM hver gang et spill starter.",
   "FluidSynth, built into ScummVM": "FluidSynth, innebygd i ScummVM",
@@ -2516,6 +2515,7 @@
   "Add an environment. Ctrl+V of a web address in the clipboard does it too.": "Legg til et miljø. Ctrl+V av en nettadresse i utklippstavlen gjør det også.",
   "Change ": "Endre ",
   "Console": "Konsoll",
+  "Library": "Bibliotek",
   "Terminal": "Terminal",
   "Tools": "Verktøy",
   "Command-line tools": "Kommandolinjeverktøy",
@@ -3604,6 +3604,9 @@
   "Opens the list of every open window, with full titles.": "Åpner listen over alle åpne vinduer, med hele titlene.",
   "Program icons": "Programikoner",
   "All program icons": "Alle programikoner",
+  "Library": "Bibliotek",
+  "Main tray": "Vanlig plass",
+  "The room whose bar shows this icon": "Rommet hvis linje viser dette ikonet",
   "On the rail": "På sidelisten",
   "Screen grabber": "Skjermfangst",
   "Theme": "Tema",
@@ -6821,8 +6824,8 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
-  "MSCTFIME UI": "a Windows window class name, not shown as prose",
   "Jost, Segoe UI": "a font name, not shown as prose",
+  "MSCTFIME UI": "a Windows window class name, not shown",
   "Snowflake": "a product's name, the same in every language",
   "Databricks": "a product's name, the same in every language",
   "Android room: open {0}": "a line in Roda's log, never shown",
@@ -7342,6 +7345,7 @@
   "Taisho": "keep",
   "Tammuz": "keep",
   "Azure CLI": "keep",
+  "MSCTFIME UI": "keep",
   "Databricks CLI": "keep",
   "Snowflake CLI": "keep",
   "TaskbarCreated message received, informing handlers": "keep",

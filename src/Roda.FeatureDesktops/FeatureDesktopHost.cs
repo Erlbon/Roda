@@ -329,6 +329,7 @@ namespace Roda.FeatureDesktops
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
+                    bar.RoomTray = RoomTray?.Invoke(d.Kind);   // 3700A
 #if !RODAPE
                     bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
                     bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel

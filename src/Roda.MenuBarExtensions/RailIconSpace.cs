@@ -204,8 +204,12 @@ namespace Roda.MenuBarExtensions
         }
 
         /// <summary>3707A: an icon that is in the tray list only (not a double of Roda's own item, which is nowhere).</summary>
-        private static bool OffTheRail(NotifyIcon icon) =>
-            !TrayDoublesNow.IsDouble(icon) && !TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, TrayRailIcons.KeyOf(icon.Path, icon.Title));
+        private static bool OffTheRail(NotifyIcon icon)
+        {
+            string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
+            return !TrayDoublesNow.IsDouble(icon)
+                && !TrayRoomIcons.Visible(false, null, true, TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key), TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, key));
+        }
 
         private void ShowDots()
         {

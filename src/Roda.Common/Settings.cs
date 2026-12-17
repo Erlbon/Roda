@@ -619,6 +619,14 @@ namespace Roda.Common
 
         // 3707A (17 Dec 2026): the program icons the person put on the status panel's rail, see TrayRailIcons. Empty =
         // none: every icon is in the tray list.
+        // 3700A (17 Dec 2026): the program icons that belong to one room only, see TrayRoomIcons. Empty = none.
+        private string _trayRoomIcons = "";
+        public string TrayRoomIcons
+        {
+            get => _trayRoomIcons;
+            set => Set(ref _trayRoomIcons, value ?? "");
+        }
+
         private string _trayRailIcons = "";
         public string TrayRailIcons
         {
