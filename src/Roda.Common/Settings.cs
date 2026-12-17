@@ -702,6 +702,14 @@ namespace Roda.Common
         // Roda addition (7 Dec 2026, 1937C, 1960C): the feature desktops, as JSON text (Roda.FeatureDesktops'
         // FeatureDesktopSet): each one's monitor id, kind, layout and "Hide Roda's bars here". Empty = none.
         // Desktop build only.
+        // Roda addition (16 Dec 2026, 2340A): a desktop of its own for each screen but the main one
+        private bool _screenDesktops = true;
+        public bool ScreenDesktops
+        {
+            get => _screenDesktops;
+            set => Set(ref _screenDesktops, value);
+        }
+
         private string _featureDesktops = "";
         public string FeatureDesktops
         {

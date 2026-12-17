@@ -17,7 +17,7 @@ namespace Roda.MenuBar
 {
     /// <summary>
     /// The program in front, on the screen where that window is (1925A). Since 3160-3163 it is not a bar item of its own:
-    /// its name is the name part of the desktop button, and a click there opens the window's menu: minimise, maximise
+    /// its name is the name part of the desktop button, and a right-click there opens the window's menu: minimise, maximise
     /// (or restore), move to another screen or desktop, show the window or the whole program on every desktop (2200A),
     /// close. The name is what the program calls itself ("Google Chrome"; a Windows app by its own name), the full title
     /// is in the tooltip. The name is null while no program window is in front (the desktop, the taskbar; Roda's own
@@ -50,10 +50,17 @@ namespace Roda.MenuBar
             // (ForegroundEvents); it was a look every 400 ms. The first look comes once the bar is built.
             _handler = Tick;
             Subscribe();
+            ScreenDesktops.Changed += OnScreenDesktops;
             _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Tick));
         }
 
-        /// <summary>3162 (P4A): a click on the desktop button's name part opens the window's menu under it.</summary>
+        // a screen changed desktop: the last program may be hidden now, and no window event says so
+        private void OnScreenDesktops(object sender, EventArgs e)
+        {
+            if (_front != IntPtr.Zero && !IsProgramWindow(_front)) Show(IntPtr.Zero);
+        }
+
+        /// <summary>3162 (P4A): a right-click on the desktop button's name part opens the window's menu under it (16 Dec 2026).</summary>
         public void OpenMenu(FrameworkElement under)
         {
             Build();
@@ -78,7 +85,11 @@ namespace Roda.MenuBar
             _subscribed = false;
         }
 
-        public void Detach() => Unsubscribe();
+        public void Detach()
+        {
+            ScreenDesktops.Changed -= OnScreenDesktops;
+            Unsubscribe();
+        }
 
         /// <summary>The tick (EnableFrontProgramMenu).</summary>
         public void SetWanted(bool wanted)
@@ -241,18 +252,23 @@ namespace Roda.MenuBar
                 move.ToolTip = $"Not available on this Windows (build {service.WindowsBuild}) yet";
                 ToolTipService.SetShowOnDisabled(move, true);
             }
-            Guid? on = service.DesktopOf(h);
-            foreach (DesktopInfo d in service.Desktops)
+            IScreenDesktops screens = ScreenDesktops.Current is { Active: true } active ? active : null;
+            Guid? on = screens?.DesktopOf(h) ?? service.DesktopOf(h);
+            // Windows' desktops and the screens' own, in one row of numbers
+            IEnumerable<(DesktopInfo Desktop, Action Move)> targets = service.Desktops.Select(d => (d, (Action)(() =>
             {
-                if (on.HasValue && on.Value == d.Id) continue;   // where it already is
-                DesktopInfo target = d;
-                move.Items.Add(Action(d.DisplayName, () => service.MoveWindow(h, target)));
-            }
+                screens?.MoveToMain(h);
+                service.MoveWindow(h, d);
+            }))).Concat((screens?.All ?? Array.Empty<DesktopInfo>()).Select(d => (d, (Action)(() => screens.MoveWindow(h, d.Id)))));
+            foreach (var (d, go) in targets.OrderBy(t => t.Desktop.Number))
+                if (on != d.Id) move.Items.Add(Action(d.DisplayName, go));   // not where it already is
             if (move.Items.Count > 0) move.Items.Add(new Separator());
             move.Items.Add(Action("New desktop", () =>
             {
                 DesktopInfo d = service.Create(switchTo: false);   // Roda stays where you are, as in 2201A
-                if (d != null) service.MoveWindow(h, d);
+                if (d == null) return;
+                screens?.MoveToMain(h);
+                service.MoveWindow(h, d);
             }));
             _menu.Items.Add(move);
 

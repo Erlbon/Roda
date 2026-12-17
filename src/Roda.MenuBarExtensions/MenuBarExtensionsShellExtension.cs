@@ -34,6 +34,10 @@ namespace Roda.MenuBarExtensions
 #endif
         }
 
+#if !RODAPE
+        private static string ScreenDesktopPath => System.IO.Path.Combine(RodaPaths.DataFolder, "screen-desktops.json");
+#endif
+
         public void Start()
         {
             // 2838: safe mode starts none of the menu bar's extras, the panels, the rooms, the clipboard or the grabber.
@@ -41,6 +45,8 @@ namespace Roda.MenuBarExtensions
 #if !RODAPE
             if (SafeMode.On)
             {
+                // the rooms are off, so what a crashed Roda had hidden on the screens' desktops comes back here
+                Roda.FeatureDesktops.ScreenDesktopManager.GiveBack(ScreenDesktopPath);
                 MenuExtras.AddRange(new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
                                     new SafeModeMenuBarExtension(_rodaApplication));
                 MenuExtras.AddTo(_rodaApplication.MenuBarExtensions);
@@ -251,6 +257,14 @@ namespace Roda.MenuBarExtensions
                 set => _settings.FeatureDesktops = value;
             }
 
+            public bool ScreenDesktops
+            {
+                get => _settings.ScreenDesktops;
+                set => _settings.ScreenDesktops = value;
+            }
+
+            public string ScreenDesktopFile => ScreenDesktopPath;
+
             public string SessionScreens
             {
                 get => _settings.SessionScreens;
@@ -288,6 +302,7 @@ namespace Roda.MenuBarExtensions
                 var host = Roda.FeatureDesktops.FeatureDesktopHost.Start(new FeatureDesktopSettingsAdapter(_settings), _shellManager);
                 Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
                 Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
+                Roda.ActionCentre.ScreenRoles.FillScreenList = host.FillScreenList;
                 Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
                 // Roda addition (7 Dec 2026, 2165A-2169A): the Settings page, and the desktop's right-click
                 host.OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "featuredesktops"));
@@ -345,6 +360,7 @@ namespace Roda.MenuBarExtensions
         {
             Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
             Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
+            Roda.ActionCentre.ScreenRoles.FillScreenList = null;
             Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
             Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = null;
             Roda.Common.FeatureScreens.IsFeatureScreenAt = null;

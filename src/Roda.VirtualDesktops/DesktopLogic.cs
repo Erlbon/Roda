@@ -94,7 +94,7 @@ namespace Roda.VirtualDesktops
 
         /// <summary>Changes the list in a way worth redrawing?</summary>
         public static string Signature(IEnumerable<DesktopInfo> desktops) =>
-            string.Join("|", desktops.Select(d => d.Id.ToString("N") + ":" + d.Name + ":" + (d.IsCurrent ? "1" : "0")));
+            string.Join("|", desktops.Select(d => d.Id.ToString("N") + ":" + d.Number + ":" + d.Name + ":" + (d.IsCurrent ? "1" : "0")));
 
         /// <summary>Windows builds whose undocumented desktop interface Roda knows (2196A). One layout so far: 26100
         /// and later (24H2, 25H2; this laptop is 26200). An unknown build is tried anyway: the layout is used only if
