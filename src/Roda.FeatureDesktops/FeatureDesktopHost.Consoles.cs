@@ -37,6 +37,7 @@ namespace Roda.FeatureDesktops
         private readonly List<FileSystemWatcher> _consoleWatchers = new List<FileSystemWatcher>();
         private System.Windows.Threading.DispatcherTimer _consoleSoon;
         private ConsoleRun _consoleRun;
+        private GameLibraryWindow _consoleOwner;   // the library whose tabs hold the running game
         private bool _startingAres;   // _consoleRun is set only once ares is up, so a second Play during the start needs its own guard
 
         /// <summary>A console game that is running: its program's process, for the bar and for holding its window.</summary>
@@ -398,6 +399,7 @@ namespace Roda.FeatureDesktops
             }
             if (g.System == null || _startingAres) return;
             if (EnsureRodaFolder != null && !EnsureRodaFolder(owner)) return;
+            _consoleOwner = owner;
             if (g.System.Ares != null) await PlayWithAres(owner, g);
             else if (g.ScummVm != null) PlayWithScummVm(g);
             else if (g.Dos != null) PlayWithDosBox(owner, g, dosProgram ?? g.Dos.Program);
@@ -535,7 +537,16 @@ namespace Roda.FeatureDesktops
             ConsoleLibrary.LastPlayed[g.Path] = DateTime.UtcNow;
             SaveConsoleLibrary();
             ShellLogger.Info("Games: started " + g.Name + " (" + g.System.Name + ") with " + Path.GetFileName(programPath));
+            _ = PutInTab(g.Name, processId);
             ArrangeSoon();
+        }
+
+        /// <summary>3703A: the game's own window goes in a tab of the library. When it never shows a window, the game stays
+        /// as it started (a window of its own).</summary>
+        private async Task PutInTab(string name, int processId)
+        {
+            if (_consoleOwner == null || await _consoleOwner.Tabs.AddAsync(name, processId)) return;
+            ShellLogger.Warning("Games: " + name + " showed no window to put in a tab");
         }
 
         private void Ended(int processId)
