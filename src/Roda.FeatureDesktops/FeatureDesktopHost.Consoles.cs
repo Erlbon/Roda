@@ -30,6 +30,10 @@ namespace Roda.FeatureDesktops
         /// start; null in tests, where the folder is always allowed.</summary>
         public static Func<Window, bool> EnsureRodaFolder { get; set; }
 
+        /// <summary>3709A: mutes (true) or unmutes a program by its process, for the games in a background tab; set by the
+        /// part that knows the sound system.</summary>
+        public static Action<int, bool> MuteProgram { get; set; }
+
         private GameLibrary _consoleLibrary;
         private IReadOnlyList<GameEntry> _consoleGames = Array.Empty<GameEntry>();
         private bool _consoleScanning;

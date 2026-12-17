@@ -175,6 +175,7 @@ namespace Roda.FeatureDesktops
                     _libraries[d.MonitorId] = w;
                     ShowGames(w);
                     SetUpConsoles(w);
+                    w.Tabs.MuteProgram = (pid, mute) => MuteProgram?.Invoke(pid, mute);
                     w.Show();
                 }
                 w.Place(d.HideBars || _aside.Contains(d.MonitorId) ? s.Screen.Bounds : s.Screen.WorkingArea);

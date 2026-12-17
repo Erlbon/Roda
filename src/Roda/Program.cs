@@ -336,6 +336,8 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.OpenAiSettings = () => settingsUi.Show("ai");
             // 2773: the Games room asks where Roda keeps its things before the first console game's library file
             Roda.FeatureDesktops.FeatureDesktopHost.EnsureRodaFolder = owner => Roda.MenuBar.RodaFolderQuestion.EnsureChosen(owner);
+            // 3709A: a game in a background tab of the Games room is muted
+            Roda.FeatureDesktops.FeatureDesktopHost.MuteProgram = (pid, mute) => { Roda.MenuBarExtensions.ProgramMute.Set(pid, mute); };
             // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
             Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
