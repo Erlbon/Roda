@@ -113,10 +113,10 @@ namespace Roda.Machines
             lock (CacheLock)
             {
                 if (Cache.TryGetValue(exe, out var hit) && DateTime.UtcNow - hit.at < TimeSpan.FromSeconds(30)) return hit.path;
-                string path = Search(exe, inFolders);
-                Cache[exe] = (path, DateTime.UtcNow);
-                return path;
             }
+            string path = Search(exe, inFolders);   // the disk walk is outside the lock, so another caller is not held up by it
+            lock (CacheLock) Cache[exe] = (path, DateTime.UtcNow);
+            return path;
         }
 
         private static string Search(string exe, IReadOnlyList<string> inFolders)

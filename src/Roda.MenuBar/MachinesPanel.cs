@@ -355,12 +355,27 @@ namespace Roda.MenuBar
             ShowEdit();
             _scroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 120);
             Refresh(true);
+            FindProgramsInBackground();
             // after the menu has taken the keyboard, so typing right after opening lands in the box
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
             {
                 _search.Focus();
                 Keyboard.Focus(_search);
             }));
+        }
+
+        // The disk walk that finds the programs runs off the UI thread; the Tools lines appear when it is done.
+        private HashSet<string> _programsFound = new HashSet<string>();
+
+        private void FindProgramsInBackground()
+        {
+            System.Threading.Tasks.Task.Run(() => ClientPrograms.Several.Where(ClientPrograms.IsOnThisPc).Select(p => p.Id).ToHashSet())
+                .ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (t.Result.SetEquals(_programsFound)) return;
+                    _programsFound = t.Result;
+                    Refresh(false);
+                })), System.Threading.Tasks.TaskContinuationOptions.OnlyOnRanToCompletion);
         }
 
         /// <summary>Draws again from the service's last reading; with <paramref name="force"/> false, only when something
@@ -379,7 +394,7 @@ namespace Roda.MenuBar
                 ShowStoppedContainers = svc.Store.Data.ShowStoppedContainers,
                 HyperVManagerPresent = _managerPresent == true,
                 SpiceViewerFound = svc.Current.QemuMachines.Any(m => m.SpicePort > 0) && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null,
-                ProgramsFound = ClientPrograms.Several.Where(ClientPrograms.IsOnThisPc).Select(p => p.Id).ToHashSet(),
+                ProgramsFound = _programsFound,
             });
             if (!force && view.Signature == _signature) return;
             _signature = view.Signature;

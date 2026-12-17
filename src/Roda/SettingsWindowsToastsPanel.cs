@@ -52,6 +52,7 @@ namespace Roda
             line.Children.Add(RowLabel(label, 200));
             var box = new TextBox { Text = text, Width = 300, ToolTip = tip };
             box.LostFocus += (s, e) => save(box.Text);
+            Closing += (s, e) => save(box.Text);   // closing with the cursor still in the box
             line.Children.Add(box);
             return line;
         }

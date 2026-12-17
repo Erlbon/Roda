@@ -26,11 +26,11 @@
                       -Action Restore -CheckpointName 'Before tailscaled test'.
 
 .EXAMPLE
-    .\Host-RodaVm.ps1 -Action Prepare -VMName Win11-Roda -RodaFolder C:\Code\Roda\publish\x64
+    .\Host-RodaVm.ps1 -Action Prepare -VMName Win11-Roda -RodaFolder <publish folder>
 .EXAMPLE
-    .\Host-RodaVm.ps1 -Action Update -VMName Win11-Roda -RodaFolder C:\Code\Roda\publish\x64
+    .\Host-RodaVm.ps1 -Action Update -VMName Win11-Roda -RodaFolder <publish folder>
 .EXAMPLE
-    .\Host-RodaVm.ps1 -Action Tailscaled -VMName Win11-Roda -TailscaledFolder C:\Temp\tailscaled-test
+    .\Host-RodaVm.ps1 -Action Tailscaled -VMName Win11-Roda -TailscaledFolder <folder with the tailscale files>
 #>
 [CmdletBinding()]
 param(

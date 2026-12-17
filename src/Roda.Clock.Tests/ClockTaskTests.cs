@@ -411,6 +411,18 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
+        public void A_file_that_cannot_be_written_is_reported_as_a_problem()
+        {
+            using var folder = new TempFolder();
+            string file = folder.File("tasks.md");
+            Directory.CreateDirectory(file);   // a folder where the file should be: the move over it fails
+            using var store = new TaskStore();
+            store.Open(file);
+            store.Add("One", null);
+            Assert.NotNull(store.Problem);
+        }
+
+        [Fact]
         public void A_change_made_here_starts_from_what_is_on_disk_now()
         {
             using var folder = new TempFolder();
