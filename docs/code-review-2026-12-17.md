@@ -21,6 +21,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** pass only the action and the entry id (for undo the log entry id) on the command line. The elevated copy re-reads the startup list or the turn-off log itself and takes `OffWhere`, `Data` and `Extra` from there. It derives the quarantine folder and the answer path itself and rejects a task name with a quote. Skip 12.1's ACL and validation-list version, and the symlink point is not needed. The existing test (`VigilTests.cs:296-325`) feeds paths through the job file, so it must change with the fix.
 **Effort:** large. **Recommendation:** Yes (the one high security item; the prompt makes it a real admin write for same-user malware).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3401. Setup exes are never signature-checked, and Roda's own setup is not re-hashed before it runs (03.1, 06.9)
 - **What:** downloads are accepted on the release's own `SHA256SUMS` and the GitHub digest of the same release (`ReleaseFetch.cs:136-170`, `Releases.cs:152-160`). The reviewer said the signature check applies to a `setup` part when `signer` is set. That is wrong, it is worse: `SpokeManager.cs:241` builds the `vet` check, `242-243` runs `RunSetup(zip, folder, part.Check)` and never passes it; only the zip branch (245) uses it. So a setup (Inno exe) part is never signature-checked, with or without `signer`. `SpokeManager.cs:246` still logs "every .exe and .dll is signed by ..." on that path, which is untrue there. `PartSignature.cs:1-6` says Roda's own setup is outside the check. `RodaUpdater.cs:136-150` `RunSetup` starts the downloaded file without hashing it again. `SettingsUpdatesPanel.cs:71,156` hand `PageUrl` (`html_url`, `Releases.cs:143`) to `ShellHelper.StartProcess` unchecked.
@@ -28,6 +29,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** requiring `signer` in `ReadEntry` is not enough. `RunSetup` needs a signature check on the setup exe itself before it starts, fix the false log line at `SpokeManager.cs:246`, re-hash right before `Process.Start` in `RodaUpdater.RunSetup`, and reject a `PageUrl` that does not start with `https://github.com/`.
 **Effort:** medium. **Recommendation:** Yes (the signature gap on setup parts is real; the URL check is cheap).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3402. Elevated "Clean" runs python.exe and peroxide.py from a folder the user can change (07.1)
 - **What:** The Clean button starts `python.exe` and `app\peroxide.py` from the PEroxide part folder with `Verb = "runas"` (`src/Roda.MenuBar/FreeSpace/FreeSpaceWindow.cs:326, 434-440`). The part folder is made through `SpokeManager.cs:238-239` -> `RodaDrive.cs:62` -> `RodaFolderAccess.cs:54`, which gives the signed-in user Modify. The part has no `signer` (`spokes.json:145-154`). This ACL is only set when the folder is first created (`RodaDrive.cs:59-62`).
@@ -42,6 +44,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** In `PsLiteral` double each of `'`, `‘`, `’`, `‚`, `‛`. Then add one test for quotes and control characters (make the script builders internal static, or use InternalsVisibleTo).
 **Effort:** small. **Recommendation:** Yes (elevated script injection, a one-line fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3404. Programs run as administrator from a folder the installing user can write (18.1)
 - **What:** `Installer/Roda.nsi:111` gives the installing user Modify on `$INSTDIR`. Roda then elevates files from that folder: the uninstaller runs `runas $INSTDIR\Roda.exe` (`Roda.nsi:383`) and falls back to `runas $INSTDIR\RodaSearchHost.exe` (`:402`, only when the protected `%ProgramFiles%\Roda\SearchHost` copy is missing, `:399-403`). The same pattern is in code: `src/Roda.Programs/ProgramsService.cs:226` sets the helper to `AppContext.BaseDirectory\RodaPrograms.exe` and `:264` starts it with `runas`; `src/Roda.DynamicDesktop/InfoStamp/InfoStampService.cs:316` starts `runas` on `Environment.ProcessPath`.
@@ -56,6 +59,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** build an `ArgumentList` with `UseShellExecute = false` and `CreateNoWindow = false` (the window must stay visible for passphrase prompts). Check `remoteHost`, `jump.Host` and `jump.User` with `Remote.IsSafeSshToken` and put `--` before the destination. Add a test with a hostile address (QuadrumTests.cs:185-193 checks only a normal one).
 **Effort:** medium. **Recommendation:** Yes (command-line injection at a file boundary).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3406. "setting set" over the control channel can set a program path (04.3)
 - **What:** `ControlCommands.cs:584-589` blocks only `FileManager`, `EnableDeveloperTools` and `KeepDeveloperChannelOn`; `605-616` sets any public get/set property. `Settings.Android.cs:19` `WineDroidPath` is a program path. `AndroidRoomService.cs:105` and `WineDroid.cs:268-286` take it as the first candidate and `File.Exists` picks it; it is started with `Process.Start` (`:375`, `:401`).
@@ -63,6 +67,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add `WineDroidPath` to the block list now; later flip the list to an allow list of the settings the tests and scripts really need.
 **Effort:** small. **Recommendation:** Yes (one word added to the list).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3407. The history key is put on the clipboard without privacy flags (05.11)
 - **What:** `HistoryKeyWindow.cs:192-196` calls `SetDataObject(_key.Value, true)` with no privacy format. `EnableClipboardHistory` defaults to true (`Settings.Clipboard.cs:6`), and the default excluded apps are only four password managers (`ClipboardModels.cs:69-74`). The verifier did not trace the monitor to the record call.
@@ -70,6 +75,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set the data with the `ExcludeClipboardContentFromMonitorProcessing` and `CanIncludeInClipboardHistory = 0` formats Roda already honours, and clear it after a short time.
 **Effort:** small. **Recommendation:** Yes (secret on a synced clipboard; small fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3408. Loose XAML from the data folder runs code (themes and icon sets) (01.21, 05.12)
 - **What:** `IconSets.cs:88-91` and `RodaApplicationThemeService.cs:28-31, 333-361` load `new ResourceDictionary { Source = ... }` from the app folder and the data folder. Loose XAML can in principle run code (`ObjectDataProvider`); the verifier did not run a test XAML to see if it can here. The set name is checked for path characters (`IconSets.cs:55`). The cited `GarrioOptions.cs:410-414, 426` do not exist (file has 64 lines).
@@ -98,6 +104,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** In `ReadClipboardOnStaThread` take `GetClipboardSequenceNumber()` before `InspectClipboard` and again after the read. If either differs from `seq`, return `ReadStatus.Skipped`.
 **Effort:** small. **Recommendation:** Yes (privacy of secrets, small fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3412. Repair-stick driver search trusts any "Fixed" disk, and the comment overstates it (09.12)
 - **What:** `DriverFinder.cs:106-107` says only Fixed drives are searched "so untrusted removable media cannot inject SYSTEM drivers". `:76-93` passes each found INF to `drvload`. `NetworkLogic.InfServes` only matches hardware IDs as text; there is no signer check in this file. USB hard disks report `DriveType.Fixed` (Windows behaviour, from the verifier, not from the repo).
@@ -119,6 +126,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** use the full path, through one shared helper that also removes the three path copies.
 **Effort:** small. **Recommendation:** Yes (cheap, and removes duplicate code).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3415. Spoke dispatcher install script: no kill on timeout, no integrity check (13.13)
 - **What:** `src/Roda.FeatureDesktops/FeatureDesktopHost.Ai.cs:198` runs `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...\Spokes\Spoke-Struo\dispatcher\install.ps1`. After the 30 s `WaitForExit` (`:201`) the process is not killed. The Start/Remove button asks first (`JobsButton.cs:405-416`).
@@ -126,6 +134,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** call `Kill()` on timeout. A hash check of the script is optional.
 **Effort:** small. **Recommendation:** Yes (the `Kill()` only; skip the hash).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3416. Another account can pre-create a user's Home folder and lock them out (15.3)
 - **What:** `src/Roda.Places/RodaFolderAccess.cs:37-39` lets signed-in accounts create folders under Home, with CREATOR OWNER full control. `EnsureHome` (`RodaFolder.cs:149`) returns an existing folder without checking who owns it.
@@ -140,6 +149,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** compare against the root plus `Path.DirectorySeparatorChar`; add a test with a sibling that shares the prefix.
 **Effort:** small. **Recommendation:** Yes (one line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3418. Dispatcher prototype writes private run data into a tracked, un-ignored folder (18.10)
 - **What:** `docs/code-room-dispatcher-prototype/dispatcher.ps1:10` (dispatcher.log), `:22-24` (queue, running, done, logs), `:27-28` (`heartbeat.txt` with `$env:USERNAME`); `statusline-dump.ps1:6,9`; `tests/ancestry.ps1:2,19`. `.gitignore` has no entry for any of them.
@@ -147,6 +157,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add the output names to `.gitignore`, or write under `$env:LOCALAPPDATA`.
 **Effort:** small. **Recommendation:** Yes (public repo, cheap).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3419. Part files and setup get no checksum file in the repo's CI build (18.12)
 - **What:** `Installer/Make-PartFiles.ps1:36-39` only prints hash lines. `.github/workflows/build.yml` (Part files step `:69-72`, uploads `:82-104`) uploads `out/parts` and `RodaSetup_x64.exe` with no `SHA256SUMS.txt`.
@@ -168,6 +179,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** require the leaf folder to be `System` or `Roda`, or the old default path. `un.RemoveFolder` cannot be called from the installer (un. functions are uninstaller-only), so do not switch to it without a copy. Fix the stale comment at `:416`.
 **Effort:** small. **Recommendation:** Yes (cheap guard on a recursive delete).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3422. install.sh: unpinned download installed as root, temp file left behind (18.17)
 - **What:** `dev/linux-test-game/install.sh:14` takes `HERE` from `BASH_SOURCE[0]`, `:15` points the download at `main`, `:37-41` downloads, `:50` runs `sudo install`. `README.md:21` pipes the script to bash. The `mktemp` file at `:39` is never removed.
@@ -1477,6 +1489,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** after the 06.1 fix, a test that `StartupAdmin.Execute` ignores paths from the job file and refuses a quote in a task name; `ShellSwitch.IsRodaTheShell`/`FollowRoda` against a temporary registry key only if the key path can be injected.
 **Effort:** medium. **Recommendation:** Yes (with 06.1).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 1 (security), branch claude/review-b1-security.
 
 ### 3606. No tests for the argument checks of the elevated RodaPrograms.exe (15.10)
 - **What:** `Roda.Programs.Elevated/Program.cs:25-80` holds `IsValidSource`, `IsValidPackageId`, `TryValidateResultFile` and `TryParse` as `private static` in an `internal static class`; no test or `InternalsVisibleTo` found. `Roda.Programs.Tests.csproj:19` references only Roda.Programs, so it would also need a reference to Roda.Programs.Elevated.

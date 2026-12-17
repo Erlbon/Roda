@@ -140,7 +140,7 @@ Write-Output ('ID=' + $vm.Id.Guid)
         /// <summary>Makes the machine. Returns its GUID, or throws with Hyper-V's own message.</summary>
         public static string Create(NewMachineRequest r)
         {
-            var psi = new ProcessStartInfo("powershell.exe",
+            var psi = new ProcessStartInfo(Remote.PowerShellPath,
                 "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(Script)))
             {
                 UseShellExecute = false,

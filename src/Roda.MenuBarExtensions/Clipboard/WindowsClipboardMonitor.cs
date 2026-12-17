@@ -163,7 +163,23 @@ namespace Roda.MenuBarExtensions.Clipboard
 
         private enum ReadStatus { Success, Retry, Skipped }
 
+        // The privacy flags and the data must belong to the same clipboard content (card 3411): if the sequence number moved on
+        // before or during the read, the capture is dropped and the newer change's own handler reads it.
         private (ReadStatus Status, ClipboardCapture Capture, string Detail) ReadClipboardOnStaThread(uint seq)
+        {
+            if (!StillSequence(seq)) return (ReadStatus.Skipped, null, "the clipboard changed again");
+            var result = ReadClipboardUnchecked();
+            if (result.Status == ReadStatus.Success && !StillSequence(seq)) return (ReadStatus.Skipped, null, "the clipboard changed again while it was read");
+            return result;
+        }
+
+        private static bool StillSequence(uint seq)
+        {
+            uint now = WindowsClipboardInterop.GetClipboardSequenceNumber();
+            return now == 0 || now == seq;
+        }
+
+        private (ReadStatus Status, ClipboardCapture Capture, string Detail) ReadClipboardUnchecked()
         {
             IntPtr hwnd = _hwndSource?.Handle ?? IntPtr.Zero;
             ClipboardInspection info = WindowsClipboardInterop.InspectClipboard(hwnd);
