@@ -1,0 +1,167 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Wood Dark, "Mahogany" (Roda, 16 Dec 2026, Erlend's request): Metal Dark's layout in wood colours: the bar #67433A to
+  #3F2923 to #34221D with a #815448 edge, buttons #754C42 to #52352E framed #8A594D, light text #F1E8E5, grey
+  #C6A39B. The highlight is copper #DCA791. Status colours are unchanged.
+  Loaded on top of the base layer (Default.xaml, Roda's shape); every key Light.xaml sets is set here too.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:Boolean x:Key="EnableDarkMode">True</sys:Boolean>
+    <sys:Boolean x:Key="EnableInvertSystemNotifyIcons">False</sys:Boolean>
+
+    <!-- The menu bar's boxed buttons -->
+    <ImageBrush x:Key="MenuHeaderButtonBackground" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkButton.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,256,256" Stretch="Fill" />
+    <SolidColorBrush Color="#FF815448" x:Key="MenuHeaderButtonBorder" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="MenuHeaderButtonHoverBorder" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="MenuHeaderButtonOpenBorder" />
+
+    <!-- Top bar and its menus -->
+    <SolidColorBrush Color="#FF34221D" x:Key="MenuBarWindowStyleBackground" />
+    <ImageBrush x:Key="MenuBarBackground" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkBar.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,1024,29" Stretch="Fill" />
+    <SolidColorBrush Color="#FF815448" x:Key="MenuBarBorder" />
+    <ImageBrush x:Key="MenuBackgroundGradient" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkMenu.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,320,320" Stretch="Fill" />
+    <SolidColorBrush Color="#FF774D43" x:Key="MenuItemHoverGradient" />
+    <SolidColorBrush Color="#FF654239" x:Key="MenuHeaderPressedGradient" />
+    <SolidColorBrush Color="#FF613F36" x:Key="MenuHeaderHoverBackground" />
+    <ImageBrush x:Key="MenuHeaderButtonRaised" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkButton.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,256,256" Stretch="Fill" />
+    <ImageBrush x:Key="MenuHeaderButtonSunken" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkButtonDown.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,256,256" Stretch="Fill" />
+    <SolidColorBrush Color="#FF482F29" x:Key="ProgramsMenuCategoryHoverBackground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="MenuHeaderForeground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="MenuItemForeground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="ProgramsMenuCategoryForeground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="MenuTopBorderBrush" />
+    <SolidColorBrush Color="#FF815448" x:Key="MenuBorderBrush" />
+    <SolidColorBrush Color="#FF815448" x:Key="MenuSeparator" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="NoItemsForeground" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="SysTrayExpanderColor" />
+    <SolidColorBrush Color="#FF482F29" x:Key="NotifyBalloonBackground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="RodaAccent" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="RodaMuted" />
+
+    <!-- Search lists and the keyboard-layout list -->
+    <SolidColorBrush Color="#FF34221D" x:Key="SearchTitleBackground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="SearchTitleText" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="SearchResultText" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="SearchResultSubtext" />
+    <SolidColorBrush Color="#FF3F2923" x:Key="SearchResultBackground0" />
+    <SolidColorBrush Color="#FF482F29" x:Key="SearchResultBackground1" />
+    <SolidColorBrush Color="#FF774D43" x:Key="SearchResultHover" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="SearchViewAllResultsBackground" />
+    <SolidColorBrush Color="#FFE4B9A7" x:Key="SearchViewAllResultsHoverBackground" />
+    <SolidColorBrush Color="#FFBE8871" x:Key="SearchViewAllResultsPressedBackground" />
+
+    <!-- Desktop icons -->
+    <SolidColorBrush Color="#40DCA791" x:Key="DesktopHoverBackground" />
+    <SolidColorBrush Color="#80DCA791" x:Key="DesktopHoverTopBorder" />
+    <SolidColorBrush Color="#80DCA791" x:Key="DesktopHoverBottomBorder" />
+    <SolidColorBrush Color="#60DCA791" x:Key="DesktopPressedBackground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="DesktopPressedTopBorder" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="DesktopPressedBottomBorder" />
+
+    <!-- Roda's own dialogs (Run, shutdown, messages) -->
+    <SolidColorBrush Color="#FF3F2923" x:Key="DialogWindowBackground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="DialogWindowForeground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="DialogMessageForeground" />
+    <LinearGradientBrush x:Key="DialogButtonNormalBackground" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF754C42" Offset="0" />
+        <GradientStop Color="#FF52352E" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="#FF815448" x:Key="DialogButtonNormalBorder" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="DialogButtonNormalForeground" />
+    <SolidColorBrush Color="#FF68433A" x:Key="DialogButtonHoverBackground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="DialogButtonHoverBorder" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="DialogButtonHoverForeground" />
+    <SolidColorBrush Color="#FF3C2722" x:Key="DialogButtonPressedBackground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="DialogButtonPressedBorder" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="DialogButtonPressedForeground" />
+    <SolidColorBrush Color="#FF3F2923" x:Key="DialogButtonDisabledBackground" />
+    <SolidColorBrush Color="#FF966255" x:Key="DialogButtonDisabledForeground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="DialogButtonDefaultBorder" />
+
+    <!-- The Settings window (solid colours: RodaFind copies these) -->
+    <SolidColorBrush Color="#FF34221D" x:Key="SettingsWindowBackground" />
+    <SolidColorBrush Color="#FF3F2923" x:Key="SettingsContentBackground" />
+    <SolidColorBrush Color="#FF482F29" x:Key="SettingsTabHoverBackground" />
+    <SolidColorBrush Color="#FF3F2923" x:Key="SettingsTabSelectedBackground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="SettingsTabSelectedMarker" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="SettingsTabForeground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="SettingsTabSelectedForeground" />
+    <SolidColorBrush Color="#FF2C1D19" x:Key="SettingsTextBoxBackground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="SettingsText" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF52352E" x:Key="SettingsButtonBackground" />
+    <SolidColorBrush Color="#FF815448" x:Key="SettingsButtonBorder" />
+    <SolidColorBrush Color="#FF68433A" x:Key="SettingsButtonHoverBackground" />
+    <SolidColorBrush Color="#FFDCA791" x:Key="SettingsButtonHoverBorder" />
+    <SolidColorBrush Color="#FF3C2722" x:Key="SettingsButtonPressedBackground" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="SettingsButtonForeground" />
+
+    <!-- RodaBar, the action centre and the app bar -->
+    <ImageBrush x:Key="RodaBarBack" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkMenu.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,320,320" Stretch="Fill" />
+    <!-- 3281C (16 Dec 2026): every rail and menu-bar icon sits on a polished brass plate (Erlend: no outline, just the glow when lit) -->
+    <LinearGradientBrush x:Key="RodaIconPlate" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFD8B558" Offset="0" />
+        <GradientStop Color="#FFE9CB72" Offset="0.3" />
+        <GradientStop Color="#FFC09B40" Offset="0.65" />
+        <GradientStop Color="#FF9A762A" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="Transparent" x:Key="RodaIconPlateLine" />
+    <!-- lit as the power button's brass sign is: amber glass with the lamp behind it, the drawing in cream with a glow, a halo round the plate (17 Dec 2026, Erlend) -->
+    <RadialGradientBrush x:Key="RodaIconHover" Center="0.45,0.46" GradientOrigin="0.45,0.46" RadiusX="0.62" RadiusY="0.7">
+        <GradientStop Color="#FF9A5210" Offset="0" />
+        <GradientStop Color="#FF70380A" Offset="0.5" />
+        <GradientStop Color="#FF472106" Offset="0.85" />
+        <GradientStop Color="#FF241003" Offset="1" />
+    </RadialGradientBrush>
+    <SolidColorBrush Color="Transparent" x:Key="RodaIconHoverLine" />
+    <RadialGradientBrush x:Key="RodaIconOpen" Center="0.45,0.46" GradientOrigin="0.45,0.46" RadiusX="0.62" RadiusY="0.7">
+        <GradientStop Color="#FF9A5210" Offset="0" />
+        <GradientStop Color="#FF70380A" Offset="0.5" />
+        <GradientStop Color="#FF472106" Offset="0.85" />
+        <GradientStop Color="#FF241003" Offset="1" />
+    </RadialGradientBrush>
+    <SolidColorBrush Color="#FFFFF6D2" x:Key="RodaIconGlyphHover" />
+    <SolidColorBrush Color="#FFF0A128" x:Key="RodaIconGlow" />
+    <SolidColorBrush Color="Transparent" x:Key="RodaIconOpenLine" />
+    <LinearGradientBrush x:Key="RodaIconOn" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFF0CC70" Offset="0" />
+        <GradientStop Color="#FFE2B24A" Offset="0.5" />
+        <GradientStop Color="#FFC08A2A" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="#FFFFC050" x:Key="RodaIconOnLine" />
+    <SolidColorBrush Color="#FF140C03" x:Key="RodaIconGlyph" />
+    <!-- the rail's board runs up and down -->
+    <ImageBrush x:Key="RodaRailBase" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkMenu.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,320,320" Stretch="Fill">
+        <ImageBrush.Transform><RotateTransform Angle="90" /></ImageBrush.Transform>
+    </ImageBrush>
+    <SolidColorBrush Color="#FF815448" x:Key="RodaBarLine" />
+    <ImageBrush x:Key="RodaBarRise" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkButton.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,256,256" Stretch="Fill" />
+    <LinearGradientBrush x:Key="RodaBarActive" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF7D5146" Offset="0" />
+        <GradientStop Color="#FF654239" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="#FFDCA791" x:Key="RodaBarAmber" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="RodaBarText" />
+    <SolidColorBrush Color="#FFF1E8E5" x:Key="RodaBarActiveText" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="RodaBarMuted" />
+    <SolidColorBrush Color="#FF32201C" x:Key="RodaBarDial" />   <!-- the Minimal clock's dial -->
+    <SolidColorBrush Color="#FF4A1F22" x:Key="RodaBarHung" />
+    <SolidColorBrush Color="#FF8A3A3F" x:Key="RodaBarHungLine" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="RodaBarBatteryWarn" />
+    <SolidColorBrush Color="#FFE5645A" x:Key="RodaBarBatteryLow" />
+    <SolidColorBrush Color="#FF5DBB63" x:Key="RodaBarBatteryGood" />
+    <SolidColorBrush Color="#FF4DA3E8" x:Key="RodaBarBatteryFull" />
+    <!-- the battery as a big glyph with the charge colour as its backlight, as in the light themes (16 Dec 2026, Erlend) -->
+    <sys:Double x:Key="RodaBarBatteryDiscTint">0.85</sys:Double>
+    <SolidColorBrush Color="#FFF0C8C8" x:Key="RodaBarHungText" />
+    <SolidColorBrush Color="#FF5A4220" x:Key="RodaBarAttention" />
+    <SolidColorBrush Color="#FF613F36" x:Key="RodaBarHover" />
+    <SolidColorBrush Color="#FFA66F61" x:Key="RodaBarHoverLine" />
+    <SolidColorBrush Color="#FFC6A39B" x:Key="RodaBarCloseGlyph" />
+    <SolidColorBrush Color="#FF7A2E33" x:Key="RodaBarCloseHover" />
+    <SolidColorBrush Color="#FF3F2923" x:Key="RodaBarPanel" />
+    <Color x:Key="RodaBarAccentColor">#FFDCA791</Color>
+</ResourceDictionary>

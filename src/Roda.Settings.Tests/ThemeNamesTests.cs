@@ -65,9 +65,9 @@ namespace Roda.Settings.Tests
         [Fact]
         public void The_list_has_Roda_s_themes_in_order_each_once_and_no_Default()
         {
-            var files = new[] { "Metal Dark", "Light", "Glass", "Dark", "Metal Light", "Ianitor", "Ianitor Light",
+            var files = new[] { "Metal Dark", "Light", "Glass", "Dark", "Metal Light", "Wood Dark", "Wood Light", "Ianitor", "Ianitor Light",
                                 "Flat", "Default", "Zebra", "Apple" };
-            Assert.Equal(new[] { "Dark", "Light", "Glass", "Metal Light", "Metal Dark", "Apple", "Zebra" },
+            Assert.Equal(new[] { "Dark", "Light", "Glass", "Metal Light", "Metal Dark", "Wood Light", "Wood Dark", "Apple", "Zebra" },
                 ThemeNames.ListFromFiles(files));
         }
 
@@ -78,13 +78,15 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void The_light_themes_are_Light_and_Metal_Light()
+        public void The_light_themes_are_Light_Metal_Light_and_Wood_Light()
         {
             Assert.True(ThemeNames.IsLight("Ianitor Light"));
             Assert.True(ThemeNames.IsLight("Metal Light"));
+            Assert.True(ThemeNames.IsLight("Wood Light"));
             Assert.False(ThemeNames.IsLight("Default"));
             Assert.False(ThemeNames.IsLight("Glass"));
             Assert.False(ThemeNames.IsLight("Metal Dark"));
+            Assert.False(ThemeNames.IsLight("Wood Dark"));
         }
 
         [Theory]

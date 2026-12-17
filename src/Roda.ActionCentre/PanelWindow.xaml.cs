@@ -275,8 +275,9 @@ namespace Roda.ActionCentre
             RailPin.ToolTip = on ? "Unpin: give the room back to the windows" : "Keep the panel open";
             SetSelected(RailPin, on);
             RailPinIcon.Data = (Geometry)TryFindResource(on ? "IconPin" : "IconPinOff");
-            RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, on ? "RodaBarActive" : "RodaBarText");
-            if (on) RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaBarAmber");
+            bool plated = TryFindResource("RodaIconGlyph") != null;   // a theme with plates: one colour for the drawing on the plate
+            RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, plated ? "RodaIconInk" : on ? "RodaBarActive" : "RodaBarText");
+            if (on) RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, plated ? "RodaIconInk" : "RodaBarAmber");
             else RailPinIcon.Fill = Brushes.Transparent;
         }
 

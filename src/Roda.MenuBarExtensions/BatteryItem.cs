@@ -48,6 +48,7 @@ namespace Roda.MenuBarExtensions
         {
             if (!ReferenceEquals(Window.GetWindow(this), Roda.Common.PanelColumn.Rail)) return;
             _text.Visibility = Visibility.Collapsed;
+            _icon.LayoutTransform = new ScaleTransform(1.45, 1.45);   // the rail's plate is 44 wide: a big battery on it (Erlend, 16 Dec 2026: "way too small")
             _row.Margin = new Thickness(0);
             _frame.Height = double.NaN;
         }
