@@ -2350,13 +2350,13 @@ Slice 4, page "Spoke-Quaero: a fuller SQL window" (17 Dec 2026, Erlend: "yes, a"
 | Card | Decision | State |
 |---|---|---|
 | 3370B | Query tabs with their own SQL, target and result, kept between runs; `.sql` files open as tabs, Save SQL, a prompt when closing a changed file | **Built** in Spoke-Quaero PR 6 (merged 17 Dec 2026, not released). Tested; run through UI Automation, not by hand |
-| 3371B | The SQL box gets colours and completion (SQL words, names of opened files' tables and columns, server tables already opened); needs an editor control (AvalonEdit, MIT, unchecked against .NET 10) | **Decided, not built** (second slice) |
+| 3371B | The SQL box gets colours and completion (SQL words, names of opened files' tables and columns, server tables already opened); needs an editor control (AvalonEdit, MIT) | **Built** in Spoke-Quaero PR 7 (merged 17 Dec 2026, not released). It builds and runs on .NET 10 (the editor opens in the app); the colours and the completion list not looked at on screen; matching brackets not built (they were in 3371A's text, not B's) |
 | 3372A | History: the last 500 runs in a file on this PC, a History window with Use and Clear | **Built** in PR 6. History window not looked at by eye |
 | 3373A | The tree goes down to columns and types, for servers, files, sheets and kept results; a double-click on a column inserts its name | **Built** in PR 6. Files tested and run; a real server's column call not tried |
-| 3374A | Click a column header to sort the whole result; DuckDB sorts the stored result; Export keeps the order shown | **Decided, not built** (second slice) |
+| 3374A | Click a column header to sort the whole result; DuckDB sorts the stored result; Export keeps the order shown | **Built** in PR 7. Tested; header clicks run in the app through UI Automation |
 | 3375A | Cancel for every run, long DuckDB queries included; a moving bar and elapsed time for every longer process | **Built** in PR 6. Cancel tested on a long query in code, not by hand |
 | 3376K | No row editing; keep read-only | Kept as is |
-| 3377B | Two slices: first tabs, history, tree, Cancel; second the editor and grid sorting | Slice 1 = PR 6; slice 2 not started |
+| 3377B | Two slices: first tabs, history, tree, Cancel; second the editor and grid sorting | Slice 1 = PR 6, slice 2 = PR 7, both merged 17 Dec 2026; no release made since v0.1.3 (v0.1.4 would carry PRs 5, 6 and 7) |
 
 Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
 
