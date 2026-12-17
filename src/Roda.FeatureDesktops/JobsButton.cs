@@ -20,6 +20,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Ai;
+using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops
 {
@@ -85,25 +86,6 @@ namespace Roda.FeatureDesktops
         }
 
         public bool IsListOpen => _popup.IsOpen;
-
-        /// <summary>The list as a plain element, to draw and look at without opening a window (the scratch harness). The
-        /// button is not usable afterwards.</summary>
-        public FrameworkElement ListForPreview(JobQueueSnapshot s)
-        {
-            _shown = s;
-            Build();
-            _popup.Child = null;
-            return _panel;
-        }
-
-        /// <summary>The New job form as a plain element, like <see cref="ListForPreview"/>.</summary>
-        public FrameworkElement FormForPreview(JobQueueSnapshot s)
-        {
-            _shown = s;
-            ShowForm();
-            _popup.Child = null;
-            return _panel;
-        }
 
         /// <summary>Shows a queue: the badge and the tooltip, and the list when it is open. Null hides the button.</summary>
         public void Show(JobQueueSnapshot s)
@@ -193,7 +175,7 @@ namespace Roda.FeatureDesktops
             TextBox agyModel = Box(260);
             Action<bool> showAgyModel = Add("Model (agy slug, optional)", agyModel);
 
-            // Mode (card 3005C): agy's --mode, and the tick box that approves every action. Off by default and marked dangerous.
+            // Mode (card 3005C): agy's --mode, and the tick box that approves every action. Ticked by default (13 Dec 2026: an unattended mode without it is not unattended) and marked dangerous.
             var modes = new WrapPanel { Margin = new Thickness(0, 3, 0, 2) };
             var modeRadios = new List<RadioButton>();
             foreach (string m in JobQueue.AgyModes)
@@ -533,13 +515,6 @@ namespace Roda.FeatureDesktops
             if (primary) b.Foreground = AccentText;
             b.Click += (s, e) => click();
             return new Border { Child = b, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), BorderBrush = primary ? Accent : Edge, Background = primary ? Accent : Brushes.Transparent, Margin = new Thickness(4, 0, 0, 0) };
-        }
-
-        private static Brush Frozen(Color c)
-        {
-            var b = new SolidColorBrush(c);
-            b.Freeze();
-            return b;
         }
 
         private static TextBlock Text(string s)

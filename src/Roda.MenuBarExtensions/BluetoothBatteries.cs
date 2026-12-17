@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using static Roda.MenuBarExtensions.SetupApi;
 
 namespace Roda.MenuBarExtensions
 {
@@ -74,14 +75,7 @@ namespace Roda.MenuBarExtensions
 
         public static List<(string Name, int? Battery)> ReadConnected() => BluetoothBatteryLogic.Connected(ReadNodes());
 
-        private const uint DIGCF_PRESENT = 0x02, DIGCF_ALLCLASSES = 0x04;
         private const uint DEVPROP_TYPE_BYTE = 0x03, DEVPROP_TYPE_BOOLEAN = 0x11, DEVPROP_TYPE_GUID = 0x0D, DEVPROP_TYPE_STRING = 0x12;
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct SP_DEVINFO_DATA { public uint cbSize; public Guid ClassGuid; public uint DevInst; public IntPtr Reserved; }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct DEVPROPKEY { public Guid fmtid; public uint pid; }
 
         // The battery and connected properties are not documented; they are the ones Windows' Settings page reads.
         private static readonly DEVPROPKEY BatteryKey = new() { fmtid = new Guid("104EA319-6EE2-4701-BD47-8DDBF425BBE5"), pid = 2 };
@@ -90,26 +84,10 @@ namespace Roda.MenuBarExtensions
         private static readonly DEVPROPKEY ClassKey = new() { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 9 };
         private static readonly DEVPROPKEY ContainerKey = new() { fmtid = new Guid("8C7ED206-3F8A-4827-B3AB-AE9E1FAEFC6C"), pid = 2 };
 
-        [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        private static extern IntPtr SetupDiGetClassDevsW(IntPtr classGuid, IntPtr enumerator, IntPtr hwndParent, uint flags);
-
-        [DllImport("setupapi.dll", SetLastError = true)]
-        private static extern bool SetupDiEnumDeviceInfo(IntPtr set, uint index, ref SP_DEVINFO_DATA data);
-
-        [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        private static extern bool SetupDiGetDevicePropertyW(IntPtr set, ref SP_DEVINFO_DATA data, ref DEVPROPKEY key, out uint type,
-            byte[] buffer, uint size, out uint required, uint flags);
-
-        [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        private static extern bool SetupDiGetDeviceInstanceIdW(IntPtr set, ref SP_DEVINFO_DATA data, StringBuilder id, uint size, out uint required);
-
-        [DllImport("setupapi.dll")]
-        private static extern bool SetupDiDestroyDeviceInfoList(IntPtr set);
-
         private static List<PnpNode> ReadNodes()
         {
             var nodes = new List<PnpNode>();
-            IntPtr set = SetupDiGetClassDevsW(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, DIGCF_PRESENT | DIGCF_ALLCLASSES);
+            IntPtr set = SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, DIGCF_PRESENT | DIGCF_ALLCLASSES);
             if (set == new IntPtr(-1)) return nodes;
             try
             {

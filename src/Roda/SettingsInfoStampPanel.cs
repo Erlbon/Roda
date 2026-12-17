@@ -173,7 +173,7 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             _txtW11ppi = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 430, VerticalAlignment = VerticalAlignment.Center };
-            _btnW11ppi = new Button { Height = 24, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(8, 0, 0, 0), Visibility = Visibility.Collapsed };
+            _btnW11ppi = new Button { Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(8, 0, 0, 0), Visibility = Visibility.Collapsed };
             _btnW11ppi.Click += (s, e) =>
             {
                 bool giveBack = _btnW11ppi.Tag as string == "on";

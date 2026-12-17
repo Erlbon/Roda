@@ -61,7 +61,6 @@ namespace Roda
             // so crashes while the host is built leave a note too.
 
             InitializeComponent();
-            _settings = settings;
         }
 
         // RodaPE change (2 Dec 2026, card 423): rodape-crash.txt is capped at 256 KB (it lives on the PE's RAM disk, and a
@@ -70,9 +69,6 @@ namespace Roda
         private const long CrashNoteMaxBytes = 256 * 1024;
         private const int CrashNoteMaxChars = 64 * 1024;
 
-        // Card 2824: "Roda could not go on": to the watchdog anything but 1 is an unexpected end. The same number as
-        // ExitCodes.GaveUp on the branch fix/errors-in-panel; use that name here once both are merged.
-        private const int GaveUpExitCode = 3;
         private static bool _crashHooksSet;
 
         /// <summary>RodaPE: hooks AppDomain.UnhandledException and TaskScheduler.UnobservedTaskException to the crash
@@ -207,7 +203,7 @@ namespace Roda
                 // (card 2828), so there the error still goes to the box.
                 WriteCrashNote("Start: " + ex.Part, ex.InnerException ?? ex);
                 _logger.LogCritical(ex, "Start: {Part} failed; Roda ends so the watchdog can act.", ex.Part);
-                Environment.Exit(GaveUpExitCode);
+                Environment.Exit(ExitCodes.GaveUp);
             }
 
             ShellHelper.SetShellReadyEvent();

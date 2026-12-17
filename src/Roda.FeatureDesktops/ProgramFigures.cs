@@ -131,8 +131,6 @@ namespace Roda.FeatureDesktops
             return (memory, share);
         }
 
-        public void Forget() => _last.Clear();
-
         private static List<(uint, uint)> Snapshot()
         {
             var list = new List<(uint, uint)>();

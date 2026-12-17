@@ -392,7 +392,7 @@ namespace Roda.MenuBarExtensions
             {
                 airplaneSwitch.IsChecked = !wanted;
                 try { Process.Start(new ProcessStartInfo("ms-settings:network-airplanemode") { UseShellExecute = true }); }
-                catch (Exception ex) { ShowStatus("Could not open Windows' airplane mode page: " + ex.Message); }
+                catch (Exception ex) { ShowStatus($"Could not open Windows' airplane mode page: {ex.Message}"); }
             }
         }
 
@@ -456,7 +456,7 @@ namespace Roda.MenuBarExtensions
         private void Join(WifiNetwork net)
         {
             if (_busy) return;
-            if (net.Connected) { ShowStatus("Connected to " + net.Ssid + " already."); return; }
+            if (net.Connected) { ShowStatus($"Connected to {net.Ssid} already."); return; }
             if (!net.CanJoin) { ShowStatus(NetworkLogic.CannotJoinReason(net.Kind)); return; }
             if (NetworkLogic.NeedsKey(net.Kind) && !net.HasProfile) { OpenKeyPanel(net, null, false); return; }
             Connect(net, null, false, false);
@@ -468,7 +468,7 @@ namespace Roda.MenuBarExtensions
             if (svc == null || _busy) return;
             _busy = true;
             btnConnect.IsEnabled = false;
-            ShowStatus("Connecting to " + net.Ssid + " ...");
+            ShowStatus($"Connecting to {net.Ssid} ...");
             try
             {
                 NetworkService.Result r = await svc.ConnectAsync(_wifi.InterfaceGuid, net, key, remember, hidden);
@@ -480,7 +480,7 @@ namespace Roda.MenuBarExtensions
             catch (Exception ex)
             {
                 ShellLogger.Error($"Network: connect failed: {ex.Message}");
-                ShowStatus("Could not connect: " + ex.Message);
+                ShowStatus($"Could not connect: {ex.Message}");
             }
             finally
             {
@@ -738,7 +738,7 @@ namespace Roda.MenuBarExtensions
             catch (Exception ex)
             {
                 ShellLogger.Info($"Network: no browser for the sign-in page: {ex.Message}");
-                ShowStatus("There is no web browser to open it with. Open " + NetworkLogic.SignInUrl + " in a browser to sign in.");
+                ShowStatus($"There is no web browser to open it with. Open {NetworkLogic.SignInUrl} in a browser to sign in.");
             }
         }
 
@@ -795,7 +795,7 @@ namespace Roda.MenuBarExtensions
             catch (Exception ex)
             {
                 ShellLogger.Error($"Network: could not open the Wi-Fi window: {ex.Message}");
-                ShowStatus("Could not open the Wi-Fi window: " + ex.Message);
+                ShowStatus($"Could not open the Wi-Fi window: {ex.Message}");
             }
         }
 
@@ -822,7 +822,7 @@ namespace Roda.MenuBarExtensions
             }
             catch (Exception ex)
             {
-                ShowStatus("Could not open Windows' network settings: " + ex.Message);
+                ShowStatus($"Could not open Windows' network settings: {ex.Message}");
             }
         }
 

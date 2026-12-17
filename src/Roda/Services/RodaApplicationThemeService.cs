@@ -20,7 +20,6 @@ namespace Roda.Services
 {
     public sealed class RodaApplicationThemeService : IThemeService, IDisposable
     {
-        private const string THEME_DEFAULT_FILE = "Default";   // 1868A (6 Dec 2026): Themes\Default.xaml, was Cairo.xaml
         private const string THEME_DEFAULT = "Default";        // the base layer under every theme (1884A: Roda's shape)
         private const string THEME_FOLDER = "Themes";
         private const string THEME_EXT = "xaml";
@@ -322,7 +321,7 @@ namespace Roda.Services
 
             if (theme == THEME_DEFAULT)
             {
-                themeFilePath = Path.ChangeExtension(Path.Combine(THEME_FOLDER, THEME_DEFAULT_FILE), THEME_EXT);
+                themeFilePath = Path.ChangeExtension(Path.Combine(THEME_FOLDER, THEME_DEFAULT), THEME_EXT);
             }
             else
             {
@@ -555,40 +554,12 @@ namespace Roda.Services
 
         public void Dispose()
         {
-            Dispose(true);
-            if(_watcher != null) _watcher.Dispose();
-            GC.SuppressFinalize(this);
-        }
-
-        // The bulk of the clean-up code is implemented in Dispose(bool)
-        private bool _isDisposed;
-
-        private void Dispose(bool disposing)
-        {
-            if (_isDisposed)
-            {
-                return;
-            }
-
-            if (disposing)
-            {
-                // free managed resources
-                _settings.PropertyChanged -= Settings_PropertyChanged;
+            _settings.PropertyChanged -= Settings_PropertyChanged;
 #if !RODAPE
-                SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
-                DayClock.Shared.ShareChanged -= DayClock_ShareChanged;
+            SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
+            DayClock.Shared.ShareChanged -= DayClock_ShareChanged;
 #endif
-            }
-
-            // free native resources if there are any.
-
-            _isDisposed = true;
-        }
-
-        ~RodaApplicationThemeService()
-        {
-            // Finalizer calls Dispose(false)
-            Dispose(false);
+            _watcher?.Dispose();
         }
     }
 }

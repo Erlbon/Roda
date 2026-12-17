@@ -18,8 +18,6 @@
         WindowStyle="SingleBorderWindow"
         SourceInitialized="Window_SourceInitialized">
     <Window.Resources>
-        <supportingClasses:EnumStringConverter x:Key="enumStringConverter" />
-        <supportingClasses:InvertBoolConverter x:Key="invertBoolConverter" />
         <Style x:Key="SettingsTabControl"
                TargetType="{x:Type TabControl}">
             <Setter Property="OverridesDefaultStyle"
@@ -493,8 +491,7 @@
                               ToolTip="Without this tick the developer channel is off again each time Roda starts.">
                         <Label Content="Keep on" />
                     </CheckBox>
-                    <Button Height="24"
-                            Padding="10,0"
+                    <Button Padding="10,0"
                             Margin="5,4"
                             HorizontalAlignment="Left"
                             Name="btnOpenLogsFolder"

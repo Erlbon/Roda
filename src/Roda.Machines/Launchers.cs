@@ -454,12 +454,6 @@ namespace Roda.Machines
             psi.ArgumentList.Add("/prompt");
             using var p = Process.Start(psi);
         }
-
-        public static void Connect(RemoteComputer pc, RemoteGateway gateway = null)
-        {
-            if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc, gateway);
-            else ConnectRdp(pc, gateway);
-        }
     }
 
     internal static class NativeMethods

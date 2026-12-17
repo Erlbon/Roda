@@ -236,7 +236,6 @@ namespace Roda.ActionCentre
             {
                 var items = _center.Active.Select(a => AlertItem.FromActive(a, now, _foldChoice.TryGetValue(a.Id, out bool open) ? open : (bool?)null)).ToList();
                 AlertList.ItemsSource = items;
-                int held = _center.HeldCount;
                 ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
                 ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
                 EmptyText.Text = "No alerts.";

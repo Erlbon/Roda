@@ -461,7 +461,7 @@ namespace Roda.MenuBarExtensions
             {
                 ShellLogger.Error("Keyboard: " + wpeError);
                 r.Message = r.Ok
-                    ? r.Message + " (wpeutil failed, so programs started later may still get the old layout: " + wpeError + ")"
+                    ? $"{r.Message} (wpeutil failed, so programs started later may still get the old layout: {wpeError})"
                     : wpeError + " " + r.Message;
             }
             return r;

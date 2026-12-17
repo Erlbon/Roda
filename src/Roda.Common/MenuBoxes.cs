@@ -650,12 +650,29 @@ namespace Roda.Common
             e.Handled = true;
         }
 
+        private Brush _penBrush, _thumbSource, _thumbBrush;
+        private Pen _pen;
+
+        // the scroll thumb is the theme's muted brush at half strength, rebuilt only when the theme brush changes
+        private Brush ThumbBrush()
+        {
+            var source = TryFindResource("RodaMuted") as SolidColorBrush;
+            if (source != _thumbSource || _thumbBrush == null)
+            {
+                _thumbSource = source;
+                _thumbBrush = new SolidColorBrush(source?.Color ?? Colors.Gray) { Opacity = 0.5 };
+                _thumbBrush.Freeze();
+            }
+            return _thumbBrush;
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             base.OnRender(dc);
             if (!Boxed) return;
             Brush fill = TintFill ?? Fill, line = TintLine ?? Line;
-            var pen = line == null ? null : new Pen(line, 1);
+            if (line != _penBrush) { _pen = line == null ? null : new Pen(line, 1); _penBrush = line; }
+            var pen = _pen;
             foreach (Rect b in _boxes)
             {
                 Rect r = new Rect(b.X + 0.5, b.Y + 0.5, Math.Max(0, b.Width - 1), Math.Max(0, b.Height - 1));
@@ -665,7 +682,7 @@ namespace Roda.Common
                 dc.DrawGeometry(fill, pen, DecoGeometry.Chamfer(r, new CornerRadius(Corner), new Thickness(0)));
                 dc.Pop();
             }
-            var thumbBrush = new SolidColorBrush(Color.FromArgb(0x77, 0x80, 0x80, 0x80));
+            Brush thumbBrush = ThumbBrush();
             foreach (var view in _boxViews)
             {
                 Rect? track = Track(view.Area, view.Box);

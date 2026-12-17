@@ -4,9 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Roda.Common;
 using System.Windows.Input;
-using Roda.Infrastructure.ObjectModel;
 using ManagedShell.ShellFolders;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Roda.MenuBar {
     /// <summary>
@@ -38,11 +36,6 @@ namespace Roda.MenuBar {
         private void Open_Click(object sender, RoutedEventArgs e)
         {
             OpenDir((sender as ICommandSource).CommandParameter.ToString(), true);
-        }
-
-        private void OpenDesktop_Click(object sender, RoutedEventArgs e)
-        {
-            OpenDir((sender as ICommandSource).CommandParameter.ToString(), false);
         }
 
         private void NameLabel_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -237,19 +230,6 @@ namespace Roda.MenuBar {
         {
             startPoint = null;
             ctxOpen = true;
-            // TODO: When this becomes an extension, use injected IDesktopManager
-            var desktopManager = MenuBar?._host.Services.GetService<IDesktopManager>();
-
-            ContextMenu menu = (sender as ContextMenu);
-            foreach (Control item in menu.Items)
-            {
-                if (item.Name == "miOpenOnDesktop")
-                {
-                    item.Visibility = (!Settings.Instance.EnableDynamicDesktop || desktopManager?.IsEnabled != true) ?
-                        Visibility.Collapsed : Visibility.Visible;
-                    return;
-                }
-            }
         }
 
         private void ContextMenu_Closed(object sender, RoutedEventArgs e)

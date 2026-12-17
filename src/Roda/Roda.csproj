@@ -67,7 +67,9 @@
     <Compile Remove="SomeWindow.xaml.cs;SomeRoomHost.cs;Commands\OpenSomeRoomCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3293B): Find duplicates fetches czkawka through the Spoke Manager, which is read-only in RodaPE -->
     <Compile Remove="Commands\FindDuplicatesCommand.cs" />
-    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml;SomeWindow.xaml" />
+    <!-- Roda addition (17 Dec 2026, 3577): the change board is desktop build only; Program.cs registers its command under ENABLEFIRSTRUN -->
+    <Compile Remove="BoardWindow.xaml.cs;Commands\OpenChangeBoardCommand.cs" />
+    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml;SomeWindow.xaml;BoardWindow.xaml" />
     <Resource Remove="Resources\Welcome\rodaIcon.png" />
   </ItemGroup>
 

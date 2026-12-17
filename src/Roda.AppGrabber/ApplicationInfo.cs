@@ -24,23 +24,6 @@ namespace Roda.AppGrabber
             Path = "";
         }
 
-        /// <summary>
-        /// This object holds the basic information necessary for identifying an application.
-        /// </summary>
-        /// <param name="name">The friendly name of this application.</param>
-        /// <param name="path">Path to the shortcut.</param>
-        /// <param name="target">Path to the executable.</param>
-        /// <param name="icon">ImageSource used to denote the application's icon in a graphical environment.</param>
-        public ApplicationInfo(string name, string path, string target, ImageSource icon, string iconColor, bool allowRunAsAdmin)
-        {
-            Name = name;
-            Path = path;
-            Target = target;
-            Icon = icon;
-            IconColor = iconColor;
-            AllowRunAsAdmin = allowRunAsAdmin;
-        }
-
         #region Properties
         private bool _iconLoading;
         // RodaPE change (2 Dec 2026, card 432): retry state for an icon that failed
@@ -453,23 +436,6 @@ namespace Roda.AppGrabber
             ai.AllowRunAsAdmin = storeApp.EntryPoint?.ToLower() == "windows.fulltrustapplication" || storeApp.HostId?.ToLower() == "pwa";
 
             return ai;
-        }
-
-        /// <summary>
-        /// Create a copy of this object.
-        /// </summary>
-        /// <returns>A new ApplicationInfo object with the same data as this object, not bound to a Category.</returns>
-        internal ApplicationInfo Clone()
-        {
-            ApplicationInfo rval = new ApplicationInfo(Name, Path, Target, Icon, IconColor, AllowRunAsAdmin)
-            {
-                AlwaysAdmin = AlwaysAdmin,
-                AskAlwaysAdmin = AskAlwaysAdmin,
-                IsNew = IsNew,
-                SubCategory = SubCategory,
-                IsHidden = IsHidden,
-            };
-            return rval;
         }
 
         #region IEquatable

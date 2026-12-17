@@ -38,11 +38,13 @@ namespace Roda
             var plate = new StackPanel();
             plate.Children.Add(new TextBlock { Text = status.Title, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
             plate.Children.Add(new TextBlock { Text = status.Text, TextWrapping = TextWrapping.Wrap });
-            pnlHistoryKey.Children.Add(new Border
+            var levelBox = new Border
             {
-                BorderBrush = LevelBrush(status.Level), BorderThickness = new Thickness(4, 1, 1, 1), Padding = new Thickness(10, 6, 10, 6),
+                BorderThickness = new Thickness(4, 1, 1, 1), Padding = new Thickness(10, 6, 10, 6),
                 Margin = new Thickness(5, 4, 5, 8), MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left, Child = plate,
-            });
+            };
+            levelBox.SetResourceReference(Border.BorderBrushProperty, LevelKey(status.Level));
+            pnlHistoryKey.Children.Add(levelBox);
 
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             var make = SmallButton("Make a key...", (s, e) => HistoryKeyWindow.ShowFor(this, HistoryKeyMode.Make, secrets));
@@ -60,12 +62,12 @@ namespace Roda
             pnlHistoryKey.Children.Add(Note("The key does not cover WhatsApp's own login file, which Garrio keeps unencrypted.", 5));
         }
 
-        private static Brush LevelBrush(HistoryLevel level) => level switch
+        private static string LevelKey(HistoryLevel level) => level switch
         {
-            HistoryLevel.Good => new SolidColorBrush(Color.FromRgb(0x2F, 0x6B, 0x3A)),
-            HistoryLevel.Warning => new SolidColorBrush(Color.FromRgb(0x8A, 0x64, 0x10)),
-            HistoryLevel.Bad => new SolidColorBrush(Color.FromRgb(0x9B, 0x2D, 0x2D)),
-            _ => new SolidColorBrush(Color.FromRgb(0x3C, 0x5F, 0x86)),
+            HistoryLevel.Good => "SettingsGood",
+            HistoryLevel.Warning => "SettingsWarning",
+            HistoryLevel.Bad => "SettingsBad",
+            _ => "SettingsLink",
         };
 
         /// <summary>3238A: one confirm window that says what happens; nothing is deleted from the disk.</summary>

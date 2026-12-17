@@ -197,7 +197,7 @@ namespace Roda.FeatureDesktops
         private static readonly Brush Lit = Frozen(Color.FromArgb(0x40, 0x6f, 0xb3, 0xff));
         private static readonly Brush Hover = Frozen(Color.FromArgb(0x26, 0xff, 0xff, 0xff));
 
-        private static Brush Frozen(Color c)
+        internal static Brush Frozen(Color c)
         {
             var b = new SolidColorBrush(c);
             b.Freeze();

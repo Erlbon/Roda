@@ -21,9 +21,6 @@ namespace Roda.ActionCentre
         private bool _drawerDirty = true;
         private AndroidTile _infoFor;   // the App info page is shown for this app; null = the grid
 
-        /// <summary>The room shown now (for the control channel).</summary>
-        public string Room => _room;
-
         private void SetupRooms()
         {
             EventHandler onAndroidCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
@@ -159,9 +156,6 @@ namespace Roda.ActionCentre
         }
 
         // ---- The drawer ----
-
-        /// <summary>The number of app tiles now shown (for the control channel's state).</summary>
-        public int TileCount => Drawer.Children.Count;
 
         private void RebuildDrawer()
         {
