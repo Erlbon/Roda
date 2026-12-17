@@ -222,14 +222,14 @@ namespace Roda.VirtualDesktops
             catch (Exception ex) { Lost(ex); }
         }
 
-        /// <summary>The number of the desktop at a place in Windows' list, when the screens' own desktops take numbers
-        /// too (2340A); null leaves Windows' 1, 2, 3.</summary>
-        public Func<int, int> Numberer { get; set; }
+        /// <summary>The numbers of Windows' desktops, asked for by their ids in Windows' order, when the screens' own
+        /// desktops take numbers too (2340A); none, or a null answer, leaves Windows' 1, 2, 3.</summary>
+        public Func<IReadOnlyList<Guid>, IReadOnlyList<int>> Numberer { get; set; }
 
         private void Apply(List<DesktopInfo> list, bool force)
         {
-            if (Numberer != null)
-                for (int i = 0; i < list.Count; i++) list[i].Number = Numberer(i + 1);
+            if (Numberer?.Invoke(list.Select(d => d.Id).ToList()) is { } numbers)
+                for (int i = 0; i < list.Count; i++) list[i].Number = numbers[i];
             string sig = DesktopLogic.Signature(list);
             if (sig == _signature && !force) return;
             bool changed = sig != _signature;

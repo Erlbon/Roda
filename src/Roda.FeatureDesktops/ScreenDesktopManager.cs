@@ -58,7 +58,7 @@ namespace Roda.FeatureDesktops
             _mine = mine ?? (h => true);
             _desktops = DesktopService.Start();
             _set = ScreenDesktopSet.FromText(Read(file));
-            _desktops.Numberer = place => Active ? _set.WindowsNumber(place) : place;
+            _desktops.Numberer = ids => Active ? _set.WindowsNumbers(ids) : null;
             _desktops.RodasPins = _set.Pinned;
             _desktops.Changed += OnWindowsDesktop;
             _onForeground = OnForeground;
@@ -347,6 +347,7 @@ namespace Roda.FeatureDesktops
             // Windows' switch shows and hides on its own: what Roda hid stays hidden
             foreach (HiddenWindow w in _set.Hidden.Where(w => Alive(w) && _set.Here(w.Desktop))) SetHidden(w, true);
             PinOtherScreens();
+            Save();   // a new Windows desktop has got its number
         }
 
         /// <summary>With more than one Windows desktop, what is on the other screens must be on all of them, or Windows'

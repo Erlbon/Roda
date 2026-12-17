@@ -33,6 +33,8 @@ namespace Roda.FeatureDesktops
         /// <summary>Screen → the desktop it shows; kept while the screen is away, for its return.</summary>
         public Dictionary<string, Guid> Shown { get; set; } = new Dictionary<string, Guid>();
         public List<HiddenWindow> Hidden { get; set; } = new List<HiddenWindow>();
+        /// <summary>Windows' desktops after the first → their numbers.</summary>
+        public Dictionary<Guid, int> Windows { get; set; } = new Dictionary<Guid, int>();
         /// <summary>Windows Roda put on every Windows desktop (2344A), to be given back.</summary>
         public List<long> Pinned { get; set; } = new List<long>();
 
@@ -80,7 +82,7 @@ namespace Roda.FeatureDesktops
         private int FreeNumber()
         {
             int n = 2;
-            while (Desktops.Any(d => d.Number == n)) n++;
+            while (Desktops.Any(d => d.Number == n) || Windows.ContainsValue(n)) n++;
             return n;
         }
 
@@ -91,16 +93,19 @@ namespace Roda.FeatureDesktops
             return d;
         }
 
-        /// <summary>The number of Windows' desktop at a place in its list (1 is 1; the others take the lowest numbers
-        /// the screens do not use).</summary>
-        public int WindowsNumber(int place)
+        /// <summary>The numbers of Windows' desktops, given in Windows' order: the first is 1, the others keep the one they
+        /// got while they exist (2342A).</summary>
+        public List<int> WindowsNumbers(IReadOnlyList<Guid> ids)
         {
-            if (place <= 1) return 1;
-            var taken = new HashSet<int>(Desktops.Select(d => d.Number));
-            int n = 1;
-            for (int i = 1; i < place; i++)
-                do n++; while (taken.Contains(n));
-            return n;
+            foreach (Guid gone in Windows.Keys.Except(ids.Skip(1)).ToList()) Windows.Remove(gone);
+            var numbers = new List<int>();
+            for (int i = 0; i < ids.Count; i++)
+            {
+                int n = 1;
+                if (i > 0 && !Windows.TryGetValue(ids[i], out n)) Windows[ids[i]] = n = FreeNumber();
+                numbers.Add(n);
+            }
+            return numbers;
         }
 
         /// <summary>A screen's desktops, what its button steps through.</summary>

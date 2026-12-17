@@ -11,16 +11,18 @@ namespace Roda.FeatureDesktops.Tests
         private static HiddenWindow Hidden(ScreenDesktop d, long window) => new HiddenWindow { Window = window, Process = 7, Desktop = d.Id };
 
         [Fact]
-        public void Screens_get_numbers_from_2_in_order_and_Windows_desktops_skip_them()
+        public void Screens_get_numbers_from_2_and_every_desktop_keeps_its_own()
         {
             var set = new ScreenDesktopSet();
             set.Sync(new[] { "left", "right" });
 
             Assert.Equal(2, set.ShownOn("left").Number);
             Assert.Equal(3, set.ShownOn("right").Number);
-            Assert.Equal(1, set.WindowsNumber(1));
-            Assert.Equal(4, set.WindowsNumber(2));
-            Assert.Equal(4, set.Add("left").Number);   // 2342A: the lowest free number
+
+            Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+            Assert.Equal(new[] { 1, 4 }, set.WindowsNumbers(new[] { first, second }));
+            Assert.Equal(5, set.Add("left").Number);   // 2342A: the lowest free number, and Windows' 4 is taken
+            Assert.Equal(new[] { 1, 4 }, set.WindowsNumbers(new[] { first, second }));
         }
 
         [Fact]
