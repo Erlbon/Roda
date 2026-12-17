@@ -246,7 +246,6 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, SleepCommand>();
                     services.AddSingleton<IRodaCommand, StartTaskManagerCommand>();
                     services.AddSingleton<IRodaCommand, ToggleDesktopOverlayCommand>();
-                    services.AddSingleton<IRodaCommand, OpenLocationCommand>();
                     services.AddSingleton<IRodaCommand, OpenLocationInWindowCommand>();
 #if RODAPE
                     services.AddSingleton<IRodaCommand, AddStackCommand>();

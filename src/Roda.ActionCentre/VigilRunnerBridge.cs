@@ -157,9 +157,11 @@ namespace Roda.ActionCentre
         }
 #endif
 
-        /// <summary>Launches PEroxide (--live preview) if installed, else Windows Storage Cleanup.</summary>
-        public static void LaunchCleanup(string driveRoot)
+        /// <summary>Launches PEroxide (--live preview) if installed, else Windows Storage Cleanup. Looking is true when the
+        /// PEroxide preview started; Error is why nothing started (null when Windows' own cleanup opened).</summary>
+        public static (bool Looking, string Error) LaunchCleanup(string driveRoot)
         {
+            string error = null;
             var px = FindPeroxide();
             if (px != null)
             {
@@ -170,9 +172,9 @@ namespace Roda.ActionCentre
                     string outJson = Path.Combine(work, "preview.json");
                     string args = FreeSpaceRules.PeroxideArgs(px.Value.ScriptPath, "preview", new[] { "system.tmp", "system.logs", "peroxide.shader_cache" }, driveRoot, work, outJson);
                     Process.Start(new ProcessStartInfo(px.Value.PythonExe, args) { UseShellExecute = false, CreateNoWindow = true });
-                    return;
+                    return (true, null);
                 }
-                catch { }
+                catch (Exception ex) { error = ex.Message; }
             }
 
             try
@@ -181,8 +183,9 @@ namespace Roda.ActionCentre
                     Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true });
                 else
                     Process.Start(new ProcessStartInfo("cleanmgr.exe") { UseShellExecute = true });
+                return (false, null);
             }
-            catch { }
+            catch (Exception ex) { return (false, error ?? ex.Message); }
         }
 
         /// <summary>Launches Spoke-Generalmajor's disk map if installed, else opens the drive in Explorer.</summary>

@@ -124,11 +124,14 @@ namespace Roda.Programs
             try
             {
                 bool elevated = IsElevated;
-                bool whole = !elevated && CanElevateAsSelf && ops.Count(o => !o.IsStore) >= 2;
+                bool canElevate = CanElevateAsSelf;
+                bool standard = IsStandardUser(elevated, canElevate);
+                bool whole = !elevated && canElevate && ops.Count(o => !o.IsStore) >= 2;
                 var forHelper = new List<int>();
                 for (int i = 0; i < ops.Count; i++)
                 {
                     ProgramOperation op = ops[i];
+                    if (standard && op.IsChocolatey) { Finish(i, NeedsAdminAccount(op)); continue; }
                     if (!elevated && (op.IsChocolatey || (whole && !op.IsStore))) { forHelper.Add(i); continue; }
                     if (!await batch.WaitToGoAsync().ConfigureAwait(false)) { Finish(i, Stopped(op)); continue; }
                     batch.OnStarted(i);
@@ -136,7 +139,11 @@ namespace Roda.Programs
                     try { r = await InProcess(op).ConfigureAwait(false); }
                     catch (Exception ex) { r = Result(op, OperationOutcome.Failed, ex.Message); }
                     // No winget route could start it, and Chocolatey needs administrator rights: its Chocolatey package goes to the helper.
-                    if (!elevated && r.Outcome == OperationOutcome.Failed && op.Fallback != null && NeedsAdmin(r)) { forHelper.Add(i); continue; }
+                    if (!elevated && r.Outcome == OperationOutcome.Failed && op.Fallback != null && NeedsAdmin(r))
+                    {
+                        if (standard) Finish(i, NeedsAdminAccount(op)); else forHelper.Add(i);
+                        continue;
+                    }
                     Finish(i, r);
                 }
                 if (forHelper.Count > 0)
@@ -168,6 +175,13 @@ namespace Roda.Programs
 
         private static OperationResult Result(ProgramOperation op, OperationOutcome outcome, string message) =>
             new OperationResult { Kind = op.Kind, Source = op.Source, Id = op.Id, Name = op.Name, Outcome = outcome, Message = message };
+
+        /// <summary>A standard user cannot say yes at Windows' prompt: it asks for another account, and RodaPrograms.exe
+        /// then ends without a result. Roda says so before it asks.</summary>
+        internal static bool IsStandardUser(bool elevated, bool canElevateAsSelf) => !elevated && !canElevateAsSelf;
+
+        internal static OperationResult NeedsAdminAccount(ProgramOperation op) => Result(op, OperationOutcome.Refused,
+            L("Not done: Chocolatey programs need an administrator account, and this Windows account is a standard one."));
 
         private static OperationResult Stopped(ProgramOperation op) => Result(op, OperationOutcome.Refused, L("Not done: stopped."));
 

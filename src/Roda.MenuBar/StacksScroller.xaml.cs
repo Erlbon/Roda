@@ -50,7 +50,7 @@ namespace Roda.MenuBar
 
             Close();
 
-            ParentContainer?.OpenDir((sender as ICommandSource).CommandParameter.ToString(), !Settings.Instance.FoldersOpenDesktopOverlay || KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.ShiftKey));
+            ParentContainer?.OpenDir((sender as ICommandSource).CommandParameter.ToString());
         }
 
         private void Scroller_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -200,13 +200,6 @@ namespace Roda.MenuBar
 
             if (builder.Commands.Count > 0)
             {
-                // If the [SHIFT] key is held, don't change the default action to ours
-                // Only set as the default action for filesystem items because we don't support all shell views
-                if (Settings.Instance.FoldersOpenDesktopOverlay && ContextMenuCommandUIDs.ContainsValue("OpenLocation") && !KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.ShiftKey))
-                {
-                    builder.DefaultItemUID = ContextMenuCommandUIDs.FirstOrDefault(item => item.Value == "OpenLocation").Key;
-                }
-
                 builder.AddSeparator();
             }
 
