@@ -328,9 +328,11 @@ namespace Roda.MenuBarExtensions.Clipboard
                 return;
             }
 
+            // a button with the focus keeps Enter, Delete and Ctrl+Z for itself
+            bool onButton = Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase;
             if (e.Key == Key.Enter)
             {
-                if (lstItems.SelectedItem is ClipboardRowView row)
+                if (!onButton && lstItems.SelectedItem is ClipboardRowView row)
                 {
                     bool copyOnly = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
                     ActivateEntry(row.Entry, paste: !copyOnly);
@@ -339,7 +341,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                 return;
             }
 
-            if (e.Key == Key.Delete && !txtSearch.IsFocused)
+            if (e.Key == Key.Delete && !txtSearch.IsFocused && !onButton)
             {
                 if (lstItems.SelectedItem is ClipboardRowView row)
                 {
@@ -349,7 +351,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                 return;
             }
 
-            if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) != 0 && !txtSearch.IsFocused && _service.Store.CanUndo)
+            if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) != 0 && !txtSearch.IsFocused && !onButton && _service.Store.CanUndo)
             {
                 PerformUndo();
                 e.Handled = true;
