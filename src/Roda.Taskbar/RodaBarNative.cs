@@ -41,7 +41,7 @@ namespace Roda.Taskbar
         private const uint SMTO_ABORTIFHUNG = 0x2;
         private const int GCLP_HICON = -14, GCLP_HICONSM = -34;
 
-        private static readonly uint OwnPid = (uint)Process.GetCurrentProcess().Id;
+        internal static readonly uint OwnPid = (uint)Environment.ProcessId;
 
         internal static List<IntPtr> FindTaskbarWindows() => Roda.Interop.WindowInterop.FindTaskbarWindows();
 

@@ -166,6 +166,13 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Every_text_with_places_in_every_language_makes_a_pattern()
+        {
+            foreach (var table in Tables.Value.Where(t => t.Key != "_keep").Select(t => t.Value))
+                TextsFile.TranslateForTest(table, "probe");
+        }
+
+        [Fact]
         public void English_is_left_alone()
         {
             Assert.Equal("Close", TextsFile.Translate("en_US", "Close"));
