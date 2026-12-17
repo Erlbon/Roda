@@ -377,10 +377,32 @@ $checks = @(
     @{ Id = 'D06'; Gap = 'Recycle Bin on the desktop (900)'; Kind = 'Look'; Title = 'Recycle Bin icon on the desktop'
        Hint = 'Is the bin on the desktop? Delete a file: within 3 seconds does the picture turn to full? Right-click: Open and Empty Recycle Bin there? After emptying, does it turn empty? Double-click opens it. Type "empty recycle bin" in the box: a row only when the bin holds something; Enter empties.' }
 
+    # E. Built on 16 Dec 2026, none of it tried live yet. Roda is the logon shell in the VM unless a hint says otherwise.
+    @{ Id = 'E01'; Gap = 'Middle-click new copy (868)'; Kind = 'Look'; Title = 'Middle-click a window bar button'
+       Hint = 'Open Notepad. Middle-click its button on the window bar: a second Notepad opens (the default; Settings > Window bar > Middle-click action may say close instead). Shift + middle-click does the other one. On a File Explorer or Settings window (a Store app) no new copy.' }
+    @{ Id = 'E02'; Gap = 'End task, Move, Size on a button (871)'; Kind = 'Look'; Title = 'Right-click menu of a window bar button'
+       Hint = 'Right-click Notepad''s button: lines Move, Size and End task. Move and Size work like the window''s own system menu (Size greyed for a maximised window). End task ends Notepad at once, with no question. On Roda''s own button, if it has one, and on File Explorer: no End task.' }
+    @{ Id = 'E03'; Gap = 'Drag a file over a button (869)'; Kind = 'Look'; Title = 'Drag a file over a bar button and over Show desktop'
+       Hint = 'Open two Notepad windows and a folder with a file. Drag the file over the button of the window behind and hold half a second: that window comes forward. Hold it over Show desktop: the desktop shows (and stays shown). Nothing is dropped on the bar.' }
+    @{ Id = 'E04'; Gap = 'Progress strip and overlay badge (870)'; Kind = 'Script'; Do = 'Progress'; Title = 'Progress strip and badge on this window''s bar button'
+       Hint = 'Watch this window''s button on the bar while it runs (about 15 s): a green strip at 60 %, a yellow one (paused), a red one (error), a pale full one (indeterminate), then green at 80 % with a red dot on the icon; the tooltip then says "Roda test badge: 3 unread". Strip and dot in the picture, W. Evidence shows the answers Windows gave.' }
+    @{ Id = 'E05'; Gap = 'Find Settings pages by name (881)'; Kind = 'Look'; Title = 'Settings pages in the search'
+       Hint = 'As the shell: type "bluetooth" in the box and in Alt+Space: NO Settings group (Windows Settings may not open here; it is left out on purpose). Beside Explorer (start Roda.exe by hand after Z02, or on another PC): the group shows under the programs with Bluetooth & devices; Enter opens that page. Answer for what you could try; N for the rest.' }
+    @{ Id = 'E06'; Gap = 'Programs ranked by use (878, 879)'; Kind = 'Script'; Do = 'UsedFile'; Title = 'Launch counts and word-start search'
+       Hint = 'First, in the box or Alt+Space: type "note pad" (every word must start a word of the name: Notepad is found; "ote" finds nothing). Start Notepad from the row twice (close it between). Then answer here: the evidence lists the count file.' }
+    @{ Id = 'E07'; Gap = 'Commands by typing (913)'; Kind = 'Look'; Title = 'Typed system commands'
+       Hint = 'In the box: "my ip" lists the addresses (Enter copies one); "week" and "date" answer; "lock" locks (sign in again); "restart" and "shut down" ask first (answer No). "sleep" or "hibernate" only if the VM allows it.' }
+    @{ Id = 'E08'; Gap = 'Win+1..9 (903)'; Kind = 'Look'; Title = 'Win+number on the bar buttons'
+       Hint = 'With Notepad open as button 1: Win+1 minimises it if it is in front, brings it forward if not; Shift+Win+1 starts a new Notepad. Win+9 with fewer buttons does nothing.' }
+    @{ Id = 'E09'; Gap = 'Keyboard layout item (897)'; Kind = 'Look'; Title = 'Keyboard layout follows the window with the focus'
+       Hint = 'Add a second layout (Settings > Time and language > Language and region). Switch to it in Notepad and back to the first in another window: the layout item in Roda''s bar shows the layout of the window you are typing in. N if only one layout can be added.' }
+
     # Z. These end the session: last
     @{ Id = 'Z01'; Gap = 'Restart after a crash, fall back to Explorer'; Kind = 'Script'; Do = 'Watchdog1'; Title = 'Watchdog: Roda killed once comes back'; End = $true }
     @{ Id = 'Z02'; Gap = 'Restart after a crash, fall back to Explorer'; Kind = 'Script'; Do = 'Watchdog2'; Title = 'Watchdog: killed twice in a minute starts Explorer'; End = $true
        Hint = 'Wait a full minute after Z01 first, or the first kill here already counts as the second crash. After this, Explorer is running: sign out before testing anything else.' }
+    @{ Id = 'Z04'; Gap = 'Switch user (885)'; Kind = 'Look'; Title = 'Switch user from the Roda menu'; End = $true
+       Hint = 'Roda menu > This PC > Switch user: no question, the sign-in screen shows with the user list and this session stays (programs still open after signing back in). Also typed "switch user" in the box. Answer after doing it, in a run with -Only Z04.' }
     @{ Id = 'Z03'; Gap = 'Lock, sign out, sleep, hibernate, restart, shut down'; Kind = 'Look'; Title = 'Sign out, restart, shut down from Roda'; End = $true
        Hint = 'Answer after doing them, in a second run with -Only Z03. Also: hold Shift while signing in starts Explorer (482).' }
 )
@@ -406,6 +428,83 @@ function Invoke-ScriptCheck([string]$what) {
             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
             'toast sent'
         }
+        'Progress' {
+            # E04 (870): this window's own taskbar button gets progress and a badge through ITaskbarList3, as a copy or an installer would
+            if (-not ('RodaTaskbarProgress' -as [type])) {
+                Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+
+[ComImport, Guid("ea1afb91-9e28-4b86-90e9-9e9f8a5eefaf"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface ITaskbarList3Test
+{
+    [PreserveSig] int HrInit();
+    [PreserveSig] int AddTab(IntPtr hwnd);
+    [PreserveSig] int DeleteTab(IntPtr hwnd);
+    [PreserveSig] int ActivateTab(IntPtr hwnd);
+    [PreserveSig] int SetActiveAlt(IntPtr hwnd);
+    [PreserveSig] int MarkFullscreenWindow(IntPtr hwnd, [MarshalAs(UnmanagedType.Bool)] bool full);
+    [PreserveSig] int SetProgressValue(IntPtr hwnd, ulong completed, ulong total);
+    [PreserveSig] int SetProgressState(IntPtr hwnd, int flags);
+    [PreserveSig] int RegisterTab(IntPtr tab, IntPtr mdi);
+    [PreserveSig] int UnregisterTab(IntPtr tab);
+    [PreserveSig] int SetTabOrder(IntPtr tab, IntPtr before);
+    [PreserveSig] int SetTabActive(IntPtr tab, IntPtr mdi, uint reserved);
+    [PreserveSig] int ThumbBarAddButtons(IntPtr hwnd, uint count, IntPtr buttons);
+    [PreserveSig] int ThumbBarUpdateButtons(IntPtr hwnd, uint count, IntPtr buttons);
+    [PreserveSig] int ThumbBarSetImageList(IntPtr hwnd, IntPtr list);
+    [PreserveSig] int SetOverlayIcon(IntPtr hwnd, IntPtr icon, [MarshalAs(UnmanagedType.LPWStr)] string description);
+}
+
+public static class RodaTaskbarProgress
+{
+    [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
+    static ITaskbarList3Test Create()
+    {
+        var list = (ITaskbarList3Test)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("56FDF344-FD6D-11d0-958A-006097C9A090")));
+        list.HrInit();
+        return list;
+    }
+    // flags: 0 none, 1 indeterminate, 2 normal, 4 error, 8 paused; the answers are HRESULTs (00000000 is fine)
+    public static string Set(int flags, ulong percent)
+    {
+        IntPtr hwnd = GetConsoleWindow();
+        var list = Create();
+        int state = list.SetProgressState(hwnd, flags);
+        int value = (flags == 2 || flags == 4 || flags == 8) ? list.SetProgressValue(hwnd, percent, 100) : 0;
+        return flags + "/" + percent + ": " + state.ToString("X8") + "," + value.ToString("X8");
+    }
+    public static string Badge()
+    {
+        IntPtr hwnd = GetConsoleWindow();
+        using (var bmp = new Bitmap(16, 16))
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.Clear(Color.Transparent);
+            g.FillEllipse(Brushes.Red, 1, 1, 14, 14);
+            return "badge: " + Create().SetOverlayIcon(hwnd, bmp.GetHicon(), "Roda test badge: 3 unread").ToString("X8");
+        }
+    }
+}
+'@
+            }
+            $notes = @()
+            foreach ($step in @(@(2, 60, 'normal'), @(8, 60, 'paused'), @(4, 60, 'error'), @(1, 0, 'indeterminate'))) {
+                $notes += $step[2] + ' ' + [RodaTaskbarProgress]::Set($step[0], $step[1])
+                Start-Sleep -Seconds 3
+                $null = Save-Screenshot ("E04-" + $step[2])
+            }
+            $notes += [RodaTaskbarProgress]::Set(2, 80)
+            $notes += [RodaTaskbarProgress]::Badge()
+            "screenshots E04-normal, -paused, -error, -indeterminate; " + ($notes -join '; ')
+        }
+        'UsedFile' {
+            # E06 (878): Roda's own start count, kept in programs-used.txt in its data folder (the most started first)
+            $f = @(Get-ChildItem $env:LOCALAPPDATA\Roda, C:\RodaTest -Recurse -Filter programs-used.txt -ErrorAction SilentlyContinue)
+            if (-not $f) { return 'no programs-used.txt found: no program was started from the search or the Programs menu yet' }
+            "$($f[0].FullName): " + ((Get-Content $f[0].FullName | Select-Object -First 5) -join ' | ')
+        }
         'Watchdog1' {
             $old = Get-ShellRoda
             if (-not $old) { return 'Roda is not running' }
@@ -429,6 +528,8 @@ function Invoke-ScriptCheck([string]$what) {
 }
 
 $results = @()
+# powershell -File hands "-Only E01,E02" over as one string
+$Only = @($Only -split ',' | Where-Object { $_ })
 $selected = $checks | Where-Object { (-not $Only -or $Only -contains $_.Id) -and -not ($NoEndChecks -and $_.End) }
 Write-Host ''
 Write-Host 'After each step, click back into this window to answer.' -ForegroundColor Gray
