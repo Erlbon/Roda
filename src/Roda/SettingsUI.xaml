@@ -517,7 +517,7 @@
                 <StackPanel Name="pnlHistoryKey" Orientation="Vertical" />
             </TabItem>
 
-            <!-- Roda addition (17 Dec 2026, 3375A): Games, music for older games, built in code (SettingsGamesPanel.cs);
+            <!-- Roda addition (17 Dec 2026, 3385A): Games, music for older games, built in code (SettingsGamesPanel.cs);
                  shown once ScummVM is on the PC, desktop build only -->
             <TabItem Header="Games"
                      Name="TabGames"
