@@ -132,8 +132,7 @@ namespace Roda.AppGrabber
         {
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(file));
-                File.WriteAllLines(file, lines);
+                Roda.Common.Helpers.AtomicFile.Write(file, tmp => File.WriteAllLines(tmp, lines));
             }
             catch (Exception ex)
             {

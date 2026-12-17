@@ -170,6 +170,8 @@ namespace Roda.Clock
             string text;
             try
             {
+                // an editor that saves by delete-then-rename leaves a gap: look once more before taking the list as empty (card 3431)
+                if (_onDisk != null && !File.Exists(FilePath)) Thread.Sleep(200);
                 if (!File.Exists(FilePath)) text = null;
                 else
                 {
@@ -208,7 +210,9 @@ namespace Roda.Clock
             {
                 string folder = Path.GetDirectoryName(FilePath);
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
-                File.WriteAllText(FilePath, text, new UTF8Encoding(_bom));
+                string temp = FilePath + ".tmp";   // written whole first, then moved over: a crash or a sync client never meets half a file
+                File.WriteAllText(temp, text, new UTF8Encoding(_bom));
+                File.Move(temp, FilePath, true);
                 _onDisk = text;   // so the watcher's echo of our own write changes nothing
                 Problem = null;
                 if (_watcher == null) Watch();

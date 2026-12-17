@@ -246,6 +246,7 @@ namespace Roda.Services
             SeeThroughStep step = IsPeBuild ? SeeThroughStep.Off : ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
             double opacity = ThemeModes.Opacity(step);
             values["RodaSurfaceBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, opacity);
+            values["RodaRailBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaRailBase") as Brush, opacity);
             values["MenuDropBack"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBackgroundGradient") as Brush, opacity);
             if (step != SeeThroughStep.Off)
             {
@@ -294,6 +295,9 @@ namespace Roda.Services
                     }
                 }
             }
+            // the colour code gives an icon's drawing: the theme's RodaIconGlyph, else the text colour; always defined, so a drawing
+            // that points at it keeps its colour when the theme changes while Roda runs
+            values["RodaIconInk"] = RodaApplication.Current.TryFindResource("RodaIconGlyph") ?? RodaApplication.Current.TryFindResource("RodaBarText");
             ApplySeeThrough(values);
             RodaApplication.Current.Resources.MergedDictionaries.Add(values);
         }

@@ -509,5 +509,26 @@ namespace Roda.Settings.Tests
             File.WriteAllText(path, "not json");
             Assert.Null(new PartRecords(path).Get("qemu"));
         }
+
+        [Fact]
+        public void A_bad_record_is_kept_aside_and_a_locked_one_is_never_written_over()
+        {
+            string bad = Path.Combine(_dir, "bad", "parts-installed.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(bad));
+            File.WriteAllText(bad, "not json");
+            new PartRecords(bad).Set("qemu", new InstalledPart { Version = "1" });
+            Assert.Equal("not json", File.ReadAllText(bad + ".bad"));
+            Assert.Equal("1", new PartRecords(bad).Get("qemu").Version);
+
+            string locked = Path.Combine(_dir, "locked", "parts-installed.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(locked));
+            new PartRecords(locked).Set("a", new InstalledPart { Version = "1" });
+            var records = new PartRecords(locked);
+            using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Throws<IOException>(() => records.Set("b", new InstalledPart { Version = "2" }));
+            records.Set("b", new InstalledPart { Version = "2" });   // the lock is gone: read again, then saved with "a" still in it
+            Assert.Equal("1", new PartRecords(locked).Get("a").Version);
+            Assert.Equal("2", new PartRecords(locked).Get("b").Version);
+        }
     }
 }

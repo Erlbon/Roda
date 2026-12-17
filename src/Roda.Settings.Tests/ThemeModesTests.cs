@@ -27,9 +27,9 @@ namespace Roda.Settings.Tests
         [Fact]
         public void The_lists_split_the_themes_into_dark_and_light()
         {
-            var themes = new[] { "Dark", "Light", "Glass", "Metal Light", "Metal Dark", "My Own" };
-            Assert.Equal(new[] { "Dark", "Glass", "Metal Dark", "My Own" }, ThemeModes.DarkList(themes));
-            Assert.Equal(new[] { "Light", "Metal Light" }, ThemeModes.LightList(themes));
+            var themes = new[] { "Dark", "Light", "Glass", "Metal Light", "Metal Dark", "Wood Light", "Wood Dark", "My Own" };
+            Assert.Equal(new[] { "Dark", "Glass", "Metal Dark", "Wood Dark", "My Own" }, ThemeModes.DarkList(themes));
+            Assert.Equal(new[] { "Light", "Metal Light", "Wood Light" }, ThemeModes.LightList(themes));
         }
 
         [Theory]

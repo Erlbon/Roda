@@ -218,6 +218,17 @@ namespace Roda.Clipboard.Tests
         }
 
         [Fact]
+        public void An_unreadable_history_with_no_backup_is_kept_aside_not_saved_over()
+        {
+            File.WriteAllText(Path.Combine(_tempDir, "history.csv"), "CORRUPTED_GARBAGE");
+            var store = new ClipboardHistoryStore(_tempDir);
+            store.Load();
+            store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "after" });
+            Assert.Equal("CORRUPTED_GARBAGE", File.ReadAllText(Path.Combine(_tempDir, "history.csv.corrupt")));
+            Assert.Single(store.GetAll());
+        }
+
+        [Fact]
         public void Corrupted_primary_csv_recovers_from_backup()
         {
             var store = new ClipboardHistoryStore(_tempDir);

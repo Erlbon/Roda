@@ -5,7 +5,12 @@
      The text colour comes to the drawing as TextElement.Foreground. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:common="clr-namespace:Roda.Common">
+                    xmlns:common="clr-namespace:Roda.Common"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- the size of the four power signs in the open panel (Viewbox, row height) and of the rail's power sign -->
+    <sys:Double x:Key="Icon.PowerSignWidth">18</sys:Double>
+    <sys:Double x:Key="Icon.PowerSignHeight">18</sys:Double>
+    <sys:Double x:Key="Icon.PowerRowHeight">46</sys:Double>
     <!-- one line on a 16 grid, shown 1.2 times as large on whole screen pixels (IconLine) -->
     <Style x:Key="ThinSetLine" TargetType="Path">
         <Setter Property="Width" Value="16" />

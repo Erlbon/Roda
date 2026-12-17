@@ -24,7 +24,7 @@ namespace Roda.MenuBarExtensions
         {
             Visibility = Visibility.Collapsed;
             _glyph = new Path { Data = Geometry.Parse("M7 8l10 8-5 4V4l5 4-10 8"), StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round, Width = 24, Height = 24, Stretch = Stretch.None };
-            _glyph.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
+            _glyph.SetResourceReference(Shape.StrokeProperty, Roda.Common.IconFrame.HasGlyph ? "RodaIconInk" : "MenuItemForeground");
             _item.Header = new Border { Child = new Viewbox { Width = 22, Height = 22, Child = _glyph }, Padding = new Thickness(8, 0, 8, 0) };
             _item.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
             _item.Items.Add(_flyout);

@@ -118,7 +118,10 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(0, Banner("HadNone"));
 
             // a new run of Roda knows what the last one changed
-            new ToastBanners(_root, Path.Combine(_dir, "state.json")).RestoreAll();
+            var next = new ToastBanners(_root, Path.Combine(_dir, "state.json"));
+            Assert.True(next.AnyChanged);   // so a run with the option off knows to put them back (3428)
+            next.RestoreAll();
+            Assert.False(next.AnyChanged);
             Assert.Equal(1, Banner("HadOne"));
             Assert.Null(Banner("HadNone"));
             Assert.Equal(0, Banner("UserOff"));   // the user's own choice is never touched
