@@ -166,8 +166,8 @@ namespace Roda.Ai
         /// <summary>One job file; null when it is not a usable job. The folder says which list it is in.</summary>
         public static JobEntry Parse(string json, bool inQueue, bool inRunning, string root)
         {
-            JsonNode n = JsonNode.Parse(json);
-            string id = Str(n?["id"]);
+            if (!(JsonNode.Parse(json) is JsonObject n)) return null;
+            string id = Str(n["id"]);
             if (!SafeId(id)) return null;
             string agent = Str(n["agent"]) ?? "script";
             bool claude = agent == "claude-code", agy = agent == "agy";

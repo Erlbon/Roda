@@ -36,8 +36,12 @@ namespace Roda.Board
             var result = new ImportResult();
             var rows = CsvCodec.Parse(csv.TrimStart('﻿'));
             if (rows.Count == 0) return result;
-            var index = rows[0].Select((name, i) => (name: name.Trim(), i))
-                .ToDictionary(x => x.name, x => x.i, StringComparer.OrdinalIgnoreCase);
+            var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int h = 0; h < rows[0].Count; h++)
+            {
+                string name = rows[0][h].Trim();
+                if (name.Length > 0) index.TryAdd(name, h);
+            }
             string Get(List<string> row, string name) => index.TryGetValue(name, out int i) && i < row.Count ? row[i] : "";
 
             foreach (var row in rows.Skip(1))
@@ -61,7 +65,7 @@ namespace Roda.Board
                     changed.Add(name);
                 }
                 var c = card!;
-                Set("Title", Get(row, "Title"), v => c.Title = v, c.Title);
+                if (Get(row, "Title").Trim().Length > 0) Set("Title", Get(row, "Title"), v => c.Title = v, c.Title);
                 Set("Owner", Get(row, "Owner"), v => c.Owner = v, c.Owner);
                 Set("Risk", Get(row, "Risk"), v => c.Risk = v, c.Risk);
                 Set("Approver", Get(row, "Approver"), v => c.Approver = v, c.Approver);

@@ -18,6 +18,8 @@ namespace Roda.Machines.Tests
         [InlineData("10.0.0.5::5910", 0, "10.0.0.5", 5910)]
         [InlineData("[::1]:5901", 0, "::1", 5901)]
         [InlineData("lab.local", 5907, "lab.local", 5907)]
+        [InlineData("fd7a:115c:a1e0::1", 0, "fd7a:115c:a1e0::1", 5900)]
+        [InlineData("2001:db8::", 0, "2001:db8::", 5900)]
         public void ParseHostPort_HandlesStandardVncForms(string address, int explicitPort, string expectedHost, int expectedPort)
         {
             var (host, port) = QuadrumLauncher.ParseHostPort(address, explicitPort);

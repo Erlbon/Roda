@@ -62,7 +62,7 @@ namespace Roda.MenuBar
             {
                 string exe = Environment.ProcessPath;
                 if (exe == null || !string.Equals(Path.GetFileName(exe), "Roda.exe", StringComparison.OrdinalIgnoreCase)) return;
-                if (exe.IndexOf(@"\.claude\", StringComparison.OrdinalIgnoreCase) >= 0 || exe.IndexOf(@"\bin\", StringComparison.OrdinalIgnoreCase) >= 0) return;
+                if (exe.IndexOf(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase) >= 0 || exe.IndexOf(@"\bin\Release\", StringComparison.OrdinalIgnoreCase) >= 0) return;
                 if (!AndroidShortcuts.ApkRegistered(exe)) AndroidShortcuts.RegisterApk(exe);
             }
             catch (Exception ex) { ShellLogger.Warning("Android room: .apk files: " + ex.Message); }
@@ -404,8 +404,19 @@ namespace Roda.MenuBar
             WineDroid engine = Engine();
             Task.Run(() =>
             {
-                foreach (string apk in list) Install(engine, apk, ask);
-                Refresh();
+                try
+                {
+                    foreach (string apk in list)
+                    {
+                        try { Install(engine, apk, ask); }
+                        catch (Exception ex)
+                        {
+                            ShellLogger.Warning("Android room: adding " + apk + ": " + ex.Message);
+                            Ui(() => RodaMessage.Show(L("{0} could not be added: {1}", Path.GetFileName(apk), ex.Message), L("Android apps"), RodaMessageImage.Error));
+                        }
+                    }
+                }
+                finally { Refresh(); }
             });
         }
 
