@@ -1409,6 +1409,7 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "Library": "Bibliotek",
   "Music for older games": "Musikk til eldre spill",
   "How ScummVM games play their music. Roda writes it into its own ScummVM settings file each time a game starts.": "Hvordan ScummVM-spill spiller musikken sin. Roda skriver det inn i sin egen innstillingsfil for ScummVM hver gang et spill starter.",
   "FluidSynth, built into ScummVM": "FluidSynth, innebygd i ScummVM",
@@ -6820,6 +6821,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "MSCTFIME UI": "a Windows window class name, not shown as prose",
   "Jost, Segoe UI": "a font name, not shown as prose",
   "Snowflake": "a product's name, the same in every language",
   "Databricks": "a product's name, the same in every language",
