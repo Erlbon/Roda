@@ -517,6 +517,14 @@ namespace Roda.FeatureDesktops
                 _pads.Reset();
                 return;
             }
+            GameLibraryWindow w = _libraries.Values.FirstOrDefault(l => new System.Windows.Interop.WindowInteropHelper(l).Handle == foreground)
+                ?? _libraries.Values.FirstOrDefault(l => l.IsVisible);
+            if (w == null) return;
+            if (action == PadAction.Back)
+            {
+                w.PadSwitchSide();
+                return;
+            }
             System.Windows.Input.Key? key = action switch
             {
                 PadAction.Up => System.Windows.Input.Key.Up,
@@ -526,10 +534,7 @@ namespace Roda.FeatureDesktops
                 PadAction.Accept => System.Windows.Input.Key.Enter,
                 _ => null,
             };
-            if (key == null) return;
-            GameLibraryWindow w = _libraries.Values.FirstOrDefault(l => new System.Windows.Interop.WindowInteropHelper(l).Handle == foreground)
-                ?? _libraries.Values.FirstOrDefault(l => l.IsVisible);
-            w?.PadKey(key.Value);
+            if (key != null) w.PadKey(key.Value);
         }
 
         /// <summary>3332A: Guide/PS, or Select and Start together, closes the console game in front. ares closes as its own
