@@ -286,3 +286,13 @@ publish-x64/
 Installer/RodaSetup_*.exe
 # The SDL3 release zip the build fetches (3331A)
 ThirdParty/downloads/
+# Output of the Code room dispatcher prototype: queue, run logs, user name, session JSON (3418)
+docs/code-room-dispatcher-prototype/dispatcher.log
+docs/code-room-dispatcher-prototype/heartbeat.txt
+docs/code-room-dispatcher-prototype/statusline-dump.json
+docs/code-room-dispatcher-prototype/statusline-log.txt
+docs/code-room-dispatcher-prototype/tests/ancestry.txt
+docs/code-room-dispatcher-prototype/queue/
+docs/code-room-dispatcher-prototype/running/
+docs/code-room-dispatcher-prototype/done/
+docs/code-room-dispatcher-prototype/logs/

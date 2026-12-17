@@ -325,6 +325,18 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_part_that_is_its_own_setup_gets_the_same_check_on_that_one_file()
+        {
+            var check = new FakeSignatureCheck();
+            string setup = Path.Combine(Package("setup.exe"), "setup.exe");
+            Assert.NotNull(PartSignature.WhyFileNotSigned(setup, "setup.exe", "Example Signer", check));   // unsigned
+            check.Signers["setup.exe"] = "Someone Else";
+            Assert.NotNull(PartSignature.WhyFileNotSigned(setup, "setup.exe", "Example Signer", check));
+            check.Signers["setup.exe"] = "Example Signer";
+            Assert.Null(PartSignature.WhyFileNotSigned(setup, "setup.exe", "Example Signer", check));
+        }
+
+        [Fact]
         public void An_unsigned_file_is_refused_by_name()
         {
             var check = new FakeSignatureCheck();

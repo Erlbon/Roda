@@ -126,7 +126,18 @@ namespace Roda.Updates
             if (release?.Setup == null) return (null, "the release has no setup");
             if (release.Sums == null) return (null, $"the release has no {UpdateRules.SumsName}");
             var progress = percent == null ? null : new Progress<double>(p => percent.Report((int)(p * 100)));
-            return await ReleaseFetch.DownloadCheckedAsync(release.Release, release.Setup, DownloadFolder, progress, cancel).ConfigureAwait(false);
+            var result = await ReleaseFetch.DownloadCheckedAsync(release.Release, release.Setup, DownloadFolder, progress, cancel).ConfigureAwait(false);
+            if (result.path != null) _checkedSetup = (result.path, HashOf(result.path));
+            return result;
+        }
+
+        // The checked setup and its hash, so RunSetup can tell a file swapped while the question was open (card 3401)
+        private static (string path, string sha256) _checkedSetup;
+
+        private static string HashOf(string path)
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
         }
 
         /// <summary>
@@ -137,6 +148,11 @@ namespace Roda.Updates
         {
             try
             {
+                if (_checkedSetup.path != path || _checkedSetup.sha256 != HashOf(path))
+                {
+                    ShellLogger.Warning($"Updates: \"{path}\" is not the file that was checked; not run");
+                    return false;
+                }
                 ShellLogger.Info($"Updates: running \"{path}\" /S; it closes Roda, replaces the files in {RunningFrom} and starts Roda again");
                 RecordUpdatedFrom();   // so "Go back to the previous version" finds this version
                 using var p = Process.Start(new ProcessStartInfo(path, "/S") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path) });

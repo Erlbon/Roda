@@ -261,24 +261,47 @@ namespace Roda.ActionCentre.Tests
             {
                 string file = Path.Combine(dir, "helper.lnk");
                 File.WriteAllText(file, "x");
-                string Run(StartupAdminJob job)
-                {
-                    job.Out = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".json");
-                    string jobFile = job.Out + ".job";
-                    File.WriteAllText(jobFile, System.Text.Json.JsonSerializer.Serialize(job));
-                    StartupAdmin.Execute(jobFile);
-                    return job.Out;
-                }
                 var item = new StartupListItem { Id = "startup:x", Name = "helper.lnk", OffKind = "startup-file", OffWhere = file };
-                var off = System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(
-                    Run(new StartupAdminJob { Action = "turnoff", Item = item, QuarantineFolder = Path.Combine(dir, "q") })));
+                var list = new StartupListResult { Items = new System.Collections.Generic.List<StartupListItem> { item } };
+                var turnedLog = new StartupTurnOffLog(Path.Combine(dir, "turned.json"));
+                StartupAdminResult Run(string action, string id)
+                {
+                    string answer = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".json");
+                    StartupAdmin.Run(action, id, answer, () => list, turnedLog, Path.Combine(dir, "q"));
+                    return System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(answer));
+                }
+                var off = Run("turnoff", "startup:x");
                 Assert.Null(off.Error);
                 Assert.False(File.Exists(file));
 
-                var on = System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(
-                    Run(new StartupAdminJob { Action = "undo", Turned = off.Turned })));
+                turnedLog.Add(off.Turned);
+                var on = Run("undo", "startup:x");
                 Assert.Null(on.Error);
                 Assert.True(File.Exists(file));
+                Assert.Empty(turnedLog.Items);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void The_administrator_copy_takes_no_path_from_the_command_line_and_acts_only_on_known_entries()
+        {
+            Assert.False(StartupAdmin.Execute("read", "", @"..\..\evil"));
+            Assert.False(StartupAdmin.Execute("read", "", "0123456789abcdef0123456789abcdef")); // no answer folder was made for this token
+
+            string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string answer = Path.Combine(dir, "answer.json");
+                var list = new StartupListResult { Items = new System.Collections.Generic.List<StartupListItem>() };
+                StartupAdmin.Run("turnoff", "task:made-up", answer, () => list, new StartupTurnOffLog(Path.Combine(dir, "t.json")), Path.Combine(dir, "q"));
+                Assert.NotNull(System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(answer)).Error);
+
+                var quote = new StartupListItem { Id = "task:x", Name = "x", OffKind = "task", OffWhere = "\\a\" /RU SYSTEM \"b" };
+                list.Items.Add(quote);
+                StartupAdmin.Run("turnoff", "task:x", answer, () => list, new StartupTurnOffLog(Path.Combine(dir, "t.json")), Path.Combine(dir, "q"));
+                Assert.NotNull(System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(answer)).Error);
             }
             finally { Directory.Delete(dir, true); }
         }
