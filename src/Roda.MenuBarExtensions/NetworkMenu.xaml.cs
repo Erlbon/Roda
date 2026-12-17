@@ -441,6 +441,20 @@ namespace Roda.MenuBarExtensions
             if (!(sender is ListViewItem item) || !(item.DataContext is WifiNetwork net)) return;
             if (FromButton(e.OriginalSource, item)) return; // the row's Forget button handles its own click
             e.Handled = true;
+            Join(net);
+        }
+
+        private void NetworkItem_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter && e.Key != Key.Space) return;
+            if (!(sender is ListViewItem item) || !(item.DataContext is WifiNetwork net)) return;
+            if (FromButton(e.OriginalSource, item)) return;
+            e.Handled = true;
+            Join(net);
+        }
+
+        private void Join(WifiNetwork net)
+        {
             if (_busy) return;
             if (net.Connected) { ShowStatus("Connected to " + net.Ssid + " already."); return; }
             if (!net.CanJoin) { ShowStatus(NetworkLogic.CannotJoinReason(net.Kind)); return; }

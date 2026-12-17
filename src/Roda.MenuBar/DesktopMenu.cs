@@ -200,7 +200,7 @@ namespace Roda.MenuBar
                 StrokeLineJoin = PenLineJoin.Round,
                 Width = 9, Height = 13,
                 VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
-                Opacity = enabled ? 0.85 : 0.25,
+                Opacity = enabled ? 0.85 : IconFrame.DisabledOpacity,
             };
             var hit = new Border { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
             string tip = left ? "Previous desktop" : "Next desktop";
@@ -223,15 +223,20 @@ namespace Roda.MenuBar
         }
 
         /// <summary>A part of the button that acts on its own: the click does not open the list (2611A).</summary>
-        private static void Clickable(UIElement part, Action action)
+        private static void Clickable(FrameworkElement part, Action action)
         {
+            void run()
+            {
+                try { action(); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: " + ex.Message); }
+            }
             part.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
             part.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                try { action(); }
-                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: " + ex.Message); }
+                run();
             };
+            IconFrame.MakeKeyboardButton(part, run, AutomationProperties.GetName(part));   // 3461: Tab, Enter and Space reach the window menu too
         }
 
         // 2197B, 2611A: the wheel goes to the next (down) or previous (up) desktop, one step per notch, not faster than

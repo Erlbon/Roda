@@ -37,6 +37,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** For parts Roda runs elevated, give Users read-only on the folder (no Modify). This is the cheapest part of the fix. A hash check of the two files before the elevated start is the stronger option.
 **Effort:** medium. **Recommendation:** Yes (real elevation path, small ACL change).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built yet (17 Dec 2026): as worded the card gives no protection; Erlend decided the real fix (an elevated install step into %ProgramFiles%) is required and put it in the roadmap, section 3bb. Until then the gap is accepted.
 
 ### 3403. Typographic quotes break out of the elevated PowerShell script (10.2, 10.13)
 - **What:** `PsLiteral` doubles only the ASCII `'` (`NetworkService.cs:276`, in Roda.MenuBarExtensions). `IsSafeConnectionName` rejects only control characters (273-274). The script is built at 318 and 381-384 and run elevated through `-EncodedCommand` by `RunElevatedPowerShell` (279-308). It is reached only when the user is not admin (314, 379). No test mentions `PsLiteral` or `IsSafeConnectionName` (10.13, grep over all src).
@@ -52,6 +53,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** elevate only from a protected copy (the `%ProgramFiles%\Roda\SearchHost` pattern from 2825) for all four places, or do not give the user Modify on the elevated files. Removing the `:402` fallback and `:383` alone is not enough, because `ProgramsService.cs:264` and `InfoStampService.cs:316` stay open.
 **Effort:** large. **Recommendation:** Yes (a real elevation gap; you decide how much UAC consent already covers).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built yet (17 Dec 2026): as worded the card gives no protection; Erlend decided the real fix (an elevated install step into %ProgramFiles%) is required and put it in the roadmap, section 3bb. Until then the gap is accepted.
 
 ### 3405. SSH jump tunnel builds its command line from unchecked text (14.2)
 - **What:** `src/Roda.Machines/SshTunnel.cs:52` builds one argument string with `{remoteHost}` and `{dest}`, and `:73-77` starts `ssh.exe` with `UseShellExecute = true`. `Remote.IsSafeSshToken` (`Launchers.cs:383-386`) is used in ConnectSsh, ClientPrograms, WakeOnLan and QueryShadowSessions, but not here. Callers `MachinesService.cs:747, 783, 852` pass the host from `ParseHostPort(m.Remote.Address...)` with no check.
@@ -472,6 +474,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** make the heading a focusable button-style row using the shared state keys with a name such as "Fold {title}", or at least add it to the key walk with Enter/Space and a focus frame.
 **Effort:** medium. **Recommendation:** Yes (keyboard focus row is a firm rule).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3458. RodaButtonStyle: no "pushed in" press, and two dialog button styles (06.3, 06.15)
 - **What:** `Default.xaml:2580-2650` `RodaButtonStyle` has triggers IsEnabled, IsMouseOver, IsPressed, IsDefault, no `IsKeyboardFocused`; pressed uses the flat `DialogButtonPressedBackground`. There is no `FocusVisualStyle` setter, so WPF's default dotted rectangle is still drawn (do not say it "shows nothing"). Users: `Welcome.xaml:58,124,126`, `WhatIsWhere.xaml:33`, `SomeWindow.xaml.cs:69`, `StartupWindow.xaml.cs:71`, `BoardWindow.xaml.cs:80` (not listed by the reviewer), `HistoryKeyWindow.cs:76`, and `RodaMessage.xaml` via `RodaMessageButton`. 06.15: `Welcome.xaml.cs:122` builds the "Get Roda's wallpapers" button with `new Button { ... }` and no Style; the only implicit Button style on that path is inside `RodaDialogWindow`'s resources (`Default.xaml:755`), which Welcome does not use.
@@ -479,6 +482,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** one dialog button style. Base `RodaButtonStyle` on the `RodaDialogButton` template (or the other way round), keep `MinWidth/MinHeight`, add the Sunken press and the focus border; delete the other template. Set `Style = (Style)FindResource("RodaButtonStyle")` on the wallpapers button.
 **Effort:** medium. **Recommendation:** Yes (confirmed rule break on every dialog).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3459. SoMe window: conversation rows are mouse-only, a dot is colour-only, the Add dialog is bare (06.4)
 - **What:** (a) `SomeWindow.xaml.cs:170-181` a conversation row is a `DockPanel` with `Cursor = Hand` and only `MouseLeftButtonUp`: no focus, hover, pressed, Enter/Space or automation name. (b) the account dot (8 px `Ellipse`) is filled with literal brushes (`155-160, 197`) and has no text; but a needing-attention account also shows its error text and a "Try again" button (`160-165`), so only connected-versus-not is colour-only. (c) `Btn("Add", () => { })` plus a second `Click` (`238-247`), no `IsDefault`, a plain `Window` with `MenuBackgroundGradient`; Enter does not submit.
@@ -486,6 +490,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** make the row a focusable item using the shared row style; add a tooltip or name to the dot and take its colours from theme keys; open the Add dialog in the same Deco frame or via `RodaMessage` with Enter as default.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 4, branch claude/review-b4-buttons: the conversation rows, the status dot and the Add dialog's Enter key; the Add dialog is still a plain window, not the Deco frame.
 
 ### 3460. Mouse-only "buttons" built from Border, Grid and TextBlock in Settings (05.4)
 - **What:** `SettingsUI.xaml.cs:677-689` (a `Border` card, `MouseLeftButtonUp`, Cursor Hand); `SettingsMenuBarPanels.cs:235-254` (`Grid`, `MouseLeftButtonUp`); `SettingsMenuBarPanels.cs:~137-145` and `HistoryKeyWindow.cs:~137-144` (underlined `TextBlock` links).
@@ -493,6 +498,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** make them `Button`s (or `RadioButton`s for the three-way start pick) with the shared style, `AutomationProperties.Name`, and the selected state as `RodaAccent` border; use `Hyperlink` inlines for the two text links as `SettingsSpokesPanel` does.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 4, branch claude/review-b4-buttons: the start cards, the screen pictures and the two text links now take Tab, Enter and Space and have names; they are not yet real Button or RadioButton controls.
 
 ### 3461. Desktop button: arrows, dots and name pill are mouse-only (07.2)
 - **What:** The pill (`src/Roda.MenuBar/DesktopMenu.cs:119-137`) is a `DecoBorder` with `Clickable` and no focus. The dots (174-189) have their own MouseEnter/Leave, the arrows (191-223) use opacity 0.85/1 and 0.25 when disabled (203), and clicks are on mouse-up only (226-235). The window menu opens only from `_front.OpenMenu(pill)` (135); no other caller in the bar. Names are set on Borders (134, 182, 208), but a Border has no Invoke pattern.
@@ -500,6 +506,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Make each part a focusable element drawn through `IconFrame` (or at least `MakeFocusable` plus the `RodaIcon*` keys), raise Invoke on Enter and Space, and use 0.45 for disabled.
 **Effort:** medium. **Recommendation:** Yes (confirmed standard break, no keyboard route to the window menu).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3462. Machines panel and Files menu buttons are hand-made Border pills (07.3, 07.4)
 - **What:** `MachinesPanel.cs:185-191` `ModeButton` and `:206-216` `Pill` are `DecoBorder` with `Click()` on mouse-up only (220-224). A literal blue `Color.FromRgb(0x2F,0x7F,0xED)` is used at 198, 266 and (alpha) 569, and the Edit toggle is drawn as a coloured button (260-276). There is no `Focusable` or tab stop in the file. `FilesMenu.cs:406-438` `TopButton` ("This PC", "Android storage") is a `DecoBorder` with its own hover (415-430), mouse-up click (431-436), no name and no pressed state; the line around it is `Focusable = false` (397). Lines 801-815 and 588-591 of the Machines file were not opened by the verifier.
@@ -507,6 +514,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** One shared pill style (focusable, Invoke, `RodaIcon*`/`MenuHeaderButton*` states, accent from `RodaAccent`) and a `RodaSwitch` for Edit. This also folds the five copies of the pill code. For the Files menu a real named `Button`.
 **Effort:** medium. **Recommendation:** Yes (confirmed standard break in two menus).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3463. Programs menu buttons: press-only, no focus or pressed look, literal colours, hover on disabled (08.2, 08.3, 08.13)
 - **What:** `ProgramsMenu.xaml:197-199` (take-off), `347-348` (bin), `692-694`, `716-717`, `744-745` use `PreviewMouseLeftButtonDown` with no `Click`; `ProgramsMenu.Install.cs:38-53` `OnPress` sets `e.Handled = true`. `ViewButton` sets `Focusable=False` (639). `BarButton` and `BarToggle` (404-453) have no focus or pressed trigger; the bin button has only a tooltip (348). Literal colours remain: `#FF2F7FED` (27, 251, 334), `#FFE0473C` (96, 99, 179), `#3DDC84` (234, 300), `#552F7FED`/`#332F7FED` (219, 331, 477), `White` (64, 180, 372, 684). The hover trigger comes first and the disabled trigger only sets `Opacity` (416-421, 439-448), so the accent border shows under the pointer on a disabled button.
@@ -514,6 +522,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Give each control a `Click` that calls the same action (keep the press handler for the mouse, since the MenuItem eats the click) and make them focusable. Drop the inline templates and add focus and pressed triggers once in the shared style. Make the hover a MultiTrigger on `IsMouseOver` and `IsEnabled`. Move only the literal accents to theme keys and name the bin button.
 **Effort:** medium. **Recommendation:** Yes (confirmed keyboard gap on the main programs surface).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 4, branch claude/review-b4-buttons: Install, Done, Groups, A to Z, Uninstall, the take-off and the bin button answer the keyboard; bar buttons have pressed and focus looks; blue, red and green accents come from theme keys. The white strokes and the inline take-off and bin templates are unchanged.
 
 ### 3464. Settings menu: Home and the heading fold are mouse-only (08.4)
 - **What:** `SettingsMenu.cs:368-397` `Word` and `PinButton` are `DecoBorder`s with MouseEnter/MouseLeave, no Click, not focusable, no automation name. Home acts on `MouseLeftButtonUp` (453-460). The heading folds on `PreviewMouseLeftButtonUp` (313-330). `Grey` (616) sets `IsEnabled=false` and opacity on a border that still has its hover handlers.
@@ -521,6 +530,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Give Home and the fold a keyboard route first (a real `Button` or the shared bar button style with Click, `AutomationProperties.Name`, `Focusable`). The pins are secondary.
 **Effort:** medium. **Recommendation:** Yes (Home and fold have no other route).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 4, branch claude/review-b4-buttons: Home and the box heading fold are keyboard stops with names. The pinned buttons (the card calls them secondary) are not.
 
 ### 3465. Click-only actions on clock text, drawings, tasks and counts (11.4, 12.8)
 - **What:** `ClockVisuals.cs:349-356` `Link` is a `TextBlock` with `MouseLeftButtonUp`, no focus or name. `BigClockView.cs:132-138, 157-167` use mouse handlers on a TextBlock and Canvas. `CornerClock.cs:57-68` sits on a no-activate window (`Native.MakeNoActivate`, 54), so keyboard focus is not possible there by design. `BarObjectUi.cs:130-147` is right-click and drag only. In the panel, the task ring (`PanelWindow.Tasks.cs:126-141`) and remove sign (147-164, `Visibility.Hidden` until hover, 150, 163-164) are Borders with mouse-up and no name; editing is by clicking the text (191-195). `PanelWindow.Timers.cs:380, 407-415` and `PanelWindow.Counts.cs:59-61, 68-78`: edit by click, remove only in the right-click menu.
@@ -528,6 +538,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `Link` becomes a `Button` in a shared flat style (its tooltip becomes its name through `AccessibleNames`). The ring becomes a `ToggleButton` named "Done: <task>"; edit and remove become real buttons (always visible in alarm and count rows). Add a keyboard path for "Move to ..." in `AttachMoving`. Keep the menus as extras.
 **Effort:** large. **Recommendation:** Yes (confirmed gap in the status panel; plan it as one piece of work).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 4, branch claude/review-b4-buttons: the clock links, the task ring, the task text and the remove sign take the keyboard. The clock face, alarm and count rows, and the Move-to path are not built.
 
 ### 3466. Jobs form text boxes are dark navy in every theme (13.1)
 - **What:** `src/Roda.FeatureDesktops/JobsButton.cs:356` `Box()` sets `Background = Frozen(0x14,0x21,0x3F)`; `:357-358` take Foreground and caret from `RodaBarText`. In Metal Light `RodaBarText` is `#FF1D2330` (dark; `Metal Light.xaml:135`). The panel ground is `RodaBarBack` (`:67`). The error colour is a literal at `:312`. Rule broken: docs/design.md section 5, colours come from theme keys.
@@ -549,6 +560,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** do not turn the read-only row into a `Button`: Bluetooth's rows have no action. Either give `FlyoutRow` an optional click and the states, or say in the doc that it is the read-only row.
 **Effort:** small. **Recommendation:** Yes (fix the doc now; add the states when the first flyout with an action needs it).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3469. IconFrame hosts that are not buttons: names for screen readers (01.5)
 - **What:** `IconFrame.cs:89-99` `MakeFocusable` sets Focusable and a KeyDown only; `AccessibleNames.cs:28-29` registers only `ButtonBase` and `MenuItem`. True for `BatteryItem.cs:35-36` (host `_frame` is a plain Border; tooltip is on the UserControl; no AutomationProperties in the file) and for `SystemTrayIcon.xaml.cs:42-43`. Not true for volume: `VolumePanelItem.cs:35,42` sets a name on the UserControl, not on `_hit`; whether Narrator reads it for the focused `_hit` was not run.
@@ -556,6 +568,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** name the focused host in `MakeFocusable` (take a name argument or copy the tooltip). Volume can come off the list.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3470. Icon frames and the flyout close cross are rounded, not cut (01.6)
 - **What:** plain `Border` with `CornerRadius(4)` at `IconFrame.cs:65` (only the `Attach(host, Border)` overload: battery `BatteryItem.cs:35`, volume `VolumePanelItem.cs:37`, program icons) and `Flyout.xaml:16` (close cross). Wrong for the rail buttons: `StripButton` frames (`EdgePanelStyles.xaml:28`) are a `deco:DecoBorder CornerRadius="4"`, which cuts. `FlatMenuButton.cs:90` sets CornerRadius on the template's "Border"; `Default.xaml:876,1250,1772` are DecoBorders (not all menu templates opened).
@@ -563,6 +576,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** swap the plain `Border`s for `DecoBorder` where listed. No need to ask Erlend; the rule is written.
 **Effort:** medium. **Recommendation:** Yes (the rule is written).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3471. FlyoutClose and FlyoutButton: missing pressed state, hover on disabled, focus frame after a click (01.7, 01.8)
 - **What:** `Flyout.xaml:9-33` (the cross): hover and keyboard focus only; no pressed, no disabled; CornerRadius 4. The "a theme will not restyle it" claim is not a break: `RodaIconHover/Open/FocusLine` are for icons on the rail and menu bar (design.md lines 291-297). `Flyout.xaml:50-62` (`FlyoutButton`): the IsMouseOver trigger has no IsEnabled condition, and WPF keeps IsMouseOver true over a disabled button, so a disabled button still lights; `IsKeyboardFocused` (56) is true after a mouse click on a `Button`, so the amber border stays.
@@ -570,6 +584,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add a pressed trigger (and disabled) to the cross in `Flyout.xaml`; a `MultiTrigger` with `IsEnabled=True` for the button hover. Focus only from the keyboard needs code, not a trigger. Attaching `IconFrame` to the cross is more than needed.
 **Effort:** small. **Recommendation:** Yes (pressed state is the fair gap; focus part optional).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3472. IconFrame: the focus line beats open and pressed, and a click leaves it on (01.9)
 - **What:** `IconFrame.cs:126-129`: the focus line is chosen last and beats open and pressed. Only a host that takes focus on a mouse click (a `Button`, `StripButton`, `EdgePanelStyles.xaml:15-34`) keeps it after a click; the Border hosts (battery, volume) do not. Enter/Space in `MakeFocusable` has no pressed flash, but design.md says only "does what a click does" (line 313).
@@ -584,6 +599,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set `AutomationProperties.Name` to "Move {label} left/right" (and a tooltip) in the loop.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3474. Startup list: filter buttons show on/off by bold text only (06.12)
 - **What:** `StartupWindow.xaml.cs:128-142, 179-182`: the "All / Programs / Services / Turned off" row is a single-choice filter of plain buttons, the chosen one differs only by `FontWeight`. The header comment (lines 1-4) still says Turn off and the admin button are not built, but both are (`232-260`). Confirmations use `MessageBox.Show` (`169`, ~`228`).
@@ -591,6 +607,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** toggle or radio-style buttons with a visible on state and the selected state for screen readers; `RodaMessage` for the confirmations; correct the header.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3475. Pause/Resume is an on/off drawn as a button; filter chips show selection by border only (09.4)
 - **What:** `ClipboardPopupWindow.xaml.cs:265-271` swaps the Pause/Resume label, border colour and name. `:281-285` the four chips show selection by font weight and border brush.
@@ -598,6 +615,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Pause: a `RodaSwitch` ("Capture") in the title strip (`FlyoutFrame.TitleEnd`). Chips: the shared on-state look (radio-style), not a switch.
 **Effort:** small. **Recommendation:** Yes (confirmed rule break for Pause; chips are polish).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3476. The clock's pin is a hand-made Border button (09.5)
 - **What:** `Clock.Box.cs:49-54` `_pin` is a plain `Border` with `Cursor.Hand` and `MouseLeftButtonUp`. Opacity 1/0.4 shows on/off (135) and the tooltip is set on each `UpdateBox` call (138). It is not focusable and has no automation name. The clock shows only in safe mode on the desktop build and always in RodaPE (`MenuBarExtensionsShellExtension.cs:41-47, 65`).
@@ -605,6 +623,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** A `ToggleButton` in the strip/`IconFrame` look (`IconFrame.SetSelected` for pinned), with `AutomationProperties.Name`.
 **Effort:** small. **Recommendation:** Yes (small, confirmed; limited exposure).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3477. Items with no screen-reader name: Battery, Search, tray icons (09.8, 10.5)
 - **What:** `BatteryItem.cs:33-36` `_frame` is a focusable `Border` (`MakeFocusable`); the tooltip sits on the UserControl and no `AutomationProperties` are set. `AccessibleNames.cs:22-30` only names `ButtonBase` and `MenuItem` (from their tooltip). Still unnamed: `Search.xaml:7-20` (a MenuItem with a `Path` header, no tooltip, starts collapsed) and `SystemTrayIcon.xaml:19-26` `IconHit`, a `Border`. `IconFrame.MakeFocusable` (`IconFrame.cs:89`) sets no name. Volume does set one (`VolumePanelItem.cs:35, 42`).
@@ -612,6 +631,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Best once: have `IconFrame.MakeFocusable` set the name from the tooltip (see 01.5). Otherwise name `_frame` in `Refresh` with the tooltip text, give Search a static name, and bind `IconHit` to its tooltip text.
 **Effort:** small. **Recommendation:** Yes (fix once in `MakeFocusable`).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3478. Keyboard layout list rows are not FlyoutRows (09.9)
 - **What:** `KeyboardLayoutMenu.xaml:61-88` has `Focusable=False` on list and items (61, 66). Hover and selected share `RodaBarRise` (77-82), there is no pressed state, and padding is 14,6 with two or three text lines, not a 36 row. The search box (44-45) is a `DecoBorder`, so its corner is cut as the design wants.
@@ -626,6 +646,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Take the Volume row hover from `RodaBarRise` and add Enter/Space. Put the hidden-network row on the shared flyout button style and join on Enter/Space. Leave arrow-key navigation to 3153A.
 **Effort:** medium. **Recommendation:** Yes (row chrome only; keyboard navigation stays with 3153A).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3480. Menu-bar speaker (Volume.xaml) is not wired to FlatMenuButton / IconFrame (10.4)
 - **What:** `Volume.xaml.cs:21-28` never calls `FlatMenuButton.Apply` or `Box`. `VolumeFlyout.cs:164-165` `IconFrame.SetOpen(target, ...)` gets the `Volume` UserControl (`_hit`, :116). `IconFrame.Attach` is only called from `FlatMenuButton.Apply` (`FlatMenuButton.cs:34`), `VolumePanelItem.cs:37`, `BatteryItem.cs:35` and `SystemTrayIcon.xaml.cs:42`.
@@ -633,6 +654,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Call `FlatMenuButton.Apply(miOpenVolume)` in the Volume constructor and make the flyout's `SetOpen` target the MenuItem (the Volume constructor has it).
 **Effort:** small. **Recommendation:** Yes (small, confirmed open-state gap).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3481. RodaSwitch and SpeedSlider: no focus or hover look, literal knob colour (10.6)
 - **What:** `RodaControls.xaml:6, 33` set `Focusable` False and `:21` `Fill="White"`; there is no hover or focus trigger.
@@ -640,6 +662,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Use a theme brush for the knob; add hover and focus triggers from the `RodaIcon*` keys.
 **Effort:** small. **Recommendation:** Yes (the literal colour is a clear break).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3482. Rail chevron buttons: own style, no press state, not focusable (10.8)
 - **What:** `SystemTray.xaml:39-59` `RailChevron` has `Focusable` False, hover `RodaBarHover`, disabled opacity 0.3 and no press. `RailIconSpace.cs:83` `StrokeThickness = 3`. The buttons do have `AutomationProperties.SetName` (`RailIconSpace.cs:95`), and the wheel also scrolls (70-73).
@@ -647,6 +670,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Make the chevrons focusable and add a pressed state. Treat IconFrame and 45% as a design question for you.
 **Effort:** small. **Recommendation:** Yes (focus and press); the frame is your call.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3483. The program panel's pin has no "switched on" plate (11.2)
 - **What:** `AppBarPanel.xaml.cs:154-162` never calls `IconFrame.SetSelected`; the status panel's pin does (`PanelWindow.xaml.cs:276`). `PinButton` uses `StripButton` (`AppBarPanel.xaml:64`), which carries `IconFrame.FrameName` (`EdgePanelStyles.xaml:24`), so `SetSelected` would work. Line 156 has a literal `?? Brushes.Orange` fallback.
@@ -654,6 +678,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Call `IconFrame.SetSelected(PinButton, _options.Pinned)` in `UpdatePinLook`; drop the `Brushes.Orange` fallback.
 **Effort:** small. **Recommendation:** Yes (small, confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3484. Status panel text buttons and fold rows lack disabled, pressed and focus looks (11.3, 12.7)
 - **What:** `AppBarPanel.xaml:25-49` `LineButton` has only IsMouseOver and IsKeyboardFocused triggers; callers set `IsEnabled = false` and `Opacity = 0.45` by hand (`AppBarPanel.Android.cs:315-316`; `Phone.cs:307, 491`). In `PanelWindow.xaml` the templates at 51-78, 80-107, 154-180 have hover and focus but no pressed or disabled state, and `FoldRow` (246-261) is a bare Border with `FocusVisualStyle` null: no hover and no visible keyboard focus. `Chip` does have a disabled state (135).
@@ -661,6 +686,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Add an `IsEnabled=False` trigger to `LineButton` (no hover; opacity 0.45 in the style so callers stop setting it). Give `FoldRow` a hover and a focus frame. A pressed look is optional.
 **Effort:** small. **Recommendation:** Yes (disabled hover and FoldRow focus are real; the rest is optional).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3485. Clock window choices and alarm switch: no selected state or focus look (11.9, 12.9)
 - **What:** `ClockWindow.cs:159-175` marks the chosen button only by `Tag = "sel"` (171), with no UIA selection state. `SlideSwitch` (`PanelWindow.xaml:293-339`) has no focus look; the alarm instance is `Focusable = false` (`PanelWindow.Timers.cs:398`) but has an automation name (400).
@@ -668,6 +694,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Selection state through `AutomationProperties` (or radio buttons styled as toggles). Make the alarm switch focusable and give `SlideSwitch` a focus look (smaller than moving `RodaSwitch`).
 **Effort:** small. **Recommendation:** Yes (small; screen-reader and keyboard gap).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3486. Feature bar buttons: no keyboard focus, no open or pressed state, own flat style (13.3)
 - **What:** `Focusable = false` on menu, layout, back/reload, program tabs and close (`FeatureBar.cs:141, 168, 175, 371, 403`); fixed `Lit`/`Hover` literals (`:197-198`); the layout button has no open state (`OpenLayoutMenu` `:247-252` sets none). There are three flat templates, not four: `FeatureBar.FlatTemplate` (`:209`), `GameLibraryWindow.FlatButton` (`:415`, reused by `ConsoleLibraryView.cs:476`) and `FeatureWallpaper.FlatButton` (`:95`). Library disabled opacity is 0.4 (`GameLibraryWindow.cs:427`; `design.md:289` says 0.45-0.5). Screen-reader names do exist (`AccessibleNames` turns a tooltip into the name).
@@ -689,6 +716,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** give the tiles an `AccessibleBorder`-style name; set the ToolTip (or Name) on the search header in both modes. The strip window needs nothing beyond a note: its action is reachable through the bar tab.
 **Effort:** medium. **Recommendation:** Yes (names are cheap and the checklist asks for them).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3489. Window bar close button has no pressed or disabled state and a literal white stroke; progress colours are literal (15.6, parts c and d)
 - **What:** `src/Roda.Taskbar/RodaBar.xaml`: `RodaBarCloseButton` (`:105-131`) has only `IsMouseOver` and `IsKeyboardFocused` triggers, and `:121` sets `Stroke` to the literal "White". Progress colours `#FF3FA85A`, `#FFE0A820`, `#FFD04B4B` are literals at `:198, :221, :225`. Rules: design.md section 6 (states) and section 5 (theme keys). Raised-at-rest amber on the window bar is allowed (2900A).
@@ -696,6 +724,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** theme keys for `:121` and the three progress colours; add pressed and disabled triggers to the close button.
 **Effort:** small. **Recommendation:** Yes (small, mechanical).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 
 ## 5. Other bugs
@@ -797,6 +826,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `ClearValue` or restore the old value.
 **Effort:** small. **Recommendation:** Yes (one line, no victim today).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3504. FolderView: dead null check and a loose desktop-path match (01.15)
 - **What:** `FolderView.cs:21` reads `location.IsDesktop` before the null check at 29, so the null branch is dead. `ShownOnDesktop` (`63-64`) uses a culture `StartsWith` with no separator and `==`. The three callers pass non-null items (`StacksScroller.xaml.cs:82-84`; `DesktopIcons.xaml.cs:56,62` not traced) and the items come from enumerating the desktop folder, so a `DesktopOld` sibling would not show up.
@@ -1262,6 +1292,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** If yes: `RodaSwitch` for Open source only and a segmented control for Groups / A to Z. If no: add one line to flyout-template.md saying menus are out of scope.
 **Effort:** small. **Recommendation:** Yes (apply the switch rule there; one answer settles 08.14 and the scope of the flyout rules for 09.7).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built in batch 4: no change yet; Programs and Settings menus are not covered by the switch rule in the code.
 
 ### 3570. Is the Meter pop-up a flyout, and should it open on click? (09.7)
 - **What:** `MeterMenu.cs:55-62` draws its own `Border` card (width 260, `SearchTitleBackground`/`SearchResultBackground1` brushes), opens on a 350 ms hover (50-52, 104-116), and a click starts Task Manager (49). It closes on `button.MouseLeave` (51) and holds only text. It is not in the flyout list of flyout-template.md lines 16-19, which predates 3181A. The rule "no flyout opens on hover except the Clock card" (line 69) would apply if it is one.
@@ -1391,6 +1422,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** correct the doc at line 38. A `throw` is not needed.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 4 (button standard), branch claude/review-b4-buttons.
 
 ### 3588. Dead code and unused members (07.13, 09.19, 11.6, 12.6, 12.11)
 - **What:** `MachinesMenu.cs:57-69` builds a header (`#if !RODAPE`) that `iconifyLeftSide` (`MenuBar.Centre.cs:128-139`) replaces through `MakeIconButton` (`item.Header = null`, `BarIcons.cs:82-98`). `ToggleCalendarCommand.cs:55-58` returns `ActionCentreHost.Instance?.ToggleMonth()` in the desktop build, so the `_menuExtrasExtension` field (14), the loop (21-23) and its use (60-70) are for the other build. `StripCount` (`AppBarHost.cs:178`), `LineCount` (`AppBarPanel.xaml.cs:213`), `TileCount` (`Android.cs:156`), `PhoneStage` (`Phone.cs:28`) and the panel's `Room` (`Android.cs:25`) have no reader. `Native.cs:19-35` x86 branches and `GetWindowLong32`/`SetWindowLong32`, and in `WindowWatcher.cs` `IsTaskbarWindow` (261) with its externs and constants (268-305) have no caller (keep `GA_ROOTOWNER`, used at 60). `GarrioHistoryAlerts` has only test callers, `WatchFaces.cs:154` `ShadowBlur = false`, and `PanelWindow.xaml.cs:239` `int held = _center.HeldCount;` is never read; `PanelWindow.Rail.cs:323-326` has two stacked summaries. The verifier did not check the duplicate raster loop (`WatchFaces.cs:335` vs `SkeletonFace.cs:193`) or other `Native.cs` callers.

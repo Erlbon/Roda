@@ -168,7 +168,12 @@ namespace Roda.ActionCentre
                 if (double.IsNaN(width)) button.Padding = new Thickness(10, 0, 10, 0);
                 if (double.IsNaN(width) && names[i] is string s) button.Content = new TextBlock { Text = s, Margin = new Thickness(10, 0, 10, 0) };
                 button.Click += (o, e) => { choose(index); Refresh(); };
-                _marks.Add(() => button.Tag = chosen() == index ? "sel" : null);
+                _marks.Add(() =>
+                {
+                    bool on = chosen() == index;
+                    button.Tag = on ? "sel" : null;
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(button, on ? Roda.Common.Localization.AutoTranslate.Text("Selected") : "");
+                });
                 row.Children.Add(button);
             }
             return Framed(row);

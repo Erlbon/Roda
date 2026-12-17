@@ -139,6 +139,8 @@ namespace Roda.ActionCentre
                 e.Handled = true;
                 Store.SetDone(task, !task.Done, DateTime.Today);
             };
+            Roda.Common.IconFrame.MakeKeyboardButton(ring, () => Store.SetDone(task, !task.Done, DateTime.Today),
+                string.Format(Roda.Common.Localization.AutoTranslate.Text("Done: {0}"), task.Text));
             DockPanel.SetDock(ring, Dock.Left);
             row.Children.Add(ring);
 
@@ -157,11 +159,13 @@ namespace Roda.ActionCentre
                 e.Handled = true;
                 Store.Remove(task);
             };
+            Roda.Common.IconFrame.MakeKeyboardButton(remove, () => Store.Remove(task), Roda.Common.Localization.AutoTranslate.Text("Remove the task"));
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
             row.Background = Brushes.Transparent;   // the whole row answers the pointer, not only its text
             row.MouseEnter += (s, e) => remove.Visibility = Visibility.Visible;
-            row.MouseLeave += (s, e) => remove.Visibility = Visibility.Hidden;
+            row.MouseLeave += (s, e) => { if (!row.IsKeyboardFocusWithin) remove.Visibility = Visibility.Hidden; };
+            row.IsKeyboardFocusWithinChanged += (s, e) => remove.Visibility = row.IsKeyboardFocusWithin || row.IsMouseOver ? Visibility.Visible : Visibility.Hidden;
             row.ContextMenu = TaskMenu(task);
 
             // "2 days late" and "today" in the highlight, a later day muted; a done task shows none
@@ -193,6 +197,8 @@ namespace Roda.ActionCentre
                 e.Handled = true;
                 BeginEdit(task);
             };
+            Roda.Common.IconFrame.MakeKeyboardButton(text, () => BeginEdit(task), string.Format(Roda.Common.Localization.AutoTranslate.Text("Edit: {0}"), task.Text),
+                focused => text.TextDecorations = focused && !task.Done ? TextDecorations.Underline : task.Done ? TextDecorations.Strikethrough : null);
             row.Children.Add(text);
             return row;
         }

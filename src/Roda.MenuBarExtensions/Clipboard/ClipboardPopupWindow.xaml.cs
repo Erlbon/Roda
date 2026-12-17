@@ -265,9 +265,7 @@ namespace Roda.MenuBarExtensions.Clipboard
         private void UpdatePauseButton()
         {
             bool paused = _service.Store.IsPaused;
-            btnPause.Content = paused ? "Resume" : "Pause";
-            AutomationProperties.SetName(btnPause, paused ? "Resume clipboard capture" : "Pause clipboard capture");
-            btnPause.SetResourceReference(BorderBrushProperty, paused ? "RodaBarAmber" : "RodaBarLine");
+            swCapture.IsChecked = !paused;
         }
 
         private void UpdateFilterChips()
@@ -282,6 +280,8 @@ namespace Roda.MenuBarExtensions.Clipboard
         {
             btn.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
             btn.SetResourceReference(BorderBrushProperty, active ? "RodaBarAmber" : "RodaBarLine");
+            btn.SetResourceReference(BackgroundProperty, active ? "RodaBarActive" : "RodaBarRise");
+            AutomationProperties.SetItemStatus(btn, active ? "Selected" : "");
         }
 
         private void ShowNotice(string text)
@@ -416,7 +416,7 @@ namespace Roda.MenuBarExtensions.Clipboard
 
         private void OnPauseClick(object sender, RoutedEventArgs e)
         {
-            _service.Store.IsPaused = !_service.Store.IsPaused;
+            _service.Store.IsPaused = swCapture.IsChecked != true;
             UpdatePauseButton();
         }
 

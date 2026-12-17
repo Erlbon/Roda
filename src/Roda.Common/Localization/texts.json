@@ -4333,6 +4333,7 @@
   "yesterday": "i går",
   "expires": "utløper",
   "ended": "avsluttet",
+  "Latest:": "Siste:",
   "{0} (desktop {1} of {2}). Turn the mouse wheel here to change desktop.": "{0} (skrivebord {1} av {2}). Bruk musehjulet her for å bytte skrivebord.",
   "{0} free of {1}": "{0} ledig av {1}",
   "{0} (not available yet)": "{0} (ikke tilgjengelig ennå)",
@@ -4417,6 +4418,7 @@
   "GitHub's answer has no release Roda can read": "GitHubs svar har ingen utgivelse Roda kan lese",
   "the release has no such file": "utgivelsen har ingen slik fil",
   "the release has no SHA256SUMS file": "utgivelsen har ingen SHA256SUMS-fil",
+  "the release has neither a SHA256SUMS file nor GitHub's fingerprint": "utgivelsen har verken en SHA256SUMS-fil eller GitHubs fingeravtrykk",
   "Roda's parts are changed on the PC that builds the stick": "Rodas deler endres på PC-en som lager minnepinnen",
   "this part is built into Roda": "denne delen er bygd inn i Roda",
   "it is not released yet": "den er ikke utgitt ennå",
@@ -4882,7 +4884,15 @@
   "{0} is not on this PC, and Roda could not get it: {1}.": "{0} er ikke på denne PC-en, og Roda kunne ikke hente den: {1}.",
   "{0} is not on this PC. Getting it was stopped.": "{0} er ikke på denne PC-en. Hentingen ble stoppet.",
   "{0} is not on this PC. Getting it...": "{0} er ikke på denne PC-en. Henter den...",
-  "{0} is not on this PC. Getting it{1}...": "{0} er ikke på denne PC-en. Henter den{1}..."
+  "{0} is not on this PC. Getting it{1}...": "{0} er ikke på denne PC-en. Henter den{1}...",
+  "Move {0} left": "Flytt {0} til venstre",
+  "Move {0} right": "Flytt {0} til høyre",
+  "Capture clipboard history": "Ta opp utklippshistorikk",
+  "Fold {0}": "Fold sammen {0}",
+  "Show {0}": "Vis {0}",
+  "Done: {0}": "Ferdig: {0}",
+  "Edit: {0}": "Rediger: {0}",
+  "Screen {0}: change the menu bar": "Skjerm {0}: endre menylinjen"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",

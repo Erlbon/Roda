@@ -18,6 +18,7 @@
     <Window.Resources>
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml" />
             <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Flyout.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <Style x:Key="ClipRowButton" TargetType="{x:Type Button}" BasedOn="{StaticResource FlyoutButton}">
@@ -68,14 +69,14 @@
     <Border x:Name="Box" Style="{DynamicResource RodaMenuBorderStyle}" Margin="0" Effect="{x:Null}">
         <deco:DecoBorder Style="{DynamicResource RodaMenuInnerBorderStyle}">
             <deco:FlyoutFrame IconData="M9 4h6v3H9z M7 5.5H5.5v15h13v-15H17 M9 12h6 M9 15.5h6"
-                              Title="Clipboard history" ShowClose="True" ScrollBody="False">
+                              Title="Clipboard history" ScrollBody="False">
+                <deco:FlyoutFrame.TitleEnd>
+                    <CheckBox x:Name="swCapture" Style="{StaticResource RodaSwitch}"
+                              AutomationProperties.Name="Capture clipboard history" ToolTip="Capture clipboard history"
+                              Click="OnPauseClick" />
+                </deco:FlyoutFrame.TitleEnd>
                 <deco:FlyoutFrame.Foot>
                     <WrapPanel>
-                        <Button x:Name="btnPause"
-                                Content="Pause"
-                                AutomationProperties.Name="Pause clipboard capture"
-                                Style="{StaticResource FlyoutButton}"
-                                Click="OnPauseClick" />
                         <Button x:Name="btnClearAll"
                                 Content="Clear all"
                                 AutomationProperties.Name="Clear unpinned clipboard history"

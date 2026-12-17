@@ -1,7 +1,7 @@
 // Roda addition (new file, 16 Dec 2026, cards 3220A and 3221A). Licensed under the Apache License 2.0. Desktop build only.
 // The Startup list: what starts by itself on this PC, read by Spoke-Vigil. It opens on what to look at, worst first,
 // with filter buttons by kind; "Looks fine" is hidden until the box is ticked and the count says how many are hidden.
-// "Keep" (3224B) is tied to the entry and its file. Not built yet: Turn off (3222B), the administrator button (3226A).
+// "Keep" (3224B) is tied to the entry and its file. Turn off (3222B) and the administrator button (3226A) are built.
 
 using System;
 using System.Collections.Generic;
@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Roda.ActionCentre;
+using Roda.Common;
 using Roda.Common.Localization;
 
 namespace Roda
@@ -166,8 +167,7 @@ namespace Roda
         /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
         private async void AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
         {
-            if (MessageBox.Show(this, Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) { Reload(); return; }
+            if (!await Ask(Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"), RodaMessageImage.Default)) { Reload(); return; }
             _status.Text = Text("Waiting for Windows to ask for permission...");
             StartupAdminResult result;
             try { result = await Task.Run(() => StartupAdminLauncher.Run(action, id)); }   // the UAC prompt waits for the user: never on the UI thread
@@ -184,7 +184,13 @@ namespace Roda
 
         private void SelectFilter(int index)
         {
-            for (int i = 0; i < _filters.Count; i++) _filters[i].FontWeight = i == index ? FontWeights.Bold : FontWeights.Normal;
+            for (int i = 0; i < _filters.Count; i++)
+            {
+                bool on = i == index;
+                _filters[i].FontWeight = on ? FontWeights.Bold : FontWeights.Normal;
+                _filters[i].SetResourceReference(BackgroundProperty, on ? "RodaBarActive" : "DialogButtonNormalBackground");
+                System.Windows.Automation.AutomationProperties.SetItemStatus(_filters[i], on ? Text("Selected") : "");
+            }
         }
 
         private void Reload()
@@ -227,12 +233,19 @@ namespace Roda
             Reload();
         }
 
-        private void TurnOffSelected()
+        private Task<bool> Ask(string message, string title, RodaMessageImage image)
+        {
+            var done = new TaskCompletionSource<bool>();
+            RodaMessage.ShowOkCancel(this, message, title, image, Text("Yes"), Text("Cancel"), result => done.TrySetResult(result == true));
+            return done.Task;
+        }
+
+        private async void TurnOffSelected()
         {
             if (!(_list.SelectedItem is Row r)) return;
             if (StartupTurnOff.IsRiskyDriver(r.Item) &&
-                MessageBox.Show(this, Text("This is a driver that starts when Windows starts. Turning it off can stop Windows from starting. Turn it off anyway?"),
-                    Text("Turn off"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                !await Ask(Text("This is a driver that starts when Windows starts. Turning it off can stop Windows from starting. Turn it off anyway?"),
+                    Text("Turn off"), RodaMessageImage.Warning))
                 return;
             string error = StartupTurnOff.TurnOff(r.Item, _log, StartupQuarantine.QuarantineFolder);
             if (error == StartupTurnOff.NeedsAdmin)
