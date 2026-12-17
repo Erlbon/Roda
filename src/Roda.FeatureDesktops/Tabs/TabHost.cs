@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -30,6 +31,7 @@ namespace Roda.FeatureDesktops.Tabs
         private readonly Border _area = new Border();   // no background: what is under it (the host's own content) stays clickable
         private readonly List<Tab> _tabs = new List<Tab>();
         private readonly Button _home;
+        private readonly HashSet<int> _adding = new HashSet<int>();
         private Tab _active;
         private Window _owner;
         private Rect _placed;
@@ -75,8 +77,12 @@ namespace Roda.FeatureDesktops.Tabs
         {
             Window owner = Window.GetWindow(this);
             if (owner == null) return false;
-            IntPtr window = await FindWindowAsync(processId);
-            if (window == IntPtr.Zero) return false;
+            // a program that opens several windows is announced once for each: it gets one tab
+            if (_tabs.Any(t => t.ProcessId == processId) || !_adding.Add(processId)) return false;
+            IntPtr window;
+            try { window = await FindWindowAsync(processId); }
+            finally { _adding.Remove(processId); }
+            if (window == IntPtr.Zero || _tabs.Any(t => t.ProcessId == processId)) return false;
             Hook(owner);
 
             TabNative.Own(window, new WindowInteropHelper(owner).Handle);
