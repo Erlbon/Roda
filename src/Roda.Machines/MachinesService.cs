@@ -157,7 +157,7 @@ namespace Roda.Machines
                 {
                     HashSet<string> busy;
                     lock (_lock) busy = new HashSet<string>(_pending.Where(p => DateTime.Now <= p.Value.until).Select(p => p.Key));
-                    snap.QemuMachines = Qemu.ReadMachines(Store.Data.QemuFolders.ToList(), snap.Qemu, full, busy);
+                    snap.QemuMachines = Qemu.ReadMachines(Store.QemuFolders(), snap.Qemu, full, busy);
                     KeepFromBefore(snap.QemuMachines, old.QemuMachines, busy);
                 }
                 catch
@@ -957,7 +957,7 @@ namespace Roda.Machines
         public (int saved, List<string> notSaved) SaveRunningQemuMachines(TimeSpan limit)
         {
             List<Machine> running;
-            try { running = Qemu.ReadMachines(Store.Data.QemuFolders.ToList(), Current.Qemu, false).Where(m => m.State == MachineState.Running || m.State == MachineState.Paused).ToList(); }
+            try { running = Qemu.ReadMachines(Store.QemuFolders(), Current.Qemu, false).Where(m => m.State == MachineState.Running || m.State == MachineState.Paused).ToList(); }
             catch { return (0, new List<string>()); }
             Store.Apply(running);
             var tasks = running.Select(m => (m, task: Task.Run(() => SaveQemu(m, limit)))).ToList();

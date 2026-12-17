@@ -507,6 +507,7 @@ namespace Roda.MenuBar
 
         private readonly MachinesStore _store;
         private readonly RemoteComputer _editing;
+        private readonly string _newProtocol;
         private readonly TextBox _name = new TextBox { Width = 260 };
         private readonly TextBox _address = new TextBox { Width = 260 };
         private readonly TextBox _user = new TextBox { Width = 260 };
@@ -546,7 +547,11 @@ namespace Roda.MenuBar
         /// <summary><paramref name="protocol"/> ("rdp" or "ssh") is what a new computer starts as: the Add menu has a line for each.</summary>
         public static void ShowFor(MachinesStore store, RemoteComputer editing = null, string protocol = null)
         {
-            if (_open != null) { _open.Activate(); return; }
+            if (_open != null)
+            {
+                if (_open._editing == editing && (editing != null || _open._newProtocol == protocol)) { _open.Activate(); return; }
+                _open.Close();
+            }
             _open = new AddRemoteComputerWindow(store, editing, protocol);
             _open.Closed += (s, e) => _open = null;
             _open.Show();
@@ -556,6 +561,7 @@ namespace Roda.MenuBar
         {
             _store = store;
             _editing = editing;
+            _newProtocol = protocol;
             Title = editing == null ? L("Add a remote computer") : L("Edit remote computer");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             SizeToContent = SizeToContent.WidthAndHeight;
@@ -1161,7 +1167,11 @@ namespace Roda.MenuBar
 
         public static void ShowFor(MachinesStore store, bool database, RemoteComputer editing = null)
         {
-            if (_open != null) { _open.Activate(); return; }
+            if (_open != null)
+            {
+                if (_open._editing == editing && _open._protocols == (database ? ServerProtocols.Databases : ServerProtocols.Files)) { _open.Activate(); return; }
+                _open.Close();
+            }
             _open = new AddServerWindow(store, database, editing);
             _open.Closed += (s, e) => _open = null;
             _open.Show();
@@ -1293,7 +1303,11 @@ namespace Roda.MenuBar
 
         public static void ShowFor(MachinesStore store, RemoteComputer editing = null)
         {
-            if (_open != null) { _open.Activate(); return; }
+            if (_open != null)
+            {
+                if (_open._editing == editing) { _open.Activate(); return; }
+                _open.Close();
+            }
             _open = new AddIcaWindow(store, editing);
             _open.Closed += (s, e) => _open = null;
             _open.Show();

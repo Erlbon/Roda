@@ -51,6 +51,7 @@ namespace Roda.FeatureDesktops
                 if (!_placed.TryGetValue(h, out Placed p)) _placed[h] = p = new Placed { Target = want };
                 if (p.Target != want) { p.Target = want; p.Tries = 0; }
                 bool off = Distance(WinApi.VisibleRect(h), want) > 4;
+                if (!off) p.Tries = 0;
                 if (!changed && !off) continue;
                 if (!changed && off && ++p.Tries > 3) continue;   // a window that will not take the size: no fight
                 bool stack = changed && d.Layout != FeatureLayout.Grid;

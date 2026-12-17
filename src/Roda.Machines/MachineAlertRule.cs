@@ -50,41 +50,45 @@ namespace Roda.Machines
         private readonly Dictionary<string, MachineState> _last = new Dictionary<string, MachineState>();
 
         /// <summary>Roda asked for this (Start = Running, Shut down and Turn off = Off, Save = Saved).</summary>
-        public void NoteRequest(string machineId, MachineState target, DateTime now) => _requests[machineId] = (target, now);
+        public void NoteRequest(string machineId, MachineState target, DateTime now)
+        {
+            lock (_requests) _requests[machineId] = (target, now);
+        }
 
         /// <summary>Compares a new reading with the last; returns the alerts to post. The first reading of a machine
         /// never alerts.</summary>
         public List<MachineAlert> Update(IEnumerable<Machine> machines, DateTime now)
         {
             var alerts = new List<MachineAlert>();
-            foreach (var m in machines)
-            {
-                if (m.Kind != MachineKind.HyperV) continue;
-                bool known = _last.TryGetValue(m.Id, out var before);
-                _last[m.Id] = m.State;
-                if (!known || before == m.State) continue;
-
-                bool asked = _requests.TryGetValue(m.Id, out var req) && now - req.at <= RequestWindow;
-                bool wasUp = before == MachineState.Running || before == MachineState.Paused || before == MachineState.Stopping || before == MachineState.Saving;
-
-                if (m.State == MachineState.Off && before == MachineState.Starting && !asked)
+            lock (_requests)
+                foreach (var m in machines)
                 {
-                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not start", m.DisplayName), Message = MachinesText.L("It went from starting to off without a request from Roda."), IsFailure = true });
-                }
-                else if (m.State == MachineState.Off && wasUp && !asked)
-                {
-                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} stopped", m.DisplayName), Message = MachinesText.L("It stopped without a request from Roda (shut down inside, or by another program).") });
-                }
-                else if (m.State == MachineState.Saved && wasUp && !asked)
-                {
-                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} was saved", m.DisplayName), Message = MachinesText.L("It was saved without a request from Roda (Windows or another program saved it).") });
-                }
+                    if (m.Kind != MachineKind.HyperV) continue;
+                    bool known = _last.TryGetValue(m.Id, out var before);
+                    _last[m.Id] = m.State;
+                    if (!known || before == m.State) continue;
 
-                // Live test, 7 Dec 2026: a Save from Roda gave "saved without a request", because a reading of Off on
-                // the way dropped the request. A request now ends only when its own target is reached (or its window
-                // runs out), so a passing state never loses it.
-                if (asked && m.State == req.target) _requests.Remove(m.Id);
-            }
+                    bool asked = _requests.TryGetValue(m.Id, out var req) && now - req.at <= RequestWindow;
+                    bool wasUp = before == MachineState.Running || before == MachineState.Paused || before == MachineState.Stopping || before == MachineState.Saving;
+
+                    if (m.State == MachineState.Off && before == MachineState.Starting && !asked)
+                    {
+                        alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not start", m.DisplayName), Message = MachinesText.L("It went from starting to off without a request from Roda."), IsFailure = true });
+                    }
+                    else if (m.State == MachineState.Off && wasUp && !asked)
+                    {
+                        alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} stopped", m.DisplayName), Message = MachinesText.L("It stopped without a request from Roda (shut down inside, or by another program).") });
+                    }
+                    else if (m.State == MachineState.Saved && wasUp && !asked)
+                    {
+                        alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} was saved", m.DisplayName), Message = MachinesText.L("It was saved without a request from Roda (Windows or another program saved it).") });
+                    }
+
+                    // Live test, 7 Dec 2026: a Save from Roda gave "saved without a request", because a reading of Off on
+                    // the way dropped the request. A request now ends only when its own target is reached (or its window
+                    // runs out), so a passing state never loses it.
+                    if (asked && m.State == req.target) _requests.Remove(m.Id);
+                }
             return alerts;
         }
 

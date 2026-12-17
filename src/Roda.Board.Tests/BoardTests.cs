@@ -102,6 +102,19 @@ namespace Roda.Board.Tests
         }
 
         [Fact]
+        public void Csv_import_survives_empty_and_repeated_headers_and_keeps_a_title_when_the_cell_is_empty()
+        {
+            var board = new Board();
+            NewCard(board, "3190A", "Old title");
+
+            var result = BoardCsv.Import(board, "Number,Title,Title,Owner,,\r\n3190A,,Other,Erlbon,,\r\n", Now);
+
+            Assert.Equal(1, result.Updated);
+            Assert.Equal("Old title", board.Cards[0].Title);
+            Assert.Equal("Erlbon", board.Cards[0].Owner);
+        }
+
+        [Fact]
         public void Csv_import_cannot_skip_the_Released_rule()
         {
             var board = new Board();

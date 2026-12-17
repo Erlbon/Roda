@@ -182,7 +182,7 @@ namespace Roda.FeatureDesktops
         private void AiJobRerun(string id)
         {
             try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) Debug.WriteLine("Feature desktops: job " + id + " cannot be run again"); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
             JobQueueSnapshot s = AiJobs(true);
             foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
         }

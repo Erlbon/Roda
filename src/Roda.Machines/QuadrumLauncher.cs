@@ -117,7 +117,7 @@ namespace Roda.Machines
             }
 
             int doubleColon = raw.IndexOf("::", StringComparison.Ordinal);
-            if (doubleColon > 0)
+            if (doubleColon > 0 && raw.IndexOf(':') == doubleColon)   // host::port; with more colons before it, it is an IPv6 address
             {
                 string host = raw.Substring(0, doubleColon);
                 if (int.TryParse(raw.Substring(doubleColon + 2), out int p) && p >= 1 && p <= 65535)

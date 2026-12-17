@@ -4892,7 +4892,9 @@
   "Show {0}": "Vis {0}",
   "Done: {0}": "Ferdig: {0}",
   "Edit: {0}": "Rediger: {0}",
-  "Screen {0}: change the menu bar": "Skjerm {0}: endre menylinjen"
+  "Screen {0}: change the menu bar": "Skjerm {0}: endre menylinjen",
+  "The board could not be created:": "Tavlen kunne ikke opprettes:",
+  "Windows' settings could not be read.": "Windows' innstillinger kunne ikke leses."
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
