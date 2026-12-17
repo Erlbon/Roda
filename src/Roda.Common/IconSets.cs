@@ -27,7 +27,8 @@ namespace Roda.Common
         public const string Programs = "Programs", Places = "Places", Machines = "Machines", Settings = "Settings",
             Sleep = "Sleep", SignOut = "SignOut", Restart = "Restart", ShutDown = "ShutDown", LightDark = "LightDark",
             LightDarkBar = "LightDarkBar",   // the same sign on the menu bar, where it is smaller
-            PowerRail = "PowerRail";   // the power sign at the size of the rail's button: the coloured set's brass fills the box
+            PowerRail = "PowerRail",   // the power sign at the size of the rail's button: the coloured set's brass fills the box
+            PinIn = "PinIn", PinOut = "PinOut";   // the pushpin pinned (stuck in, with its shadow) and not pinned (the whole needle)
 
         public static string Key(string icon) => "Icon." + icon;
 

@@ -359,6 +359,7 @@ namespace Roda.MenuBar
             bool changed;
             lock (_gate)
             {
+                if (_stage == PhoneRoomStage.Pairing) return;   // a check that began before "Add your phone" must not wipe the QR code
                 changed = _stage != stage || _status != status || _phone?.Serial != phone?.Serial || _phone?.DisplayName != phone?.DisplayName;
                 if (stage != PhoneRoomStage.Ready) StopIcons();
                 _stage = stage;

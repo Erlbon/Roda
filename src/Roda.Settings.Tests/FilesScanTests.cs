@@ -48,6 +48,38 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_junction_is_not_followed_out_of_the_folder()
+        {
+            string outside = Path.Combine(Path.GetTempPath(), "roda-files-out-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(outside);
+            try
+            {
+                File.WriteAllBytes(Path.Combine(outside, "big.bin"), new byte[5000]);
+                Put(@"Real\a.bin", 100, DateTime.Now);
+                MakeJunction(Path.Combine(_root, "Real", "Link"), outside);
+                MakeJunction(Path.Combine(_root, "TopLink"), outside);
+
+                FolderWalk walk = FilesScan.Walk(_root, 5, CancellationToken.None);
+
+                Assert.Equal(100, walk.Sizes[Path.Combine(_root, "Real")]);
+                Assert.False(walk.Sizes.ContainsKey(Path.Combine(_root, "TopLink")));
+            }
+            finally
+            {
+                Directory.Delete(Path.Combine(_root, "Real", "Link"));   // a junction: removes the link only
+                Directory.Delete(Path.Combine(_root, "TopLink"));
+                Directory.Delete(outside, true);
+            }
+        }
+
+        private static void MakeJunction(string link, string target)
+        {
+            using var mk = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"") { UseShellExecute = false, CreateNoWindow = true });
+            mk.WaitForExit();
+            Assert.True(Directory.Exists(link));
+        }
+
+        [Fact]
         public void A_walk_that_runs_out_of_time_gives_no_size_rather_than_a_wrong_one()
         {
             Put(@"Big\a.bin", 100, DateTime.Now);

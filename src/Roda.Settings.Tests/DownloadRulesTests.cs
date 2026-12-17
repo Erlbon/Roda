@@ -25,6 +25,14 @@ namespace Roda.Settings.Tests
         }
 
         [Theory]
+        [InlineData("RodaSetup.exe.ab12cd34ef56.part", true)]
+        [InlineData("RodaSetup.exe.part", true)]
+        [InlineData("RodaSetup.exe.sig.ab12cd34ef56.part", false)]
+        [InlineData("RodaSetup.exe2.part", false)]
+        public void OnlyAPartialFileOfThatFileIsDeletedAsAnOldOne(string candidate, bool expected) =>
+            Assert.Equal(expected, DownloadRules.IsPartOf("RodaSetup.exe", candidate));
+
+        [Theory]
         [InlineData(0, 100, 0)]
         [InlineData(40, 100, 40)]
         [InlineData(100, 100, 100)]   // whole: only the check is left

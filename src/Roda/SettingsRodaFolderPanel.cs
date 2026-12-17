@@ -158,7 +158,7 @@ namespace Roda
                 _btnRodaFolder.IsEnabled = true;
             }
             ShellLogger.Info($"Roda folder: {copy} moves the rest of {from} to {to}; this copy closes");
-            _languageAtOpen = _settings.Language; // the Roda that takes over draws it; no restart from the old folder
+            _languageDrawn = _settings.Language; // the Roda that takes over draws it; no restart from the old folder
             _rodaApplication.ExitRoda();
         }
 

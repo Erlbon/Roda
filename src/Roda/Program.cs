@@ -345,6 +345,9 @@ namespace Roda
                 return place.There && !string.IsNullOrEmpty(place.Folder) ? System.IO.Path.Combine(place.Folder, exe) : null;
             };
             Roda.FeatureDesktops.FeatureDesktopHost.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
+            // 3370A, 3371C: how ScummVM plays MIDI music, from the Games page of Roda's settings
+            Roda.FeatureDesktops.FeatureDesktopHost.FluidSynthMusic = () => Settings.Instance.GamesFluidSynth;
+            Roda.FeatureDesktops.FeatureDesktopHost.OwnSoundFont = () => Settings.Instance.GamesSoundFont;
             spokes.Changed += id => Roda.FeatureDesktops.FeatureDesktopHost.RaisePartsChanged();
             // 3665A (ROADMAP 3ba): PhoneBox's agent starts with Roda when it is there, and the info screen gets Roda's alerts
             Roda.ActionCentre.ActionCentreHost.Started += (s, e) => StartInfoScreen();

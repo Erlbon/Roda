@@ -109,7 +109,7 @@ namespace Roda.MenuBar
             string program = _front.Name;
             _name = new TextBlock
             {
-                Text = DesktopButtonLogic.NameText(program, model.ShortName.Replace("_", "__")),
+                Text = DesktopButtonLogic.NameText(program, model.ShortName),
                 FontSize = 14.5,
                 FontWeight = FontWeights.Bold,
                 TextTrimming = TextTrimming.CharacterEllipsis,

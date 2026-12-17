@@ -199,7 +199,10 @@ namespace Roda
                 // everything else reads or changes Roda's windows: on the UI thread, with a time limit
                 var op = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => ControlCommands.Run(cmd, args, this));
                 if (op.Wait(TimeSpan.FromSeconds(10)) != System.Windows.Threading.DispatcherOperationStatus.Completed)
-                    return Fail("Roda's window thread did not answer within 10 seconds (busy or hung).");
+                {
+                    if (op.Abort()) return Fail("Roda's window thread did not answer within 10 seconds (busy or hung); the command was not run.");
+                    return Fail("Roda's window thread did not answer within 10 seconds; the command had started and may still finish.");
+                }
                 object result = op.Task.GetAwaiter().GetResult();
                 return Ok(result);
             }

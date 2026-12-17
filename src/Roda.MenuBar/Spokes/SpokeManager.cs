@@ -390,7 +390,7 @@ namespace Roda.MenuBar.Spokes
                 ShellLogger.Info($"Spokes: {part.Id} removed from {folder}{(alsoData ? ", with its settings and data" : "")}");
                 return null;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.ComponentModel.Win32Exception || e is InvalidOperationException)
             {
                 ShellLogger.Warning($"Spokes: {part.Id} could not be removed from {folder}: {e.Message}");
                 return e.Message;

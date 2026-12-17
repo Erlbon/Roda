@@ -211,7 +211,8 @@ namespace Roda
                 {
                     var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, NamedPipeServerStream.MaxAllowedServerInstances,
                         PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
-                    pipe.WaitForConnection();
+                    try { pipe.WaitForConnection(); }
+                    catch { pipe.Dispose(); throw; }
                     // read on the pool, so the next pipe is waiting at once (hooks can come close together)
                     ThreadPool.QueueUserWorkItem(_ =>
                     {

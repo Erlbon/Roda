@@ -18,10 +18,11 @@ mkdir -p "$scratch" || exit 1
 trap 'rm -rf "$scratch"' EXIT
 out="$scratch/publish"
 nodes="${RODA_BUILD_NODES:-3}"
-dotnet publish "src/Roda/Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true --artifacts-path "$scratch/artifacts" -o "$out" -m:"$nodes" -v q -nologo > /dev/null 2>&1
+dotnet publish "src/Roda/Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true --artifacts-path "$scratch/artifacts" -o "$out" -m:"$nodes" -v q -nologo > "$scratch/publish.log" 2>&1
 code=$?
 if [ $code -ne 0 ]; then
-  echo "pre-push: the RodaPE publish fails (dotnet publish exit $code); not pushing." >&2
+  echo "pre-push: the RodaPE publish fails (dotnet publish exit $code); not pushing. The errors:" >&2
+  grep -E "error [A-Z]+[0-9]+:" "$scratch/publish.log" | sort -u | head -n 20 >&2
   exit 1
 fi
 # Test gate (9 Dec 2026): the same test run as GitHub's Build (build.yml, step "Tests"), so a failing test stops

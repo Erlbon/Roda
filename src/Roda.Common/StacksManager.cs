@@ -368,11 +368,18 @@ namespace Roda.Common
                 IndentChars = "    "
             };
             // RodaPE change (2 Dec 2026, card 425): written to .tmp, then swapped in (one .bak kept), never in place
-            Helpers.AtomicFile.Write(stackConfigFile, tmp =>
+            try
             {
-                using (System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(tmp, settings))
-                    serializer.Serialize(writer, locationPaths);
-            });
+                Helpers.AtomicFile.Write(stackConfigFile, tmp =>
+                {
+                    using (System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(tmp, settings))
+                        serializer.Serialize(writer, locationPaths);
+                });
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning($"StacksManager: Unable to save stacks config: {e.Message}");
+            }
         }
 
         private void deserializeStacks()

@@ -52,14 +52,15 @@ namespace Roda.ActionCentre
 
         public static Brush ColourBrush(AlertColour c)
         {
-            switch (c)
+            (string key, Brush fallback) = c switch
             {
-                case AlertColour.Green: return Green;
-                case AlertColour.Yellow: return Yellow;
-                case AlertColour.Red: return Red;
-                case AlertColour.Blue: return Blue;
-                default: return Neutral;
-            }
+                AlertColour.Green => ("RodaAlertGreen", Green),
+                AlertColour.Yellow => ("RodaAlertYellow", Yellow),
+                AlertColour.Red => ("RodaAlertRed", Red),
+                AlertColour.Blue => ("RodaAlertBlue", Blue),
+                _ => ("RodaAlertNeutral", Neutral),
+            };
+            return Application.Current?.TryFindResource(key) as Brush ?? fallback;
         }
 
         public static string FormatTime(DateTime t, DateTime now)

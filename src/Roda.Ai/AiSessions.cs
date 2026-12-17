@@ -21,6 +21,8 @@ namespace Roda.Ai
         /// <summary>When the session entered its present state.</summary>
         public DateTime Since { get; internal set; }
         public DateTime FirstSeen { get; internal set; }
+        /// <summary>The last message from the session, whether or not its state changed.</summary>
+        public DateTime LastSeen { get; internal set; }
         public long Hwnd { get; internal set; }
         public int Pid { get; internal set; }
     }
@@ -76,13 +78,14 @@ namespace Roda.Ai
             {
                 if (_byKey.Count >= MaxSessions)
                 {
-                    var oldest = _byKey.OrderBy(kv => kv.Value.Since).First();
+                    var oldest = _byKey.OrderBy(kv => kv.Value.LastSeen).First();
                     _byKey.Remove(oldest.Key);
                     Raise(new AiStateChange { Session = oldest.Value, Old = oldest.Value.State, New = AiState.Ended });
                 }
                 s = new AiSession { Id = m.Session, Client = m.Client, FirstSeen = now };
                 _byKey[key] = s;
             }
+            s.LastSeen = now;
             if (!string.IsNullOrEmpty(m.Cwd)) s.Cwd = m.Cwd;
             if (m.Hwnd != 0) { s.Hwnd = m.Hwnd; s.Pid = m.Pid; }
             s.Name = NameFor(m, s);

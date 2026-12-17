@@ -7,7 +7,6 @@ using Roda.Common.Updates;
 using Roda.Updates;
 #endif
 using System;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -28,7 +27,6 @@ namespace Roda
         private TextBlock _txtUpdateNewest, _txtUpdateStatus, _txtUpdateLooked, _txtGoBack;
         private Button _btnCheck, _btnUpdate, _btnGoBack, _btnUpdateAll;
         private StackPanel _rowGoBack;
-        private CancellationTokenSource _updateCancel;
 #endif
 
         private void loadUpdates()
@@ -198,13 +196,13 @@ namespace Roda
             if (release?.Setup == null) return;
             _btnCheck.IsEnabled = false;
             _btnUpdate.IsEnabled = false;
+            _btnUpdateAll.IsEnabled = false;   // showUpdateState gives it back
             if (_btnGoBack != null) _btnGoBack.IsEnabled = false;
-            _updateCancel = new CancellationTokenSource();
             string what = string.Format(DisplayString.Translate("Downloading {0} ({1}) from github.com/Erlbon/Roda to {2}"),
                 release.Setup.Name, UpdateRules.SizeText(release.Setup.Size), RodaUpdater.DownloadFolder);
             _txtUpdateStatus.Text = what + "...";
             var progress = new Progress<int>(p => _txtUpdateStatus.Text = $"{what}... {p}%");
-            var (path, error) = await RodaUpdater.DownloadAsync(release, progress, _updateCancel.Token);
+            var (path, error) = await RodaUpdater.DownloadAsync(release, progress);
             if (path == null)
             {
                 _txtUpdateStatus.Text = string.Format(DisplayString.Translate("Not updated: {0}."), DisplayString.Translate(error));

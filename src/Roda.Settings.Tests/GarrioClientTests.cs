@@ -31,6 +31,19 @@ namespace Roda.Settings.Tests
     public class GarrioOptionsTests
     {
         [Fact]
+        public void A_damaged_dev_file_falls_back_to_the_Spokes_own_engine()
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "roda-garrio-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(folder);
+            try
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(folder, GarrioOptions.DevFileName), "{ not json");
+                Assert.Equal(GarrioOptions.SpokeExePath, GarrioOptions.Load(folder).ExePath);
+            }
+            finally { System.IO.Directory.Delete(folder, true); }
+        }
+
+        [Fact]
         public void TheDeveloperFileNamesTheProgramAndItsVariables()
         {
             var options = GarrioOptions.Parse("{\"exe\":\"x.exe\",\"pipe\":\"Garrio.test\",\"env\":{\"A\":\"1\"}}");

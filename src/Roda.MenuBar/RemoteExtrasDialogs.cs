@@ -37,7 +37,7 @@ namespace Roda.MenuBar
             }
 
             BorderThickness = new Thickness(1);
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x80, 0x80, 0x80));
+            this.SetResourceReference(BorderBrushProperty, "RodaBarLine");
             Padding = new Thickness(6);
             Margin = new Thickness(0, 4, 0, 2);
             Child = _canvas;
@@ -112,15 +112,11 @@ namespace Roda.MenuBar
                     Height = h,
                     Content = label,
                     Padding = new Thickness(2),
-                    Background = picked
-                        ? new SolidColorBrush(Color.FromRgb(0x3C, 0x5F, 0x86))
-                        : new SolidColorBrush(Color.FromArgb(0x28, 0x80, 0x80, 0x80)),
-                    BorderBrush = picked
-                        ? new SolidColorBrush(Color.FromRgb(0x23, 0x3D, 0x59))
-                        : new SolidColorBrush(Color.FromArgb(0x90, 0x80, 0x80, 0x80)),
                     BorderThickness = new Thickness(picked ? 2 : 1),
                 };
-                if (picked) btn.Foreground = Brushes.White;
+                btn.SetResourceReference(Control.BackgroundProperty, picked ? "RodaAccent" : "RodaBarRise");
+                btn.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
+                if (picked) btn.SetResourceReference(Control.ForegroundProperty, "MenuBackgroundGradient");   // the text on the accent, as the Phone room's buttons do
                 AutomationProperties.SetName(btn, L("Screen {0} ({1}×{2})", idx + 1, mon.width, mon.height));
                 btn.Click += (s, e) =>
                 {

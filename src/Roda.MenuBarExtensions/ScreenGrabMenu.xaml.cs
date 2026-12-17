@@ -81,7 +81,7 @@ namespace Roda.MenuBarExtensions
             // command line starts its window there)
             string drive = System.Environment.GetEnvironmentVariable("SystemDrive") ?? "X:";
             string dossier = drive + @"\Program Files\Dossier\dossier.exe";
-            if (File.Exists(dossier) && ShellHelper.StartProcess(dossier, "\"" + folder + "\"")) return;
+            if (File.Exists(dossier) && ShellHelper.StartProcess(dossier, Roda.Common.FileManagerChoice.QuotedPath(folder))) return;
 #endif
             ShellHelper.StartProcess(folder);
         }

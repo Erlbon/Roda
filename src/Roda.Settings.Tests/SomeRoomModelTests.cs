@@ -52,6 +52,19 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AFailedSendLeavesNothingWaitingForTheNextAccountOrChat()
+        {
+            bool works = false;
+            var m = new SomeRoomModel((cmd, fields) => works, () => _t0);
+            Assert.False(m.AddAccount("prpl-failed", "ghost"));
+            works = true;
+            Assert.True(m.AddAccount("prpl-demo", "anna"));
+            m.Handle("account_added", JsonDocument.Parse("{\"account\":\"acc1\"}").RootElement.Clone());
+            Assert.Equal("anna", m.Accounts.Single().Title);
+            Assert.Equal("prpl-demo", m.Accounts.Single().Protocol);
+        }
+
+        [Fact]
         public void TryAgainAsksTheEngineToEnableTheAccount()
         {
             ConnectedDemoAccount();

@@ -36,7 +36,15 @@ namespace Roda.Common.Garrio
         public static GarrioOptions Load(string dataFolder = null)
         {
             string file = Path.Combine(dataFolder ?? RodaPaths.DataFolder, DevFileName);
-            return File.Exists(file) ? Parse(File.ReadAllText(file)) : new GarrioOptions { ExePath = SpokeExePath };
+            if (File.Exists(file))
+            {
+                try { return Parse(File.ReadAllText(file)); }
+                catch (Exception e) when (e is JsonException || e is IOException || e is UnauthorizedAccessException)
+                {
+                    ManagedShell.Common.Logging.ShellLogger.Warning($"Garrio: {DevFileName} could not be read, the Spoke's own engine is used: {e.Message}");
+                }
+            }
+            return new GarrioOptions { ExePath = SpokeExePath };
         }
 
         public static GarrioOptions Parse(string json)

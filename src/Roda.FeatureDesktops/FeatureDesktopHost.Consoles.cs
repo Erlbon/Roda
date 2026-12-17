@@ -66,6 +66,32 @@ namespace Roda.FeatureDesktops
         private static string ScummVmConfig => Path.Combine(GamesFolder, "ScummVM", "scummvm.ini");
         private static string ScummVmSaves => Path.Combine(SavesFolder, "ScummVM");
 
+        /// <summary>3372A: the folder for the person's own MT-32 ROM files; Roda never fetches them.</summary>
+        public static string Mt32RomsFolder => Path.Combine(GamesFolder, "MT-32 ROMs");
+
+        /// <summary>3372A: true when the MT-32 ROM folder holds a pair ScummVM can use.</summary>
+        public static bool Mt32RomsFound => ScummVm.HasMt32Roms(Mt32RomsFolder);
+
+        /// <summary>True when the ScummVM part is on the PC; the music settings only show then (3375A).</summary>
+        public static bool ScummVmThere => ScummVmExe != null;
+
+        /// <summary>3370A: General MIDI through FluidSynth (true) or ScummVM's own choice. Set by Roda's start from the
+        /// settings; null in tests, where it is on.</summary>
+        public static Func<bool> FluidSynthMusic { get; set; }
+
+        /// <summary>3371C: the person's own SoundFont file, or empty for the one inside ScummVM. Set by Roda's start.</summary>
+        public static Func<string> OwnSoundFont { get; set; }
+
+        /// <summary>The music lines (3370A-3372A) for ScummVM, from the settings and the ROM folder as they are now. An own
+        /// SoundFont that is gone falls back to the one inside ScummVM.</summary>
+        private static ScummVmMusic ScummVmMusicNow()
+        {
+            string font = OwnSoundFont?.Invoke();
+            return new ScummVmMusic(FluidSynthMusic?.Invoke() ?? true,
+                !string.IsNullOrEmpty(font) && File.Exists(font) ? font : null,
+                Mt32RomsFound ? Mt32RomsFolder : null);
+        }
+
         private static string ScummVmExe
         {
             get
@@ -336,6 +362,11 @@ namespace Roda.FeatureDesktops
             {
                 GetPart?.Invoke(ScummVmPart);   // the Spokes page, where the person says yes to fetching it
                 return;
+            }
+            try { ScummVm.WriteMusic(ScummVmConfig, ScummVmMusicNow()); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning("Games: ScummVM's music lines could not be written, so it plays with what its settings file had: " + ex.Message);
             }
             try
             {

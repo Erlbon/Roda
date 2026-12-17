@@ -27,6 +27,7 @@ namespace Roda.Services
         private readonly IAppGrabber _appGrabber;
         private bool _firstFill = true;
         private int _filling;
+        private volatile bool _again;
 
         public ProgramsMenuFillService(IRodaApplication rodaApplication, IAppGrabber appGrabber)
         {
@@ -47,7 +48,8 @@ namespace Roda.Services
         {
             if (Interlocked.Exchange(ref _filling, 1) == 1)
             {
-                ShellLogger.Debug("Programs menu: a sorting is running; this change is sorted with the next read");
+                ShellLogger.Debug("Programs menu: a sorting is running; this change is sorted when it has ended");
+                _again = true;
                 return;
             }
 
@@ -88,6 +90,12 @@ namespace Roda.Services
             finally
             {
                 Interlocked.Exchange(ref _filling, 0);
+            }
+
+            if (_again)
+            {
+                _again = false;
+                OnListRead();
             }
         }
 
