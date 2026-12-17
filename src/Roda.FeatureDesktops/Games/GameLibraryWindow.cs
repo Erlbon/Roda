@@ -128,6 +128,10 @@ namespace Roda.FeatureDesktops.Games
         }
 #endif
 
+        /// <summary>3703A: a game that is running has a tab, with its own window in it; the "Library" tab is this window's
+        /// own content.</summary>
+        public Tabs.TabHost Tabs { get; } = new Tabs.TabHost("Library");
+
         public GameLibraryWindow(FeatureDesktop desktop)
         {
             Desktop = desktop;
@@ -177,6 +181,7 @@ namespace Roda.FeatureDesktops.Games
             outer.Children.Add(Consoles);
             outer.Children.Add(Switch());
 #endif
+            outer.Children.Add(Tabs);   // 3703A: on top of the library; its strip shows only while a game has a tab
             Content = outer;
 
             PreviewKeyDown += OnKey;

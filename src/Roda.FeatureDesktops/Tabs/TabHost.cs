@@ -25,8 +25,9 @@ namespace Roda.FeatureDesktops.Tabs
         }
 
         private readonly StackPanel _strip = new StackPanel { Orientation = Orientation.Horizontal };
-        private readonly Border _area = new Border { Background = Brushes.Transparent };
+        private readonly Border _area = new Border();   // no background: what is under it (the host's own content) stays clickable
         private readonly List<Tab> _tabs = new List<Tab>();
+        private readonly Button _home;
         private Tab _active;
         private Window _owner;
         private Rect _placed;
@@ -34,11 +35,20 @@ namespace Roda.FeatureDesktops.Tabs
         /// <summary>A tab's program has ended and its tab is gone; the argument is the tab's name.</summary>
         public event Action<string> TabEnded;
 
-        public TabHost()
+        /// <summary>The home tab, when there is one, is the host's own content: no program's window shows. The strip is
+        /// there only while a program has a tab.</summary>
+        public TabHost(string homeName = null)
         {
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             SetRow(_area, 1);
+            if (homeName != null)
+            {
+                _home = new Button { Content = homeName, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(0) };
+                _home.Click += (s, e) => Select(null, focus: false);
+                _strip.Children.Add(_home);
+            }
+            _strip.Visibility = Visibility.Collapsed;
             Children.Add(_strip);
             Children.Add(_area);
             LayoutUpdated += (s, e) => Place();
@@ -60,30 +70,38 @@ namespace Roda.FeatureDesktops.Tabs
             TabNative.Own(window, new WindowInteropHelper(owner).Handle);
             var tab = new Tab { Name = name, ProcessId = processId, Window = window };
             tab.Button = new Button { Content = name, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(0) };
-            tab.Button.Click += (s, e) => Select(tab);
+            tab.Button.Click += (s, e) => Select(tab, focus: true);
             _strip.Children.Add(tab.Button);
             _tabs.Add(tab);
-            Select(tab);
+            _strip.Visibility = Visibility.Visible;
+            Select(tab, focus: true);
             Watch(tab);
             return true;
         }
 
         public void Select(int index)
         {
-            if (index >= 0 && index < _tabs.Count) Select(_tabs[index]);
+            if (index >= 0 && index < _tabs.Count) Select(_tabs[index], focus: true);
         }
 
-        private void Select(Tab tab)
+        /// <summary>A tab, or null for the home tab. The program of a tab chosen on purpose gets the keyboard, so it can be
+        /// played at once; nothing else takes it from a program in the background.</summary>
+        private void Select(Tab tab, bool focus)
         {
             _active = tab;
-            foreach (Tab t in _tabs)
-            {
-                if (t == tab) t.Button.SetResourceReference(BackgroundProperty, "SearchTitleBackground");
-                else t.Button.Background = Brushes.Transparent;
-                t.Button.SetResourceReference(Control.ForegroundProperty, "SearchTitleText");
-            }
+            Mark(_home, tab == null);
+            foreach (Tab t in _tabs) Mark(t.Button, t == tab);
             _placed = Rect.Empty;
             Place();
+            if (focus && tab != null) TabNative.Focus(tab.Window);
+        }
+
+        private static void Mark(Button button, bool selected)
+        {
+            if (button == null) return;
+            if (selected) button.SetResourceReference(BackgroundProperty, "SearchTitleBackground");
+            else button.Background = Brushes.Transparent;
+            button.SetResourceReference(Control.ForegroundProperty, "SearchTitleText");
         }
 
         private void Hook(Window owner)
@@ -133,7 +151,8 @@ namespace Roda.FeatureDesktops.Tabs
         {
             if (!_tabs.Remove(tab)) return;
             _strip.Children.Remove(tab.Button);
-            if (_active == tab) { _active = null; if (_tabs.Count > 0) Select(_tabs[_tabs.Count - 1]); }
+            if (_tabs.Count == 0) _strip.Visibility = Visibility.Collapsed;
+            if (_active == tab) Select(_tabs.Count > 0 ? _tabs[_tabs.Count - 1] : null, focus: false);
             TabEnded?.Invoke(tab.Name);
         }
 
@@ -162,6 +181,7 @@ namespace Roda.FeatureDesktops.Tabs
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
 
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
 
@@ -202,5 +222,7 @@ namespace Roda.FeatureDesktops.Tabs
         }
 
         public static void Hide(IntPtr window) => ShowWindow(window, SW_HIDE);
+
+        public static void Focus(IntPtr window) => SetForegroundWindow(window);
     }
 }
