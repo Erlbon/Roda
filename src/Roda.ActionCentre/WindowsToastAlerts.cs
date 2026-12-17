@@ -44,6 +44,7 @@ namespace Roda.ActionCentre
         {
             _center = center;
             _options = options;
+            _bannersHidden = _banners.AnyChanged;   // banners a crashed run left off are put back when the option is off (card 3428)
         }
 
         public async void Start()

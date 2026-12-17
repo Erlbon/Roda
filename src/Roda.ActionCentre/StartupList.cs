@@ -56,7 +56,7 @@ namespace Roda.ActionCentre
             if (File.Exists(path))
             {
                 try { _kept = JsonSerializer.Deserialize<List<Kept>>(File.ReadAllText(path)) ?? new List<Kept>(); }
-                catch (JsonException) { _kept = new List<Kept>(); }
+                catch (JsonException) { _kept = new List<Kept>(); File.Move(path, path + ".bad", true); }   // kept aside, not overwritten
             }
         }
 
@@ -92,7 +92,7 @@ namespace Roda.ActionCentre
         {
             _kept.RemoveAll(k => string.Equals(k.Id, id, StringComparison.OrdinalIgnoreCase));
             _kept.Add(new Kept { Id = id, Fingerprint = _fingerprint(where) });
-            File.WriteAllText(_path, JsonSerializer.Serialize(_kept));
+            Roda.Common.Helpers.AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_kept));
         }
     }
 

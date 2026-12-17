@@ -403,6 +403,7 @@ namespace Roda.Machines
             int pid = QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName));
             QmpClient qmp = null;
             string before = null;
+            bool quitSent = false;
             try
             {
                 qmp = QmpClient.Connect(Path.Combine(folder, QemuMachineConfig.QmpName), TimeSpan.FromSeconds(5));
@@ -430,35 +431,41 @@ namespace Roda.Machines
                     TryDelete(savedConfig);
                     return error ?? MachinesText.L("Saving did not finish in time; the machine runs on.");
                 }
+                quitSent = true;
                 qmp.Execute("quit");
             }
-            catch (QmpException ex)
+            catch (Exception ex) when (!quitSent)
             {
-                // refused after the pause: the machine runs on as it was
+                // refused or timed out after the pause (a QMP error, a timeout, a broken socket): the machine runs on as it was (card 3430)
                 if (before == "running") { try { qmp?.Execute("cont"); } catch { } }
                 TryDelete(part);
                 TryDelete(savedConfig);
                 return ex.Message;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return ex.Message;
+                // QEMU closes the socket as it quits, so an error here is expected: the state is complete
             }
             finally
             {
                 qmp?.Dispose();
             }
-            // QEMU closes the file as it ends; then the state becomes saved.state
+            // QEMU closes the file as it ends, which can take a while for a big machine; then the state becomes saved.state
             WaitForExit(pid, TimeSpan.FromSeconds(30));
-            try
+            var giveUp = DateTime.Now + TimeSpan.FromMinutes(2);
+            while (true)
             {
-                File.Move(part, Path.Combine(folder, QemuMachineConfig.SavedStateName), true);
+                try
+                {
+                    File.Move(part, Path.Combine(folder, QemuMachineConfig.SavedStateName), true);
+                    return null;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    if (DateTime.Now > giveUp) return ex.Message;
+                    Thread.Sleep(1000);
+                }
             }
-            catch (Exception ex)
-            {
-                return ex.Message;
-            }
-            return null;
         }
 
         /// <summary>"Start fresh": the saved state is thrown away (the menu asks first, 2635A).</summary>

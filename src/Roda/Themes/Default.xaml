@@ -50,6 +50,8 @@
     <!-- Roda change (3 Dec 2026): RodaBar's palette, moved here from RodaBar.xaml so a theme can change it. These are the
          Ianitor colours it always had, so RodaBar looks the same in every theme that does not set them. -->
     <SolidColorBrush Color="#FF12171F" x:Key="RodaBarBack" />
+    <!-- 16 Dec 2026: the status panel's rail has no ground of its own unless a theme gives one (the wood themes, grain running up and down) -->
+    <SolidColorBrush Color="Transparent" x:Key="RodaRailBase" />
     <SolidColorBrush Color="#FF313B4F" x:Key="RodaBarLine" />
     <SolidColorBrush Color="#FF1E2535" x:Key="RodaBarRise" />
     <SolidColorBrush Color="#FF2A3448" x:Key="RodaBarActive" />
@@ -1467,7 +1469,7 @@
                             Background="Transparent"
                             BorderBrush="Transparent"
                             Padding="0,0,13,0">
-                        <Border x:Name="Border">
+                        <deco:DecoBorder x:Name="Border" CornerRadius="4">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"
@@ -1515,7 +1517,7 @@
                                     </Border>
                                 </Popup>
                             </Grid>
-                        </Border>
+                        </deco:DecoBorder>
                     </Border>
                     <!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
                     <ControlTemplate.Triggers>

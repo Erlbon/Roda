@@ -193,6 +193,22 @@ namespace Roda.Settings.Tests
             Assert.False(RodaFolderMove.IsInside(root + "2", root));
         }
 
+        [Fact]
+        public void Deleting_a_folder_with_a_junction_in_it_removes_the_link_and_not_its_target()
+        {
+            string roda = Temp("rodafolder"), outside = Temp("outside");
+            File.WriteAllText(Path.Combine(outside, "precious.txt"), "keep");
+            string link = Path.Combine(roda, "link");
+            using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{outside}\"") { CreateNoWindow = true, UseShellExecute = false }))
+                p.WaitForExit();
+            Assert.True(Directory.Exists(link));
+
+            RodaFolderMove.Delete(roda);
+
+            Assert.False(Directory.Exists(roda));
+            Assert.Equal("keep", File.ReadAllText(Path.Combine(outside, "precious.txt")));
+        }
+
         private sealed class SyncProgress : IProgress<long>
         {
             private readonly Action<long> _report;
