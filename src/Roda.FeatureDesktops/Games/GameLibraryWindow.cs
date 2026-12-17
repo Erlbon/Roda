@@ -508,6 +508,14 @@ namespace Roda.FeatureDesktops.Games
             if (ShowingConsoles) Consoles.HandleKey(key);
             else HandleKey(key);
         }
+
+        /// <summary>The pad's B turns the "Steam · Consoles" switch (3333A), as a click on the other side does.</summary>
+        public void PadSwitchSide()
+        {
+            bool consoles = !ShowingConsoles;
+            ShowConsoles(consoles);
+            LibraryChosen?.Invoke(consoles);
+        }
 #endif
 
         private bool HandleKey(Key key)
