@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -67,6 +68,8 @@ namespace Roda
             _settings = settings;
             InitializeComponent();
             Title = Text("Change board");
+            MaxHeight = SystemParameters.WorkArea.Height;
+            MaxWidth = SystemParameters.WorkArea.Width;
             Build();
             FillPicker(_settings.BoardFiles.FirstOrDefault());
         }
@@ -95,6 +98,9 @@ namespace Roda
             var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             _boardPicker.SelectionChanged += (s, e) => { if (!_loading && _boardPicker.SelectedItem is string p) LoadBoard(p); };
             _boardPicker.Margin = new Thickness(0, 0, 6, 0);
+            AutomationProperties.SetName(_boardPicker, Text("Change board"));
+            AutomationProperties.SetName(_number, Text("Number"));
+            AutomationProperties.SetName(_newTitle, Text("Title"));
             bar.Children.Add(_boardPicker);
             bar.Children.Add(Btn("Add board...", AddBoard));
             bar.Children.Add(Btn("Remove board", RemoveBoard));
@@ -154,6 +160,7 @@ namespace Roda
         private static void Row(Panel to, string label, FrameworkElement field)
         {
             to.Children.Add(new TextBlock { Text = label, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 2) });
+            AutomationProperties.SetName(field, label);
             to.Children.Add(field);
         }
 
@@ -227,12 +234,17 @@ namespace Roda
             };
             if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
             string path = dlg.FileName;
-            if (!_settings.BoardFiles.Contains(path)) _settings.BoardFiles = _settings.BoardFiles.Concat(new[] { path }).ToArray();
             if (!File.Exists(path))
             {
                 var fresh = new Board.Board { Name = new DirectoryInfo(Path.GetDirectoryName(path) ?? "").Name };
-                BoardStore.Save(path, fresh);
+                try { BoardStore.Save(path, fresh); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    Say(Text("The board could not be created:") + " " + ex.Message, true);
+                    return;
+                }
             }
+            if (!_settings.BoardFiles.Contains(path)) _settings.BoardFiles = _settings.BoardFiles.Concat(new[] { path }).ToArray();
             FillPicker(path);
         }
 

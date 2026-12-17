@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ManagedShell.Common.Logging;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -166,8 +167,14 @@ namespace Roda.MenuBar
             _drives.IsChecked = d.Drives;
             _printers.IsChecked = d.Printers;
 
-            System.Threading.Tasks.Task.Run(RemoteDesktopSetup.Read).ContinueWith(t =>
+            var read = System.Threading.Tasks.Task.Run(RemoteDesktopSetup.Read);
+            read.ContinueWith(t =>
                 Dispatcher.BeginInvoke(new Action(() => ShowState(t.Result))), System.Threading.Tasks.TaskContinuationOptions.OnlyOnRanToCompletion);
+            read.ContinueWith(t =>
+            {
+                ShellLogger.Warning("Remote Desktop window: reading Windows' settings: " + t.Exception?.GetBaseException().Message);
+                Dispatcher.BeginInvoke(new Action(() => _inboundNote.Text = L("Windows' settings could not be read.")));
+            }, System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
 
         private static TextBlock Heading(string text) => new TextBlock { Text = text, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 0, 0, 6) };

@@ -239,6 +239,8 @@ namespace Roda.Ai.Tests
         {
             Put("queue", "broken", "{ not json");
             Put("queue", "noid", @"{ ""agent"": ""script"" }");
+            Put("queue", "array", "[]");
+            Put("queue", "number", "7");
             Put("queue", "20261212-180100-ok", Script("20261212-180100-ok"));
             Assert.Single(JobQueue.Read(_root, Now).Queued);
         }

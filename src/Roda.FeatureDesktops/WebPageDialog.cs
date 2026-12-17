@@ -149,6 +149,7 @@ namespace Roda.FeatureDesktops
                 _error.Visibility = Visibility.Collapsed;
             }
 
+            if (!IsVisible) return;   // Cancel closed the dialog during the name check: the page must stay as it was
             _page.Address = address;
             _page.Name = string.IsNullOrWhiteSpace(_name.Text) ? null : _name.Text.Trim();
             _page.InBrowser = _browser.IsChecked == true;

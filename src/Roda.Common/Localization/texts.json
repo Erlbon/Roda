@@ -4897,7 +4897,9 @@
   "Could not add the APK": "Kunne ikke legge til APK-filen",
   "Could not open {0}": "Kunne ikke åpne {0}",
   "{0} did not work": "{0} fungerte ikke",
-  "The phone did not do that.": "Telefonen gjorde ikke det."
+  "The phone did not do that.": "Telefonen gjorde ikke det.",
+  "The board could not be created:": "Tavlen kunne ikke opprettes:",
+  "Windows' settings could not be read.": "Windows' innstillinger kunne ikke leses."
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",

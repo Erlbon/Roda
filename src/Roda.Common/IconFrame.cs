@@ -156,6 +156,15 @@ namespace Roda.Common
 
             if (!(entry.Frame() is Border frame)) return;
 
+            // a template's frame with no line (the rail's menu items) could not show the focus, hover or open line: it gets the
+            // 1 DIP line the plain-Border overload gives, taken out of its padding so nothing moves
+            if (frame.BorderThickness == default)
+            {
+                frame.BorderThickness = new Thickness(1);
+                Thickness p = frame.Padding;
+                frame.Padding = new Thickness(Math.Max(0, p.Left - 1), Math.Max(0, p.Top - 1), Math.Max(0, p.Right - 1), Math.Max(0, p.Bottom - 1));
+            }
+
             // a theme that puts every icon on a plate may also set the colour of the drawing on it (Wood Dark: black enamel on brass)
             bool plain = GetPlain(host);
             if (!plain && host is Control control)
