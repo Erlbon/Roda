@@ -2378,13 +2378,33 @@ Slice 4, page "Spoke-Quaero: a fuller SQL window" (17 Dec 2026, Erlend: "yes, a"
 | Card | Decision | State |
 |---|---|---|
 | 3370B | Query tabs with their own SQL, target and result, kept between runs; `.sql` files open as tabs, Save SQL, a prompt when closing a changed file | **Built** in Spoke-Quaero PR 6 (merged 17 Dec 2026, released in v0.1.4). Tested; run through UI Automation, not by hand |
-| 3371B | The SQL box gets colours and completion (SQL words, names of opened files' tables and columns, server tables already opened); needs an editor control (AvalonEdit, MIT) | **Built** in Spoke-Quaero PR 7 (merged 17 Dec 2026, released in v0.1.4). It builds and runs on .NET 10 (the editor opens in the app); the colours and the completion list not looked at on screen; matching brackets (in 3371A's text, not B's) built on Erlend's word in Spoke-Quaero PR 9, merged 17 Dec 2026, not released (v0.1.4 does not have them); shading not looked at on screen |
+| 3371B | The SQL box gets colours and completion (SQL words, names of opened files' tables and columns, server tables already opened); needs an editor control (AvalonEdit, MIT) | **Built** in Spoke-Quaero PR 7 (merged 17 Dec 2026, released in v0.1.4). It builds and runs on .NET 10 (the editor opens in the app); the colours and the completion list not looked at on screen; matching brackets (in 3371A's text, not B's) built on Erlend's word in Spoke-Quaero PR 9, merged 17 Dec 2026, released in Spoke-Quaero v0.1.5 (zip and SHA256SUMS, hash checked by downloading back); shading not looked at on screen |
 | 3372A | History: the last 500 runs in a file on this PC, a History window with Use and Clear | **Built** in PR 6. History window not looked at by eye |
 | 3373A | The tree goes down to columns and types, for servers, files, sheets and kept results; a double-click on a column inserts its name | **Built** in PR 6. Files tested and run; a real server's column call not tried |
 | 3374A | Click a column header to sort the whole result; DuckDB sorts the stored result; Export keeps the order shown | **Built** in PR 7. Tested; header clicks run in the app through UI Automation |
 | 3375A | Cancel for every run, long DuckDB queries included; a moving bar and elapsed time for every longer process | **Built** in PR 6. Cancel tested on a long query in code, not by hand |
 | 3376K | No row editing; keep read-only | Kept as is |
 | 3377B | Two slices: first tabs, history, tree, Cancel; second the editor and grid sorting | Slice 1 = PR 6, slice 2 = PR 7, both merged 17 Dec 2026; released with PR 5 as Spoke-Quaero v0.1.4 on 17 Dec 2026 (zip and SHA256SUMS, hash checked by downloading back; the zip is 86.2 MB, 0.2 MB more than v0.1.3, after keeping AvalonEdit's Windows Forms out of it) |
+
+Page "Snowflake and Databricks in Roda" (17 Dec 2026, after Erlend said he uses them "mostly notebooks and the web consoles, also CLI and AI", not a SQL editor), answered 3680B 3681C 3682B 3683A 3684B 3685A. **All decided, not built:**
+
+| Card | Decision | State |
+|---|---|---|
+| 3680B | The Data room (3322B) is built now, with a tile per Snowflake or Databricks entry and Quaero's window beside it. Not the Machines panel (A) and not plain launchers (C); a later pass can show the same entries in the Machines panel | **Decided, not built** |
+| 3681C | A choice on each entry, "Open in: Roda window / my browser", with the browser as the default until a console has been tried in a Web page room. Not yet checked: that either console and its sign-in popups work in WebView2 | **Decided, not built** |
+| 3682B | Saved places on each entry: a name and a pasted web address (notebook, dashboard); Roda only remembers where they are | **Decided, not built** |
+| 3683A | Roda finds each command-line tool (Databricks CLI, `snow`, `az`), shows found or not and the version, links the official download page for a missing one, and opens a terminal for an entry with the right profile chosen. Nothing downloads without a yes (411) | **Decided, not built** |
+| 3684B | A button on a Quaero result, "Save for an AI tool": the result is written to a file (CSV or Parquet) in a folder chosen, and the path is copied. An MCP server for Quaero (C) not wanted now | **Decided, not built** |
+| 3685A | Quaero's own Snowflake and Databricks features stay as they are, no more work | Kept as is |
+
+Page "The Data room: two rows of tabs" (17 Dec 2026, Erlend: "We need one row of tabs for each room space, and then those get a new set of tabs for each server they are logged on to"; "for the subtab, say snowflake, we need to make and edit links easily, so we can log on to the different environments"), answered 3686B 3687B 3688B 3689A. This replaces the layout of 3680B's first idea (accounts as plain pages). **Decided, not built:**
+
+| Card | Decision | State |
+|---|---|---|
+| 3686B | Row 1 of the Data room holds tabs you add, each with a kind (Snowflake, Databricks, Other); Other is a plain web address with no command-line tool or terminal button | **Decided, not built** |
+| 3687B | Row 2 is the environments of the chosen tab (test, production). A "+ link" tab and a pencil on each tab open one box (name, address, open in); right-click changes or removes. In addition Ctrl+V of a web address in the clipboard, with the room in front, adds an environment named after the host; double-click on a tab renames it | **Decided, not built** |
+| 3688B | A sign-in store of its own for each environment, so Test and Prod can be different users at once. Not yet tried: that either console works with a store per environment | **Decided, not built** |
+| 3689A | An environment's saved places (3682B) are a strip of small buttons under row 2: Console first, then the places, then Terminal; no third row of tabs | **Decided, not built** |
 
 Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
 
