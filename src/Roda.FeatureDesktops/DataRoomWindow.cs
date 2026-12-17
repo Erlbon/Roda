@@ -1,6 +1,6 @@
 // Roda addition (new file, 17 Dec 2026, cards 3680B-3689A). Licensed under the Apache License 2.0.
 // The Data room's window: row 1 of tabs you add (Snowflake, Databricks, Other), row 2 of the chosen tab's environments
-// with "+ link" and a pencil on each, a strip of buttons under it (Console, then the saved places), and the page. An
+// with "+ link" and a pencil on each, a strip of buttons under it (Console, the saved places, Terminal and Tools), and the page. An
 // environment opens in Roda's window with a sign-in store of its own (3688B) or in your browser (3681C, the browser
 // first). Ctrl+V of a web address adds an environment (3687B) while the focus is on the tabs, not inside a page.
 // Flat at rest, lit under the pointer, the chosen tab pushed in, corners cut at 45 degrees (docs/design.md). Not in RodaPE.
@@ -146,6 +146,26 @@ namespace Roda.FeatureDesktops
             Button add = StripButton("+ place", () => AddPlace(env));
             add.Foreground = Row1Line;
             _strip.Children.Add(add);
+            if (_tab.Kind != DataKinds.Other)
+                _strip.Children.Add(StripButton("Terminal", () => OpenTerminal(env)));
+            _strip.Children.Add(StripButton("Tools", () => new DataToolsDialog { Owner = this }.Show()));
+        }
+
+        // 3683A: a terminal with the environment's Databricks profile or Snowflake connection chosen when one matches
+        private void OpenTerminal(DataEnvironment env)
+        {
+            try
+            {
+                string command = DataTools.TerminalCommand(_tab.Kind, env.Address, ReadOrNull(DataTools.DatabricksConfigFile()), ReadOrNull(DataTools.SnowflakeConnectionsFile()));
+                Process.Start(DataTools.Terminal(command));
+            }
+            catch (Exception ex) { Note("The terminal could not be opened: " + ex.Message, null, null); }
+        }
+
+        private static string ReadOrNull(string file)
+        {
+            try { return File.Exists(file) ? File.ReadAllText(file) : null; }
+            catch (IOException) { return null; }
         }
 
         private static Button StripButton(string text, Action click)
@@ -434,6 +454,44 @@ namespace Roda.FeatureDesktops
                 _shape.Stroke = _chosen ? _line : null;
                 _shape.StrokeThickness = _chosen ? 1 : 0;
             }
+        }
+    }
+
+    /// <summary>3683A: the command-line tools, found or not found with the version. A missing one links its official download
+    /// page; nothing is downloaded here.</summary>
+    internal sealed class DataToolsDialog : Window
+    {
+        public DataToolsDialog()
+        {
+            Title = "Command-line tools";
+            SizeToContent = SizeToContent.WidthAndHeight;
+            ResizeMode = ResizeMode.NoResize;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            ShowInTaskbar = false;
+            Topmost = true;
+            var rows = new StackPanel { Margin = new Thickness(16) };
+            foreach (DataTool tool in DataTools.All)
+            {
+                var line = new TextBlock { Margin = new Thickness(0, 0, 0, 8), MinWidth = 360, Text = tool.Name + ": " };
+                rows.Children.Add(line);
+                _ = Fill(line, tool);
+            }
+            Content = rows;
+        }
+
+        private async Task Fill(TextBlock line, DataTool tool)
+        {
+            string path = DataTools.Find(tool.Exe);
+            if (path == null)
+            {
+                var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Not found. Get it here"));
+                link.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(tool.DownloadPage) { UseShellExecute = true }); } catch (Exception ex) { Debug.WriteLine("Data room: " + ex.Message); } };
+                line.Inlines.Add(link);
+                return;
+            }
+            line.Inlines.Add("Found");
+            string version = await Task.Run(() => { try { return DataTools.VersionOf(path); } catch (Exception) { return null; } });
+            line.Inlines.Add(version == null ? ", the version did not come." : ", " + version);
         }
     }
 
