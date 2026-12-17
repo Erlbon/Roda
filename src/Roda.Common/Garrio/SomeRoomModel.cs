@@ -231,7 +231,14 @@ namespace Roda.Common.Garrio
         private void ConversationSeen(JsonElement body)
         {
             string id = Str(body, "conversation");
-            if (id.Length == 0 || Conversations.Any(c => c.Id == id)) return;
+            if (id.Length == 0) return;
+            var known = Conversations.FirstOrDefault(c => c.Id == id);
+            if (known != null)
+            {
+                // open_dm for a contact that already has a chat answers with the same "conversation" event
+                if (_pendingOpens.Count > 0) { _pendingOpens.Dequeue(); Selected = known; }
+                return;
+            }
             // The event names no account either: the one Roda opened the chat for, else the only account, else the first connected.
             bool opened = _pendingOpens.Count > 0;
             string account = opened ? _pendingOpens.Dequeue()
