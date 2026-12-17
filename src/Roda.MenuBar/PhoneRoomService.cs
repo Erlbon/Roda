@@ -396,6 +396,12 @@ namespace Roda.MenuBar
 
         public void GetInfoScreen() => Ui(() => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke("phonebox"));
 
+        public async void PutInfoScreenApp()
+        {
+            string said = await InfoScreenAgent.PutAppOnPhoneAsync();
+            Ui(() => RodaMessage.Show(said, L("Your phone"), RodaMessageImage.Information));
+        }
+
         // ---- Adding a phone (2743A) ----
 
         public void StartPairing()

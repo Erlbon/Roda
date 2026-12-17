@@ -52,6 +52,30 @@ namespace Roda.ActionCentre.Tests
         }
     }
 
+    public class InfoScreenPhoneTests
+    {
+        [Theory]
+        [InlineData(null, AppInstall.NoAgent)]
+        [InlineData("{\"devices\":[],\"unauthorized\":[],\"appMissing\":[]}", AppInstall.NoPhone)]
+        [InlineData("{\"devices\":[\"R58M\"],\"unauthorized\":[],\"appMissing\":[\"R58M\"]}", AppInstall.Install)]
+        [InlineData("{\"devices\":[\"R58M\"],\"unauthorized\":[],\"appMissing\":[]}", AppInstall.AlreadyThere)]
+        [InlineData("{\"devices\":[],\"unauthorized\":[\"R58M\"],\"appMissing\":[]}", AppInstall.NeedsAllow)]
+        public void The_button_acts_on_what_the_agent_sees(string info, AppInstall expected)
+        {
+            Assert.Equal(expected, InfoScreenPhone.Plan(info));
+        }
+
+        [Fact]
+        public void Only_a_phone_that_lacks_the_app_is_installed_on_and_every_other_state_says_what_to_do()
+        {
+            Assert.Null(InfoScreenPhone.Say(AppInstall.Install));
+            foreach (AppInstall plan in new[] { AppInstall.NoAgent, AppInstall.NoPhone, AppInstall.NeedsAllow, AppInstall.AlreadyThere })
+                Assert.False(string.IsNullOrWhiteSpace(InfoScreenPhone.Say(plan)));
+            Assert.Contains("USB debugging", InfoScreenPhone.Say(AppInstall.NoPhone));
+            Assert.Contains("Allow", InfoScreenPhone.Say(AppInstall.NeedsAllow));
+        }
+    }
+
     public class InfoScreenFeedTests
     {
         private sealed class FakeAgent
