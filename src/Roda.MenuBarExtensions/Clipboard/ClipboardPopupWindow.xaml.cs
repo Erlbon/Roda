@@ -292,10 +292,10 @@ namespace Roda.MenuBarExtensions.Clipboard
 
         private void OnWindowDeactivated(object sender, EventArgs e)
         {
-            if (!_suppressDeactivate)
-            {
-                HidePopup();
-            }
+            if (_suppressDeactivate) return;
+            // 3153A: hiding inside the click that took the focus (a click on another rail icon) cancels that click, so the
+            // icon needed a second one; hide once the click is done
+            Dispatcher.BeginInvoke(new Action(() => { if (!IsActive) HidePopup(); }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
