@@ -93,6 +93,21 @@ namespace Roda.Clipboard
                     }
                 }
 
+                if (!loaded && File.Exists(CsvPath))
+                {
+                    // Not read and no backup: the file is put aside, never saved over by the first new copy (card 3432)
+                    try
+                    {
+                        File.Move(CsvPath, CsvPath + ".corrupt", true);
+                        _logWarning?.Invoke("Clipboard history: history.csv could not be read; kept as history.csv.corrupt.");
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        _saveBlocked = true;
+                        _logWarning?.Invoke($"Clipboard history: history.csv could not be read or moved ({ex.Message}); nothing is saved until Roda restarts.");
+                    }
+                }
+
                 SortLocked();
                 pruned = ApplyRetentionLocked(nowUtc ?? DateTimeOffset.UtcNow);
                 if (pruned)
@@ -568,8 +583,11 @@ namespace Roda.Clipboard
             }
         }
 
+        private bool _saveBlocked;
+
         private void SaveLocked()
         {
+            if (_saveBlocked) return;
             Directory.CreateDirectory(FolderPath);
 
             var sb = new StringBuilder();

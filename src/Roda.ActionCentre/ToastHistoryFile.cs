@@ -53,8 +53,7 @@ namespace Roda.ActionCentre
                 .ToList();
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(file));
-                File.WriteAllText(file, JsonSerializer.Serialize(entries));
+                Roda.Common.Helpers.AtomicFile.WriteAllText(file, JsonSerializer.Serialize(entries));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

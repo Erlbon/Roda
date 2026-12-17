@@ -24,6 +24,8 @@ namespace Roda.ActionCentre
             [ThemeNames.MetalDark] = ("#FF3A3F46", "#FFE8EAEE"),
             [ThemeNames.Light] = ("#FFF5F6FA", "#FF1D2330"),
             [ThemeNames.MetalLight] = ("#FFE2E4E8", "#FF1D2330"),
+            [ThemeNames.WoodLight] = ("#FFE7DFD3", "#FF32291B"),
+            [ThemeNames.WoodDark] = ("#FF3F2923", "#FFF1E8E5"),
         };
 
         public static ContextMenu Build()
