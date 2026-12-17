@@ -742,6 +742,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** scroll to the end only when the view was already at the bottom (or the conversation changed, or the user sent), and redraw the message list only when the selected conversation's lines changed.
 **Effort:** medium. **Recommendation:** Yes (annoying in normal use).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3492. Welcome: a language picked with the arrow keys is never saved (06.6)
 - **What:** `Welcome.xaml:84` hooks only `DropDownClosed`; `Welcome.xaml.cs:204-214` saves there; `btnStart_Click` (`231-240`) compares with `_initialLanguage`. Arrow keys on a closed `ComboBox` change the selection without a drop-down (WPF behaviour, not run). `cboTheme` already uses `SelectionChanged` with `_loading` (`218-220`).
@@ -749,6 +750,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** handle `SelectionChanged` guarded by `_loading`, as `cboTheme` does.
 **Effort:** small. **Recommendation:** Yes (first-run page; small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3493. Change board: fields have no screen-reader names, and the window is too tall for small screens (04.9)
 - **What:** no `AutomationProperties.Name` on the board's boxes (`BoardWindow.xaml.cs:28-42`, `Row` at `154-158`). The board's buttons (`Btn`, `78-83`) have words as content, so they are named; design.md section 12 point 6 says "a screen-reader name on every new button", not every control, so the text boxes are good practice, not a rule break. The window is 1180 x 700 with `ResizeMode=NoResize` (`BoardWindow.xaml:8-13`): at 1366 x 768 and 125 percent (1093 x 614 DIP) it is taller than the screen (700 > 614), which the reviewer did not say.
@@ -763,6 +765,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Handle Enter only when the focus is the search box or the list (skip when focus is a `ButtonBase`). Apply the same guard to Delete and Ctrl+Z.
 **Effort:** small. **Recommendation:** Yes (wrong action on a destructive-looking key).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3495. Phone pairing screen is overwritten by a check already running (08.1)
 - **What:** `PhoneRoomService.cs:155` returns early only at the start of `CheckAsync`. `StartPairing` sets `_stage = Pairing` at 403 under the lock; `Set` (357-369) writes `_stage = stage` unconditionally (364), and the check ends in `Set` at 190-209 after awaiting adb calls.
@@ -862,6 +865,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** enqueue only when `_send` returns true. Confirm the engine event before changing `ConversationSeen`.
 **Effort:** small. **Recommendation:** Yes (the enqueue part; check the engine event for the rest).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5b, branch claude/review-b5b-ui: the queues are filled only when the send succeeds. Not built: ConversationSeen, because the engine event for an already-known contact is not in the repo.
 
 ### 3509. FilesScan follows non-hidden links into other places (01.23)
 - **What:** `FilesScan.cs:117-118` recurses when the entry is not a reparse point or not (hidden/system), so a plain junction or symlink is followed. The top-level subfolder is also enumerated directly (`88-92`, `Entries(sub, true)`), so a junction directly under the folder is walked even if the predicate is fixed.
@@ -995,6 +999,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Drop the `.Replace`.
 **Effort:** small. **Recommendation:** Yes (one-word fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3528. Failed background tasks leave windows stuck or stop a batch (07.7, 07.10)
 - **What:** `AndroidRoomService.cs:401-405` runs `Task.Run(() => { foreach ... Install; Refresh(); })`; in `Install` (408-475) `engine.Install(apk)` (459) and the `L(...)`/`Ui` calls are not in a try. `MachinesRemoteDesktopWindow.cs:169-170` is `ContinueWith(..., OnlyOnRanToCompletion)` with no other continuation. Whether `WineDroid.Install` throws, and whether `RemoteDesktopSetup.Read` swallows its own errors, were not opened.
@@ -1023,6 +1028,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Skip `Fill` when text is typed (as `Walk` does), or keep one `TextBox` between fills.
 **Effort:** small. **Recommendation:** Yes (visible typing bug, small fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3532. Category rename and "add to new category" accept blank and duplicate names (08.7)
 - **What:** `ProgramsMenu.xaml.cs:1361-1362` `new Category(inputControl.Text)` and `1421-1423` `RenameMoves` then `category.Name = inputControl.Text`. `Input.Text` is the raw field (`Input.xaml.cs:8`); no blank or duplicate check.
@@ -1030,6 +1036,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Refuse (just return) when `string.IsNullOrWhiteSpace(text)` or another category has that name, ignoring case.
 **Effort:** small. **Recommendation:** Yes (small, confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3533. Phone room holds its lock while calling other processes' windows (08.10)
 - **What:** `PhoneRoomService.cs:503-516` `Show` holds `lock (_gate)` while calling `IsIconic`, `ShowWindow` and `SetForegroundWindow`; `Stage` (88) takes the same lock. A running process with `MainWindowHandle == 0` hits `else return; // still starting` forever.
@@ -1044,6 +1051,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Re-read on `SystemEvents.DisplaySettingsChanged` (an event, not a poll), or retry once after a few seconds.
 **Effort:** small. **Recommendation:** Yes (button can stay hidden for the session).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3535. Converter window "Clipboard busy" never clears (09.15)
 - **What:** `ClockConverterWindow.cs:270-283`: the success path resets "Copy" after 1.5 s (275-277); the failure path sets "Clipboard busy" (281) with no reset.
@@ -1051,6 +1059,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Share the reset timer for both paths.
 **Effort:** small. **Recommendation:** Yes (small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3536. SteppedControl keeps dragging after it loses mouse capture (10.9)
 - **What:** `SteppedControl.cs:84-109`: `_dragging` is set at 88 and cleared only at 105 in `OnMouseLeftButtonUp`; `OnMouseMove` (95-99) tests `_dragging` only; no `OnLostMouseCapture`.
@@ -1058,6 +1067,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Override `OnLostMouseCapture` to clear `_dragging`, or return from `OnMouseMove` unless `e.LeftButton == MouseButtonState.Pressed`.
 **Effort:** small. **Recommendation:** Yes (one override).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3537. MouseFlyout: one pending speed write for all devices (10.11)
 - **What:** `MouseFlyout.xaml.cs:24` has one `_writeSpeed`, replaced at 131 on every device's slider, with one 350 ms timer (29-33).
@@ -1065,6 +1075,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** One pending action per device (a dictionary), or run A's pending write when B's slider moves.
 **Effort:** small. **Recommendation:** Yes (small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3538. Failures in the program panel are only written to the debug output (11.5)
 - **What:** `Debug.WriteLine`-only catches at `AppBarPanel.xaml.cs:321, 332, 346, 402, 431`, `AppBarPanel.Android.cs:236, 273, 320` and `Phone.cs:57, 64`. What `_programs.Start` does for a missing file was not read.
@@ -1072,6 +1083,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** One helper that logs with `ShellLogger` everywhere; also tell the user for the start (321), the pin-drop (431) and the Android and Phone actions.
 **Effort:** small. **Recommendation:** Yes (users told when a click fails).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3539. The program panel's Closed does not hide the docked phone screen (11.10)
 - **What:** `AppBarPanel.Android.cs:33-40` `Closed` does not call `HideDock`/`Undock`. `AppBarHost.End` (`AppBarHost.cs:105`) calls `_panel?.Close()` directly, so `UpdateDock` (`Phone.cs:414`) does not run. After the handler sets `_phone = null`, the `_dockGrace` tick (`Phone.cs:429-433`) does `_phone?.Undock()` on null.
@@ -1079,6 +1091,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Call `HideDock()` and `_phone?.Undock()` before nulling `_phone`, and stop `_dockGrace`.
 **Effort:** small. **Recommendation:** Yes (cheap and safe even if the consequence is mild).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3540. Windows Update alert is not posted again when a different update fails (11.13)
 - **What:** `AlertRules.cs:112-128` tracks colour only; the class comment says that is intended (post on level change). Real for "windows-update" (`AlertSources.cs:152`). The same tracker serves the disk and CPU keys (`AlertSources.cs:122-123`).
@@ -1086,6 +1099,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Track the message only for the windows-update key, not in `LevelTracker` for all.
 **Effort:** small. **Recommendation:** Yes (small, keep it to that key).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3541. Fixed colours instead of theme keys: screen picker and alert stripes (08.15, 11.11)
 - **What:** `RemoteExtrasDialogs.cs:39, 114-122` use literal colours (`#3C5F86`, `#233D59`, `White`, grey ARGB); the picked colour is fixed to Metal Light's steel blue. `AlertItem.cs:40-44` and `ClockVisuals.cs:221` use fixed hex values for alert stripes.
@@ -1093,6 +1107,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Replace the literals with theme keys (`RodaAccent`, `RodaBarRise`, `RodaBarLine` for the picker via `SetResourceReference`; `RodaAlertGreen/Yellow/Red/Blue/Neutral` with the current values as defaults).
 **Effort:** small. **Recommendation:** Yes (rule 5, small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5b, branch claude/review-b5b-ui: screen picker and alert stripes use theme keys. ClockVisuals.cs:221 is the clock's red second hand, not an alert stripe, so it was left. Yellow stripe contrast on Metal Light not looked at.
 
 ### 3542. Smaller bugs and risks in the panel (12.15)
 - **What:** Seen and true: `ToastWindow.cs:62` uses `Screen.PrimaryScreen`; `:46-47` a click closes while `_timer` keeps running; `WindowsToastAlerts.cs:52, 75-80` the `Ended` handler is never removed and an in-flight poll can run after `Stop`; `ToastBanners.cs:43` writes the registry before `Save()` at 45; `StartupTurnOff.cs:163-203` `Undo` has no `default`. Not proven: `StartupList.cs:84` `ToDictionary` on duplicate ids; `StartupTurnOff.cs:86, 115, 173` `data.ToString()` for binary values (would store "System.Byte[]"); what a later `Close()` on a closed `ToastWindow` does.
