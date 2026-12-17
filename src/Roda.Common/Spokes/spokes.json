@@ -121,7 +121,7 @@
       "id": "quaero",
       "name": "Spoke-Quaero",
       "kind": "spoke",
-      "about": "SQL on CSV files: opens a CSV where it lies, runs SQL on it, shows the rows and exports them to CSV or Excel.",
+      "about": "SQL on CSV files: opens a CSV where it lies, runs SQL on it, shows the rows and exports them to CSV or Excel, or saves them as CSV or Parquet for an AI tool.",
       "repository": "Erlbon/Spoke-Quaero",
       "asset": "Spoke-Quaero-*-win-x64.zip",
       "folder": "programs:Spoke-Quaero",
