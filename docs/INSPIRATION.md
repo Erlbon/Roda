@@ -537,3 +537,28 @@ ideas only.
 - GEM (FreeGEM, GPL, to check) and QNX Photon (proprietary): looked at for ideas only.
 - Old hardware: hi-fi level meters, stepped attenuators and dials, as the volume control's
   stepped wedge already does (3ag).
+
+## Program updater: GithubLauncher (added 17 Dec 2026)
+
+Erlend, 17 Dec 2026: "Add this one for ideas for the program updater we have in program menu".
+Roda's own updater is the Spokes page with `spokes.json` (ROADMAP 3011A: Update, Update all,
+Check now; 2319A and 3342A for the checksum rules).
+
+- Link: https://github.com/SirDiabo/GithubLauncher
+- Licence: MIT (checked on GitHub 17 Dec 2026), so code may be used with its notice.
+- Status: archived. Last release 26 Jun 2026, last push 23 Nov 2026; about 2,080 stars. The
+  README names a maintained fork, Quiver Launcher (tgeorgiadis/quiver-launcher), not looked at.
+- Stack: C# on .NET 9, Avalonia (from the .axaml files).
+- What: one window that downloads, installs, updates and starts programs published as GitHub
+  releases. Files seen but not read: `Services/GameManager.cs` (download and install),
+  `Services/CLIHandler.cs` (command line), `Services/ShortcutHelper.cs` (shortcuts),
+  `Services/AppSettings.cs`; self-updates are throttled through an `update_check.json` with a
+  `LastCheckTime`.
+- Why it was archived (the author's own words, paraphrased): keeping the list of apps up to
+  date by hand became too much work. That is the same cost as keeping `spokes.json` current.
+- Ideas to look at, none of them checked in the code: a command line for install and update
+  (compare `/ctl parts`); desktop shortcuts for a part; a stored "last looked" time that stops
+  repeated checks (Roda already has "last looked", 3011A); a way to add a part from a GitHub
+  address, so the list is not only Roda's; how it picks the right asset from a release.
+- Not taken from it: the code was not read, so nothing is ported. Its checksum handling is not
+  known; Roda's rules (2319A, 3342A) stay.
