@@ -4978,7 +4978,10 @@
   "Could not open Windows' network settings: {0}": "Kunne ikke åpne nettverksinnstillingene i Windows: {0}",
   "The lines go into {0}.": "Linjene legges i {0}.",
   "UTC {0}": "UTC {0}",
-  "W11PPI's panel drew over the wallpaper at {0} although Roda's stamp is on.{1}": "W11PPIs panel ble tegnet over bakgrunnsbildet kl. {0} selv om Rodas stempel er på.{1}"
+  "W11PPI's panel drew over the wallpaper at {0} although Roda's stamp is on.{1}": "W11PPIs panel ble tegnet over bakgrunnsbildet kl. {0} selv om Rodas stempel er på.{1}",
+  "Adding up the folders on {0}... {1}. This can take a minute or two. It only reads.": "Legger sammen mappene på {0}... {1}. Dette kan ta et minutt eller to. Den bare leser.",
+  "Looking for things to clean on {0}... {1}. Step 1 of 2: reading PEroxide's list. Nothing is deleted.": "Leter etter ting å rydde på {0}... {1}. Trinn 1 av 2: leser PEroxides liste. Ingenting slettes.",
+  "Looking for things to clean on {0}... {1}. Step 2 of 2: measuring {2} kinds. This can take a few minutes. Nothing is deleted.": "Leter etter ting å rydde på {0}... {1}. Trinn 2 av 2: måler {2} slag. Dette kan ta noen minutter. Ingenting slettes."
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
