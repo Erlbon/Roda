@@ -105,7 +105,7 @@ namespace Roda.ActionCentre
                 if (_options.MirrorWindowsToasts)
                 {
                     IReadOnlyList<UserNotification> list = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
-                    List<ToastInfo> toasts = list.Select(Read).ToList();
+                    List<ToastInfo> toasts = list.Select(ReadOrNull).Where(t => t != null).ToList();
                     _mirror.Sync(toasts);
                     if (_options.ToastHideBanners)
                     {
@@ -119,11 +119,21 @@ namespace Roda.ActionCentre
                     _bannersHidden = false;
                 }
             }
-            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException || ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            catch (Exception ex)   // the timer's async handler: anything thrown here would reach the crash handler (card 3450); the type only, a toast's text is private
             {
                 ShellLogger.Warning("Reading Windows' notifications failed: " + ex.GetType().Name);
             }
             finally { _busy = false; }
+        }
+
+        private static ToastInfo ReadOrNull(UserNotification n)
+        {
+            try { return Read(n); }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException || ex is NullReferenceException)
+            {
+                ShellLogger.Warning("A Windows notification could not be read: " + ex.GetType().Name);
+                return null;
+            }
         }
 
         private static ToastInfo Read(UserNotification n)

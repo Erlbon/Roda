@@ -819,7 +819,7 @@ namespace Roda.Machines
             }
 
             // MSJW fallback: when Spoke-Quadrum is absent (or for imported .rdp files), open Windows' mstsc.exe
-            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : null);
+            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : null, tunnel == null ? null : tunnel.Dispose);
         }
 
         private void ConnectQuadrumHost(Machine m)

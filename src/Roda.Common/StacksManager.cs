@@ -204,6 +204,7 @@ namespace Roda.Common
             foreach (ShellFolder drive in RemovableDrives)
             {
                 unregisterRemovableDriveNotification(drive.Path);
+                drive.Dispose();
             }
 
             RemovableDrives.Clear();
@@ -347,6 +348,7 @@ namespace Roda.Common
             {
                 if (StackLocations[i].Path == path)
                 {
+                    StackLocations[i].Dispose();
                     StackLocations.RemoveAt(i);
                     break;
                 }
@@ -378,7 +380,7 @@ namespace Roda.Common
             string readFile = RodaPaths.ReadPath(stackConfigFile, RodaPaths.OldStacksConfigFile);   // card 439A
             if (ShellHelper.Exists(readFile))
             {
-                System.Xml.XmlReader reader = System.Xml.XmlReader.Create(readFile);
+                using System.Xml.XmlReader reader = System.Xml.XmlReader.Create(readFile);
 
                 if (serializer.Deserialize(reader) is List<string> locationPaths)
                 {
@@ -387,8 +389,6 @@ namespace Roda.Common
                         AddLocation(path);
                     }
                 }
-
-                reader.Close();
             }
             else
             {

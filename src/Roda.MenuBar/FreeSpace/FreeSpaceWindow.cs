@@ -133,9 +133,9 @@ namespace Roda.MenuBar.FreeSpace
             Closed += (s, e) => { _closing.Cancel(); _getting?.Cancel(); };
             Loaded += async (s, e) =>
             {
-                ShowFree();
                 try
                 {
+                    ShowFree();
                     // one side at a time (the Spoke Manager fetches one part at a time anyway): the one the alert's
                     // button asked for first
                     if (foldersFirst)
@@ -431,7 +431,7 @@ namespace Roda.MenuBar.FreeSpace
                 folder.SetAccessControl(rights);
                 File.Delete(outJson);
                 // 3073B: Windows asks once for an administrator; the window stays hidden (the result comes back in the file)
-                var p = Process.Start(new ProcessStartInfo(python, FreeSpaceRules.PeroxideArgs(script, "clean", ticked.Select(i => i.Id), _drive, _work, outJson))
+                using var p = Process.Start(new ProcessStartInfo(python, FreeSpaceRules.PeroxideArgs(script, "clean", ticked.Select(i => i.Id), _drive, _work, outJson))
                 {
                     UseShellExecute = true,
                     Verb = "runas",
