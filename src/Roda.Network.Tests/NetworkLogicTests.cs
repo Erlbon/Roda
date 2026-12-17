@@ -596,6 +596,21 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void The_brightness_flyout_finds_its_styles()
+        {
+            System.Exception failed = null;
+            var thread = new System.Threading.Thread(() =>
+            {
+                try { new BrightnessFlyout(); }
+                catch (System.Exception ex) { failed = ex; }
+            });
+            thread.SetApartmentState(System.Threading.ApartmentState.STA);
+            thread.Start();
+            Assert.True(thread.Join(System.TimeSpan.FromSeconds(60)), "the flyout test hung");
+            Assert.Null(failed);
+        }
+
+        [Fact]
         public void Ssid_text()
         {
             Assert.Equal("", NetworkLogic.SsidText(new byte[0]));

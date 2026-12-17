@@ -407,7 +407,7 @@ namespace Roda.VirtualDesktops
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hwnd);
 
-        private static readonly uint OwnPid = (uint)Process.GetCurrentProcess().Id;
+        private static readonly uint OwnPid = (uint)Environment.ProcessId;
 
         private static bool IsOwnWindow(IntPtr h)
         {

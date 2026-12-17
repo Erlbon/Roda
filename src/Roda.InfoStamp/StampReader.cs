@@ -58,7 +58,7 @@ namespace Roda.InfoStamp
             ulong best = 0;
             bool any = false;
             using var s = new ManagementObjectSearcher("SELECT DedicatedUsage FROM Win32_PerfRawData_GPUPerformanceCounters_GPUAdapterMemory");
-            foreach (ManagementObject o in s.Get())
+            foreach (ManagementObject o in s.Get()) using (o)
             {
                 any = true;
                 ulong used = Convert.ToUInt64(o["DedicatedUsage"] ?? 0UL);
@@ -169,14 +169,14 @@ namespace Roda.InfoStamp
                 var scope = new ManagementScope(@"root\Microsoft\Windows\Storage");
                 using (var pd = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT DeviceId, FriendlyName, Size, HealthStatus FROM MSFT_PhysicalDisk")))
                 {
-                    foreach (ManagementObject o in pd.Get())
+                    foreach (ManagementObject o in pd.Get()) using (o)
                     {
                         if (!int.TryParse(o["DeviceId"] as string, out int number)) continue;
                         drives.Add(new DriveFact(number, (o["FriendlyName"] as string ?? "").Trim(), Convert.ToUInt64(o["Size"] ?? 0UL), HealthWord(o["HealthStatus"])));
                     }
                 }
                 using var parts = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT DiskNumber, DriveLetter FROM MSFT_Partition"));
-                foreach (ManagementObject o in parts.Get())
+                foreach (ManagementObject o in parts.Get()) using (o)
                 {
                     char letter = o["DriveLetter"] switch { char c => c, ushort u => (char)u, _ => '\0' };
                     if (letter == '\0' || letter == ' ') continue;
@@ -213,7 +213,7 @@ namespace Roda.InfoStamp
             Try(() =>
             {
                 using var cs = new ManagementObjectSearcher("SELECT PartOfDomain, Domain FROM Win32_ComputerSystem");
-                foreach (ManagementObject o in cs.Get())
+                foreach (ManagementObject o in cs.Get()) using (o)
                 {
                     bool partOf = o["PartOfDomain"] is bool b && b;
                     string domain = o["Domain"] as string ?? "";
@@ -224,12 +224,12 @@ namespace Roda.InfoStamp
             Try(() =>
             {
                 using var os = new ManagementObjectSearcher("SELECT Caption FROM Win32_OperatingSystem");
-                foreach (ManagementObject o in os.Get()) { _caption = (o["Caption"] as string ?? "").Trim(); break; }
+                foreach (ManagementObject o in os.Get()) using (o) { _caption = (o["Caption"] as string ?? "").Trim(); break; }
             });
             Try(() =>
             {
                 using var vc = new ManagementObjectSearcher("SELECT Name FROM Win32_VideoController");
-                foreach (ManagementObject o in vc.Get())
+                foreach (ManagementObject o in vc.Get()) using (o)
                 {
                     string name = o["Name"] as string ?? "";
                     if (name.Length == 0 || name.Contains("Basic") || name.Contains("Remote") || name.Contains("Mirror")) continue;
@@ -243,7 +243,7 @@ namespace Roda.InfoStamp
             {
                 int cores = 0, threads = 0;
                 using var p = new ManagementObjectSearcher("SELECT NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor");
-                foreach (ManagementObject o in p.Get())
+                foreach (ManagementObject o in p.Get()) using (o)
                 {
                     cores += Convert.ToInt32(o["NumberOfCores"] ?? 0);
                     threads += Convert.ToInt32(o["NumberOfLogicalProcessors"] ?? 0);

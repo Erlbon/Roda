@@ -97,7 +97,7 @@ namespace Roda.VirtualDesktops
             string.Join("|", desktops.Select(d => d.Id.ToString("N") + ":" + d.Name + ":" + (d.IsCurrent ? "1" : "0")));
 
         /// <summary>Windows builds whose undocumented desktop interface Roda knows (2196A). One layout so far: 26100
-        /// and later (24H2, 25H2; this laptop is 26200). An unknown build is tried anyway: the layout is used only if
+        /// and later (24H2, 25H2). An unknown build is tried anyway: the layout is used only if
         /// Windows answers to its interface ids and passes the check in InternalBackend.</summary>
         public static bool KnownBuild(int build) => build >= 26100;
 

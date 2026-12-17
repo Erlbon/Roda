@@ -145,6 +145,7 @@ namespace Roda.ActionCentre.Tests
         [InlineData("c:\\users\\SOMEONE\\x", "~\\x")]
         [InlineData("C:/Users/someone/x", "~/x")]
         [InlineData("D:\\Other\\someone\\x", "D:\\Other\\someone\\x")]
+        [InlineData("C:\\Users\\someone2\\x", "C:\\Users\\someone2\\x")]
         public void HideAccount_replaces_only_the_account_folder(string text, string expected)
         {
             Assert.Equal(expected, ErrorReport.HideAccount(text, "C:\\Users\\someone"));

@@ -58,12 +58,12 @@ namespace Roda.InfoStamp
                 scope.Connect();
                 var hardware = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 using (var hw = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT Identifier, Name FROM Hardware")))
-                    foreach (ManagementObject o in hw.Get()) hardware[o["Identifier"] as string ?? ""] = o["Name"] as string ?? "";
+                    foreach (ManagementObject o in hw.Get()) using (o) hardware[o["Identifier"] as string ?? ""] = o["Name"] as string ?? "";
 
                 var temps = new List<(string Parent, string Name, double Value)>();
                 using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT Name, Value, Parent FROM Sensor WHERE SensorType='Temperature'")))
                 {
-                    foreach (ManagementObject o in s.Get())
+                    foreach (ManagementObject o in s.Get()) using (o)
                     {
                         if (o["Value"] == null) continue;
                         temps.Add((o["Parent"] as string ?? "", o["Name"] as string ?? "", Convert.ToDouble(o["Value"])));

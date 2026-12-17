@@ -1403,6 +1403,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** update these keys in the 16 tables or delete them so they fall back to English/texts.json; fix the English strings at 172 and 215 (and the four en_US lines).
 **Effort:** medium. **Recommendation:** Yes (words rule).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3576. Visible words built with `+` (language tables cannot find them) (05.8, 04.10 first part, 06 nit)
 - **What:** `SettingsAiPanel.cs:72` (`"Not read: " + problem`), `139` (`"Connect " + p.Name`), `285/295-299`; `SettingsClockPanel.cs:292`; `SettingsMenuBarPanels.cs:159`; `BoardWindow.xaml.cs:214, 252, 388, 392, 406-407, 412` (for example `Text("Imported:") + " " + n + " " + Text("added")`); and `SomeWindow.xaml.cs:143` (`connected + " " + Text("connected")`). The ":233-ish text" in the 04.10 finding has no text at that line; ignore it. No "Connect {0}" entry found in texts.json.
@@ -1410,6 +1411,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `$"Connect {p.Name}"` and one table entry per sentence with `{0}`.
 **Effort:** small. **Recommendation:** Yes (written rule).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3577. Change board and its command compile into RodaPE although marked "Desktop build only" (04.10 second part)
 - **What:** `BoardWindow.xaml.cs:1` and `OpenChangeBoardCommand.cs:11` say "Desktop build only", but `Roda.csproj:60-72` removes the other desktop-only windows and commands for RodaPE and not these two (`Program.cs:206` registers it).
@@ -1417,6 +1419,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add the two files to the RodaPE `Compile Remove` list, or drop the claim.
 **Effort:** small. **Recommendation:** Yes (pick one, one line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3578. Literal colours and sizes in code-built Settings UI (05.6)
 - **What:** `HistoryKeyWindow.cs:88-89` (`0x8A,0x64,0x10`, `0xE8,0xA3,0x3D`), `137/142` `Brushes.SteelBlue`, `213` `Firebrick`/`Gray`; `SettingsHistoryKeyPanel.cs:63-69`; `SettingsAiPanel.cs:52,72,133-135,324-325,335`; `SettingsMenuBarPanels.cs:390`; `SettingsSpokesPanel.cs:128,133`; Height 24/26 at `SettingsAiPanel.cs:57,305,307`, `SettingsInfoStampPanel.cs:176`, `SettingsSpokesPanel.cs:419,422`, `SettingsUI.xaml:496`. The `Brushes.Black` remark is minor (only if `SettingsText` fails to resolve).
@@ -1424,6 +1427,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add status keys (good, warning, bad, link) to `Default.xaml` and use `SetResourceReference`; drop the fixed `Height` and let `RodaDialogButton`'s `MinHeight=26` size the buttons.
 **Effort:** medium. **Recommendation:** Yes (written rule; mechanical).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: literal colours and sizes replaced by theme keys (five new status colour keys). Not converted: the translucent row colours in SettingsSpokesPanel. Button heights after dropping the fixed sizes not looked at.
 
 ### 3579. Scroll thumb: literal colour, new brush and pen on every render (02.5)
 - **What:** `MenuBoxes.cs:647` `new Pen` and `657` `new SolidColorBrush(Color.FromArgb(0x77,0x80,0x80,0x80))` on every `OnRender`; `InvalidateVisual` at `219` and `598` (every arrange).
@@ -1431,6 +1435,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** read a theme brush (for example `RodaMuted` with opacity) once and freeze it; cache the pen per `Line` brush.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3580. Small windows built in code copy the Settings look by hand instead of `RodaDialogWindow` (05.7)
 - **What:** `AiChangeWindow` (`SettingsAiPanel.cs:290-291`) and `SpokeRemoveWindow` (`SettingsSpokesPanel.cs:402-403`) set Background from the owner by hand; `RodaDialogWindow` exists at `Default.xaml:717` and is used by ClockWindow, MachinesDialogs etc. The hand copies read `SettingsWindowBackground`, the style reads `SettingsContentBackground`. `HistoryKeyWindow`'s `Btn` (`73-78`) uses `RodaButtonStyle`, not `RodaDialogButton`. The finding's "four more copies" lists only two windows.
@@ -1452,6 +1457,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete the dead items; use `ExitCodes.GaveUp`; delete `IsModal` and the `DialogResult` branches (each handler becomes `Close(); ResultCallback?.Invoke(x);`); use the parameter or drop it; assign `_fileLog` after `Open()` succeeds; unsubscribe in dispose.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: the empty catch (ArgumentException) in TextsFile.cs is kept, because the card says it is not proven for every key.
 
 ### 3583. Dead files in Roda.Common (01.13, 01.14)
 - **What:** (01.14) `Helpers/TypeHelper.cs`, `Helpers/EnumUtility.cs`, `Helpers/EventHandlerHelper.cs` and `DragDropHandler.cs` have no callers (grep finds only their own declarations); `DragDropHandler.cs:11,43,45` are commented-out lines and its handlers are never removed (20-21). `DisplayString.Translate` (`DisplayString.cs:88-92`) is NOT dead: used by `PartSignature.cs:40,54,56`, `SpokeList.cs:55`, `Search.xaml.cs:98`, `MachinesMenu.cs:40` and more; it differs from `AutoTranslate.Text` (`AutoTranslate.cs:53`) only by an early return on empty. (01.13) `Icon.PowerButton` styles at `Icons/Thin.xaml:41-62` and `Icons/Colour.xaml:15-34` are the only hits for `PowerButton`; not in `IconSets.cs:27-30`. The Thin copy has its own hover/press and `Focusable=False`.
@@ -1459,6 +1465,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete the four files and both `Icon.PowerButton` styles; leave `DisplayString.Translate` (folding it into `AutoTranslate.Text` is a separate change).
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3584. Dead "dynamic desktop" code kept alive by a setting that is always false (03.5)
 - **What:** `Settings.cs:174-182` is a property with an empty setter. `SettingsFile.cs:15-20` uses `IgnoreReadOnlyProperties = true`, so the get/set property is written as `false` into every file. Readers at `Desktop.xaml.cs:241,244`, `OpenLocationCommand.cs:57,116,122`, `StacksContainer.xaml.cs:248`, `StacksScroller.xaml.cs:87` all gate on it. The `Navigate*` methods have callers only in `Desktop.xaml.cs:241,244` (dead branches); `NavigateTo` (`DesktopManager.cs:307`) is live.
@@ -1466,6 +1473,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete the property and the `if` branches (keep the `else` side); cut `NavigationManager` down to what `DesktopManager` needs; keep `NavigateTo` and `CurrentItem`.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3585. Dead code in SupportingClasses, WindowsThemeColorManager and Default.xaml (06.11)
 - **What:** grep over the whole repo finds no user of `ExePath` (SupportingClasses; the hit in `dev/Roda.Mcp` is a different method), `DateTimeValidationRule`, `FilePathValidationRule`, `IntegerValidationRule`, `WindowsThemeColorManager` (only `docs/shell-gap-analysis.md:187`); `enumStringConverter` and `invertBoolConverter` are only declared (`SettingsUI.xaml:21-22`). In `Default.xaml`, `RodaCalendarStyle`, `TaskListStyle`, `RodaTaskListButtonStyle`, `RodaTaskListPopupStyle`, `TaskThumbCloseButton`, `ProgramsMenuButton`, `ProgramsTabControl` have no reference at all; `RodaCalendarItemStyle`, `RodaCalendarDayButtonStyle`, `RodaCalendarButtonStyle` and `ProgramsTabItem` are referenced only inside that dead chain; `Light.xaml:104` `DisabledColor` has no user because `Default.xaml:3803,3808` resolve the local key at 3563.
@@ -1473,6 +1481,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete in that order; first do one more project-wide search (including RodaPE-only XAML outside `src`).
 **Effort:** medium. **Recommendation:** Yes (large, safe deletion).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3586. The Path parameter loop is copied into eight command classes (04.11)
 - **What:** the same `case "Path": if (parameter.value is string _path)` block is in AddStack, CopyFile, DeleteFile, OpenFile, OpenLocation, OpenLocationInWindow, RemoveStack and ShowFileProperties (grep, eight files). They are mostly Cairo-derived.
@@ -1495,6 +1504,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Delete them (07.13: lines 57-69; 09.19: wrap in `#if RODAPE`; 12.6: call `GetWindowLongPtrW`/`SetWindowLongPtrW` directly). Leave `GarrioHistoryAlerts` until you decide.
 **Effort:** medium. **Recommendation:** Yes (confirmed unused code).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3589. Duplicate code: dialog rows and SetupAPI declarations (07.14, 09.17)
 - **What:** `MachinesDialogs.cs:620` is a local `Row(int r, string label, FrameworkElement content)`; `DialogRows` rows are used at 162-188. Other copies (1198-1210, 1322-1340, Qemu and WineDroid windows) were not opened. SetupAPI is declared twice: `BluetoothBatteries.cs:81-107` and `DriverFinder.cs:172-194` (`SetupNative`). `WindowsClipboardInterop.cs:71` `GetOpenClipboardWindow` has no caller; `ClipboardWrite.cs:21, 34` has its own private copy.
@@ -1502,6 +1512,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Use `DialogRows` in the three Machines windows. One shared `SetupApi` class. Delete the dead import (check `ClipboardWrite.DescribeLockHolder` first).
 **Effort:** medium. **Recommendation:** Yes (small tasks; do the dead import now).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: not built: the Citrix window and the other local Row copies are not converted.
 
 ### 3590. Catches that cannot fire or hide a fault (07.16, 09.18)
 - **What:** `ForegroundEvents.cs:56-66`: `SetWinEventHook` returns a handle (0 on failure) and the `catch` never fires for that; `Hooks[i]` is not checked. `Clock.Box.cs:100-113` `FullscreenHere` catch returns false (nothing in the try is documented to throw for a caller error). The other catches listed in the findings (KeyboardLayoutMenu 78-79, converter 197-198, `ClipboardService.cs:197`, `AudioService.cs:198, 208`, monitor 284, 321) were not all opened; the monitor ones guard interop and are reasonable.
@@ -1509,6 +1520,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Check for `IntPtr.Zero` and log. Remove only the catches that guard managed calls; keep and log the interop ones.
 **Effort:** small. **Recommendation:** Yes (limit to the catches that were opened).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: only the catches around managed calls were removed; the others were not opened.
 
 ### 3591. Text built with "+" cannot be looked up in the language table (07.15, 09.16, 12.10)
 - **What:** `MenuBar.Items.cs:107` `header += " (" + sw.Note + ")"` (106 is interpolated). `+`-built texts also exist at `KeyboardLayoutMenu.xaml.cs:149, 201, 220`, `KeyboardLayoutService.cs:462-465`, `Clock.Menu.cs:131, 183`, `Clock.Box.cs:172`, `ClockConverterWindow.cs:257, 262`, and in the panel at `PanelWindow.Timers.cs:213, 396, 506-507, 519` and `VigilRunnerBridge.cs:96` (396 uses `d.ToString().Substring(0, 3)`). `BarTextsTests.cs:31-48` only flags lines that match its `UiAssignment` pattern.
@@ -1516,6 +1528,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Convert the word-bearing ones to `$"..."` with a table entry each (`header = $"{header} ({sw.Note})"`, "On {0}" entries in nb_NO), use `CultureInfo.CurrentCulture.DateTimeFormat` for day names, and extend the test's keywords (`ShowStatus`, `Line`, `Flash`).
 **Effort:** medium. **Recommendation:** Yes (words rule, mechanical).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3592. Dead and duplicated code in Roda.FeatureDesktops (13.12)
 - **What:** dead (no caller under src): `WinApi.cs` `ClassName` `:27`, `IsAppWindow` `:37`, `TopWindows` `:44`, `ProgramPath(uint)` `:57`, `MoveTo` `:183`, `Style` `:217`, `TakeTitleBar` `:220`, `GiveTitleBarBack` `:229`, `SetEfficiency` `:239`, `Hook` `:289` (the host has its own twins: `FeatureDesktopHost.cs:862, 206`, `Efficiency.cs:57`, `Frames.cs:44-45, 70-71`). `RaiseFromBehind` is used (`Placing.cs:177`), not dead. Also `FeatureDesktopsPage.Res` (`:90`), `JobsButton.ListForPreview`/`FormForPreview` (`:91, :100`), `FigureReader.Forget` (`ProgramFigures.cs:134`); `Layouts.ProgramArea`/`Arrange`/`Fit` only in tests. Duplicates: `Frozen` helper in six files (AnswerWindow:115, FeatureBar:200, ConsoleLibraryView:130, GameLibraryWindow:190, JobsButton:538, QuotaStrip:37); `Load` in both libraries (`GameLibraryWindow.cs:524`, `ConsoleLibraryView.cs:482`). Stale comments: `JobsButton.cs:196` "Off by default" vs `:215` `IsChecked = true` and ROADMAP.md:1507; `KindPrograms.cs:2-5`; `WebPages.cs:155-157` vs `Decide` (mailto goes `ToBrowser`, other schemes `Stay`). Empty catches: `AnswerWindow.cs:63`, `WebPageWindow.cs:122, 125` (the Games.cs ones were not re-read). The `CaptionBits`/`GA_ROOT` list and Native duplicates were not re-checked.
@@ -1523,6 +1536,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete the dead members and the copies; keep one `Frozen` and one image loader; correct the three comments.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3593. Dead code in Roda.Machines (14.14)
 - **What:** `Launchers.cs:453-457` `Remote.Connect(pc, gateway)` has no caller anywhere in src-main; `QemuSnapshots.cs:76` `DiskImageFromQueryBlock` is used only by `QemuTests.cs:346-347` (`Qemu.cs:147` uses `ImagesFromQueryBlock`); `QmpClient.Answers` (`QmpClient.cs:60`) only by `QemuTests.cs:460, 464`.
@@ -1530,6 +1544,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete the three and their tests.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3594. Dead surface in AppGrabberService and ApplicationInfo (15.4)
 - **What:** `AppGrabberService.cs` `ProgramList` (`:46-66`, interface `:1004`), `NewApps` (`:68, :104`), `programsListProperty` (`:24`) and `ApplicationInfo.Clone` (`ApplicationInfo.cs:462-473`) with its 6-argument constructor have no caller (only a comment at `SearchSession.cs:1007`). `GetInstalledApps` is not dead: `SearchSession.cs:65` passes it to a `StaReader`. The `ProgramList` getter calls `GetApps()` on every read (`:50`).
@@ -1537,6 +1552,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete `ProgramList`, `NewApps`, the DependencyProperty, `Clone` and the constructor; keep `GetInstalledApps` and its interface line. Dropping the `DependencyObject` base depends on other Dispatcher/GetValue uses, which were not checked.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3595. Unused declarations in RodaBarNative.cs (15.5)
 - **What:** `RodaBarNative.cs:23, 32, 35, 36, 53-56, 59-61, 67-68` are declared and not used elsewhere in the file. `GetWindowLong32`/`GetClassLong32` appear only in the `IntPtr.Size == 8 ? ... :` branches (`:45, :48`). `OwnPid` (`:70`, used at `:187`) is claimed to duplicate `WindowInterop`'s (not opened). Whether a 32-bit build is still produced was not checked.
@@ -1544,6 +1560,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** the members are `private`, so grep the file only and delete the unused ones; keep one `OwnPid`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: not built: the OwnPid duplicates are not merged.
 
 ### 3596. Info stamp alert texts are glued with + so the language table cannot find them (16.7)
 - **What:** real runtime concatenation at `InfoStampService.cs:201` (`+ clean +`), `:231`, `:236-238`. Not real: `:209-210` is two adjacent literals (one fixed sentence), and `ClockSettings.cs:259, 263` are `"\n" + "literal"` constants (the comment at `:254-255` says lines are translated one by one). Rule: design.md section 7 and section 12 point 3. Whether `texts.json` has these sentences was not checked.
@@ -1551,6 +1568,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** make `:201, 231, 236-238` `$"..."` strings (or one sentence per case) and add them to `texts.json`.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3597. Dead branches left from the removed dynamic desktop (16.11)
 - **What:** `Desktop.xaml.cs:229-247` `RodaDesktopWindow_MouseUp` acts only on `XButton1/2` behind `EnableDynamicDesktop`, which `Settings.cs:178-182` hard-codes to false. `DesktopManager.cs:305-308` `SetPath` is also declared on `IDesktopManager` (`Infrastructure\ObjectModel\IDesktopManager.cs:11`); its only caller is `OpenLocationCommand` (`:57-61, 116, 122`, registered `Program.cs:249`), which is dead behind the same false setting. `StacksContainer.xaml.cs:248` and `StacksScroller.xaml.cs:87` also test the setting.
@@ -1558,6 +1576,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** delete the `MouseUp` handler and its XAML attribute, `SetPath`, the interface line, `OpenLocationCommand` and its registration, and the setting checks.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6a, branch claude/review-b6a-dead: OpenLocationCommand was not deleted (many callers use OpenLocation by name); it was cut down to open-in-window only.
 
 ### 3598. Two copies of the same behaviour in the wallpaper and info stamp code (16.12)
 - **What:** (a) the `Alert` with a 5-second retry timer exists in `WheelWallpaperService.cs:204-215` and `InfoStampService.cs:340-351` (signatures differ by a `red` flag). (b) `InfoStampService.cs:363-367` `SetWallpaper` calls `SystemParametersInfo` and ignores the result; `WheelWallpaperService.cs:309-317` `SetOld` logs failure; `WindowsWallpaper.SetBack` (`:302`) is `internal` in the same assembly, and `SetBack(path, null, null)` is the same call.
@@ -1565,6 +1584,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** one shared `Alert` helper and one `WindowsWallpaper.SetBack` call. Part (c), two paste paths (`DesktopIcons.xaml.cs:404-428` vs `Desktop.xaml.cs:741`), was not shown to behave differently on a cut (the second is ManagedShell code); left out.
 **Effort:** medium. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3599. Dead try/catch around SetWinEventHook, and a hook handle that is never read (17.13)
 - **What:** `DesktopService.cs:73-78` `SetWinEventHook` returns a handle (0 on failure) and does not throw, so the try/catch is dead; `_foregroundHook` (`:76`) is assigned and never read. The other bare catches wrap COM, registry or window calls that can fail, so the "can't happen" rule does not fit them. `ISearchToggle` has one implementer but is used as the cross-assembly type test at `ToggleSearchCommand.cs:69`.
@@ -1572,6 +1592,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** remove the try/catch; check the handle for 0 or drop the field.
 **Effort:** small. **Recommendation:** Yes (this one only).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6a (dead code, words, colours), branch claude/review-b6a-dead.
 
 ### 3600. Package versions typed in many files; ServiceController is on 8.0.1 (18.7)
 - **What:** no `Directory.Packages.props`. `Roda.Machines.csproj:17` has `System.ServiceProcess.ServiceController` 8.0.1 while Microsoft.Extensions.* is 10.0.0 and System.Management is 11.0.1. The three test packages are typed in 13 `*Tests.csproj` files (not 14); ManagedShell 0.0.374 in 4 projects; System.Management 11.0.1 in 4 projects under src (not 5).
@@ -1593,6 +1614,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `<folder>` placeholders in the examples.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3603. Otium.Engine is not in Roda.sln (18.20)
 - **What:** `Roda.sln` has no "Otium" entry (grep count 0); it is referenced from `FeatureDesktops.csproj:43`. Struo also has no sln entry although `build.yml:33` lists Spoke-Struo, but it is not referenced from any src csproj in this tree. Whether Otium has tests is unknown (submodule empty).
@@ -1600,6 +1622,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add Otium.Engine (and its tests, if any) to the solution like the other Spokes.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 
 ## 8. Tests
@@ -1610,6 +1633,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** do not touch `Settings.Instance` in the test: set only `AutoTranslate.LanguageShown` (already set at line 29) or give the test its own `Settings` object; if the language must come from Instance, point `RodaFolder.DataOverride` at a temp folder before first reading Instance.
 **Effort:** small. **Recommendation:** Yes (tests must not change real settings).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3605. Tests: nothing covers a hostile job file, the logon-shell switch or the taskbar note (06.16)
 - **What:** the reviewer's claim that no test references `StartupAdmin.Execute` is wrong: `VigilTests.cs:296-325` runs turn-off and undo through `StartupAdmin.Execute` with a job file. No test references `StartupAdminLauncher`, `ShellSwitch`, `TaskbarNote`, `W11ppiPanelSwitch` or `RunSetup` (grep over all `*Tests`).
@@ -1625,6 +1649,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add `InternalsVisibleTo` and a ProjectReference (check an exe can be referenced), then a short table of accepted and rejected arguments in the existing test file.
 **Effort:** medium. **Recommendation:** Yes (elevated code with no test).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3607. Test-Uninstall.ps1 does not test the guard that decides what "Yes" deletes (18.5)
 - **What:** `Installer/Test-Uninstall.ps1:20` extracts only `un.RemoveFolder` and `un.DropSpokeRecords`. `un.PartsOutside` and `un.MayRemovePart` (`Roda.nsi:638-749`) have no installer test (grep: only docs/ROADMAP.md and `Roda.Common/Spokes/SpokeRecords.cs` mention them).
@@ -1632,6 +1657,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** extract a third function and add cases: `..` in the path, a folder not under `Programs\Spoke-`, a nested folder, a good one.
 **Effort:** medium. **Recommendation:** Yes (guards a recursive delete).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3608. Tests: log rotation and the repeated-error filter have none (02.6)
 - **What:** no test file in any `src\*Tests*` folder mentions `ManagedShellLoggerProvider`, `RepeatedErrorLogFilter`, `ManagedShellLogger` or `-Backup`. The rotation exists so a second crash on the same day does not wipe the first crash's log.
@@ -1639,6 +1665,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** with `tmp_path`-style temp folder: three starts keep three backups and a fourth drops the oldest; one for the filter (first line Warning, repeats suppressed unless Debug); one for the start level (02.1).
 **Effort:** medium. **Recommendation:** Yes (data-loss path; do it with 02.1).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3609. Tests leave temp folders and show windows, or depend on the machine (04.12, 04.13)
 - **What:** `RodaFolderTests.cs:203-208` `Temp()` creates `%TEMP%\roda-folder-tests\<guid>` with no cleanup (confirmed). `StartScreen.cs:56-57` is a WS_VISIBLE topmost popup, created by `LoadingWheelTests.cs:117` at -4000,-4000; `AutoTranslateRunTests.cs:42-47` shows a real window at -3000, Opacity 0. The "tests must not show a window" rule is not in the repo docs the verifier searched. `RodaFolderTests.cs:28-34` compares against `RodaFolder.Chosen ?? DefaultRoot`, so it adapts to the machine (the reviewer's "depends on" is overstated). `GarrioClientTests.cs:308-334` are `RealEngineFact`, skipped unless `RODA_TEST_GARRIO_HOST` is set (`22-27`), with random `Roda/Garrio/test-<guid>` secrets (`76`); `ForgetAccountSecret` (`333`) is not in `finally`, and `Engine.Dispose` forgets only the history key (`109`), so a failing run leaves one account secret.
@@ -1646,6 +1673,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** use the existing `TempDir` class (`SettingsCopyTests.cs:15-20`, deletes its folder) in `RodaFolderTests`; put `ForgetAccountSecret` in `Engine.Dispose` or a `finally`. The window changes (a seam that clears `WS_VISIBLE` in tests) are medium effort; the first two are small.
 **Effort:** small. **Recommendation:** Yes (the temp folder and the `finally`; windows later).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6b, branch claude/review-b6b-tests: temp-folder cleanup and the account secret are built. Not built: the off-screen window changes.
 
 ### 3610. Tests for the delete, remove and elevated-command decisions (07.12, 08.12, 10.13, 12.16)
 - **What:** Existing menu-bar tests are source greps (`BarLookTests.cs:13`, `MenuBarNamesTests.cs:18`, `StatusIconsTests.cs:20`). Corrected by the verifier: `FreeSpaceRules.PeroxideArgs` is already tested (`Roda.ActionCentre.Tests/VigilTests.cs:388`) and `Qemu.DeletionOf` too (`QemuTests.cs:550-572`), so there is no "elevation args" gap. Not found in tests: `CleanAsync` ordering, `MachineActions.ConfirmDelete`, `AndroidRoomService.Remove/ClearData`, `PsLiteral`/`IsSafeConnectionName`, `MenuBarItemSwitches`, `SpokeManager` (private constructor, fixed `RodaPaths.DataFolder`, `SpokeManager.cs:31, 59-62`), the `--target "C:\"` line, a hostile startup-admin job (`VigilTests.cs:294-322`), `WindowsToastAlerts`. `ToastMirrorTests.cs:111-121` already tests `RestoreAll` over an existing note.
@@ -1653,6 +1681,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** A few tests tied to the fixes: delete asks first and Remove keeps data unless ticked (07.12); Install then Remove leaves no folder and no record, with `SpokeManager` taking the data folder in a constructor (08.12); one `PsLiteral` test (10.13, with 10.2); a `--target` test (12.16, with 10.14/12.5); an `AnyChanged` test for 12.3. The hostile-job test belongs to the 06.1 fix.
 **Effort:** medium. **Recommendation:** Yes (add each test with its fix, no separate project).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built in batch 6b: the PsLiteral, --target and AnyChanged tests already exist on main; the rest depends on fixes 07.12 and 08.12, which are not built.
 
 ### 3611. Tests for the clipboard, keyboard layout and clock glue (09.20)
 - **What:** Not found in any `*Tests*` folder: `FindByHkl`, `DescribeHkl`, `InspectClipboard`, `ClockSupport`. Corrected by the verifier: `GreyIcon` (`TrayTextTests.cs:16`) and `NetworkLogic.InfServes` (`NetworkLogicTests.cs:187-193`) are tested. From the rejected 11.12: only the glue in `CheckTimeSyncCore` and the `SetTimeNowAsync` outcomes remain untested.
@@ -1681,6 +1710,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add one test for a list entry like `..\evil.jpg` and one for `TaskStore.Problem` on an unwritable file. Leave `QuietMs` alone.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3615. Weak spots in the Ai, Clipboard and VirtualDesktops tests (17.14)
 - **What:** `QuotaTests.cs:128-129` recompute the code's own formula; `:99-107` sets `STRUO_HOME` process-wide (restored in `finally`); no `[]` job test. `AllNineShippedProfilesLoad` (`AiTests.cs:36-42`) asserts the shipped ids; arguable. The gaps for 17.1 and 17.2 are confirmed. Other claims (fixed paths, no windows) were not re-checked.
@@ -1740,6 +1770,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** search outside the lock (lock only the dictionary) and compute the found set off the UI thread.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3623. Info stamp: COM and WMI work every 5 seconds, objects not disposed (16.4, 16.5)
 - **What:** `InfoStampService.cs:407-422` `RefreshLoad` continues into `Render()`; `:472` calls `CurrentWallpaper()` every time, and `WheelWallpaperService.cs:237-253` creates a `DesktopWallpaperClass` per call. `PanelStateNow` (`:172-180`) reads the task through `TaskInfo.Read` on the UI thread (`:103, 119, 189`). `StampReader.cs:57-69` runs a WMI query every `ReadLoad` (5 s); `foreach (ManagementObject o ...)` does not dispose the objects at `:62, 177, 184, 221, 232, 237, 251` (the searchers are in `using`). `TempReader.cs` was not read.
@@ -1747,6 +1778,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** call `CurrentWallpaper()` only when the spot setting is Auto and cache it; move the task-scheduler read to `Task.Run`; `using (o)` on each `ManagementObject`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3624. Clipboard history: cost grows with history size (17.11)
 - **What:** `ClipboardHistoryStore.cs:427-431` `MatchesQuery` calls `GetFullText` (`:383-394`, `File.ReadAllText`) per text or file entry with a blob; `SaveLocked` rewrites the CSV on each capture (`:228, 595`) and sleeps inside the lock (`:609`); `CleanupOrphanBlobsLocked` runs on each `AddOrBump` (`:229`). Bounded by `MaxItems` (default 200, `ClipboardModels.cs:65`).
@@ -1765,6 +1797,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Run that settles it:** in the board, type in Notes, click another card once, see if it is selected.
 **Effort:** small. **Recommendation:** Yes (the fix is right either way).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3626. Does the Brightness flyout load its styles at all? (09.11)
 - **What:** `BrightnessFlyout.cs:28` sets `Source = new Uri("RodaControls.xaml", UriKind.Relative)` in code, in a constructor that runs from the field initialiser `BrightnessMenu.cs:24`. The only `RodaControls.xaml` in the tree is in `Roda.MenuBarExtensions` (Glob); the other three uses are inside XAML (`BluetoothFlyout.xaml:11`, `MouseFlyout.xaml:8`, `NetworkMenu.xaml:14`), which resolve against the XAML file. No csproj links it into `Roda.exe`.
@@ -1772,6 +1805,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Settle it with a run: start Roda with the Brightness item on and see whether `new BrightnessFlyout()` throws. If it does, use the pack URI `pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml`.
 **Effort:** small. **Recommendation:** Yes (run once; fix is one line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3627. Does changing the Remote Desktop port take effect without restarting the service? (14.7)
 - **What:** `RemoteDesktopSetup.cs:183-222` sets `PortNumber` (`:198`) and moves the firewall port (`:207-210`); there is no service restart, and no "restart" or "TermService" in `RemoteDesktopSetup.cs`, `MachinesRemoteDesktopWindow.cs` or the Machines tests. Whether Windows reads the new port without a restart is not in the code.
@@ -1779,6 +1813,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** the run that settles it: change the port on a test PC, then `Get-NetTCPConnection -State Listen -LocalPort <new>`. Do not add a restart before the run says it is needed (a restart drops sessions).
 **Effort:** small. **Recommendation:** Yes (run it; it decides a medium bug).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built in batch 6b: the code sets the port and moves the firewall rule and never restarts TermService; whether Windows needs a restart cannot be settled from the code. Needs a run on a test PC.
 
 ### 3628. Does the control channel come back after Developer tools is switched off and on? (04.2)
 - **What:** `ControlChannel.cs:140-145` `End()` disposes `_waiting`; `153-156` a synchronous pipe in `WaitForConnection`, `149` a loop on `_running`. Whether Dispose wakes the blocked call needs a run. The reviewer's result ("no working channel until restart") does not follow: `_running` is the same field the old thread reads again (`149, 158, 171`), so a thread that stays blocked serves the next client once the tick is back on. What follows is a second thread whose `new NamedPipeServerStream(..., 1, ...)` fails and logs a warning every 200 ms (`169-174`) while the old one holds the instance: log spam and a leaked thread.
@@ -1795,6 +1830,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Run that settles it:** type a note on the board, press Alt+F4, reopen; type "Slack, Teams" in "Leave out these apps", close Settings with X, reopen.
 **Effort:** small. **Recommendation:** Yes (the fix is cheap and right either way).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3630. Does the first show of a watch face freeze the panel? (12.12)
 - **What:** `WatchFaces.cs:335-337` `Get` bakes images under `lock (Made)` on the UI thread. About 1.25 million shading calls per picture, the reviewer's count; more for the Skeleton face.
@@ -1918,6 +1954,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `RemoteDisconnectButton` is a local in `MenuBar.Desktops.cs:34-36`; whether `closeDesktopMenu` needs a Detach was not checked. `FlatMenuButton.cs:77` `CornerRadius(4)` literal (design says a 4 px cut, fine, but not read from a key). (not checked)
 **Effort:** small. **Recommendation:** Yes (all small and mechanical).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3645. Small tidy-ups in Roda.MenuBar, part 2 (08 nits and hot keys)
 - `ProgramsMenu.xaml.cs:987-1013` `IconPaths` repeats the same path data three times; share the constants. (checked, confirmed)
@@ -1929,6 +1966,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `PartState.cs:287-291` recursive delete (see 08.5); `RemoteDisconnectButton.cs:30` ends the remote session on one click (tooltip says so; asked for on 15 Dec; for the record only). (not checked)
 **Effort:** small. **Recommendation:** Yes (small cleanups; the first two are confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3646. Small tidy-ups in Roda.MenuBarExtensions, part 1 (09 nits)
 - `ForegroundWindowTracker.cs` (`Clipboard/ForegroundWindowTracker.cs:18`) `Process.GetCurrentProcess().Id` leaks the Process object; use `Environment.ProcessId`. (checked, confirmed; also in 07.17)
@@ -1939,6 +1977,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `AccessibleNames.cs:30-31` only names `ButtonBase` and `MenuItem` (covered in 09.8/10.5). The clipboard history is stored on disk (`RodaFolder.Clipboard`); whether it is encrypted was not checked, which matters for 09.1. (not checked)
 **Effort:** small. **Recommendation:** Yes (small; the same-name buttons are worth doing for Narrator).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3647. Small tidy-ups in Roda.MenuBarExtensions, part 2 (10 nits)
 - Dead state: `VolumeMenuBarExtension._volume` (`VolumeMenuBarExtension.cs:12, 30`) is assigned and never read; `SystemTrayMenuBarExtension._systemTrays` (14, 34, 41-45) is only added to and removed. (checked, confirmed)
@@ -1949,6 +1988,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `VolumeFlyout.cs:179-187` has its own reopen guard (`_closedAt`), and `FeatureDesktops/JobsButton.cs:72-79` another (250 ms), while the shared one is 3153A. `AirplaneMode.IsOn()`/`Set()` run on the UI thread at `NetworkMenu.xaml.cs:384, 391`; whether they block was not read. (not checked)
 **Effort:** small. **Recommendation:** Yes (small; the dead fields are confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3648. Small tidy-ups in the status panel, part 1 (11 nits)
 - `ErrorReport.cs:168` `HideAccount` turns the profile folder `bob2\x` into `~2\x` when the account's folder is `bob` (prefix match without a separator). Match the folder followed by `\`, `/` or the end. (checked, confirmed)
@@ -1959,6 +1999,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `StartupWatcher.cs:107-115` `ReadLive` is called on the fast pool task in `AlertSources.CheckFast` with no guard; a throw would also drop the disk and CPU results of that round. `StartupWatcher.cs:144-163` `ReadFolder` ends with a bare `catch { }`. `IActionCentreOptions.cs:51` `bool TimeSyncCheck => false;` has no change event (why 11.1 needs more than a one-line fix). (not checked)
 **Effort:** small. **Recommendation:** Yes (the first two are confirmed bugs on a small scale).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3649. Small tidy-ups in the status panel, part 2 (12 nits)
 - `IActionCentreOptions.cs:35-36` says "On by default" for `MirrorWindowsToasts`, but the member returns `false` (`Settings.cs:644` default is true). (checked, confirmed)
@@ -1969,6 +2010,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part (not checked): `src/Roda/StartupWindow.xaml.cs:171` `AskAndRunAsAdministrator` calls `StartupAdminLauncher.Run(job)` on the UI thread although its doc says "Blocks: call it off the UI thread" (the window freezes during the UAC prompt); `:174` `_log.Items.First(...)` throws if the entry is gone; `StartupAdminLauncher.cs:60` catches only `IOException` when deleting the job folder.
 **Effort:** small. **Recommendation:** Yes (small; the StartupWindow UI-thread block is worth a look with 06.1).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3650. Small tidy-ups in Roda.FeatureDesktops (part 13)
 - `WinApi.cs:178`: four `if` statements on one line (checked).
@@ -1978,6 +2020,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - `FeaturePoster.cs:28`: static mutable `Width` used while drawing; single-threaded today (not checked).
 **Effort:** small. **Recommendation:** Yes (batch with the dead-code card).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3651. Small tidy-ups in Roda.Machines (part 14)
 All five were not opened by the verifier.
@@ -2024,6 +2067,7 @@ The verifier did not re-read any of the five nits.
 - `DesktopLogic.cs:99-101` comment names "this laptop is 26200", a machine detail in a code comment (not checked).
 **Effort:** small. **Recommendation:** Yes (the three checked ones are one-liners).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3655. Small tidy-ups in build, installer, hooks and scripts (part 18)
 - `dev/Roda.Mcp/RodaTools.cs:163-164`: `ExePath(string platform)` ignores its parameter, so "rodape" builds the PE into the same Debug exe the next `roda_start` launches (checked).
@@ -2034,6 +2078,7 @@ The verifier did not re-read any of the five nits.
 - CLAUDE.md contains mojibake ("45Â°" in the paragraph on corners): an encoding error (seen outside the part, not checked by the verifier).
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6b, branch claude/review-b6b-tests: UseWindowsForms line, Make-Wallpapers.py wording, .onInstFailed text and three Roda.csproj history comments. Not done: other csproj comments, mixed tabs and spaces (not checked).
 
 
 ## 12. Considered and not proposed

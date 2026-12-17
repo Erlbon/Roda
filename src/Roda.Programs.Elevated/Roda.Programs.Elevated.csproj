@@ -17,6 +17,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Roda.Programs.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Spokes\Spoke-Capio\src\Capio.Engine\Capio.Engine.csproj" />
   </ItemGroup>
 

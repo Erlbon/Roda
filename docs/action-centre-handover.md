@@ -569,6 +569,11 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   (RodaBar.xaml, the "Keep on top" menu line), PinShapeOff (TitleBarPins.cs) and PinOut (Clock.Box.cs). The SHA-256 of
   the 24-grid string begins 7CD28B0D. Pinned stays 9AD8C562. Erlend saw it beside the old flat pin, tilted (C), on the
   title bar of a small window, and chose it ("A: needle showing").
+- 17 Dec 2026, replaced (Erlend, from his caret with a dot: "new pushpin idea"; thin lines, "lock it", "build them into Roda"):
+  the two cork pins above are gone from all five places. The pin is now two icons of the thin set, Icon.PinOut (the whole needle,
+  no shadow: not pinned, not kept on top) and Icon.PinIn (stuck in, the lower arm of the caret as its shadow: pinned, kept on top),
+  in Roda.Common/Icons/Thin.xaml (names in IconSets.PinIn and PinOut). The head is teal (0E9AA7) dead centre, the shadow
+  grey-blue (8B93A1), the needle the text colour or the plate ink (PanelWindow.SetPinLook). The host sets Width and Height.
 - Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
   - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
     ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after
@@ -2047,6 +2052,7 @@ up): say which thread when quoting 2630-2641. 2650-2669 Android apps in the prog
 3370-3379 the CSV/SQL client's fuller SQL window: query tabs, editor, history, tree, grid sorting, cancel, row editing, slicing (claimed 17 Dec 2026, branch claude/quaero-slice4; page "Spoke-Quaero: a fuller SQL window", outside the repo; questions 3370-3377; answered 17 Dec 2026 as 3370B 3371B 3372A 3373A 3374A 3375A 3376K 3377B, every one the recommendation; slice 1 built in Spoke-Quaero PR 6, 3371B and 3374A decided and not built; ROADMAP section 3az).
 3400-3655 the code review of 17 Dec 2026 (all of Roda's own code at 9b0b5367, 256 cards; answered 17 Dec 2026: 187 Yes, 61 Later, 8 No, each card's answer in `docs/code-review-2026-12-17.md`). Decided, not built.
 3660-3669 the info room on an old Android phone, fed to PhoneBox's agent (ROADMAP 3ba) (claimed 17 Dec 2026, branch claude/phonebox-info-room-abd26c; Erlend, 17 Dec 2026: "A: Feed its agent"; page "Roda: the info room on an old phone", outside the repo; 3656-3659 left free after the code review's range; answered 17 Dec 2026 as 3660B 3661B 3662C 3663A 3664A 3665A 3666B 3667A, every one the recommendation, see ROADMAP 3ba; next free 3668).
+3380-3389 MIDI music for older games in the Games room (claimed 17 Dec 2026, branch claude/midi-old-games-3370; Erlend, 17 Dec 2026: "modern midi support for older games"; page "Roda: MIDI music for older games", outside the repo, which numbered the cards 3370-3375: that claim was written on a branch after the Spoke-Quaero SQL window's claim of 3370-3379 above, so they were renumbered 3380-3385 the same day, letters and answers unchanged; answered 17 Dec 2026 as 3380A 3381C 3382A 3383A 3384A 3385A (on the page 3370A 3371C 3372A 3373A 3374A 3375A), every one the recommendation, see ROADMAP 3ao; 3380A 3382A 3385A built, in main through Roda PR #389 and Spoke-Otium PR #5 (17 Dec 2026), 3381C partly (GeneralUser GS as a part waits on how it is fetched), 3383A and 3384A not built; 3386-3389 free).
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)

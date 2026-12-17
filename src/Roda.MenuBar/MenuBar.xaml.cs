@@ -347,7 +347,7 @@ namespace Roda.MenuBar
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(target) || System.IO.Path.IsPathRooted(target) || target.Contains("://") || target.Contains(":"))
+                if (string.IsNullOrWhiteSpace(target) || System.IO.Path.IsPathRooted(target) || target.Contains(":"))
                 {
                     return target;
                 }
@@ -837,14 +837,6 @@ namespace Roda.MenuBar
                         AppBarEdge = _settings.MenuBarEdge;
                         UpdatePosition();
                         if (EnvironmentHelper.IsAppRunningAsShell) _appBarManager.SetWorkArea(Screen);
-                        break;
-                    case nameof(_settings.EnableMenuExtraActionCenter):
-                    case nameof(_settings.ActionCentrePlacements):   // Roda change (5 Dec 2026, 1765): an object moved
-                    case nameof(_settings.EnableMenuExtraClock):
-                    case nameof(_settings.EnableMenuExtraSearch):
-                    case nameof(_settings.EnableMenuExtraVolume):
-                        StopMenuBarExtensions();
-                        SetupMenuBarExtensions();
                         break;
                     case nameof(_settings.RodaMenuHidden):    // Roda change (6 Dec 2026, 1902B): built again on opening
                     case nameof(_settings.RodaMenuEntries):

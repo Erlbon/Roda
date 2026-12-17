@@ -213,7 +213,8 @@ namespace Roda.VirtualDesktops
                 using RegistryKey k = Registry.CurrentUser.OpenSubKey(Key);
                 List<Guid> ids = DesktopLogic.ParseIds(k?.GetValue("CurrentVirtualDesktop") as byte[]);
                 if (ids.Count == 1) return ids[0];
-                int session = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+                using var self = System.Diagnostics.Process.GetCurrentProcess();
+                int session = self.SessionId;
                 using RegistryKey s = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo\{session}\VirtualDesktops");
                 ids = DesktopLogic.ParseIds(s?.GetValue("CurrentVirtualDesktop") as byte[]);
                 return ids.Count == 1 ? ids[0] : (Guid?)null;

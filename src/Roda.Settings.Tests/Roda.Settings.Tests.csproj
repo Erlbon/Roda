@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
+    <ProjectReference Include="..\Roda.DynamicDesktop\Roda.DynamicDesktop.csproj" />
   </ItemGroup>
 
 </Project>

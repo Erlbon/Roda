@@ -78,7 +78,7 @@ namespace Roda.MenuBarExtensions
 
         public bool CanJoin => NetworkLogic.CanJoin(Kind);
         public bool CanForget => HasProfile || OnStick;
-        public string Name => (Connected ? "✓ " : "") + (string.IsNullOrEmpty(Ssid) ? "(hidden network)" : Ssid);
+        public string Name => (Connected ? "✓ " : "") + Ssid;
         public string Details
         {
             get

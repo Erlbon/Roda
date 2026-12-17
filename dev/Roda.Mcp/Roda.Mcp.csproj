@@ -9,7 +9,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Roda.Mcp</AssemblyName>
     <RootNamespace>Roda.Mcp</RootNamespace>
-    <UseWindowsForms>false</UseWindowsForms>
   </PropertyGroup>
 
   <ItemGroup>
