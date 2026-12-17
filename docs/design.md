@@ -304,7 +304,7 @@ theme, so a theme may choose; unset, it is the depth rule above):
 | Switched on | `RodaIconOn`, `RodaIconOnLine` | `RodaBarActive`, `RodaBarLine` |
 | Keyboard focus | `RodaIconFocusLine` | `RodaBarAmber` |
 
-Option C of 3280 (built 16 Dec 2026, no theme chooses it yet): a theme that defines `RodaIconHoverMark` (a solid brush,
+Option C of 3280 (built 16 Dec 2026; Dark, Glass, Light, Metal Dark and Metal Light choose it from 17 Dec, the Wood themes do not): a theme that defines `RodaIconHoverMark` (a solid brush,
 usually `RodaBarAmber`) gets a hover with no plate: the glyph turns that colour and a 2 DIP bar of it runs along the
 frame's foot. The glyph follows if the icon draws in `RodaBarText` (the rail's paths) or in its menu item's foreground
 (the bar's); an icon that fixes its own stroke brush stays as it is. Open, pressed, on and focus look as before.

@@ -23,6 +23,7 @@
 //                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
 //         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
+//         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
 //         "setup": "{AppId}",              optional: the release file is the part's own Inno Setup program (Dossier): Roda
@@ -63,6 +64,8 @@ namespace Roda.Common.Spokes
         public string Folder { get; init; }
         public string Check { get; init; }
         public string Data { get; init; }
+        /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
+        public string Needs { get; init; }
         public string Licence { get; init; }
         public string NeededBy { get; init; }
         public Version MinRoda { get; init; }
@@ -189,6 +192,7 @@ namespace Roda.Common.Spokes
                 Folder = Str(p, "folder"),
                 Check = Str(p, "check"),
                 Data = Str(p, "data"),
+                Needs = Str(p, "needs"),
                 Licence = Str(p, "licence"),
                 NeededBy = Str(p, "neededBy"),
                 MinRoda = UpdateRules.ParseVersion(Str(p, "minRoda")),
@@ -209,6 +213,7 @@ namespace Roda.Common.Spokes
                                 : !(e.Asset.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && PartFiles.SetupIdOk(e.Setup))) return null;
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
+            if (e.Needs != null && (!IdRx.IsMatch(e.Needs) || e.Needs == e.Id)) return null;
             if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;
             return e;
         }

@@ -178,6 +178,8 @@ namespace Roda.MenuBar
                     Dictionary<string, int> sizes = Sizes();
                     HashSet<string> withShortcut = new HashSet<string>(SafePackages());
                     List<Process> running = WineDroidProcesses();
+                    try
+                    {
                     foreach (AndroidApp app in engine.List())
                     {
                         string png = EnsureIcon(engine, app.Package);
@@ -194,7 +196,8 @@ namespace Roda.MenuBar
                             Size = sizes.TryGetValue(app.Package, out int s) ? (AndroidTileSize)s : AndroidTileSize.Phone,
                         });
                     }
-                    foreach (Process p in running) p.Dispose();
+                    }
+                    finally { foreach (Process p in running) p.Dispose(); }
                 }
             }
             catch (Exception ex)
@@ -320,12 +323,13 @@ namespace Roda.MenuBar
 
         private static Process FindProcess(AndroidTile app)
         {
+            Process found = null;
             foreach (Process p in WineDroidProcesses())
             {
-                if (FindWindow(new[] { p }, app.Package, app.Name) != IntPtr.Zero) return p;
-                p.Dispose();
+                if (found == null && FindWindow(new[] { p }, app.Package, app.Name) != IntPtr.Zero) found = p;
+                else p.Dispose();   // the ones after the match too: returning inside the loop left them undisposed
             }
-            return null;
+            return found;
         }
 
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);

@@ -164,16 +164,22 @@ namespace Roda
         }
 
         /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
-        private bool AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
+        private async void AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
         {
             if (MessageBox.Show(this, Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
-            var result = StartupAdminLauncher.Run(action, id);
-            if (result.Error != null) { _message = Text(result.Error); return true; }
-            if (action == "turnoff") _log.Add(result.Turned);
-            else _log.Remove(_log.Items.First(t => t.Id == turned.Id && t.Where == turned.Where && t.Name == turned.Name));
-            _message = Text(action == "turnoff" ? "Turned off:" : "Put back:") + " " + title + ".";
-            return true;
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) { Reload(); return; }
+            _status.Text = Text("Waiting for Windows to ask for permission...");
+            StartupAdminResult result;
+            try { result = await Task.Run(() => StartupAdminLauncher.Run(action, id)); }   // the UAC prompt waits for the user: never on the UI thread
+            catch (Exception ex) { result = new StartupAdminResult { Error = ex.Message }; }
+            if (result.Error != null) _message = Text(result.Error);
+            else
+            {
+                if (action == "turnoff") _log.Add(result.Turned);
+                else _log.Remove(_log.Items.First(t => t.Id == turned.Id && t.Where == turned.Where && t.Name == turned.Name));
+                _message = Text(action == "turnoff" ? "Turned off:" : "Put back:") + " " + title + ".";
+            }
+            Reload();
         }
 
         private void SelectFilter(int index)
@@ -232,7 +238,6 @@ namespace Roda
             if (error == StartupTurnOff.NeedsAdmin)
             {
                 AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name, null);
-                Reload();
                 return;
             }
             _message = error != null ? Text(error) : Text("Turned off:") + " " + r.Item.Name + ". " + Text("You can undo it under \"Turned off\".");
@@ -246,7 +251,6 @@ namespace Roda
             if (error == StartupTurnOff.NeedsAdmin)
             {
                 AskAndRunAsAdministrator("undo", r.Turned.Id, r.Turned.Title, r.Turned);
-                Reload();
                 return;
             }
             _message = error != null ? Text(error) : Text("Put back:") + " " + r.Turned.Title + ".";

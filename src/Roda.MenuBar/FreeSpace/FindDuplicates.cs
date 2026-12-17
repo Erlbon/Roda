@@ -21,6 +21,13 @@ namespace Roda.MenuBar.FreeSpace
     {
         private static Window _getting;
 
+        // async void: an exception here would reach the crash handler instead of a log line (card 3450)
+        private static void OpenWindow(string exe, string work, string drive)
+        {
+            try { HostControl.OpenDuplicates(exe, work, drive); }
+            catch (Exception ex) { ShellLogger.Warning($"Find duplicates: could not open the window: {ex.Message}"); }
+        }
+
         /// <summary>On <paramref name="drive"/> ("C:\"), or with null in the user's own folders (3296A).</summary>
         public static async void Open(string drive)
         {
@@ -30,7 +37,7 @@ namespace Roda.MenuBar.FreeSpace
             string work = Path.Combine(Roda.Places.RodaFolder.LocalData, "Duplicates");
             if (part != null && manager.IsThere(part))
             {
-                HostControl.OpenDuplicates(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
+                OpenWindow(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
                 return;
             }
 
@@ -77,7 +84,7 @@ namespace Roda.MenuBar.FreeSpace
             if (why == null)
             {
                 window.Close();
-                HostControl.OpenDuplicates(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
+                OpenWindow(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
                 return;
             }
             ShellLogger.Warning($"Find duplicates: czkawka could not be fetched: {why}");

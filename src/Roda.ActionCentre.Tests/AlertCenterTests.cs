@@ -216,6 +216,25 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void History_sameGroupSharesOneRowWithCount_otherGroupsStaySeparate()
+        {
+            var c = Make();
+            foreach (string t in new[] { "s1", "s2", "s3" })
+            {
+                Alert x = A(t);
+                x.Group = "Claude Code";
+                c.Dismiss(c.Post(x).Id);
+                _now = _now.AddSeconds(1);
+            }
+            c.Dismiss(c.Post(A("other")).Id);
+
+            Assert.Equal(2, c.History.Count);
+            HistoryEntry grouped = c.History.Single(h => h.Alert.Group == "Claude Code");
+            Assert.Equal(3, grouped.Count);
+            Assert.Equal("s3", grouped.Alert.Title);
+        }
+
+        [Fact]
         public void Changed_raisedOnPostDismissAndDndChange_notOnNoOpDnd()
         {
             AlertCenter c = Make();

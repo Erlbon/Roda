@@ -80,17 +80,26 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 | 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
 | 123A | Dossier takes This PC (its Home page) and the Recycle Bin (its Trash); Control Panel and other Windows-only places stay with Explorer | **Built** in Roda (`FileManagerChoice.DossierTarget`) and in Dossier (build 2026-12-16#02 reads `home://` and `trash://` from the command line) |
 
-### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3336)
+### Section 3ba: The info room on an old Android phone (17 Dec 2026)
 
-Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec-2026-cards-3320-3336-all-answered).
+Detail rows: [section 3ba](#3ba-planned-the-info-room-on-an-old-android-phone-by-feeding-phoneboxs-agent-17-dec-2026-questions-3660-3669).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (17 Dec, "A: Feed its agent"), 3662C, 3663A, 3664A, 3665A | PhoneBox's agent as a part (with scrcpy's adb), offered on the Spokes page and in the Phone room, started by Roda | medium | Built, not run | A run with the real agent and an old phone; an update while the agent runs | A Roda release with the new `spokes.json` |
+| 3660B, 3661B, 3666B, 3667A | Alerts, do not disturb and updates waiting pushed to the agent; urgent alerts pop up; a ready "Roda" page; the words "info screen" | medium | Built, not run | A run against the real agent | As above |
+
+### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3329 and 3350-3356)
+
+Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec-2026-cards-3320-3329-and-3350-3356-all-answered).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 3320C, 3321A | Spoke-Quaero, a repository and a program of its own, fetched on the Spokes page | medium | Built | A Roda release that carries the new `spokes.json` (Roda's Spokes page reads the list from Roda's newest release) | The next Roda release |
 | 3322A | A window from the Roda menu's Tools box; the Data room (3322B) later | small | Part built | A run in a live Roda; a line under programs | The next Roda release |
 | 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero | A look at the window by eye; a Spoke-Quaero release with the decimal rule (v0.1.0 has not) | - |
-| 3328A, 3329A, 3330A-3336A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), released as Spoke-Quaero v0.1.2 (17 Dec 2026) | Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye; whether Roda's Spokes page picks up v0.1.2 without a new Roda release: not checked | - |
-| 3328A (the "then" part) | Snowflake and Databricks, and .xlsx in (slice 3) | large | Not built | Everything | The MSSQL and ODBC slice |
+| 3328A, 3329A, 3350A-3356A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), released as Spoke-Quaero v0.1.2 (17 Dec 2026) | Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye; whether Roda's Spokes page picks up v0.1.2 without a new Roda release: not checked | - |
+| 3328A (the "then" part), 3360A-3369B | Snowflake and Databricks (through their ODBC drivers), .xlsx in (one table per sheet), Microsoft Entra ID sign-in for SQL Server, Roda's look on the windows (slice 3) | large | Built in Spoke-Quaero (PR 4, merged 17 Dec 2026), released as Spoke-Quaero v0.1.3 (17 Dec 2026, zip and SHA256SUMS, hash checked by downloading back) | No Snowflake, Databricks or Azure account on the build PC, so none of the three was tried; the dialog not looked at by eye; Databricks' 2.x driver and `EnableTokenCache=0` not checked; whether Roda's Spokes page picks up v0.1.3 without a new Roda release: not checked | - |
 
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
 
@@ -2257,7 +2266,7 @@ Erlend, 16 Dec 2026, after the Startup doctor's reading was merged into Spoke-Vi
 | 3224B | "Keep" is tied to the name, where it starts, and the file (path, date and size); a changed file comes back as new, "changed since you kept it" | **Built**: `StartupKeepStore` (the id plus the file's path, size and date), tested |
 | 3225B | The watcher keeps its two places (Run keys, startup folders) but Vigil judges each new entry: the alert carries the mark and the reasons, and a "Looks fine" entry is a quiet notice. Scheduled tasks and services in the watcher are a later step | **Built** (16 Dec 2026): `StartupList.Judge` and `Match` (Vigil's key per entry), `AlertSources.StartupAlert`: red and urgent for Suspicious, yellow for Look at this, a green notice that goes away after 2 minutes for Looks fine; Spoke-Vigil PR 7 makes newness cost no point, since every entry the watcher sees is new. If Vigil cannot judge, the alert is the plain one. Tested: the match and the alert colours. **Not checked:** a real new entry on a running Roda. The watcher still covers only Run keys and startup folders |
 | 3226A | What cannot be read without administrator rights is shown plainly, with one button that asks Windows for the administrator prompt and reads the rest, for that window only | **Built** (16 Dec 2026): "Read the rest as administrator" appears when Vigil says some of the list could not be read; it starts `Roda.exe /startup-admin <job file>` with Windows' administrator prompt (`StartupAdminLauncher`, `StartupAdmin.Execute`), which reads the list or does one Turn off or Undo, writes its answer to a file and ends; Roda itself never runs elevated. Checked: the helper mode ran on a throw-away file without elevation, and a test covers `Execute`. **Not checked:** the administrator prompt itself and a real elevated read |
-| 3280D | Hover on the rail's icons: each theme decides (raised, flat tile, or an accent mark); a theme that sets nothing gets the depth rule as written (raised, lit from above). Erlend, 16 Dec 2026: "what is raised or not can differ from theme to theme" | **Built** (16 Dec 2026): `IconFrame` (Roda.Common) reads `RodaIconHover` / `RodaIconHoverLine` and falls back to `MenuHeaderButtonRaised` / `MenuHeaderButtonHoverBorder`, so no theme file changed. Option C (accent glyph and a bar under it) is built (16 Dec 2026, a theme sets `RodaIconHoverMark`); no theme chooses it yet |
+| 3280D | Hover on the rail's icons: each theme decides (raised, flat tile, or an accent mark); a theme that sets nothing gets the depth rule as written (raised, lit from above). Erlend, 16 Dec 2026: "what is raised or not can differ from theme to theme" | **Built** (16 Dec 2026): `IconFrame` (Roda.Common) reads `RodaIconHover` / `RodaIconHoverLine` and falls back to `MenuHeaderButtonRaised` / `MenuHeaderButtonHoverBorder`, so no theme file changed. Option C (accent glyph and a bar under it) is built (16 Dec 2026, a theme sets `RodaIconHoverMark`); Dark, Glass, Light, Metal Dark and Metal Light choose it (17 Dec 2026), the Wood themes do not |
 | 3281C | Rest: flat, but a theme or icon set may give every rail icon one plate through one key | **Built**: `RodaIconPlate` / `RodaIconPlateLine`, empty in every theme on main; Wood Dark's brass plates are the wood thread's to set |
 | 3282A | The "on" state (pin pinned, timer running, do not disturb, presenting): accent glyph on the active plate | **Built**: `IconFrame.SetSelected`, keys `RodaIconOn` / `RodaIconOnLine`, falling back to `RodaBarActive` / `RodaBarLine` |
 | 3283A | Disabled: dimmed to 45%, no hover, press or focus | **Built**: `IconFrame.DisabledOpacity`; volume with no sound device is now disabled, not just dimmed |
@@ -2266,7 +2275,7 @@ Erlend, 16 Dec 2026, after the Startup doctor's reading was merged into Spoke-Vi
 
 Part of the build, not a card: Roda carries Spoke-Vigil at a commit from before the startup check, so the build moves it up. Argus's Startup page stays until this window works (3171B).
 
-## 3az. Decided: the CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3336, all answered)
+## 3az. Decided: the CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3329 and 3350-3356, all answered)
 
 Erlend, 16 Dec 2026: "open new session for the csv/sql client", from "Do these first", items 1-4 in
 `docs/INSPIRATION-VALUE.md` (DuckDB; Microsoft.Data.SqlClient and ODBC; the Snowflake connector and the ADBC Databricks
@@ -2292,23 +2301,102 @@ the first of the two questions left in INSPIRATION-VALUE.md; 3320C answers the s
 | 3327C | The CSV export's separator: the separator of the CSV the query read, when it read one (or several with the same separator); otherwise the list separator Windows has set for the user (semicolon on a Norwegian PC). Shown beside Export, and can be changed | **Built** (as 3323A): `SourcesElseWindows`, `SeparatorFor`. Tested. The decimal sign follows the same rule (Erlend, 16 Dec 2026: B): the CSVs the query read, otherwise Windows' decimal sign; a comma-separated export always gets a point. A semicolon CSV's 12,5 is now read as a number (DuckDB's sniffer does not look for a decimal comma). Spoke-Quaero PR 1, merged 16 Dec 2026, not in a release yet; tested, not tried by hand |
 | 3328A | Next after the CSV slice: MSSQL and ODBC (Microsoft.Data.SqlClient, System.Data.Odbc), covering MSSQL, Netezza (IBM's ODBC driver) and Oracle (Oracle's ODBC driver); then Snowflake and Databricks | **Built** in Spoke-Quaero (PR 2, merged 17 Dec 2026), with one change decided on the way (17 Dec 2026, Erlend: "B, ODBC only"): MSSQL goes through Microsoft's ODBC driver too, not Microsoft.Data.SqlClient, because SqlClient needs `Microsoft.Data.SqlClient.SNI.dll`, which is under Microsoft's own distribution terms (use only inside the app, users must accept protective terms, indemnity), not an open licence. Alternatives looked at: SqlClient's managed networking switch (`UseManagedNetworkingOnWindows`; Microsoft calls it for testing, no non-domain Windows sign-in; not finished here), TdsLib (login only), Cosmo (`CosmoSQLClient.MsSql`: DLLs only, its repo not public, NTLM only; Erlend: "We cannot use cosmo if we do not have the code"). Snowflake and Databricks are not built (slice 3) |
 | 3329A | Oracle through ODBC only; nothing of Oracle's ships with the client, so the Spoke stays under one open licence. Oracle's own driver can be looked at in the Oracle slice if ODBC proves clumsy | **Built** the same way (every kind goes through ODBC). Not tried: no Oracle driver on the build PC |
-| 3330A | A server's rows are copied into the DuckDB result table, so the grid, paging and export are the CSV's own (about 100 lines instead of about 300 for a second engine) | **Built**: `QueryEngine.RunServer`, `Load`. Tested on a fake reader and on a local SQL Server (300,000 rows in 4 s) |
-| 3331B | "Keep as table..." keeps a result as a named DuckDB table, so a later query can join it with the CSVs | **Built**: `KeepResult`, "Kept results" in the list. Tested (a join with a CSV) |
-| 3332A | One connection dialog with a Kind box (SQL Server, ODBC driver, ODBC connection text) that decides the fields; a Test button | **Built**: `ConnectionDialog`. The window opens in all three kinds; not looked at by eye. "Trust the server's certificate" is a tick on the SQL Server kind (a server with its own certificate needs it) |
-| 3333A | Saved connections in `connections.json` under `Spoke-Quaero` in Application Data, without the password; the password in Windows' Credential Manager (a `Pwd=` in an ODBC text is moved there) | **Built**: `ConnectionStore`. Tested: the password never reaches the file |
-| 3334A | Read-only by default, with "Allow changes" per connection; the guard looks at the words outside quotes and comments (a single select or with query, no insert, update, delete, into, exec and the like), not a parser | **Built**: `ReadOnlyGuard`. Tested |
-| 3335C | A big server result: row count while it arrives, a Cancel button, and a stop that keeps nothing when the PC has under 1 GB of free memory | **Built**. Tested on a fake reader (cancel and the low-memory stop). A first guard of "memory load over 90 %" stopped every fetch on a PC at 94 %, so it is free bytes, not a percentage |
-| 3336A | The server's tables and views in the left list, loaded when the connection is opened; a double-click puts the name in the SQL | **Built**: `ServerConnection.Tables` (ODBC's schema list). Tried on the local SQL Server |
+| 3350A | A server's rows are copied into the DuckDB result table, so the grid, paging and export are the CSV's own (about 100 lines instead of about 300 for a second engine) | **Built**: `QueryEngine.RunServer`, `Load`. Tested on a fake reader and on a local SQL Server (300,000 rows in 4 s) |
+| 3351B | "Keep as table..." keeps a result as a named DuckDB table, so a later query can join it with the CSVs | **Built**: `KeepResult`, "Kept results" in the list. Tested (a join with a CSV) |
+| 3352A | One connection dialog with a Kind box (SQL Server, ODBC driver, ODBC connection text) that decides the fields; a Test button | **Built**: `ConnectionDialog`. The window opens in all three kinds; not looked at by eye. "Trust the server's certificate" is a tick on the SQL Server kind (a server with its own certificate needs it) |
+| 3353A | Saved connections in `connections.json` under `Spoke-Quaero` in Application Data, without the password; the password in Windows' Credential Manager (a `Pwd=` in an ODBC text is moved there) | **Built**: `ConnectionStore`. Tested: the password never reaches the file |
+| 3354A | Read-only by default, with "Allow changes" per connection; the guard looks at the words outside quotes and comments (a single select or with query, no insert, update, delete, into, exec and the like), not a parser | **Built**: `ReadOnlyGuard`. Tested |
+| 3355C | A big server result: row count while it arrives, a Cancel button, and a stop that keeps nothing when the PC has under 1 GB of free memory | **Built**. Tested on a fake reader (cancel and the low-memory stop). A first guard of "memory load over 90 %" stopped every fetch on a PC at 94 %, so it is free bytes, not a percentage |
+| 3356A | The server's tables and views in the left list, loaded when the connection is opened; a double-click puts the name in the SQL | **Built**: `ServerConnection.Tables` (ODBC's schema list). Tried on the local SQL Server |
+
+Slice 3, page "Spoke-Quaero: Snowflake, Databricks and .xlsx" (17 Dec 2026), answered 3360A 3361A 3362A 3363A 3364A 3365A 3366A 3367B 3368B, every one the recommendation, and 3369B (added to the page the same day after Erlend asked whether Azure and command-line tools were covered). Checked before the page: Snowflake.Data 6.6.0 (Apache-2.0, one native Rust file, about a dozen more open packages) and the Databricks ADBC driver 0.23.0 (Apache-2.0, readme says Experimental) were looked at and not taken; both makers' ODBC drivers are installed by the user.
+
+| Card | What | State |
+|---|---|---|
+| 3360A | Snowflake through Snowflake's ODBC driver only; nothing of Snowflake's ships | **Built** (`ServerKind.Snowflake`). Tested on the connection text; not tried: no driver or account on the build PC |
+| 3361A | Databricks through Databricks' ODBC driver only. Its licence page ("JDBC ODBC driver license") was not readable as text and has not been read | **Built** (`ServerKind.Databricks`). Not tried |
+| 3362A | Two new kinds in the connection dialog with only their own fields (account, warehouse, role; host, HTTP path) | **Built**, plus "Get the driver..." to the maker's download page when the driver is missing |
+| 3363A | Sign-in: Snowflake password or browser; Databricks access token or browser | **Built**. Key pair, service principal and the like are not built |
+| 3364A | A browser sign-in is not remembered | **Built** for Databricks (`EnableTokenCache=0`, documented for the beta driver only). Snowflake: no setting found, so its driver may keep its own, and the dialog says so |
+| 3365A | .xlsx is read by ClosedXML (no download; DuckDB's excel extension would be fetched at run time) | **Built** (`XlsxReader`). Tested |
+| 3366A | Every visible sheet becomes a table, `file_sheet` | **Built** (`QueryEngine.OpenFile`). Tested, with a two-sheet file opened in the running app |
+| 3367B | The header is the first row with as many filled cells as the widest row | **Built**. Tested |
+| 3368B | A merged area is filled with its value below the header | **Built**. Tested |
+| 3369B | Microsoft Entra ID in the browser as a third sign-in on the SQL Server kind (`Authentication=ActiveDirectoryInteractive`); command-line tokens (3369C) not built | **Built**. Tested on the connection text; not tried against Azure |
+
+Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
+
+The six cards below, 3350A-3356A, were first numbered 3330-3336 on the decision page (answered 17 Dec 2026 as 3330A 3331B 3332A 3333A 3334A 3335C 3336A) and renumbered 3350-3356 the same day (first to 3340-3346, which the ScummVM claim took), because the Games controllers claim already held 3330-3339. The answers and letters are unchanged.
 
 The slices:
 1. CSV: open a CSV (Open, drag and drop, or on the command line), SQL on it with DuckDB, the scrolling grid, export to
    CSV and .xlsx (3322A-3327C). Then Roda's side: the submodule, "CSV/SQL..." in the Tools box, greyed with the reason
    when the program is missing, and the part on the Spokes page.
-2. MSSQL and ODBC (3328A, 3329A, 3330A-3336A), with secrets in Windows' credential storage until Spoke-Ego exists.
+2. MSSQL and ODBC (3328A, 3329A, 3350A-3356A), with secrets in Windows' credential storage until Spoke-Ego exists.
    Built 17 Dec 2026 (Spoke-Quaero PR 2) and released as v0.1.2 the same day.
-3. Snowflake and Databricks; .xlsx in.
+3. Snowflake and Databricks; .xlsx in. Built 17 Dec 2026 (Spoke-Quaero PR 4, cards 3360-3369, below), merged and released as v0.1.3 the same day.
 4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
    INSPIRATION-VALUE.md.
+
+## 3ba. Planned: the info room on an old Android phone, by feeding PhoneBox's agent (17 Dec 2026, questions 3660-3669)
+
+Erlend, 9 Dec 2026: "to use an old android phone as an infoscreen - like a 'info room'" (`INSPIRATION.md`, "Info screen
+on an old Android phone: PhoneBox"; `INSPIRATION-VALUE.md`, row 11). Decided 17 Dec 2026: "A: Feed its agent". PhoneBox
+runs as a program of its own, and Roda feeds it; nothing of PhoneBox is ported into Roda. This also covers gap G15
+(events out of Roda, read-only first). The open choices are on a decision page (questions 3660-3669, claimed in
+`docs/action-centre-handover.md`).
+
+**What PhoneBox is** (checked on GitHub, 17 Dec 2026, release v0.11.6 of 16 Dec 2026): ersinkoc/phonebox, MIT (its
+LICENSE file), about 17.5k stars, several releases a day. The old phone runs PhoneBox's Android app (Kotlin and a
+WebView, Android 5.0 or newer, sideloaded APK). The PC runs PhoneBox's agent (.NET 10, a tray icon on Windows, settings
+and a layout editor at `http://127.0.0.1:8765`). They talk over USB (adb reverse) or, when switched on, over Wi-Fi or
+Tailscale. Every page is a 12 x 6 grid of widgets; the agent already reads CPU, GPU, RAM, disks, media, AI quotas and
+AI sessions itself.
+
+**What Roda found that settles the route** (each read in PhoneBox's repository on 17 Dec 2026):
+
+| Fact | Source | What it means for Roda |
+|---|---|---|
+| Each release carries `SHA256SUMS-<version>.txt` listing every asset, among them `PhoneBoxAgent-<version>-win-x64.zip` (75 MB) and `PhoneBox-<version>-win-x64-setup.exe` (52 MB) | release v0.11.6, downloaded and read | Roda's part checks (2319A) apply unchanged: `Releases.Sums` takes any `SHA256SUMS*` name. The agent zip fits the part flow as scrcpy's zip does. Not code-signed (`INSPIRATION.md`), so no `"signer"` |
+| From the same PC, `POST /api/push/{key}` and `POST /api/notify` need no key. Other machines use `https://<pc>:8766` with the webhook key | `docs/GUIDE.md`, "Webhooks" | Roda pushes to `127.0.0.1:8765` and stores no key. The push-key question needs no card |
+| A pushed value is text, a number or JSON with `value`, `title`, `sub`, `level` (ok, warn, error), `items` (a list) and `ttl`; at most 64 KB and 200 keys; values survive a restart of the agent | `docs/GUIDE.md`, `PushStore.cs` | Roda's alerts fit one key as a list with levels; PhoneBox's built-in "Pushed value" widget shows it with no code on the phone |
+| `/api/notify` takes `title`, `text`, `level`, `vibrate`, `sound`, `wake`, `page`: a toast on the phone | `docs/GUIDE.md` | An urgent Roda alert can wake the phone |
+| The agent brings no adb. It looks for one in its `adbPath` setting, then PATH, the Android SDK folder and winget's `Google.PlatformTools`; PhoneBox's own setup installs adb with winget when none is found | `AdbReverse.cs` (`FindAdb`), `setup.ps1` | Roda can point the agent at the adb in its scrcpy part, so one adb runs |
+| The agent restarts an adb server that has not answered for a minute (`adb kill-server`, then ends the adb process) | `AdbReverse.cs` (`RestartAdbServerAsync`) | With one adb this cuts a hung server for both; scrcpy's session drops then. Only when hung |
+| Settings live in `config.json` (in `%APPDATA%\PhoneBox`, or the file named by `--config`); edits by hand are picked up on the next request | `Config.cs`, `docs/GUIDE.md` | Roda can write `adbPath` and keep the agent's settings in Roda's folder |
+| Plugins (widgets in a folder) do not run on Android 9 or older, nor on a low-memory Android 10 | `docs/GUIDE.md`, "Plugins" | A ready-made Roda plugin would not show on many old phones; the built-in widgets do |
+
+**The adb risk** (asked to check): two adb programs of different versions fight over the one adb server on port 5037.
+That is adb's own behaviour (a client that finds a server of another version stops it and starts its own), known, not
+tried here. It happens only if PhoneBox finds another adb than the one in Roda's scrcpy part, for example the one
+PhoneBox's own setup installs with winget. Pointing the agent's `adbPath` at scrcpy's `adb.exe` avoids it (question
+3664).
+
+**Steps** (a plan, not cards; the choices are 3660-3669):
+
+| Step | What | Where |
+|---|---|---|
+| I1 | PhoneBox's agent as a part in `spokes.json`, from ersinkoc/phonebox's own releases, checked against its SHA256SUMS | Roda (`spokes.json`) |
+| I2 | Roda starts the agent with its settings in Roda's folder and `adbPath` set to scrcpy's adb | Roda |
+| I3 | Roda pushes its alerts (the status panel's, Vigil's among them) and a first set of values to `127.0.0.1:8765` | Roda (`Roda.ActionCentre`) |
+| I4 | Where a person first meets it, and how the phone gets its page | Roda, after the page |
+| I5 | Later: the next values (rooms, machines, Code room jobs), MQTT, and pushes from Spokes | Roda and Spokes |
+
+Not tried: anything on a real phone or with the real agent running.
+
+**Answered 17 Dec 2026** (page "Roda: the info room on an old phone", outside the repo; Erlend: "3660B 3661B 3662C 3663A
+3664A 3665A 3666B 3667A", every one the recommendation):
+
+| Card | Decided | State |
+|---|---|---|
+| 3660B | Roda sends its alerts (the status panel's, Vigil's among them) as one list, plus two values: whether do not disturb is on, and how many updates are waiting. Rooms and running machines come in a later slice; no hardware readings (PhoneBox reads those itself) | **Built 17 Dec 2026** (`InfoScreenFeed`, keys `roda-alerts`, `roda-dnd`, `roda-updates`; updates waiting = programs offered + parts with an update + Roda itself). Tested with a fake agent; not run against the real one |
+| 3661B | Alerts show as a list on the phone; urgent ones also pop up, vibrate and light the screen. Alerts held by do not disturb wait, as in the status panel; an alert dismissed in Roda leaves the phone | **Built 17 Dec 2026** (`/api/notify` with `wake`, once per alert; what the agent did not take is sent again at the next change). Tested with a fake agent |
+| 3662C | Both: a row "PhoneBox" on the Spokes page, and a line in the Phone room, "Use an old phone as an info screen", whose Get button adds the same part; the line goes once PhoneBox is there | **Built 17 Dec 2026**: the part `phonebox` in `spokes.json`; the line is in the Phone room's foot (not while pairing). Not looked at on a screen |
+| 3663A | The agent zip as a Roda part (`PhoneBoxAgent-<version>-win-x64.zip`), in Roda's folder, updated by Roda's "Check for updates", its settings kept beside it (`--config`) | **Built 17 Dec 2026**: into `C:\Roda\PhoneBox`, settings in `C:\Roda\PhoneBox settings` (outside the part's folder, which an update empties). Not fetched for real yet. Open: an update while the agent runs (its exe is in use; PhoneBox has no stop command, only `/api/restart`); PhoneBox keeps its pushed values in `%APPDATA%\PhoneBox\data.json` whatever `--config` says |
+| 3664A | Roda sets the agent's `adbPath` to the adb in Roda's scrcpy part; PhoneBox needs the scrcpy part, and Add fetches both | **Built 17 Dec 2026**: a new optional `"needs"` in `spokes.json`; Add asks for the needed part first. `adbPath` is written before the agent's first start. Tested (list rules); the Add itself not run |
+| 3665A | Roda starts the agent at its own start when the part is there, uses a running agent if there is one, and leaves it running when Roda closes or restarts | **Built 17 Dec 2026** (`InfoScreenAgent.StartAsync`, from `Program.cs` when the alert store starts and when the part is added). Not run |
+| 3666B | Roda adds a ready "Roda" page to PhoneBox's settings once, the first time it starts the agent: the alerts list and the two values, beside PhoneBox's own clock and CPU | **Built 17 Dec 2026** (`InfoScreenSettings.WithRodaPage`, once, after the agent has written its own pages, only for an agent started with Roda's settings). Tested on JSON; not run against the agent |
+| 3667A | Roda calls it an **info screen** ("Use an old phone as an info screen"); "room" stays the word for a left-bar tab | **Built 17 Dec 2026** (the Phone room's line, in English and Norwegian) |
 
 ## 4. Later (ask again when this list is planned)
 

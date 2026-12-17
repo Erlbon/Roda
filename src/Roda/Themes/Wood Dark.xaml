@@ -133,6 +133,8 @@
     </LinearGradientBrush>
     <SolidColorBrush Color="#FFFFC050" x:Key="RodaIconOnLine" />
     <SolidColorBrush Color="#FF140C03" x:Key="RodaIconGlyph" />
+    <!-- the theme's amber is pale rose-gold, 1.1:1 on the brass plate: the keyboard focus frame is black enamel like the glyphs -->
+    <SolidColorBrush Color="#FF140C03" x:Key="RodaIconFocusLine" />
     <!-- the rail's board runs up and down -->
     <ImageBrush x:Key="RodaRailBase" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkMenu.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,320,320" Stretch="Fill">
         <ImageBrush.Transform><RotateTransform Angle="90" /></ImageBrush.Transform>

@@ -189,7 +189,7 @@ Things these projects do that Roda neither has nor plans in `ROADMAP.md`.
 First, four needs that are written in `INSPIRATION.md` but have no section in `ROADMAP.md`
 yet: the CSV/SQL client, the spreadsheet (ReoGrid + Grist), local file versions (BitShelter),
 and the info room on an old phone (PhoneBox). Each needs its own roadmap section when it is
-planned. The gaps below are beyond those four.
+planned. The info room has one since 17 Dec 2026 (ROADMAP 3ba: Roda feeds PhoneBox's own agent, which also covers G15). The gaps below are beyond those four.
 
 | # | Gap | Shown by | Where it would fit | Rough effort |
 |---|---|---|---|---|

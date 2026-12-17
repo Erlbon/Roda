@@ -346,6 +346,10 @@ namespace Roda
             };
             Roda.FeatureDesktops.FeatureDesktopHost.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
             spokes.Changed += id => Roda.FeatureDesktops.FeatureDesktopHost.RaisePartsChanged();
+            // 3665A (ROADMAP 3ba): PhoneBox's agent starts with Roda when it is there, and the info screen gets Roda's alerts
+            Roda.ActionCentre.ActionCentreHost.Started += (s, e) => StartInfoScreen();
+            spokes.Changed += id => app.Dispatch(() => { if (id == "phonebox") StartInfoScreen(); else CountInfoScreenUpdates(); });
+            Roda.Programs.ProgramsService.Instance.Changed += (s, e) => app.Dispatch(CountInfoScreenUpdates);
             }
 #endif
             StartupMarks.Mark("channels");
@@ -371,6 +375,47 @@ namespace Roda
                 ActionText = "Show what happened",
                 Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
             });
+        }
+
+        private static Roda.ActionCentre.InfoScreenFeed _infoScreen;
+
+        /// <summary>3665A: starts PhoneBox's agent with scrcpy's adb (3664A) and feeds it; settings beside the part,
+        /// outside its folder, which an update empties.</summary>
+        private static async void StartInfoScreen()
+        {
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            var host = Roda.ActionCentre.ActionCentreHost.Instance;
+            var agentPart = spokes.Find("phonebox");
+            var adbPart = spokes.Find("scrcpy");
+            if (host == null || agentPart == null || adbPart == null) return;
+            var agent = spokes.PlaceOf(agentPart);
+            var adb = spokes.PlaceOf(adbPart);
+            if (!agent.There || !adb.There) return;
+            try
+            {
+                if (!await Roda.ActionCentre.InfoScreenAgent.StartAsync(System.IO.Path.Combine(agent.Folder, agentPart.Check),
+                        agent.Folder + " settings", System.IO.Path.Combine(adb.Folder, "adb.exe")))
+                {
+                    ManagedShell.Common.Logging.ShellLogger.Warning("Info screen: PhoneBox's agent did not answer within 30 seconds");
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is System.ComponentModel.Win32Exception || ex is System.Text.Json.JsonException)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"Info screen: PhoneBox's agent could not be started: {ex.Message}");
+                return;
+            }
+            _infoScreen ??= new Roda.ActionCentre.InfoScreenFeed(host.Center, Roda.ActionCentre.InfoScreenAgent.PostAsync);
+            CountInfoScreenUpdates();
+        }
+
+        /// <summary>3660B: programs, parts and Roda itself, as the status panel offers them.</summary>
+        private static void CountInfoScreenUpdates()
+        {
+            if (_infoScreen == null) return;
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            int programs = Roda.Programs.ProgramsService.Instance.LastUpdates?.Items.Count(u => u.HeldBy == null) ?? 0;
+            _infoScreen.SetUpdatesWaiting(programs + spokes.UpdatesReady().Count + (spokes.RodaReady != null ? 1 : 0));
         }
 
         private static bool PostActionCentreAlert(string source, string key, string title, string message, bool red, string actionText, Action act)
