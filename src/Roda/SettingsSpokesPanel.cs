@@ -125,14 +125,14 @@ namespace Roda
             {
                 Child = grid,
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(40, 128, 128, 128)),
                 Padding = new Thickness(0, 2, 0, 4),
             };
+            border.SetResourceReference(Border.BorderBrushProperty, "SettingsButtonBorder");
             if (part.Id == _spokeHighlight)
             {
-                border.Background = new SolidColorBrush(Color.FromArgb(40, 0, 120, 215));
+                border.SetResourceReference(Border.BackgroundProperty, "SettingsTabHoverBackground");
+                border.SetResourceReference(Border.BorderBrushProperty, "SettingsTabSelectedMarker");
                 border.BorderThickness = new Thickness(2, 0, 0, 1);
-                border.BorderBrush = SystemColors.HighlightBrush;
             }
             return border;
         }
