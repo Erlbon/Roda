@@ -21,6 +21,8 @@ namespace Roda.ActionCentre.Tests
         [InlineData(@"C:\Users\x\Desktop\Tool.lnk", true)]
         [InlineData(@"C:\Windows\System32\ApplicationFrameHost.exe", false)]   // the Store apps' host, not the app
         [InlineData(@"C:\Windows\System32\applicationframehost.EXE", false)]
+        [InlineData(@"C:\Windows\explorer.exe", false)]   // File Explorer windows: a bare explorer.exe runs as a second shell (VM 17 Dec)
+        [InlineData(@"C:\Windows\EXPLORER.EXE", false)]
         [InlineData("", false)]
         [InlineData("  ", false)]
         [InlineData(null, false)]
@@ -29,5 +31,11 @@ namespace Roda.ActionCentre.Tests
 
         [Fact]
         public void Nothing_to_start_is_not_started() => Assert.False(RunAsAdministrator.Start(""));
+
+        [Theory]
+        [InlineData(@"C:\Windows\explorer.exe")]
+        [InlineData(@"C:\Windows\System32\ApplicationFrameHost.exe")]
+        public void A_middle_click_new_copy_of_Explorer_or_a_Store_app_starts_nothing(string path) =>
+            Assert.False(RunAsAdministrator.StartNewCopy(path));
     }
 }
