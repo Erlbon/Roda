@@ -48,7 +48,6 @@ namespace Roda.MenuBar
             right.Children.Add(_head);
             Grid.SetColumn(right, 2);
 
-
             _barGrid.Children.Add(left);
             _barGrid.Children.Add(_centreMenu);
             _barGrid.Children.Add(right);

@@ -105,7 +105,8 @@ namespace Roda.ActionCentre
 
         private static string Normalise(string path)
         {
-            try { path = System.IO.Path.GetFullPath(path); } catch { }
+            try { path = System.IO.Path.GetFullPath(path); }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is System.IO.PathTooLongException) { }
             return path.ToLowerInvariant();
         }
 

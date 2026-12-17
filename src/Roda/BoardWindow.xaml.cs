@@ -72,6 +72,7 @@ namespace Roda
             MaxWidth = SystemParameters.WorkArea.Width;
             Build();
             FillPicker(_settings.BoardFiles.FirstOrDefault());
+            Closing += (s, e) => WriteFields();   // closing with the cursor still in a box
         }
 
         private static string Text(string english) => AutoTranslate.Text(english);
@@ -285,7 +286,7 @@ namespace Roda
                 if (_board == null) continue;
                 foreach (var card in _board.Cards.Where(c => c.Column == column))
                 {
-                    var line = new ListBoxItem { Content = new TextBlock { Text = card.Number + "  " + card.Title, TextWrapping = TextWrapping.Wrap }, Tag = card };
+                    var line = new ListBoxItem { Content = new TextBlock { Text = LineText(card), TextWrapping = TextWrapping.Wrap }, Tag = card };
                     // 3190B: a decided card that is not built yet stands out (the rule of 10 Dec: decided, not built, is work left)
                     if (column == BoardColumns.Decided) line.SetResourceReference(Control.ForegroundProperty, "RodaBarAmber");
                     list.Items.Add(line);
@@ -332,16 +333,24 @@ namespace Roda
         private void WriteFields()
         {
             if (_loading || _selected == null) return;
+            string risk = _risk.SelectedItem as string ?? "", effort = _effort.SelectedItem as string ?? "";
+            if (_selected.Title == _title.Text && _selected.Owner == _owner.Text && _selected.Risk == risk && _selected.Approver == _approver.Text
+                && _selected.Link == _link.Text && _selected.Effort == effort && _selected.Notes == _notes.Text) return;
             _selected.Title = _title.Text;
             _selected.Owner = _owner.Text;
-            _selected.Risk = _risk.SelectedItem as string ?? "";
+            _selected.Risk = risk;
             _selected.Approver = _approver.Text;
             _selected.Link = _link.Text;
-            _selected.Effort = _effort.SelectedItem as string ?? "";
+            _selected.Effort = effort;
             _selected.Notes = _notes.Text;
             Save();
-            Refresh();
+            // Only this card's line is redrawn: rebuilding the lists here swallowed the click on another card that made this box lose focus.
+            foreach (var list in _lists.Values)
+                foreach (ListBoxItem line in list.Items)
+                    if (line.Tag == _selected) ((TextBlock)line.Content).Text = LineText(_selected);
         }
+
+        private static string LineText(Card card) => card.Number + "  " + card.Title;
 
         private void AddCard()
         {
@@ -359,7 +368,7 @@ namespace Roda
         private void MoveSelected()
         {
             if (_selected == null || _moveTo.SelectedItem == null) return;
-            string target = (string)_moveTo.SelectedItem;   // read first: WriteFields redraws the form and resets this box to the card's column
+            string target = (string)_moveTo.SelectedItem;
             WriteFields();
             MoveCard(_selected, target);
         }

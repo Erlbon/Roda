@@ -262,7 +262,7 @@ Function .onInstFailed
     Exec '"$OldDir\Roda.exe"'
   ${EndIf}
   ; no /SD: a silent update says so too
-  MessageBox MB_OK|MB_ICONSTOP "Roda was not updated: a file in its folder is in use. Restart Windows, then install the update again."
+  MessageBox MB_OK|MB_ICONSTOP "Roda was not updated. A file in its folder may be in use. Restart Windows, then install the update again."
 FunctionEnd
 
 ; The page shows only while Roda's folder is not set (2773). A C:\Roda that already holds Roda's things is not asked

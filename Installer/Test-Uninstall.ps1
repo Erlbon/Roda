@@ -83,6 +83,50 @@ $($functions -join "`r`n")
     Assert (Test-Path "HKCU:\$key\Spokes\Elsewhere") 'a Spoke installed elsewhere keeps its record'
 
     'OK: removing ticked folders'
+
+    # un.MayRemovePart: what "Yes" may delete from a parts-outside.txt that anything running as the user can write.
+    # The Programs\Spoke- prefix is pointed into the throwaway folder; nothing is deleted, the function only answers.
+    $mayFunction = [regex]::Match($source, "(?ms)^Function un\.MayRemovePart\r?$.*?^FunctionEnd")
+    Assert $mayFunction.Success 'un.MayRemovePart is in Roda.nsi'
+    $contains = [regex]::Match($source, '(?ms)^!macro StrContainsFunction un\r?$.*?^!macroend')
+    Assert $contains.Success 'the StrContains macro is in Roda.nsi'
+    $programs = "$root\Programs"
+    New-Item -ItemType Directory "$programs\Spoke-Good\sub", "$programs\Other", "$root\outside" -Force | Out-Null
+    $cases = @(
+        @("$programs\Spoke-Good", '1', 'a Spoke folder directly in Programs may go'),
+        @("$programs\Spoke-Good\sub", '0', 'a folder nested in it does not'),
+        @("$programs\Spoke-Good/sub", '0', 'a forward slash does not get past the nesting check'),
+        @("$programs\Spoke-Good\..\..\outside", '0', 'a path with .. does not'),
+        @("$programs\Other", '0', 'a folder in Programs without the Spoke- prefix does not'),
+        @("$root\outside", '0', 'a folder outside Programs does not'),
+        @("$programs\Spoke-Missing", '0', 'a folder that is not there does not'))
+    New-Item -ItemType Directory "$root\mr" -Force | Out-Null
+    $calls = ($cases | ForEach-Object { "  StrCpy `$R3 `"$($_[0])`"`r`n  Call un.MayRemovePart`r`n  FileWrite `$9 `"`$R4`$\r`$\n`"" }) -join "`r`n"
+    Set-Content "$root\mr\setup.nsi" @"
+Unicode True
+OutFile "$root\mr\test-may.exe"
+RequestExecutionLevel user
+Section
+  WriteUninstaller "$root\mr\un.exe"
+SectionEnd
+Section "Uninstall"
+  FileOpen `$9 "$root\mr\answers.txt" w
+$calls
+  FileClose `$9
+SectionEnd
+$($contains.Value)
+!insertmacro StrContainsFunction "un."
+$($mayFunction.Value.Replace('$LOCALAPPDATA\Programs\Spoke-', "$programs\Spoke-"))
+"@
+    & $makensis /V2 "$root\mr\setup.nsi"
+    Assert ($LASTEXITCODE -eq 0) 'the MayRemovePart test uninstaller compiles'
+    Start-Process "$root\mr\test-may.exe" '/S' -Wait
+    Start-Process "$root\mr\un.exe" "/S _?=$root\mr" -Wait
+    $answers = @(Get-Content "$root\mr\answers.txt")
+    Assert ($answers.Count -eq $cases.Count) 'every case got an answer'
+    for ($i = 0; $i -lt $cases.Count; $i++) { Assert ($answers[$i] -eq $cases[$i][1]) $cases[$i][2] }
+
+    'OK: which listed folders Yes may remove'
 }
 finally {
     $held | ForEach-Object { $_.Dispose() }

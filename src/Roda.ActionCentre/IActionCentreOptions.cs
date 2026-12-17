@@ -32,7 +32,7 @@ namespace Roda.ActionCentre
 
         // ---- Windows' notifications in the panel (16 Dec 2026, 3270A-3277B) ----
 
-        /// <summary>The panel shows Windows' own notifications too (1764). On by default.</summary>
+        /// <summary>The panel shows Windows' own notifications too (1764). The setting is on by default; this default, for a host with no settings, is off.</summary>
         bool MirrorWindowsToasts => false;
 
         /// <summary>3273A: apps (names or ids, separated by commas or line breaks) left out of the panel.</summary>

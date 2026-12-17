@@ -264,6 +264,57 @@ namespace Roda.Programs.Tests
             }
         }
 
+        // The elevated helper's argument checks are its only guard (it runs as administrator).
+        [Theory]
+        [InlineData("winget", true)]
+        [InlineData("MSStore", true)]
+        [InlineData("scoop", false)]
+        [InlineData("", false)]
+        public void TheHelperAcceptsOnlyKnownSources(string source, bool accepted) =>
+            Assert.Equal(accepted, Roda.Programs.Elevated.Program.IsValidSource(source));
+
+        [Theory]
+        [InlineData("Mozilla.Firefox", true)]
+        [InlineData("-source", false)]
+        [InlineData("/all", false)]
+        [InlineData("a b", false)]
+        [InlineData("a&calc", true)]
+        [InlineData("", false)]
+        public void TheHelperRejectsPackageIdsThatLookLikeSwitches(string id, bool accepted) =>
+            Assert.Equal(accepted, Roda.Programs.Elevated.Program.IsValidPackageId(id));
+
+        [Fact]
+        public void TheHelperWritesItsResultOnlyToAFreshNamedFileInTheTempFolder()
+        {
+            string name = "roda-programs-" + Guid.NewGuid().ToString("N") + ".json";
+            string good = Path.Combine(Path.GetTempPath(), name);
+            Assert.True(Roda.Programs.Elevated.Program.TryValidateResultFile(good, out string path));
+            Assert.Equal(Path.GetFullPath(good), path);
+
+            Assert.False(Roda.Programs.Elevated.Program.TryValidateResultFile(Path.Combine(Path.GetTempPath(), "sub", "..", "..", name), out _));
+            Assert.False(Roda.Programs.Elevated.Program.TryValidateResultFile(Path.Combine(Path.GetTempPath(), "other.json"), out _));
+            Assert.False(Roda.Programs.Elevated.Program.TryValidateResultFile(Path.Combine(Path.GetTempPath(), "sub", name), out _));
+
+            File.WriteAllText(good, "planted");
+            try { Assert.False(Roda.Programs.Elevated.Program.TryValidateResultFile(good, out _)); }
+            finally { File.Delete(good); }
+        }
+
+        [Fact]
+        public void TheHelperParsesWholeOperationsAndRefusesBadOnes()
+        {
+            Assert.True(Roda.Programs.Elevated.Program.TryParse(new[] { "r.json", "--accept-agreements", "install", "winget", "A.B", "choco-id", "uninstall", "chocolatey", "C.D", "-" }, out _, out bool accept, out var ops));
+            Assert.True(accept);
+            Assert.Equal(2, ops.Length);
+            Assert.Equal("choco-id", ops[0].Choco);
+            Assert.Null(ops[1].Choco);
+
+            Assert.False(Roda.Programs.Elevated.Program.TryParse(new[] { "r.json", "install", "winget", "A.B" }, out _, out _, out _));
+            Assert.False(Roda.Programs.Elevated.Program.TryParse(new[] { "r.json", "format", "winget", "A.B", "-" }, out _, out _, out _));
+            Assert.False(Roda.Programs.Elevated.Program.TryParse(new[] { "r.json", "install", "evil", "A.B", "-" }, out _, out _, out _));
+            Assert.False(Roda.Programs.Elevated.Program.TryParse(new[] { "r.json", "update", "winget", "A.B", "choco-id" }, out _, out _, out _));
+        }
+
         [Fact]
         public async Task StopEndsAPause()
         {

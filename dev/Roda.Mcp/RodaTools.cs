@@ -90,7 +90,7 @@ public static class RodaTools
     public static string Build([Description("x64 (the default, the build to test) or rodape")] string platform = "x64")
     {
         string? running = RunningExe();
-        if (running != null && SameFile(running, ExePath(platform))) QuitRoda();
+        if (running != null && SameFile(running, ExePath())) QuitRoda();
         return Dotnet($"build \"{Solution}\" -nologo -v:q -clp:NoSummary {PlatformArgs(platform)}", 600);
     }
 
@@ -98,7 +98,7 @@ public static class RodaTools
         "It takes over the user's desktop: menu bar, RodaBar, action centre. Quits a running Roda first.")]
     public static string Start([Description("x64 (the default; Roda is 64-bit only)")] string platform = "x64")
     {
-        string exe = ExePath(platform);
+        string exe = ExePath();
         if (!File.Exists(exe)) return $"Not built yet: {exe} (roda_build first).";
         if (RunningExe() != null) QuitRoda();
         Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = false });
@@ -160,7 +160,7 @@ public static class RodaTools
         _ => "-p:Platform=x64",
     };
 
-    private static string ExePath(string platform) =>
+    private static string ExePath() =>
         Path.Combine(SourceDir, "Roda", "bin", "x64", "Debug", "net10.0-windows", "win-x64", "Roda.exe");
 
     private static bool SameFile(string a, string b) =>
@@ -182,7 +182,7 @@ public static class RodaTools
     {
         string? running = RunningExe();
         if (running == null) return "Roda was not running.";
-        string exe = File.Exists(running) ? running : ExePath("x64");
+        string exe = File.Exists(running) ? running : ExePath();
         using Process? q = Process.Start(new ProcessStartInfo(exe, "/quit") { UseShellExecute = false });
         if (q == null) return "Could not run Roda.exe /quit.";
         if (!q.WaitForExit(25000))

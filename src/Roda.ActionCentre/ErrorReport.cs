@@ -165,8 +165,12 @@ namespace Roda.ActionCentre
         public static string HideAccount(string text, string accountFolder)
         {
             if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(accountFolder)) return text;
-            return text.Replace(accountFolder, "~", StringComparison.OrdinalIgnoreCase)
-                       .Replace(accountFolder.Replace('\\', '/'), "~", StringComparison.OrdinalIgnoreCase);
+            return Hide(Hide(text, accountFolder), accountFolder.Replace('\\', '/'));
         }
+
+        // Not when a name character follows: the folder "bob" is not the start of "bob2".
+        private static string Hide(string text, string folder) =>
+            System.Text.RegularExpressions.Regex.Replace(text, System.Text.RegularExpressions.Regex.Escape(folder) + @"(?!\w)", "~",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 }

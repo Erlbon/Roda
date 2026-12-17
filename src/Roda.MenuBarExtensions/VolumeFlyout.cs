@@ -30,7 +30,7 @@ namespace Roda.MenuBarExtensions
         {
             if (_service != null) return _service;
             try { _service = new AudioService((System.Windows.Application.Current?.Dispatcher) ?? Dispatcher.CurrentDispatcher); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: no audio service: " + ex.Message); _service = null; }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: no audio service: " + ex.Message); _service = null; }
             return _service;
         }
     }
@@ -105,7 +105,7 @@ namespace Roda.MenuBarExtensions
                     _svc.SetPercent(VolumeLogic.Percent(VolumeLogic.Wheel(_svc.Percent / 100f, notches, shift)));
                     Refresh();
                 }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: " + ex.Message); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: " + ex.Message); }
             }
             e.Handled = true;
         }
@@ -373,7 +373,7 @@ namespace Roda.MenuBarExtensions
             label.Opacity = 0.7; label.Margin = new Thickness(8, 2, 8, 2);
             box.Children.Add(label);
             string current = null;
-            try { current = _svc.ProgramSpeakerOf(info.Pids); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: " + ex.Message); }
+            try { current = _svc.ProgramSpeakerOf(info.Pids); } catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: " + ex.Message); }
 
             void Add(string text, string id)
             {
@@ -444,7 +444,7 @@ namespace Roda.MenuBarExtensions
         private void Try(Action a, Action after)
         {
             try { a(); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Volume: " + ex.Message); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: " + ex.Message); }
             after?.Invoke();
         }
 

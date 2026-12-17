@@ -8,7 +8,7 @@ using Roda.FeatureDesktops;
 
 namespace Roda
 {
-    // Roda addition (17 Dec 2026, ROADMAP 3ao, 3370A 3371C 3372A 3375A): the "Games" page of Roda Settings, with the group
+    // Roda addition (17 Dec 2026, ROADMAP 3ao, 3380A 3381C 3382A 3385A): the "Games" page of Roda Settings, with the group
     // "Music for older games": which synth plays ScummVM games' General MIDI music, the SoundFont, and the folder for the
     // person's own MT-32 ROM files. Roda writes the choice into its own ScummVM settings file each time a game starts
     // (FeatureDesktopHost.Consoles.cs). The page shows only once the ScummVM part is on the PC. Desktop build only.

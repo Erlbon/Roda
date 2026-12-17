@@ -186,7 +186,15 @@ namespace Roda.DynamicDesktop.InfoStamp
             if (W11ppiHandover.WriteMarker(_markerPath, Environment.ProcessId, Process.GetCurrentProcess().ProcessName, DateTime.Now))
                 ShellLogger.Info($"InfoStamp: wrote {_markerPath} (W11PPI's panel steps aside for this user while Roda runs)");
 
-            PanelState state = PanelStateNow();
+            Task.Run(PanelStateNow).ContinueWith(t =>
+            {
+                if (t.IsFaulted || !_running) return;
+                StepAsideFor(t.Result);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private void StepAsideFor(PanelState state)
+        {
             if (state == PanelState.None) return;
 
             // the wallpaper Windows shows may be W11PPI's copy with its panel burned in: the clean picture goes back once
@@ -357,6 +365,21 @@ namespace Roda.DynamicDesktop.InfoStamp
         /// </summary>
         private static string CurrentWallpaper() => Wallpaper.WindowsWallpaper.Current();
 
+        private string _placementWallpaper;
+        private DateTime _placementWallpaperAt;
+
+        // The stamp is drawn every 5 seconds and each ask of Windows is a COM activation: once a minute is soon enough
+        // for the spot to follow a new picture.
+        private string WallpaperForPlacement()
+        {
+            if (DateTime.UtcNow - _placementWallpaperAt > TimeSpan.FromMinutes(1))
+            {
+                _placementWallpaper = CurrentWallpaper();
+                _placementWallpaperAt = DateTime.UtcNow;
+            }
+            return _placementWallpaper;
+        }
+
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool SystemParametersInfo(uint action, uint param, string value, uint flags);
 
@@ -469,7 +492,8 @@ namespace Roda.DynamicDesktop.InfoStamp
                 return;
             }
             List<StampRow> rows = VisibleRows();
-            StampSpot spot = StampPlacement.Resolve(StampPlacement.ParseSpot(_settings.InfoStampSpot), CurrentWallpaper());
+            StampSpot setting = StampPlacement.ParseSpot(_settings.InfoStampSpot);
+            StampSpot spot = StampPlacement.Resolve(setting, setting == StampSpot.Auto ? WallpaperForPlacement() : null);
             string title = StampRows.Title(_facts.HostName == null ? null : _facts, StampRows.HiddenKinds(_settings.InfoStampHiddenRows));
             var wanted = WinForms.Screen.AllScreens.Where(s => StampPlacement.ShowOn(s.DeviceName, s.Primary, _settings.InfoStampScreens)).ToList();
             var names = new HashSet<string>(wanted.Select(s => s.DeviceName), StringComparer.OrdinalIgnoreCase);

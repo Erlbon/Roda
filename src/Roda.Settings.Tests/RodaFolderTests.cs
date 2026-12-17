@@ -13,8 +13,12 @@ namespace Roda.Settings.Tests
     /// Roda.Places may build a Roda folder from Windows' profile folders itself. Step 5 (2775A 2776A): an installed Roda
     /// keeps its small files in Home and finds its folder from where it runs.
     /// </summary>
-    public class RodaFolderTests
+    public class RodaFolderTests : IDisposable
     {
+        private readonly TempDir _temp = new TempDir();
+
+        public void Dispose() => _temp.Dispose();
+
         private static string Local => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         private static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
@@ -216,9 +220,9 @@ namespace Roda.Settings.Tests
             public void Report(long value) => _report(value);
         }
 
-        private static string Temp(string name)
+        private string Temp(string name)
         {
-            string dir = Path.Combine(Path.GetTempPath(), "roda-folder-tests", Guid.NewGuid().ToString("N"), name);
+            string dir = Path.Combine(_temp.Path, name);
             Directory.CreateDirectory(dir);
             return dir;
         }

@@ -232,7 +232,7 @@ namespace Roda.ActionCentre
         /// <summary>The control channel's "rail" command: opens or closes a rail item's flyout (see PanelWindow.OpenRailItem).</summary>
         public string OpenRailItem(BarObject o, bool open) => _panel?.OpenRailItem(o, open) ?? "no panel";
 
-        private void BuildStrips() =>_edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
 
         private void CloseStrips() => _edges.Close();
 
@@ -402,7 +402,7 @@ namespace Roda.ActionCentre
         private void OnToast(Alert alert)
         {
             try { new ToastWindow(alert).ShowToast(); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: toast failed: " + ex.Message); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Action centre: toast failed: " + ex.Message); }
         }
 
         /// <summary>Once a second (2690A): the slow jobs.</summary>

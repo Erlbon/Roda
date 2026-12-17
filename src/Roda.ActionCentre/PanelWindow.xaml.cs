@@ -60,7 +60,8 @@ namespace Roda.ActionCentre
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
 
-            _center.Changed += (s, e) => Refresh();
+            EventHandler onRefresh = (s, e) => Refresh();
+            _center.Changed += onRefresh;
             _slideTimer.Tick += SlideTick;
 
             BuildClockBlock();   // 2546A (9 Dec 2026), PanelWindow.Clock.cs
@@ -88,8 +89,10 @@ namespace Roda.ActionCentre
             Closed += (s, e) =>
             {
                 _slideTimer.Stop();
+                _blockTick.Stop();
                 host.PlacementsChanged -= onPlacementsChanged;
                 center.Changed -= onCenterChanged;
+                _center.Changed -= onRefresh;
             };
             ShowAlertCount();
             TickRailClock();
