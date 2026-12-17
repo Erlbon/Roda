@@ -398,5 +398,28 @@ namespace Roda.Settings.Tests
             PartFiles.UnpackInto(zip, target, "vigil.exe", root => PartSignature.WhyNotSigned(root, "Example Signer", check));
             Assert.Equal("new", File.ReadAllText(Path.Combine(target, "vigil.exe")));
         }
+
+        [Fact]
+        public void An_update_that_cannot_move_a_running_file_leaves_the_old_part_whole()
+        {
+            string target = Path.Combine(_dir, "Spoke-Locked");
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "a.txt"), "old a");
+            File.WriteAllText(Path.Combine(target, "vigil.exe"), "old exe");
+            string zip = Path.Combine(_dir, "locked.zip");
+            using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+            {
+                foreach (string name in new[] { "vigil.exe", "a.txt" })
+                {
+                    using var w = new StreamWriter(archive.CreateEntry(name).Open());
+                    w.Write("new");
+                }
+            }
+            using (new FileStream(Path.Combine(target, "vigil.exe"), FileMode.Open, FileAccess.Read, FileShare.None))   // a running exe
+                Assert.ThrowsAny<IOException>(() => PartFiles.UnpackInto(zip, target, "vigil.exe"));
+            Assert.Equal("old exe", File.ReadAllText(Path.Combine(target, "vigil.exe")));
+            Assert.Equal("old a", File.ReadAllText(Path.Combine(target, "a.txt")));
+            Assert.Equal(2, Directory.GetFileSystemEntries(target).Length);   // no .new- or .old- folder left
+        }
     }
 }

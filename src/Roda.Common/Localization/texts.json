@@ -4246,6 +4246,8 @@
   "Not changed: {0}": "Ikke endret: {0}",
   "Not moved: you cancelled. Everything is still in {0}.": "Ikke flyttet: du avbrøt. Alt ligger fortsatt i {0}.",
   "Not moved: {0} Everything is still in {1}.": "Ikke flyttet: {0} Alt ligger fortsatt i {1}.",
+  "{0} saved computers connect through this gateway. They will connect without it if you remove it. Remove it?": "{0} lagrede datamaskiner kobler til gjennom denne gatewayen. De kobler til uten den hvis du fjerner den. Fjerne den?",
+  "Roda is moved to {0} but could not be started: {1} The old copy is still in {2}.": "Roda er flyttet til {0}, men kunne ikke startes: {1} Den gamle kopien ligger fortsatt i {2}.",
   "Not moved: {0} is still running. Close it, then try again.": "Ikke flyttet: {0} kjører fortsatt. Lukk det, og prøv igjen.",
   "Roda may not make folders in {0}.": "Roda får ikke lage mapper i {0}.",
   "Roda moves {0} from {1} to {2}, then starts again.": "Roda flytter {0} fra {1} til {2}, og starter så på nytt.",
@@ -6681,9 +6683,11 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Clipboard history: history.csv could not be read or moved ({0}); nothing is saved until Roda restarts.": "a line in Roda's log, never shown",
+  "Clipboard history: history.csv could not be read; kept as history.csv.corrupt.": "a line in Roda's log, never shown",
   "the clipboard changed again": "a line in Roda's log, never shown",
   "the clipboard changed again while it was read": "a line in Roda's log, never shown",
-  "Names":"a JSON field name the container programs write",
+  "Names": "a JSON field name the container programs write",
   "State": "a JSON field name the container programs write",
   "Image": "a JSON field name the container programs write",
   "Labels": "a JSON field name the container programs write",

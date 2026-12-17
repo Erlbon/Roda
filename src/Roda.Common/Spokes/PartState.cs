@@ -171,6 +171,7 @@ namespace Roda.Common.Spokes
         public void Set(string id, InstalledPart part)
         {
             var all = Read();
+            if (_readFailed) throw new IOException("the record of the parts on this PC could not be read, so it is not changed");
             if (part == null) all.Remove(id); else all[id] = part;
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_path));
             AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
@@ -179,21 +180,31 @@ namespace Roda.Common.Spokes
         private Dictionary<string, InstalledPart> Read()
         {
             if (_parts != null) return _parts;
-            _parts = new Dictionary<string, InstalledPart>(StringComparer.Ordinal);
+            var parts = new Dictionary<string, InstalledPart>(StringComparer.Ordinal);
+            _readFailed = false;
             try
             {
                 if (File.Exists(_path))
                 {
                     var read = JsonSerializer.Deserialize<Dictionary<string, InstalledPart>>(File.ReadAllText(_path));
-                    if (read != null) foreach (var p in read) if (p.Value != null) _parts[p.Key] = p.Value;
+                    if (read != null) foreach (var p in read) if (p.Value != null) parts[p.Key] = p.Value;
                 }
             }
-            catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException)
+            catch (JsonException)
             {
-                // an unreadable record counts as empty: every part is then judged by its files alone
+                // a broken record is kept as .bad and counts as empty: every part is then judged by its files alone
+                try { File.Move(_path, _path + ".bad", true); } catch (IOException) { }
             }
-            return _parts;
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // a lock, not a bad file: answer empty for now, read again next time, and let nothing be saved over it
+                _readFailed = true;
+                return parts;
+            }
+            return _parts = parts;
         }
+
+        private bool _readFailed;
     }
 
     /// <summary>The folder work behind Add, Update and Remove.</summary>
@@ -206,13 +217,15 @@ namespace Roda.Common.Spokes
         /// <summary>
         /// Unpacks a checked package into the part's folder, replacing what is there; the folder itself (and so its
         /// permissions, as C:\Roda\QEMU's) is kept. The package may hold one top folder; its contents go straight in.
-        /// Throws, with the folder left as it was, when the package does not hold <paramref name="mustHave"/>, or when
-        /// <paramref name="vet"/> (given the unpacked package's folder) gives a reason (2675A: the signature check).
+        /// Throws, with the folder left as it was, when the package does not hold <paramref name="mustHave"/>, when
+        /// <paramref name="vet"/> (given the unpacked package's folder) gives a reason (2675A: the signature check), or when
+        /// a file in it cannot be moved (3424: the old files are put back).
         /// </summary>
         public static void UnpackInto(string zip, string target, string mustHave, Func<string, string> vet = null)
         {
             Directory.CreateDirectory(target);
             string unpack = System.IO.Path.Combine(target, ".new-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            string old = System.IO.Path.Combine(target, ".old-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             try
             {
                 ZipFile.ExtractToDirectory(zip, unpack);   // refuses entries that would land outside the folder
@@ -221,21 +234,47 @@ namespace Roda.Common.Spokes
                 if (root == null) throw new InvalidDataException($"the package has no {mustHave}");
                 string why = vet?.Invoke(root);
                 if (why != null) throw new InvalidDataException(why);
-                foreach (var entry in Directory.GetFileSystemEntries(target))
+                // The old files go aside first and are deleted only when the new ones are in place; a running exe cannot be
+                // moved or deleted, and then the old files come back (card 3424).
+                var moved = new List<string>();
+                var placed = new List<string>();
+                try
                 {
-                    if (string.Equals(entry, unpack, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (Directory.Exists(entry)) Directory.Delete(entry, true); else File.Delete(entry);
+                    Directory.CreateDirectory(old);
+                    foreach (var entry in Directory.GetFileSystemEntries(target))
+                    {
+                        if (string.Equals(entry, unpack, StringComparison.OrdinalIgnoreCase) || string.Equals(entry, old, StringComparison.OrdinalIgnoreCase)) continue;
+                        MoveEntry(entry, System.IO.Path.Combine(old, System.IO.Path.GetFileName(entry)));
+                        moved.Add(entry);
+                    }
+                    foreach (var entry in Directory.GetFileSystemEntries(root))
+                    {
+                        string to = System.IO.Path.Combine(target, System.IO.Path.GetFileName(entry));
+                        MoveEntry(entry, to);
+                        placed.Add(to);
+                    }
                 }
-                foreach (var entry in Directory.GetFileSystemEntries(root))
+                catch
                 {
-                    string to = System.IO.Path.Combine(target, System.IO.Path.GetFileName(entry));
-                    if (Directory.Exists(entry)) Directory.Move(entry, to); else File.Move(entry, to);
+                    foreach (var p in placed)
+                        if (Directory.Exists(p)) Directory.Delete(p, true); else File.Delete(p);
+                    foreach (var entry in moved)
+                        MoveEntry(System.IO.Path.Combine(old, System.IO.Path.GetFileName(entry)), entry);
+                    throw;
                 }
+                try { Directory.Delete(old, true); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }   // a running old exe: the folder is cleared by the next update
             }
             finally
             {
                 if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
+                if (Directory.Exists(old) && !Directory.EnumerateFileSystemEntries(old).Any()) Directory.Delete(old);
             }
+        }
+
+        private static void MoveEntry(string from, string to)
+        {
+            if (Directory.Exists(from)) Directory.Move(from, to); else File.Move(from, to);
         }
 
         /// <summary>An Inno Setup AppId as the setup script writes it: a GUID in braces.</summary>

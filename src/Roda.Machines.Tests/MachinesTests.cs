@@ -411,6 +411,34 @@ namespace Roda.Machines.Tests
                 string file = Path.Combine(dir, "machines.json");
                 File.WriteAllText(file, "{ not json");
                 Assert.Empty(MachinesStore.Load(file).Computers);
+                Assert.Equal("{ not json", File.ReadAllText(file + ".bad"));
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
+        public void A_file_that_is_locked_at_start_is_not_saved_over_with_an_empty_list()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-machines-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string file = Path.Combine(dir, "machines.json");
+                var seed = new MachinesStore(file);
+                seed.Update(d => d.QemuFolders.Add("D:\\vm"));
+                MachinesStore locked;
+                using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    locked = new MachinesStore(file);
+                    locked.Update(d => d.Pinned.Add("a"));   // must not write an empty list over the real file
+                }
+                locked.Update(d => d.Pinned.Add("b"));
+                string saved = File.ReadAllText(file);
+                Assert.Contains("vm", saved);   // the machine list read at the second try is kept
+                Assert.Contains("\"b\"", saved);
             }
             finally
             {

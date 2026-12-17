@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Roda.Common;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -297,6 +298,17 @@ namespace Roda.MenuBar
         private void RemoveSelected()
         {
             if (_list.SelectedItem is not ListBoxItem item || item.Tag is not string id) return;
+            int inUse = _store.Data.Computers.Count(c => string.Equals(c.GatewayId, id, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.WakeRelayGatewayId, id, StringComparison.OrdinalIgnoreCase));
+            if (inUse == 0) { Remove(id); return; }
+            RodaMessage.ShowOkCancel(this,
+                L("{0} saved computers connect through this gateway. They will connect without it if you remove it. Remove it?", inUse),
+                L("Remove selected"), RodaMessageImage.Warning, L("Remove"), null,
+                result => { if (result == true) Remove(id); });
+        }
+
+        private void Remove(string id)
+        {
             _store.Update(d =>
             {
                 d.Gateways.RemoveAll(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
