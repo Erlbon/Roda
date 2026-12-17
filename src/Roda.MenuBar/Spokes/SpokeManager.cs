@@ -183,6 +183,21 @@ namespace Roda.MenuBar.Spokes
             if (answer.Error != null) return new PartLookup { Error = answer.Error };
             if (answer.NoRelease || answer.Release == null) return new PartLookup { NoRelease = true };
             var release = answer.Release;
+            if (part.Download != null)
+            {
+                // 3341A: the version from the GitHub tag, the file from the project's own server
+                string url = ReleaseRules.DownloadUrl(part.Download, release.Tag);
+                if (url == null)
+                {
+                    ShellLogger.Warning($"Spokes: {part.Id}: no download address from the tag {release.Tag}");
+                    return new PartLookup { Error = "Roda cannot make a download address from the project's latest tag" };
+                }
+                var (size, sizeError) = await ReleaseFetch.SizeAsync(url, cancel).ConfigureAwait(false);
+                if (sizeError != null) return new PartLookup { Error = sizeError };
+                var own = ReleaseRules.OnOwnServer(release, url, size ?? 0);
+                ShellLogger.Info($"Spokes: {part.Id}: {release.Repository} {release.Tag}, file {(size != null ? url : "not on the server yet")}");
+                return new PartLookup { Release = own, File = size != null ? own.Assets[0] : null, Fits = true };
+            }
             var file = release.Find(part.Asset);
             bool fits = true, newerRodaFits = false;
             if (file != null && release.Find(SpokeList.PartFileName) is ReleaseFile partFile)

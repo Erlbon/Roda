@@ -4,7 +4,9 @@
 // them: with ares (2800D), a part of its own on the Spokes page that Roda fetches from ares's releases on the person's
 // yes and never ships (Erlend, 16 Dec 2026), or with the emulator the person has for a newer console (2803A). Roda keeps the library file in the Roda folder (2770A), says before a game starts which system file
 // its console lacks and takes it from a button (2804A), and holds the running game on the games screen as it does a
-// Steam game (2243C).
+// Steam game (2243C). ScummVM's games (3340A, 17 Dec 2026) are folders that ScummVM's own detection names; ScummVM is a
+// part of its own like ares, fetched from scummvm.org and checked (3341A), and starts them with its saves in the Games
+// folder.
 
 #if !RODAPE   // Spoke-Otium is not in RodaPE; the empty entry points at the end stand in for it there
 using System;
@@ -56,6 +58,21 @@ namespace Roda.FeatureDesktops
         /// <summary>The id of ares on the Spokes page. ares is a part of its own, fetched from its own releases on the
         /// person's yes; Roda never ships it (Erlend, 16 Dec 2026).</summary>
         internal const string AresPart = "ares";
+
+        /// <summary>3340A: ScummVM, a part of its own like ares, fetched from scummvm.org (3341A); Roda never ships it.
+        /// Its settings file and its saves stay in the Games folder.</summary>
+        internal const string ScummVmPart = "scummvm";
+        private static string ScummVmConfig => Path.Combine(GamesFolder, "ScummVM", "scummvm.ini");
+        private static string ScummVmSaves => Path.Combine(SavesFolder, "ScummVM");
+
+        private static string ScummVmExe
+        {
+            get
+            {
+                string exe = PartProgram?.Invoke(ScummVmPart, "scummvm.exe");
+                return exe != null && File.Exists(exe) ? exe : null;
+            }
+        }
 
         /// <summary>Where a part's program is, when the part is on the PC (part id, program file); null when it is not.
         /// Set by Roda's start from the Spoke manager.</summary>
@@ -112,9 +129,19 @@ namespace Roda.FeatureDesktops
             if (library.Folders.Count == 0) { ShowConsoleGames(); return; }
             _consoleScanning = true;
             ShowConsoleGames();
+            string scummVm = ScummVmExe;
+            Func<string, IReadOnlyList<ScummVmGame>> detect = scummVm == null ? null : folder =>
+            {
+                try { return ScummVm.Detect(scummVm, folder, ScummVmConfig); }
+                catch (Exception ex)
+                {
+                    ShellLogger.Warning("Games: ScummVM could not look through " + folder + ": " + ex.Message);
+                    return Array.Empty<ScummVmGame>();
+                }
+            };
             Task.Run(() =>
             {
-                try { return GameScanner.Scan(library); }
+                try { return GameScanner.Scan(library, default, detect); }
                 catch (Exception ex)
                 {
                     ShellLogger.Warning("Games: looking for console games: " + ex.Message);
@@ -268,6 +295,7 @@ namespace Roda.FeatureDesktops
         private StarterState StarterFor(GameSystem system)
         {
             if (system.Ares != null) return new StarterState { Name = "ares", Found = AresExe != null, PartId = AresPart };
+            if (system == GameSystems.ScummVm) return new StarterState { Name = "ScummVM", Found = ScummVmExe != null, PartId = ScummVmPart };
             Emulator e = Emulators.WithId(system.Emulator);
             if (e == null) return new StarterState();
             return new StarterState { Name = e.Name, Found = Emulators.Find(e, ConsoleLibrary) != null, EmulatorId = e.Id };
@@ -296,7 +324,26 @@ namespace Roda.FeatureDesktops
             if (g.System == null) return;
             if (EnsureRodaFolder != null && !EnsureRodaFolder(owner)) return;
             if (g.System.Ares != null) await PlayWithAres(owner, g);
+            else if (g.ScummVm != null) PlayWithScummVm(g);
             else PlayWithEmulator(owner, g);
+        }
+
+        private void PlayWithScummVm(GameEntry g)
+        {
+            string exe = ScummVmExe;
+            if (exe == null)
+            {
+                GetPart?.Invoke(ScummVmPart);   // the Spokes page, where the person says yes to fetching it
+                return;
+            }
+            try
+            {
+                Process p = ScummVm.Start(exe, g.ScummVm, ScummVmSaves, ScummVmConfig);
+                Started(g, p.Id, exe);
+                p.EnableRaisingEvents = true;
+                p.Exited += (s, ev) => _dispatcher.BeginInvoke(new Action(() => Ended(p.Id)));
+            }
+            catch (Exception ex) { TellNotStarted(g, ex.Message); }
         }
 
         private async Task PlayWithAres(GameLibraryWindow owner, GameEntry g)
@@ -464,7 +511,8 @@ namespace Roda.FeatureDesktops
             w.Consoles.CoversAnswered += AnswerCovers;
             w.Consoles.EmulatorAsked += id => PointAtEmulator(w, id);
             w.Consoles.PartAsked += id => GetPart?.Invoke(id);
-            Action redraw = () => _dispatcher.BeginInvoke(new Action(ShowConsoleGames));
+            // a scan, not only a redraw: ScummVM's games are found only while ScummVM is on the PC (3340A)
+            Action redraw = () => _dispatcher.BeginInvoke(new Action(ScanConsoles));
             PartsChanged += redraw;
             w.Closed += (s, e) => PartsChanged -= redraw;
             w.LibraryChosen += consoles =>

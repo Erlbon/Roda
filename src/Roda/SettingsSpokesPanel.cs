@@ -283,7 +283,9 @@ namespace Roda
                 showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
                 return false;
             }
-            showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
+            showSpokeProgress(part.Id, string.Format(DisplayString.Translate(part.Download != null
+                ? "{0} matches the checksum published beside it and is in place."
+                : "{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
             afterPartChanged(part);
             return true;
         }
