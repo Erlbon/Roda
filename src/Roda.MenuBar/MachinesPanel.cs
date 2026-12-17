@@ -47,7 +47,6 @@ namespace Roda.MenuBar
         private string _signature;
         private PanelView _view;
         private bool _menuOpen;
-        private bool? _managerPresent;
 
         internal MachinesPanel(Action close, MachinesService service)
         {
@@ -369,7 +368,6 @@ namespace Roda.MenuBar
         {
             if ((_menuOpen || _editId != null) && !force) return;   // an open editor is not redrawn under the typing
             var svc = _service;
-            _managerPresent ??= System.IO.File.Exists(HyperV.ManagerPath);
             var view = MachinesPanelModel.Build(svc.Current, svc.Store.Data, new PanelQuery
             {
                 Search = _search.Text,
@@ -377,7 +375,7 @@ namespace Roda.MenuBar
                 AtoZ = _atoZ,
                 ShowHidden = svc.Store.Data.ShowHidden,
                 ShowStoppedContainers = svc.Store.Data.ShowStoppedContainers,
-                HyperVManagerPresent = _managerPresent == true,
+                HyperVManagerPresent = System.IO.File.Exists(HyperV.ManagerPath),
                 SpiceViewerFound = svc.Current.QemuMachines.Any(m => m.SpicePort > 0) && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null,
                 ProgramsFound = ClientPrograms.Several.Where(ClientPrograms.IsOnThisPc).Select(p => p.Id).ToHashSet(),
             });

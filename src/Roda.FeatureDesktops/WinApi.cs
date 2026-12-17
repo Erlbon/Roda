@@ -175,7 +175,10 @@ namespace Roda.FeatureDesktops
             if (IsIconic(h) || IsZoomed(h)) ShowWindow(h, SW_RESTORE);
             Rectangle outer = WindowRect(h), seen = VisibleRect(h);
             int l = seen.Left - outer.Left, t = seen.Top - outer.Top, r = outer.Right - seen.Right, b = outer.Bottom - seen.Bottom;
-            if (l < 0 || l > 30) l = 0; if (t < 0 || t > 30) t = 0; if (r < 0 || r > 30) r = 0; if (b < 0 || b > 30) b = 0;
+            if (l < 0 || l > 30) l = 0;
+            if (t < 0 || t > 30) t = 0;
+            if (r < 0 || r > 30) r = 0;
+            if (b < 0 || b > 30) b = 0;
             uint flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER | (zOrder ? 0 : SWP_NOZORDER);
             SetWindowPos(h, insertAfter, target.Left - l, target.Top - t, target.Width + l + r, target.Height + t + b, flags);
         }

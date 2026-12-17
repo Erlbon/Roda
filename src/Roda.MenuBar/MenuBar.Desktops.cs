@@ -21,7 +21,7 @@ namespace Roda.MenuBar
         private readonly List<HotKey> _desktopHotKeys = new List<HotKey>();
 #endif
 
-        /// <summary>The current desktop's icon and name at the end of the left side (1924A: "the current desktop"),
+        /// <summary>The current desktop's icon and name in the middle of the bar (1924A: "the current desktop"),
         /// on every screen's bar, the short ones too (1905C, 2119A). The tick is EnableDesktopMenu.</summary>
         private void setupDesktopMenu()
         {

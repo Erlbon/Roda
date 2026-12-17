@@ -1918,6 +1918,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `RemoteDisconnectButton` is a local in `MenuBar.Desktops.cs:34-36`; whether `closeDesktopMenu` needs a Detach was not checked. `FlatMenuButton.cs:77` `CornerRadius(4)` literal (design says a 4 px cut, fine, but not read from a key). (not checked)
 **Effort:** small. **Recommendation:** Yes (all small and mechanical).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3645. Small tidy-ups in Roda.MenuBar, part 2 (08 nits and hot keys)
 - `ProgramsMenu.xaml.cs:987-1013` `IconPaths` repeats the same path data three times; share the constants. (checked, confirmed)
@@ -1929,6 +1930,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `PartState.cs:287-291` recursive delete (see 08.5); `RemoteDisconnectButton.cs:30` ends the remote session on one click (tooltip says so; asked for on 15 Dec; for the record only). (not checked)
 **Effort:** small. **Recommendation:** Yes (small cleanups; the first two are confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3646. Small tidy-ups in Roda.MenuBarExtensions, part 1 (09 nits)
 - `ForegroundWindowTracker.cs` (`Clipboard/ForegroundWindowTracker.cs:18`) `Process.GetCurrentProcess().Id` leaks the Process object; use `Environment.ProcessId`. (checked, confirmed; also in 07.17)
@@ -1939,6 +1941,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `AccessibleNames.cs:30-31` only names `ButtonBase` and `MenuItem` (covered in 09.8/10.5). The clipboard history is stored on disk (`RodaFolder.Clipboard`); whether it is encrypted was not checked, which matters for 09.1. (not checked)
 **Effort:** small. **Recommendation:** Yes (small; the same-name buttons are worth doing for Narrator).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3647. Small tidy-ups in Roda.MenuBarExtensions, part 2 (10 nits)
 - Dead state: `VolumeMenuBarExtension._volume` (`VolumeMenuBarExtension.cs:12, 30`) is assigned and never read; `SystemTrayMenuBarExtension._systemTrays` (14, 34, 41-45) is only added to and removed. (checked, confirmed)
@@ -1949,6 +1952,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `VolumeFlyout.cs:179-187` has its own reopen guard (`_closedAt`), and `FeatureDesktops/JobsButton.cs:72-79` another (250 ms), while the shared one is 3153A. `AirplaneMode.IsOn()`/`Set()` run on the UI thread at `NetworkMenu.xaml.cs:384, 391`; whether they block was not read. (not checked)
 **Effort:** small. **Recommendation:** Yes (small; the dead fields are confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3648. Small tidy-ups in the status panel, part 1 (11 nits)
 - `ErrorReport.cs:168` `HideAccount` turns the profile folder `bob2\x` into `~2\x` when the account's folder is `bob` (prefix match without a separator). Match the folder followed by `\`, `/` or the end. (checked, confirmed)
@@ -1959,6 +1963,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part: `StartupWatcher.cs:107-115` `ReadLive` is called on the fast pool task in `AlertSources.CheckFast` with no guard; a throw would also drop the disk and CPU results of that round. `StartupWatcher.cs:144-163` `ReadFolder` ends with a bare `catch { }`. `IActionCentreOptions.cs:51` `bool TimeSyncCheck => false;` has no change event (why 11.1 needs more than a one-line fix). (not checked)
 **Effort:** small. **Recommendation:** Yes (the first two are confirmed bugs on a small scale).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3649. Small tidy-ups in the status panel, part 2 (12 nits)
 - `IActionCentreOptions.cs:35-36` says "On by default" for `MirrorWindowsToasts`, but the member returns `false` (`Settings.cs:644` default is true). (checked, confirmed)
@@ -1969,6 +1974,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - Seen outside the part (not checked): `src/Roda/StartupWindow.xaml.cs:171` `AskAndRunAsAdministrator` calls `StartupAdminLauncher.Run(job)` on the UI thread although its doc says "Blocks: call it off the UI thread" (the window freezes during the UAC prompt); `:174` `_log.Items.First(...)` throws if the entry is gone; `StartupAdminLauncher.cs:60` catches only `IOException` when deleting the job folder.
 **Effort:** small. **Recommendation:** Yes (small; the StartupWindow UI-thread block is worth a look with 06.1).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3650. Small tidy-ups in Roda.FeatureDesktops (part 13)
 - `WinApi.cs:178`: four `if` statements on one line (checked).
@@ -1978,6 +1984,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - `FeaturePoster.cs:28`: static mutable `Width` used while drawing; single-threaded today (not checked).
 **Effort:** small. **Recommendation:** Yes (batch with the dead-code card).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3651. Small tidy-ups in Roda.Machines (part 14)
 All five were not opened by the verifier.
@@ -2024,6 +2031,7 @@ The verifier did not re-read any of the five nits.
 - `DesktopLogic.cs:99-101` comment names "this laptop is 26200", a machine detail in a code comment (not checked).
 **Effort:** small. **Recommendation:** Yes (the three checked ones are one-liners).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6c (small tidy-ups), branch claude/review-b6c-tidy: the nits that still held and had a clean fix. Skipped nits (decision needed, bigger than a nit, or no longer true) are listed in the batch 6c PR.
 
 ### 3655. Small tidy-ups in build, installer, hooks and scripts (part 18)
 - `dev/Roda.Mcp/RodaTools.cs:163-164`: `ExePath(string platform)` ignores its parameter, so "rodape" builds the PE into the same Debug exe the next `roda_start` launches (checked).

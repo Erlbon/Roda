@@ -31,7 +31,6 @@ namespace Roda.MenuBar
         private readonly int _ownPid = Environment.ProcessId;
         private bool _wanted = true;
         private IntPtr _front;
-        private IntPtr _target;   // the window the open menu acts on
 
         /// <summary>The program's name, or null while no program window is in front on this screen.</summary>
         public string Name { get; private set; }
@@ -173,8 +172,7 @@ namespace Roda.MenuBar
         private void Build()
         {
             _menu.Items.Clear();
-            _target = _front;
-            IntPtr h = _target;
+            IntPtr h = _front;
             if (h == IntPtr.Zero || !IsWindow(h)) { _menu.Items.Add(new MenuItem { Header = "No window", IsEnabled = false }); return; }
 
             bool iconic = IsIconic(h), zoomed = IsZoomed(h);
