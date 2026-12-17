@@ -56,6 +56,7 @@ SpaceTexts none
 
 Var Update
 Var StartedSilent
+Var UnAdminLeft  ; uninstaller: the steps that need administrator rights and were skipped
 Var RodaIsShell
 Var RodaFolder   ; the Roda folder; Roda itself goes in its System
 Var StartsText
@@ -388,8 +389,15 @@ Section "Uninstall"
   Delete "$LOCALAPPDATA\Roda\info-stamp.json"
   ; (NSIS has no $COMMONAPPDATA; the old line never found the file. Fixed 7 Dec 2026)
   ReadEnvStr $2 "PROGRAMDATA"
+  ; 3809A: only Roda's protected copy in %ProgramFiles%\Roda\Roda is run with administrator rights. Without it the step is
+  ; skipped and the user is told at the end (the Roda folder, with its Roda.exe, is removed below).
+  StrCpy $UnAdminLeft ""
   IfFileExists "$2\Roda\w11ppi-panel-off.txt" 0 panelDone
-    ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
+    ${If} ${FileExists} "$PROGRAMFILES64\Roda\Roda\Roda.exe"
+      ExecShellWait "runas" "$PROGRAMFILES64\Roda\Roda\Roda.exe" "/w11ppi-panel on"
+    ${Else}
+      StrCpy $UnAdminLeft "$UnAdminLeft$\r$\n- W11PPI's info panel stays switched off. In a Command Prompt run as administrator: schtasks /Change /TN W11PPI-InfoOverlay /ENABLE"
+    ${EndIf}
   panelDone:
 
   ; 2825 (12 Dec 2026): the search helper's sign-in task and its copy in %ProgramFiles%\Roda\SearchHost go, with
@@ -403,12 +411,12 @@ Section "Uninstall"
   ${If} $0 == "0"
     StrCpy $3 "1"
   ${EndIf}
-  ; Prefer the administrator-protected copy in %ProgramFiles%\Roda\SearchHost so uninstall does not elevate a user-writable binary.
+  ; Only the administrator-protected copy in %ProgramFiles%\Roda\SearchHost is run with administrator rights (3809A).
   ${If} $3 == "1"
     ${If} ${FileExists} "$PROGRAMFILES64\Roda\SearchHost\RodaSearchHost.exe"
       ExecShellWait "runas" "$PROGRAMFILES64\Roda\SearchHost\RodaSearchHost.exe" "--uninstall"
-    ${ElseIf} ${FileExists} "$INSTDIR\RodaSearchHost.exe"
-      ExecShellWait "runas" "$INSTDIR\RodaSearchHost.exe" "--uninstall"
+    ${Else}
+      StrCpy $UnAdminLeft "$UnAdminLeft$\r$\n- The file search helper's sign-in task stays. In a Command Prompt run as administrator: schtasks /Delete /TN 'Roda search' /F, then delete the folder $PROGRAMFILES64\Roda\SearchHost if it is there."
     ${EndIf}
   ${EndIf}
 
@@ -462,6 +470,9 @@ Section "Uninstall"
     DeleteRegValue HKCU "Software\Roda" "Install_Dir"
   ${Else}
     DeleteRegKey HKCU "Software\Roda"
+  ${EndIf}
+  ${If} $UnAdminLeft != ""
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Roda was removed, but these steps need administrator rights and were skipped, because Roda's protected copy in $PROGRAMFILES64\Roda is not there:$UnAdminLeft" /SD IDOK
   ${EndIf}
 SectionEnd
 

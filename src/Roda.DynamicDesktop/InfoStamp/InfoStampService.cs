@@ -320,7 +320,21 @@ namespace Roda.DynamicDesktop.InfoStamp
             problem = null;
             try
             {
-                string exe = Environment.ProcessPath;
+                // 3402: an administrator runs only the Roda.exe in %ProgramFiles%\Roda\Roda that only administrators can change
+                var copy = ProtectedFolder.EnsureAsync("roda", ProtectedFolder.RunningTag).GetAwaiter().GetResult();
+                string exe = ProtectedFolder.ProgramToElevate(copy, "roda", "Roda.exe", Environment.ProcessPath, out problem);
+                if (exe == null)
+                {
+                    if (problem == null) ShellLogger.Info("InfoStamp: W11PPI's panel was not switched: the administrator question was answered No");
+                    else
+                    {
+                        ShellLogger.Warning($"InfoStamp: W11PPI's panel was not switched: no protected copy of Roda: {problem}");
+                        problem = "Roda could not make the protected copy that administrator rights need: " + problem;
+                    }
+                    return false;
+                }
+                if (copy.Folder == null)
+                    ShellLogger.Warning("InfoStamp: this Roda has no release on GitHub to check a protected copy against; the switch runs Roda.exe from Roda's own folder");
                 ShellLogger.Info($"InfoStamp: asking for administrator rights to switch W11PPI's panel {(on ? "on" : "off")} ({exe} /w11ppi-panel {(on ? "on" : "off")})");
                 using Process p = Process.Start(new ProcessStartInfo(exe, "/w11ppi-panel " + (on ? "on" : "off")) { UseShellExecute = true, Verb = "runas" });
                 if (p == null) { problem = "Windows did not start the switch."; return false; }
