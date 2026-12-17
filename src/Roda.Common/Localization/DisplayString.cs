@@ -511,8 +511,6 @@ namespace Roda.Common.Localization
 
 
 
-        public static string sSettings_General_FoldersOpenDesktopOverlay => getString();
-
 
         public static string sSettings_MenuBar_EnableMenuBarAutoHide => getString();
 
@@ -763,8 +761,6 @@ namespace Roda.Common.Localization
 
 
         public static string sCommand_OpenFile => getString();
-
-        public static string sCommand_OpenLocation => getString();
 
         public static string sCommand_OpenDesktopOverlay => getString();
 

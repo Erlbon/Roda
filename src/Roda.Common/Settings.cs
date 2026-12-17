@@ -155,12 +155,6 @@ namespace Roda.Common
             }
         }
 
-        private bool _foldersOpenDesktopOverlay = true;
-        public bool FoldersOpenDesktopOverlay
-        {
-            get => _foldersOpenDesktopOverlay;
-            set => Set(ref _foldersOpenDesktopOverlay, value);
-        }
         #endregion
 
         #region Desktop

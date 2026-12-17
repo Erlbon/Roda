@@ -221,13 +221,6 @@ namespace Roda.DynamicDesktop
 
             if (builder.Commands.Count > 0)
             {
-                // If the [SHIFT] key is held, don't change the default action to ours
-                // Only set as the default action for filesystem items because we don't support all shell views
-                if (ContextMenuCommandUIDs.ContainsValue("OpenLocation") && !KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.ShiftKey))
-                {
-                    builder.DefaultItemUID = ContextMenuCommandUIDs.FirstOrDefault(item => item.Value == "OpenLocation").Key;
-                }
-
                 builder.AddSeparator();
             }
 
@@ -367,7 +360,7 @@ namespace Roda.DynamicDesktop
                 // [Enter] => Open file
                 case Key.Enter:
                     if (!icon.File.IsFolder) _desktopManager.IsOverlayOpen = false;
-                    _commandService.InvokeCommand(icon.File.IsFolder ? "OpenLocation" : "OpenFile", ("Path", icon.File.Path), ("NoOverlay", true));
+                    _commandService.InvokeCommand(icon.File.IsFolder ? "OpenLocationInWindow" : "OpenFile", ("Path", icon.File.Path), ("NoOverlay", true));
                     break;
 
                 // [F2] => Rename Item (Roda change, 2 Dec 2026, card 493: the rename the right-click menu already has;

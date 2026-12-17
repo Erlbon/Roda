@@ -309,7 +309,7 @@ namespace Roda.MenuBar
             // 2833 (B5): the folders are read now, off the UI thread, so the first open finds them ready
             if (PlacesMenu.Visibility == Visibility.Visible)
             {
-                _filesMenu ??= new FilesMenu(PlacesMenu, _commandService, () => _settings.FoldersOpenDesktopOverlay, _rodaApplication);
+                _filesMenu ??= new FilesMenu(PlacesMenu, _commandService, _rodaApplication);
                 _filesMenu.ReadAhead();
             }
 #endif

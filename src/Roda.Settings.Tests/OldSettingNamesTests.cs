@@ -50,5 +50,19 @@ namespace Roda.Settings.Tests
             Assert.False(s.EnableMenuHotKey);
             Assert.Equal("imageWallpaper", s.DesktopBackgroundType);
         }
+
+        [Fact]
+        public void A_removed_setting_in_an_old_file_does_not_stop_the_rest_loading_and_is_dropped_on_save()
+        {
+            using var t = new TempDir();
+            string file = Path.Combine(t.Path, "settings.json");
+            File.WriteAllText(file, "{\"FoldersOpenDesktopOverlay\":false,\"BackgroundImageStyle\":2}");
+
+            var sf = new SettingsFile<RodaSettings>(file, new RodaSettings());
+
+            Assert.Equal(2, sf.Settings.BackgroundImageStyle);
+            sf.Settings = sf.Settings;
+            Assert.DoesNotContain("FoldersOpenDesktopOverlay", File.ReadAllText(file));
+        }
     }
 }

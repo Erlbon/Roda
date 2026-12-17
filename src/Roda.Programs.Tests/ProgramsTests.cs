@@ -238,6 +238,19 @@ namespace Roda.Programs.Tests
             Assert.Equal("chocolatey/git", batch[1].ChocolateyOnly.Source + "/" + batch[1].ChocolateyOnly.Id);
         }
 
+        [Theory]
+        [InlineData(false, false, true)]    // a standard user: Windows' prompt would ask for another account
+        [InlineData(false, true, false)]    // an administrator before the prompt: a yes is enough
+        [InlineData(true, false, false)]    // already elevated: no prompt at all
+        public void OnlyAStandardUserIsToldChocolateyNeedsAnAdministratorAccount(bool elevated, bool canElevateAsSelf, bool standard)
+        {
+            Assert.Equal(standard, ProgramsService.IsStandardUser(elevated, canElevateAsSelf));
+            var op = ProgramOperation.Install(new ProgramEntry { Choco = "filezilla", Name = "FileZilla" });
+            OperationResult refused = ProgramsService.NeedsAdminAccount(op);
+            Assert.Equal(OperationOutcome.Refused, refused.Outcome);
+            Assert.Contains("administrator account", refused.Message);
+        }
+
         [Fact]
         public void ResultsAreReadAsTheHelperWritesThem_AHalfWrittenLineWaits()
         {
