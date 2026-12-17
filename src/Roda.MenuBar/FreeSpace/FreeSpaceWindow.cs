@@ -453,10 +453,47 @@ namespace Roda.MenuBar.FreeSpace
             var (python, script) = _peroxide.Value;
             string outJson = Path.Combine(_work, "clean.json");
             _clean.IsEnabled = false;
-            Busy(_cleanStatus, _cleanBar, "Cleaning... Files in use are left alone.", true);
-            ShellLogger.Info($"Free up space: cleaning {string.Join(",", ticked.Select(i => i.Id))} on {_drive}");
+            bool unprotected = false;
             try
             {
+                // 3402: an administrator runs only a copy in %ProgramFiles%\Roda that only administrators can change
+                string tag = SpokeManager.Instance.Records.Get("peroxide")?.Tag;
+                Busy(_cleanStatus, _cleanBar, "Checking PEroxide's protected copy...", true);
+                var copy = await ProtectedFolder.EnsureAsync("peroxide", tag,
+                    () => Busy(_cleanStatus, _cleanBar, "Clean runs PEroxide as an administrator, from a protected copy in Program Files. Windows asks once to make that copy...", true), _closing.Token);
+                if (copy.Cancelled)
+                {
+                    Busy(_cleanStatus, _cleanBar, "Nothing was cleaned: Windows' question about an administrator was answered No.", false);
+                    ShowCleanButton();
+                    return;
+                }
+                if (copy.Problem != null)
+                {
+                    ShellLogger.Warning($"Free up space: no protected copy of PEroxide: {copy.Problem}");
+                    Busy(_cleanStatus, _cleanBar, $"Nothing was cleaned: Roda could not make the protected copy of PEroxide: {copy.Problem}.", false);
+                    ShowCleanButton();
+                    return;
+                }
+                if (copy.Folder != null)
+                {
+                    python = ProtectedFolder.PathOf("peroxide", "python.exe");
+                    script = ProtectedFolder.PathOf("peroxide", "app", "peroxide.py");
+                    if (!ProtectedFolder.IsProtected(python) || !ProtectedFolder.IsProtected(script))
+                    {
+                        Busy(_cleanStatus, _cleanBar, "Nothing was cleaned: the protected copy of PEroxide did not pass Roda's check.", false);
+                        ShowCleanButton();
+                        return;
+                    }
+                }
+                else
+                {
+                    ShellLogger.Warning("Free up space: PEroxide has no release on GitHub to check a protected copy against; it runs from its own folder");
+                    unprotected = true;
+                }
+                Busy(_cleanStatus, _cleanBar, unprotected
+                    ? "Cleaning... Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected."
+                    : "Cleaning... Files in use are left alone.", true);
+                ShellLogger.Info($"Free up space: cleaning {string.Join(",", ticked.Select(i => i.Id))} on {_drive}");
                 // The elevated run writes clean.json and progress.jsonl as an administrator, and a file made that way
                 // inherits only the folder's administrator rights: Roda, not elevated, was then refused its own result
                 // (14 Dec 2026, 22:09). The folder gives this user rights that every new file inherits.
@@ -476,7 +513,9 @@ namespace Roda.MenuBar.FreeSpace
                     WorkingDirectory = _work,
                 });
                 var exited = p.WaitForExitAsync(_closing.Token);
-                await WithElapsedAsync(exited.ContinueWith(_ => 0), _cleanStatus, _cleanBar, t => $"Cleaning... {t}. Files in use are left alone.", pollProgress: true);
+                await WithElapsedAsync(exited.ContinueWith(_ => 0), _cleanStatus, _cleanBar, unprotected
+                    ? t => $"Cleaning... {t}. Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected."
+                    : t => $"Cleaning... {t}. Files in use are left alone.", pollProgress: true);
                 await exited;
                 var result = File.Exists(outJson) ? FreeSpaceRules.ReadResult(File.ReadAllText(outJson)) : null;
                 ShowFree();
