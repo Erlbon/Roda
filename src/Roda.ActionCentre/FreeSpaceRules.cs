@@ -82,6 +82,26 @@ namespace Roda.ActionCentre
             return items;
         }
 
+        /// <summary>The newest {"ev":"item","n","of","id"} line of PEroxide's progress.jsonl: item n of "of" has started.
+        /// Null when there is none yet. A half-written last line is ignored.</summary>
+        public static (int N, int Of, string Id)? ReadProgress(string jsonl)
+        {
+            (int, int, string)? last = null;
+            foreach (string line in (jsonl ?? "").Split('\n'))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(line);
+                    var e = doc.RootElement;
+                    if (Str(e, "ev") == "item" && e.TryGetProperty("n", out var n) && n.TryGetInt32(out int nn)
+                        && e.TryGetProperty("of", out var of) && of.TryGetInt32(out int total) && total > 0)
+                        last = (nn, total, Str(e, "id"));
+                }
+                catch (JsonException) { }
+            }
+            return last;
+        }
+
         /// <summary>Reads the result file of "peroxide.py run" (--out); null when it cannot be read.</summary>
         public static CleanResult ReadResult(string json)
         {

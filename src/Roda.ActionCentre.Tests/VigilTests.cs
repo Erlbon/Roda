@@ -366,6 +366,14 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void FreeSpace_progress_is_the_newest_item_line_and_ignores_a_half_written_one()
+        {
+            Assert.Null(FreeSpaceRules.ReadProgress(@"{""ev"": ""profile"", ""n"": 1, ""of"": 1}"));
+            var p = FreeSpaceRules.ReadProgress("{\"ev\": \"profile\", \"n\": 1, \"of\": 1}\n{\"ev\": \"item\", \"n\": 2, \"of\": 30, \"id\": \"system.tmp\"}\n{\"ev\": \"item\", \"n\": 3, \"of\": 30, \"id");
+            Assert.Equal((2, 30, "system.tmp"), p.Value);
+        }
+
+        [Fact]
         public void FreeSpace_cleans_only_the_ticked_items_on_the_alerts_drive()
         {
             // the root goes unquoted: "C:\" before a closing quote would swallow the quote and the next argument
