@@ -29,6 +29,39 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AnIconGivenARoomShowsOnlyInThatRoomsBarAndInTheList()
+        {
+            string list = TrayRoomIcons.With("", "discord.exe", "games");
+            Assert.Equal("games", TrayRoomIcons.RoomOf(list, "discord.exe"));
+            Assert.True(TrayRoomIcons.Visible(false, "games", false, "games", false));
+            Assert.False(TrayRoomIcons.Visible(false, "media", false, "games", false));
+            Assert.False(TrayRoomIcons.Visible(false, null, true, "games", true));    // not on the rail, even ticked for it
+            Assert.False(TrayRoomIcons.Visible(false, null, false, "games", false));  // nor in the menu bar's tray
+            Assert.True(TrayRoomIcons.Visible(true, null, false, "games", false));    // the list shows every icon
+        }
+
+        [Fact]
+        public void AnIconWithNoRoomFollowsTheRailTickAndNeverShowsInARoomBar()
+        {
+            Assert.True(TrayRoomIcons.Visible(false, null, true, null, true));
+            Assert.False(TrayRoomIcons.Visible(false, null, true, null, false));
+            Assert.True(TrayRoomIcons.Visible(false, null, false, null, false));      // the menu bar's tray has its own fold
+            Assert.False(TrayRoomIcons.Visible(false, "games", false, null, true));
+        }
+
+        [Fact]
+        public void ChangingOrClearingAnIconsRoomKeepsTheOthersAndKeysMayHoldEqualsSigns()
+        {
+            string list = TrayRoomIcons.With(TrayRoomIcons.With("", "a=b.exe", "games"), "c.exe", "media");
+            list = TrayRoomIcons.With(list, "a=b.exe", "data");
+            Assert.Equal("data", TrayRoomIcons.RoomOf(list, "a=b.exe"));
+            Assert.Equal("media", TrayRoomIcons.RoomOf(list, "c.exe"));
+            list = TrayRoomIcons.With(list, "c.exe", null);
+            Assert.Null(TrayRoomIcons.RoomOf(list, "c.exe"));
+            Assert.Equal("data", TrayRoomIcons.RoomOf(list, "a=b.exe"));
+        }
+
+        [Fact]
         public void TheFileDecidesNotTheCaseAndAnIconWithoutOneIsKnownByItsTitle()
         {
             Assert.Equal(TrayRailIcons.KeyOf(@"C:\Tools\A.exe", "x"), TrayRailIcons.KeyOf(@"c:\tools\a.EXE", "y"));

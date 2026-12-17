@@ -1,5 +1,4 @@
-// Roda addition (17 Dec 2026, card 3707A). Licensed under the Apache License 2.0, like the rest of this tree.
-using System;
+// Roda addition (17 Dec 2026, cards 3707A, 3700A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,13 +6,15 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using ManagedShell.WindowsTray;
 using Roda.Common;
+using Roda.FeatureDesktops;
 
 namespace Roda.MenuBarExtensions
 {
     /// <summary>
     /// The tray list (3707A, Erlend 17 Dec 2026: "We needed to show all icons at one place there, but as long as the icons
-    /// are at ONE screen, they do not have to be at the main rail"): every program icon in one popup, each working as on the
-    /// rail, with a tick to put it on the rail or take it off. Windows' doubles of Roda's own items are left out.
+    /// are at ONE screen, they do not have to be at the main rail"): every program icon in one popup, each working as on
+    /// the rail, with a tick to put it on the rail and a room it belongs to (3700A: that room's bar then shows it, and
+    /// the main places do not). Windows' doubles of Roda's own items are left out.
     /// </summary>
     internal sealed class TrayList
     {
@@ -30,9 +31,8 @@ namespace Roda.MenuBarExtensions
             {
                 Focusable = false,
                 ItemsSource = new CompositeCollection { unpinned, pinned },
-                ItemTemplate = Row(host),
+                ItemTemplate = RowTemplate(host),
             };
-            items.Items.Filter = o => !(o is NotifyIcon icon) || !TrayDoublesNow.IsDouble(icon);
 
             var title = new TextBlock { Text = "Program icons", FontWeight = FontWeights.SemiBold, Margin = new Thickness(15, 10, 15, 8) };
             title.SetResourceReference(TextBlock.ForegroundProperty, "SearchTitleText");
@@ -43,7 +43,7 @@ namespace Roda.MenuBarExtensions
                 Child = new ScrollViewer { Content = items, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(4) }
             };
             body.SetResourceReference(Border.BackgroundProperty, "SearchResultBackground1");
-            var card = new Border { Width = 300, BorderThickness = new Thickness(1), Child = new StackPanel { Children = { head, body } } };
+            var card = new Border { Width = 420, BorderThickness = new Thickness(1), Child = new StackPanel { Children = { head, body } } };
             card.SetResourceReference(Border.BorderBrushProperty, "SearchResultSubtext");
             _popup = new Popup { Placement = PlacementMode.Left, StaysOpen = false, Child = card };
         }
@@ -54,52 +54,78 @@ namespace Roda.MenuBarExtensions
             _popup.IsOpen = true;
         }
 
-        /// <summary>A row: the icon, which works as it does anywhere, its title, and the tick for the rail.</summary>
-        private static DataTemplate Row(SystemTray host)
+        private static DataTemplate RowTemplate(SystemTray host)
         {
-            var icon = new FrameworkElementFactory(typeof(SystemTrayIcon));
-            icon.SetValue(SystemTrayIcon.HostProperty, host);
-            icon.SetValue(SystemTrayIcon.InListProperty, true);
-            icon.SetValue(Grid.ColumnProperty, 0);
-            icon.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-
-            var name = new FrameworkElementFactory(typeof(TextBlock));
-            name.SetBinding(TextBlock.TextProperty, new Binding(nameof(NotifyIcon.Title)));
-            name.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
-            name.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            name.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 6, 0));
-            name.SetResourceReference(TextBlock.ForegroundProperty, "SearchTitleText");
-            name.SetValue(Grid.ColumnProperty, 1);
-
-            var tick = new FrameworkElementFactory(typeof(CheckBox));
-            tick.SetValue(ContentControl.ContentProperty, "On the rail");
-            tick.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            tick.SetValue(Grid.ColumnProperty, 2);
-            tick.SetResourceReference(Control.ForegroundProperty, "SearchTitleText");
-            tick.AddHandler(FrameworkElement.LoadedEvent, new RoutedEventHandler(TickLoaded));
-
-            var grid = new FrameworkElementFactory(typeof(Grid));
-            grid.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 2, 4, 2));
-            foreach (GridLength width in new[] { new GridLength(34), new GridLength(1, GridUnitType.Star), GridLength.Auto })
-            {
-                var column = new FrameworkElementFactory(typeof(ColumnDefinition));
-                column.SetValue(ColumnDefinition.WidthProperty, width);
-                grid.AppendChild(column);
-            }
-            grid.AppendChild(icon);
-            grid.AppendChild(name);
-            grid.AppendChild(tick);
-            return new DataTemplate { VisualTree = grid };
+            var row = new FrameworkElementFactory(typeof(TrayRow));
+            row.SetValue(TrayRow.HostProperty, host);
+            return new DataTemplate { VisualTree = row };
         }
 
-        private static void TickLoaded(object sender, RoutedEventArgs e)
+        /// <summary>A row: the icon, which works as it does anywhere, its title, the room it belongs to, and the tick for
+        /// the rail. A double of one of Roda's own items takes no row (a filter does not work on the two lists together).</summary>
+        private sealed class TrayRow : Grid
         {
-            var box = (CheckBox)sender;
-            if (!(box.DataContext is NotifyIcon icon)) return;
-            string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
-            box.IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, key);
-            box.Click += (s, args) =>
-                Settings.Instance.TrayRailIcons = TrayRailIcons.With(Settings.Instance.TrayRailIcons, key, box.IsChecked == true);
+            public static readonly DependencyProperty HostProperty = DependencyProperty.Register("Host", typeof(SystemTray), typeof(TrayRow),
+                new PropertyMetadata(null, (d, e) => ((TrayRow)d)._icon.Host = (SystemTray)e.NewValue));
+
+            private static readonly string[] Rooms =
+            {
+                FeatureKinds.Media, FeatureKinds.Games, FeatureKinds.Ai, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Machine, FeatureKinds.Data
+            };
+
+            private readonly SystemTrayIcon _icon = new SystemTrayIcon { InList = true, VerticalAlignment = VerticalAlignment.Center };
+            private readonly ComboBox _room = new ComboBox { MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            private readonly CheckBox _tick = new CheckBox { Content = "On the rail", VerticalAlignment = VerticalAlignment.Center };
+            private bool _loading;
+
+            public TrayRow()
+            {
+                Margin = new Thickness(4, 2, 4, 2);
+                ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+                ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
+                name.SetBinding(TextBlock.TextProperty, new Binding(nameof(NotifyIcon.Title)));
+                name.SetResourceReference(TextBlock.ForegroundProperty, "SearchTitleText");
+                _tick.SetResourceReference(Control.ForegroundProperty, "SearchTitleText");
+                _room.ToolTip = "The room whose bar shows this icon";
+                _room.Items.Add(new ComboBoxItem { Content = "Main tray", Tag = "" });
+                foreach (string kind in Rooms) _room.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(kind), Tag = kind });
+                SetColumn(name, 1); SetColumn(_room, 2); SetColumn(_tick, 3);
+                Children.Add(_icon); Children.Add(name); Children.Add(_room); Children.Add(_tick);
+
+                DataContextChanged += (s, e) => Load();
+                _room.SelectionChanged += (s, e) => { if (!_loading) Save(); };
+                _tick.Click += (s, e) => Save();
+            }
+
+            private NotifyIcon Icon => DataContext as NotifyIcon;
+
+            private void Load()
+            {
+                NotifyIcon icon = Icon;
+                if (icon == null) return;
+                Visibility = TrayDoublesNow.IsDouble(icon) ? Visibility.Collapsed : Visibility.Visible;
+                string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
+                string room = TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key) ?? "";
+                _loading = true;
+                _room.SelectedItem = _room.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == room) ?? _room.Items[0];
+                _tick.IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, key);
+                _tick.IsEnabled = room == "";   // an icon that belongs to a room is not on the rail
+                _loading = false;
+            }
+
+            private void Save()
+            {
+                NotifyIcon icon = Icon;
+                if (icon == null) return;
+                string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
+                string room = (string)((ComboBoxItem)_room.SelectedItem)?.Tag ?? "";
+                Settings.Instance.TrayRoomIcons = TrayRoomIcons.With(Settings.Instance.TrayRoomIcons, key, room);
+                Settings.Instance.TrayRailIcons = TrayRailIcons.With(Settings.Instance.TrayRailIcons, key, _tick.IsChecked == true);
+                _tick.IsEnabled = room == "";
+            }
         }
     }
 }

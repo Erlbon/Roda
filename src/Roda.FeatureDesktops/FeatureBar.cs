@@ -89,6 +89,11 @@ namespace Roda.FeatureDesktops
         private readonly JobsButton _jobs = new JobsButton { Visibility = Visibility.Collapsed };
 #endif
 
+        private readonly ContentControl _roomTray = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Center };
+
+        /// <summary>3700A: the program icons that belong to this room (set by the host; none when nothing makes them).</summary>
+        public FrameworkElement RoomTray { set => _roomTray.Content = value; }
+
         private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         private readonly StackPanel _programs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -144,7 +149,11 @@ namespace Roda.FeatureDesktops
             DockPanel.SetDock(_layoutButton, Dock.Right);
             dock.Children.Add(_layoutButton);
 
-            // the quota strip, left of the layout button (hidden until the Code room's host sets it)
+            // 3700A: the program icons of this room, left of the layout button
+            DockPanel.SetDock(_roomTray, Dock.Right);
+            dock.Children.Add(_roomTray);
+
+            // the quota strip, left of the room's icons (hidden until the Code room's host sets it)
             DockPanel.SetDock(_quota, Dock.Right);
             dock.Children.Add(_quota);
 
