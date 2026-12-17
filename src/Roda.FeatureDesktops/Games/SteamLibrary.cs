@@ -62,6 +62,16 @@ namespace Roda.FeatureDesktops.Games
         Size,
     }
 
+    /// <summary>The library tabs (3704A: "each of these tabs has a different library"): Steam's own list, and the three
+    /// parts the console library is cut into. Here, not with the console view, because the saved setting names it.</summary>
+    public enum LibraryArea
+    {
+        Steam,
+        Consoles,
+        ScummVm,
+        Dos,
+    }
+
     public sealed class SteamLibrary
     {
         /// <summary>Steam's own runtime parts, which have appmanifests but are not games: by number where it is

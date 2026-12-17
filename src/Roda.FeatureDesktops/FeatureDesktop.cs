@@ -112,11 +112,11 @@ namespace Roda.FeatureDesktops
         /// <summary>The games desktop's order (2238C), kept; last played first by default.</summary>
         [JsonPropertyName("sort")] public Games.GameSort Sort { get; set; } = Games.GameSort.LastPlayed;
 
-        /// <summary>The games library's switch (2805C): the console games (true) or Steam's (false). Null until the person
-        /// turns it: then Steam's while Steam is on the PC, else the console games.</summary>
-        [JsonPropertyName("consoles")]
+        /// <summary>The games library's tab (2805C, 3704A): Steam, Consoles, ScummVM or DOS. Null until the person turns
+        /// it: then Steam's while Steam is on the PC, else the console games.</summary>
+        [JsonPropertyName("area")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public bool? ShowConsoles { get; set; }
+        public Games.LibraryArea? LibraryArea { get; set; }
 
         /// <summary>The games already told about once that they chose another screen in exclusive full screen (2243C).</summary>
         [JsonPropertyName("toldFullScreen")] public List<uint> ToldFullScreen { get; set; } = new List<uint>();

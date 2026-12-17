@@ -2177,6 +2177,8 @@
   "Looking for console games...": "Leter etter konsollspill...",
   "Console games live in a folder of your choice. Roda looks through it and puts each game on its console's shelf.": "Konsollspill ligger i en mappe du velger. Roda leter gjennom den og setter hvert spill på konsollens hylle.",
   "No console games were found in {0}.": "Fant ingen konsollspill i {0}.",
+  "No ScummVM games were found in {0}.": "Fant ingen ScummVM-spill i {0}.",
+  "No DOS games were found in {0}.": "Fant ingen DOS-spill i {0}.",
   "Games for the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and more start in ares, a separate download Roda fetches when you say yes. Games for newer consoles start in their own emulator when it is on this PC: Dolphin, PCSX2, PPSSPP, RPCS3, Cemu and others.": "Spill for NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn og flere starter i ares, en egen nedlasting som Roda henter når du sier ja. Spill for nyere konsoller starter i sin egen emulator når den finnes på denne PC-en: Dolphin, PCSX2, PPSSPP, RPCS3, Cemu og andre.",
   "{0} games start in {1}, a separate download. Get it, and Roda fetches it from its makers' releases.": "{0}-spill starter i {1}, en egen nedlasting. Hent den, så laster Roda den ned fra utgivelsene til dem som lager den.",
   "Console not known": "Ukjent konsoll",
