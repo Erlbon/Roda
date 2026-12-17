@@ -93,9 +93,12 @@ namespace Roda.ActionCentre
 
         public static AlertItem FromHistory(HistoryEntry h, DateTime now)
         {
+            bool grouped = h.Count > 1;
             return new AlertItem
             {
-                Id = h.Alert.Id, Source = T(h.Alert.Source), Title = T(h.Alert.Title), Message = T(h.Alert.Message),
+                Id = h.Alert.Id, Source = T(h.Alert.Source),
+                Title = grouped ? $"{T(h.Alert.Group)} ({h.Count})" : T(h.Alert.Title),
+                Message = grouped ? T("Latest:") + " " + T(h.Alert.Title) : T(h.Alert.Message),
                 Stripe = ColourBrush(h.Alert.Colour),
                 Badge = T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),
                 Time = FormatTime(h.Alert.Created, now), Detail = $"{T("ended")} {FormatTime(h.Ended, now)}",

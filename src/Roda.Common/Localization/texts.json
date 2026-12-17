@@ -4333,6 +4333,7 @@
   "yesterday": "i går",
   "expires": "utløper",
   "ended": "avsluttet",
+  "Latest:": "Siste:",
   "{0} (desktop {1} of {2}). Turn the mouse wheel here to change desktop.": "{0} (skrivebord {1} av {2}). Bruk musehjulet her for å bytte skrivebord.",
   "{0} free of {1}": "{0} ledig av {1}",
   "{0} (not available yet)": "{0} (ikke tilgjengelig ennå)",

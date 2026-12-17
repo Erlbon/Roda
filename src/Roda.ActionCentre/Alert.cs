@@ -36,6 +36,11 @@ namespace Roda.ActionCentre
         /// </summary>
         public string Key { get; set; }
 
+        /// <summary>
+        /// Optional: the program's name. Ended alerts with the same group share one row in the history, with a count.
+        /// </summary>
+        public string Group { get; set; }
+
         /// <summary>Where it came from: "Disk", "CPU", "Windows Update", a program name.</summary>
         public string Source { get; set; }
 
@@ -83,5 +88,8 @@ namespace Roda.ActionCentre
         public Alert Alert { get; set; }
         public DateTime Ended { get; set; }
         public AlertEndReason Reason { get; set; }
+
+        /// <summary>How many ended alerts of the same group this row stands for.</summary>
+        public int Count { get; set; } = 1;
     }
 }

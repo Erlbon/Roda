@@ -263,6 +263,7 @@ namespace Roda
                 {
                     Key = key,
                     Source = "AI",
+                    Group = AiHub.Profiles.Find(c.Session.Client)?.Name ?? c.Session.Client ?? "AI",
                     Title = c.Session.Name + " is waiting for you",
                     Message = (AiHub.Profiles.Find(c.Session.Client)?.Name ?? c.Session.Client ?? "An AI session") + " needs an answer.",
                     Colour = Roda.ActionCentre.AlertColour.Blue,
