@@ -43,6 +43,7 @@ namespace Roda.FeatureDesktops
             public int ProcessId;
             public string ProgramPath;
             public DateTime Started;
+            public AresSession Ares;   // null for another emulator
         }
 
         private static string GamesFolder => Path.Combine(Roda.Places.RodaFolder.Root, "Games");
@@ -332,6 +333,7 @@ namespace Roda.FeatureDesktops
                 return;
             }
             Started(g, result.Session.ProcessId, ares);
+            _consoleRun.Ares = result.Session;
             AresEnd end = await result.Session.Ended;
             if (end.Problems.Count > 0) ShellLogger.Info("Games: ares ended: " + string.Join(" ", end.Problems.Select(p => p.Text)));
             Ended(result.Session.ProcessId);
@@ -499,6 +501,11 @@ namespace Roda.FeatureDesktops
         {
             IntPtr foreground = Native.GetForegroundWindow();
             Native.GetWindowThreadProcessId(foreground, out uint pid);
+            if (action == PadAction.Leave)
+            {
+                if (_consoleRun != null && pid == (uint)_consoleRun.ProcessId) LeaveConsoleGame(_consoleRun);
+                return;
+            }
             if (pid != (uint)Environment.ProcessId)
             {
                 _padsAway = true;
@@ -523,6 +530,24 @@ namespace Roda.FeatureDesktops
             GameLibraryWindow w = _libraries.Values.FirstOrDefault(l => new System.Windows.Interop.WindowInteropHelper(l).Handle == foreground)
                 ?? _libraries.Values.FirstOrDefault(l => l.IsVisible);
             w?.PadKey(key.Value);
+        }
+
+        /// <summary>3332A: Guide/PS, or Select and Start together, closes the console game in front. ares closes as its own
+        /// close button does, so it saves; another emulator's window is asked to close.</summary>
+        private void LeaveConsoleGame(ConsoleRun run)
+        {
+            ShellLogger.Info("Games: the pad leaves " + run.Game.Name);
+            if (run.Ares != null)
+            {
+                _ = run.Ares.CloseAsync(TimeSpan.FromSeconds(5));
+                return;
+            }
+            try
+            {
+                using Process p = Process.GetProcessById(run.ProcessId);
+                p.CloseMainWindow();
+            }
+            catch (ArgumentException) { }   // it ended a moment ago
         }
 
         private void StopPads()
