@@ -56,6 +56,7 @@ namespace Roda.FeatureDesktops
         /// pages whose desktop or page is gone.</summary>
         private void SyncWebPages()
         {
+            SyncDataRooms();
             List<FeatureDesktop> present = Present();
             foreach (OpenPage o in _open.ToList())
             {
@@ -97,12 +98,12 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>Puts Roda's window on the desktop's screen before the layout gives it its place.</summary>
-        private void PlaceOnScreen(WebPageWindow w, FeatureDesktop d)
+        private void PlaceOnScreen(Window w, FeatureDesktop d)
         {
             var s = Screens().FirstOrDefault(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
             if (s.Screen == null) return;
             System.Drawing.Rectangle wa = d.HideBars ? s.Screen.Bounds : s.Screen.WorkingArea;
-            IntPtr h = w.Handle;
+            IntPtr h = new System.Windows.Interop.WindowInteropHelper(w).Handle;
             if (h == IntPtr.Zero) return;
             Native.SetWindowPos(h, IntPtr.Zero, wa.Left, wa.Top, wa.Width, wa.Height, Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
         }
@@ -121,6 +122,7 @@ namespace Roda.FeatureDesktops
         private void CloseAllPages()
         {
             _claimTimer?.Stop();
+            CloseAllData();
             foreach (OpenPage o in _open.Where(o => o.Window != null).ToList()) ClosePage(o);
             _open.Clear();
         }
@@ -229,7 +231,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The pages' windows on the desktop's screen in z-order, the front first; minimised ones left out.</summary>
         private List<IntPtr> WebLaidOut(FeatureDesktop d, List<IntPtr> top)
         {
-            var mine = new HashSet<IntPtr>(_open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd));
+            var mine = new HashSet<IntPtr>(_open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd).Concat(DataHandles(d)));
             return top.Where(w => mine.Contains(w) && !Native.IsIconic(w)
                 && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
         }

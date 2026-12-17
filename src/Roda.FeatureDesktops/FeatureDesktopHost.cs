@@ -267,6 +267,7 @@ namespace Roda.FeatureDesktops
             {
 #if !RODAPE
                 if (IsWeb(gone)) { WebScreenGone(gone); continue; }
+                if (IsData(gone)) { DataScreenGone(gone); continue; }
 #endif
                 List<IntPtr> windows = WindowsOfDesktopAnywhere(gone).ToList();
                 if (string.Equals(gone.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase))
@@ -296,7 +297,10 @@ namespace Roda.FeatureDesktops
                 }
 #if !RODAPE
                 foreach (FeatureDesktop d in back)
+                {
                     if (IsWeb(d)) WebScreenBack(d);
+                    if (IsData(d)) DataScreenBack(d);
+                }
 #endif
             }
 #if !RODAPE
@@ -562,12 +566,12 @@ namespace Roda.FeatureDesktops
             }
         }
 
-        public static readonly IReadOnlyList<string> AllKinds = new[] { FeatureKinds.Media, FeatureKinds.Games, FeatureKinds.Machine, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Ai };
+        public static readonly IReadOnlyList<string> AllKinds = new[] { FeatureKinds.Media, FeatureKinds.Games, FeatureKinds.Machine, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Data, FeatureKinds.Ai };
 
-        /// <summary>Media, Games, Web page and AI are built (AI folded in from its own base, 2295A); the other kinds
+        /// <summary>Media, Games, Web page, Data and AI are built (AI folded in from its own base, 2295A); the other kinds
         /// come in later builds. Web page and AI are not in RodaPE.</summary>
 #if !RODAPE
-        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games || kind == FeatureKinds.Web || kind == FeatureKinds.Ai;
+        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games || kind == FeatureKinds.Web || kind == FeatureKinds.Data || kind == FeatureKinds.Ai;
 #else
         public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games;
 #endif
@@ -938,7 +942,7 @@ namespace Roda.FeatureDesktops
                     var s = screens.First(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
                     bool web = false;
 #if !RODAPE
-                    web = IsWeb(d);
+                    web = IsWeb(d) || IsData(d);
 #endif
                     List<IntPtr> mine = web
 #if !RODAPE

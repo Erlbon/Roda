@@ -30,6 +30,9 @@ namespace Roda.FeatureDesktops
         public const string Web = "web";
         public const string Ai = "ai";
 
+        /// <summary>The Data room (17 Dec 2026, 3680B): tabs for Snowflake, Databricks and others, each with its environments.</summary>
+        public const string Data = "data";
+
         /// <summary>The games desktop (7 Dec 2026, 2250A: "Games"), which reads the local Steam install.</summary>
         public const string Games = "games";
 
@@ -50,6 +53,7 @@ namespace Roda.FeatureDesktops
             Web => "Web page",
             Ai => "Code",   // shown as Code (Erlend, 11 Dec 2026); the saved id stays "ai"
             Games => "Games",
+            Data => "Data",
             _ => kind,
         };
 
@@ -68,6 +72,7 @@ namespace Roda.FeatureDesktops
             Web => "Stop using this screen for Web page",
             Ai => "Stop using this screen for Code",
             Games => "Stop using this screen for Games",
+            Data => "Stop using this screen for Data",
             _ => "Stop using this screen as a room",
         };
     }
@@ -100,6 +105,9 @@ namespace Roda.FeatureDesktops
         /// <summary>The Web page kind's pages (2275B, 2283B: the list starts empty). Kept when the kind changes, so a
         /// screen switched to Media and back has its pages again.</summary>
         [JsonPropertyName("pages")] public List<WebPage> Pages { get; set; } = new List<WebPage>();
+
+        /// <summary>The Data kind's tabs on row 1 (3686B), each with its environments. Kept when the kind changes.</summary>
+        [JsonPropertyName("dataTabs")] public List<DataTab> DataTabs { get; set; } = new List<DataTab>();
 
         /// <summary>The games desktop's order (2238C), kept; last played first by default.</summary>
         [JsonPropertyName("sort")] public Games.GameSort Sort { get; set; } = Games.GameSort.LastPlayed;
@@ -234,6 +242,8 @@ namespace Roda.FeatureDesktops
                     if (d == null || string.IsNullOrWhiteSpace(d.MonitorId) || set.ForMonitor(d.MonitorId) != null) continue;
                     if (string.IsNullOrWhiteSpace(d.Kind)) d.Kind = FeatureKinds.Media;
                     d.Pages = (d.Pages ?? new List<WebPage>()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Address)).ToList();
+                    d.DataTabs = (d.DataTabs ?? new List<DataTab>()).Where(t => t != null).ToList();
+                    foreach (DataTab t in d.DataTabs) DataRules.Tidy(t);
                     set._desktops.Add(d);
                 }
             }

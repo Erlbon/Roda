@@ -211,6 +211,11 @@ namespace Roda.FeatureDesktops
                 WebPages(d);
                 return;
             }
+            if (d != null && string.Equals(d.Kind, FeatureKinds.Data, StringComparison.OrdinalIgnoreCase))
+            {
+                _details.Children.Add(new TextBlock { Text = "The tabs and their environments are added on the room's own screen, with + and + link.", Opacity = 0.65, TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Margin = new Thickness(0, 6, 0, 0) });
+                return;
+            }
 #endif
             // the kind's list (2150B: a program that is not installed is greyed)
             IReadOnlyList<KindProgram> list = KindPrograms.Media;
