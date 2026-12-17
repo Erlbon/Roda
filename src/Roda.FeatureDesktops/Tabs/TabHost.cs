@@ -31,6 +31,7 @@ namespace Roda.FeatureDesktops.Tabs
         private Tab _active;
         private Window _owner;
         private Rect _placed;
+        private FocusGuard _guard;
 
         /// <summary>A tab's program has ended and its tab is gone; the argument is the tab's name.</summary>
         public event Action<string> TabEnded;
@@ -111,14 +112,17 @@ namespace Roda.FeatureDesktops.Tabs
             owner.LocationChanged += (s, e) => Place();
             owner.SizeChanged += (s, e) => Place();
             owner.StateChanged += (s, e) => { _placed = Rect.Empty; Place(); };
-            owner.Closed += (s, e) => _tabs.Clear();
+            _guard = new FocusGuard(() => Showing && _active != null ? (_active.Window, _active.ProcessId) : (IntPtr.Zero, 0));
+            owner.Closed += (s, e) => { _tabs.Clear(); _guard.Dispose(); };
         }
+
+        private bool Showing => _owner != null && IsVisible && _owner.WindowState != WindowState.Minimized && _area.ActualWidth > 0;
 
         /// <summary>The active tab's window on the tab area, every other window hidden; all hidden while the host is not
         /// showing or its window is minimised.</summary>
         private void Place()
         {
-            bool showing = _owner != null && IsVisible && _owner.WindowState != WindowState.Minimized && _area.ActualWidth > 0;
+            bool showing = Showing;
             Rect area = Rect.Empty;
             if (showing)
             {
