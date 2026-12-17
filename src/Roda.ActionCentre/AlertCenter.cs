@@ -280,7 +280,14 @@ namespace Roda.ActionCentre
         private void MoveToHistory(Alert a, AlertEndReason reason)
         {
             _active.Remove(a);
-            _history.Add(new HistoryEntry { Alert = a, Ended = _clock(), Reason = reason });
+            HistoryEntry same = string.IsNullOrEmpty(a.Group) ? null : _history.LastOrDefault(h => h.Alert.Group == a.Group);
+            if (same != null)
+            {
+                _history.Remove(same);
+                _history.Add(new HistoryEntry { Alert = a, Ended = _clock(), Reason = reason, Count = same.Count + 1 });
+            }
+            else
+                _history.Add(new HistoryEntry { Alert = a, Ended = _clock(), Reason = reason });
             if (IsErrorAlert(a)) SaveErrorAlerts();
             while (_history.Count > _historyLimit)
                 _history.RemoveAt(0);
