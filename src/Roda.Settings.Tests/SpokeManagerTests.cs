@@ -25,8 +25,19 @@ namespace Roda.Settings.Tests
         [InlineData("v9.2.0", "9.2.0")]
         [InlineData("qemu-9.2.0-roda.1", "9.2.0")]
         [InlineData("roda-11.2.0-1", "11.2.0")]
+        [InlineData("peroxide-2026-12-17", "2026.12.17")]
+        [InlineData("peroxide-2026-12-04", "2026.12.4")]
         public void VersionFromAnyTag_reads_from_the_first_digit(string tag, string expected) =>
             Assert.Equal(Version.Parse(expected), ReleaseRules.VersionFromAnyTag(tag));
+
+        [Fact]
+        public void A_later_dated_tag_is_a_newer_version()
+        {
+            var installed = ReleaseRules.VersionFromAnyTag("peroxide-2026-12-14");
+            var available = ReleaseRules.VersionFromAnyTag("peroxide-2026-12-17");
+            Assert.True(UpdateRules.IsNewer(installed, available));
+            Assert.False(UpdateRules.IsNewer(available, installed));
+        }
 
         [Theory]
         [InlineData("latest")]
