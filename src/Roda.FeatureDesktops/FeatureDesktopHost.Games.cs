@@ -205,10 +205,12 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>Steam does the work: Roda only opens Steam's own links (and Explorer for the folder).</summary>
-        private void Act(SteamGame g, GameAction a)
+        private async void Act(SteamGame g, GameAction a)
         {
             try
             {
+                // 3705B: Play does not bring Steam's own window up when Steam was not running
+                if (a == GameAction.Play && _steam?.SteamPath != null) await SteamLibrary.EnsureRunningQuietlyAsync(_steam.SteamPath);
                 string target = a switch
                 {
                     GameAction.Play => "steam://rungameid/" + g.GameId,
