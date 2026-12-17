@@ -290,6 +290,10 @@ notices are in `Spokes/Spoke-Otium/THIRD-PARTY-NOTICES.md`.
 ares (https://github.com/ares-emulator/ares, ISC), which starts the games, is not part of Roda: the Spokes page fetches it
 from ares's own releases when the person says yes, and Roda starts it as a program of its own.
 
+ScummVM (https://www.scummvm.org, GPL-3.0), which starts the ScummVM games, is not part of Roda either: the Spokes page
+fetches it from downloads.scummvm.org when the person says yes, checks it against the checksum published beside it, and
+Roda starts it as a program of its own.
+
 ## SDL3 (zlib)
 
 Source: https://github.com/libsdl-org/SDL, release 3.4.22. `SDL3.dll` comes with Roda beside `Roda.exe`, unchanged from

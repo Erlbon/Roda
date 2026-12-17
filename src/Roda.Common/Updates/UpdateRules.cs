@@ -158,6 +158,17 @@ namespace Roda.Common.Updates
         }
 
         /// <summary>
+        /// 3341A: the fingerprint in a "&lt;file&gt;.sha256" published beside one file: a sha256sum line, or the hash
+        /// alone (ScummVM's). Null when it holds neither.
+        /// </summary>
+        public static string HashBeside(string text, string fileName)
+        {
+            if (HashFromSums(text, fileName) is string listed) return listed;
+            string hex = text?.Trim().ToLowerInvariant();
+            return IsSha256Hex(hex) ? hex : null;
+        }
+
+        /// <summary>
         /// 2319A: the downloaded setup may run only if its fingerprint is the one in SHA256SUMS.txt, and also the one
         /// GitHub shows when GitHub shows one. Returns null when it may run, else the reason in plain words.
         /// </summary>

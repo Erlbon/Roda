@@ -305,10 +305,13 @@ namespace Roda.FeatureDesktops.Games
             return b;
         }
 
+        /// <summary>The consoles a file can be named as; never ScummVM, whose games only its own detection names (3340A).</summary>
+        private static IEnumerable<GameSystem> NameableSystems => GameSystems.All.Where(s => s != GameSystems.ScummVm);
+
         private ContextMenu ConsoleMenu(GameEntry g)
         {
             var m = new ContextMenu();
-            foreach (GameSystem s in GameSystems.All)
+            foreach (GameSystem s in NameableSystems)
             {
                 var item = new MenuItem { Header = s.Name };
                 GameSystem captured = s;
@@ -411,7 +414,7 @@ namespace Roda.FeatureDesktops.Games
             folder.Click += (s, e) => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder);
             m.Items.Add(folder);
             var console = new MenuItem { Header = g.System == null ? "Which console?" : "Another console" };
-            foreach (GameSystem s in GameSystems.All)
+            foreach (GameSystem s in NameableSystems)
             {
                 var item = new MenuItem { Header = s.Name, IsChecked = s == g.System };
                 GameSystem captured = s;

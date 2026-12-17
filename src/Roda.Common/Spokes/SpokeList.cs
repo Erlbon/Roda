@@ -28,6 +28,9 @@
 //         "setup": "{AppId}",              optional: the release file is the part's own Inno Setup program (Dossier): Roda
 //                                          runs it silently into the folder, and has its uninstaller take it away; the
 //                                          AppId finds a copy its own setup put elsewhere (16 Dec 2026)
+//         "download": "https://.../{version}/x-{version}.zip",   optional, instead of "asset" (3341A, 17 Dec 2026): the
+//                                          project's own server has the zip, its GitHub releases only the version (the
+//                                          latest tag); the zip is checked against "<zip>.sha256" beside it
 //         "signer": "Example Signer" } optional: the name on the certificate its .exe and .dll files must be signed
 //                                          with; switches the signature check on for this part (2627A 2675A)
 //     ] }
@@ -69,6 +72,11 @@ namespace Roda.Common.Spokes
         /// <summary>The Inno Setup AppId (with its braces) of a part whose release file is its own setup program, which Roda
         /// runs silently into the part's folder; null for a part that is a zip.</summary>
         public string Setup { get; init; }
+
+        /// <summary>3341A: for a project whose GitHub releases carry no files (ScummVM), where its own server has the
+        /// file: an https address with "{version}" for the version in the project's latest GitHub tag. The file is
+        /// checked against the "&lt;file&gt;.sha256" published beside it. Null for a part whose file is on its release.</summary>
+        public string Download { get; init; }
 
         /// <summary>True when the manager fetches it (not built in).</summary>
         public bool IsSeparate => Kind != PartKind.BuiltIn;
@@ -187,11 +195,17 @@ namespace Roda.Common.Spokes
                 MaxRoda = UpdateRules.ParseVersion(Str(p, "maxRoda")),
                 Signer = Str(p, "signer")?.Trim(),
                 Setup = Str(p, "setup")?.Trim(),
+                Download = Str(p, "download")?.Trim(),
             };
             if (!e.IsSeparate) return e;
             // a part the manager fetches must say from where, what and to where, all within the rules
-            if (e.Repository == null || string.IsNullOrWhiteSpace(e.Asset)) return null;
-            if (e.Setup == null ? !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+            if (e.Repository == null) return null;
+            if (e.Download != null)
+            {
+                if (e.Setup != null || ReleaseRules.DownloadUrl(e.Download, "v1.0.0") == null) return null;
+            }
+            else if (string.IsNullOrWhiteSpace(e.Asset)) return null;
+            else if (e.Setup == null ? !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
                                 : !(e.Asset.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && PartFiles.SetupIdOk(e.Setup))) return null;
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;

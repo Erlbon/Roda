@@ -101,6 +101,28 @@ namespace Roda.Common.Updates
             }
         }
 
+        /// <summary>3341A: the size of a file on a project's own server (one HEAD request), so Add can say it before the
+        /// download. Size null and error null: the server has no such file (yet).</summary>
+        public static async Task<(long? size, string error)> SizeAsync(string url, CancellationToken cancel = default)
+        {
+            if (!DownloadRules.AllowedUrl(url)) return (null, "Roda downloads only over HTTPS");
+            ShellLogger.Info($"Releases: asking the size of {url}");
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Head, url);
+                using var response = await Http.SendAsync(request, cancel).ConfigureAwait(false);
+                if (response.StatusCode == HttpStatusCode.NotFound) return (null, null);
+                if (!response.IsSuccessStatusCode)
+                    return (null, $"{new Uri(url).Host} answered {(int)response.StatusCode} {response.ReasonPhrase}");
+                return (response.Content.Headers.ContentLength ?? 0, null);
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException)
+            {
+                ShellLogger.Warning($"Releases: could not reach {url}: {e.Message}");
+                return (null, $"could not reach {new Uri(url).Host}: {e.Message}");
+            }
+        }
+
         /// <summary>
         /// Downloads one file of a release into a folder and checks it against the release's SHA256SUMS and GitHub's
         /// fingerprint. Returns the checked file's path, or null with the reason. A file that fails the check is deleted.
@@ -133,18 +155,20 @@ namespace Roda.Common.Updates
             IProgress<double> progress, CancellationToken cancel = default)
         {
             if (release == null || file == null) return (null, "the release has no such file");
-            if (release.Sums == null) return (null, "the release has no SHA256SUMS file");
+            // 3341A: a file on its project's own server is checked against the "<file>.sha256" beside it (ScummVM's)
+            ReleaseFile sumsFile = release.OwnServer ? release.Find(file.Name + ".sha256") : release.Sums;
+            if (sumsFile == null) return (null, "the release has no SHA256SUMS file");
             if (string.IsNullOrWhiteSpace(file.Name) || file.Name == "." || file.Name == ".." || file.Name != Path.GetFileName(file.Name))
                 return (null, "the release has no such file");
-            if (!DownloadRules.AllowedUrl(file.Url) || !DownloadRules.AllowedUrl(release.Sums.Url)) return (null, "Roda downloads only over HTTPS");
+            if (!DownloadRules.AllowedUrl(file.Url) || !DownloadRules.AllowedUrl(sumsFile.Url)) return (null, "Roda downloads only over HTTPS");
             string path = Path.Combine(folder, file.Name);
             string part = null;
             try
             {
                 Directory.CreateDirectory(folder);
-                ShellLogger.Info($"Releases: downloading {release.Sums.Url}");
-                string sums = await ReadTextBoundedAsync(release.Sums.Url, MaxSumsBytes, cancel).ConfigureAwait(false);
-                string sumsHex = UpdateRules.HashFromSums(sums, file.Name);
+                ShellLogger.Info($"Releases: downloading {sumsFile.Url}");
+                string sums = await ReadTextBoundedAsync(sumsFile.Url, MaxSumsBytes, cancel).ConfigureAwait(false);
+                string sumsHex = release.OwnServer ? UpdateRules.HashBeside(sums, file.Name) : UpdateRules.HashFromSums(sums, file.Name);
                 part = Path.Combine(folder, DownloadRules.PartName(file.Name, sumsHex));
                 foreach (string old in Directory.GetFiles(folder, file.Name + "*.part"))
                 {
@@ -161,6 +185,7 @@ namespace Roda.Common.Updates
                 using (var stream = File.OpenRead(part))
                     actual = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
                 string why = ReleaseRules.WhyNotSafe(actual, sumsHex, file.Sha256);
+                if (why != null && release.OwnServer) why = sumsHex == null ? "the checksum published beside the file could not be read" : "the downloaded file does not match the checksum published beside it";
                 if (why != null)
                 {
                     ShellLogger.Warning($"Releases: {file.Name} refused: {why} (file {actual}, SHA256SUMS {sumsHex ?? "none"}, GitHub {file.Sha256 ?? "none"}); deleted");
