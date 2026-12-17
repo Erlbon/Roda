@@ -111,19 +111,21 @@ namespace Roda.ActionCentre
     /// </summary>
     public sealed class LevelTracker
     {
-        private readonly Dictionary<string, AlertColour> _last = new Dictionary<string, AlertColour>();
+        private readonly Dictionary<string, (AlertColour Colour, string Detail)> _last = new Dictionary<string, (AlertColour, string)>();
 
-        /// <summary>Pass the alert for a reading (null = fine). Returns true when it should be posted.</summary>
-        public bool ShouldPost(string key, Alert alert)
+        /// <summary>Pass the alert for a reading (null = fine). Returns true when it should be posted. A key whose
+        /// <paramref name="detail"/> matters (which update failed) posts again when that changes; the disk and CPU keys pass
+        /// none, because their messages carry numbers that change at every check.</summary>
+        public bool ShouldPost(string key, Alert alert, string detail = null)
         {
             if (alert == null)
             {
                 _last.Remove(key);
                 return false;
             }
-            if (_last.TryGetValue(key, out AlertColour c) && c == alert.Colour)
+            if (_last.TryGetValue(key, out var last) && last.Colour == alert.Colour && last.Detail == detail)
                 return false;
-            _last[key] = alert.Colour;
+            _last[key] = (alert.Colour, detail);
             return true;
         }
     }

@@ -1341,6 +1341,10 @@ namespace Roda.MenuBar
             return item;
         }
 
+        /// <summary>A category name must not be blank or the name of another category in the same list (the lookups go by name).</summary>
+        private static bool UsableName(string name, CategoryList list, Category renaming) =>
+            !string.IsNullOrWhiteSpace(name) && !list.Any(c => c != renaming && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+
         private void miProgramsAddCategory_Click(object sender, RoutedEventArgs e)
         {
             MenuItem mi = sender as MenuItem;
@@ -1356,7 +1360,7 @@ namespace Roda.MenuBar
                 DisplayString.sInterface_OK,
                 DisplayString.sInterface_Cancel,
                 (bool? result) => {
-                    if (result == true)
+                    if (result == true && UsableName(inputControl.Text, Grabber.CategoryList, null))
                     {
                         Category newCat = new Category(inputControl.Text);
                         Grabber.CategoryList.Add(newCat);
@@ -1416,7 +1420,7 @@ namespace Roda.MenuBar
                 DisplayString.sInterface_Rename,
                 DisplayString.sInterface_Cancel,
                 (bool? result) => {
-                    if (result == true)
+                    if (result == true && UsableName(inputControl.Text, category.ParentCategoryList, category))
                     {
                         ProgramSorter.RenameMoves(category.Name, inputControl.Text);   // Roda (8 Dec 2026, 2382C)
                         category.Name = inputControl.Text;

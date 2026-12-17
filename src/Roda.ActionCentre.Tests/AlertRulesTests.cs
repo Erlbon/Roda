@@ -108,5 +108,17 @@ namespace Roda.ActionCentre.Tests
             Assert.False(t.ShouldPost("disk:C:", null));                                       // recovered: forget
             Assert.True(t.ShouldPost("disk:C:", y));                                           // dropped again: yes
         }
+
+        [Fact]
+        public void LevelTracker_postsAgainWhenTheDetailChanges_forAKeyThatPassesOne()
+        {
+            var t = new LevelTracker();
+            Alert a = AlertRules.WindowsUpdate(new UpdateFacts { FailedTitle = "Update A" });
+            Alert b = AlertRules.WindowsUpdate(new UpdateFacts { FailedTitle = "Update B" });
+
+            Assert.True(t.ShouldPost("windows-update", a, "Update A"));
+            Assert.False(t.ShouldPost("windows-update", a, "Update A"));
+            Assert.True(t.ShouldPost("windows-update", b, "Update B"));   // a different update failed, same colour
+        }
     }
 }

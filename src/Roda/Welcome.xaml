@@ -81,7 +81,7 @@
                     <!-- 2009: the language; every language but English is marked "(partly translated)" -->
                     <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Language}" />
                     <StackPanel Grid.Row="0" Grid.Column="1">
-                        <ComboBox Name="cboLangSelect" DropDownClosed="cboLangSelect_DropDownClosed" IsEditable="False" />
+                        <ComboBox Name="cboLangSelect" SelectionChanged="cboLangSelect_SelectionChanged" IsEditable="False" />
                         <!-- 2027A: the new language comes with one restart, at "Start using Roda" -->
                         <TextBlock Name="txtLanguageNote" Style="{StaticResource SetupNote}" Text="{Binding sSetup_LanguageAtStart}" Visibility="Collapsed" />
                     </StackPanel>

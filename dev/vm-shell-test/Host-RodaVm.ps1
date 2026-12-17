@@ -139,7 +139,8 @@ switch ($Action) {
 
         # No password (MSJW, 12 Dec 2026): Copy-VMFile goes through Hyper-V's guest services. Prepare-InVm.ps1 runs at the
         # test user's next sign-in (a starter in their Startup folder), unpacks Roda and sets their Shell value.
-        Enable-VMIntegrationService -VM $vm -Name 'Guest Service Interface'
+        # By id: the service's name follows the host's language ("Grensesnitt for gjestetjeneste" on a Norwegian one)
+        Get-VMIntegrationService -VM $vm | Where-Object Id -like '*\6C09BB55-D683-4DA0-8931-C9BF705F6480' | Enable-VMIntegrationService
         $zip = Join-Path ([IO.Path]::GetTempPath()) "Roda-$VMName.zip"
         Write-Host "Packing $RodaFolder ..."
         if (Test-Path $zip) { Remove-Item $zip -Force }

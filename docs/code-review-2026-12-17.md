@@ -735,6 +735,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** let the options value win at start (read `_settings.LogLevel` in the constructor and follow `rodaSettings.LogSeverity` only on `PropertyChanged`), or set the severity from Program.cs. Add a test of the start level (see the test card for 02.6).
 **Effort:** small. **Recommendation:** Yes (the crash log is the point of the marker).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3491. SoMe window redraws everything and jumps to the end on every model change (06.5)
 - **What:** `SomeWindow.xaml.cs:61` `_model.Changed += Redraw`; `DrawMessages` (`186-204`) clears and rebuilds up to 200 lines and ends with `_scroll.ScrollToEnd()`. `SomeRoomModel.cs:109,116,143,159,201`: `Handle` ends with `Changed?.Invoke()` for every engine message, so a message in another conversation triggers it.
@@ -742,6 +743,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** scroll to the end only when the view was already at the bottom (or the conversation changed, or the user sent), and redraw the message list only when the selected conversation's lines changed.
 **Effort:** medium. **Recommendation:** Yes (annoying in normal use).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3492. Welcome: a language picked with the arrow keys is never saved (06.6)
 - **What:** `Welcome.xaml:84` hooks only `DropDownClosed`; `Welcome.xaml.cs:204-214` saves there; `btnStart_Click` (`231-240`) compares with `_initialLanguage`. Arrow keys on a closed `ComboBox` change the selection without a drop-down (WPF behaviour, not run). `cboTheme` already uses `SelectionChanged` with `_loading` (`218-220`).
@@ -749,6 +751,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** handle `SelectionChanged` guarded by `_loading`, as `cboTheme` does.
 **Effort:** small. **Recommendation:** Yes (first-run page; small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3493. Change board: fields have no screen-reader names, and the window is too tall for small screens (04.9)
 - **What:** no `AutomationProperties.Name` on the board's boxes (`BoardWindow.xaml.cs:28-42`, `Row` at `154-158`). The board's buttons (`Btn`, `78-83`) have words as content, so they are named; design.md section 12 point 6 says "a screen-reader name on every new button", not every control, so the text boxes are good practice, not a rule break. The window is 1180 x 700 with `ResizeMode=NoResize` (`BoardWindow.xaml:8-13`): at 1366 x 768 and 125 percent (1093 x 614 DIP) it is taller than the screen (700 > 614), which the reviewer did not say.
@@ -756,6 +759,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set names in `Row` and on the three top-bar boxes; bind `MaxWidth/MaxHeight` to the work area or allow resizing as Roda Settings does.
 **Effort:** small. **Recommendation:** Yes (the size problem is real).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3494. Enter in the clipboard pop-up pastes the selected row even when a button has focus (09.3)
 - **What:** `ClipboardPopupWindow.xaml.cs:301-340` window `PreviewKeyDown`: Enter pastes the selected row and sets `Handled` whatever has focus. Delete (342) and Ctrl+Z (352) are only limited by `!txtSearch.IsFocused`. No `Focusable=False` on the buttons in `ClipboardPopupWindow.xaml`.
@@ -763,6 +767,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Handle Enter only when the focus is the search box or the list (skip when focus is a `ButtonBase`). Apply the same guard to Delete and Ctrl+Z.
 **Effort:** small. **Recommendation:** Yes (wrong action on a destructive-looking key).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3495. Phone pairing screen is overwritten by a check already running (08.1)
 - **What:** `PhoneRoomService.cs:155` returns early only at the start of `CheckAsync`. `StartPairing` sets `_stage = Pairing` at 403 under the lock; `Set` (357-369) writes `_stage = stage` unconditionally (364), and the check ends in `Set` at 190-209 after awaiting adb calls.
@@ -770,6 +775,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** In `Set`, take the lock and skip the write while `_stage == Pairing`.
 **Effort:** small. **Recommendation:** Yes (breaks the pairing flow).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3496. Time-sync setting is read once; unticking it changes nothing until restart (11.1)
 - **What:** `ActionCentreHost.Clock.cs:36` `if (_options.TimeSyncCheck)` is the only reader (also `ActionCentreSettingsAdapter.cs:91`, live). The adapter's `PropertyChanged` handler (21-29) forwards only Placements, TasksFile and ClockCounts. `SettingsClockPanel.cs:499` only writes the setting. The timer and `SystemEvents.TimeChanged` hook are set up once (38-48).
@@ -777,6 +783,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Create the timer always and read `_options.TimeSyncCheck` on each tick (and in `RecheckTimeSyncSoon`), returning when off.
 **Effort:** small. **Recommendation:** Yes (setting that does nothing).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3497. Folder paths ending in a backslash break quoted command lines (10.14, 12.5)
 - **What:** `VigilRunnerBridge.cs:171` builds `--target \"{driveRoot}\"` from `DriveInfo.Name` (`C:\`, `AlertSources.cs:118-121`), so the line ends `"C:\"` and the backslash escapes the quote. `FreeSpaceRules.cs:119-120` avoids exactly this. `preview.json` has no reader in src (single hit, `VigilRunnerBridge.cs:170`). The default `OpenFreeSpace` (`AlertSources.cs:184-188`) is replaced at `Program.cs:299`; the verifier did not check whether that line is inside `#if !RODAPE`. `ScreenGrabMenu.xaml.cs:84` does `"\"" + folder + "\""` with a guard `Directory.Exists(folder)` (78); `LastFolder` (`ScreenGrabService.cs:147`) is whatever the grabber reported. RodaPE only.
@@ -784,6 +791,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Use `FreeSpaceRules.PeroxideArgs` (or its `DriveArg`) for the preview (deduplicates). Trim or double the trailing backslash for the screen-grab folder. Decide what the user sees after the preview or hide the button in RodaPE.
 **Effort:** small. **Recommendation:** Yes (confirmed broken command line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5a, branch claude/review-b5a-core: command line fixed with FreeSpaceRules.PeroxideArgs and a trailing-backslash quote helper. Not built: what the user sees after the preview, or hiding the button in RodaPE (a design choice).
 
 ### 3498. Chocolatey helper cannot work for a standard user (result file folder check) (15.1)
 - **What:** `ProgramsService.cs:256` puts the result file in Roda's `Path.GetTempPath()`; the helper (`Roda.Programs.Elevated/Program.cs:42-45`) rejects any parent that is not its own temp. When the prompt runs the helper as another account (`ProgramsService.cs:205-215`), the temps differ, `Main` returns 2 (`Program.cs:84-86`) and Roda shows "ended without a result" (`:291`). The control file sits beside the result file, so it has the same problem. Not run; read from both sides.
@@ -791,6 +799,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** pass a result folder both accounts can reach (a per-run folder with an ACL for the helper's account), or let the helper accept a folder the calling user owns after checking the ACL.
 **Effort:** medium. **Recommendation:** Yes (the feature does not work for standard users).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built in batch 5a: the result folder must be reachable by both accounts, and a user-writable folder that an admin process writes into opens link and pre-planting attacks; the UAC-as-other-account flow cannot be run here. Needs a design with Erlend.
 
 ### 3499. Turning Roda's desktop off beside Explorer leaves Explorer's icons hidden (16.1)
 - **What:** `DesktopManager.cs:24` `IsEnabled => _settings.EnableDesktop && ...`; `:254-258` `ToggleDesktopIcons` acts only `if (IsEnabled)`; `:537-557` on "EnableDesktop" off (non-shell) calls `TeardownDesktop()` -> `:251` `ToggleDesktopIcons(true)` with the setting already false. The hide is at `:148`. What `ShellHelper.ToggleDesktopIcons` does is ManagedShell code (not in the worktree; assumed from its name).
@@ -798,6 +807,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** call `ShellHelper.ToggleDesktopIcons(true)` in `TeardownDesktop` without the `IsEnabled` guard.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3500. roda_quit tool throws when Roda does not end in time (18.3)
 - **What:** `dev/Roda.Mcp/RodaTools.cs:188` `q.WaitForExit(25000);` ignores the result, `:189` reads `q.ExitCode`; `:193` says "20 seconds" while the wait is 25 s. Called from `Rebuild` `:125`, `Start` `:103`, `Build` `:93`, `Quit` `:120`.
@@ -805,6 +815,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `if (!q.WaitForExit(25000)) return "... did not end within 25 s ...";` before reading `ExitCode`.
 **Effort:** small. **Recommendation:** Yes (killing Roda leaves the taskbar on auto-hide, so the advice matters).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3501. Dossier gets a broken folder argument for a path ending in a backslash (01.3, 04.16)
 - **What:** `FileManagerChoice.cs:40` builds `--explorer "{target}"` with no escaping, and `OpenLocationInWindowCommand.cs:64` quotes the same way for Explorer (`$@"""{args}"""`). A trailing `\` before the closing quote is a literal quote under the standard argument rules, so `D:\` goes wrong. How Dossier parses its command line is not in the repo, and whether any caller passes such a path was not traced; the default file manager path was traced only to the Dossier branch (`:56-60`).
@@ -812,6 +823,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** double a trailing run of backslashes (or trim it unless the path is a drive root) in both places; add a `D:\` test.
 **Effort:** small. **Recommendation:** Yes (cheap; drive roots are a normal target).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3502. Garrio client reconnects with no pause after a connection that closes at once (01.2)
 - **What:** `GarrioClient.cs:196-197`: after `Serve` returns, `continue` with no delay; the delay at line 200 is reached only when no pipe was found. The trigger is contrived: an engine that keeps accepting and closing.
@@ -834,6 +846,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** drop the dead null branch; use an ordinal-ignore-case compare.
 **Effort:** small. **Recommendation:** Yes (cheap tidy).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3505. DesktopIcon drag can never start again after one (0,0) mouse position (01.16)
 - **What:** `Icon.xaml.cs:353-363`: `inDrag = true` (355), then an early `return` at 363 on (0,0); the only reset is at line 400. After one such move the `!inDrag` guard blocks every later drag. How often (0,0) arrives is unknown.
@@ -841,6 +854,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** move `inDrag = true` below the check.
 **Effort:** small. **Recommendation:** Yes (one-line move).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3506. Child processes keep running after cancel or timeout (01.17, 03.14)
 - **What:** `ProcessRunner.cs:123` rethrows caller cancellation without `Kill` (the kill at 125 is only the timeout branch); `Run` (`61-73`) blocks on `GetResult()` after `WaitForExit(timeoutMs)`, so a hung grandchild holding the pipes defeats the timeout (not run). The two `ProcessStartInfo` blocks (`35-53`, `84-102`) are copies and the `process == null` checks (56, 105) cannot happen with `UseShellExecute=false`. Also `PartState.cs:267-270` throws on timeout without `Kill`, and `280-282` sleeps in a loop of 120 x 500 ms; `RunUninstall` is called synchronously from `SpokeManager.cs:362` inside `Remove` (calling thread not traced).
@@ -848,6 +862,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** kill the process tree (`process.Kill(true)`) in the cancel and timeout branches; in `Run` wait for the read tasks with the remaining time; share one `ProcessStartInfo` builder.
 **Effort:** small. **Recommendation:** Yes (leaked processes are visible to the user).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5a, branch claude/review-b5a-core: the process tree is killed on cancel and timeout, Run waits for the read tasks inside the timeout, one StartInfo builder. Not built: the 120 x 500 ms sleep loop and the calling thread of Remove (not traced).
 
 ### 3507. GarrioOptions.Load throws on a damaged dev file; no length limit on the history key (01.18)
 - **What:** `GarrioOptions.Load` (`GarrioOptions.cs:36-40`, parse at 44) has no catch around `ReadAllText` or `Parse`. `WindowsCredentials.Write` throws `ArgumentException` above 2560 bytes = 1280 chars (`WindowsCredentials.cs:16,72-73`); `HistoryKeyRules.Problem` (`46-52`) has no upper limit; `SetHistoryKey` (`GarrioSecrets.cs:37-39`) calls Write. The reviewer's line cites were wrong (files are shorter); callers up to the click handler were not traced.
@@ -855,6 +870,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add a 1280 limit in `Problem`; catch the parse error in `Load` and fall back (log it).
 **Effort:** small. **Recommendation:** Yes (boundary input, small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3508. SomeRoomModel: pending queues are filled before the send is known to work (01.19)
 - **What:** `SomeRoomModel.cs:122-123, 131-132, 156-158` fill the queues before `_send` and keep them on false; `ConversationSeen` (`229-245`) returns at 232 for a known conversation without taking the pending open. Whether the engine emits "conversation" for an already-known contact on `open_dm` is not in the repo.
@@ -862,6 +878,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** enqueue only when `_send` returns true. Confirm the engine event before changing `ConversationSeen`.
 **Effort:** small. **Recommendation:** Yes (the enqueue part; check the engine event for the rest).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5b, branch claude/review-b5b-ui: the queues are filled only when the send succeeds. Not built: ConversationSeen, because the engine event for an already-known contact is not in the repo.
 
 ### 3509. FilesScan follows non-hidden links into other places (01.23)
 - **What:** `FilesScan.cs:117-118` recurses when the entry is not a reparse point or not (hidden/system), so a plain junction or symlink is followed. The top-level subfolder is also enumerated directly (`88-92`, `Entries(sub, true)`), so a junction directly under the folder is walked even if the predicate is fixed.
@@ -869,6 +886,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** do not recurse into any reparse point; add the same check on `sub` at line 88.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3510. HotKey: re-registering a held key, and a one-thread message filter (01.24)
 - **What:** `HotKey.cs:61-79` overwrites `_registered` on a second `Register()` (TODO at 63); `HotKeyManager.cs:16` hooks `ThreadFilterMessage` once. Callers (`ScreenGrabService.cs:224,234,252,276`) call `Register()` once per key; nothing shows a double registration or an off-thread register.
@@ -890,6 +908,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** (03.11) filter with `Path.GetFileName(old).StartsWith(file.Name + ".")` and require the middle part to be 12 hex characters or empty. (03.12) fall back only to names matching `^SHA256SUMS(\.txt)?$`, or drop the fallback.
 **Effort:** small. **Recommendation:** Yes (cheap and safe).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3513. StacksManager.serializeStacks has no error handling on a path the UI calls (03.4)
 - **What:** `StacksManager.cs:310-313` and `369-373` have no try/catch; `AtomicFile.Write` throws on failure (`AtomicFile.cs:13-14, 45-49`). "Ends Roda" is overstated: `RodaApplication.xaml.cs:473-488` handles UI-thread exceptions with a panel message (`TellInPanel`, `e.Handled = true`) or a Yes/No error box; a restart only if the user says Yes.
@@ -897,6 +916,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** catch and log (`ShellLogger.Warning`) as `SettingsFile` does; this is a disk boundary, so the catch is justified.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3514. Change board: "Add board..." can fail on an unwritable folder and keeps a dead path (04.6)
 - **What:** `BoardWindow.xaml.cs:230` adds the path to `BoardFiles` before `234` `BoardStore.Save(path, fresh)`, unguarded (`BoardStore.cs:25-32` can throw IO/Unauthorized). The throw goes to the app's UI handler (`RodaApplication.xaml.cs:473-488`), not an instant crash.
@@ -904,6 +924,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** create the file first inside the same try/catch as `Save()` (say the error through `Say`) and add the path to settings only after it worked.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3515. Change board: Import CSV catches only IO errors (04.7)
 - **What:** `BoardWindow.xaml.cs:410` catches only IO/Unauthorized. `BoardCsv.cs:39-40` `ToDictionary` on the header row throws `ArgumentException` for two header cells that match ignoring case (for example "Title" twice). It throws before any card changes.
@@ -911,6 +932,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** catch `ArgumentException` (or make the header read tolerant) and `Say` the problem.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3516. A control command that times out still runs later (04.8)
 - **What:** `ControlChannel.cs:200-202`: `InvokeAsync` then `op.Wait(10 s)`; on timeout the operation stays queued.
@@ -918,6 +940,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** keep the `DispatcherOperation` and call `op.Abort()` on timeout (false if it already started); say "not run" only if Abort succeeded.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3517. HibernateCommand's availability is read once and never refreshed (04.14)
 - **What:** `HibernateCommand.cs:18-21` reads `CanHibernate()` once; registered as a singleton (`Program.cs:234`). Whether the menu refreshes elsewhere was not traced. The Sleep path turns hibernation on and hibernates at once (`SystemPower.cs:76-78`), so only an outside change (powercfg) matters.
@@ -932,6 +955,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** catch `Win32Exception` in Quaero and return false (the menu already greys the line when the exe is missing); in `Serve` use `using var pipe`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5a, branch claude/review-b5a-core: Quaero catches Win32Exception; the pipe is disposed if WaitForConnection throws (a plain using would be wrong, the pool thread owns the pipe). Not built: a silent client still blocks a pool thread in ReadByte; needs an async read design.
 
 ### 3519. Windows API call types a wrong character for non-ASCII text (05.2)
 - **What:** `SendToAi.cs:514-515` `KEYBDINPUT { ushort wVk; char wScan; ...}` with plain `[StructLayout(Sequential)]` (Ansi default). `TypeText` (`409-419`) feeds each char via `KeyInput(0, c, ...)` (`421-433`).
@@ -939,6 +963,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `ushort wScan` and `(ushort)c` (smallest), or `CharSet = CharSet.Unicode` on the struct.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3520. The Programs menu fill can miss a program installed while a sort is running (05.3)
 - **What:** `ProgramsMenuFillService.cs:46-52` drops the call while a fill runs. `AppGrabberService.cs:219-245`: `done.TrySetResult` runs before `InstalledAppsChanged.Invoke`, so a change seen during the handler goes to `ScheduleRead` (`309-326`), which starts a new read after 2 s while the first sort may still run; its handler then returns at line 46. AppGrabber raises once per completed read and nothing replays a dropped one.
@@ -946,6 +971,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set an `_again` flag instead of returning and re-run `OnListRead` in the `finally` when set.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3521. Language change in two Settings windows restarts Roda twice (05.10)
 - **What:** `SettingsUI.xaml.cs:73` `_languageAtOpen` per instance and `814` restart per instance; `SettingsUIService.cs:117-130` makes cards as `SettingsUI` instances; `RodaApplication.xaml.cs:578-612` `RestartRoda` has no guard against a second call. Needs a card opened before the language change and still open when both close.
@@ -953,6 +979,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** compare against a static "language the running Roda drew with" (set once at start) and restart once.
 **Effort:** small. **Recommendation:** Yes (cheap).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3522. PasteInto drops a second request silently while busy (05.17)
 - **What:** `SendToAi.cs:298` `if (_busy) return;` (also `TypeInto`, `325`); `DeliverPictureCore` disposes the image in a `using` (`242-259`); `ShowNote` (`374`) is the existing way to tell the user.
@@ -960,6 +987,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `ScreenGrabber.ShowNote("Still sending the last one")` before returning (use a language-table text).
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3523. Update panel: "Update all" stays clickable during a single update, and the cancel token is never used (06.8)
 - **What:** `SettingsUpdatesPanel.cs:196-206` disables `_btnCheck`, `_btnUpdate`, `_btnGoBack` only; `_updateCancel` (created at 202, used only at 207) is never cancelled or disposed. `SettingsSpokesPanel.cs:382` `_btnUpdateAll.IsEnabled = !_spokeBusy`.
@@ -967,6 +995,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** disable `_btnUpdateAll` in `installRelease` and re-enable it with the others (or set `_spokeBusy`); add a Cancel or pass `CancellationToken.None` and delete `_updateCancel`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3524. Startup list: after "No" on the admin question the old message shows (06.13)
 - **What:** after "No", `Reload()` (`StartupWindow.xaml.cs:235, 249`) runs and `Fill` shows the stale `_message`. The other two claims are weak: `_log.Items.First(...)` at 174 can fail only if the log changed behind the window (not shown to happen), and `t.Result.List` null needs a hand-edited answer file. The repo rule is against defensive code for cases that cannot happen.
@@ -974,6 +1003,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** clear `_message` on "No"; skip the `FirstOrDefault` and null guards.
 **Effort:** small. **Recommendation:** Yes (the message part only).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3525. WatchdogRule counts a handed-over restart as a crash when the new copy starts slowly (03.16)
 - **What:** `WatchdogRule.cs:44-47` counts a handed-over end with no other Roda. Mostly mitigated: `Watchdog.cs:193` calls `WaitForOtherRoda(TakeOverWait)` before `AfterEnd` (`213`), polling the mutex owner every 250 ms for up to 5 s (`39, 350-362`).
@@ -988,6 +1018,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Widen the catch to `Win32Exception` and `InvalidOperationException` (the real bug). The folder guard (folder must be where `Places` puts the part) is optional hardening.
 **Effort:** small. **Recommendation:** Yes (catch); the guard is optional.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3527. Desktop names containing "_" show a doubled underscore (07.5)
 - **What:** `DesktopMenu.cs:112` `Text = DesktopButtonLogic.NameText(program, model.ShortName.Replace("_", "__"))`. The text goes into a plain `TextBlock` (110-118) inside a `DecoBorder` placed in a `StackPanel` used as the MenuItem `Header` (50-51). `NameText` (`DesktopButtonLogic.cs:73-74`) returns the string unchanged; the program name (`program.Trim()`) is not escaped.
@@ -995,6 +1026,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Drop the `.Replace`.
 **Effort:** small. **Recommendation:** Yes (one-word fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3528. Failed background tasks leave windows stuck or stop a batch (07.7, 07.10)
 - **What:** `AndroidRoomService.cs:401-405` runs `Task.Run(() => { foreach ... Install; Refresh(); })`; in `Install` (408-475) `engine.Install(apk)` (459) and the `L(...)`/`Ui` calls are not in a try. `MachinesRemoteDesktopWindow.cs:169-170` is `ContinueWith(..., OnlyOnRanToCompletion)` with no other continuation. Whether `WineDroid.Install` throws, and whether `RemoteDesktopSetup.Read` swallows its own errors, were not opened.
@@ -1002,6 +1034,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** try/catch around the body of the `foreach`, log, `RodaMessage.Show`, and `Refresh()` in a `finally`. For the Remote Desktop read, a second continuation for faults that sets `_inboundNote` to a plain failure line.
 **Effort:** small. **Recommendation:** Yes (silent failures; both are small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3529. .apk registration is skipped for any install path containing "\bin\" (07.8)
 - **What:** `AndroidRoomService.cs:65` skips registration for any exe path containing `\.claude\` or `\bin\`. The comment at 57-58 says "a build in a work folder", so `\bin\` is meant for `bin\Debug` and `bin\Release`.
@@ -1009,6 +1042,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Match `\bin\Debug\` and `\bin\Release\` only (or use a build flag). Drop the `\.claude\` literal from product code.
 **Effort:** small. **Recommendation:** Yes (developer-tree test written as a product rule).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3530. Edit window opens the wrong record when one is already open (07.9)
 - **What:** `MachinesDialogs.cs:549, 1164, 1296`: `if (_open != null) { _open.Activate(); return; }`; `editing` and `protocol` are never read in that branch. (`NewMachineWindow.ShowFor` at 103 takes no arguments and is fine.)
@@ -1016,6 +1050,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** If the open window is for a different record or protocol, close it (or reload it) before opening the new one.
 **Effort:** small. **Recommendation:** Yes (small, confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3531. Files menu search box loses its caret while folders load (07.11)
 - **What:** `FilesMenu.cs:96-112` `Opened` calls `Fill(waiting: false)` after each await (108). `Fill` (202-206) makes a new `TopLine` and a new `TextBox` with `Text = typed` (333-338), caret at 0; `FocusSearch` (452-457) only focuses. `Walk` guards with `!(_search?.Text.Length > 0)` (149); `Opened` does not.
@@ -1023,6 +1058,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Skip `Fill` when text is typed (as `Walk` does), or keep one `TextBox` between fills.
 **Effort:** small. **Recommendation:** Yes (visible typing bug, small fix).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3532. Category rename and "add to new category" accept blank and duplicate names (08.7)
 - **What:** `ProgramsMenu.xaml.cs:1361-1362` `new Category(inputControl.Text)` and `1421-1423` `RenameMoves` then `category.Name = inputControl.Text`. `Input.Text` is the raw field (`Input.xaml.cs:8`); no blank or duplicate check.
@@ -1030,6 +1066,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Refuse (just return) when `string.IsNullOrWhiteSpace(text)` or another category has that name, ignoring case.
 **Effort:** small. **Recommendation:** Yes (small, confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3533. Phone room holds its lock while calling other processes' windows (08.10)
 - **What:** `PhoneRoomService.cs:503-516` `Show` holds `lock (_gate)` while calling `IsIconic`, `ShowWindow` and `SetForegroundWindow`; `Stage` (88) takes the same lock. A running process with `MainWindowHandle == 0` hits `else return; // still starting` forever.
@@ -1044,6 +1081,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Re-read on `SystemEvents.DisplaySettingsChanged` (an event, not a poll), or retry once after a few seconds.
 **Effort:** small. **Recommendation:** Yes (button can stay hidden for the session).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3535. Converter window "Clipboard busy" never clears (09.15)
 - **What:** `ClockConverterWindow.cs:270-283`: the success path resets "Copy" after 1.5 s (275-277); the failure path sets "Clipboard busy" (281) with no reset.
@@ -1051,6 +1089,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Share the reset timer for both paths.
 **Effort:** small. **Recommendation:** Yes (small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3536. SteppedControl keeps dragging after it loses mouse capture (10.9)
 - **What:** `SteppedControl.cs:84-109`: `_dragging` is set at 88 and cleared only at 105 in `OnMouseLeftButtonUp`; `OnMouseMove` (95-99) tests `_dragging` only; no `OnLostMouseCapture`.
@@ -1058,6 +1097,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Override `OnLostMouseCapture` to clear `_dragging`, or return from `OnMouseMove` unless `e.LeftButton == MouseButtonState.Pressed`.
 **Effort:** small. **Recommendation:** Yes (one override).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3537. MouseFlyout: one pending speed write for all devices (10.11)
 - **What:** `MouseFlyout.xaml.cs:24` has one `_writeSpeed`, replaced at 131 on every device's slider, with one 350 ms timer (29-33).
@@ -1065,6 +1105,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** One pending action per device (a dictionary), or run A's pending write when B's slider moves.
 **Effort:** small. **Recommendation:** Yes (small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3538. Failures in the program panel are only written to the debug output (11.5)
 - **What:** `Debug.WriteLine`-only catches at `AppBarPanel.xaml.cs:321, 332, 346, 402, 431`, `AppBarPanel.Android.cs:236, 273, 320` and `Phone.cs:57, 64`. What `_programs.Start` does for a missing file was not read.
@@ -1072,6 +1113,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** One helper that logs with `ShellLogger` everywhere; also tell the user for the start (321), the pin-drop (431) and the Android and Phone actions.
 **Effort:** small. **Recommendation:** Yes (users told when a click fails).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3539. The program panel's Closed does not hide the docked phone screen (11.10)
 - **What:** `AppBarPanel.Android.cs:33-40` `Closed` does not call `HideDock`/`Undock`. `AppBarHost.End` (`AppBarHost.cs:105`) calls `_panel?.Close()` directly, so `UpdateDock` (`Phone.cs:414`) does not run. After the handler sets `_phone = null`, the `_dockGrace` tick (`Phone.cs:429-433`) does `_phone?.Undock()` on null.
@@ -1079,6 +1121,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Call `HideDock()` and `_phone?.Undock()` before nulling `_phone`, and stop `_dockGrace`.
 **Effort:** small. **Recommendation:** Yes (cheap and safe even if the consequence is mild).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3540. Windows Update alert is not posted again when a different update fails (11.13)
 - **What:** `AlertRules.cs:112-128` tracks colour only; the class comment says that is intended (post on level change). Real for "windows-update" (`AlertSources.cs:152`). The same tracker serves the disk and CPU keys (`AlertSources.cs:122-123`).
@@ -1086,6 +1129,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Track the message only for the windows-update key, not in `LevelTracker` for all.
 **Effort:** small. **Recommendation:** Yes (small, keep it to that key).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5b (bar, menus, windows UI), branch claude/review-b5b-ui.
 
 ### 3541. Fixed colours instead of theme keys: screen picker and alert stripes (08.15, 11.11)
 - **What:** `RemoteExtrasDialogs.cs:39, 114-122` use literal colours (`#3C5F86`, `#233D59`, `White`, grey ARGB); the picked colour is fixed to Metal Light's steel blue. `AlertItem.cs:40-44` and `ClockVisuals.cs:221` use fixed hex values for alert stripes.
@@ -1093,6 +1137,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Replace the literals with theme keys (`RodaAccent`, `RodaBarRise`, `RodaBarLine` for the picker via `SetResourceReference`; `RodaAlertGreen/Yellow/Red/Blue/Neutral` with the current values as defaults).
 **Effort:** small. **Recommendation:** Yes (rule 5, small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5b, branch claude/review-b5b-ui: screen picker and alert stripes use theme keys. ClockVisuals.cs:221 is the clock's red second hand, not an alert stripe, so it was left. Yellow stripe contrast on Metal Light not looked at.
 
 ### 3542. Smaller bugs and risks in the panel (12.15)
 - **What:** Seen and true: `ToastWindow.cs:62` uses `Screen.PrimaryScreen`; `:46-47` a click closes while `_timer` keeps running; `WindowsToastAlerts.cs:52, 75-80` the `Ended` handler is never removed and an in-flight poll can run after `Stop`; `ToastBanners.cs:43` writes the registry before `Save()` at 45; `StartupTurnOff.cs:163-203` `Undo` has no `default`. Not proven: `StartupList.cs:84` `ToDictionary` on duplicate ids; `StartupTurnOff.cs:86, 115, 173` `data.ToString()` for binary values (would store "System.Byte[]"); what a later `Close()` on a closed `ToastWindow` does.
@@ -1107,6 +1152,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `if (!off) p.Tries = 0;` before line 54.
 **Effort:** small. **Recommendation:** Yes (one line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3544. Console game: a second Play click during start launches another ares (13.9, double start)
 - **What:** `FeatureDesktopHost.Consoles.cs:284` `_ = PlayConsoleGame(owner, g);`. `_consoleRun` is set only in `Started` (`:360`), after `await AresLauncher.StartAsync` (`:322, :333`), so the guard at `:289` does not hold while starting.
@@ -1114,6 +1160,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set a `_starting` flag before the await and clear it when start ends. (The "errors are lost" half is in the run cards.)
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3545. Cancelling the web page dialog during the name check still changes the saved page (13.10)
 - **What:** `WebPageDialog.cs:152-156` writes `_page` fields, then `DialogResult = true`. `Resolves` can await up to 3 s per guess (`:127-134, :172`), and Cancel (`IsCancel`, `:78`) is not blocked while `_checking`. The Change path passes the live page (`Web.cs:410-414`, `FeatureDesktopsPage.cs:287-289`); the Add path passes a new `WebPage` (harmless). Only for bare host names (`BareHostToCheck != null`, `:122`).
@@ -1121,6 +1168,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** edit a copy and copy back on OK, or check a closed flag after each await.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3546. Back/Reload on a browser-app page sends keys without checking the foreground window (13.11)
 - **What:** `FeatureDesktopHost.Web.cs:319-327` `SetForeground` then `keybd_event` Alt+Left or F5 with no check.
@@ -1128,6 +1176,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** check `GetForegroundWindow() == o.BrowserWindow` before sending, or use `SendInput` after a short wait.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3547. Rooms settings: changing a room's kind does nothing in RodaPE (13.15)
 - **What:** `FeatureDesktopsPage.cs:188-190` `else _host.SetKind` is inside `#if !RODAPE`; `SetKind` (`FeatureDesktopHost.Web.cs:455`) is inside `#if !RODAPE` (`:10-469`). Under RODAPE `IsBuilt` covers Media and Games (`FeatureDesktopHost.cs:572`), so both are listed (`:181`) and picking one on an existing room runs `Fill()` only. Whether the page is shown in RodaPE was not checked.
@@ -1135,6 +1184,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** move `SetKind` out of the `#if`, or hide the box in RodaPE.
 **Effort:** small. **Recommendation:** Yes (check first that the page is shown in RodaPE).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built: the Rooms page is not shown in RodaPE (its tab is inside #if !RODAPE), so the card's premise fails.
 
 ### 3548. ParseHostPort cuts an unbracketed IPv6 address at "::" (14.4)
 - **What:** `src/Roda.Machines/QuadrumLauncher.cs:119-126`: `IndexOf("::") > 0` takes the text before it as host and the number after it as port (meant for `host::5902`). `fd7a:115c:a1e0::1` becomes host `fd7a:115c:a1e0`, port 1. Tests (`QuadrumTests.cs:15-20`) cover only IPv4 forms and `[::1]`. Reach is narrower than first said: `TailscalePeer.Address` (`Tailscale.cs:26`) prefers `DnsName` and the IPv4 100.x comes first, so it bites a bare IPv6 address typed into a computer's address, or a peer with no DNS name and IPv6 first. Callers: `MachinesService.cs:737, 777, 842`, `Launchers.cs:431`, `WakeOnLan.cs:75`.
@@ -1142,6 +1192,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** take the `::` form only when the left part has no `:`; add tests with `fd7a:115c:a1e0::1` and `2001:db8::`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3549. Two threads share plain Dictionaries and Lists in the machines code (14.6, 14.13)
 - **What:** `MachineAlertRule.cs:49-50` plain Dictionaries; `NoteRequest` writes (`:53`) from action threads (`MachinesService.cs:428, 444, 472, 557, 571`) while `Update` reads, writes and removes (`:63-86`) on the refresh thread (`:175`). `Update` does not enumerate either dictionary, so there is no "collection modified" error; the risk is a lost or corrupted entry. `RefreshNow` guards re-entry (`:117`). Separately `MachinesStore.cs:128-142` `Update` changes `Data` under `_lock` while `RemoteMachines` (`:165-171`) and `FindGateway` (`:160-163`) read without it; `MachinesService.cs:160` copies `QemuFolders` inside a `catch { }` (`:163-165`) but `:166` `Store.RemoteMachines()` is not caught.
@@ -1149,6 +1200,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** one `lock` in `NoteRequest` and `Update`; take `_lock` in `RemoteMachines` and `FindGateway`, and copy `QemuFolders` under it.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3550. One program with a bad JSON answer hides all containers for that refresh (14.11)
 - **What:** `Containers.cs:73, 86, 92` `JsonDocument.Parse` unguarded in `FromEngineApi`/`FromCli`; `Read` (`:206-243`) has no try/catch; the caller (`MachinesService.cs:140`) swallows everything and leaves the lists empty. A Docker Desktop that answers with an error body does not reach the parser (`Get`, `:284-288`, uses `GetStringAsync`, which throws on a non-success status and is turned into null). What can reach it: a 200 answer that is not an array (`EnumerateArray` throws), or a `{`-line or wslc output that is not valid JSON.
@@ -1156,6 +1208,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** parse each program in its own try/catch (`JsonException`, `InvalidOperationException`) in `Read`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3551. Moving the Roda folder aborts when a top-level entry is unreadable, and rollback can hide the first error (15.2, move part)
 - **What:** `src/Roda.Places/RodaFolderMove.cs:168` puts every top-level entry in `entries`. `CopyTree` (`:253-256`) skips only unreadable children, so an unreadable top-level entry makes `CopyProtectedAccess` (`:282`) or `EnumerateFiles` throw and `made` is deleted (`:211-215`). Another account's folders are normally children below Home, and `skip` covers those (`:198, :255, :217`). The same-drive path is a rename (`:181`); the claim that it fails the same way is dropped. The rollback loop (`:187-191`) can throw and hide the first error.
@@ -1170,6 +1223,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** skip empty header names; refuse or ignore an empty Title; for other columns decide with you. Add a test with a trailing-comma header.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3553. Title bar pins can be recreated after Stop (15.9)
 - **What:** `TitleBarPins.cs:63-76` `Stop` does not clear `_updateQueued`, and `Update` (`:89-118`) has no stopped check, so a queued update runs after Stop and recreates pins and process hooks (`UpdateProcessHooks` `:112, :133`). `SetKeepOnTop` calls `TitleBarPins.Update()` (`RodaBar.xaml.cs:845`); `Stop` is at `:223` when the last bar closes. The window is narrow.
@@ -1177,6 +1231,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** a `_starts == 0` guard in `Update` and `QueueUpdate`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3554. Desktop icons stop listening to settings after the control is moved once (16.2)
 - **What:** `DesktopIcons.xaml.cs:74` subscribes in the constructor; `:454-458` `Unloaded` unsubscribes; `:449-452` `Loaded` only starts the bin timer. `DesktopManager.cs:225, 237` clear `grid.Children`, `:316-319` re-create on display change, `:299-302` re-add the same control.
@@ -1184,6 +1239,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** subscribe in `Loaded` (unsubscribe in `Unloaded`).
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3555. Info stamp: system facts stay empty for good when WMI is not ready at start (16.6)
 - **What:** `StampReader.cs:124-128` sets `_onceDone = true` after `Try(ReadOnce)`; `Try` swallows everything (`:327-330`) and each part of `ReadOnce` is its own `Try`.
@@ -1191,6 +1247,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set `_onceDone` only when the fields are filled; retry on the next slow read while `_caption == null`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3556. Overlay state flips even when no overlay opens (16.13)
 - **What:** `DesktopManager.cs:55` sets `_isOverlayOpen = value` before `OpenOverlay()`; `:391` `OpenOverlay` only logs when `DesktopWindow` or `DesktopIconsControl` is null (`:417-420`); `:66` raises the change anyway.
@@ -1198,6 +1255,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** make `OpenOverlay` return bool and set the field only after the overlay was made.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3557. Alarms that ran out while Roda was not running are lost silently (16.15)
 - **What:** `ClockTimers.cs:120` `_lastPoll = Now()` in the constructor; `:392-397` check alarms only from `_lastPoll`. Timers that ended while Roda was off get "while Roda was not running" (`:371`).
@@ -1212,6 +1270,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** treat a non-object root as "not a job" in `Parse`; catch `JsonException` in the two host handlers; add a `[]` test.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3559. Search: results arriving late clear your selection, and a late result can reach a closed list (17.5)
 - **What:** `SearchSession.cs:940-942` `SelectFirst` sets `SelectedIndex = -1`, called at the end of `ShowFileRows` (`:718`); results come from the async call at `:139-145`. The early-Enter path (`:905-923`) clears `_rows` without `_generation++` (only `:83, :93, :114` change it), so a late result from an earlier query still goes to `ShowFiles` (`:143-144`).
@@ -1219,6 +1278,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** keep the selection if the user moved it; bump `_generation` on close and on Enter.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3560. AiSessions evicts by time of last state change, not last contact (17.7)
 - **What:** `AiSessions.cs:77-79` evicts by `Since`; `:89` `if (old == m.State) return null` runs before `s.Since = now` (`:91`), so an unchanged state never refreshes it. The doc at `:41` says "the one heard from longest ago". `NameFor` (`:107-113`) keeps a stored name that is not the fallback.
@@ -1226,6 +1286,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** track a `LastSeen` stamp and evict by it.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3561. Virtual desktop Switch always says "done", ignoring SendInput, and sleeps on the UI thread (17.8)
 - **What:** `Backends.cs:247-259` `Switch` always returns true after the loop; `PressWinCtrl` ignores `SendInput` (`:274`) and `Thread.Sleep(60)` per step (`:256`); `DesktopMenu.cs:274` calls `_service.Switch` from a click handler. `DesktopService.Try` (`:253`) re-reads the real state, so the menu shows the true state; only the returned bool and `/ctl switch` (`ControlCommands.cs:404`) are wrong.
@@ -1233,6 +1294,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** check the return of `SendInput` and return false; move the waits off the UI thread if it matters.
 **Effort:** small. **Recommendation:** Yes (the bool part; the sleep is minor).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 5a, branch claude/review-b5a-core: Switch returns false when SendInput fails. The 60 ms sleeps on the UI thread stay (the card calls it minor).
 
 ### 3562. AiHub.WatchProfiles may never watch a folder created later (17.9)
 - **What:** `AiHub.cs:42-46` returns when the folder is missing or there is no `SynchronizationContext`; the `Profiles` getter calls it once (`:26-30`). `SettingsAiPanel.cs:88` calls `WatchProfiles()` again from the "Open" action, so that path retries.
@@ -1247,6 +1309,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** (a) read with a cancellation token or a timed task. (b) return "(no log)" when the folder is missing.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3564. Upstream table's own drift check fails on the current repo (18.9)
 - **What:** `dev/upstream-table/programs.json:116` Hosting `6.0.1`, `:133` System.Management `7.0.2`, `:150` System.Text.Json `8.0.5`; the code has Hosting 10.0.0 (`Roda.csproj:132`), System.Management 11.0.1, and `Roda.Common.csproj:18` says Text.Json 8.0.5 is gone. `packages_known` (`:6-25`) lacks Markdig, Microsoft.Web.WebView2, Registry, QRCoder, ServiceController and ModelContextProtocol (`update.py:111` scans every `.csproj`). The "warning on every run" is from reading `update.py:113-137`, not a run.
@@ -1254,6 +1317,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** update the tokens and the known list; add rows for the six new packages.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3565. Dispatcher prototype: one bad queue file stops the queue; job arguments with spaces split (18.11)
 - **What:** (a) `dispatcher.ps1:51` `ConvertFrom-Json` is unguarded; the catch at `:76` ends the tick, so later jobs never start. `enqueue.ps1:31` writes the queue file in place with `Set-Content`. (b) the dispatcher quotes its own arguments (`:67`); the real case is `runjob.ps1:21-22`, `ArgumentList = $a` (array of job args), which Windows PowerShell 5.1 joins unquoted. Read, not run. (c) `dispatcher.ps1:36` checks only the process name for "alive", so a recycled PID passes.
@@ -1268,6 +1332,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** print the last error lines in `pre-commit` and in `pre-push`'s publish step. Running from `git stash --keep-index` or a worktree is optional.
 **Effort:** small. **Recommendation:** Yes (the error tail is the useful part).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5a (core and shell), branch claude/review-b5a-core.
 
 ### 3567. Installer: four Roda.exe calls wait without a time limit (18.15)
 - **What:** `Installer/Roda.nsi:184, 205, 407, 412` use `ExecWait '"$INSTDIR\Roda.exe" ...'`; other helper calls use `nsExec::Exec /TIMEOUT=...` (`:162, 334, 356`). No evidence in the repo that any of them can hang.

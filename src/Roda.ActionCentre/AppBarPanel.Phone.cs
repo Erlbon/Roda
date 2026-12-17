@@ -54,14 +54,15 @@ namespace Roda.ActionCentre
                 _phone.Watching(watching);
                 if (watching) _phone.Refresh();
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Phone room: " + ex.Message); }
+            catch (Exception ex) { Failed("Phone room", ex); }
             if (shown) RebuildPhone();
         }
 
-        private void PhoneDo(string what, Action action)
+        /// <summary>Runs a phone action; a failure is logged, and told to the user unless the action runs by itself (not from a click).</summary>
+        private void PhoneDo(string what, Action action, bool tell = true)
         {
             try { action(); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Phone room: " + what + ": " + ex.Message); }
+            catch (Exception ex) { Failed($"Phone room: {what}", ex, tell ? Text("The phone did not do that.") : null); }
         }
 
         // ---- Drawing ----
@@ -431,7 +432,7 @@ namespace Roda.ActionCentre
                 _dockGrace.Tick += (s, e) =>
                 {
                     _dockGrace.Stop();
-                    if (!DockWanted) PhoneDo("undock", () => _phone?.Undock());
+                    if (!DockWanted) PhoneDo("undock", () => _phone?.Undock(), tell: false);
                 };
             }
             if (!_dockGrace.IsEnabled) _dockGrace.Start();
@@ -457,7 +458,7 @@ namespace Roda.ActionCentre
             var r = DockRect();
             if (r.Width <= 0 || r.Height <= 0) return;
             IntPtr hwnd = _phone.DockedWindow;
-            if (hwnd == IntPtr.Zero) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height));
+            if (hwnd == IntPtr.Zero) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height), tell: false);
             else Native.PlaceTopmost(hwnd, r.X, r.Y, r.Width, r.Height);
         }
 
@@ -500,7 +501,7 @@ namespace Roda.ActionCentre
         private void DrawApps(PhoneRoomStage stage)
         {
             IReadOnlyList<AndroidTile> apps = _phone.Apps;
-            if (stage == PhoneRoomStage.Ready && apps.Count > 0) PhoneDo("icons", () => _phone.WantIcons());
+            if (stage == PhoneRoomStage.Ready && apps.Count > 0) PhoneDo("icons", () => _phone.WantIcons(), tell: false);
             if (apps.Count == 0)
             {
                 Para(_phone.ReadingApps ? "Reading the phone's apps..." : stage == PhoneRoomStage.Away ? "The apps show when the phone is back." : "No apps found on the phone.", muted: true);

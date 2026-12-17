@@ -101,9 +101,9 @@ namespace Roda.ActionCentre
             });
         }
 
-        private void Offer(string key, Alert alert)
+        private void Offer(string key, Alert alert, string detail = null)
         {
-            if (_tracker.ShouldPost(key, alert))
+            if (_tracker.ShouldPost(key, alert, detail))
                 _center.Post(alert);
         }
 
@@ -148,8 +148,9 @@ namespace Roda.ActionCentre
                     _updateCheckRunning = false;
                     if (t.Status != TaskStatus.RanToCompletion || t.Result == null) return;
                     Alert a = AlertRules.WindowsUpdate(t.Result.Value);
+                    string failed = t.Result.Value.FailedTitle;   // a different update failing posts again
                     if (a != null) AddOpenWindowsUpdate(a);
-                    Offer("windows-update", a);
+                    Offer("windows-update", a, failed);
                 }));
             });
         }

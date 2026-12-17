@@ -100,6 +100,14 @@ namespace Roda.ActionCentre
             _ = SyncAsync();
         }
 
+        /// <summary>For an agent started again: one that was ended may not have kept the last values (it saves them
+        /// after a moment), so every value is sent again. Alerts that already popped up do not pop up twice.</summary>
+        public Task ResendAsync()
+        {
+            _sent.Clear();
+            return SyncAsync();
+        }
+
         /// <summary>Call on the alert store's thread (the UI thread).</summary>
         public async Task SyncAsync()
         {
@@ -152,6 +160,8 @@ namespace Roda.ActionCentre
         };
     }
 
+    public enum AgentStart { NoAnswer, AlreadyRunning, Started }
+
     /// <summary>3665A: PhoneBox's agent, started by Roda and left running when Roda closes or restarts.</summary>
     public static class InfoScreenAgent
     {
@@ -173,6 +183,38 @@ namespace Roda.ActionCentre
             }
         }
 
+        /// <summary>
+        /// Ends the agent that runs from the part's folder before an update or a removal replaces its files (a running
+        /// exe cannot be deleted, and the update would leave the folder half emptied). PhoneBox has no stop command: its
+        /// /api/restart starts it again from the same files. An agent run from anywhere else is left alone.
+        /// </summary>
+        public static async Task StopAsync(string partFolder)
+        {
+            foreach (Process agent in Process.GetProcessesByName("PhoneBoxAgent"))
+            {
+                using (agent)
+                {
+                    string exe;
+                    try { exe = agent.MainModule?.FileName; }
+                    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { continue; }
+                    if (!RunsFrom(exe, partFolder)) continue;
+                    try { agent.Kill(); }
+                    catch (InvalidOperationException) { continue; }   // it ended by itself meanwhile
+                    using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    try { await agent.WaitForExitAsync(wait.Token); }
+                    catch (OperationCanceledException) { }
+                }
+            }
+        }
+
+        /// <summary>True when the exe is inside the folder; C:\Roda\PhoneBox does not hold C:\Roda\PhoneBox settings.</summary>
+        public static bool RunsFrom(string exe, string folder)
+        {
+            if (string.IsNullOrEmpty(exe) || string.IsNullOrEmpty(folder)) return false;
+            string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return Path.GetFullPath(exe).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>The settings file the running agent uses (its /api/info); null when no agent answers.</summary>
         private static async Task<string> RunningConfigAsync()
         {
@@ -190,10 +232,11 @@ namespace Roda.ActionCentre
         /// <summary>
         /// Starts the agent with Roda's settings file, unless an agent answers already (PhoneBox allows one, and a second
         /// start only opens its settings page). Roda's page is added once, after the agent's first start has written its
-        /// own pages. True when an agent answers.
+        /// own pages.
         /// </summary>
-        public static async Task<bool> StartAsync(string exe, string settingsFolder, string adbPath)
+        public static async Task<AgentStart> StartAsync(string exe, string settingsFolder, string adbPath)
         {
+            var result = AgentStart.AlreadyRunning;
             string config = Path.Combine(settingsFolder, "config.json");
             Directory.CreateDirectory(settingsFolder);
             string prepared = InfoScreenSettings.Prepare(File.Exists(config) ? File.ReadAllText(config) : null, adbPath);
@@ -208,7 +251,8 @@ namespace Roda.ActionCentre
                     await Task.Delay(1000);
                     running = await RunningConfigAsync();
                 }
-                if (running == null) return false;
+                if (running == null) return AgentStart.NoAnswer;
+                result = AgentStart.Started;
             }
 
             // an agent the person started with settings of their own keeps its pages
@@ -219,7 +263,7 @@ namespace Roda.ActionCentre
                 File.WriteAllText(config, withPage);
                 File.WriteAllText(marker, "");
             }
-            return true;
+            return result;
         }
     }
 }

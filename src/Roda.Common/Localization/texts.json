@@ -4894,7 +4894,14 @@
   "Edit: {0}": "Rediger: {0}",
   "Screen {0}: change the menu bar": "Skjerm {0}: endre menylinjen",
   "Still sending the last one": "Sender fortsatt den forrige",
-  "Too long. Use at most 1280 characters.": "For lang. Bruk høyst 1280 tegn."
+  "Too long. Use at most 1280 characters.": "For lang. Bruk høyst 1280 tegn.",
+  "Could not pin the dropped files": "Kunne ikke feste filene du slapp her",
+  "Could not add the APK": "Kunne ikke legge til APK-filen",
+  "Could not open {0}": "Kunne ikke åpne {0}",
+  "{0} did not work": "{0} fungerte ikke",
+  "The phone did not do that.": "Telefonen gjorde ikke det.",
+  "The board could not be created:": "Tavlen kunne ikke opprettes:",
+  "Windows' settings could not be read.": "Windows' innstillinger kunne ikke leses."
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
@@ -6706,6 +6713,16 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Android room: open {0}": "a line in Roda's log, never shown",
+  "Android room: {0}": "a line in Roda's log, never shown",
+  "Android room: add APK": "a line in Roda's log, never shown",
+  "App bar: {0}": "a line in Roda's log, never shown",
+  "App bar: could not start {0}": "a line in Roda's log, never shown",
+  "App bar: pinning dropped files": "a line in Roda's log, never shown",
+  "App bar: run as administrator, {0}": "a line in Roda's log, never shown",
+  "App bar: run as another user, {0}": "a line in Roda's log, never shown",
+  "Phone room": "a line in Roda's log, never shown",
+  "Phone room: {0}": "a line in Roda's log, never shown",
   "Clipboard history: history.csv could not be read or moved ({0}); nothing is saved until Roda restarts.": "a line in Roda's log, never shown",
   "Clipboard history: history.csv could not be read; kept as history.csv.corrupt.": "a line in Roda's log, never shown",
   "the clipboard changed again": "a line in Roda's log, never shown",
