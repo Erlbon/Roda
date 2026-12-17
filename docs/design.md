@@ -304,6 +304,9 @@ theme, so a theme may choose; unset, it is the depth rule above):
 | Switched on | `RodaIconOn`, `RodaIconOnLine` | `RodaBarActive`, `RodaBarLine` |
 | Keyboard focus | `RodaIconFocusLine` | `RodaBarAmber` |
 
+A frame with no line in its template (the rail's menu items) gets a 1 DIP one when `IconFrame` first paints it, so the focus,
+hover and open lines can show; it is taken out of the frame's padding, and an icon moves by at most 1 DIP.
+
 Option C of 3280 (built 16 Dec 2026; Dark, Glass, Light, Metal Dark and Metal Light choose it from 17 Dec, the Wood themes do not): a theme that defines `RodaIconHoverMark` (a solid brush,
 usually `RodaBarAmber`) gets a hover with no plate: the glyph turns that colour and a 2 DIP bar of it runs along the
 frame's foot. The glyph follows if the icon draws in `RodaBarText` (the rail's paths) or in its menu item's foreground

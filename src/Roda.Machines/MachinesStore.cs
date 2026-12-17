@@ -181,17 +181,27 @@ namespace Roda.Machines
             }
         }
 
-        public RemoteGateway FindGateway(string id) =>
-            string.IsNullOrWhiteSpace(id)
-                ? null
-                : Data.Gateways.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
-
-        public List<Machine> RemoteMachines() => Data.Computers.Select(c => new Machine
+        public RemoteGateway FindGateway(string id)
         {
-            Id = "remote:" + c.Id,
-            Kind = c.Kind,
-            InternalName = string.IsNullOrWhiteSpace(c.User) ? c.Address : c.User + "@" + c.Address,
-            Remote = c,
-        }).ToList();
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            lock (_lock) return Data.Gateways.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public List<Machine> RemoteMachines()
+        {
+            lock (_lock)
+                return Data.Computers.Select(c => new Machine
+                {
+                    Id = "remote:" + c.Id,
+                    Kind = c.Kind,
+                    InternalName = string.IsNullOrWhiteSpace(c.User) ? c.Address : c.User + "@" + c.Address,
+                    Remote = c,
+                }).ToList();
+        }
+
+        public List<string> QemuFolders()
+        {
+            lock (_lock) return Data.QemuFolders.ToList();
+        }
     }
 }

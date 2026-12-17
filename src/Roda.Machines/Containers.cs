@@ -208,16 +208,21 @@ namespace Roda.Machines
             var programs = Find(PipeNames(), File.Exists, Process.GetProcessesByName("dockerd").Length > 0);
             var containers = new List<Machine>();
             var seen = new HashSet<string>();
-            void Add(IEnumerable<Machine> list)
+            // one program's answer that cannot be read leaves out that program only
+            void Add(Func<IEnumerable<Machine>> parse)
             {
-                foreach (var c in list) if (seen.Add(c.Container.Id)) containers.Add(c);
+                try
+                {
+                    foreach (var c in parse()) if (seen.Add(c.Container.Id)) containers.Add(c);
+                }
+                catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException) { }
             }
 
             foreach (var p in programs.Where(p => p.Running && p.Pipe != null))
             {
                 string json = Get(p.Pipe, "/containers/json?all=1");
                 if (json == null) p.Running = false;
-                else Add(ContainerParse.FromEngineApi(json, p));
+                else Add(() => ContainerParse.FromEngineApi(json, p));
             }
 
             var wslc = programs.FirstOrDefault(p => p.Wslc);
@@ -225,17 +230,15 @@ namespace Roda.Machines
             {
                 string text = Terminal.Capture(wslc.Cli, wslc.Args("list", "--all", "--no-trunc", "--format", "json"), Encoding.UTF8);
                 wslc.Running = text != null;
-                if (text != null) Add(ContainerParse.FromCli(text, wslc));
+                if (text != null) Add(() => ContainerParse.FromCli(text, wslc));
             }
 
             foreach (var distro in wsl.Where(d => d.State == MachineState.Running && !d.Hidden && d.WslVersion == 2))
             {
                 var p = new ContainerProgram { Name = "Docker (" + distro.InternalName + ")", Running = true, Cli = Wsl.WslPath, CliPrefix = { "-d", distro.InternalName, "-e", "docker" } };
                 string text = Terminal.Capture(Wsl.WslPath, new[] { "-d", distro.InternalName, "-e", "sh", "-c", "docker info --format '{{.OperatingSystem}}' && docker ps -a --no-trunc --format '{{json .}}'" }, Encoding.UTF8);
-                var parsed = WslEngine(text, p);
-                if (parsed == null) continue;
                 int before = containers.Count;
-                Add(parsed);
+                Add(() => WslEngine(text, p) ?? new List<Machine>());
                 // a distribution whose docker reaches another program (Kiri's, or Docker Desktop's WSL integration) adds nothing new
                 if (containers.Count > before) programs.Add(p);
             }

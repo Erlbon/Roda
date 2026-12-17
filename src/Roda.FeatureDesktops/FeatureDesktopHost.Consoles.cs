@@ -37,6 +37,7 @@ namespace Roda.FeatureDesktops
         private readonly List<FileSystemWatcher> _consoleWatchers = new List<FileSystemWatcher>();
         private System.Windows.Threading.DispatcherTimer _consoleSoon;
         private ConsoleRun _consoleRun;
+        private bool _startingAres;   // _consoleRun is set only once ares is up, so a second Play during the start needs its own guard
 
         /// <summary>A console game that is running: its program's process, for the bar and for holding its window.</summary>
         private sealed class ConsoleRun
@@ -347,7 +348,7 @@ namespace Roda.FeatureDesktops
                     string.Format(System.Globalization.CultureInfo.InvariantCulture, "Leave {0} first (Escape), then start the next game.", _consoleRun.Game.Name));
                 return;
             }
-            if (g.System == null) return;
+            if (g.System == null || _startingAres) return;
             if (EnsureRodaFolder != null && !EnsureRodaFolder(owner)) return;
             if (g.System.Ares != null) await PlayWithAres(owner, g);
             else if (g.ScummVm != null) PlayWithScummVm(g);
@@ -399,7 +400,10 @@ namespace Roda.FeatureDesktops
                 if (AskForSystemFile(owner, g.System.Ares, missing)) await PlayWithAres(owner, g);
                 return;
             }
-            AresStartResult result = await AresLauncher.StartAsync(start);
+            AresStartResult result;
+            _startingAres = true;
+            try { result = await AresLauncher.StartAsync(start); }
+            finally { _startingAres = false; }
             if (!result.Started)
             {
                 if (result.Problems.OfType<SystemFileMissing>().FirstOrDefault() is SystemFileMissing said)

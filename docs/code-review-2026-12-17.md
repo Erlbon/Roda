@@ -756,6 +756,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set names in `Row` and on the three top-bar boxes; bind `MaxWidth/MaxHeight` to the work area or allow resizing as Roda Settings does.
 **Effort:** small. **Recommendation:** Yes (the size problem is real).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3494. Enter in the clipboard pop-up pastes the selected row even when a button has focus (09.3)
 - **What:** `ClipboardPopupWindow.xaml.cs:301-340` window `PreviewKeyDown`: Enter pastes the selected row and sets `Handled` whatever has focus. Delete (342) and Ctrl+Z (352) are only limited by `!txtSearch.IsFocused`. No `Focusable=False` on the buttons in `ClipboardPopupWindow.xaml`.
@@ -904,6 +905,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** create the file first inside the same try/catch as `Save()` (say the error through `Say`) and add the path to settings only after it worked.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3515. Change board: Import CSV catches only IO errors (04.7)
 - **What:** `BoardWindow.xaml.cs:410` catches only IO/Unauthorized. `BoardCsv.cs:39-40` `ToDictionary` on the header row throws `ArgumentException` for two header cells that match ignoring case (for example "Title" twice). It throws before any card changes.
@@ -911,6 +913,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** catch `ArgumentException` (or make the header read tolerant) and `Say` the problem.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3516. A control command that times out still runs later (04.8)
 - **What:** `ControlChannel.cs:200-202`: `InvokeAsync` then `op.Wait(10 s)`; on timeout the operation stays queued.
@@ -1002,6 +1005,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** try/catch around the body of the `foreach`, log, `RodaMessage.Show`, and `Refresh()` in a `finally`. For the Remote Desktop read, a second continuation for faults that sets `_inboundNote` to a plain failure line.
 **Effort:** small. **Recommendation:** Yes (silent failures; both are small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3529. .apk registration is skipped for any install path containing "\bin\" (07.8)
 - **What:** `AndroidRoomService.cs:65` skips registration for any exe path containing `\.claude\` or `\bin\`. The comment at 57-58 says "a build in a work folder", so `\bin\` is meant for `bin\Debug` and `bin\Release`.
@@ -1009,6 +1013,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Match `\bin\Debug\` and `\bin\Release\` only (or use a build flag). Drop the `\.claude\` literal from product code.
 **Effort:** small. **Recommendation:** Yes (developer-tree test written as a product rule).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3530. Edit window opens the wrong record when one is already open (07.9)
 - **What:** `MachinesDialogs.cs:549, 1164, 1296`: `if (_open != null) { _open.Activate(); return; }`; `editing` and `protocol` are never read in that branch. (`NewMachineWindow.ShowFor` at 103 takes no arguments and is fine.)
@@ -1016,6 +1021,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** If the open window is for a different record or protocol, close it (or reload it) before opening the new one.
 **Effort:** small. **Recommendation:** Yes (small, confirmed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3531. Files menu search box loses its caret while folders load (07.11)
 - **What:** `FilesMenu.cs:96-112` `Opened` calls `Fill(waiting: false)` after each await (108). `Fill` (202-206) makes a new `TopLine` and a new `TextBox` with `Text = typed` (333-338), caret at 0; `FocusSearch` (452-457) only focuses. `Walk` guards with `!(_search?.Text.Length > 0)` (149); `Opened` does not.
@@ -1107,6 +1113,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `if (!off) p.Tries = 0;` before line 54.
 **Effort:** small. **Recommendation:** Yes (one line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3544. Console game: a second Play click during start launches another ares (13.9, double start)
 - **What:** `FeatureDesktopHost.Consoles.cs:284` `_ = PlayConsoleGame(owner, g);`. `_consoleRun` is set only in `Started` (`:360`), after `await AresLauncher.StartAsync` (`:322, :333`), so the guard at `:289` does not hold while starting.
@@ -1114,6 +1121,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** set a `_starting` flag before the await and clear it when start ends. (The "errors are lost" half is in the run cards.)
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3545. Cancelling the web page dialog during the name check still changes the saved page (13.10)
 - **What:** `WebPageDialog.cs:152-156` writes `_page` fields, then `DialogResult = true`. `Resolves` can await up to 3 s per guess (`:127-134, :172`), and Cancel (`IsCancel`, `:78`) is not blocked while `_checking`. The Change path passes the live page (`Web.cs:410-414`, `FeatureDesktopsPage.cs:287-289`); the Add path passes a new `WebPage` (harmless). Only for bare host names (`BareHostToCheck != null`, `:122`).
@@ -1121,6 +1129,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** edit a copy and copy back on OK, or check a closed flag after each await.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3546. Back/Reload on a browser-app page sends keys without checking the foreground window (13.11)
 - **What:** `FeatureDesktopHost.Web.cs:319-327` `SetForeground` then `keybd_event` Alt+Left or F5 with no check.
@@ -1128,6 +1137,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** check `GetForegroundWindow() == o.BrowserWindow` before sending, or use `SendInput` after a short wait.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3547. Rooms settings: changing a room's kind does nothing in RodaPE (13.15)
 - **What:** `FeatureDesktopsPage.cs:188-190` `else _host.SetKind` is inside `#if !RODAPE`; `SetKind` (`FeatureDesktopHost.Web.cs:455`) is inside `#if !RODAPE` (`:10-469`). Under RODAPE `IsBuilt` covers Media and Games (`FeatureDesktopHost.cs:572`), so both are listed (`:181`) and picking one on an existing room runs `Fill()` only. Whether the page is shown in RodaPE was not checked.
@@ -1135,6 +1145,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** move `SetKind` out of the `#if`, or hide the box in RodaPE.
 **Effort:** small. **Recommendation:** Yes (check first that the page is shown in RodaPE).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built: the Rooms page is not shown in RodaPE (its tab is inside #if !RODAPE), so the card's premise fails.
 
 ### 3548. ParseHostPort cuts an unbracketed IPv6 address at "::" (14.4)
 - **What:** `src/Roda.Machines/QuadrumLauncher.cs:119-126`: `IndexOf("::") > 0` takes the text before it as host and the number after it as port (meant for `host::5902`). `fd7a:115c:a1e0::1` becomes host `fd7a:115c:a1e0`, port 1. Tests (`QuadrumTests.cs:15-20`) cover only IPv4 forms and `[::1]`. Reach is narrower than first said: `TailscalePeer.Address` (`Tailscale.cs:26`) prefers `DnsName` and the IPv4 100.x comes first, so it bites a bare IPv6 address typed into a computer's address, or a peer with no DNS name and IPv6 first. Callers: `MachinesService.cs:737, 777, 842`, `Launchers.cs:431`, `WakeOnLan.cs:75`.
@@ -1142,6 +1153,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** take the `::` form only when the left part has no `:`; add tests with `fd7a:115c:a1e0::1` and `2001:db8::`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3549. Two threads share plain Dictionaries and Lists in the machines code (14.6, 14.13)
 - **What:** `MachineAlertRule.cs:49-50` plain Dictionaries; `NoteRequest` writes (`:53`) from action threads (`MachinesService.cs:428, 444, 472, 557, 571`) while `Update` reads, writes and removes (`:63-86`) on the refresh thread (`:175`). `Update` does not enumerate either dictionary, so there is no "collection modified" error; the risk is a lost or corrupted entry. `RefreshNow` guards re-entry (`:117`). Separately `MachinesStore.cs:128-142` `Update` changes `Data` under `_lock` while `RemoteMachines` (`:165-171`) and `FindGateway` (`:160-163`) read without it; `MachinesService.cs:160` copies `QemuFolders` inside a `catch { }` (`:163-165`) but `:166` `Store.RemoteMachines()` is not caught.
@@ -1149,6 +1161,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** one `lock` in `NoteRequest` and `Update`; take `_lock` in `RemoteMachines` and `FindGateway`, and copy `QemuFolders` under it.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3550. One program with a bad JSON answer hides all containers for that refresh (14.11)
 - **What:** `Containers.cs:73, 86, 92` `JsonDocument.Parse` unguarded in `FromEngineApi`/`FromCli`; `Read` (`:206-243`) has no try/catch; the caller (`MachinesService.cs:140`) swallows everything and leaves the lists empty. A Docker Desktop that answers with an error body does not reach the parser (`Get`, `:284-288`, uses `GetStringAsync`, which throws on a non-success status and is turned into null). What can reach it: a 200 answer that is not an array (`EnumerateArray` throws), or a `{`-line or wslc output that is not valid JSON.
@@ -1156,6 +1169,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** parse each program in its own try/catch (`JsonException`, `InvalidOperationException`) in `Read`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3551. Moving the Roda folder aborts when a top-level entry is unreadable, and rollback can hide the first error (15.2, move part)
 - **What:** `src/Roda.Places/RodaFolderMove.cs:168` puts every top-level entry in `entries`. `CopyTree` (`:253-256`) skips only unreadable children, so an unreadable top-level entry makes `CopyProtectedAccess` (`:282`) or `EnumerateFiles` throw and `made` is deleted (`:211-215`). Another account's folders are normally children below Home, and `skip` covers those (`:198, :255, :217`). The same-drive path is a rename (`:181`); the claim that it fails the same way is dropped. The rollback loop (`:187-191`) can throw and hide the first error.
@@ -1170,6 +1184,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** skip empty header names; refuse or ignore an empty Title; for other columns decide with you. Add a test with a trailing-comma header.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3553. Title bar pins can be recreated after Stop (15.9)
 - **What:** `TitleBarPins.cs:63-76` `Stop` does not clear `_updateQueued`, and `Update` (`:89-118`) has no stopped check, so a queued update runs after Stop and recreates pins and process hooks (`UpdateProcessHooks` `:112, :133`). `SetKeepOnTop` calls `TitleBarPins.Update()` (`RodaBar.xaml.cs:845`); `Stop` is at `:223` when the last bar closes. The window is narrow.
@@ -1212,6 +1227,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** treat a non-object root as "not a job" in `Parse`; catch `JsonException` in the two host handlers; add a `[]` test.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 5c (Machines, desktops, board), branch claude/review-b5c-machines.
 
 ### 3559. Search: results arriving late clear your selection, and a late result can reach a closed list (17.5)
 - **What:** `SearchSession.cs:940-942` `SelectFirst` sets `SelectedIndex = -1`, called at the end of `ShowFileRows` (`:718`); results come from the async call at `:139-145`. The early-Enter path (`:905-923`) clears `_rows` without `_generation++` (only `:83, :93, :114` change it), so a late result from an earlier query still goes to `ShowFiles` (`:143-144`).
