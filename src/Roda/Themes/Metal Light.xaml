@@ -132,6 +132,7 @@
         <GradientStop Color="#FFB7C4D3" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush Color="#FF3C5F86" x:Key="RodaBarAmber" />
+    <SolidColorBrush Color="#FF3C5F86" x:Key="RodaIconHoverMark" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarText" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarActiveText" />
     <SolidColorBrush Color="#FF5A616C" x:Key="RodaBarMuted" />
