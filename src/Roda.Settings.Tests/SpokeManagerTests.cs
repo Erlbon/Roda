@@ -138,6 +138,28 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_part_with_no_release_names_one_fixed_file_and_its_sha256_in_the_list()
+        {
+            static string Pinned(string download, string sha, string version, string check) =>
+                "{\"id\":\"gu\",\"name\":\"GU\",\"kind\":\"program\",\"repository\":\"mrbumpy409/GeneralUser-GS\",\"download\":\"" + download +
+                "\",\"sha256\":\"" + sha + "\",\"version\":\"" + version + "\",\"folder\":\"drive:GU\",\"check\":\"" + check + "\"}";
+            const string url = "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2";
+            string sha = new string('a', 64);
+            var part = SpokeList.Parse(List(Pinned(url, sha.ToUpperInvariant(), "2.0.3", "GeneralUser-GS.sf2"))).Single();
+            Assert.True(part.IsPinned);
+            Assert.Equal(sha, part.Sha256);
+            Assert.Equal("2.0.3", part.PinnedVersion);
+            Assert.Empty(SpokeList.Parse(List(Pinned(url, sha, "2.0.3", "other.sf2"))));                    // the check is the file itself
+            Assert.Empty(SpokeList.Parse(List(Pinned(url, "abc", "2.0.3", "GeneralUser-GS.sf2"))));          // not a SHA-256
+            Assert.Empty(SpokeList.Parse(List(Pinned(url, sha, "latest", "GeneralUser-GS.sf2"))));           // no version
+            Assert.Empty(SpokeList.Parse(List(Pinned("http" + url.Substring(5), sha, "2.0.3", "GeneralUser-GS.sf2"))));   // https only
+
+            var generalUser = SpokeList.BuiltInList().Single(p => p.Id == "generaluser-gs");   // 3381C, read 17 Dec 2026
+            Assert.True(generalUser.IsPinned);
+            Assert.Equal(url, generalUser.Download);
+        }
+
+        [Fact]
         public void The_sha256_beside_a_file_may_hold_the_hash_alone_or_a_sha256sum_line()
         {
             const string hash = "fb60cfc0828ed86ef24a60c04b9390676493ab85892d81c56d1de90367d56736";
@@ -170,8 +192,8 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "phonebox" }, list.Select(p => p.Id).ToArray());
-            var phoneBox = list[19];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
+            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "phonebox" }, list.Select(p => p.Id).ToArray());
+            var phoneBox = list[20];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
             Assert.Equal("scrcpy", phoneBox.Needs);
             Assert.True(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-x64.zip", phoneBox.Asset));
             Assert.False(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-arm64.zip", phoneBox.Asset));

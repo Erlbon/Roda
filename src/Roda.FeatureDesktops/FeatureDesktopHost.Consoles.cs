@@ -88,8 +88,21 @@ namespace Roda.FeatureDesktops
         {
             string font = OwnSoundFont?.Invoke();
             return new ScummVmMusic(FluidSynthMusic?.Invoke() ?? true,
-                !string.IsNullOrEmpty(font) && File.Exists(font) ? font : null,
+                !string.IsNullOrEmpty(font) && File.Exists(font) ? font : GeneralUserSoundFont,
                 Mt32RomsFound ? Mt32RomsFolder : null);
+        }
+
+        /// <summary>3381C: GeneralUser GS, a part of its own on the Spokes page, used as soon as it is there.</summary>
+        public const string GeneralUserPartId = "generaluser-gs";
+
+        /// <summary>GeneralUser GS's file when the part is on the PC; null when it is not.</summary>
+        public static string GeneralUserSoundFont
+        {
+            get
+            {
+                string file = PartProgram?.Invoke(GeneralUserPartId, "GeneralUser-GS.sf2");
+                return file != null && File.Exists(file) ? file : null;
+            }
         }
 
         private static string ScummVmExe

@@ -215,6 +215,20 @@
       "neededBy": "ScummVM games in the Games room"
     },
     {
+      "id": "generaluser-gs",
+      "name": "GeneralUser GS",
+      "kind": "program",
+      "about": "A SoundFont, a file of instrument sounds, that gives older games' MIDI music fuller sound than the one inside ScummVM.",
+      "repository": "mrbumpy409/GeneralUser-GS",
+      "download": "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2",
+      "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+      "version": "2.0.3",
+      "folder": "drive:GeneralUser GS",
+      "check": "GeneralUser-GS.sf2",
+      "licence": "GeneralUser GS License v2.0 (S. Christian Collins): free to use, also in software; one fixed file from the author's repository, checked against the checksum in Roda's list; Roda never ships it",
+      "neededBy": "MIDI music of ScummVM games in the Games room"
+    },
+    {
       "id": "phonebox",
       "name": "PhoneBox",
       "kind": "program",

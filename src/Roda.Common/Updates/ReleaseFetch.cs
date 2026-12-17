@@ -194,7 +194,7 @@ namespace Roda.Common.Updates
                     actual = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
                 string why = ReleaseRules.WhyNotSafe(actual, sumsHex, file.Sha256);
                 if (why != null && release.OwnServer) why = sumsHex == null ? "the checksum published beside the file could not be read" : "the downloaded file does not match the checksum published beside it";
-                if (why != null && fingerprintOnly) why = "the downloaded file does not match GitHub's fingerprint";
+                if (why != null && fingerprintOnly) why = release.Pinned ? "the downloaded file does not match the checksum in Roda's parts list" : "the downloaded file does not match GitHub's fingerprint";
                 if (why != null)
                 {
                     ShellLogger.Warning($"Releases: {file.Name} refused: {why} (file {actual}, SHA256SUMS {sumsHex ?? "none"}, GitHub {file.Sha256 ?? "none"}); deleted");
@@ -202,7 +202,7 @@ namespace Roda.Common.Updates
                     return (null, why);
                 }
                 File.Move(part, path, overwrite: true);
-                ShellLogger.Info($"Releases: {file.Name} matches {(fingerprintOnly ? "GitHub's fingerprint (no SHA256SUMS)" : "the release's SHA256SUMS")}{(!fingerprintOnly && file.Sha256 != null ? " and GitHub's fingerprint" : "")} ({actual})");
+                ShellLogger.Info($"Releases: {file.Name} matches {(release.Pinned ? "the checksum in Roda's parts list" : fingerprintOnly ? "GitHub's fingerprint (no SHA256SUMS)" : "the release's SHA256SUMS")}{(!fingerprintOnly && file.Sha256 != null ? " and GitHub's fingerprint" : "")} ({actual})");
                 return (path, null);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)

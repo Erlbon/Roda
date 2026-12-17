@@ -214,6 +214,14 @@ namespace Roda.Common.Spokes
         public static bool IsThere(string folder, string checkFile) =>
             !string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(checkFile) && File.Exists(System.IO.Path.Combine(folder, checkFile));
 
+        /// <summary>3381C: puts a checked single file (not a package) in the part's folder under its check name, replacing
+        /// an older copy; the folder and anything else in it are kept.</summary>
+        public static void PlaceFile(string file, string target, string name)
+        {
+            Directory.CreateDirectory(target);
+            File.Copy(file, System.IO.Path.Combine(target, name), overwrite: true);
+        }
+
         /// <summary>
         /// Unpacks a checked package into the part's folder, replacing what is there; the folder itself (and so its
         /// permissions, as C:\Roda\QEMU's) is kept. The package may hold one top folder; its contents go straight in.
