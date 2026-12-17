@@ -207,7 +207,7 @@ namespace Roda.Clipboard.Tests
         [Fact]
         public void Privacy_filter_honors_windows_flags_and_excluded_apps()
         {
-            var store = new ClipboardHistoryStore(_tempDir);
+            var store = new ClipboardHistoryStore(_tempDir, new ClipboardHistoryOptions { ExcludedApps = new[] { "KeePassXC", "Bitwarden" } });
 
             Assert.Null(store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "secret1", ExcludeFromMonitor = true }));
             Assert.Null(store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "secret2", CanIncludeInHistory = false }));

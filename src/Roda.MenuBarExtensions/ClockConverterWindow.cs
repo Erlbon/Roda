@@ -42,6 +42,7 @@ namespace Roda.MenuBarExtensions
         {
             if (_open != null)
             {
+                if (_open.WindowState == WindowState.Minimized) _open.WindowState = WindowState.Normal;
                 _open.Activate();
                 return;
             }

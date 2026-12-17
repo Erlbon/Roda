@@ -177,7 +177,7 @@ namespace Roda.MenuBar
             {
                 var ball = new Ellipse { Width = 7, Height = 7, Fill = Tint(Fore, 0.6), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
                 var hit = new Border { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
-                string tip = DesktopButtonLogic.DotTip(dot);
+                string tip = DesktopButtonLogic.DotTip(dot.DisplayName);
                 hit.ToolTip = tip;
                 AutomationProperties.SetName(hit, tip);
                 hit.MouseEnter += (s, e) => { ball.Fill = Fore; ball.Width = ball.Height = 9; };
@@ -274,7 +274,7 @@ namespace Roda.MenuBar
                 DockPanel.SetDock(count, Dock.Right);
                 row.Children.Add(count);
                 row.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = d.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 });
-                var item = new MenuItem { Header = row, Tag = d, ToolTip = d.IsCurrent ? "The desktop you are on" : $"Go to {d.DisplayName}" };
+                var item = new MenuItem { Header = row, Tag = d, ToolTip = d.IsCurrent ? "The desktop you are on" : DesktopButtonLogic.DotTip(d.DisplayName) };
                 DesktopInfo target = d;
                 item.Click += (s, e) => _service.Switch(target);
                 // 2871A: the PC's screens are desktops in a remote session, so a row shows what is on its screen

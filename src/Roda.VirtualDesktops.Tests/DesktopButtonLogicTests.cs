@@ -56,8 +56,8 @@ namespace Roda.VirtualDesktops.Tests
         public void A_dots_tooltip_names_its_desktop() // 2610C
         {
             DesktopButtonModel m = DesktopButtonLogic.Build(Desktops(3, 2, "Mail", "Writing", "Games"));
-            Assert.Equal("Go to Mail", DesktopButtonLogic.DotTip(m.Left[0]));
-            Assert.Equal("Go to Games", DesktopButtonLogic.DotTip(m.Right[0]));
+            Assert.Equal("Go to Mail", DesktopButtonLogic.DotTip(m.Left[0].DisplayName));
+            Assert.Equal("Go to Games", DesktopButtonLogic.DotTip(m.Right[0].DisplayName));
             Assert.Equal("Writing", m.DisplayName);
             Assert.Equal(3, m.Right[0].Number);   // a click goes to this number's desktop
         }

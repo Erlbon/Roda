@@ -275,22 +275,22 @@
 
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Content="Paste"
-                                                AutomationProperties.Name="Paste item"
+                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Paste: {0}}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowPasteClick" />
                                         <Button Content="Copy"
-                                                AutomationProperties.Name="Copy item"
+                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Copy: {0}}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowCopyClick" />
                                         <Button Content="{Binding PinLabel}"
-                                                AutomationProperties.Name="Pin or unpin item"
+                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Pin or unpin: {0}}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowPinClick" />
                                         <Button Content="Delete"
-                                                AutomationProperties.Name="Delete item"
+                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Delete: {0}}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowDeleteClick" />

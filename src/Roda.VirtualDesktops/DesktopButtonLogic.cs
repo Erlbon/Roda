@@ -80,6 +80,6 @@ namespace Roda.VirtualDesktops
         public static int WheelStep(int wheelDelta) => wheelDelta < 0 ? +1 : -1;
 
         /// <summary>The tooltip of a dot: "Desktop 3" or the name with its number.</summary>
-        public static string DotTip(DesktopDot dot) => $"Go to {dot.DisplayName}";
+        public static string DotTip(string displayName) => $"Go to {displayName}";
     }
 }
