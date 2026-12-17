@@ -336,14 +336,17 @@ namespace Roda.Settings.Tests
         {
             using var engine = new Engine();
             engine.Secrets.SetAccountSecret("prpl-demo", "test-user", "account secret");
-            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
-            var events = new Events(client);
-            client.Start();
-            Assert.True(WaitFor(() => client.IsAvailable));
-            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
-            Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2));
-            Assert.Null(events.Wait("error", seconds: 1));
-            engine.Secrets.ForgetAccountSecret("prpl-demo", "test-user");
+            try
+            {
+                using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+                var events = new Events(client);
+                client.Start();
+                Assert.True(WaitFor(() => client.IsAvailable));
+                Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+                Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2));
+                Assert.Null(events.Wait("error", seconds: 1));
+            }
+            finally { engine.Secrets.ForgetAccountSecret("prpl-demo", "test-user"); }
         }
     }
 

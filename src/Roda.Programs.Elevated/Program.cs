@@ -22,18 +22,18 @@ namespace Roda.Programs.Elevated
         private static readonly string[] AllowedSources = { "winget", "chocolatey", "msstore" };
         private static readonly Regex ResultFileNamePattern = new Regex(@"^roda-programs-[0-9a-f]{32}\.json$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        private static bool IsValidSource(string source) =>
+        internal static bool IsValidSource(string source) =>
             !string.IsNullOrWhiteSpace(source)
             && AllowedSources.Any(s => string.Equals(s, source, StringComparison.OrdinalIgnoreCase));
 
-        private static bool IsValidPackageId(string id) =>
+        internal static bool IsValidPackageId(string id) =>
             !string.IsNullOrWhiteSpace(id)
             && id.Length <= 256
             && id[0] != '-'
             && id[0] != '/'
             && !id.Any(c => char.IsWhiteSpace(c) || char.IsControl(c));
 
-        private static bool TryValidateResultFile(string resultFile, out string validatedPath)
+        internal static bool TryValidateResultFile(string resultFile, out string validatedPath)
         {
             validatedPath = null;
             if (string.IsNullOrWhiteSpace(resultFile)) return false;
@@ -55,11 +55,11 @@ namespace Roda.Programs.Elevated
             }
         }
 
-        private sealed record Operation(string Verb, string Source, string Id, string Choco);
+        internal sealed record Operation(string Verb, string Source, string Id, string Choco);
 
         private const int MaxOperations = 200;
 
-        private static bool TryParse(string[] args, out string resultFile, out bool accept, out Operation[] operations)
+        internal static bool TryParse(string[] args, out string resultFile, out bool accept, out Operation[] operations)
         {
             resultFile = args.Length > 0 ? args[0] : null;
             accept = args.Length > 1 && args[1] == "--accept-agreements";

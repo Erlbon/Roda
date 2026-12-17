@@ -1593,6 +1593,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `<folder>` placeholders in the examples.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3603. Otium.Engine is not in Roda.sln (18.20)
 - **What:** `Roda.sln` has no "Otium" entry (grep count 0); it is referenced from `FeatureDesktops.csproj:43`. Struo also has no sln entry although `build.yml:33` lists Spoke-Struo, but it is not referenced from any src csproj in this tree. Whether Otium has tests is unknown (submodule empty).
@@ -1600,6 +1601,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add Otium.Engine (and its tests, if any) to the solution like the other Spokes.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 
 ## 8. Tests
@@ -1610,6 +1612,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** do not touch `Settings.Instance` in the test: set only `AutoTranslate.LanguageShown` (already set at line 29) or give the test its own `Settings` object; if the language must come from Instance, point `RodaFolder.DataOverride` at a temp folder before first reading Instance.
 **Effort:** small. **Recommendation:** Yes (tests must not change real settings).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3605. Tests: nothing covers a hostile job file, the logon-shell switch or the taskbar note (06.16)
 - **What:** the reviewer's claim that no test references `StartupAdmin.Execute` is wrong: `VigilTests.cs:296-325` runs turn-off and undo through `StartupAdmin.Execute` with a job file. No test references `StartupAdminLauncher`, `ShellSwitch`, `TaskbarNote`, `W11ppiPanelSwitch` or `RunSetup` (grep over all `*Tests`).
@@ -1625,6 +1628,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add `InternalsVisibleTo` and a ProjectReference (check an exe can be referenced), then a short table of accepted and rejected arguments in the existing test file.
 **Effort:** medium. **Recommendation:** Yes (elevated code with no test).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3607. Test-Uninstall.ps1 does not test the guard that decides what "Yes" deletes (18.5)
 - **What:** `Installer/Test-Uninstall.ps1:20` extracts only `un.RemoveFolder` and `un.DropSpokeRecords`. `un.PartsOutside` and `un.MayRemovePart` (`Roda.nsi:638-749`) have no installer test (grep: only docs/ROADMAP.md and `Roda.Common/Spokes/SpokeRecords.cs` mention them).
@@ -1632,6 +1636,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** extract a third function and add cases: `..` in the path, a folder not under `Programs\Spoke-`, a nested folder, a good one.
 **Effort:** medium. **Recommendation:** Yes (guards a recursive delete).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3608. Tests: log rotation and the repeated-error filter have none (02.6)
 - **What:** no test file in any `src\*Tests*` folder mentions `ManagedShellLoggerProvider`, `RepeatedErrorLogFilter`, `ManagedShellLogger` or `-Backup`. The rotation exists so a second crash on the same day does not wipe the first crash's log.
@@ -1639,6 +1644,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** with `tmp_path`-style temp folder: three starts keep three backups and a fourth drops the oldest; one for the filter (first line Warning, repeats suppressed unless Debug); one for the start level (02.1).
 **Effort:** medium. **Recommendation:** Yes (data-loss path; do it with 02.1).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3609. Tests leave temp folders and show windows, or depend on the machine (04.12, 04.13)
 - **What:** `RodaFolderTests.cs:203-208` `Temp()` creates `%TEMP%\roda-folder-tests\<guid>` with no cleanup (confirmed). `StartScreen.cs:56-57` is a WS_VISIBLE topmost popup, created by `LoadingWheelTests.cs:117` at -4000,-4000; `AutoTranslateRunTests.cs:42-47` shows a real window at -3000, Opacity 0. The "tests must not show a window" rule is not in the repo docs the verifier searched. `RodaFolderTests.cs:28-34` compares against `RodaFolder.Chosen ?? DefaultRoot`, so it adapts to the machine (the reviewer's "depends on" is overstated). `GarrioClientTests.cs:308-334` are `RealEngineFact`, skipped unless `RODA_TEST_GARRIO_HOST` is set (`22-27`), with random `Roda/Garrio/test-<guid>` secrets (`76`); `ForgetAccountSecret` (`333`) is not in `finally`, and `Engine.Dispose` forgets only the history key (`109`), so a failing run leaves one account secret.
@@ -1646,6 +1652,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** use the existing `TempDir` class (`SettingsCopyTests.cs:15-20`, deletes its folder) in `RodaFolderTests`; put `ForgetAccountSecret` in `Engine.Dispose` or a `finally`. The window changes (a seam that clears `WS_VISIBLE` in tests) are medium effort; the first two are small.
 **Effort:** small. **Recommendation:** Yes (the temp folder and the `finally`; windows later).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6b, branch claude/review-b6b-tests: temp-folder cleanup and the account secret are built. Not built: the off-screen window changes.
 
 ### 3610. Tests for the delete, remove and elevated-command decisions (07.12, 08.12, 10.13, 12.16)
 - **What:** Existing menu-bar tests are source greps (`BarLookTests.cs:13`, `MenuBarNamesTests.cs:18`, `StatusIconsTests.cs:20`). Corrected by the verifier: `FreeSpaceRules.PeroxideArgs` is already tested (`Roda.ActionCentre.Tests/VigilTests.cs:388`) and `Qemu.DeletionOf` too (`QemuTests.cs:550-572`), so there is no "elevation args" gap. Not found in tests: `CleanAsync` ordering, `MachineActions.ConfirmDelete`, `AndroidRoomService.Remove/ClearData`, `PsLiteral`/`IsSafeConnectionName`, `MenuBarItemSwitches`, `SpokeManager` (private constructor, fixed `RodaPaths.DataFolder`, `SpokeManager.cs:31, 59-62`), the `--target "C:\"` line, a hostile startup-admin job (`VigilTests.cs:294-322`), `WindowsToastAlerts`. `ToastMirrorTests.cs:111-121` already tests `RestoreAll` over an existing note.
@@ -1653,6 +1660,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** A few tests tied to the fixes: delete asks first and Remove keeps data unless ticked (07.12); Install then Remove leaves no folder and no record, with `SpokeManager` taking the data folder in a constructor (08.12); one `PsLiteral` test (10.13, with 10.2); a `--target` test (12.16, with 10.14/12.5); an `AnyChanged` test for 12.3. The hostile-job test belongs to the 06.1 fix.
 **Effort:** medium. **Recommendation:** Yes (add each test with its fix, no separate project).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built in batch 6b: the PsLiteral, --target and AnyChanged tests already exist on main; the rest depends on fixes 07.12 and 08.12, which are not built.
 
 ### 3611. Tests for the clipboard, keyboard layout and clock glue (09.20)
 - **What:** Not found in any `*Tests*` folder: `FindByHkl`, `DescribeHkl`, `InspectClipboard`, `ClockSupport`. Corrected by the verifier: `GreyIcon` (`TrayTextTests.cs:16`) and `NetworkLogic.InfServes` (`NetworkLogicTests.cs:187-193`) are tested. From the rejected 11.12: only the glue in `CheckTimeSyncCore` and the `SetTimeNowAsync` outcomes remain untested.
@@ -1681,6 +1689,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** add one test for a list entry like `..\evil.jpg` and one for `TaskStore.Problem` on an unwritable file. Leave `QuietMs` alone.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3615. Weak spots in the Ai, Clipboard and VirtualDesktops tests (17.14)
 - **What:** `QuotaTests.cs:128-129` recompute the code's own formula; `:99-107` sets `STRUO_HOME` process-wide (restored in `finally`); no `[]` job test. `AllNineShippedProfilesLoad` (`AiTests.cs:36-42`) asserts the shipped ids; arguable. The gaps for 17.1 and 17.2 are confirmed. Other claims (fixed paths, no windows) were not re-checked.
@@ -1740,6 +1749,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** search outside the lock (lock only the dictionary) and compute the found set off the UI thread.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3623. Info stamp: COM and WMI work every 5 seconds, objects not disposed (16.4, 16.5)
 - **What:** `InfoStampService.cs:407-422` `RefreshLoad` continues into `Render()`; `:472` calls `CurrentWallpaper()` every time, and `WheelWallpaperService.cs:237-253` creates a `DesktopWallpaperClass` per call. `PanelStateNow` (`:172-180`) reads the task through `TaskInfo.Read` on the UI thread (`:103, 119, 189`). `StampReader.cs:57-69` runs a WMI query every `ReadLoad` (5 s); `foreach (ManagementObject o ...)` does not dispose the objects at `:62, 177, 184, 221, 232, 237, 251` (the searchers are in `using`). `TempReader.cs` was not read.
@@ -1747,6 +1757,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** call `CurrentWallpaper()` only when the spot setting is Auto and cache it; move the task-scheduler read to `Task.Run`; `using (o)` on each `ManagementObject`.
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3624. Clipboard history: cost grows with history size (17.11)
 - **What:** `ClipboardHistoryStore.cs:427-431` `MatchesQuery` calls `GetFullText` (`:383-394`, `File.ReadAllText`) per text or file entry with a blob; `SaveLocked` rewrites the CSV on each capture (`:228, 595`) and sleeps inside the lock (`:609`); `CleanupOrphanBlobsLocked` runs on each `AddOrBump` (`:229`). Bounded by `MaxItems` (default 200, `ClipboardModels.cs:65`).
@@ -1765,6 +1776,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Run that settles it:** in the board, type in Notes, click another card once, see if it is selected.
 **Effort:** small. **Recommendation:** Yes (the fix is right either way).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3626. Does the Brightness flyout load its styles at all? (09.11)
 - **What:** `BrightnessFlyout.cs:28` sets `Source = new Uri("RodaControls.xaml", UriKind.Relative)` in code, in a constructor that runs from the field initialiser `BrightnessMenu.cs:24`. The only `RodaControls.xaml` in the tree is in `Roda.MenuBarExtensions` (Glob); the other three uses are inside XAML (`BluetoothFlyout.xaml:11`, `MouseFlyout.xaml:8`, `NetworkMenu.xaml:14`), which resolve against the XAML file. No csproj links it into `Roda.exe`.
@@ -1772,6 +1784,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Settle it with a run: start Roda with the Brightness item on and see whether `new BrightnessFlyout()` throws. If it does, use the pack URI `pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml`.
 **Effort:** small. **Recommendation:** Yes (run once; fix is one line).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3627. Does changing the Remote Desktop port take effect without restarting the service? (14.7)
 - **What:** `RemoteDesktopSetup.cs:183-222` sets `PortNumber` (`:198`) and moves the firewall port (`:207-210`); there is no service restart, and no "restart" or "TermService" in `RemoteDesktopSetup.cs`, `MachinesRemoteDesktopWindow.cs` or the Machines tests. Whether Windows reads the new port without a restart is not in the code.
@@ -1779,6 +1792,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** the run that settles it: change the port on a test PC, then `Get-NetTCPConnection -State Listen -LocalPort <new>`. Do not add a restart before the run says it is needed (a restart drops sessions).
 **Effort:** small. **Recommendation:** Yes (run it; it decides a medium bug).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Not built in batch 6b: the code sets the port and moves the firewall rule and never restarts TermService; whether Windows needs a restart cannot be settled from the code. Needs a run on a test PC.
 
 ### 3628. Does the control channel come back after Developer tools is switched off and on? (04.2)
 - **What:** `ControlChannel.cs:140-145` `End()` disposes `_waiting`; `153-156` a synchronous pipe in `WaitForConnection`, `149` a loop on `_running`. Whether Dispose wakes the blocked call needs a run. The reviewer's result ("no working channel until restart") does not follow: `_running` is the same field the old thread reads again (`149, 158, 171`), so a thread that stays blocked serves the next client once the tick is back on. What follows is a second thread whose `new NamedPipeServerStream(..., 1, ...)` fails and logs a warning every 200 ms (`169-174`) while the old one holds the instance: log spam and a leaked thread.
@@ -1795,6 +1809,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Run that settles it:** type a note on the board, press Alt+F4, reopen; type "Slack, Teams" in "Leave out these apps", close Settings with X, reopen.
 **Effort:** small. **Recommendation:** Yes (the fix is cheap and right either way).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 6b (tests, hygiene, performance, checks), branch claude/review-b6b-tests.
 
 ### 3630. Does the first show of a watch face freeze the panel? (12.12)
 - **What:** `WatchFaces.cs:335-337` `Get` bakes images under `lock (Made)` on the UI thread. About 1.25 million shading calls per picture, the reviewer's count; more for the Skeleton face.
@@ -2042,6 +2057,7 @@ The verifier did not re-read any of the five nits.
 - CLAUDE.md contains mojibake ("45Â°" in the paragraph on corners): an encoding error (seen outside the part, not checked by the verifier).
 **Effort:** small. **Recommendation:** Yes.
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Partly built in batch 6b, branch claude/review-b6b-tests: UseWindowsForms line, Make-Wallpapers.py wording, .onInstFailed text and three Roda.csproj history comments. Not done: other csproj comments, mixed tabs and spaces (not checked).
 
 
 ## 12. Considered and not proposed

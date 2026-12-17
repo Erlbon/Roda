@@ -25,7 +25,7 @@ namespace Roda.MenuBarExtensions
 
         public BrightnessFlyout()
         {
-            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("RodaControls.xaml", UriKind.Relative) });
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
             Content = new Roda.Common.FlyoutFrame
             {
                 IconData = "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2.5v2.5 M12 19v2.5 M2.5 12H5 M19 12h2.5 M5.3 5.3l1.8 1.8 M16.9 16.9l1.8 1.8 M5.3 18.7l1.8-1.8 M16.9 7.1l1.8-1.8",

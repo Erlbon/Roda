@@ -22,10 +22,9 @@ namespace Roda.Settings.Tests
             Exception failed = null;
             var thread = new Thread(() =>
             {
-                string before = Roda.Common.Settings.Instance.Language;
+                string before = AutoTranslate.LanguageShown;
                 try
                 {
-                    Roda.Common.Settings.Instance.Language = "nb_NO";
                     AutoTranslate.LanguageShown = "nb_NO";
                     AutoTranslate.Install();
                     AccessibleNames.Install();
@@ -60,7 +59,7 @@ namespace Roda.Settings.Tests
                     window.Close();
                 }
                 catch (Exception ex) { failed = ex; }
-                finally { Roda.Common.Settings.Instance.Language = before; AutoTranslate.LanguageShown = before; }
+                finally { AutoTranslate.LanguageShown = before; }
             });
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
