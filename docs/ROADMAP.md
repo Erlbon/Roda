@@ -2339,6 +2339,19 @@ Slice 3, page "Spoke-Quaero: Snowflake, Databricks and .xlsx" (17 Dec 2026), ans
 | 3369B | Microsoft Entra ID in the browser as a third sign-in on the SQL Server kind (`Authentication=ActiveDirectoryInteractive`) | **Built**. Tested on the connection text; not tried against Azure |
 | 3369C | Sign-in through the command-line tools (Erlend, 17 Dec 2026: "build command-line tokens for Databricks and Snowflake", then "A: connections.toml"). Databricks: `databricks auth token` each connect, token passed to the driver, kept nowhere. Snowflake: its CLI gives the ODBC driver no token, so Quaero reads the named entry of the CLI's `connections.toml` each connect. Azure CLI tokens not built | **Built** in Spoke-Quaero PR 5 (merged 17 Dec 2026), not released yet. Tested with a fake CLI and a sample file; not tried against a real account or a live driver |
 
+Slice 4, page "Spoke-Quaero: a fuller SQL window" (17 Dec 2026, Erlend: "yes, a" to a gap list against HeidiSQL), answered 3370B 3371B 3372A 3373A 3374A 3375A 3376K 3377B, every one the recommendation. 3375A carries Erlend's note: "Remember to show a progress animation for all longer processes, and also give the elapsed time." 3377B: two slices.
+
+| Card | Decision | State |
+|---|---|---|
+| 3370B | Query tabs with their own SQL, target and result, kept between runs; `.sql` files open as tabs, Save SQL, a prompt when closing a changed file | **Built** in Spoke-Quaero PR 6 (open, not merged). Tested; run through UI Automation, not by hand |
+| 3371B | The SQL box gets colours and completion (SQL words, names of opened files' tables and columns, server tables already opened); needs an editor control (AvalonEdit, MIT, unchecked against .NET 10) | **Decided, not built** (second slice) |
+| 3372A | History: the last 500 runs in a file on this PC, a History window with Use and Clear | **Built** in PR 6. History window not looked at by eye |
+| 3373A | The tree goes down to columns and types, for servers, files, sheets and kept results; a double-click on a column inserts its name | **Built** in PR 6. Files tested and run; a real server's column call not tried |
+| 3374A | Click a column header to sort the whole result; DuckDB sorts the stored result; Export keeps the order shown | **Decided, not built** (second slice) |
+| 3375A | Cancel for every run, long DuckDB queries included; a moving bar and elapsed time for every longer process | **Built** in PR 6. Cancel tested on a long query in code, not by hand |
+| 3376K | No row editing; keep read-only | Kept as is |
+| 3377B | Two slices: first tabs, history, tree, Cancel; second the editor and grid sorting | Slice 1 = PR 6; slice 2 not started |
+
 Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
 
 The six cards below, 3350A-3356A, were first numbered 3330-3336 on the decision page (answered 17 Dec 2026 as 3330A 3331B 3332A 3333A 3334A 3335C 3336A) and renumbered 3350-3356 the same day (first to 3340-3346, which the ScummVM claim took), because the Games controllers claim already held 3330-3339. The answers and letters are unchanged.
