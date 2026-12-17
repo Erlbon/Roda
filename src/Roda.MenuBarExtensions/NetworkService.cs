@@ -257,8 +257,8 @@ namespace Roda.MenuBarExtensions
                 break;
             }
             info.Dns = p.DnsAddresses.Where(d => d.AddressFamily == AddressFamily.InterNetwork).Select(d => d.ToString()).ToList();
-            try { info.Mac = NetworkLogic.MacText(ni.GetPhysicalAddress()?.GetAddressBytes()); } catch { }
-            try { info.Speed = ni.Speed; } catch { }
+            try { info.Mac = NetworkLogic.MacText(ni.GetPhysicalAddress()?.GetAddressBytes()); } catch (Exception ex) { ShellLogger.Debug($"Network: no MAC address for {ni.Name}: {ex.Message}"); }
+            try { info.Speed = ni.Speed; } catch (Exception ex) { ShellLogger.Debug($"Network: no speed for {ni.Name}: {ex.Message}"); }
         }
 
         private static bool IsAdmin()
@@ -554,7 +554,7 @@ namespace Roda.MenuBarExtensions
                 }
                 RaiseChanged();
             }
-            catch { }
+            catch (Exception ex) { ShellLogger.Warning($"Network: Wi-Fi notification failed: {ex.Message}"); }
         }
 
         /// <summary>Windows' own sentence for a WLAN reason code (1199A); null when there is none.</summary>
@@ -570,7 +570,7 @@ namespace Roda.MenuBarExtensions
                     return s.Length > 0 ? s : null;
                 }
             }
-            catch { }
+            catch (Exception ex) { ShellLogger.Debug($"Network: no text for WLAN reason {reason}: {ex.Message}"); }
             return "Reason code " + reason + ".";
         }
 
@@ -1099,7 +1099,7 @@ namespace Roda.MenuBarExtensions
                 if (folder != null && Directory.Exists(folder))
                     foreach (string f in Directory.GetFiles(folder, "wifi-*.xml")) set.Add(Path.GetFileName(f));
             }
-            catch { }
+            catch (Exception ex) { ShellLogger.Debug($"Network: could not list the stick's Wi-Fi files: {ex.Message}"); }
             return set;
         }
 

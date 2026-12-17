@@ -56,7 +56,7 @@ namespace Roda
             }
             finally
             {
-                try { Directory.Delete(dir, true); } catch (IOException) { }
+                try { Directory.Delete(dir, true); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
             }
         }
     }
