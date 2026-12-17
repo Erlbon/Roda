@@ -391,10 +391,12 @@ namespace Roda
             var agent = spokes.PlaceOf(agentPart);
             var adb = spokes.PlaceOf(adbPart);
             if (!agent.There || !adb.There) return;
+            Roda.ActionCentre.AgentStart start;
             try
             {
-                if (!await Roda.ActionCentre.InfoScreenAgent.StartAsync(System.IO.Path.Combine(agent.Folder, agentPart.Check),
-                        agent.Folder + " settings", System.IO.Path.Combine(adb.Folder, "adb.exe")))
+                start = await Roda.ActionCentre.InfoScreenAgent.StartAsync(System.IO.Path.Combine(agent.Folder, agentPart.Check),
+                    agent.Folder + " settings", System.IO.Path.Combine(adb.Folder, "adb.exe"));
+                if (start == Roda.ActionCentre.AgentStart.NoAnswer)
                 {
                     ManagedShell.Common.Logging.ShellLogger.Warning("Info screen: PhoneBox's agent did not answer within 30 seconds");
                     return;
@@ -405,7 +407,8 @@ namespace Roda
                 ManagedShell.Common.Logging.ShellLogger.Warning($"Info screen: PhoneBox's agent could not be started: {ex.Message}");
                 return;
             }
-            _infoScreen ??= new Roda.ActionCentre.InfoScreenFeed(host.Center, Roda.ActionCentre.InfoScreenAgent.PostAsync);
+            if (_infoScreen == null) _infoScreen = new Roda.ActionCentre.InfoScreenFeed(host.Center, Roda.ActionCentre.InfoScreenAgent.PostAsync);
+            else if (start == Roda.ActionCentre.AgentStart.Started) await _infoScreen.ResendAsync();   // after an update ended it
             CountInfoScreenUpdates();
         }
 
