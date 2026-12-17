@@ -2395,6 +2395,15 @@ Page "Snowflake and Databricks in Roda" (17 Dec 2026, after Erlend said he uses 
 | 3684B | A button on a Quaero result, "Save for an AI tool": the result is written to a file (CSV or Parquet) in a folder chosen, and the path is copied. An MCP server for Quaero (C) not wanted now | **Decided, not built** |
 | 3685A | Quaero's own Snowflake and Databricks features stay as they are, no more work | Kept as is |
 
+Page "The Data room: two rows of tabs" (17 Dec 2026, Erlend: "We need one row of tabs for each room space, and then those get a new set of tabs for each server they are logged on to"; "for the subtab, say snowflake, we need to make and edit links easily, so we can log on to the different environments"), answered 3686B 3687B 3688B 3689A. This replaces the layout of 3680B's first idea (accounts as plain pages). **Decided, not built:**
+
+| Card | Decision | State |
+|---|---|---|
+| 3686B | Row 1 of the Data room holds tabs you add, each with a kind (Snowflake, Databricks, Other); Other is a plain web address with no command-line tool or terminal button | **Decided, not built** |
+| 3687B | Row 2 is the environments of the chosen tab (test, production). A "+ link" tab and a pencil on each tab open one box (name, address, open in); right-click changes or removes. In addition Ctrl+V of a web address in the clipboard, with the room in front, adds an environment named after the host; double-click on a tab renames it | **Decided, not built** |
+| 3688B | A sign-in store of its own for each environment, so Test and Prod can be different users at once. Not yet tried: that either console works with a store per environment | **Decided, not built** |
+| 3689A | An environment's saved places (3682B) are a strip of small buttons under row 2: Console first, then the places, then Terminal; no third row of tabs | **Decided, not built** |
+
 Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
 
 The six cards below, 3350A-3356A, were first numbered 3330-3336 on the decision page (answered 17 Dec 2026 as 3330A 3331B 3332A 3333A 3334A 3335C 3336A) and renumbered 3350-3356 the same day (first to 3340-3346, which the ScummVM claim took), because the Games controllers claim already held 3330-3339. The answers and letters are unchanged.
