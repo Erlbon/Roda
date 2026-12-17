@@ -268,9 +268,24 @@ namespace Roda.ActionCentre
                     Act = () =>
                     {
                         string undoErr = StartupTurnOff.Undo(turned, log);
+                        string key = "startup:undo:" + entry.Key;
                         _center.Post(undoErr == null
-                            ? new Alert { Key = "startup:undo:" + entry.Key, Source = "Startup", Title = $"Restored: {entry.Name}", Message = "Put back in startup.", Colour = AlertColour.Green }
-                            : new Alert { Key = "startup:undo:" + entry.Key, Source = "Startup", Title = $"Could not restore {entry.Name}", Message = undoErr, Colour = AlertColour.Yellow });
+                            ? new Alert
+                            {
+                                Key = key,
+                                Source = "Startup",
+                                Title = $"Restored: {entry.Name}",
+                                Message = "Put back in startup.",
+                                Colour = AlertColour.Green,
+                            }
+                            : new Alert
+                            {
+                                Key = key,
+                                Source = "Startup",
+                                Title = $"Could not restore {entry.Name}",
+                                Message = undoErr,
+                                Colour = AlertColour.Yellow,
+                            });
                     },
                 });
             })));
