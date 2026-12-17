@@ -24,7 +24,6 @@
                  columns only (not on the search results), and every row and heading inside them follows it. -->
             <local:EditDimConverter x:Key="EditDim" />
             <local:StrikeConverter x:Key="Strike" />
-            <SolidColorBrush x:Key="EditTickBrush" Color="#FF2F7FED" />
 
             <!-- shown only in edit mode -->
             <Style x:Key="EditOnly" TargetType="FrameworkElement">
@@ -42,8 +41,8 @@
                 <Setter Property="Height" Value="13" />
                 <Setter Property="CornerRadius" Value="2" />
                 <Setter Property="BorderThickness" Value="1.3" />
-                <Setter Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
-                <Setter Property="Background" Value="{StaticResource EditTickBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                <Setter Property="Background" Value="{DynamicResource RodaAccent}" />
                 <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="Visibility" Value="Collapsed" />
                 <Style.Triggers>
@@ -93,10 +92,10 @@
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="binPath" Property="Stroke" Value="#FFE0473C" />
+                        <Setter TargetName="binPath" Property="Stroke" Value="{DynamicResource RodaDanger}" />
                     </Trigger>
                     <DataTrigger Binding="{Binding Path=IsMarkedForRemoval}" Value="True">
-                        <Setter TargetName="binPath" Property="Stroke" Value="#FFE0473C" />
+                        <Setter TargetName="binPath" Property="Stroke" Value="{DynamicResource RodaDanger}" />
                     </DataTrigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -176,7 +175,7 @@
             </Style>
 
             <ControlTemplate x:Key="TakeOffButton" TargetType="Button">
-                <Border Width="17" Height="17" CornerRadius="8.5" Background="#FFE0473C">
+                <Border Width="17" Height="17" CornerRadius="8.5" Background="{DynamicResource RodaDanger}">
                     <Path Data="M5,5 L12,12 M12,5 L5,12" Stroke="White" StrokeThickness="1.6" />
                 </Border>
             </ControlTemplate>
@@ -195,7 +194,7 @@
                         </MenuItem.Header>
                     </MenuItem>
                     <Button x:Name="takeOff" Template="{StaticResource TakeOffButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,7,0"
-                            Focusable="False" PreviewMouseLeftButtonDown="topTakeOff_Click" ToolTip="Take it off the top"
+                            PreviewMouseLeftButtonDown="topTakeOff_Click" Click="topTakeOff_Click" ToolTip="Take it off the top"
                             AutomationProperties.Name="Take it off the top" Visibility="Collapsed" />
                     <deco:DecoBorder x:Name="plus" Margin="3" CornerRadius="4" BorderThickness="1.3" BorderBrush="{DynamicResource RodaMuted}" Background="Transparent"
                             MouseLeftButtonUp="topPlus_Click" Cursor="Hand" Visibility="Collapsed">
@@ -216,8 +215,8 @@
                         <Setter TargetName="plus" Property="Visibility" Value="Visible" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsAdding}" Value="True">
-                        <Setter TargetName="plus" Property="Background" Value="#552F7FED" />
-                        <Setter TargetName="plus" Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                        <Setter TargetName="plus" Property="Background" Value="{DynamicResource RodaBarActive}" />
+                        <Setter TargetName="plus" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
@@ -231,7 +230,7 @@
                                 Height="16"
                                 Width="16" />
                             <!-- Roda addition (10 Dec 2026, 2650A): an Android app gets a small green mark on its icon's corner -->
-                            <Ellipse Width="7" Height="7" Fill="#3DDC84" Stroke="White" StrokeThickness="1" Margin="0,0,-2,-2"
+                            <Ellipse Width="7" Height="7" Fill="{DynamicResource RodaBarProgressGood}" Stroke="White" StrokeThickness="1" Margin="0,0,-2,-2"
                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip="Android app">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
@@ -248,7 +247,7 @@
                     </MenuItem.Icon>
                     <MenuItem.Header>
                         <DockPanel Width="191" LastChildFill="True">
-                            <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="#FF2F7FED">
+                            <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="{DynamicResource RodaAccent}">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -297,7 +296,7 @@
                                 Height="16"
                                 Width="16" />
                             <!-- Roda addition (10 Dec 2026, 2650A): an Android app gets a small green mark on its icon's corner -->
-                            <Ellipse Width="7" Height="7" Fill="#3DDC84" Stroke="White" StrokeThickness="1" Margin="0,0,-2,-2"
+                            <Ellipse Width="7" Height="7" Fill="{DynamicResource RodaBarProgressGood}" Stroke="White" StrokeThickness="1" Margin="0,0,-2,-2"
                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip="Android app">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
@@ -328,10 +327,10 @@
                             <TextBlock Grid.Column="1" Text="{Binding Path=Name}" Name="lblProgramName" TextTrimming="CharacterEllipsis"
                                        TextDecorations="{Binding Path=IsMarkedForRemoval, Converter={StaticResource Strike}}" />
                             <deco:DecoBorder Grid.Column="2" Style="{StaticResource OftenRemovedTag}" Margin="4,0,0,0" Padding="4,0,4,1" CornerRadius="3"
-                                    Background="#332F7FED" VerticalAlignment="Center">
+                                    Background="{DynamicResource RodaBarActive}" VerticalAlignment="Center">
                                 <TextBlock Text="often removed" FontSize="10" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal" Foreground="{DynamicResource RodaMuted}" />
                             </deco:DecoBorder>
-                            <Ellipse Grid.Column="3" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="#FF2F7FED">
+                            <Ellipse Grid.Column="3" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="{DynamicResource RodaAccent}">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -344,7 +343,7 @@
                                 </Ellipse.Style>
                             </Ellipse>
                             <Border Grid.Column="4" Style="{StaticResource EditOnly}">
-                                <Button Template="{StaticResource BinButton}" PreviewMouseLeftButtonDown="programBin_Click" Focusable="False"
+                                <Button Template="{StaticResource BinButton}" PreviewMouseLeftButtonDown="programBin_Click" Click="programBin_Click"
                                         Visibility="{DynamicResource ProgramsBinVisibility}" ToolTip="Mark to uninstall" />
                             </Border>
                         </Grid>
@@ -359,11 +358,11 @@
                 <Setter Property="Height" Value="13" />
                 <Setter Property="CornerRadius" Value="2" />
                 <Setter Property="BorderThickness" Value="1.3" />
-                <Setter Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                 <Setter Property="Background" Value="Transparent" />
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding Path=IsTicked}" Value="True">
-                        <Setter Property="Background" Value="{StaticResource EditTickBrush}" />
+                        <Setter Property="Background" Value="{DynamicResource RodaAccent}" />
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -413,8 +412,18 @@
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </deco:DecoBorder>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                        <Condition Property="IsEnabled" Value="True" />
+                                    </MultiTrigger.Conditions>
                                     <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                                </MultiTrigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter TargetName="bd" Property="Opacity" Value="0.5" />
@@ -436,8 +445,18 @@
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </deco:DecoBorder>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                        <Condition Property="IsEnabled" Value="True" />
+                                    </MultiTrigger.Conditions>
                                     <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                                </MultiTrigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                                 </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
@@ -474,7 +493,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <deco:DecoBorder Margin="3,0,0,0" Padding="4,0,4,1" CornerRadius="3" Background="#332F7FED" VerticalAlignment="Center">
+                                        <deco:DecoBorder Margin="3,0,0,0" Padding="4,0,4,1" CornerRadius="3" Background="{DynamicResource RodaBarActive}" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding}" FontSize="10" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal"
                                                        Foreground="{DynamicResource RodaMuted}" />
                                         </deco:DecoBorder>
@@ -618,8 +637,8 @@
             <DataTemplate x:Key="LeftOutTemplate">
                 <Border Width="330" Height="24" Background="Transparent" MouseLeftButtonUp="leftOut_MouseLeftButtonUp" Cursor="Hand">
                     <DockPanel Margin="0,0,14,0">
-                        <Border Width="13" Height="13" CornerRadius="2" BorderThickness="1.3" BorderBrush="{StaticResource EditTickBrush}" VerticalAlignment="Center">
-                            <Border x:Name="kept" Background="{StaticResource EditTickBrush}" Visibility="Collapsed">
+                        <Border Width="13" Height="13" CornerRadius="2" BorderThickness="1.3" BorderBrush="{DynamicResource RodaAccent}" VerticalAlignment="Center">
+                            <Border x:Name="kept" Background="{DynamicResource RodaAccent}" Visibility="Collapsed">
                                 <Path Data="M1.5,5 L4,7.5 L8.5,2" Stroke="White" StrokeThickness="1.6" Stretch="None" />
                             </Border>
                         </Border>
@@ -636,7 +655,6 @@
             </DataTemplate>
 
             <Style x:Key="ViewButton" TargetType="Button">
-                <Setter Property="Focusable" Value="False" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Template">
                     <Setter.Value>
@@ -679,8 +697,8 @@
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{StaticResource EditTickBrush}" />
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaAccent}" />
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                             <Setter TargetName="txt" Property="Foreground" Value="White" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -690,7 +708,7 @@
         <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Install programs", left of Edit (desktop build;
              shown from code) -->
         <Button x:Name="btnAddPrograms" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="13,3" VerticalAlignment="Center"
-                PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" FocusVisualStyle="{x:Null}" Cursor="Hand"
+                PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" Click="btnAddPrograms_PreviewMouseLeftButtonDown" FocusVisualStyle="{x:Null}" Cursor="Hand"
                 Visibility="Collapsed" ToolTip="Install programs" AutomationProperties.Name="Install programs">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
@@ -713,8 +731,8 @@
         <deco:DecoBorder x:Name="viewSwitch" DockPanel.Dock="Right" Margin="0,6,6,4" VerticalAlignment="Center" BorderThickness="1" CornerRadius="4"
                 BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal">
-                <Button x:Name="btnGroups" Content="Groups" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnGroups_Click" />
-                <Button x:Name="btnAtoZ" Content="A to Z" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnAtoZ_Click" />
+                <Button x:Name="btnGroups" Content="Groups" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnGroups_Click" Click="btnGroups_Click" />
+                <Button x:Name="btnAtoZ" Content="A to Z" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnAtoZ_Click" Click="btnAtoZ_Click" />
             </StackPanel>
         </deco:DecoBorder>
         <!-- Roda change (13 Dec 2026, Erlend: "make the program search bar longer and put the Groups - AZ - add - edit
@@ -742,7 +760,7 @@
         <!-- Roda addition (8 Dec 2026, 2383A 2387B): what edit mode does, and the one uninstall button -->
         <DockPanel x:Name="editBar" Grid.Row="1" Margin="10,0,8,6" Visibility="Collapsed">
             <Button x:Name="btnUninstall" DockPanel.Dock="Right" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center"
-                    PreviewMouseLeftButtonDown="btnUninstall_Click" Visibility="Collapsed">
+                    PreviewMouseLeftButtonDown="btnUninstall_Click" Click="btnUninstall_Click" Visibility="Collapsed">
                 <TextBlock x:Name="txtUninstall" />
             </Button>
             <TextBlock x:Name="txtEditHint" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" FontSize="11.5" MaxWidth="480"

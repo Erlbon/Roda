@@ -614,26 +614,28 @@ namespace Roda.Common
         private void OnColumnKeys(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (!InColumns || e.Handled) return;
-            var lines = _places.Where(p => _columnOf.ContainsKey(p.Key) && p.Key is MenuItem m && m.IsEnabled && m.Focusable && m.IsVisible)
-                .Select(p => (Item: (MenuItem)p.Key, Column: _columnOf[p.Key], Rect: p.Value)).ToList();
+            // a heading that folds its box is a stop too (3457): Enter or Space folds it
+            var lines = _places.Where(p => _columnOf.ContainsKey(p.Key) && p.Key is FrameworkElement f && f.IsVisible &&
+                    ((p.Key is MenuItem m && m.IsEnabled && m.Focusable) || (p.Key is Separator h && MenuBoxes.GetFoldable(h) && h.Focusable)))
+                .Select(p => (Item: (FrameworkElement)p.Key, Column: _columnOf[p.Key], Rect: p.Value)).ToList();
             if (lines.Count == 0) return;
             int at = lines.FindIndex(l => l.Item.IsKeyboardFocusWithin);
-            MenuItem to = null;
+            FrameworkElement to = null;
             switch (e.Key)
             {
                 case Key.Down:
-                    if (at >= 0 && lines[at].Item.IsSubmenuOpen) return;
+                    if (at >= 0 && lines[at].Item is MenuItem { IsSubmenuOpen: true }) return;
                     to = lines[at < 0 ? 0 : (at + 1) % lines.Count].Item;
                     break;
                 case Key.Up:
-                    if (at >= 0 && lines[at].Item.IsSubmenuOpen) return;
+                    if (at >= 0 && lines[at].Item is MenuItem { IsSubmenuOpen: true }) return;
                     to = lines[at <= 0 ? lines.Count - 1 : at - 1].Item;
                     break;
                 case Key.Left:
                 case Key.Right:
                     if (at < 0) return;
                     var here = lines[at];
-                    if (e.Key == Key.Right && here.Item.HasItems) return;   // Right opens its submenu, as ever
+                    if (e.Key == Key.Right && here.Item is MenuItem { HasItems: true }) return;   // Right opens its submenu, as ever
                     int column = here.Column + (e.Key == Key.Right ? 1 : -1);
                     var beside = lines.Where(l => l.Column == column && l.Rect.Height > 0).ToList();
                     if (beside.Count == 0) return;

@@ -19,6 +19,7 @@ using System.Windows.Shapes;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Common.WindowsSettings;
 using Roda.Machines;
 
@@ -321,10 +322,21 @@ namespace Roda.MenuBar
             if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
             heading.ToolTip = folded ? "Show the lines" : "Fold the box";
             heading.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the menu must not take the press and close (16 Dec 2026)
+            void toggle() => _settings.SettingsMenuFolded = SettingsMenuRules.ToggleFold(_settings.SettingsMenuFolded, id);
             heading.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                _settings.SettingsMenuFolded = SettingsMenuRules.ToggleFold(_settings.SettingsMenuFolded, id);
+                toggle();
+            };
+            // a keyboard stop in the menu's column walk (MenuBoxes.OnColumnKeys); Enter or Space folds it
+            heading.Focusable = true;
+            heading.FocusVisualStyle = null;
+            System.Windows.Automation.AutomationProperties.SetName(heading, string.Format(AutoTranslate.Text(folded ? "Show {0}" : "Fold {0}"), title));
+            heading.KeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Enter && e.Key != Key.Space) return;
+                e.Handled = true;
+                toggle();
             };
             return heading;
         }
@@ -458,6 +470,10 @@ namespace Roda.MenuBar
             homeButton.Child.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             Grey(homeButton, home);
             homeButton.MouseLeftButtonUp += (s, e) => { e.Handled = true; Launch(home); };
+            IconFrame.MakeFocusable(homeButton, () => Launch(home));
+            System.Windows.Automation.AutomationProperties.SetName(homeButton, AutoTranslate.Text("Home"));
+            homeButton.GotKeyboardFocus += (s, e) => homeButton.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
+            homeButton.LostKeyboardFocus += (s, e) => homeButton.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             var grid = new DockPanel();
             DockPanel.SetDock(homeButton, Dock.Right);
             grid.Children.Add(homeButton);

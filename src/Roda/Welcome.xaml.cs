@@ -119,7 +119,7 @@ namespace Roda
             if (part == null) return;
 
             chkWheelWallpaper.IsEnabled = false;
-            var get = new Button { Content = DisplayString.Translate("Get Roda's wallpapers"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 0, 6) };
+            var get = new Button { Style = (Style)FindResource("RodaButtonStyle"), Content = DisplayString.Translate("Get Roda's wallpapers"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 0, 6) };
             var status = new TextBlock { Style = TryFindResource("SetupNote") as Style, Text = DisplayString.Translate("Roda's wheel needs its pictures (about 4 MB from github.com/Erlbon/Roda); nothing is downloaded until you press the button.") };
             pnlWallpaper.Children.Insert(0, status);
             pnlWallpaper.Children.Insert(0, get);

@@ -80,6 +80,20 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 | 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
 | 123A | Dossier takes This PC (its Home page) and the Recycle Bin (its Trash); Control Panel and other Windows-only places stay with Explorer | **Built** in Roda (`FileManagerChoice.DossierTarget`) and in Dossier (build 2026-12-16#02 reads `home://` and `trash://` from the command line) |
 
+### Section 3bb: Elevated programs run only from a protected place (17 Dec 2026, review cards 3402 and 3404)
+
+Both cards were answered Yes in the code review of 17 Dec 2026 (`docs/code-review-2026-12-17.md`). Building them as the cards
+word them gives no protection, found 17 Dec 2026: the hash of `python.exe` and `peroxide.py` would be kept where the signed-in
+user, and any program running as that user, can write, so a program that swaps the script swaps the hash; and a "protected
+copy" of `Roda.exe` or `RodaPrograms.exe` made by a setup that runs as the user needs one elevation from the user-writable
+file, which is the hole itself. Roda's own programs are not signed. The search helper's copy in `%ProgramFiles%\Roda\SearchHost`
+(2825) works only because an older elevated task already existed to make it. Erlend, 17 Dec 2026: "A is a requisite, put it
+into the roadmap", then "we do B and batch 4": until A is built the gap is accepted and the two cards stay unbuilt.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3402, 3404 | **Option A:** one elevated install step. Windows asks once to run a built-in Windows program; it unpacks the files that Roda later elevates (PEroxide's `python.exe` and `peroxide.py`, `RodaPrograms.exe`, and the `Roda.exe` copy used for `/w11ppi-panel` and the uninstaller) into `%ProgramFiles%\Roda\...` (administrators only), checking them against the hash in the release list fetched from GitHub. From then on Roda elevates only from there: Clean (`FreeSpaceWindow.cs`), the program helper (`ProgramsService.cs`), the W11PPI panel switch (`InfoStampService.cs`), and the uninstaller (`Roda.nsi`, with the `$INSTDIR\RodaSearchHost.exe` fallback removed). One more Windows question on first use | large | Not built | All of it. A plan and a decision page first: where the hashes come from (a field in `spokes.json`, and Roda's own release), how an update replaces the protected copy, and what the uninstaller does when it is missing | Nothing |
+
 ### Section 3ba: The info room on an old Android phone (17 Dec 2026)
 
 Detail rows: [section 3ba](#3ba-planned-the-info-room-on-an-old-android-phone-by-feeding-phoneboxs-agent-17-dec-2026-questions-3660-3669).

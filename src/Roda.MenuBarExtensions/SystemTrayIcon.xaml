@@ -16,7 +16,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel Style="{DynamicResource NotifyIconPanel}">
-        <Border x:Name="IconHit" MouseUp="Image_MouseUp"
+        <deco:DecoBorder x:Name="IconHit" MouseUp="Image_MouseUp"
                 MouseDown="Image_MouseDown" 
                 MouseEnter="Image_MouseEnter" 
                 MouseLeave="Image_MouseLeave" 
@@ -27,7 +27,7 @@
             <Image Source="{Binding Path=Icon, Mode=OneWay, Converter={StaticResource greyIconConverter}}"
                    Name="NotifyIconImage"
                    Style="{DynamicResource NotifyIconImage}" />
-        </Border>
+        </deco:DecoBorder>
         <!-- The width of this border animates to a constant value 0..1 via its style -->
         <Border Width="0"
                 Style="{DynamicResource NotifyIconBalloonAnimatedBorder}"

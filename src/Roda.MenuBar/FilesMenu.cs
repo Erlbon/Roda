@@ -434,6 +434,7 @@ namespace Roda.MenuBar
                 _root.IsSubmenuOpen = false;
                 click();
             };
+            IconFrame.MakeKeyboardButton(b, () => { _root.IsSubmenuOpen = false; click(); }, text, focused => Look(focused || b.IsMouseOver));
             return b;
         }
 

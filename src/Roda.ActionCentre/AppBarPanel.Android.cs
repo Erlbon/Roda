@@ -313,7 +313,6 @@ namespace Roda.ActionCentre
             stack.Children.Add(Plain(text, 13));
             if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, 11.5));
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 1), IsEnabled = enabled };
-            if (!enabled) b.Opacity = 0.45;
             b.Click += (s, e) =>
             {
                 try { action(); }

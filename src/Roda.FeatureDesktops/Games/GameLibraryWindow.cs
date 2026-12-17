@@ -469,6 +469,7 @@ namespace Roda.FeatureDesktops.Games
                     e.Handled = true;
                 };
                 tile.ContextMenu = MenuFor(g);
+                System.Windows.Automation.AutomationProperties.SetName(tile, g.Name);
                 _row.Children.Add(tile);
             }
         }

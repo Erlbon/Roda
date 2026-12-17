@@ -6,6 +6,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Common;
@@ -134,13 +135,17 @@ namespace Roda
                 _stack.Children.Add(_problem);
 
                 var row = new WrapPanel();
-                var make = new TextBlock { Text = "Make one for me", TextDecorations = TextDecorations.Underline, Cursor = Cursors.Hand, Foreground = Brushes.SteelBlue, Margin = new Thickness(0, 0, 14, 0) };
-                make.MouseLeftButtonUp += (s, e) => MakeOne(show);
+                var make = new TextBlock { Margin = new Thickness(0, 0, 14, 0) };
+                var makeLink = new Hyperlink(new Run(Roda.Common.Localization.AutoTranslate.Text("Make one for me")));
+                makeLink.Click += (s, e) => MakeOne(show);
+                make.Inlines.Add(makeLink);
                 row.Children.Add(make);
                 if (_mode == HistoryKeyMode.Make)
                 {
-                    var blank = new TextBlock { Text = "Keep my history unencrypted instead...", TextDecorations = TextDecorations.Underline, Cursor = Cursors.Hand, Foreground = Brushes.SteelBlue };
-                    blank.MouseLeftButtonUp += (s, e) => { var owner = Owner; Close(); ShowFor(owner, HistoryKeyMode.Blank, _secrets); };
+                    var blank = new TextBlock();
+                    var blankLink = new Hyperlink(new Run(Roda.Common.Localization.AutoTranslate.Text("Keep my history unencrypted instead...")));
+                    blankLink.Click += (s, e) => { var owner = Owner; Close(); ShowFor(owner, HistoryKeyMode.Blank, _secrets); };
+                    blank.Inlines.Add(blankLink);
                     row.Children.Add(blank);
                 }
                 _stack.Children.Add(row);

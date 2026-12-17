@@ -352,6 +352,7 @@ namespace Roda.ActionCentre
             t.MouseLeftButtonUp += (s, e) => { click(); e.Handled = true; };
             t.MouseEnter += (s, e) => t.TextDecorations = TextDecorations.Underline;
             t.MouseLeave += (s, e) => t.TextDecorations = null;
+            Roda.Common.IconFrame.MakeKeyboardButton(t, click, tip ?? text, focused => t.TextDecorations = focused ? TextDecorations.Underline : null);
             return t;
         }
 

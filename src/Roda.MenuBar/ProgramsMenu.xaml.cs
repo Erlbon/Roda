@@ -71,7 +71,7 @@ namespace Roda.MenuBar
 
         /// <summary>Spoke-Capio slice 5 (10 Dec 2026): "Install programs". Roda change (16 Dec 2026): the menu itself
         /// turns into the install list, in the same columns and categories (ProgramsMenu.Install.cs).</summary>
-        private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
 #if !RODAPE

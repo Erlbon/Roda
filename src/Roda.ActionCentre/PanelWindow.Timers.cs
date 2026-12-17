@@ -395,7 +395,7 @@ namespace Roda.ActionCentre
                 text.Children.Add(top);
                 text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => d.ToString().Substring(0, 3))), 11, "RodaBarMuted", new Thickness(0)));
                 grid.Children.Add(text);
-                var tick = new CheckBox { IsChecked = a.On, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+                var tick = new CheckBox { IsChecked = a.On, VerticalAlignment = VerticalAlignment.Center };
                 string alarmLabel = string.IsNullOrEmpty(a.Name) ? a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : a.Name;
                 System.Windows.Automation.AutomationProperties.SetName(tick, $"Alarm {alarmLabel}");
                 tick.SetResourceReference(StyleProperty, "SlideSwitch");
