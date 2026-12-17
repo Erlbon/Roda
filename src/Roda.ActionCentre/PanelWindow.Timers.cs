@@ -393,7 +393,7 @@ namespace Roda.ActionCentre
                 if (!string.IsNullOrEmpty(a.Name)) top.Inlines.Add(new System.Windows.Documents.Run("   " + a.Name) { FontSize = 13 });
                 top.SetResourceReference(TextBlock.ForegroundProperty, a.On ? "RodaBarText" : "RodaBarMuted");
                 text.Children.Add(top);
-                text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => d.ToString().Substring(0, 3))), 11, "RodaBarMuted", new Thickness(0)));
+                text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(d))), 11, "RodaBarMuted", new Thickness(0)));
                 grid.Children.Add(text);
                 var tick = new CheckBox { IsChecked = a.On, VerticalAlignment = VerticalAlignment.Center };
                 string alarmLabel = string.IsNullOrEmpty(a.Name) ? a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : a.Name;
@@ -503,7 +503,7 @@ namespace Roda.ActionCentre
                     time.Text = ClockTimers.Show(T.Left(cd));
                     setLine(T.FractionLeft(cd));
                 });
-                string what = cd.IsSnooze ? "Snoozed alarm" : (string.IsNullOrEmpty(cd.Name) ? "Timer" : cd.Name + " · " + ClockRequests.DurationText(cd.Length) + " timer");
+                string what = cd.IsSnooze ? "Snoozed alarm" : (string.IsNullOrEmpty(cd.Name) ? "Timer" : $"{cd.Name} · {ClockRequests.DurationText(cd.Length)} timer");
                 if (cd.Paused) what += " · paused";
                 LiveCards.Children.Add(LiveCard(cd.IsSnooze ? "IconBell" : "IconHourglass", what, time, line,
                     cd.Running ? RoundButton("IconPause", "Pause", () => T.Pause(cd)) : RoundButton("IconPlay", "Go on", () => T.Resume(cd)),
@@ -516,7 +516,9 @@ namespace Roda.ActionCentre
                 var time = new TextBlock { FontSize = 22, Background = Brushes.Transparent };
                 time.ContextMenu = CopyMenu();
                 _tickers.Add(() => time.Text = ClockTimers.Show(T.StopwatchElapsed, tenths: true));
-                string what = "Stopwatch" + (T.Laps.Count > 0 ? " · lap " + T.CurrentLap.Number : "") + (T.StopwatchPaused ? " · paused" : "");
+                string what = T.Laps.Count > 0
+                    ? (T.StopwatchPaused ? $"Stopwatch · lap {T.CurrentLap.Number} · paused" : $"Stopwatch · lap {T.CurrentLap.Number}")
+                    : (T.StopwatchPaused ? "Stopwatch · paused" : "Stopwatch");
                 var buttons = new List<Button>();
                 if (T.StopwatchRunning) buttons.Add(RoundButton("IconLap", "Lap", T.Lap));
                 buttons.Add(T.StopwatchRunning ? RoundButton("IconPause", "Pause", T.PauseStopwatch) : RoundButton("IconPlay", "Go on", T.StartStopwatch));

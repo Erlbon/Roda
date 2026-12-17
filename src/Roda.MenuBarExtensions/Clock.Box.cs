@@ -93,18 +93,11 @@ namespace Roda.MenuBarExtensions
 
         private bool FullscreenHere()
         {
-            try
-            {
-                var rects = _fullscreen?.Invoke() ?? Roda.ActionCentre.ActionCentreHost.Instance?.FullscreenWindows;
-                if (rects == null || rects.Count == 0 || PresentationSource.FromVisual(this) == null) return false;
-                Point p = PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2));
-                System.Drawing.Rectangle screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)p.X, (int)p.Y)).Bounds;
-                return rects.Any(r => r.IntersectsWith(screen));
-            }
-            catch (Exception)
-            {
-                return false;
-            }
+            var rects = _fullscreen?.Invoke() ?? Roda.ActionCentre.ActionCentreHost.Instance?.FullscreenWindows;
+            if (rects == null || rects.Count == 0 || PresentationSource.FromVisual(this) == null) return false;
+            Point p = PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2));
+            System.Drawing.Rectangle screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)p.X, (int)p.Y)).Bounds;
+            return rects.Any(r => r.IntersectsWith(screen));
         }
 
         private void OpenBox()
@@ -184,7 +177,8 @@ namespace Roda.MenuBarExtensions
             Line(now.ToString("dddd d MMMM yyyy", en), null, 13, bold: true);
             int daysInYear = DateTime.IsLeapYear(now.Year) ? 366 : 365;
             Line($"Week {IsoWeek.Of(now)}, day {now.DayOfYear} of {daysInYear}");
-            Line("UTC " + now.ToUniversalTime().ToString(_seconds ? "HH:mm:ss" : "HH:mm", en));
+            string utcNow = now.ToUniversalTime().ToString(_seconds ? "HH:mm:ss" : "HH:mm", en);
+            Line($"UTC {utcNow}");
             DateTime signedIn = ClockSupport.SignedIn;
             Line($"Signed in {signedIn.ToString(signedIn.Date == now.Date ? "HH:mm" : "d MMM HH:mm", en)} ({ClockSupport.Ago(now - signedIn)})");
             if (_settings.ShowWorkingDayLine && WorkingDay.Describe(now, _settings.WorkingHours, _week) is string work && work.Length > 0)

@@ -620,25 +620,11 @@ namespace Roda.MenuBar
             BuildDriveCheckboxes(dev.Drives);
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            List<FrameworkElement> Row(int r, string label, FrameworkElement content)
-            {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
-                Grid.SetRow(l, r);
-                grid.Children.Add(l);
-                content.Margin = new Thickness(0, 4, 0, 4);
-                Grid.SetRow(content, r);
-                Grid.SetColumn(content, 1);
-                grid.Children.Add(content);
-                return new List<FrameworkElement> { l, content };
-            }
-            Row(0, L("Name in Roda"), _name);
-            Row(1, L("Address"), _address);
-            _userRow = Row(2, L("User name"), _user);
-            Row(3, L("Connect with"), _protocol);
+            var rows = new DialogRows();
+            rows.Row(L("Name in Roda"), _name);
+            rows.Row(L("Address"), _address);
+            _userRow = rows.Row(L("User name"), _user);
+            rows.Row(L("Connect with"), _protocol);
 
             // 2567A: Saved gateway picker + "Gateways..." manager button
             var gwRow = new StackPanel { Orientation = Orientation.Horizontal };
@@ -654,17 +640,17 @@ namespace Roda.MenuBar
                 ReloadWakeRelays(keepRelay);
             };
             gwRow.Children.Add(manageGw);
-            _gatewayRow = Row(4, L("Gateway"), gwRow);
-            _screensRow.AddRange(Row(5, L("Screens"), _screens));
+            _gatewayRow = rows.Row(L("Gateway"), gwRow);
+            _screensRow.AddRange(rows.Row(L("Screens"), _screens));
 
             // 2569A: Wake-on-LAN MAC address, optional wake-before-connect, and optional SSH relay
             var wakePanel = new StackPanel();
             wakePanel.Children.Add(_mac);
             wakePanel.Children.Add(_wakeFirst);
-            Row(6, L("MAC address"), wakePanel);
-            _wakeRelayRow.AddRange(Row(7, L("Wake through"), _wakeRelay));
+            rows.Row(L("MAC address"), wakePanel);
+            _wakeRelayRow.AddRange(rows.Row(L("Wake through"), _wakeRelay));
 
-            panel.Children.Add(grid);
+            panel.Children.Add(rows.Grid);
             panel.Children.Add(_screenDrawing);
 
             ReloadGateways(editing?.GatewayId);
@@ -1201,30 +1187,14 @@ namespace Roda.MenuBar
             _user.Text = editing?.User ?? "";
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            int row = 0;
-            List<FrameworkElement> Row(string label, FrameworkElement content)
-            {
-                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
-                Grid.SetRow(l, row);
-                grid.Children.Add(l);
-                content.Margin = new Thickness(0, 4, 0, 4);
-                Grid.SetRow(content, row);
-                Grid.SetColumn(content, 1);
-                grid.Children.Add(content);
-                row++;
-                return new List<FrameworkElement> { l, content };
-            }
-            Row(L("Name in Roda"), _name);
-            Row(L("Kind"), _kind);
-            Row(L("Server"), _server);
-            _portRow.AddRange(Row(L("Port (empty: the usual one)"), _port));
-            Row(database ? L("Database") : L("Folder or share"), _path);
-            Row(L("User name"), _user);
-            panel.Children.Add(grid);
+            var rows = new DialogRows();
+            rows.Row(L("Name in Roda"), _name);
+            rows.Row(L("Kind"), _kind);
+            rows.Row(L("Server"), _server);
+            _portRow.AddRange(rows.Row(L("Port (empty: the usual one)"), _port));
+            rows.Row(database ? L("Database") : L("Folder or share"), _path);
+            rows.Row(L("User name"), _user);
+            panel.Children.Add(rows.Grid);
             panel.Children.Add(_note);
             panel.Children.Add(_problem);
 

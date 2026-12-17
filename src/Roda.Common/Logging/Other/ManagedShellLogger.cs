@@ -46,10 +46,10 @@ namespace Roda.Common.Logging.Other
 
         private string GetCategoryPrefix(string category)
         {
-            if (string.IsNullOrWhiteSpace(_category))
+            if (string.IsNullOrWhiteSpace(category))
                 return string.Empty;
 
-            return $"[{_category}] ";
+            return $"[{category}] ";
         }
     }
 }

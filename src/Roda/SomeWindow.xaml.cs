@@ -142,7 +142,7 @@ namespace Roda
             DrawLeft();
             DrawMessages();
             int connected = _model.Accounts.Count(a => a.Connected), attention = _model.Accounts.Count(a => a.NeedsAttention);
-            _status.Text = connected + " " + Text("connected") + (attention > 0 ? "   " + attention + " " + Text("needs attention") : "");
+            _status.Text = Text(attention > 0 ? $"{connected} connected   {attention} needs attention" : $"{connected} connected");
         }
 
         private void DrawLeft()

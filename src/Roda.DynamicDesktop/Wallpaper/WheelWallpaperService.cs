@@ -201,17 +201,10 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
         }
 
-        private static void Alert(string key, string title, string message, string actionText, Action act, int triesLeft = 12)
+        private static void Alert(string key, string title, string message, string actionText, Action act)
         {
             if (PostAlert == null) return;
-            if (PostAlert(key, title, message, actionText, act) || triesLeft <= 0) return;
-            var retry = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-            retry.Tick += (s, e) =>
-            {
-                retry.Stop();
-                Alert(key, title, message, actionText, act, triesLeft - 1);
-            };
-            retry.Start();
+            AlertRetry.Post(() => PostAlert(key, title, message, actionText, act));
         }
 
         public void Dispose()

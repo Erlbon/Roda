@@ -92,6 +92,11 @@
     <SolidColorBrush Color="#FF2C1D19" x:Key="SettingsTextBoxBackground" />
     <SolidColorBrush Color="#FFF1E8E5" x:Key="SettingsText" />
     <SolidColorBrush Color="#FFC6A39B" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF6CC47E" x:Key="SettingsGood" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsWarning" />
+    <SolidColorBrush Color="#30E8A33D" x:Key="SettingsWarningTint" />
+    <SolidColorBrush Color="#FFFF7A7A" x:Key="SettingsBad" />
+    <SolidColorBrush Color="#FF7FB2E5" x:Key="SettingsLink" />
     <SolidColorBrush Color="#FF52352E" x:Key="SettingsButtonBackground" />
     <SolidColorBrush Color="#FF815448" x:Key="SettingsButtonBorder" />
     <SolidColorBrush Color="#FF68433A" x:Key="SettingsButtonHoverBackground" />

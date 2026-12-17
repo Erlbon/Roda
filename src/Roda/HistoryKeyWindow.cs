@@ -86,8 +86,10 @@ namespace Roda
             var inner = new StackPanel();
             if (bold != null) inner.Children.Add(new TextBlock { Text = bold, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
             inner.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
-            return new Border { BorderBrush = new SolidColorBrush(Color.FromRgb(0x8A, 0x64, 0x10)), BorderThickness = new Thickness(1, 1, 1, 1),
-                Background = new SolidColorBrush(Color.FromArgb(0x30, 0xE8, 0xA3, 0x3D)), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 6, 0, 6), Child = inner };
+            var box = new Border { BorderThickness = new Thickness(1, 1, 1, 1), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 6, 0, 6), Child = inner };
+            box.SetResourceReference(Border.BorderBrushProperty, "SettingsWarning");
+            box.SetResourceReference(Border.BackgroundProperty, "SettingsWarningTint");
+            return box;
         }
 
         private KeyField Field(string label)
@@ -230,7 +232,7 @@ namespace Roda
                     string problem = HistoryKeyRules.Problem(_key.Value, _again.Value);
                     if (_key.Value.Length == 0) _problem.Text = "";
                     else _problem.Text = problem ?? HistoryKeyRules.Strength(_key.Value) ?? "";
-                    _problem.Foreground = problem != null && _key.Value.Length > 0 ? Brushes.Firebrick : TryFindResource("SettingsMutedText") as Brush ?? Brushes.Gray;
+                    _problem.SetResourceReference(TextBlock.ForegroundProperty, problem != null && _key.Value.Length > 0 ? "SettingsBad" : "SettingsMutedText");
                     _go.IsEnabled = problem == null && _tick.IsChecked == true && (_mode != HistoryKeyMode.Change || !string.IsNullOrEmpty(_old.Value));
                     break;
             }
@@ -251,7 +253,7 @@ namespace Roda
                     if (!_secrets.ChangeHistoryKey(_old.Value, _key.Value))
                     {
                         _problem.Text = "The old key is not the key Roda holds.";
-                        _problem.Foreground = Brushes.Firebrick;
+                        _problem.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                         return;
                     }
                     break;

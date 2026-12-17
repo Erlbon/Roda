@@ -19,11 +19,6 @@ namespace Roda.AppGrabber
 {
     public class AppGrabberService : DependencyObject, IAppGrabber, IDisposable
     {
-        // TODO: Do something better than static properties here
-
-        private static DependencyProperty programsListProperty = DependencyProperty.Register("ProgramsList", typeof(List<ApplicationInfo>), typeof(AppGrabberService), new PropertyMetadata(new List<ApplicationInfo>()));
-
-
         private static readonly string[] excludedNames = { "documentation", "help", "install", "more info", "read me", "read first", "readme", "remove", "setup", "what's new", "support", "on the web", "safe mode" };
 
         public static readonly string[] ExecutableExtensions = {
@@ -42,30 +37,6 @@ namespace Roda.AppGrabber
         };
 
         public CategoryList CategoryList { get; set; }
-
-        public List<ApplicationInfo> ProgramList
-        {
-            get
-            {
-                ProgramList = GetApps();
-                var retObject = GetValue(programsListProperty) as List<ApplicationInfo>;
-
-                return retObject;
-            }
-            private set
-            {
-                if (Dispatcher.CheckAccess())
-                {
-                    SetValue(programsListProperty, value);
-                }
-                else
-                {
-                    Dispatcher.Invoke((Action)(() => ProgramList = value), null);
-                }
-            }
-        }
-
-        public List<ApplicationInfo> NewApps { get; private set; }
 
         private Category _quickLaunch = null;
         public Category QuickLaunch
@@ -101,7 +72,6 @@ namespace Roda.AppGrabber
             _oldConfigFile = configFile == null ? RodaPaths.OldAppConfigFile : null;
 
             Load();
-            NewApps = new List<ApplicationInfo>();
         }
 
         public void Load()
@@ -1001,7 +971,6 @@ namespace Roda.AppGrabber
     {
         CategoryList CategoryList { get; set; }
         Category QuickLaunch { get; }
-        List<ApplicationInfo> ProgramList { get; }
         List<ApplicationInfo> GetInstalledApps();   // Roda addition (card 485)
         // Roda addition (8 Dec 2026, 2370C 2371A): the shared program list
         IReadOnlyList<ApplicationInfo> InstalledApps { get; }

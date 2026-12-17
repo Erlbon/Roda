@@ -70,19 +70,15 @@ namespace Roda.VirtualDesktops
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += (s, e) => OnTimer();
             _timer.Start();
-            try
-            {
-                _foregroundProc = OnForegroundEvent;
-                _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
-            }
-            catch (Exception ex) { Debug.WriteLine("Virtual desktops: no foreground event, the 2 s timer only: " + ex.Message); }
+            _foregroundProc = OnForegroundEvent;
+            if (SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT) == IntPtr.Zero)
+                Debug.WriteLine("Virtual desktops: no foreground event, the 2 s timer only");
         }
 
         private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
         private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
         private delegate void WinEventProc(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
         private WinEventProc _foregroundProc;   // kept alive: Windows calls it
-        private IntPtr _foregroundHook;
 
         [DllImport("user32.dll")]
         private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);

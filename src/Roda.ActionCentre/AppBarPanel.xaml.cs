@@ -206,9 +206,6 @@ namespace Roda.ActionCentre
             }
         }
 
-        /// <summary>The number of lines now shown (for the control channel's state).</summary>
-        public int LineCount => Lines.Children.OfType<Button>().Count(b => b.Tag is ProgramLine);
-
         private static string Signature(IReadOnlyList<ProgramLine> lines, IntPtr foreground)
         {
             var sb = new StringBuilder();

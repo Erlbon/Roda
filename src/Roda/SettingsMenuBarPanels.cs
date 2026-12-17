@@ -395,7 +395,7 @@ namespace Roda
             {
                 bool taken = HotKeyStatus.IsTaken(name);
                 mark.Visibility = taken ? Visibility.Visible : Visibility.Collapsed;
-                mark.Foreground = Brushes.Firebrick;
+                mark.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                 mark.Inlines.Clear();
                 mark.Inlines.Add(new Run("taken"));
                 mark.ToolTip = "Windows or another program already uses this key.";

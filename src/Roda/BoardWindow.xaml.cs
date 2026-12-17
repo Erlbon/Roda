@@ -219,7 +219,7 @@ namespace Roda
             {
                 _board = null;
                 _path = null;
-                Say(Text("This board could not be read:") + " " + ex.Message, true);
+                Say(Text($"This board could not be read: {ex.Message}"), true);
             }
             _selected = null;
             Refresh();
@@ -241,7 +241,7 @@ namespace Roda
                 try { BoardStore.Save(path, fresh); }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
-                    Say(Text("The board could not be created:") + " " + ex.Message, true);
+                    Say(Text($"The board could not be created: {ex.Message}"), true);
                     return;
                 }
             }
@@ -262,7 +262,7 @@ namespace Roda
             try { BoardStore.Save(_path, _board); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Say(Text("The board could not be saved:") + " " + ex.Message, true);
+                Say(Text($"The board could not be saved: {ex.Message}"), true);
             }
         }
 
@@ -406,11 +406,11 @@ namespace Roda
             try
             {
                 File.WriteAllText(dlg.FileName, BoardCsv.Export(_board), new UTF8Encoding(true));   // the byte-order mark makes Excel read it as UTF-8
-                Say(Text("Exported to") + " " + dlg.FileName, false);
+                Say(Text($"Exported to {dlg.FileName}"), false);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Say(Text("The CSV could not be written:") + " " + ex.Message, true);
+                Say(Text($"The CSV could not be written: {ex.Message}"), true);
             }
         }
 
@@ -424,13 +424,17 @@ namespace Roda
                 var result = BoardCsv.Import(_board, File.ReadAllText(dlg.FileName), DateTime.Now);
                 Save();
                 Refresh();
-                string line = Text("Imported:") + " " + result.Added + " " + Text("added") + ", " + result.Updated + " " + Text("updated") + ", " + result.Skipped + " " + Text("skipped (no number)");
-                if (result.Refused.Count > 0) line += ". " + Text("Refused:") + " " + string.Join(" ", result.Refused);
+                string line = Text($"Imported: {result.Added} added, {result.Updated} updated, {result.Skipped} skipped (no number)");
+                if (result.Refused.Count > 0)
+                {
+                    string refused = string.Join(" ", result.Refused);
+                    line += ". " + Text($"Refused: {refused}");
+                }
                 Say(line, result.Refused.Count > 0);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Say(Text("The CSV could not be read:") + " " + ex.Message, true);
+                Say(Text($"The CSV could not be read: {ex.Message}"), true);
             }
         }
 

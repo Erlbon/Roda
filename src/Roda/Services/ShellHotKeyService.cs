@@ -102,11 +102,5 @@ namespace Roda.Services
         {
             ShellHelper.StartProcess("system.cpl");
         }
-
-        // TODO: Add window management related HotKeys
-        // Win + [up]
-        // Win + [down]
-        // Win + [left]
-        // Win + [right]
     }
 }

@@ -8,8 +8,6 @@
 
         void Initialize();
 
-        void SetPath(string path);
-
         void ResetPosition(bool displayChanged);
 
         void ToggleOverlay();

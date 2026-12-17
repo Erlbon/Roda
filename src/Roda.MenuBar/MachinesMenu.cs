@@ -54,19 +54,6 @@ namespace Roda.MenuBar
         {
             _root = new MenuItem { Name = "MachinesMenu", StaysOpenOnClick = true };
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
-            var header = new StackPanel { Orientation = Orientation.Horizontal };
-            // a small screen, drawn like the other left-side menus' icons; shown when the theme shows them
-            var icon = new Path
-            {
-                Data = Geometry.Parse("M2.7,2.5 h10.6 a1.2,1.2 0 0 1 1.2,1.2 v5.6 a1.2,1.2 0 0 1 -1.2,1.2 h-10.6 a1.2,1.2 0 0 1 -1.2,-1.2 v-5.6 a1.2,1.2 0 0 1 1.2,-1.2 z M5.5,13.5 h5 M8,10.5 v3"),
-                StrokeThickness = 1.3, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true,
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
-            };
-            icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
-            icon.SetResourceReference(UIElement.VisibilityProperty, "MenuHeaderIconVisibility");
-            header.Children.Add(icon);
-            header.Children.Add(new TextBlock { Text = L("Machines"), VerticalAlignment = VerticalAlignment.Center });
-            _root.Header = header;
 
             // as the Programs menu: one plain line holding the whole panel
             MenuBoxes.SetOn(_root, true);

@@ -17,6 +17,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Otium.Engine;
+using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -127,13 +128,6 @@ namespace Roda.FeatureDesktops.Games
             PreviewKeyDown += OnKey;
         }
 
-        private static Brush Frozen(Color c)
-        {
-            var b = new SolidColorBrush(c);
-            b.Freeze();
-            return b;
-        }
-
         /// <summary>Shows the games, grouped by console in shelf order; the games Roda could not place come last. The
         /// selection stays on the same game where it can.</summary>
         public void SetGames(IReadOnlyList<GameEntry> games, IReadOnlyList<string> folders, bool? covers, bool scanning)
@@ -231,7 +225,7 @@ namespace Roda.FeatureDesktops.Games
             }
             _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 24, 36, 26) };
-            ImageSource cover = Load(CoverPath(g), 600);
+            ImageSource cover = GameLibraryWindow.LoadPicture(_images, CoverPath(g), 600);
             if (cover != null)
                 row.Children.Add(new Image { Source = cover, MaxHeight = 420, MaxWidth = 420, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
@@ -369,7 +363,7 @@ namespace Roda.FeatureDesktops.Games
 
         private FrameworkElement Tile(GameEntry g, bool isSel)
         {
-            ImageSource pic = Load(CoverPath(g), 300);
+            ImageSource pic = GameLibraryWindow.LoadPicture(_images, CoverPath(g), 300);
             UIElement inner;
             if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill };
             else
@@ -486,30 +480,6 @@ namespace Roda.FeatureDesktops.Games
             };
             if (click != null) b.Click += (s, e) => click();
             return b;
-        }
-
-        private ImageSource Load(string path, int width)
-        {
-            if (string.IsNullOrEmpty(path)) return null;
-            if (_images.TryGetValue(path, out ImageSource cached)) return cached;
-            ImageSource img = null;
-            try
-            {
-                if (File.Exists(path))
-                {
-                    var b = new BitmapImage();
-                    b.BeginInit();
-                    b.CacheOption = BitmapCacheOption.OnLoad;
-                    b.DecodePixelWidth = width;
-                    b.UriSource = new Uri(path);
-                    b.EndInit();
-                    b.Freeze();
-                    img = b;
-                }
-            }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Games: cover " + path + ": " + ex.Message); }
-            if (img != null) _images[path] = img;   // a cover not there yet is looked for again next time
-            return img;
         }
     }
 }

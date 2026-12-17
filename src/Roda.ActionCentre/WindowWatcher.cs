@@ -258,16 +258,11 @@ namespace Roda.ActionCentre
         private static List<IntPtr> FindTaskbarWindows() =>
             Roda.Interop.WindowInterop.FindTaskbarWindows(h => Roda.VirtualDesktops.DesktopService.Instance?.IsCloakedOnOtherDesktop(h) ?? false);
 
-        private static bool IsTaskbarWindow(IntPtr h) =>
-            Roda.Interop.WindowInterop.IsTaskbarWindow(h, w => Roda.VirtualDesktops.DesktopService.Instance?.IsCloakedOnOtherDesktop(w) ?? false);
 
         private static string GetTitle(IntPtr h) => Roda.Interop.WindowInterop.GetWindowTitle(h);
 
         private static string GetExePath(IntPtr h) => Roda.Interop.WindowInterop.GetWindowProcessImagePath(h);
 
-        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
@@ -275,34 +270,19 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
         [DllImport("user32.dll")] private static extern IntPtr GetLastActivePopup(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
-        [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr hWnd);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
-        // 32-bit user32.dll has no GetWindowLongPtrW (a macro for GetWindowLongW there): the x86 build calls the plain one.
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
-        private static IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex) =>
-            IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new IntPtr(GetWindowLong32(hWnd, nIndex));
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int dwProcessId);
         [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
-        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetApplicationUserModelId(IntPtr hProcess, ref uint length, StringBuilder id);
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr hProcess, int flags, StringBuilder text, ref int size);
 
-        private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
-        private const long WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x08000000;
-        private const long WS_CHILD = 0x40000000;
-        private const uint GW_OWNER = 4, GA_ROOTOWNER = 3;
+        private const uint GA_ROOTOWNER = 3;
         private const int SW_MINIMIZE = 6, SW_RESTORE = 9;
         private const uint WM_SYSCOMMAND = 0x0112;
         private const int SC_CLOSE = 0xF060;
-        private const int DWMWA_CLOAKED = 14;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     }
 }

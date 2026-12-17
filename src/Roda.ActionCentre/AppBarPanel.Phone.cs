@@ -24,9 +24,6 @@ namespace Roda.ActionCentre
         private DispatcherTimer _dockGrace;  // stops the docked screen a while after the panel closed
         private bool _phoneScrollHooked;
 
-        /// <summary>The Phone room's stage now (for the control channel's state); null when there is no Phone room.</summary>
-        public string PhoneStage => _phone?.Stage.ToString();
-
         private void SwapPhone()
         {
             if (_phone != null) _phone.Changed -= OnPhoneChanged;

@@ -34,8 +34,9 @@ namespace Roda.Common.Logging.Other
 
             try
             {
-                _fileLog = new FileLog(_filename);
-                _fileLog.Open();
+                var fileLog = new FileLog(_filename);
+                fileLog.Open();
+                _fileLog = fileLog;
             }
             catch (Exception ex)
             {
@@ -213,6 +214,8 @@ namespace Roda.Common.Logging.Other
 
         protected override void DisposeOfManagedResources()
         {
+            rodaSettings.PropertyChanged -= RodaSettings_PropertyChanged;
+            _settingsChangeToken?.Dispose();
             _fileLog?.Dispose();
 
             base.DisposeOfManagedResources();

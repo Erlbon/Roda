@@ -119,7 +119,6 @@ namespace Roda
             Loaded += (s, e) => ShellLogger.Info("Settings: loaded");
 
             _settings.PropertyChanged += Settings_PropertyChanged;
-            _commandService = commandService;
         }
 
         /// <summary>Handled in code with 3as (13 Dec 2026): a line that cannot apply is hidden, not greyed: the other
@@ -894,12 +893,8 @@ namespace Roda
 
             if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
-                DirectoryInfo dir = new DirectoryInfo(fbd.SelectedPath);
-                if (dir != null)
-                {
-                    _settings.DesktopDirectory = fbd.SelectedPath;
-                    txtDesktopHome.Text = fbd.SelectedPath;
-                }
+                _settings.DesktopDirectory = fbd.SelectedPath;
+                txtDesktopHome.Text = fbd.SelectedPath;
             }
         }
 

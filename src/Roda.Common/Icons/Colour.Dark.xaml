@@ -5,5 +5,4 @@
     <SolidColorBrush x:Key="Icon.Gold" Color="#A66F08" />
     <SolidColorBrush x:Key="Icon.Carnelian" Color="#E0563A" />
     <SolidColorBrush x:Key="Icon.WheelHub" Color="#A66F08" />
-    <SolidColorBrush x:Key="Icon.Lit" Color="#F2C96B" />
 </ResourceDictionary>

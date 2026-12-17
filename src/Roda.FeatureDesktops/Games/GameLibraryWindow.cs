@@ -19,6 +19,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -187,13 +188,6 @@ namespace Roda.FeatureDesktops.Games
             };
         }
 
-        private static Brush Frozen(Color c)
-        {
-            var b = new SolidColorBrush(c);
-            b.Freeze();
-            return b;
-        }
-
         #region Place and z-order (2239A)
 
         /// <summary>Fills this rectangle (screen pixels: the screen's area between the bars).</summary>
@@ -305,7 +299,7 @@ namespace Roda.FeatureDesktops.Games
                 _hero.Children.Add(_poster);
                 return;
             }
-            ImageSource hero = Load(g.HeroPath, 1920);
+            ImageSource hero = LoadPicture(_images, g.HeroPath, 1920);
             if (hero != null)
                 _hero.Children.Add(new Image { Source = hero, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             else
@@ -317,7 +311,7 @@ namespace Roda.FeatureDesktops.Games
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Height = 160,
             });
-            ImageSource logo = Load(g.LogoPath, 800);
+            ImageSource logo = LoadPicture(_images, g.LogoPath, 800);
             if (logo != null)
                 _hero.Children.Add(new Image { Source = logo, MaxHeight = 140, MaxWidth = 520, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
             else
@@ -435,7 +429,7 @@ namespace Roda.FeatureDesktops.Games
             _row.Children.Clear();
             foreach (SteamGame g in _games)
             {
-                ImageSource pic = Load(g.HeaderPath, 460);
+                ImageSource pic = LoadPicture(_images, g.HeaderPath, 460);
                 UIElement inner;
                 if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill };
                 else
@@ -542,11 +536,11 @@ namespace Roda.FeatureDesktops.Games
             return true;
         }
 
-        /// <summary>A picture from Steam's cache, read once and kept; null when missing or unreadable.</summary>
-        private ImageSource Load(string path, int width)
+        /// <summary>A picture file, read once and kept in <paramref name="cache"/>; null when missing or unreadable (looked for again next time).</summary>
+        internal static ImageSource LoadPicture(Dictionary<string, ImageSource> cache, string path, int width)
         {
             if (string.IsNullOrEmpty(path)) return null;
-            if (_images.TryGetValue(path, out ImageSource cached)) return cached;
+            if (cache.TryGetValue(path, out ImageSource cached)) return cached;
             ImageSource img = null;
             try
             {
@@ -563,7 +557,7 @@ namespace Roda.FeatureDesktops.Games
                 }
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Games: picture " + path + ": " + ex.Message); }
-            _images[path] = img;
+            if (img != null) cache[path] = img;
             return img;
         }
 

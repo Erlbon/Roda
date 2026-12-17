@@ -153,8 +153,8 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>2280B: a link to another site opens in the browser; moves the site makes by itself (redirects,
-        /// script) and sign-in pages stay in the window. Anything that is not a web address (mailto:, a program's own
-        /// link) goes to Windows.</summary>
+        /// script) and sign-in pages stay in the window. A mailto: link goes to Windows; any other address that is not a web
+        /// address (a program's own link) stays in the window.</summary>
         /// <param name="pageAddress">The address the page was given (its home).</param>
         /// <param name="target">Where the window is about to go.</param>
         /// <param name="userClicked">The person clicked or typed it, not the site.</param>

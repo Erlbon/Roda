@@ -54,7 +54,7 @@ namespace Roda
 
         private static Button SmallButton(string text, RoutedEventHandler click)
         {
-            var b = new Button { Content = text, Height = 24, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(5, 2, 0, 2), HorizontalAlignment = HorizontalAlignment.Left };
+            var b = new Button { Content = text, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(5, 2, 0, 2), HorizontalAlignment = HorizontalAlignment.Left };
             b.Click += click;
             return b;
         }
@@ -69,7 +69,11 @@ namespace Roda
             foreach (ClientProfile p in AiHub.Profiles.Profiles)
                 pnlAi.Children.Add(ClientRow(p));
             foreach (string problem in AiHub.Profiles.Problems)
-                pnlAi.Children.Add(new TextBlock { Text = "Not read: " + problem, Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Margin = new Thickness(5, 2, 5, 2) });
+            {
+                var notRead = new TextBlock { Text = $"Not read: {problem}", TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Margin = new Thickness(5, 2, 5, 2) };
+                notRead.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
+                pnlAi.Children.Add(notRead);
+            }
 
             // ---- Send to AI ----
             pnlAi.Children.Add(new TextBlock { Text = "Send to AI", Style = GroupHeader });
@@ -130,13 +134,12 @@ namespace Roda
             {
                 ConnectState s = HookConnector.StateOf(p, ReadOrNull(file), RodaExe);
                 state.Text = HookConnector.StateText(s);
-                state.Foreground = s == ConnectState.Connected ? Brushes.SeaGreen
-                                 : s == ConnectState.Unreadable || s == ConnectState.OtherNotify ? Brushes.Firebrick
-                                 : TryFindResource("SettingsText") as Brush ?? Brushes.Black;
+                state.SetResourceReference(TextBlock.ForegroundProperty, s == ConnectState.Connected ? "SettingsGood"
+                                 : s == ConnectState.Unreadable || s == ConnectState.OtherNotify ? "SettingsBad" : "SettingsText");
                 connect.IsEnabled = s != ConnectState.Connected && s != ConnectState.Unreadable;
                 disconnect.IsEnabled = s == ConnectState.Connected || s == ConnectState.Partly;
             }
-            connect = SmallButton("Connect " + p.Name, (s, e) => { ChangeFile(p, file, connect: true); Refresh(); });
+            connect = SmallButton($"Connect {p.Name}", (s, e) => { ChangeFile(p, file, connect: true); Refresh(); });
             disconnect = SmallButton("Disconnect", (s, e) => { ChangeFile(p, file, connect: false); Refresh(); });
             buttons.Children.Add(connect);
             buttons.Children.Add(disconnect);
@@ -173,7 +176,7 @@ namespace Roda
             buttons.Children.Add(show);
             buttons.Children.Add(copy);
             box.Children.Add(buttons);
-            box.Children.Add(Note($"The lines go into {file}" + (p.State.Report == StateReport.Hooks ? ", merged with any hooks of your own." : "."), 20));
+            box.Children.Add(Note(p.State.Report == StateReport.Hooks ? $"The lines go into {file}, merged with any hooks of your own." : $"The lines go into {file}.", 20));
             box.Children.Add(lines);
             Refresh();
             return box;
@@ -282,7 +285,7 @@ namespace Roda
         internal AiChangeWindow(Window owner, string client, string file, ConnectPlan plan, bool connect, bool fileExists)
         {
             Owner = owner;
-            Title = (connect ? "Connect " : "Disconnect ") + client;
+            Title = connect ? $"Connect {client}" : $"Disconnect {client}";
             Width = 720;
             Height = 520;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -292,8 +295,9 @@ namespace Roda
 
             var root = new DockPanel { Margin = new Thickness(14) };
             string backup = Path.GetFileName(file) + HookConnector.BackupSuffix;
-            string intro = (connect ? "Roda will add these lines to " : "Roda will take these lines out of ") + file
-                         + (fileExists ? "" : " (a new file)") + ".";
+            string intro = connect
+                ? (fileExists ? $"Roda will add these lines to {file}." : $"Roda will add these lines to {file} (a new file).")
+                : (fileExists ? $"Roda will take these lines out of {file}." : $"Roda will take these lines out of {file} (a new file).");
             string keep = !fileExists ? "" : File.Exists(file + HookConnector.BackupSuffix)
                 ? $" The copy of the file from before Roda first changed it stays beside it as {backup}."
                 : $" A copy of the file as it is now is kept beside it as {backup}.";
@@ -302,9 +306,9 @@ namespace Roda
             root.Children.Add(head);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-            var ok = new Button { Content = connect ? "Connect" : "Disconnect", IsDefault = true, MinWidth = 90, Height = 26, Margin = new Thickness(0, 0, 8, 0) };
+            var ok = new Button { Content = connect ? "Connect" : "Disconnect", IsDefault = true, MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => DialogResult = true;
-            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 90, Height = 26 };
+            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 90 };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
             DockPanel.SetDock(buttons, Dock.Bottom);
@@ -321,8 +325,7 @@ namespace Roda
                     if (i == 0 || Near(diff, i - 1, 3)) lines.Children.Add(Line("  ...", null, text));
                     continue;
                 }
-                Brush back = l.What == LineDiff.Kind.Added ? new SolidColorBrush(Color.FromArgb(70, 46, 160, 67))
-                           : l.What == LineDiff.Kind.Removed ? new SolidColorBrush(Color.FromArgb(70, 200, 60, 60)) : null;
+                Brush back = l.What == LineDiff.Kind.Added ? Tint("SettingsGood") : l.What == LineDiff.Kind.Removed ? Tint("SettingsBad") : null;
                 lines.Children.Add(Line(l.ToString(), back, text));
             }
             var scroll = new ScrollViewer
@@ -332,7 +335,7 @@ namespace Roda
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 BorderThickness = new Thickness(1),
             };
-            root.Children.Add(new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Child = scroll });
+            root.Children.Add(new Border { BorderBrush = TryFindResource("SettingsMutedText") as Brush ?? Brushes.Gray, BorderThickness = new Thickness(1), Child = scroll });
             Content = root;
         }
 
@@ -355,6 +358,8 @@ namespace Roda
                 if (diff[j].What != LineDiff.Kind.Same) return true;
             return false;
         }
+
+        private Brush Tint(string key) => new SolidColorBrush((TryFindResource(key) as SolidColorBrush)?.Color ?? Colors.Gray) { Opacity = 0.27 };
 
         private static TextBlock Line(string s, Brush back, Brush fore) => new TextBlock
         {

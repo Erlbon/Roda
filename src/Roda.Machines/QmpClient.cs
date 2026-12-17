@@ -56,21 +56,6 @@ namespace Roda.Machines
             }
         }
 
-        /// <summary>True when something answers QMP on the socket file now.</summary>
-        public static bool Answers(string socketFile, TimeSpan timeout)
-        {
-            if (!File.Exists(socketFile)) return false;
-            try
-            {
-                using var c = Connect(socketFile, timeout);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
         /// <summary>Runs one command and returns its "return" value; throws <see cref="QmpException"/> on an
         /// "error" answer. Events that arrive meanwhile are skipped.</summary>
         public JsonNode Execute(string command, JsonObject arguments = null, TimeSpan? timeout = null)

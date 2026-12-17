@@ -139,39 +139,37 @@ namespace Roda.Common.Localization
 
         private static List<Pattern> BuildPatterns(Dictionary<string, string> table)
         {
+            var list = new List<Pattern>();
+            var keys = new List<string>();
+            foreach (var kv in table)
+                if (!string.IsNullOrEmpty(kv.Value) && Holes.IsMatch(kv.Key)) keys.Add(kv.Key);
+            keys.Sort((a, b) => Holes.Replace(b, "").Length.CompareTo(Holes.Replace(a, "").Length));
+            foreach (string key in keys)
             {
-                var list = new List<Pattern>();
-                var keys = new List<string>();
-                foreach (var kv in table)
-                    if (!string.IsNullOrEmpty(kv.Value) && Holes.IsMatch(kv.Key)) keys.Add(kv.Key);
-                keys.Sort((a, b) => Holes.Replace(b, "").Length.CompareTo(Holes.Replace(a, "").Length));
-                foreach (string key in keys)
+                int letters = 0;
+                foreach (char c in Holes.Replace(key, "")) if (char.IsLetter(c)) letters++;
+                if (letters < 4) continue;
+                var seen = new HashSet<string>();
+                string rx = Holes.Replace(System.Text.RegularExpressions.Regex.Escape(key).Replace(@"\{", "{"), h =>
+                    seen.Add(h.Groups[1].Value) ? "(?<h" + h.Groups[1].Value + ">.+?)" : "(?:.+?)");
+                try
                 {
-                    int letters = 0;
-                    foreach (char c in Holes.Replace(key, "")) if (char.IsLetter(c)) letters++;
-                    if (letters < 4) continue;
-                    var seen = new HashSet<string>();
-                    string rx = Holes.Replace(System.Text.RegularExpressions.Regex.Escape(key).Replace(@"\{", "{"), h =>
-                        seen.Add(h.Groups[1].Value) ? "(?<h" + h.Groups[1].Value + ">.+?)" : "(?:.+?)");
-                    try
+                    list.Add(new Pattern
                     {
-                        list.Add(new Pattern
-                        {
-                            Regex = new System.Text.RegularExpressions.Regex(
-                                "^" + rx + "$",
-                                System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
-                                TimeSpan.FromMilliseconds(50)),
-                            Translation = table[key],
-                            Anchor = LongestAnchor(key),
-                            OneLine = key.IndexOf('\n') < 0,
-                        });
-                    }
-                    catch (ArgumentException)
-                    {
-                    }
+                        Regex = new System.Text.RegularExpressions.Regex(
+                            "^" + rx + "$",
+                            System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                            TimeSpan.FromMilliseconds(50)),
+                        Translation = table[key],
+                        Anchor = LongestAnchor(key),
+                        OneLine = key.IndexOf('\n') < 0,
+                    });
                 }
-                return list;
+                catch (ArgumentException)
+                {
+                }
             }
+            return list;
         }
 
         /// <summary>The table name for a Language setting, as pickTable chooses it; null for English or unknown.</summary>

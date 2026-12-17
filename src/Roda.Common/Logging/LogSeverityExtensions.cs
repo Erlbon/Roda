@@ -6,15 +6,6 @@ namespace Roda.Common.Logging
 
     public static class LogSeverityExtensions
     {
-        private static readonly Dictionary<ManagedShell.Common.Logging.LogSeverity, LogLevel> ManagedShellLogSeverityToLogLevelDictionary = new Dictionary<ManagedShell.Common.Logging.LogSeverity, LogLevel>
-        {
-            {ManagedShell.Common.Logging.LogSeverity.Debug, LogLevel.Debug},
-            {ManagedShell.Common.Logging.LogSeverity.Error, LogLevel.Error},
-            {ManagedShell.Common.Logging.LogSeverity.Fatal, LogLevel.Critical},
-            {ManagedShell.Common.Logging.LogSeverity.Info, LogLevel.Information},
-            {ManagedShell.Common.Logging.LogSeverity.Warning, LogLevel.Warning}
-        };
-
         private static readonly Dictionary<LogSeverity, LogLevel> RodaShellLogSeverityToLogLevelDictionary = new Dictionary<LogSeverity, LogLevel>
         {
             {LogSeverity.Debug, LogLevel.Debug},
@@ -45,11 +36,6 @@ namespace Roda.Common.Logging
         public static LogLevel ToLogLevel(this LogSeverity logSeverity)
         {
             return RodaShellLogSeverityToLogLevelDictionary[logSeverity];
-        }
-
-        public static LogLevel ToLogLevel(this ManagedShell.Common.Logging.LogSeverity logSeverity)
-        {
-            return ManagedShellLogSeverityToLogLevelDictionary[logSeverity];
         }
 
         public static ManagedShell.Common.Logging.LogSeverity ToManagedShellLogSeverity(this LogSeverity logSeverity)

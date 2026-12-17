@@ -14,30 +14,6 @@
     <SolidColorBrush x:Key="Icon.Carnelian" Color="#B93A26" />
     <SolidColorBrush x:Key="Icon.Teal" Color="#0F8785" />
     <SolidColorBrush x:Key="Icon.WheelHub" Color="#D9A62E" />
-    <SolidColorBrush x:Key="Icon.Lit" Color="#7A5200" />
-
-    <!-- the button round a sign: no box of its own; the word takes the lamp's colour -->
-    <Style x:Key="Icon.PowerButton" TargetType="Button">
-        <Setter Property="Height" Value="54" />
-        <Setter Property="Margin" Value="2,0" />
-        <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
-        <Setter Property="Focusable" Value="False" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border Background="Transparent">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Icon.Lit}" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
 
     <DataTemplate x:Key="Icon.Programs">
         <Canvas Width="20" Height="20" SnapsToDevicePixels="True">
