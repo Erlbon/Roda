@@ -349,7 +349,7 @@ namespace Roda.Machines
         {
             MachineKind.HyperV => "Hyper-V",
             MachineKind.Wsl => m.WslVersion > 0 ? "WSL " + m.WslVersion : "WSL",
-            MachineKind.Qemu => "QEMU",
+            MachineKind.Qemu or MachineKind.QemuOutside => "QEMU",
             MachineKind.Ssh => "SSH",
             MachineKind.Rdp => "RDP",
             MachineKind.Vnc => "VNC",
