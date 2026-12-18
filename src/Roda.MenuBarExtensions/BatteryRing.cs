@@ -59,9 +59,31 @@ namespace Roda.MenuBarExtensions
         /// <summary>The glyph is a battery: four pieces inside it fill to show the charge, in the ring's colour.</summary>
         public bool Pieces { get; init; }
 
-        /// <summary>The glyph is the one thing on the ring (the mouse, the keyboard): it takes the disc where the theme has one
-        /// (as the battery does) and is drawn as large as the disc holds.</summary>
+        /// <summary>The glyph is the one thing on the ring (the mouse, the keyboard): it takes the disc where the theme has one,
+        /// as the battery does.</summary>
         public bool GlyphFillsDisc { get; init; }
+
+        /// <summary>The glyph's outer shape, filled white on the disc so the disc does not show through it; null: the whole glyph is filled.</summary>
+        public Geometry GlyphBody { get; init; }
+
+        /// <summary>A part of the glyph drawn solid in the ink (the mouse's wheel); null for none.</summary>
+        public Geometry GlyphSolid { get; init; }
+
+        /// <summary>The glyph's centre and the distance from it to its farthest point.</summary>
+        private static (Point centre, double reach) Reach(Geometry glyph)
+        {
+            Rect bounds = glyph.Bounds;
+            var centre = new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+            double reach = 0;
+            foreach (PathFigure figure in glyph.GetFlattenedPathGeometry().Figures)
+            {
+                reach = Math.Max(reach, (figure.StartPoint - centre).Length);
+                foreach (PathSegment segment in figure.Segments)
+                    if (segment is PolyLineSegment line)
+                        foreach (Point point in line.Points) reach = Math.Max(reach, (point - centre).Length);
+            }
+            return (centre, reach);
+        }
 
         private readonly double _size;
 
@@ -146,11 +168,17 @@ namespace Roda.MenuBarExtensions
             var centre = new Point(_size / 2, _size / 2);
             Brush level = ink;
 
-            double scale = r * 1.05 / 12;   // the glyph's 24 grid; its ends reach over the ring
-            if (GlyphFillsDisc && DiscTint > 0 && Glyph != null)
-                scale = 0.82 * (_size - 4) / Math.Max(Glyph.Bounds.Width, Glyph.Bounds.Height);   // the disc's diameter is _size - 4
-            var glyphToRing = new TransformGroup { Children = { new ScaleTransform(scale, scale), new TranslateTransform(centre.X - 12 * scale, centre.Y - 12 * scale) } };
             bool disc = (Pieces || GlyphFillsDisc) && DiscTint > 0;
+            double scale = r * 1.05 / 12;   // the glyph's 24 grid; its ends reach over the ring
+            var glyphCentre = new Point(12, 12);
+            if (disc && Glyph != null)
+            {
+                // on the disc the glyph is drawn half way between the size it had on the ring and the size at which its outer
+                // points touch the disc (Erlend, 18 Dec 2026, from the rendered mockups)
+                (glyphCentre, double reach) = Reach(Glyph);
+                scale = (_size / 2 - 2) / reach / 2 + scale / 2;
+            }
+            var glyphToRing = new TransformGroup { Children = { new TranslateTransform(-glyphCentre.X, -glyphCentre.Y), new ScaleTransform(scale, scale), new TranslateTransform(centre.X, centre.Y) } };
             if (Glyph != null && !disc)
             {
                 // the ring stops at the glyph's edge, so the ground shows through the battery and the ring does not bleed into it
@@ -188,7 +216,10 @@ namespace Roda.MenuBarExtensions
             {
                 if (!disc) dc.Pop();   // the clip
                 dc.PushTransform(glyphToRing);
-                dc.DrawGeometry(disc ? Brushes.White : null, new Pen(ink, 1.7 / scale * 0.55) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Glyph);
+                // on the disc the glyph has a white body, so the disc does not show through it
+                if (disc && GlyphBody != null) dc.DrawGeometry(Brushes.White, null, GlyphBody);
+                dc.DrawGeometry(disc && GlyphBody == null ? Brushes.White : null, new Pen(ink, (disc ? 1.3 : 0.935) / scale) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Glyph);
+                if (GlyphSolid != null) dc.DrawGeometry(ink, null, GlyphSolid);
                 if (Pieces && Percent is int charge)
                 {
                     int lit = (Math.Min(charge, 100) + 24) / 25;   // a quarter each, rounded up: 80 % lights four, 20 % one
