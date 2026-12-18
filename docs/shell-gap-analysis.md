@@ -192,7 +192,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 
 ## VM round 2820: Roda ending as the shell (18 Dec 2026)
 
-Roda as the logon shell with its watchdog, main at `f75c2be6` (Roda 0.4.1369), in the second test VM. Faults made with the developer channel's `fault` command (card 2826). Seen on the screen and in `roda-watchdog.txt`; each row is one run.
+Roda as the logon shell with its watchdog, main at `f75c2be6` (Roda 0.4.1369), in the second test VM. Round Z was run by hand, step by step, not through the interactive `Test-RodaShell.ps1`. Faults made with the developer channel's `fault` command (card 2826). Seen on the screen and in `roda-watchdog.txt`; each row is one run.
 
 | Case | Seen | Verdict |
 | --- | --- | --- |
@@ -203,6 +203,11 @@ Roda as the logon shell with its watchdog, main at `f75c2be6` (Roda 0.4.1369), i
 | Ends with code 1 (on purpose) | No Roda, watchdog alive, the rescue panel up, Explorer not started. Explorer started by itself 31 s later ("Rescue panel: Explorer") | Holds |
 | A1, ordinary restart (`/ctl restart`) | New copy with `/restart=true` after 12 s; still one watchdog, same process id; Explorer not started | Holds; the gap in `shell-robustness.md` A1 did not show on this build |
 | A2, `/quit` as the shell | The rescue panel, no empty screen. Enter on "Start Roda again" started Roda, Explorer not started | Holds |
+| Z01, killed once | New Roda 10 s later, watchdog kept running, Explorer not started | Holds |
+| Z02, killed twice 8 s apart | The first kill started Roda in safe mode, the second brought up the rescue panel; Explorer did not start by itself ("Explorer will not start by itself"), "Explorer for now" started it when chosen | Holds; the old expectation "Explorer starts" is out of date |
+| Z04, Switch user | Typed "switch user" in the search: "Enter: do it", no question, then the sign-in screen; signing back in showed the same Roda bars | Holds; programs staying open was not tried |
+| Z03, sign out, restart, shut down (typed in the search) | Each asks "Are you sure ...?" first. Sign out: the sign-in screen, then a fresh Roda. Restart: the VM rebooted and Roda came back, no Explorer. Shut down: the VM off within 6 s | Holds |
+| Z03, Shift at sign-in starts Explorer | Roda started normally. A control run showed Hyper-V's held Shift seen down in 6 of 120 polls over 12 s, so the run shows nothing either way | Not decided; needs a real keyboard |
 
 What this does not show:
 
