@@ -24,6 +24,7 @@ namespace Roda.Common
             ["OpenLogi.net"] = new("OpenLogi.net", "LoxSmoke", "https://github.com/loxsmoke/openlogi-net"),
             ["SyncClipboard"] = new("SyncClipboard", "JericX", "https://github.com/Jeric-X/SyncClipboard"),
             ["QRCoder"] = new("QRCoder", "Raffael Herrmann, Shane Krueger", "https://github.com/Shane32/QRCoder"),
+            ["PowerPlanHub"] = new("PowerPlanHub", "neonekki", "https://github.com/neonekki/PowerPlanHub"),
             ["WSA-Next"] = new("WSA-Next", "Marek Wesołowski", "https://github.com/wesmar/wsa-next"),
         };
 
