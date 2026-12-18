@@ -209,7 +209,7 @@ namespace Roda.Machines.Tests
         {
             var args = QemuCommandLine.Build(new QemuMachineConfig { Name = "M" }, @"C:\M",
                 new QemuRunOptions { UefiCode = "f.fd", Restore = true, SpicePort = 5930, Whpx = false });
-            Assert.Equal("file:saved.state", After(args, "-incoming"));
+            Assert.Equal("defer", After(args, "-incoming"));
             Assert.Equal("addr=127.0.0.1,port=5930,disable-ticketing=on", After(args, "-spice"));
             Assert.Equal("tcg", After(args, "-accel"));
             Assert.Equal("max", After(args, "-cpu"));
@@ -593,6 +593,25 @@ namespace Roda.Machines.Tests
 
     public class QemuSavedStateTests
     {
+        [Fact]
+        public async Task SavedStateTravelsThroughTheSocketBothWays()
+        {
+            using var t = new TempFolder();
+            string sock = Path.Combine(t.Path, QemuMachineConfig.MigrationName);
+            string source = Path.Combine(t.Path, "source.state");
+            string copy = Path.Combine(t.Path, "copy.state");
+            var bytes = new byte[5 * 1024 * 1024 + 123];
+            new Random(7).NextBytes(bytes);
+            File.WriteAllBytes(source, bytes);
+
+            using var listener = Qemu.ListenOn(sock);
+            var receive = Task.Run(() => Qemu.ReceiveState(listener, copy));
+            Qemu.SendState(sock, source);
+
+            Assert.Equal(bytes.Length, await receive);
+            Assert.Equal(bytes, File.ReadAllBytes(copy));
+        }
+
         [Fact]
         public void UsedSavedStateIsNeverRestoredAgain()
         {
