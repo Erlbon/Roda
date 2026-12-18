@@ -15,7 +15,7 @@ namespace Roda.Machines
     public enum LineButton { Files, Screen, Quadrum }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
-    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, IncomingHistory, Program, StartContainerProgram, ToggleStoppedContainers }
+    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuManager, QemuSettings, HyperVManager, RemoteDesktopSetup, IncomingHistory, Program, StartContainerProgram, ToggleStoppedContainers }
 
     public sealed class PanelLine
     {
@@ -325,6 +325,7 @@ namespace Roda.Machines
                     }
                 }
                 lines.Add(new PanelLine { Text = L("Roda's QEMU"), Tool = PanelTool.RodaQemu });
+                if (qemuCan) lines.Add(new PanelLine { Text = L("QEMU machines..."), Tool = PanelTool.QemuManager });
                 if (qemuCan) lines.Add(new PanelLine { Text = L("QEMU settings..."), Tool = PanelTool.QemuSettings });
             }
             if (snap.HyperV != HyperVAvailability.NotInstalled && hyperVManagerPresent)

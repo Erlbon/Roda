@@ -34,6 +34,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void The_dial_has_a_segment_per_step_lit_up_to_the_plan_and_the_pointer_on_it()
+        {
+            var four = new PowerDial(4, 2);
+            Assert.Equal(new[] { true, true, false, false }, four.Segments.Select(x => x.Lit));
+            Assert.Equal(-112.5, four.PointerAngle, 6);
+
+            var three = new PowerDial(3, 3);
+            Assert.Equal(3, three.Segments.Count);
+            Assert.Equal(-30, three.PointerAngle, 6);
+
+            var unknown = new PowerDial(4, 0);
+            Assert.DoesNotContain(unknown.Segments, x => x.Lit);
+            Assert.False(unknown.HasPointer);
+        }
+
+        [Fact]
         public void The_item_is_shown_only_when_there_is_a_choice()
         {
             Assert.False(PowerPlanLogic.WorthShowing(new[] { Plan(Balanced) }));
