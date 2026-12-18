@@ -20,15 +20,16 @@ namespace Roda.MenuBar
     /// The current desktop on the menu bar's left side (1824B): its icon (filled, 1822C) and its name cut short, the
     /// full name on hover (1848A+B). A click opens the desktop list (2197B): every desktop with its icon, name and how
     /// many windows; a click goes there; then New desktop, Rename this desktop..., Close this desktop (asks first when
-    /// windows are on it) and Task View. The mouse wheel over it goes to the next or previous desktop. Hidden when
-    /// Windows has no desktops for Roda (as the shell, 1862C). In an incoming remote session, pointing at a row of
-    /// the list shows a live picture of that desktop's screen to the left of it (2871A).
+    /// windows are on it), every screen with its room choices, and Task View. The mouse wheel over it goes to the next or
+    /// previous desktop. Hidden when Windows has no desktops for Roda (as the shell, 1862C). In an incoming remote
+    /// session, pointing at a row of the list shows a live picture of that desktop's screen to the left of it (2871A).
     /// </summary>
     internal sealed class DesktopMenu
     {
         private readonly MenuItem _root;
         private readonly StackPanel _header;
         private readonly DesktopService _service;
+        private readonly string _screenDevice;
         private bool _wanted = true;
         private DateTime _lastWheel = DateTime.MinValue;
         private DesktopPreview _preview;
@@ -37,6 +38,7 @@ namespace Roda.MenuBar
 
         public DesktopMenu(Roda.Application.Interfaces.ICommandService commands, string screenDevice, FrontProgramMenu front)
         {
+            _screenDevice = screenDevice;
             _front = front;
             _front.Changed += UpdateHeader;
             _service = DesktopService.Start();
@@ -56,12 +58,14 @@ namespace Roda.MenuBar
             _root.PreviewMouseWheel += OnWheel;
             _root.Loaded += (s, e) => UpdateHeader();
             _service.Changed += OnChanged;
+            ScreenDesktops.Changed += OnChanged;
             UpdateHeader();
         }
 
         public void Detach()
         {
             _service.Changed -= OnChanged;
+            ScreenDesktops.Changed -= OnChanged;
             _front.Changed -= UpdateHeader;
             _preview?.Close();
         }
@@ -86,7 +90,7 @@ namespace Roda.MenuBar
 
         // 2610C: the button in the middle of the menu bar: an arrow at each end, a small dot for each other desktop on the
         // side where it lies, the coin with the number and the name in a rounded pill. A dot or an arrow goes there
-        // (2611A); a click anywhere else opens the list.
+        // (2611A); a left click anywhere else opens the list.
         private const double ButtonHeight = 25;
         private const double NameWidth = 150;   // about 18 characters at 14.5 bold
 
@@ -94,9 +98,12 @@ namespace Roda.MenuBar
 
         private void UpdateHeader()
         {
-            DesktopInfo current = _service.Current;
+            // a screen with desktops of its own steps through those; the main screen through Windows' (2344A)
+            IReadOnlyList<DesktopInfo> own = ScreenDesktops.Current?.RowFor(_screenDevice);
+            IReadOnlyList<DesktopInfo> row = own ?? _service.Desktops;
+            DesktopInfo current = row.FirstOrDefault(d => d.IsCurrent);
             _root.Visibility = _wanted && _service.Reach != DesktopReach.None && current != null ? Visibility.Visible : Visibility.Collapsed;
-            DesktopButtonModel model = DesktopButtonLogic.Build(_service.Desktops);
+            DesktopButtonModel model = DesktopButtonLogic.Build(row);
             if (current == null || model == null) return;
             _header.Children.Clear();
             _header.Height = ButtonHeight;
@@ -104,8 +111,8 @@ namespace Roda.MenuBar
             AddDots(model.Left, model.HiddenLeft);
             _header.Children.Add(Coin(model.Number));
             // 3160A, 3161A, 3162A, 3163B: the name part shows the program in front (its own name; the window title is the
-            // tooltip) and the desktop's name when none is; a fixed width, cut with an ellipsis; a click on it opens the
-            // window's menu, a click elsewhere on the button the desktop list.
+            // tooltip) and the desktop's name when none is; a fixed width, cut with an ellipsis. A right-click on it opens
+            // the window's menu; a left click opens the list like the rest of the button (16 Dec 2026, Erlend).
             string program = _front.Name;
             _name = new TextBlock
             {
@@ -128,17 +135,26 @@ namespace Roda.MenuBar
             };
             if (!string.IsNullOrWhiteSpace(program))
             {
-                pill.Cursor = Cursors.Hand;
                 string tip = _front.Title ?? program;
                 pill.ToolTip = tip;
                 AutomationProperties.SetName(pill, tip);
-                Clickable(pill, () => _front.OpenMenu(pill));
+                // handled, so the button's own right-click menu (Show desktop) does not open over it
+                pill.PreviewMouseRightButtonDown += (s, e) => e.Handled = true;
+                pill.PreviewMouseRightButtonUp += (s, e) =>
+                {
+                    e.Handled = true;
+                    _front.OpenMenu(pill);
+                };
             }
             _header.Children.Add(pill);
             AddDots(model.Right, model.HiddenRight);
             _header.Children.Add(Arrow(left: false, model.CanGoNext));
-            _root.ToolTip = $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.";
-            AutomationProperties.SetName(_root, $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.");
+            // with desktops on several screens the numbers are not 1 to N, so "of N" would mislead
+            string about = ScreenDesktops.Current?.Active == true
+                ? $"{current.DisplayName} (desktop {current.Number}). Turn the mouse wheel here to change this screen's desktop."
+                : $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.";
+            _root.ToolTip = about;
+            AutomationProperties.SetName(_root, about);
         }
 
         private TextBlock _name;
@@ -182,8 +198,13 @@ namespace Roda.MenuBar
                 AutomationProperties.SetName(hit, tip);
                 hit.MouseEnter += (s, e) => { ball.Fill = Fore; ball.Width = ball.Height = 9; };
                 hit.MouseLeave += (s, e) => { ball.Fill = Tint(Fore, 0.6); ball.Width = ball.Height = 7; };
+                Guid id = dot.Id;
                 int number = dot.Number;
-                Clickable(hit, () => _service.SwitchTo(number));
+                Clickable(hit, () =>
+                {
+                    if (ScreenDesktops.Current?.RowFor(_screenDevice) != null) ScreenDesktops.Current.Show(id);
+                    else _service.SwitchTo(number);
+                });
                 _header.Children.Add(hit);
             }
         }
@@ -211,7 +232,7 @@ namespace Roda.MenuBar
                 hit.Cursor = Cursors.Hand;
                 hit.MouseEnter += (s, e) => chevron.Opacity = 1;
                 hit.MouseLeave += (s, e) => chevron.Opacity = 0.85;
-                Clickable(hit, () => _service.SwitchBy(left ? -1 : +1));
+                Clickable(hit, () => Step(left ? -1 : +1));
             }
             else
             {
@@ -247,7 +268,13 @@ namespace Roda.MenuBar
             if (_root.IsSubmenuOpen) return;
             if (DateTime.UtcNow - _lastWheel < TimeSpan.FromMilliseconds(250)) return;
             _lastWheel = DateTime.UtcNow;
-            _service.SwitchBy(DesktopButtonLogic.WheelStep(e.Delta));
+            Step(DesktopButtonLogic.WheelStep(e.Delta));
+        }
+
+        private void Step(int delta)
+        {
+            if (ScreenDesktops.Current?.RowFor(_screenDevice) != null) ScreenDesktops.Current.Step(_screenDevice, delta);
+            else _service.SwitchBy(delta);
         }
 
         // ---- the list ----
@@ -257,58 +284,152 @@ namespace Roda.MenuBar
             _preview?.HidePicture();
             _root.Items.Clear();
             Dictionary<Guid, int> counts;
-            try { counts = _service.WindowCounts(); }
+            // a screen with desktops of its own counts its windows there, not on Windows' desktops
+            try { counts = _service.WindowCounts(h => ScreenDesktops.Current?.RowFor(System.Windows.Forms.Screen.FromHandle(h).DeviceName) == null); }
             catch { counts = new Dictionary<Guid, int>(); }
             Brush fore = (_root.TryFindResource("RodaBarText") as Brush) ?? Brushes.White;
             Brush back = (_root.TryFindResource("MenuBarBackground") as Brush) ?? Brushes.Black;
 
+            IReadOnlyList<ScreenDesktopGroup> groups = ScreenDesktops.Current?.Groups(_screenDevice) ?? Array.Empty<ScreenDesktopGroup>();
+            if (groups.Count < 2) AddWindowsDesktops(counts, fore, back);
+            else
+            {
+                // 2349B: this screen's desktops first, then the other screens', each under its screen
+                foreach (ScreenDesktopGroup group in groups)
+                {
+                    _root.Items.Add(new MenuItem { Header = group.Main ? $"Screen {group.Screen} (main)" : $"Screen {group.Screen}", IsEnabled = false });
+                    if (group.Main) AddWindowsDesktops(counts, fore, back);
+                    else AddScreenDesktops(group, fore, back);
+                }
+            }
+
+            _root.Items.Add(new Separator());
+            if (groups.FirstOrDefault(g => g.Here && !g.Main) is { } here) AddScreenActions(here);
+            else AddWindowsActions(counts);
+            if (groups.Count > 0) _root.Items.Add(EachScreen(true));
+            else if (ScreenDesktops.Current is { Enabled: false } && System.Windows.Forms.Screen.AllScreens.Length > 1) _root.Items.Add(EachScreen(false));
+            _root.Items.Add(new Separator());
+            if (Roda.ActionCentre.ScreenRoles.FillScreenList is { } screens)
+            {
+                screens(_root, _screenDevice);
+                _root.Items.Add(new Separator());
+            }
+            // Task View is Explorer's; Roda only opens it
+            _root.Items.Add(Action("Task View", "Win+Tab", !EnvironmentHelper.IsAppRunningAsShell, null, () => ShellHelper.ShowWindowSwitcher()));
+        }
+
+        private MenuItem Row(DesktopInfo d, int windows, Brush fore, Brush back)
+        {
+            var row = new DockPanel { LastChildFill = true, MinWidth = 230 };
+            var icon = DesktopIcon.Make(d.Number, d.IsCurrent, fore, back);
+            icon.Margin = new Thickness(0, 0, 8, 0);
+            DockPanel.SetDock(icon, Dock.Left);
+            row.Children.Add(icon);
+            var count = new TextBlock { Text = DesktopLogic.WindowCountText(windows), Opacity = 0.65, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.Normal };
+            DockPanel.SetDock(count, Dock.Right);
+            row.Children.Add(count);
+            row.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = d.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 });
+            return new MenuItem { Header = row, Tag = d };
+        }
+
+        private void AddWindowsDesktops(Dictionary<Guid, int> counts, Brush fore, Brush back)
+        {
             foreach (DesktopInfo d in _service.Desktops)
             {
-                var row = new DockPanel { LastChildFill = true, MinWidth = 230 };
-                var icon = DesktopIcon.Make(d.Number, d.IsCurrent, fore, back);
-                icon.Margin = new Thickness(0, 0, 8, 0);
-                DockPanel.SetDock(icon, Dock.Left);
-                row.Children.Add(icon);
                 counts.TryGetValue(d.Id, out int n);
-                var count = new TextBlock { Text = DesktopLogic.WindowCountText(n), Opacity = 0.65, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.Normal };
-                DockPanel.SetDock(count, Dock.Right);
-                row.Children.Add(count);
-                row.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = d.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 });
-                var item = new MenuItem { Header = row, Tag = d, ToolTip = d.IsCurrent ? "The desktop you are on" : DesktopButtonLogic.DotTip(d.DisplayName) };
+                MenuItem item = Row(d, n, fore, back);
+                item.ToolTip = d.IsCurrent ? "The desktop you are on" : DesktopButtonLogic.DotTip(d.DisplayName);
                 DesktopInfo target = d;
                 item.Click += (s, e) => _service.Switch(target);
                 // 2871A: the PC's screens are desktops in a remote session, so a row shows what is on its screen
                 if (System.Windows.Forms.SystemInformation.TerminalServerSession)
                 {
-                    item.MouseEnter += (s, e) => ShowPicture(target);
-                    item.GotKeyboardFocus += (s, e) => ShowPicture(target);
-                    item.MouseLeave += (s, e) => _preview?.HidePicture();
-                    item.LostKeyboardFocus += (s, e) => _preview?.HidePicture();
+                    ShowPictureOver(item, () => ShowPicture(_service.WindowsShownOn(target)));
                 }
                 _root.Items.Add(item);
             }
+        }
 
-            _root.Items.Add(new Separator());
+        private void AddScreenDesktops(ScreenDesktopGroup group, Brush fore, Brush back)
+        {
+            foreach (ScreenDesktopLine line in group.Desktops)
+            {
+                DesktopInfo d = line.Desktop;
+                MenuItem item = Row(d, line.Windows, fore, back);
+                // 2355C: what another screen shows is greyed
+                item.IsEnabled = group.Here || !d.IsCurrent;
+                item.ToolTip = !d.IsCurrent ? DesktopButtonLogic.DotTip(d.DisplayName) : group.Here ? "The desktop you are on" : "Shown on that screen now";
+                ToolTipService.SetShowOnDisabled(item, true);
+                item.Click += (s, e) => ScreenDesktops.Current?.Show(d.Id, _screenDevice);
+                ScreenDesktopLine shown = line;
+                ShowPictureOver(item, () => ShowPicture(shown.Seen, shown.Screen));
+                _root.Items.Add(item);
+            }
+        }
+
+        private void ShowPictureOver(MenuItem item, Action show)
+        {
+            item.MouseEnter += (s, e) => show();
+            item.GotKeyboardFocus += (s, e) => show();
+            item.MouseLeave += (s, e) => _preview?.HidePicture();
+            item.LostKeyboardFocus += (s, e) => _preview?.HidePicture();
+            // a greyed row gets no mouse or focus events, only its tooltip (ShowOnDisabled)
+            item.ToolTipOpening += (s, e) => show();
+            item.ToolTipClosing += (s, e) => _preview?.HidePicture();
+        }
+
+        private void AddWindowsActions(Dictionary<Guid, int> counts)
+        {
             bool manage = _service.CanManage;
             string why = manage ? null : $"Not available on this Windows (build {_service.WindowsBuild}) yet";
             DesktopInfo current = _service.Current;
             _root.Items.Add(Action("New desktop", "Win+Ctrl+D", manage, why, () => _service.Create(switchTo: true)));
             _root.Items.Add(Action("Rename this desktop...", null, manage && current != null, why, () => RenameCurrent()));
             _root.Items.Add(Action("Close this desktop", "Win+Ctrl+F4", manage && _service.Desktops.Count > 1, why ?? (_service.Desktops.Count <= 1 ? "The only desktop cannot be closed" : null), () => CloseCurrent(counts)));
-            _root.Items.Add(new Separator());
-            // Task View is Explorer's; Roda only opens it
-            _root.Items.Add(Action("Task View", "Win+Tab", !EnvironmentHelper.IsAppRunningAsShell, null, () => ShellHelper.ShowWindowSwitcher()));
         }
 
-        private void ShowPicture(DesktopInfo d)
+        private void AddScreenActions(ScreenDesktopGroup here)
+        {
+            ScreenDesktopLine shown = here.Desktops.First(l => l.Desktop.IsCurrent);
+            DesktopInfo to = ScreenDesktops.Current.CloseTarget(_screenDevice);
+            _root.Items.Add(Action("New desktop on this screen", null, true, null, () => ScreenDesktops.Current?.New(_screenDevice)));
+            _root.Items.Add(Action("Rename this desktop...", null, true, null, () => RenameScreenDesktop(shown.Desktop)));
+            _root.Items.Add(Action("Close this desktop", null, to != null, "The only desktop cannot be closed", () => CloseScreenDesktop(shown, to)));
+        }
+
+        /// <summary>The way out, and back: one desktop for all screens, as before.</summary>
+        private static MenuItem EachScreen(bool on)
+        {
+            var item = Action("A desktop for each screen", null, true, null, () => ScreenDesktops.Current.Enabled = !on);
+            item.IsChecked = on;
+            return item;
+        }
+
+        private void RenameScreenDesktop(DesktopInfo d) => _root.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            string name = TextPrompt.Ask("Rename desktop", $"A name for desktop {d.Number}. Empty gives back \"Desktop {d.Number}\".", d.Name);
+            if (name != null) ScreenDesktops.Current?.Rename(d.Id, name);
+        }));
+
+        private void CloseScreenDesktop(ScreenDesktopLine shown, DesktopInfo to)
+        {
+            string question = DesktopLogic.CloseQuestion(shown.Desktop.DisplayName, shown.Windows, to.DisplayName);
+            _root.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (question != null && MessageBox.Show(question, "Close desktop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+                ScreenDesktops.Current?.Close(_screenDevice);
+            }));
+        }
+
+        private void ShowPicture(IReadOnlyList<IntPtr> windows, System.Windows.Rect? of = null)
         {
             // the list's top left corner: where its first row is
             if (!(_root.Items[0] is MenuItem first) || !first.IsVisible) return;
             try
             {
                 _preview ??= new DesktopPreview();
-                _preview.ShowBeside(first.PointToScreen(new Point()), _service.WindowsShownOn(d), Back,
-                    (_root.TryFindResource("RodaBarLine") as Brush) ?? Fore);
+                _preview.ShowBeside(first.PointToScreen(new Point()), windows, Back,
+                    (_root.TryFindResource("RodaBarLine") as Brush) ?? Fore, of);
             }
             catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: picture: " + ex.Message); }
         }

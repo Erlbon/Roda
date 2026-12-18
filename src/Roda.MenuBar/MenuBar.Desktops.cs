@@ -76,7 +76,7 @@ namespace Roda.MenuBar
                 for (int n = 1; n <= 9; n++)
                 {
                     int number = n;
-                    HotKey k = Register(_settings.GoToDesktopHotKeyModifiers, Key.D0 + n, () => service.SwitchTo(number), $"Go to desktop {n}");
+                    HotKey k = Register(_settings.GoToDesktopHotKeyModifiers, Key.D0 + n, () => { if (ScreenDesktops.Current?.GoTo(number) != true) service.SwitchTo(number); }, $"Go to desktop {n}");
                     goTaken |= k != null && !k.IsRegistered;
                 }
             }
@@ -85,11 +85,17 @@ namespace Roda.MenuBar
             bool moveTaken = false;
             if (_settings.EnableMoveWindowDesktopHotKeys)
             {
-                HotKey right = Register(_settings.MoveWindowDesktopHotKeyModifiers, Key.Right, () => service.MoveForegroundWindowBy(+1), "Move the window to the next desktop");
-                HotKey leftKey = Register(_settings.MoveWindowDesktopHotKeyModifiers, Key.Left, () => service.MoveForegroundWindowBy(-1), "Move the window to the previous desktop");
+                HotKey right = Register(_settings.MoveWindowDesktopHotKeyModifiers, Key.Right, () => MoveFrontWindow(service, +1), "Move the window to the next desktop");
+                HotKey leftKey = Register(_settings.MoveWindowDesktopHotKeyModifiers, Key.Left, () => MoveFrontWindow(service, -1), "Move the window to the previous desktop");
                 moveTaken = (right != null && !right.IsRegistered) || (leftKey != null && !leftKey.IsRegistered);
             }
             HotKeyStatus.ReportTaken(HotKeyStatus.MoveWindowDesktop, moveTaken);
+        }
+
+        // 2350B: on the screen of the window in front
+        private static void MoveFrontWindow(DesktopService service, int delta)
+        {
+            if (ScreenDesktops.Current?.MoveFrontBy(delta) != true) service.MoveForegroundWindowBy(delta);
         }
 
         private HotKey Register(string[] modifiers, Key key, Action action, string description)

@@ -17,6 +17,10 @@ namespace Roda.ActionCentre
         /// <summary>Adds the screen's feature-desktop entries to a right-click menu.</summary>
         public static Action<ItemsControl, string> FillScreenMenu { get; set; }
 
+        /// <summary>Adds every screen with its room choices to the desktop button's list; the device name says which
+        /// screen the button is on.</summary>
+        public static Action<ItemsControl, string> FillScreenList { get; set; }
+
         /// <summary>Docks the feature desktops' own bars again (2164A): a menu bar that opens on a feature screen after
         /// them would otherwise sit under the feature bar instead of above it.</summary>
         public static Action RedockFeatureBars { get; set; }

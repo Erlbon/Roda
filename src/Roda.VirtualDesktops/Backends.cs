@@ -25,6 +25,7 @@ namespace Roda.VirtualDesktops
         bool PinWindow(IntPtr hwnd, bool pin);
         bool? IsAppPinned(IntPtr hwnd);
         bool PinApp(IntPtr hwnd, bool pin);
+        bool SetCloak(IntPtr hwnd, bool hidden);
     }
 
     /// <summary>Windows' undocumented desktop interface, build 26100 and later. Construction fails (throws) when
@@ -159,6 +160,13 @@ namespace Roda.VirtualDesktops
             return (pin ? _pinned.PinView(view) : _pinned.UnpinView(view)) >= 0;
         }
 
+        public bool SetCloak(IntPtr hwnd, bool hidden)
+        {
+            IApplicationView view = ViewOf(hwnd);
+            // 1 is the shell's own kind of cloak; 2 hides, 0 shows
+            return view != null && view.SetCloak(1, hidden ? 2 : 0) >= 0;
+        }
+
         private string AppIdOf(IntPtr hwnd)
         {
             IApplicationView view = ViewOf(hwnd);
@@ -283,5 +291,6 @@ namespace Roda.VirtualDesktops
         public bool PinWindow(IntPtr hwnd, bool pin) => false;
         public bool? IsAppPinned(IntPtr hwnd) => null;
         public bool PinApp(IntPtr hwnd, bool pin) => false;
+        public bool SetCloak(IntPtr hwnd, bool hidden) => false;
     }
 }
