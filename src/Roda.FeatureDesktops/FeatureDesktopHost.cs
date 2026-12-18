@@ -22,6 +22,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ManagedShell;
 using ManagedShell.AppBar;
+using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 
 namespace Roda.FeatureDesktops
@@ -786,17 +787,29 @@ namespace Roda.FeatureDesktops
         private void Guard(IntPtr hwnd, WindowEvent what, bool arrange = true)
         {
             List<FeatureDesktop> present = Present();
-            if (present.Count == 0 || _arranging) return;
-            if (_cannotMove.Contains(hwnd)) return;   // already told; tried again once it has left and comes back
+            if (present.Count == 0) return;
+            if (_arranging || _cannotMove.Contains(hwnd))   // _cannotMove: already told; tried again once it has left and comes back
+            {
+                if (what == WindowEvent.Opened) ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + ": left alone, " + (_arranging ? "the rooms were being arranged" : "it cannot be moved"));
+                return;
+            }
 #if !RODAPE
             if (GuardWeb(hwnd, what)) return;   // a page's app window in the browser
 #endif
 
             WindowFacts facts = FactsOf(hwnd);
-            if (facts == null) return;
+            if (facts == null)
+            {
+                if (what == WindowEvent.Opened) ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + ": left alone, not a window the rooms handle");
+                return;
+            }
             if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) { HoldGame(hwnd); PutSteamGameInTab(hwnd, facts.ProgramPath); }
             _dragStart.TryGetValue(hwnd, out string dragStart);
             WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
+            if (what == WindowEvent.Opened || d.Verdict != WindowVerdict.Stay)
+                ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + " (app id " + (facts.AppId ?? "none") + "): " +
+                    "kind=" + (WindowRule.ProgramOf(facts, _programs)?.Kind ?? "none") + ", " + d.Verdict +
+                    (d.TargetMonitorId != null ? " to " + d.TargetMonitorId : ""));
             if (d.Verdict == WindowVerdict.Stay)
             {
                 if (arrange && present.Any(p => string.Equals(p.MonitorId, facts.MonitorId, StringComparison.OrdinalIgnoreCase))) ArrangeSoon();
