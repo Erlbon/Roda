@@ -32,6 +32,7 @@ namespace Roda.MenuBarExtensions
                 Title = "Brightness",
                 ShowClose = true,
                 Body = _rows,
+                Credit = new Roda.Common.CreditLine { Credit = "Monitorian" },
             };
             _wait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) => Write(), Dispatcher) { IsEnabled = false };
         }

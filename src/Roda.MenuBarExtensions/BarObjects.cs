@@ -40,6 +40,7 @@ namespace Roda.MenuBarExtensions
                 // 2891B, 2892A (13 Dec 2026): Logitech mice and keyboards; hidden while no device answers
                 case BarObject.Bluetooth: return new BluetoothMenu();
                 case BarObject.Brightness: return new BrightnessMenu();
+                case BarObject.PowerPlan: return new PowerPlanMenu();   // 3830A (18 Dec 2026)
                 case BarObject.Mouse: return Settings.Instance.EnableMenuExtraMouse ? new MouseMenu() : null;
                 case BarObject.Meter: return Settings.Instance.EnableMenuExtraMeter ? new MeterMenu() : null;   // 3181A (16 Dec 2026)
                 // 1643A, 2920A (13 Dec 2026): clipboard history button (rail by default, movable to menu bar)

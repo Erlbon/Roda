@@ -11,7 +11,8 @@ namespace Roda.ActionCentre
     // Camera move like the rest; their names are the menu bar's item ids (MenuBarItemOrder). Mouse: 2891B (13 Dec 2026).
     // Clipboard: 1643A / 2920A (13 Dec 2026).
     // Presenting: 3055A (14 Dec 2026), a button of its own beside Do not disturb.
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, Meter }
+    // PowerPlan: 3830A (18 Dec 2026), the stepped dial for Windows' power plan; Keep awake is its flyout's top switch (3831).
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, Meter, PowerPlan }
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -41,7 +42,7 @@ namespace Roda.ActionCentre
         /// <summary>Every object, in the order the panel's top group shows them: the icons, then the buttons (2553A).</summary>
         public static readonly BarObject[] All =
         {
-            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Meter, BarObject.Keyboard,
+            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Meter, BarObject.Keyboard,
             BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
             BarObject.Tray,
             BarObject.Dnd, BarObject.Presenting
@@ -52,7 +53,7 @@ namespace Roda.ActionCentre
             switch (o)
             {
                 case BarObject.WiFi: case BarObject.Volume: case BarObject.Battery: case BarObject.Bluetooth:
-                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard: case BarObject.Meter:
+                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard: case BarObject.Meter: case BarObject.PowerPlan:
                     return RailGroup.Hardware;
                 case BarObject.Tray: return RailGroup.Tray;
                 case BarObject.Dnd: case BarObject.Presenting: return RailGroup.State;

@@ -155,7 +155,7 @@ namespace Roda.ActionCentre
         public static string View(string remembered, PhoneRoomStage stage) =>
             remembered == AppsView && HasSwitch(stage) ? AppsView : Screen;
 
-        /// <summary>The wide panel of the Android room and the Phone room's Apps view: seven columns of apps (12 Dec 2026).</summary>
+        /// <summary>The wide panel of the Phone room's Apps view: seven columns of apps (12 Dec 2026).</summary>
         public const double WideDip = 440;
 
         /// <summary>What the panel holds beside the docked screen, in DIP: the room's margins (12 + 12), the panel's edge
@@ -169,13 +169,12 @@ namespace Roda.ActionCentre
 
         /// <summary>
         /// The panel's width in DIP for what it shows: <paramref name="docked"/> while the phone's screen is docked
-        /// (DockedWidth); wide for the Android room and the Phone room's Apps view (12 Dec 2026, Erlend: "can we make the
-        /// android panel wider?"), so the apps get seven columns; else <paramref name="narrow"/> (Programs, and the
-        /// Phone room's cards).
+        /// (DockedWidth); wide for the Phone room's Apps view (12 Dec 2026, Erlend: "can we make the android panel wider?"),
+        /// so the apps get seven columns; else <paramref name="narrow"/> (Programs, the Android room, and the Phone room's
+        /// cards). The Android room was wide too until 18 Dec 2026, when Erlend said he had meant the Phone room's.
         /// </summary>
         public static double PanelWidth(string room, PhoneRoomStage stage, string view, bool ownWindow, double narrow, double docked)
         {
-            if (room == PanelRooms.Android) return WideDip;
             if (room != PanelRooms.Phone) return narrow;
             if (Docks(room, stage, view, ownWindow)) return docked;
             return HasSwitch(stage) && View(view, stage) == AppsView ? WideDip : narrow;
