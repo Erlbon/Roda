@@ -172,5 +172,36 @@ namespace Roda.Settings.Tests
             Assert.Equal("Windows 10 Pro", Roda.Common.RodaCardText.WindowsName("Windows 10 Pro", 19045));
             Assert.Equal("Windows", Roda.Common.RodaCardText.WindowsName(null, 26100));
         }
+
+        // The manifest: signed with a key made here, checked against that key's public half
+        private static (byte[] file, string signature, string x, string y) SignedManifest(string json)
+        {
+            using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+            var q = key.ExportParameters(false).Q;
+            byte[] file = System.Text.Encoding.UTF8.GetBytes(json);
+            string signature = Convert.ToBase64String(key.SignData(file, System.Security.Cryptography.HashAlgorithmName.SHA256));
+            return (file, signature, Convert.ToHexString(q.X), Convert.ToHexString(q.Y));
+        }
+
+        [Fact]
+        public void Manifest_gives_each_repositorys_latest_release_and_null_for_none()
+        {
+            var (file, sig, x, y) = SignedManifest("{\"format\":1,\"releases\":{\"Erlbon/Roda\":" + Latest() + ",\"Erlbon/Empty\":null}}");
+            var read = ReleaseManifest.Read(file, sig, x, y);
+            Assert.Equal("roda-0.4.605", read["Erlbon/Roda"].Tag);
+            Assert.True(read.ContainsKey("Erlbon/Empty"));
+            Assert.Null(read["Erlbon/Empty"]);
+        }
+
+        [Fact]
+        public void Manifest_that_was_changed_after_signing_or_signed_by_another_key_is_refused()
+        {
+            var (file, sig, x, y) = SignedManifest("{\"format\":1,\"releases\":{}}");
+            var changed = System.Text.Encoding.UTF8.GetBytes("{\"format\":1,\"releases\":{\"Erlbon/Evil\":null}}");
+            Assert.Null(ReleaseManifest.Read(changed, sig, x, y));
+            var (_, _, otherX, otherY) = SignedManifest("{}");
+            Assert.Null(ReleaseManifest.Read(file, sig, otherX, otherY));
+            Assert.Null(ReleaseManifest.Read(file, "not base64!", x, y));
+        }
     }
 }
