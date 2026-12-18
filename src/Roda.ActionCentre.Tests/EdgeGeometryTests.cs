@@ -90,6 +90,16 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void VisibleSpan_closedPanelShowsOnlyTheRailOnItsOwnScreen()
+        {
+            // a 320 px window whose left edge is 40 px inside a 1024 px screen: the rest lies on the screen to the right
+            Assert.Equal((0, 40), EdgeGeometry.VisibleSpan(984, 320, 0, 1024));
+            Assert.Equal((0, 320), EdgeGeometry.VisibleSpan(704, 320, 0, 1024));   // open: all of it
+            // on the left edge of a screen that has another to its left: the rail is the window's right 40 px
+            Assert.Equal((280, 40), EdgeGeometry.VisibleSpan(-280, 320, 0, 1024));
+        }
+
+        [Fact]
         public void InStrip_onlyBetweenMenuBarAndRodaBar()
         {
             var strip = new Rectangle(0, 0, 10, 1440);
