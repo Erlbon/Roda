@@ -39,6 +39,10 @@ namespace Roda.Common.Updates
         public static async Task<LatestAnswer> LatestAsync(string repository, CancellationToken cancel = default)
         {
             if (!ReleaseRules.IsRepository(repository)) return new LatestAnswer { Error = "the repository name is not one Roda can use" };
+            var manifest = await ManifestAsync(cancel).ConfigureAwait(false);
+            if (manifest != null && manifest.TryGetValue(repository, out var listed))
+                return listed == null ? new LatestAnswer { NoRelease = true } : new LatestAnswer { Release = listed };
+            if (LimitMessage() is string limited) return new LatestAnswer { Error = limited };
             string url = ReleaseRules.LatestUrl(repository);
             ShellLogger.Info($"Releases: asking {url}");
             try
@@ -46,6 +50,7 @@ namespace Roda.Common.Updates
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Accept.ParseAdd("application/vnd.github+json");
                 using var response = await Http.SendAsync(request, cancel).ConfigureAwait(false);
+                NoteLimit(response);
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
                     ShellLogger.Info($"Releases: {repository} has no release (or is private)");
@@ -78,6 +83,7 @@ namespace Roda.Common.Updates
         public static async Task<(IReadOnlyList<GitHubRelease> releases, string error)> ListAsync(string repository, CancellationToken cancel = default)
         {
             if (!ReleaseRules.IsRepository(repository)) return (null, "the repository name is not one Roda can use");
+            if (LimitMessage() is string limited) return (null, limited);
             string url = ReleaseRules.ListUrl(repository);
             ShellLogger.Info($"Releases: asking {url}");
             try
@@ -85,6 +91,7 @@ namespace Roda.Common.Updates
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Accept.ParseAdd("application/vnd.github+json");
                 using var response = await Http.SendAsync(request, cancel).ConfigureAwait(false);
+                NoteLimit(response);
                 string body = await response.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
                 {
@@ -100,6 +107,66 @@ namespace Roda.Common.Updates
                 ShellLogger.Warning($"Releases: could not reach GitHub for the releases of {repository}: {e.Message}");
                 return (null, $"could not reach GitHub: {e.Message}");
             }
+        }
+
+        // ---- The signed manifest, so a look does not ask GitHub's API once for every part ----
+
+        private static readonly SemaphoreSlim ManifestLock = new SemaphoreSlim(1, 1);
+        private static Dictionary<string, GitHubRelease> _manifest;
+        private static DateTime _manifestAt = DateTime.MinValue;
+        private static readonly TimeSpan ManifestKeep = TimeSpan.FromMinutes(10);
+        private const int MaxManifestBytes = 2 * 1024 * 1024;
+
+        /// <summary>The manifest's answers, kept ten minutes; null when it cannot be had or is not signed by the
+        /// publisher (the caller then asks GitHub's API itself).</summary>
+        private static async Task<Dictionary<string, GitHubRelease>> ManifestAsync(CancellationToken cancel)
+        {
+            await ManifestLock.WaitAsync(cancel).ConfigureAwait(false);
+            try
+            {
+                if (DateTime.UtcNow - _manifestAt < ManifestKeep) return _manifest;
+                _manifestAt = DateTime.UtcNow;
+                _manifest = null;
+                try
+                {
+                    byte[] file = await Http.GetByteArrayAsync(ReleaseManifest.Url, cancel).ConfigureAwait(false);
+                    string signature = await Http.GetStringAsync(ReleaseManifest.SignatureUrl, cancel).ConfigureAwait(false);
+                    if (file.Length > MaxManifestBytes) ShellLogger.Warning("Releases: the manifest is too large; not used");
+                    else
+                    {
+                        _manifest = ReleaseManifest.Read(file, signature);
+                        if (_manifest == null) ShellLogger.Warning("Releases: the manifest is not signed by the publisher or cannot be read; not used");
+                        else ShellLogger.Info($"Releases: the manifest lists {_manifest.Count} repositories");
+                    }
+                }
+                catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException)
+                {
+                    ShellLogger.Warning($"Releases: could not fetch the manifest: {e.Message}");
+                }
+                return _manifest;
+            }
+            finally
+            {
+                ManifestLock.Release();
+            }
+        }
+
+        // ---- GitHub's limit: after a 403 or 429 the API is left alone until its reset ----
+
+        private static DateTime _limitedUntil = DateTime.MinValue;
+
+        private static string LimitMessage() =>
+            DateTime.Now < _limitedUntil ? $"GitHub's limit for this PC is reached; Roda asks again after {_limitedUntil:HH:mm}" : null;
+
+        private static void NoteLimit(HttpResponseMessage response)
+        {
+            if (response.StatusCode != HttpStatusCode.Forbidden && (int)response.StatusCode != 429) return;
+            DateTime until = DateTime.Now.AddHours(1);
+            if (response.Headers.RetryAfter?.Delta is TimeSpan wait) until = DateTime.Now + wait;
+            else if (response.Headers.TryGetValues("x-ratelimit-reset", out var reset) && long.TryParse(reset.FirstOrDefault(), out long unix))
+                until = DateTimeOffset.FromUnixTimeSeconds(unix).LocalDateTime;
+            if (until > _limitedUntil) _limitedUntil = until;
+            ShellLogger.Warning($"Releases: GitHub's limit reached; no more asks until {_limitedUntil:HH:mm}");
         }
 
         /// <summary>3341A: the size of a file on a project's own server (one HEAD request), so Add can say it before the

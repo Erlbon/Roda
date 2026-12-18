@@ -57,5 +57,11 @@ namespace Roda.VirtualDesktops.Tests
             Assert.Equal(new Point(0, 830), DesktopPreviewLayout.Above(Screen, new Rect(0, 1040, 100, 36), box, gap: 10));
             Assert.Equal(new Point(1620, 830), DesktopPreviewLayout.Above(Screen, new Rect(1850, 1040, 70, 36), box, gap: 10));
         }
+
+        [Fact]
+        public void With_the_bar_at_the_screens_head_the_box_stands_below_its_button()
+        {
+            Assert.Equal(new Point(450, 46), DesktopPreviewLayout.Above(Screen, new Rect(500, 0, 200, 36), new Size(300, 200), gap: 10, below: true));
+        }
     }
 }

@@ -78,6 +78,7 @@ namespace Roda.MenuBarExtensions
             Margin = new Thickness(0);
             _space = new RailIconSpace(_notificationArea, (Style)FindResource("RailChevron"), this);
             _space.ItemsChanged += HideRailColumnWhenEmpty;
+            ContextMenu = _space.Menu;   // the panel gives the same menu to the whole rail
             Content = _space;
         }
 

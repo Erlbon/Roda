@@ -6,8 +6,9 @@ using System.Linq;
 namespace Roda.Common
 {
     /// <summary>
-    /// Which program icons sit on the status panel's rail (3707A). Every other icon is in the tray list, one button on
-    /// the rail that shows all of them. The choice is kept as one text in the settings: the keys of the icons chosen,
+    /// Which program icons sit on the status panel's rail (3707A). An icon taken off is in the tray list only, one button
+    /// on the rail that shows all of them. Every icon is on the rail until it is taken off, so an empty setting (the
+    /// default, and every install from before 3707A) shows them all. The setting is the keys of the icons taken off,
     /// joined by "|". A program is known by its file (an icon without one, by its title).
     /// </summary>
     public static class TrayRailIcons
@@ -19,13 +20,13 @@ namespace Roda.Common
                 ? exePath.Trim().ToLowerInvariant()
                 : "title:" + (title ?? "").Trim().ToLowerInvariant();
 
-        public static bool IsOn(string list, string key) => Keys(list).Contains(key, StringComparer.Ordinal);
+        public static bool IsOn(string offList, string key) => !Keys(offList).Contains(key, StringComparer.Ordinal);
 
-        /// <summary>The list with this icon put on the rail, or taken off it.</summary>
-        public static string With(string list, string key, bool on)
+        /// <summary>The off list with this icon put on the rail, or taken off it.</summary>
+        public static string With(string offList, string key, bool on)
         {
-            List<string> keys = Keys(list).Where(k => k != key).ToList();
-            if (on) keys.Add(key);
+            List<string> keys = Keys(offList).Where(k => k != key).ToList();
+            if (!on) keys.Add(key);
             return string.Join(Separator.ToString(), keys);
         }
 

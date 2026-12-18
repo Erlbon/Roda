@@ -81,7 +81,7 @@ namespace Roda.ActionCentre
 
         private UIElement _space;
 
-        /// <summary>The first of the items that sit against the bottom edge (You, power); null: none does.</summary>
+        /// <summary>The first of the items that sit against the bottom edge (the bell, You, power); null: none does.</summary>
         public UIElement FootFrom { get; set; }
 
         protected override Size MeasureOverride(Size available)

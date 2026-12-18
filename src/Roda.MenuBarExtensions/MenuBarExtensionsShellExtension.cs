@@ -155,11 +155,24 @@ namespace Roda.MenuBarExtensions
         private FindFilesMenuItem _findFilesMenuItem;
 
         // Roda change (6 Dec 2026, 1916A): the full-screen windows' places, for the box beneath the clock
-        private IReadOnlyList<System.Drawing.Rectangle> FullscreenWindows()
-            => _shellManager.FullScreenHelper.FullScreenApps
-                            .Where(a => a != null)
-                            .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
-                            .ToList();
+        // 18 Dec 2026: Roda's own windows are not full-screen programs (0.4.1375 held Do not disturb on with none running).
+        // Every window that counts is logged, with its program and title, so a wrong one can be named from the log.
+        private List<System.Drawing.Rectangle> FullscreenWindows()
+        {
+            var rects = new List<System.Drawing.Rectangle>();
+            foreach (var app in _shellManager.FullScreenHelper.FullScreenApps.Where(a => a != null))
+            {
+                GetWindowThreadProcessId(app.hWnd, out uint pid);
+                if (pid == (uint)System.Environment.ProcessId) continue;
+                var rect = System.Drawing.Rectangle.FromLTRB(app.rect.Left, app.rect.Top, app.rect.Right, app.rect.Bottom);
+                ManagedShell.Common.Logging.ShellLogger.Info($"Full-screen window counted: pid {pid}, {rect}, {app}");
+                rects.Add(rect);
+            }
+            return rects;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(System.IntPtr hWnd, out uint pid);
 
 #if !RODAPE
         // Roda change (5 Dec 2026): action centre start/stop, following the "Action Center" tick in Settings.
@@ -193,13 +206,9 @@ namespace Roda.MenuBarExtensions
                 var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings, _commandService),id => _commandService.InvokeCommand(id), BarObjects.CreateControl, _shellManager);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
                 // with each full-screen window's place, so the panel stays shut only on that screen (6 Dec 2026)
-                System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>
-                    apps.Where(a => a != null)
-                        .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
-                        .ToList();
-                _fullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(Windows()));
+                _fullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(FullscreenWindows()));
                 apps.CollectionChanged += _fullScreenChanged;
-                host.SetFullscreen(Windows());
+                host.SetFullscreen(FullscreenWindows());
             }
             else if (!_settings.EnableMenuExtraActionCenter && running)
             {
@@ -235,13 +244,9 @@ namespace Roda.MenuBarExtensions
                 _appBarPrograms = new AppBarProgramsAdapter(_appGrabber);
                 var host = Roda.ActionCentre.AppBarHost.Start(new AppBarSettingsAdapter(_settings), _appBarPrograms, _shellManager);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
-                System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>
-                    apps.Where(a => a != null)
-                        .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
-                        .ToList();
-                _appBarFullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(Windows()));
+                _appBarFullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(FullscreenWindows()));
                 apps.CollectionChanged += _appBarFullScreenChanged;
-                host.SetFullscreen(Windows());
+                host.SetFullscreen(FullscreenWindows());
             }
             else if (!_settings.EnableAppBar && running)
             {

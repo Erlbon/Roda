@@ -47,12 +47,13 @@ namespace Roda.VirtualDesktops
             return new Size(Math.Round(source.Width * scale), Math.Round(source.Height * scale));
         }
 
-        /// <summary>The top left corner of a box centred above <paramref name="button"/>, kept on the screen.</summary>
-        public static Point Above(Rect screen, Rect button, Size box, double gap)
+        /// <summary>The top left corner of a box centred above <paramref name="button"/>, or below it, kept on the screen
+        /// sideways.</summary>
+        public static Point Above(Rect screen, Rect button, Size box, double gap, bool below = false)
         {
             double x = button.X + (button.Width - box.Width) / 2;
             return new Point(Math.Round(Math.Max(screen.Left, Math.Min(x, screen.Right - box.Width))),
-                Math.Round(button.Y - gap - box.Height));
+                Math.Round(below ? button.Bottom + gap : button.Y - gap - box.Height));
         }
     }
 
@@ -138,8 +139,9 @@ namespace Roda.VirtualDesktops
         }
 
         /// <summary>Shows one window live above its button (<paramref name="button"/> in screen pixels), with its title
-        /// and a line under it (3260A). A minimised window shows its last picture.</summary>
-        public void ShowAbove(Rect button, IntPtr window, string title, string detail, Brush back, Brush fore, Brush edge)
+        /// and a line under it (3260A). A minimised window shows its last picture. <paramref name="below"/>: under the
+        /// button, for a bar at the head of the screen.</summary>
+        public void ShowAbove(Rect button, IntPtr window, string title, string detail, Brush back, Brush fore, Brush edge, bool below = false)
         {
             Clear();
             if (ScreenAt(button.TopLeft) is not Rect screen) return;
@@ -165,7 +167,7 @@ namespace Roda.VirtualDesktops
             double width = Math.Round(WindowPictureWidth * dpi) + 2 * inset;
             _words.Measure(new Size(width / dpi, double.PositiveInfinity));
             var box = new Size(width, picture.Height + 2 * inset + Math.Ceiling(_words.DesiredSize.Height * dpi));
-            Point at = DesktopPreviewLayout.Above(screen, button, box, Gap * dpi);
+            Point at = DesktopPreviewLayout.Above(screen, button, box, Gap * dpi, below);
             Place(h, new Rect(at, box), dpi);
             var dest = new Rect(new Point((width - picture.Width) / 2, inset), picture);
             DwmThumbnail.Show(thumb, Pixels(dest), true);
