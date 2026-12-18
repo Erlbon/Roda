@@ -188,6 +188,7 @@ namespace Roda.ActionCentre
                 var picture = new Border { Background = Brushes.White, Width = 196, Height = 196, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 10),
                                            Child = QrPicture(code), ToolTip = "The phone scans this code to pair with Roda" };
                 PhoneBody.Children.Add(picture);
+                PhoneBody.Children.Add(new Roda.Common.CreditLine { Credit = "QRCoder", HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
             }
             var wait = Muted("Waiting for your phone...", 12);
             wait.HorizontalAlignment = HorizontalAlignment.Center;

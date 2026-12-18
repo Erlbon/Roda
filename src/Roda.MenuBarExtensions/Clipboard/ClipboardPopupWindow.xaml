@@ -84,6 +84,9 @@
                                 Click="OnClearAllClick" />
                     </WrapPanel>
                 </deco:FlyoutFrame.Foot>
+                <deco:FlyoutFrame.Credit>
+                    <deco:CreditLine Credit="SyncClipboard" />
+                </deco:FlyoutFrame.Credit>
 
                 <Grid Margin="12,10,12,8">
                     <Grid.RowDefinitions>
