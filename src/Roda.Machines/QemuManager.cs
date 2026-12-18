@@ -162,9 +162,14 @@ namespace Roda.Machines
         public static QemuRule DeleteSnapshot(Machine m) =>
             m.State == MachineState.Saved ? new QemuRule { Why = L("Start the machine first: it is saved.") } : new QemuRule { Enabled = true };
 
+        /// <summary>Why there is no list of snapshots: still being read, or a machine that is off cannot be read
+        /// without qemu-img (Roda's QEMU).</summary>
+        public static string SnapshotsUnread(Machine m, bool imgFound) =>
+            !Up(m) && !imgFound ? L("Roda's QEMU is needed to read them.") : L("Reading the snapshots...");
+
         // ---- the sections of a machine's details ----
 
-        public static List<QemuInfoSection> Sections(Machine m, DateTime now, bool spiceViewerFound)
+        public static List<QemuInfoSection> Sections(Machine m, DateTime now, bool spiceViewerFound, bool imgFound)
         {
             var c = m.Qemu;
             var sections = new List<QemuInfoSection>();
@@ -208,7 +213,7 @@ namespace Roda.Machines
 
             var snaps = m.Snapshots;
             Section(L("Snapshots"),
-                (L("Taken"), snaps == null ? L("Reading the snapshots...") : snaps.Count == 0 ? L("None") : snaps.Count == 1 ? L("1 snapshot") : L("{0} snapshots", snaps.Count)),
+                (L("Taken"), snaps == null ? SnapshotsUnread(m, imgFound) : snaps.Count == 0 ? L("None") : snaps.Count == 1 ? L("1 snapshot") : L("{0} snapshots", snaps.Count)),
                 (L("Newest"), snaps != null && snaps.Count > 0 ? L("{0}, {1}", snaps[0].Name, snaps[0].Taken.ToString("d MMM HH:mm")) : null));
             return sections;
         }

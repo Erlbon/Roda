@@ -146,6 +146,8 @@ namespace Roda.MenuBar
             return frame;
         }
 
+        private bool ImgFound => _svc.Current.Qemu?.Img != null;
+
         private bool SpiceViewerFound => QemuFinder.FindSpiceViewer(_svc.Current.Qemu) != null;
 
         // Show: QEMU's own window, as the panel's Show does; a machine with a Quadrum console or SPICE gets the choice
@@ -208,7 +210,7 @@ namespace Roda.MenuBar
             if (selected != null)
             {
                 parts.Add(RunningText.Of(selected, DateTime.Now));
-                parts.AddRange(QemuManagerModel.Sections(selected, DateTime.Now, SpiceViewerFound).SelectMany(sec => sec.Rows.Select(r => r.Label + r.Value)));
+                parts.AddRange(QemuManagerModel.Sections(selected, DateTime.Now, SpiceViewerFound, ImgFound).SelectMany(sec => sec.Rows.Select(r => r.Label + r.Value)));
                 parts.AddRange(QemuManagerModel.Toolbar(selected).Select(t => $"{t.Label} {t.Enabled}"));
                 parts.AddRange((selected.Snapshots ?? new List<QemuSnapshot>()).Select(x => $"{x.Tag} {x.Name} {x.HasRunningState}"));
             }
@@ -244,6 +246,7 @@ namespace Roda.MenuBar
                 button.ToolTip = state?.Why;
             }
             _body.Children.Clear();
+            Grid.SetIsSharedSizeScope(_body, true);
             if (m == null)
             {
                 _title.Text = L("No QEMU machines");
@@ -268,12 +271,13 @@ namespace Roda.MenuBar
 
         private void ShowDetails(Machine m)
         {
-            foreach (var section in QemuManagerModel.Sections(m, DateTime.Now, SpiceViewerFound))
+            foreach (var section in QemuManagerModel.Sections(m, DateTime.Now, SpiceViewerFound, ImgFound))
             {
                 var title = new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, FontSize = 14, Margin = new Thickness(0, 12, 0, 4) };
                 title.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
                 _body.Children.Add(title);
                 var rows = new DialogRows();
+                rows.Grid.ColumnDefinitions[0].SharedSizeGroup = "label";   // one value column for every section
                 foreach (var row in section.Rows)
                     rows.Row(row.Label, new TextBlock { Text = row.Value, TextWrapping = TextWrapping.Wrap, MaxWidth = 460, VerticalAlignment = VerticalAlignment.Center });
                 _body.Children.Add(rows.Grid);
@@ -290,7 +294,7 @@ namespace Roda.MenuBar
 
             if (m.Snapshots == null)
             {
-                _body.Children.Add(new TextBlock { Text = L("Reading the snapshots..."), FontStyle = FontStyles.Italic, Opacity = 0.75 });
+                _body.Children.Add(new TextBlock { Text = QemuManagerModel.SnapshotsUnread(m, ImgFound), FontStyle = FontStyles.Italic, Opacity = 0.75 });
                 return;
             }
             if (m.Snapshots.Count == 0)

@@ -404,7 +404,7 @@ namespace Roda.Machines.Tests
             m.MemoryBytes = 3L * 1024 * 1024 * 1024;
             m.Started = new DateTime(2026, 12, 18, 10, 0, 0);
             m.Snapshots = new List<QemuSnapshot> { new QemuSnapshot { Name = "Before update", Taken = new DateTime(2026, 12, 17, 9, 30, 0) } };
-            var sections = QemuManagerModel.Sections(m, new DateTime(2026, 12, 18, 12, 5, 0), false);
+            var sections = QemuManagerModel.Sections(m, new DateTime(2026, 12, 18, 12, 5, 0), false, true);
 
             string Value(string section, string label) => sections.Single(s => s.Title == section).Rows.Single(r => r.Label == label).Value;
             Assert.Equal(new[] { "General", "System", "Display", "Storage", "Network", "Snapshots" }, sections.Select(s => s.Title));
@@ -423,10 +423,14 @@ namespace Roda.Machines.Tests
         [Fact]
         public void SectionsOfAMachineThatIsOffAndWhoseSnapshotsAreNotRead()
         {
-            var sections = QemuManagerModel.Sections(Machine(MachineState.Off), DateTime.Now, true);
+            var sections = QemuManagerModel.Sections(Machine(MachineState.Off), DateTime.Now, true, true);
             Assert.Equal("Powered off", sections[0].Rows.Single(r => r.Label == "State").Value);
             Assert.Equal("Shown when it runs", sections.Single(s => s.Title == "Display").Rows.Single(r => r.Label == "Quadrum").Value);
             Assert.Equal("Reading the snapshots...", sections.Single(s => s.Title == "Snapshots").Rows.Single(r => r.Label == "Taken").Value);
+
+            // without qemu-img a machine that is off is never read: say so instead of "reading" for ever
+            var noImg = QemuManagerModel.Sections(Machine(MachineState.Off), DateTime.Now, true, false);
+            Assert.Equal("Roda's QEMU is needed to read them.", noImg.Single(s => s.Title == "Snapshots").Rows.Single(r => r.Label == "Taken").Value);
         }
     }
 

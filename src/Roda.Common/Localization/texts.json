@@ -2036,6 +2036,7 @@
   "Powered off": "Slått av",
   "QEMU machines": "QEMU-maskiner",
   "QEMU machines...": "QEMU-maskiner...",
+  "Roda's QEMU is needed to read them.": "Rodas QEMU trengs for å lese dem.",
   "QEMU's built-in network": "QEMUs innebygde nettverk",
   "QEMU's window": "QEMUs vindu",
   "Reads from": "Leser fra",
