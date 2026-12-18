@@ -53,11 +53,17 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
 
 ## Not built
 
-- **Slice 4, Windows notifications (1764, 1305): built 16 Dec 2026 (cards 3270A-3277B, see ROADMAP), not yet tried on
-  the Windows 11 VM or a clean PC.** On the laptop an unpackaged program was allowed to read toasts, `NotificationChanged`
-  threw a COMException, and reading the list every 2 seconds worked. Still to check on the VM: that access is granted or
-  asked on a PC that never allowed it, that `RemoveNotification` clears Windows' copy (3270A), and that the per-app
-  `ShowBanner` switch (3271C) takes effect while an app runs. Erlend runs the VM; do not touch RodaPE
+- **Slice 4, Windows notifications (1764, 1305): built 16 Dec 2026 (cards 3270A-3277B, see ROADMAP); tried on the
+  Windows 11 VM `win11-test` on 17 Dec 2026, with two items open.** On the laptop an unpackaged program was allowed to
+  read toasts, `NotificationChanged` threw a COMException, and reading the list every 2 seconds worked. On the VM
+  (Win 11 25H2 LTSC, Roda as the shell) these worked: toasts reach the panel, access reads "Allowed" in Settings,
+  dismissing in Roda removes the toast from Windows' list and clearing in Windows removes it from the panel (3270A),
+  toasts already listed after a restart come back (3275A), the Open button starts the app (3276B), the leave-out and
+  urgent lists (3273A, 3272B), and the hide-banners box writes `ShowBanner=0` and switching it off removes every value
+  it wrote. **Still open:** (1) whether Windows really hides the banner (3271C): no banner shows on that VM even with
+  the option off, and Roda writes a path-style app id such as PowerShell's as nested registry subkeys, which Windows
+  may not read; try it on a PC where banners show, with a path-style app. (2) The refusal alert, which needs
+  Windows' notification access switched off. Erlend runs the VM; do not touch RodaPE
   images, and never move the laptop's running Hyper-V machines (the only Hyper-V rule: other Hyper-V and admin work
   is fine).
 - A real CPU temperature: Windows only gives a plain program the ACPI thermal zone (28 C on Erlend's laptop, probably
