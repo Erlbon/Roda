@@ -11,6 +11,7 @@ namespace Roda.ActionCentre
         private const long WS_EX_TOOLWINDOW = 0x00000080;
         private const long WS_EX_NOACTIVATE = 0x08000000;
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private const uint SWP_NOZORDER = 0x0004;
         private const uint SWP_NOACTIVATE = 0x0010;
         private const uint SWP_SHOWWINDOW = 0x0040;
 
@@ -92,10 +93,17 @@ namespace Roda.ActionCentre
         /// <summary>Hides a window (the docked phone screen while the panel is away, 2740A).</summary>
         public static void HideWindow(IntPtr hwnd) => ShowWindow(hwnd, 0);   // SW_HIDE
 
-        /// <summary>Places a window in device pixels, topmost, without activating it.</summary>
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string className, string windowName);
+
+        /// <summary>Places a window in device pixels, topmost, without activating it. While the screen grabber's picker
+        /// (Spoke-Fanum, titled "Roda screen grabber") is up the window moves without changing its place in the stacking
+        /// order: the picker must stay the closest window to the user, and a rail that slid open under the mouse put
+        /// itself back in front of it.</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {
-            SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            uint keepOrder = FindWindow(null, "Roda screen grabber") != IntPtr.Zero ? SWP_NOZORDER : 0;
+            SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW | keepOrder);
         }
 
         private const uint SWP_NOSIZE = 0x0001;
