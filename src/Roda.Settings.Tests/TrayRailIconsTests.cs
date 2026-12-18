@@ -7,25 +7,25 @@ namespace Roda.Settings.Tests
     public class TrayRailIconsTests
     {
         [Fact]
-        public void NothingIsOnTheRailUntilTheyChooseIt()
+        public void EveryIconIsOnTheRailUntilItIsTakenOff()
         {
             string key = TrayRailIcons.KeyOf(@"C:\Program Files\Steam\steam.exe", "Steam");
-            Assert.False(TrayRailIcons.IsOn("", key));
-            Assert.False(TrayRailIcons.IsOn(null, key));
+            Assert.True(TrayRailIcons.IsOn("", key));
+            Assert.True(TrayRailIcons.IsOn(null, key));
         }
 
         [Fact]
-        public void AnIconPutOnTheRailStaysThereAndCanBeTakenOff()
+        public void AnIconTakenOffTheRailStaysOffAndCanBePutBack()
         {
             string steam = TrayRailIcons.KeyOf(@"C:\Program Files\Steam\steam.exe", "Steam");
             string vpn = TrayRailIcons.KeyOf(@"C:\Program Files\Tailscale\tailscale-ipn.exe", "Tailscale");
-            string list = TrayRailIcons.With(TrayRailIcons.With("", steam, true), vpn, true);
-            Assert.True(TrayRailIcons.IsOn(list, steam));
-            Assert.True(TrayRailIcons.IsOn(list, vpn));
-            list = TrayRailIcons.With(list, steam, false);
+            string list = TrayRailIcons.With(TrayRailIcons.With("", steam, false), vpn, false);
             Assert.False(TrayRailIcons.IsOn(list, steam));
-            Assert.True(TrayRailIcons.IsOn(list, vpn));
-            Assert.Equal(list, TrayRailIcons.With(list, vpn, true));
+            Assert.False(TrayRailIcons.IsOn(list, vpn));
+            list = TrayRailIcons.With(list, steam, true);
+            Assert.True(TrayRailIcons.IsOn(list, steam));
+            Assert.False(TrayRailIcons.IsOn(list, vpn));
+            Assert.Equal(list, TrayRailIcons.With(list, vpn, false));
         }
 
         [Fact]

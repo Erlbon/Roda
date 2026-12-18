@@ -111,7 +111,7 @@ namespace Roda.MenuBarExtensions
                 string room = TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key) ?? "";
                 _loading = true;
                 _room.SelectedItem = _room.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == room) ?? _room.Items[0];
-                _tick.IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, key);
+                _tick.IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key);
                 _tick.IsEnabled = room == "";   // an icon that belongs to a room is not on the rail
                 _loading = false;
             }
@@ -123,7 +123,7 @@ namespace Roda.MenuBarExtensions
                 string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
                 string room = (string)((ComboBoxItem)_room.SelectedItem)?.Tag ?? "";
                 Settings.Instance.TrayRoomIcons = TrayRoomIcons.With(Settings.Instance.TrayRoomIcons, key, room);
-                Settings.Instance.TrayRailIcons = TrayRailIcons.With(Settings.Instance.TrayRailIcons, key, _tick.IsChecked == true);
+                Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, _tick.IsChecked == true);
                 _tick.IsEnabled = room == "";
             }
         }

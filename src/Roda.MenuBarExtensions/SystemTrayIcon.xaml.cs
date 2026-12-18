@@ -127,7 +127,7 @@ namespace Roda.MenuBarExtensions
                 applyEffects();
             }
 
-            if (TrayDoubles.Affects(e.PropertyName) || e.PropertyName == nameof(Settings.TrayRailIcons) || e.PropertyName == nameof(Settings.TrayRoomIcons))
+            if (TrayDoubles.Affects(e.PropertyName) || e.PropertyName == nameof(Settings.TrayRailOff) || e.PropertyName == nameof(Settings.TrayRoomIcons))
             {
                 hideIfDouble();
             }
@@ -146,7 +146,7 @@ namespace Roda.MenuBarExtensions
             if (_notifyIcon == null) return;
             string key = TrayRailIcons.KeyOf(_notifyIcon.Path, _notifyIcon.Title);
             bool shown = TrayRoomIcons.Visible(InList, Room, Host?.IsRail == true, TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key),
-                                               TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, key));
+                                               TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key));
             Visibility = shown && !TrayDoublesNow.IsDouble(_notifyIcon) ? Visibility.Visible : Visibility.Collapsed;
         }
 

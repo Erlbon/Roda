@@ -617,8 +617,8 @@ namespace Roda.Common
             set => Set(ref _actionCentrePlacements, value ?? "");
         }
 
-        // 3707A (17 Dec 2026): the program icons the person put on the status panel's rail, see TrayRailIcons. Empty =
-        // none: every icon is in the tray list.
+        // 3707A: the program icons the person took off the status panel's rail, see TrayRailIcons. Empty = none taken
+        // off: every icon shows on the rail (it was "chosen for the rail" in 0.4.1375, which emptied the rail on update).
         // 3700A (17 Dec 2026): the program icons that belong to one room only, see TrayRoomIcons. Empty = none.
         private string _trayRoomIcons = "";
         public string TrayRoomIcons
@@ -627,11 +627,11 @@ namespace Roda.Common
             set => Set(ref _trayRoomIcons, value ?? "");
         }
 
-        private string _trayRailIcons = "";
-        public string TrayRailIcons
+        private string _trayRailOff = "";
+        public string TrayRailOff
         {
-            get => _trayRailIcons;
-            set => Set(ref _trayRailIcons, value ?? "");
+            get => _trayRailOff;
+            set => Set(ref _trayRailOff, value ?? "");
         }
 
         private bool _actionCentreFullAlert;
