@@ -38,6 +38,14 @@ namespace Roda.Common
                 else frame._footBand.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = e.NewValue });
             }));
 
+        public static readonly DependencyProperty CreditProperty = DependencyProperty.Register(nameof(Credit), typeof(UIElement), typeof(FlyoutFrame),
+            new PropertyMetadata(null, (d, e) =>
+            {
+                var frame = (FlyoutFrame)d;
+                frame._creditHolder.Child = (UIElement)e.NewValue;
+                frame._creditBand.Visibility = e.NewValue == null ? Visibility.Collapsed : Visibility.Visible;
+            }));
+
         public string IconData { get => (string)GetValue(IconDataProperty); set => SetValue(IconDataProperty, value); }
         public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
         /// <summary>What sits at the right end of the title strip: a switch, or nothing.</summary>
@@ -52,10 +60,15 @@ namespace Roda.Common
         public UIElement Foot { get => (UIElement)GetValue(FootProperty); set => SetValue(FootProperty, value); }
 
         private readonly FlyoutTitleStrip _strip = new FlyoutTitleStrip();
+        /// <summary>A <see cref="CreditLine"/> for code the flyout's feature took from another project, or nothing. It sits under the foot.</summary>
+        public UIElement Credit { get => (UIElement)GetValue(CreditProperty); set => SetValue(CreditProperty, value); }
+
         private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         private readonly Border _bodyHost = new Border();
         private readonly Border _footHolder = new Border { Padding = new Thickness(14, 8, 8, 2) };
         private readonly StackPanel _footBand = new StackPanel { Visibility = Visibility.Collapsed };
+        private readonly Border _creditHolder = new Border { Padding = new Thickness(14, 5, 8, 6) };
+        private readonly StackPanel _creditBand = new StackPanel { Visibility = Visibility.Collapsed };
 
         public FlyoutFrame()
         {
@@ -70,10 +83,18 @@ namespace Roda.Common
             _footBand.Children.Add(footLine);
             _footBand.Children.Add(_footHolder);
 
+            _creditBand.SetResourceReference(Panel.BackgroundProperty, "RodaBarBack");
+            var creditLine = new Border { Height = 1 };
+            creditLine.SetResourceReference(BackgroundProperty, "RodaBarLine");
+            _creditBand.Children.Add(creditLine);
+            _creditBand.Children.Add(_creditHolder);
+
             var dock = new DockPanel();
             DockPanel.SetDock(_strip, Dock.Top);
             DockPanel.SetDock(_footBand, Dock.Bottom);
+            DockPanel.SetDock(_creditBand, Dock.Bottom);
             dock.Children.Add(_strip);
+            dock.Children.Add(_creditBand);   // first at the bottom: the credit is the lowest band
             dock.Children.Add(_footBand);
             dock.Children.Add(_bodyHost);
             Child = dock;

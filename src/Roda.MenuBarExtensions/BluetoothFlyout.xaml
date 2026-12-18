@@ -20,6 +20,9 @@
         <deco:FlyoutFrame.Foot>
             <Button Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left" Content="Open Windows' Bluetooth settings" Click="Settings_Click" />
         </deco:FlyoutFrame.Foot>
+        <deco:FlyoutFrame.Credit>
+            <deco:CreditLine Credit="WattsLeft" />
+        </deco:FlyoutFrame.Credit>
         <StackPanel x:Name="deviceList" />
     </deco:FlyoutFrame>
 </UserControl>

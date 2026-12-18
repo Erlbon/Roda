@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -188,6 +189,7 @@ namespace Roda.ActionCentre
                 var picture = new Border { Background = Brushes.White, Width = 196, Height = 196, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 10),
                                            Child = QrPicture(code), ToolTip = "The phone scans this code to pair with Roda" };
                 PhoneBody.Children.Add(picture);
+                PhoneBody.Children.Add(new Roda.Common.CreditLine { Credit = "QRCoder", HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
             }
             var wait = Muted("Waiting for your phone...", 12);
             wait.HorizontalAlignment = HorizontalAlignment.Center;
@@ -232,9 +234,12 @@ namespace Roda.ActionCentre
 
         private void DrawPhone(PhoneRoomStage stage)
         {
-            if (stage == PhoneRoomStage.Ready) PhoneHead.Children.Add(NameAndLink());
-            else HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
-            DrawSwitch();
+            if (stage == PhoneRoomStage.Ready) PhoneHead.Children.Add(NameAndSwitch());
+            else
+            {
+                HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+                PhoneSwitch.Children.Add(SwitchBox());
+            }
             if (_phoneView == PhoneRoomRules.Screen)
             {
                 DrawScreen(stage);
@@ -247,7 +252,7 @@ namespace Roda.ActionCentre
         }
 
         // 2742A: Screen · Apps, drawn as the Programs menu's Groups · A to Z switch
-        private void DrawSwitch()
+        private DecoBorder SwitchBox()
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (string view in new[] { PhoneRoomRules.Screen, PhoneRoomRules.AppsView })
@@ -271,7 +276,7 @@ namespace Roda.ActionCentre
             var frame = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Child = row };
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
-            PhoneSwitch.Children.Add(frame);
+            return frame;
         }
 
         private void OpenOwnWindow()
@@ -349,15 +354,26 @@ namespace Roda.ActionCentre
         }
 
         // 14 Dec 2026 (Erlend: "'connected by wifi' is something that should be an icon description"): the phone's
-        // name with a Wi-Fi or USB icon after it, the status line in its tooltip
-        private FrameworkElement NameAndLink()
+        // name with a Wi-Fi or USB icon after it, the status line in its tooltip. 18 Dec 2026 (option A on the decision
+        // page "Roda: the docked phone screen"): the Screen · Apps switch shares the line, which gives the docked screen
+        // a row of height; a long name is cut with an ellipsis, the icon going with it
+        private FrameworkElement NameAndSwitch()
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(PhoneTitle(_phone.PhoneName ?? "Your phone"));
-            var link = new Border { Background = Brushes.Transparent, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            TextBlock title = PhoneTitle(_phone.PhoneName ?? "Your phone");
+            title.TextTrimming = TextTrimming.CharacterEllipsis;
+            title.VerticalAlignment = VerticalAlignment.Center;
+            var link = new Border { Background = Brushes.Transparent, Margin = new Thickness(8, 0, 0, 0),
                                     Child = Glyph(_phone.Wireless ? "IconPhoneWifi" : "IconPhoneUsb", "RodaBarMuted"), ToolTip = _phone.Status };
             System.Windows.Automation.AutomationProperties.SetName(link, _phone.Status ?? "");
-            row.Children.Add(link);
+            title.Inlines.Add(new InlineUIContainer(link) { BaselineAlignment = BaselineAlignment.Center });
+
+            DecoBorder switcher = SwitchBox();
+            switcher.Margin = new Thickness(8, 0, 0, 0);
+            switcher.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(switcher, Dock.Right);
+            var row = new DockPanel();
+            row.Children.Add(switcher);
+            row.Children.Add(title);
             return row;
         }
 

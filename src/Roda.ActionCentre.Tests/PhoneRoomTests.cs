@@ -69,7 +69,7 @@ namespace Roda.ActionCentre.Tests
             const double docked = 367;
             double Width(string room, PhoneRoomStage stage, string view, bool own = false) => PhoneRoomRules.PanelWidth(room, stage, view, own, AppBarPanelWidth, docked);
             const double wide = PhoneRoomRules.WideDip;
-            Assert.Equal(wide, Width(PanelRooms.Android, PhoneRoomStage.NoPhone, PhoneRoomRules.Screen));
+            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Android, PhoneRoomStage.NoPhone, PhoneRoomRules.Screen));
             Assert.Equal(docked, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.Screen));
             Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.AppsView));
             Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.AppsView));
