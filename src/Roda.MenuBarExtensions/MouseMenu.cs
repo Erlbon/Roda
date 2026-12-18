@@ -18,8 +18,8 @@ namespace Roda.MenuBarExtensions
     public sealed class MouseMenu : UserControl
     {
         private const double RingSize = 26;
-        // 18 Dec 2026: on the rail the glyph was 8 DIP wide, far under the 21 of the other icons; the ring is as tall as the slot allows
-        private const double RailRingSize = 34;
+        // 18 Dec 2026: on the rail the ring is 18.5 DIP across, under the 21 of the other icons; 28.5 makes it 21 (ring plus its line)
+        private const double RailRingSize = 28.5;
 
         private bool OnRail => _panel.Orientation == Orientation.Vertical;
         private static readonly Geometry MouseGlyph = Geometry.Parse("M12,3.5 C15.6,3.5 18,6 18,9.6 V14.4 C18,18 15.6,20.5 12,20.5 C8.4,20.5 6,18 6,14.4 V9.6 C6,6 8.4,3.5 12,3.5 Z M12,3.5 V11");
