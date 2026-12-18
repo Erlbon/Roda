@@ -61,7 +61,7 @@ namespace Roda.ActionCentre.Tests
         {
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Meter, BarObject.Keyboard,
+                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Meter, BarObject.Keyboard,
                 BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
@@ -160,7 +160,7 @@ namespace Roda.ActionCentre.Tests
             var p = Placements.Parse("Volume=MenuBar;LightDark=MenuBar");
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
+                BarObject.WiFi, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
                 BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
