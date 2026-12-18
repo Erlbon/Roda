@@ -113,7 +113,7 @@ namespace Roda.MenuBarExtensions
         public void Toggle()
         {
             if (!Connect() || !_svc.Available) return;
-            if (_flyout == null) _flyout = new VolumeFlyout(_hit, _svc);
+            if (_flyout == null) _flyout = new VolumeFlyout(_hit, _svc, Refresh);
             _flyout.Toggle();
         }
     }
@@ -124,6 +124,7 @@ namespace Roda.MenuBarExtensions
         private static bool _programsFolded = true;   // remembered while Roda runs: folded the first time (2700A)
 
         private readonly AudioService _svc;
+        private readonly Action _itemChanged;   // the popup's own changes do not come back as Windows' events, so the item's icon is told here
         private readonly Popup _popup;
         private readonly Border _frame;
         private readonly StackPanel _body = new StackPanel();
@@ -148,9 +149,10 @@ namespace Roda.MenuBarExtensions
             public double Smooth;
         }
 
-        public VolumeFlyout(FrameworkElement target, AudioService svc)
+        public VolumeFlyout(FrameworkElement target, AudioService svc, Action itemChanged)
         {
             _svc = svc;
+            _itemChanged = itemChanged;
             // 2881A (13 Dec 2026): cut corners (6 px) and top thin double line, like Roda's menus and panels.
             var frame = new DecoBorder { Padding = new Thickness(12), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), RuleEdge = Dock.Top, Child = _body, MinWidth = 300 };
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
@@ -430,6 +432,7 @@ namespace Roda.MenuBarExtensions
             _master.Opacity = _svc.Muted ? 0.45 : 1;
             System.Windows.Automation.AutomationProperties.SetHelpText(_master,
                 string.Format(AutoTranslate.Text("Volume, {0} %"), _svc.Percent));
+            _itemChanged();
         }
 
         private void ToggleMute() => Try(() => _svc.SetMuted(!_svc.Muted), UpdateMaster);
