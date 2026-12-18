@@ -195,6 +195,7 @@ namespace Roda.ActionCentre
         private void End()
         {
             _slowTimer.Stop();
+            _sleepWarning.Hide();
             _options.PlacementsChanged -= _onOptionsPlacementsChanged;
             if (_options is IDisposable disp) disp.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -348,6 +349,9 @@ namespace Roda.ActionCentre
             PollClock();          // timers, alarms, the day's task alert
             _panel.TickRailClock();
             _panel.KeepRailOnTopTick();
+            _sleepWarning.Tick(PresentingByHand || PresentingByWindows || _fullscreenWindows.Count > 0);
         }
+
+        private readonly ScreenSleepWarning _sleepWarning = new ScreenSleepWarning();
     }
 }
