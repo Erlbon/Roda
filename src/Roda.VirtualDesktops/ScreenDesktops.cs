@@ -13,6 +13,9 @@ namespace Roda.VirtualDesktops
     {
         public DesktopInfo Desktop { get; set; }
         public int Windows { get; set; }
+        /// <summary>The windows a picture of it is made of, topmost first, and the screen they are on (pixels).</summary>
+        public IReadOnlyList<IntPtr> Seen { get; set; }
+        public System.Windows.Rect Screen { get; set; }
     }
 
     /// <summary>A screen in the list (2349B).</summary>

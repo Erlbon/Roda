@@ -102,17 +102,20 @@ namespace Roda.VirtualDesktops
         }
 
         /// <summary>Shows the screen as the given windows (topmost first) make it, left of the list whose top left
-        /// corner is <paramref name="list"/> (screen pixels).</summary>
-        public void ShowBeside(Point list, IReadOnlyList<IntPtr> windows, Brush back, Brush edge)
+        /// corner is <paramref name="list"/> (screen pixels). <paramref name="of"/>: the screen the windows are on, when
+        /// it is not the one the list is on.</summary>
+        public void ShowBeside(Point list, IReadOnlyList<IntPtr> windows, Brush back, Brush edge, Rect? of = null)
         {
-            if (ScreenAt(list) is not Rect screen) return;
+            if (ScreenAt(list) is not Rect listScreen) return;
+            Rect screen = of ?? listScreen;
             Paint(back, edge);
             _words.Visibility = Visibility.Collapsed;
 
             IntPtr h = new WindowInteropHelper(this).EnsureHandle();
             double dpi = GetDpiForWindow(h) / 96.0;
             int inset = (int)Math.Round(Inset * dpi);
-            Rect? place = DesktopPreviewLayout.Picture(screen, list, Gap * dpi + inset, WidestPicture * dpi, NarrowestPicture * dpi);
+            // the picture has the shown screen's proportions, but stands where the list's screen is
+            Rect? place = DesktopPreviewLayout.Picture(new Rect(listScreen.Location, screen.Size), list, Gap * dpi + inset, WidestPicture * dpi, NarrowestPicture * dpi);
             if (place == null) { HidePicture(); return; }
             Rect p = place.Value;
             Place(h, new Rect(p.X - inset, p.Y - inset, p.Width + 2 * inset, p.Height + 2 * inset), dpi);

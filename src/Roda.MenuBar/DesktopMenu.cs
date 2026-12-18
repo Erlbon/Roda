@@ -344,10 +344,7 @@ namespace Roda.MenuBar
                 // 2871A: the PC's screens are desktops in a remote session, so a row shows what is on its screen
                 if (System.Windows.Forms.SystemInformation.TerminalServerSession)
                 {
-                    item.MouseEnter += (s, e) => ShowPicture(target);
-                    item.GotKeyboardFocus += (s, e) => ShowPicture(target);
-                    item.MouseLeave += (s, e) => _preview?.HidePicture();
-                    item.LostKeyboardFocus += (s, e) => _preview?.HidePicture();
+                    ShowPictureOver(item, () => ShowPicture(_service.WindowsShownOn(target)));
                 }
                 _root.Items.Add(item);
             }
@@ -364,8 +361,21 @@ namespace Roda.MenuBar
                 item.ToolTip = !d.IsCurrent ? DesktopButtonLogic.DotTip(d.DisplayName) : group.Here ? "The desktop you are on" : "Shown on that screen now";
                 ToolTipService.SetShowOnDisabled(item, true);
                 item.Click += (s, e) => ScreenDesktops.Current?.Show(d.Id, _screenDevice);
+                ScreenDesktopLine shown = line;
+                ShowPictureOver(item, () => ShowPicture(shown.Seen, shown.Screen));
                 _root.Items.Add(item);
             }
+        }
+
+        private void ShowPictureOver(MenuItem item, Action show)
+        {
+            item.MouseEnter += (s, e) => show();
+            item.GotKeyboardFocus += (s, e) => show();
+            item.MouseLeave += (s, e) => _preview?.HidePicture();
+            item.LostKeyboardFocus += (s, e) => _preview?.HidePicture();
+            // a greyed row gets no mouse or focus events, only its tooltip (ShowOnDisabled)
+            item.ToolTipOpening += (s, e) => show();
+            item.ToolTipClosing += (s, e) => _preview?.HidePicture();
         }
 
         private void AddWindowsActions(Dictionary<Guid, int> counts)
@@ -411,15 +421,15 @@ namespace Roda.MenuBar
             }));
         }
 
-        private void ShowPicture(DesktopInfo d)
+        private void ShowPicture(IReadOnlyList<IntPtr> windows, System.Windows.Rect? of = null)
         {
             // the list's top left corner: where its first row is
             if (!(_root.Items[0] is MenuItem first) || !first.IsVisible) return;
             try
             {
                 _preview ??= new DesktopPreview();
-                _preview.ShowBeside(first.PointToScreen(new Point()), _service.WindowsShownOn(d), Back,
-                    (_root.TryFindResource("RodaBarLine") as Brush) ?? Fore);
+                _preview.ShowBeside(first.PointToScreen(new Point()), windows, Back,
+                    (_root.TryFindResource("RodaBarLine") as Brush) ?? Fore, of);
             }
             catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: picture: " + ex.Message); }
         }

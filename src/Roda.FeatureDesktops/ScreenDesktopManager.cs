@@ -142,10 +142,18 @@ namespace Roda.FeatureDesktops
                     Screen = s.Number,
                     Main = s.Main,
                     Here = string.Equals(s.Device, buttonDevice, StringComparison.OrdinalIgnoreCase),
-                    Desktops = s.Main ? null : _set.Row(s.Key).Select(d => new ScreenDesktopLine
+                    Desktops = s.Main ? null : _set.Row(s.Key).Select(d =>
                     {
-                        Desktop = Info(d, _set.IsShown(d)),
-                        Windows = _set.IsShown(d) ? windows.Count(h => ScreenOf(h)?.Key == s.Key) : _set.Hidden.Count(w => w.Desktop == d.Id),
+                        bool shown = _set.IsShown(d);
+                        List<IntPtr> seen = shown ? windows.Where(h => ScreenOf(h)?.Key == s.Key).ToList()
+                            : _set.Hidden.Where(w => w.Desktop == d.Id && !w.Plain).Select(w => new IntPtr(w.Window)).ToList();
+                        return new ScreenDesktopLine
+                        {
+                            Desktop = Info(d, shown),
+                            Windows = shown ? seen.Count : _set.Hidden.Count(w => w.Desktop == d.Id),
+                            Seen = seen,
+                            Screen = new System.Windows.Rect(s.Bounds.X, s.Bounds.Y, s.Bounds.Width, s.Bounds.Height),
+                        };
                     }).ToList(),
                 })
                 .OrderByDescending(g => g.Here).ThenBy(g => g.Screen).ToList();
