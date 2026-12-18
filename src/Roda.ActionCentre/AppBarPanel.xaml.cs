@@ -21,7 +21,7 @@ namespace Roda.ActionCentre
     {
         public const double PanelWidthDip = 260;   // 1819A
 
-        // 2665A (11 Dec 2026): 260 DIP; 440 for the Android room and the Phone room's Apps view (12 Dec 2026); while the
+        // 2665A (11 Dec 2026): 260 DIP; 440 for the Phone room's Apps view (12 Dec 2026; the Android room is 260 again since 18 Dec); while the
         // phone's screen is docked, as wide as the screen at the room's height (14 Dec 2026; PhoneRoomRules.PanelWidth)
         private double _widthDip = PanelWidthDip;
 
