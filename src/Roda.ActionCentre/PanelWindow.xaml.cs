@@ -49,6 +49,7 @@ namespace Roda.ActionCentre
 #endif
             InitializeComponent();
             if (OnLeft) MirrorLayout();
+            Rail.ContextMenuOpening += (s, e) => { if (Rail.ContextMenu != null) PanelColumn.Fit(Rail.ContextMenu, Rail); };
             Rail.FootFrom = RailAlerts;   // the bell, You and power are one group against the bottom edge
 #if RODAPE
             LightDarkButton.Visibility = Visibility.Collapsed;   // 1887C: Windows PE has no light/dark mode to switch

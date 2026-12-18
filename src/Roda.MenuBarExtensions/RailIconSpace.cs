@@ -54,7 +54,8 @@ namespace Roda.MenuBarExtensions
             // themselves (SystemTrayIcon), so they give their place up and are still watched for the dot below
             (_listButton, _listDot) = ListButton(chevron);
             var list = new TrayList(area, host);
-            _listButton.Click += (s, e) => { _listDot.Visibility = Visibility.Collapsed; list.Open(_listButton); };
+            _listButton.Click += (s, e) => OpenList(list);
+            Menu = RailMenu(area, () => OpenList(list));
             _items = new ItemsControl
             {
                 Focusable = false,
@@ -81,6 +82,45 @@ namespace Roda.MenuBarExtensions
             };
             Unloaded += (s, e) => { foreach (NotifyIcon icon in _watched) icon.PropertyChanged -= Icon_PropertyChanged; _watched.Clear(); };
             Loaded += (s, e) => Watch();
+        }
+
+        /// <summary>The menu of a right-click on the rail (Erlend, 18 Dec 2026, option A): each program icon as a tick for
+        /// being on the rail, the tray list, and the two swaps. Made each time it opens, for the icons there are then.</summary>
+        public ContextMenu Menu { get; }
+
+        private void OpenList(TrayList list)
+        {
+            _listDot.Visibility = Visibility.Collapsed;
+            list.Open(_listButton);
+        }
+
+        private static ContextMenu RailMenu(NotificationArea area, Action openList)
+        {
+            var menu = new ContextMenu();
+            menu.Opened += (s, e) =>
+            {
+                menu.Items.Clear();
+                foreach (NotifyIcon icon in area.UnpinnedIcons.OfType<NotifyIcon>().Concat(area.PinnedIcons.OfType<NotifyIcon>()).Where(i => !TrayDoublesNow.IsDouble(i)))
+                {
+                    string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
+                    var item = new MenuItem { Header = icon.Title, IsCheckable = true, StaysOpenOnClick = true,
+                                              IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key) };
+                    item.Click += (s2, e2) => Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, item.IsChecked);
+                    menu.Items.Add(item);
+                }
+                if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+                var all = new MenuItem { Header = "All program icons…" };
+                all.Click += (s2, e2) => openList();
+                var panels = new MenuItem { Header = "Swap left and right panels" };
+                panels.Click += (s2, e2) => Settings.Instance.SwapPanelSides = !Settings.Instance.SwapPanelSides;
+                var bars = new MenuItem { Header = "Swap top and bottom bars" };
+                bars.Click += (s2, e2) => Settings.Instance.SwapBarEdges();
+                menu.Items.Add(all);
+                menu.Items.Add(new Separator());
+                menu.Items.Add(panels);
+                menu.Items.Add(bars);
+            };
+            return menu;
         }
 
         /// <summary>True while there are program icons at all.</summary>

@@ -57,6 +57,7 @@ namespace Roda.ActionCentre
             int start = MiddleStart;
             while (!ReferenceEquals(Rail.Children[start], RailAlerts)) Rail.Children.RemoveAt(start);
             Rail.Space = null;
+            Rail.ContextMenu = null;
             _railObjects.Clear();
             _railItems.Clear();
             int at = start;
@@ -106,7 +107,7 @@ namespace Roda.ActionCentre
                                          innerFirst: o == BarObject.Tray);
                 slot.ContextMenuOpening += RailMenuOpening;
                 Add(slot, o);
-                if (o == BarObject.Tray) Rail.Space = slot;
+                if (o == BarObject.Tray) { Rail.Space = slot; Rail.ContextMenu = content.ContextMenu; }
             }
         }
 
