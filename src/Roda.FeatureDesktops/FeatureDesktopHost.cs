@@ -325,6 +325,7 @@ namespace Roda.FeatureDesktops
                 {
                     var bar = new FeatureBar(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s.Screen, d);
                     bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
+                    bar.LauncherPicked += b => ShowLauncher(b.Desktop);
                     bar.ClosePicked += (b, hwnd) => AskToClose(hwnd);
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
@@ -1011,7 +1012,7 @@ namespace Roda.FeatureDesktops
                     foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
                     {
 #if !RODAPE
-                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows, bar)); bar.SetQuota(AiQuota()); bar.SetJobs(AiJobs()); continue; }
+                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows.Concat(MinimisedOf(d)).ToList(), bar)); bar.SetQuota(AiQuota()); bar.SetJobs(AiJobs()); continue; }
 #endif
                         if (IsGames(d))
                         {
@@ -1040,6 +1041,23 @@ namespace Roda.FeatureDesktops
             }
             finally { _arranging = false; }
         }
+
+        /// <summary>The room's name on its bar: the room's windows on this screen go down to the bar, so the launcher
+        /// page shows and a second program can be started. The bar's icons bring them back.</summary>
+        private void ShowLauncher(FeatureDesktop d)
+        {
+            foreach (IntPtr w in WindowsOfDesktopAnywhere(d).ToList())
+                if (string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase) && !Native.IsIconic(w))
+                    Native.ShowWindow(w, Native.SW_MINIMIZE);
+            ArrangeAll();
+        }
+
+        /// <summary>The room's windows on its screen that are minimised (the launcher puts them there): out of the layout,
+        /// still on the bar and in the menu.</summary>
+        private List<IntPtr> MinimisedOf(FeatureDesktop d) =>
+            WindowsOfDesktopAnywhere(d)
+                .Where(w => Native.IsIconic(w) && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
         private void BringToLarge(FeatureDesktop d, IntPtr hwnd)
         {
