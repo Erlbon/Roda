@@ -479,6 +479,7 @@ namespace Roda.Taskbar
             {
                 AppBarEdge = _settings.TaskbarEdge;
                 ApplyPopupSide();
+                ApplyButtonNames();
                 UpdatePosition();
                 if (EnvironmentHelper.IsAppRunningAsShell) _appBarManager.SetWorkArea(Screen);
             }
@@ -519,6 +520,8 @@ namespace Roda.Taskbar
                 Screen == null || StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
             // pinned, the whole panel keeps its room, and the bar ends at it as the windows do (14 Dec 2026: it ran under it)
             double column = belongs ? (StatusColumn.IsOpen && StatusColumn.IsPinned ? StatusColumn.PanelWidth : StatusColumn.RailWidth) : 0;
+            // at the screen's head (bars swapped) the bar shares the top edge with the corner clock, as the menu bar does
+            if (belongs && AppBarEdge == AppBarEdge.Top) column = StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.CornerWidth;
             // swapped sides: the rail is at the left edge, so the bar starts after it instead
             foot.Margin = new Thickness(0, 0, StatusColumn.OnLeft ? 0 : column, 0);
             barRoot.Margin = new Thickness(4 + (StatusColumn.OnLeft ? column : 0), 0, 4, 0);
