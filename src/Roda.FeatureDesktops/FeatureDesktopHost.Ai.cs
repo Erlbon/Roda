@@ -289,7 +289,7 @@ namespace Roda.FeatureDesktops
         /// forward), Send to AI, AI settings...</summary>
         private void FillAiMenu(FeatureDesktop d, ItemsControl menu)
         {
-            List<BarIcon> all = AiIcons(OrderOf(d).All.Select(k => new IntPtr(k)).ToList());
+            List<BarIcon> all = AiIcons(OrderOf(d).All.Select(k => new IntPtr(k)).Concat(MinimisedOf(d)).ToList());
             menu.Items.Add(new MenuItem { Header = all.Count == 0 ? "No AI windows or sessions yet" : "Sessions and AI windows", IsEnabled = false });
             foreach (BarIcon icon in all)
             {
