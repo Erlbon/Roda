@@ -97,12 +97,12 @@ namespace Roda.ActionCentre
         private static extern IntPtr FindWindow(string className, string windowName);
 
         /// <summary>Places a window in device pixels, topmost, without activating it. While the screen grabber's picker
-        /// (Spoke-Fanum, titled "Roda screen grabber") is up the window moves without changing its place in the stacking
-        /// order: the picker must stay the closest window to the user, and a rail that slid open under the mouse put
-        /// itself back in front of it.</summary>
+        /// (Spoke-Fanum, titled "Roda screen grabber") or a veil card (VeilWindow) is up the window moves without changing its place in the stacking
+        /// order: those must stay the closest window to the user, and a rail that slid open under the mouse put
+        /// itself back in front of them.</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {
-            uint keepOrder = FindWindow(null, "Roda screen grabber") != IntPtr.Zero ? SWP_NOZORDER : 0;
+            uint keepOrder = FindWindow(null, "Roda screen grabber") != IntPtr.Zero || FindWindow(null, VeilWindow.VeilTitle) != IntPtr.Zero ? SWP_NOZORDER : 0;
             SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW | keepOrder);
         }
 

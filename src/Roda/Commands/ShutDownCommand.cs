@@ -14,7 +14,7 @@ namespace Roda.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            SystemPower.ShowShutdownConfirmation();
+            Roda.ActionCentre.PowerCountdown.ShutDown();
 
             return true;
         }

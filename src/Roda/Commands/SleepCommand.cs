@@ -15,7 +15,7 @@ namespace Roda.Commands
         public bool Execute(params (string name, object value)[] parameters)
         {
             // Roda change (12 Dec 2026, MSJW): when Windows cannot sleep, say why and offer hibernation
-            SystemPower.SleepOrExplain();
+            Roda.ActionCentre.PowerCountdown.Sleep();
 
             return true;
         }
