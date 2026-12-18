@@ -315,6 +315,121 @@ namespace Roda.Machines.Tests
         // fetched by the shared release code; Roda.Settings.Tests/SpokeManagerTests.cs tests its asset pattern.
     }
 
+    public class QemuManagerTests
+    {
+        private static Machine Machine(MachineState state, Action<QemuMachineConfig> tweak = null)
+        {
+            var c = new QemuMachineConfig { Name = "Test", MemoryMb = 4096, Processors = 2 };
+            tweak?.Invoke(c);
+            return new Machine { Kind = MachineKind.Qemu, Id = "qemu:" + c.Id, InternalName = "Test", Qemu = c, QemuFolder = "folder", State = state };
+        }
+
+        private static string[] Enabled(Machine m) => QemuManagerModel.Toolbar(m).Where(t => t.Enabled).Select(t => t.Tool.ToString()).OrderBy(x => x).ToArray();
+
+        [Fact]
+        public void ButtonsByState()
+        {
+            Assert.Equal(new[] { "Delete", "Settings", "Start", "TakeSnapshot" }, Enabled(Machine(MachineState.Off)));
+            Assert.Equal(new[] { "Delete", "Settings", "Start", "StartFresh" }, Enabled(Machine(MachineState.Saved)));   // no snapshot of a saved machine
+            Assert.Equal(new[] { "Save", "Settings", "Show", "ShutDown", "TakeSnapshot", "TurnOff" }, Enabled(Machine(MachineState.Running)));
+            Assert.Equal(new[] { "Save", "Settings", "Show", "TakeSnapshot", "TurnOff" }, Enabled(Machine(MachineState.Paused)));   // a paused machine cannot shut down
+            Assert.Equal(new[] { "Settings", "ShutDown" }, Enabled(Machine(MachineState.Starting)));
+        }
+
+        [Fact]
+        public void StartingMachineIsStoppedNotShutDown()
+        {
+            Assert.Equal("Stop", QemuManagerModel.Tool(Machine(MachineState.Starting), QemuTool.ShutDown).Label);
+            Assert.Equal("Shut down", QemuManagerModel.Tool(Machine(MachineState.Running), QemuTool.ShutDown).Label);
+        }
+
+        [Fact]
+        public void SaveBlockedByQemuSaysWhy()
+        {
+            var m = Machine(MachineState.Running);
+            m.SaveBlocked = "a device cannot be saved";
+            var save = QemuManagerModel.Tool(m, QemuTool.Save);
+            Assert.False(save.Enabled);
+            Assert.Contains("a device cannot be saved", save.Why);
+            Assert.False(QemuManagerModel.Tool(m, QemuTool.TakeSnapshot).Enabled);
+        }
+
+        [Fact]
+        public void AddedFolderIsOnlyRemovedFromTheList()
+        {
+            var m = Machine(MachineState.Off);
+            m.AddedFolder = true;
+            Assert.Equal("Remove from list", QemuManagerModel.Tool(m, QemuTool.Delete).Label);
+            Assert.False(QemuManagerModel.Tool(Machine(MachineState.Running), QemuTool.Delete).Enabled);   // never while it runs
+        }
+
+        [Fact]
+        public void ShowOffersOnlyTheScreensThereAre()
+        {
+            var m = Machine(MachineState.Running);
+            Assert.Equal(new[] { QemuScreen.QemuWindow }, QemuManagerModel.Screens(m, true));
+            m.VncPort = 5901;
+            m.SpicePort = 5930;
+            Assert.Equal(new[] { QemuScreen.QemuWindow, QemuScreen.Quadrum, QemuScreen.Spice }, QemuManagerModel.Screens(m, true));
+            Assert.Equal(new[] { QemuScreen.QemuWindow, QemuScreen.Quadrum }, QemuManagerModel.Screens(m, false));   // no SPICE viewer on this PC
+            m.State = MachineState.Off;
+            Assert.Empty(QemuManagerModel.Screens(m, true));
+        }
+
+        [Fact]
+        public void SnapshotRules()
+        {
+            var withState = new QemuSnapshot { Tag = "a", Name = "a", VmStateSize = 100 };
+            var diskOnly = new QemuSnapshot { Tag = "b", Name = "b" };
+            Assert.True(QemuManagerModel.GoBack(Machine(MachineState.Running), withState).Enabled);
+            Assert.False(QemuManagerModel.GoBack(Machine(MachineState.Running), diskOnly).Enabled);
+            Assert.True(QemuManagerModel.GoBack(Machine(MachineState.Off), diskOnly).Enabled);
+            Assert.False(QemuManagerModel.GoBack(Machine(MachineState.Saved), withState).Enabled);
+            Assert.False(QemuManagerModel.DeleteSnapshot(Machine(MachineState.Saved)).Enabled);
+            Assert.True(QemuManagerModel.DeleteSnapshot(Machine(MachineState.Running)).Enabled);
+        }
+
+        [Fact]
+        public void SectionsReadTheMachineAndItsState()
+        {
+            var m = Machine(MachineState.Running, c =>
+            {
+                c.Guest = "windows";
+                c.MemoryMb = 8192;
+                c.Firmware = "older";
+                c.Cd = "install.iso";
+                c.Ports.Add(new QemuPort { HostPort = 2222, GuestPort = 22 });
+            });
+            m.VncPort = 5901;
+            m.MemoryBytes = 3L * 1024 * 1024 * 1024;
+            m.Started = new DateTime(2026, 12, 18, 10, 0, 0);
+            m.Snapshots = new List<QemuSnapshot> { new QemuSnapshot { Name = "Before update", Taken = new DateTime(2026, 12, 17, 9, 30, 0) } };
+            var sections = QemuManagerModel.Sections(m, new DateTime(2026, 12, 18, 12, 5, 0), false);
+
+            string Value(string section, string label) => sections.Single(s => s.Title == section).Rows.Single(r => r.Label == label).Value;
+            Assert.Equal(new[] { "General", "System", "Display", "Storage", "Network", "Snapshots" }, sections.Select(s => s.Title));
+            Assert.StartsWith("Running, up 2 h 5 min", Value("General", "State"));
+            Assert.Equal("Windows", Value("General", "System inside"));
+            Assert.Equal("8 GB", Value("System", "Memory"));
+            Assert.Equal("Older systems (BIOS)", Value("System", "Firmware"));
+            Assert.Contains("5901", Value("Display", "Quadrum"));
+            Assert.Equal("Not available", Value("Display", "SPICE"));
+            Assert.Equal("install.iso", Value("Storage", "CD"));
+            Assert.Equal("tcp 2222 to 22", Value("Network", "Ports passed through"));
+            Assert.Equal("1 snapshot", Value("Snapshots", "Taken"));
+            Assert.StartsWith("Before update", Value("Snapshots", "Newest"));
+        }
+
+        [Fact]
+        public void SectionsOfAMachineThatIsOffAndWhoseSnapshotsAreNotRead()
+        {
+            var sections = QemuManagerModel.Sections(Machine(MachineState.Off), DateTime.Now, true);
+            Assert.Equal("Powered off", sections[0].Rows.Single(r => r.Label == "State").Value);
+            Assert.Equal("Shown when it runs", sections.Single(s => s.Title == "Display").Rows.Single(r => r.Label == "Quadrum").Value);
+            Assert.Equal("Reading the snapshots...", sections.Single(s => s.Title == "Snapshots").Rows.Single(r => r.Label == "Taken").Value);
+        }
+    }
+
     public class QemuSnapshotTests
     {
         private const string Info = "{\"virtual-size\":68719476736,\"filename\":\"disk.qcow2\",\"format\":\"qcow2\",\"snapshots\":[" +
