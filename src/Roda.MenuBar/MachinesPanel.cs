@@ -797,12 +797,13 @@ namespace Roda.MenuBar
             var show = Pill(L("Show"), () => { _close(); _service.Connect(m); });
             show.Padding = new Thickness(10, 1, 10, 1);
             buttons.Children.Add(show);
-            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : L("Shut down");
+            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : m.Kind == MachineKind.QemuOutside ? L("End it") : L("Shut down");
             var stop = Pill(stopWord, () =>
             {
                 _close();
                 if (m.State == MachineState.Starting) _service.StopStarting(m);
                 else if (m.Kind == MachineKind.Sandbox) MachineActions.ConfirmSandboxStop(m);
+                else if (m.Kind == MachineKind.QemuOutside) MachineActions.ConfirmEndOutside(m);
                 else _service.ShutDown(m);
             });
             stop.Padding = new Thickness(10, 1, 10, 1);

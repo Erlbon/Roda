@@ -122,6 +122,36 @@ namespace Roda.Machines.Tests
         }
     }
 
+    public class QemuOutsideTests
+    {
+        [Fact]
+        public void ANamedQemuWithAVncScreenIsReadFromItsCommandLine()
+        {
+            var m = QemuOutside.FromCommandLine(4242, @"""C:\Q\qemu-system-x86_64.exe"" -name ""guest=ReactOS,debug-threads=on"" -m 2G -vnc 127.0.0.1:3,password=on", DateTime.Now.AddHours(-9), 1L << 30);
+            Assert.Equal("ReactOS", m.InternalName);
+            Assert.Equal(MachineKind.QemuOutside, m.Kind);
+            Assert.Equal(MachineState.Running, m.State);
+            Assert.Equal(4242, m.ProcessId);
+            Assert.Equal(5903, m.VncPort);
+        }
+
+        [Fact]
+        public void AQemuWithoutNameOrReadableCommandLineIsNamedByItsProcess()
+        {
+            Assert.Contains("4242", QemuOutside.FromCommandLine(4242, null, DateTime.Now, 0).InternalName);
+            Assert.Contains("4242", QemuOutside.FromCommandLine(4242, "qemu-system-x86_64.exe -m 2G", DateTime.Now, 0).InternalName);
+        }
+
+        [Fact]
+        public void ScreenPortsAreOnlyThoseOnThisPc()
+        {
+            Assert.Equal(0, QemuOutside.VncPortOf("unix:/tmp/v.sock"));
+            Assert.Equal(0, QemuOutside.VncPortOf("none"));
+            Assert.Equal(5900, QemuOutside.VncPortOf(":0"));
+            Assert.Equal(5961, QemuOutside.SpicePortOf("addr=127.0.0.1,port=5961,disable-ticketing=on"));
+        }
+    }
+
     public class QemuCommandLineTests
     {
         private static string Line(QemuMachineConfig c, QemuRunOptions o = null) =>

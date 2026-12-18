@@ -51,6 +51,10 @@ namespace Roda.MenuBar
                 case MachineKind.Qemu:
                     QemuItems(menu, m, Add, close);
                     break;
+                case MachineKind.QemuOutside:
+                    Add("Show", () => Svc.Connect(m));
+                    Add("End it...", () => ConfirmEndOutside(m));
+                    break;
                 case MachineKind.Wsl:
                     Add("Connect", () => Svc.Connect(m));
                     Add("Stop", () => Svc.ShutDown(m), m.State != MachineState.Off);
@@ -153,7 +157,7 @@ namespace Roda.MenuBar
             MachineKind.Wsl => "WSL",
             MachineKind.Sandbox => L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
-            MachineKind.Qemu => "QEMU",
+            MachineKind.Qemu or MachineKind.QemuOutside => "QEMU",
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
@@ -388,6 +392,11 @@ namespace Roda.MenuBar
         internal static void ConfirmTurnOff(Machine m) =>
             RodaMessage.ShowOkCancel(L("Turn off {0}? This is like pulling the plug: anything not saved inside the machine is lost. Shut down lets it close properly.", m.DisplayName),
                 L("Turn off"), RodaMessageImage.Warning, L("Turn off"), null, result => { if (result == true) Svc.TurnOff(m); });
+
+        // a QEMU that Roda did not start cannot be closed properly from here, so this asks too
+        internal static void ConfirmEndOutside(Machine m) =>
+            RodaMessage.ShowOkCancel(L("End {0}? Roda did not start it and cannot close it properly: anything not saved inside the machine is lost, and the program that started it may stop with it.", m.DisplayName),
+                L("End it"), RodaMessageImage.Warning, L("End it"), null, result => { if (result == true) Svc.ShutDown(m); });
 
         // the sandbox forgets everything when it stops, so this asks too
         internal static void ConfirmSandboxStop(Machine m) =>
