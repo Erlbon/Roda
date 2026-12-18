@@ -190,6 +190,28 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Windows Update, Display links | Part | Pages in the Settings menu (`WindowsSettingsPages.cs`) and a default pin for Windows Update; greyed in shell mode because `ms-settings:` fails. The old "Windows tools strip" is gone | 1778 |
 | Roda's own updates | Has | `SettingsUpdatesPanel.cs` (Check now, Update now, Go back, Update all), `RodaUpdater.cs`, a daily check; PR #19 is in main. The installer end to end was not tried | 490, 500 |
 
+## VM round 2820: Roda ending as the shell (18 Dec 2026)
+
+Roda as the logon shell with its watchdog, main at `f75c2be6` (Roda 0.4.1369), in the second test VM. Faults made with the developer channel's `fault` command (card 2826). Seen on the screen and in `roda-watchdog.txt`; each row is one run.
+
+| Case | Seen | Verdict |
+| --- | --- | --- |
+| Ends with code 3 | Roda back in 1 s, watchdog kept running, Explorer not started. Log: "it has already been started again" | Holds |
+| Ends with code 4 | Back in 2 s, no log line | Holds |
+| Ends with code 0 | Back in 2 s. A second end within five minutes started Roda in safe mode ("Extras are off") | Holds |
+| Killed as Task Manager would (`0xFFFFFFFF`) | Back in 1 s | Holds |
+| Ends with code 1 (on purpose) | No Roda, watchdog alive, the rescue panel up, Explorer not started. Explorer started by itself 31 s later ("Rescue panel: Explorer") | Holds |
+| A1, ordinary restart (`/ctl restart`) | New copy with `/restart=true` after 12 s; still one watchdog, same process id; Explorer not started | Holds; the gap in `shell-robustness.md` A1 did not show on this build |
+| A2, `/quit` as the shell | The rescue panel, no empty screen. Enter on "Start Roda again" started Roda, Explorer not started | Holds |
+
+What this does not show:
+
+- For codes 3, 0 and the kill, the log says the new Roda was "already started" when the watchdog looked, so something other than the watchdog started it in 1 to 2 s; Windows restarting its shell is likely and was not confirmed.
+- After the restart in A1 the shell Roda had a different process id when `/quit` ran 80 s later (1464 before, 2620 after); not explained.
+- A mouse click on "Start Roda again" through Hyper-V's mouse did nothing, while Enter on the same button worked; panel bug or the input path, not decided.
+- In safe mode the control pipes are off (`Program.cs`), so no fault can be made there. A round must start each case from a normal Roda, or two ends in a row hide the next fault.
+- Not run: a kill during a restart, E8 (a quoted `Shell` value), the faults ui, pool, timer and hang, the "Show what happened" button, and the search helper's install, update and uninstall (PR #165).
+
 ## The Explorer-hosted list
 
 These 14 jobs, marked ⚠ in the tables, decide how much of Windows 11 still works with Roda as the shell. For each, the
