@@ -49,7 +49,7 @@ namespace Roda.ActionCentre
 #endif
             InitializeComponent();
             if (OnLeft) MirrorLayout();
-            Rail.FootFrom = RailUser;
+            Rail.FootFrom = RailAlerts;   // the bell, You and power are one group against the bottom edge
 #if RODAPE
             LightDarkButton.Visibility = Visibility.Collapsed;   // 1887C: Windows PE has no light/dark mode to switch
 #endif
