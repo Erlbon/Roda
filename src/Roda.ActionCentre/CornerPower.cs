@@ -37,8 +37,17 @@ namespace Roda.ActionCentre
             _button = new Button
             {
                 ToolTip = "Sleep, sign out, restart or shut down",
-                Margin = new Thickness(0, 2, 0, 6),
-                Content = new Viewbox { Width = 22, Height = 22, Child = IconSets.Icon(IconSets.ShutDown) }
+                Height = 46,
+                Margin = new Thickness(0, 0, 0, 2),
+                Content = new StackPanel
+                {
+                    Children =
+                    {
+                        new Viewbox { Width = 18, Height = 18, Child = IconSets.Icon(IconSets.ShutDown) },
+                        // Never shown: it gives the icon the same place as on the open panel's bottom line, where a word sits under each icon.
+                        new TextBlock { Text = "Shut down", FontSize = 12, Margin = new Thickness(0, 2, 0, 0), Visibility = Visibility.Hidden }
+                    }
+                }
             };
             _button.SetResourceReference(StyleProperty, "StripButton");
             System.Windows.Automation.AutomationProperties.SetName(_button, "Power");

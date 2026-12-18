@@ -587,7 +587,7 @@
 
             <!-- 3122D (15 Dec 2026): the bottom line, open panel only, four plates as in the rail's first version, the word under the icon: Sleep (Roda says when this PC cannot sleep and
                  offers Hibernate, SystemPower.SleepOrExplain), Sign out, Restart and Shut down. The right 60 DIP are power's corner (CornerPower). -->
-            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,64,6">
+            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,64,2">
                 <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
                     <StackPanel>
                         <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False"/></Viewbox>
