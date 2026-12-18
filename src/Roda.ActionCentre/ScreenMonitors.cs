@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Management;
 using System.Runtime.InteropServices;
 using ManagedShell.Common.Logging;
@@ -42,9 +43,56 @@ namespace Roda.ActionCentre
                 if (TryGet(handle, out _, out uint current, out uint min, out uint max))
                     found.Add(new ScreenMonitor { Id = id, Name = name, Percent = ToPercent(min, current, max) });
                 return true;
-            });
+            }, ReadModels());
             return found;
         }
+
+        // ---- the screens' own names (as Spoke-Sincere reads them: WmiMonitorID, matched by the screen's device id) ----
+
+        // The three letters each maker has in its screens, for the makers Sincere knows.
+        private static readonly Dictionary<string, string> Makers = new Dictionary<string, string>
+        {
+            ["ACR"] = "Acer", ["ACI"] = "ASUS", ["AUS"] = "ASUS", ["AOC"] = "AOC", ["APP"] = "Apple", ["AUO"] = "AU Optronics", ["BNQ"] = "BenQ", ["BOE"] = "BOE", ["CMN"] = "Innolux", ["DEL"] = "Dell",
+            ["EIZ"] = "EIZO", ["ENC"] = "EIZO", ["FUS"] = "Fujitsu", ["GBT"] = "Gigabyte", ["GSM"] = "LG", ["HPN"] = "HP", ["HWP"] = "HP", ["HSD"] = "HannStar", ["IVM"] = "iiyama", ["LEN"] = "Lenovo",
+            ["LGD"] = "LG Display", ["MED"] = "Medion", ["MSI"] = "MSI", ["NEC"] = "NEC", ["PHL"] = "Philips", ["SAM"] = "Samsung", ["SDC"] = "Samsung Display", ["SHP"] = "Sharp", ["SNY"] = "Sony",
+            ["VSC"] = "ViewSonic",
+        };
+
+        /// <summary>Maker and model, as the screen says them. Some screens put the maker in the model's name, some do not.</summary>
+        public static string ModelName(string maker, string model)
+        {
+            string known = Makers.TryGetValue(maker.ToUpperInvariant(), out string name) ? name : maker;
+            if (known.Length > 0 && (model + " ").StartsWith(known + " ", StringComparison.OrdinalIgnoreCase)) model = model.Substring(known.Length).Trim();
+            return (known + " " + model).Trim();
+        }
+
+        /// <summary>The screen's id in WMI, DISPLAY\ACR049E\5&amp;1a2b, from its device interface path, \\?\DISPLAY#ACR049E#5&amp;1a2b#{...}.</summary>
+        public static string WmiKey(string interfacePath) => string.Join("\\", interfacePath.TrimStart('\\', '?', '.').Split('#').Take(3));
+
+        /// <summary>Every screen's model name by WMI instance (DISPLAY\ACR049E\5&amp;1a2b_0). Windows' own description of a DDC
+        /// monitor is "Generic PnP Monitor".</summary>
+        private static Dictionary<string, string> ReadModels()
+        {
+            var models = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(new ManagementScope(@"\\.\root\WMI"), new SelectQuery("WmiMonitorID"));
+                foreach (ManagementObject m in searcher.Get())
+                    using (m)
+                    {
+                        string model = Letters(m["UserFriendlyName"]);
+                        if (model.Length > 0) models[(string)m["InstanceName"]] = ModelName(Letters(m["ManufacturerName"]), model);
+                    }
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Info("Brightness: the monitors' own names are not readable (" + ex.Message + ")");
+            }
+            return models;
+        }
+
+        private static string Letters(object codes) =>
+            codes is ushort[] a ? new string(a.TakeWhile(c => c != 0).Select(c => (char)c).ToArray()).Trim() : "";
 
         /// <summary>Sets every screen it can; returns how many it set.</summary>
         public static int Set(int percent)
@@ -129,8 +177,9 @@ namespace Roda.ActionCentre
         // ---- external monitors (DDC/CI) ----
 
         /// <summary>Walks every physical monitor, calling <paramref name="visit"/> (id, description, handle) until it returns false.
-        /// The handles are closed afterwards.</summary>
-        private static void ForEachExternal(Func<string, string, IntPtr, bool> visit)
+        /// The handles are closed afterwards. With <paramref name="models"/> (from <see cref="ReadModels"/>), the description is the
+        /// screen's own model name where it has one.</summary>
+        private static void ForEachExternal(Func<string, string, IntPtr, bool> visit, Dictionary<string, string> models = null)
         {
             var monitors = new List<IntPtr>();
             EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr h, IntPtr dc, ref RECT r, IntPtr data) =>
@@ -150,7 +199,7 @@ namespace Roda.ActionCentre
                 try
                 {
                     for (int i = 0; i < physical.Length && more; i++)
-                        more = visit($"ddc:{device}#{i}", physical[i].szPhysicalMonitorDescription, physical[i].hPhysicalMonitor);
+                        more = visit($"ddc:{device}#{i}", models == null ? physical[i].szPhysicalMonitorDescription : ModelOf(models, device, i, physical[i].szPhysicalMonitorDescription), physical[i].hPhysicalMonitor);
                 }
                 catch (Exception ex)
                 {
@@ -162,6 +211,16 @@ namespace Roda.ActionCentre
                 }
                 if (!more) return;
             }
+        }
+
+        private static string ModelOf(Dictionary<string, string> models, string device, int index, string description)
+        {
+            var screen = new DISPLAY_DEVICE { cb = Marshal.SizeOf<DISPLAY_DEVICE>() };
+            if (!EnumDisplayDevices(device, (uint)index, ref screen, EddGetDeviceInterfaceName)) return description;
+            string key = WmiKey(screen.DeviceID) + "_";
+            foreach (KeyValuePair<string, string> model in models)
+                if (model.Key.StartsWith(key, StringComparison.OrdinalIgnoreCase)) return model.Value;
+            return description;
         }
 
         private const byte Luminance = 0x10;
@@ -207,6 +266,22 @@ namespace Roda.ActionCentre
             public IntPtr hPhysicalMonitor;
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string szPhysicalMonitorDescription;
         }
+
+        private const uint EddGetDeviceInterfaceName = 1;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct DISPLAY_DEVICE
+        {
+            public int cb;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+            public int StateFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE info, uint flags);
 
         private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdc, ref RECT rect, IntPtr data);
 

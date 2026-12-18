@@ -18,6 +18,21 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(percent, ScreenMonitors.ToPercent(min, current, max));
         }
 
+        [Theory]
+        [InlineData("DEL", "U2720Q", "Dell U2720Q")]
+        [InlineData("DEL", "DELL U2720Q", "Dell U2720Q")]     // a screen that puts its maker in the model: not said twice
+        [InlineData("XYZ", "Model 1", "XYZ Model 1")]         // a maker not in the table keeps its letters
+        public void A_monitor_is_named_by_its_maker_and_model(string maker, string model, string name)
+        {
+            Assert.Equal(name, ScreenMonitors.ModelName(maker, model));
+        }
+
+        [Fact]
+        public void A_screens_device_path_becomes_its_WMI_id()
+        {
+            Assert.Equal(@"DISPLAY\ACR049E\5&1a2b", ScreenMonitors.WmiKey(@"\\?\DISPLAY#ACR049E#5&1a2b#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}"));
+        }
+
         [Fact]
         public void A_percent_goes_back_to_the_monitors_own_range()
         {
