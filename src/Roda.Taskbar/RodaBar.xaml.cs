@@ -24,6 +24,7 @@ using Roda.Common;
 using Roda.Infrastructure.ObjectModel;
 using ManagedShell;
 using ManagedShell.AppBar;
+using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
 using ManagedShell.Interop;
 using ManagedShell.WindowsTasks;
@@ -76,7 +77,7 @@ namespace Roda.Taskbar
             int modeSetting)
             // RodaPE change (2 Dec 2026, card 426): always the normal (reserved, non-auto-hide) app bar mode, setting 0.
             // RodaBar never auto-hides; the taskbar-mode setting (modeSetting) was Cairo's dock's and is ignored here.
-            : base(rodaApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, 0, BarHeight)
+            : base(rodaApplication, shellManager, windowManager, screen, settings.TaskbarEdge, 0, BarHeight)
         {
             InitializeComponent();
 #if RODAPE
@@ -87,6 +88,7 @@ namespace Roda.Taskbar
             _shellManager = shellManager;
             _settings = settings;
             _settings.PropertyChanged += Settings_PropertyChanged;   // Roda (3 Dec 2026, 841A, 842B): switches apply at once
+            ApplyPopupSide();
 #if !RODAPE
             StatusColumn.Changed += StatusColumn_Changed;   // the panel pinned or unpinned: the bar's end follows
 #endif
@@ -473,6 +475,13 @@ namespace Roda.Taskbar
             {
                 ApplyButtonNames();
             }
+            else if (e.PropertyName == nameof(Settings.TaskbarEdge))
+            {
+                AppBarEdge = _settings.TaskbarEdge;
+                ApplyPopupSide();
+                UpdatePosition();
+                if (EnvironmentHelper.IsAppRunningAsShell) _appBarManager.SetWorkArea(Screen);
+            }
             else if (e.PropertyName == nameof(Settings.RodaBarFlatEntries))
             {
                 foreach (var entry in _entries) entry.Flat = _settings.RodaBarFlatEntries;
@@ -519,7 +528,7 @@ namespace Roda.Taskbar
             {
                 // the list opens over its own button again (ToggleWindowList placed it beside the rail)
                 listPopup.PlacementTarget = btnList;
-                listPopup.Placement = PlacementMode.Top;
+                ApplyPopupSide();
                 listPopup.PlacementRectangle = Rect.Empty;
             }
             return true;
@@ -527,6 +536,16 @@ namespace Roda.Taskbar
         }
 
         #endregion
+
+        /// <summary>The window list opens on the side of its button that faces the desktop: above with the bar at the
+        /// screen's foot, below it at the head.</summary>
+        private void ApplyPopupSide()
+        {
+            bool atTop = AppBarEdge == AppBarEdge.Top;
+            listPopup.Placement = atTop ? PlacementMode.Bottom : PlacementMode.Top;
+            listPopup.VerticalOffset = atTop ? 4 : -4;
+            listPanel.RuleEdge = atTop ? Dock.Bottom : Dock.Top;
+        }
 
         private void UpdateCount()
         {
@@ -647,7 +666,8 @@ namespace Roda.Taskbar
                 Point at = _pointedButton.PointToScreen(new Point());
                 Point end = _pointedButton.PointToScreen(new Point(_pointedButton.ActualWidth, _pointedButton.ActualHeight));
                 _picture.ShowAbove(new Rect(at, end), _pointed.Handle, _pointed.DisplayTitle, $"{_pointed.FileName} · {_pointed.StateText}",
-                    (Brush)FindResource("MenuBarBackground"), (Brush)FindResource("RodaBarText"), (Brush)FindResource("RodaBarLine"));
+                    (Brush)FindResource("MenuBarBackground"), (Brush)FindResource("RodaBarText"), (Brush)FindResource("RodaBarLine"),
+                    below: AppBarEdge == AppBarEdge.Top);
             }
             catch (Exception ex) { ShellLogger.Warning("RodaBar: picture: " + ex.Message); }
         }
