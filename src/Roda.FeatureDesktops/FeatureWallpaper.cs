@@ -87,8 +87,9 @@ namespace Roda.FeatureDesktops
             return root;
         }
 
-        /// <summary>The kinds with a list of programs today; the others have none to say anything about.</summary>
-        private static bool HasList(string kind) =>
+        /// <summary>The kinds with a list of programs today; the others have none to say anything about. Their page is
+        /// the room's launcher.</summary>
+        internal static bool HasList(string kind) =>
             string.Equals(kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)
             || string.Equals(kind, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase);
 

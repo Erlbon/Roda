@@ -22,6 +22,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ManagedShell;
 using ManagedShell.AppBar;
+using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 
 namespace Roda.FeatureDesktops
@@ -371,6 +372,7 @@ namespace Roda.FeatureDesktops
                 {
                     var bar = new FeatureBar(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s.Screen, d);
                     bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
+                    bar.LauncherPicked += b => ShowLauncher(b.Desktop);
                     bar.ClosePicked += (b, hwnd) => AskToClose(hwnd);
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
@@ -856,17 +858,29 @@ namespace Roda.FeatureDesktops
         private void Guard(IntPtr hwnd, WindowEvent what, bool arrange = true)
         {
             List<FeatureDesktop> present = Present();
-            if (present.Count == 0 || _arranging) return;
-            if (_cannotMove.Contains(hwnd)) return;   // already told; tried again once it has left and comes back
+            if (present.Count == 0) return;
+            if (_arranging || _cannotMove.Contains(hwnd))   // _cannotMove: already told; tried again once it has left and comes back
+            {
+                if (what == WindowEvent.Opened) ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + ": left alone, " + (_arranging ? "the rooms were being arranged" : "it cannot be moved"));
+                return;
+            }
 #if !RODAPE
             if (GuardWeb(hwnd, what)) return;   // a page's app window in the browser
 #endif
 
             WindowFacts facts = FactsOf(hwnd);
-            if (facts == null) return;
+            if (facts == null)
+            {
+                if (what == WindowEvent.Opened) ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + ": left alone, not a window the rooms handle");
+                return;
+            }
             if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) { HoldGame(hwnd); PutSteamGameInTab(hwnd, facts.ProgramPath); }
             _dragStart.TryGetValue(hwnd, out string dragStart);
             WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
+            if (what == WindowEvent.Opened || d.Verdict != WindowVerdict.Stay)
+                ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + " (app id " + (facts.AppId ?? "none") + "): " +
+                    "kind=" + (WindowRule.ProgramOf(facts, _programs)?.Kind ?? "none") + ", " + d.Verdict +
+                    (d.TargetMonitorId != null ? " to " + d.TargetMonitorId : ""));
             if (d.Verdict == WindowVerdict.Stay)
             {
                 if (arrange && present.Any(p => string.Equals(p.MonitorId, facts.MonitorId, StringComparison.OrdinalIgnoreCase))) ArrangeSoon();
@@ -1082,7 +1096,7 @@ namespace Roda.FeatureDesktops
                     foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
                     {
 #if !RODAPE
-                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows, bar)); bar.SetQuota(AiQuota()); bar.SetJobs(AiJobs()); continue; }
+                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows.Concat(MinimisedOf(d)).ToList(), bar)); bar.SetQuota(AiQuota()); bar.SetJobs(AiJobs()); continue; }
 #endif
                         if (IsGames(d))
                         {
@@ -1111,6 +1125,23 @@ namespace Roda.FeatureDesktops
             }
             finally { _arranging = false; }
         }
+
+        /// <summary>The room's name on its bar: the room's windows on this screen go down to the bar, so the launcher
+        /// page shows and a second program can be started. The bar's icons bring them back.</summary>
+        private void ShowLauncher(FeatureDesktop d)
+        {
+            foreach (IntPtr w in WindowsOfDesktopAnywhere(d).ToList())
+                if (string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase) && !Native.IsIconic(w))
+                    Native.ShowWindow(w, Native.SW_MINIMIZE);
+            ArrangeAll();
+        }
+
+        /// <summary>The room's windows on its screen that are minimised (the launcher puts them there): out of the layout,
+        /// still on the bar and in the menu.</summary>
+        private List<IntPtr> MinimisedOf(FeatureDesktop d) =>
+            WindowsOfDesktopAnywhere(d)
+                .Where(w => Native.IsIconic(w) && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
         private void BringToLarge(FeatureDesktop d, IntPtr hwnd)
         {

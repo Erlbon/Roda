@@ -52,6 +52,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Camera: return "Screen grabber (camera)";
                 case MenuBarItemOrder.Volume: return "Volume";
                 case MenuBarItemOrder.Battery: return "Battery";
+                case MenuBarItemOrder.PowerPlan: return "Power plan";
                 case MenuBarItemOrder.Bluetooth: return "Bluetooth";
                 case MenuBarItemOrder.Brightness: return "Brightness";
                 case MenuBarItemOrder.ActionCentre: return "Status panel button";

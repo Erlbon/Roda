@@ -227,8 +227,24 @@ namespace Roda.ActionCentre
             }
             if (!_corner.IsVisible) FitRailClock();
             if (!IsVisible) Show();
-            Native.PlaceTopmost(_hwnd, XFor(IsShown ? 1 : 0), _target.Top, _target.Width, _target.Height);
+            PlaceAt(XFor(IsShown ? 1 : 0));
             _corner.FollowPanel(ContentEdge(IsShown ? 1 : 0));
+        }
+
+        private (int Offset, int Width, int Height) _clip;
+
+        /// <summary>The window is as wide as the open panel, so closed, most of it lies past its screen's edge: on the
+        /// next screen when there is one. Only the part on the panel's own screen is shown (16 Dec 2026). The clip never
+        /// lags the move: it narrows before the window moves and widens after.</summary>
+        private void PlaceAt(int x)
+        {
+            (int offset, int width) = EdgeGeometry.VisibleSpan(x, _target.Width, _target.Left, _target.Right);
+            var clip = (offset, width, _target.Height);
+            bool wider = width > _clip.Width;
+            if (clip != _clip && !wider) Native.Clip(_hwnd, offset, width, _target.Height);
+            Native.PlaceTopmost(_hwnd, x, _target.Top, _target.Width, _target.Height);
+            if (clip != _clip && wider) Native.Clip(_hwnd, offset, width, _target.Height);
+            _clip = clip;
         }
 
         private void SlideTick(object sender, EventArgs e)
@@ -238,7 +254,7 @@ namespace Roda.ActionCentre
             double open = _slideOpening ? eased : 1 - eased;
             if (!_yielded)
             {
-                Native.PlaceTopmost(_hwnd, XFor(open), _target.Top, _target.Width, _target.Height);
+                PlaceAt(XFor(open));
                 _corner.FollowPanel(ContentEdge(open));
             }
             if (t >= 1)

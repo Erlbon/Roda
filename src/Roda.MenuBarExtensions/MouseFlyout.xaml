@@ -19,6 +19,9 @@
                         Content="Let Roda look after them" Click="TakeOver_Click" />
             </StackPanel>
         </deco:FlyoutFrame.Foot>
+        <deco:FlyoutFrame.Credit>
+            <deco:CreditLine Credit="OpenLogi.net" />
+        </deco:FlyoutFrame.Credit>
         <StackPanel x:Name="deviceList" />
     </deco:FlyoutFrame>
 </UserControl>

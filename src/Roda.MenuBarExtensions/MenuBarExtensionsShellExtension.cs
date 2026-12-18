@@ -88,6 +88,7 @@ namespace Roda.MenuBarExtensions
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Battery),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Bluetooth),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Brightness),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.PowerPlan),   // 3830A (18 Dec 2026)
                                 // Roda change (10 Dec 2026, 2553A): the status panel's three buttons move too
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.LightDark),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Timers),

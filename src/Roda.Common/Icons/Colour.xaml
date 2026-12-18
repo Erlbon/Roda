@@ -340,4 +340,45 @@
         </Canvas>
         </Viewbox>
     </DataTemplate>
+
+    <!-- 18 Dec 2026, 3833 K3: the power plan item. The same half dial, lit in the theme's accent, and a chicken-head knob:
+         a round base and a long pointer that reaches the active plan (PowerDial). -->
+    <DataTemplate x:Key="Icon.PowerPlan">
+        <Viewbox Width="22" Height="22">
+            <Canvas Width="24" Height="24" RenderTransform="1 0 0 1 0 -1">
+                <ItemsControl ItemsSource="{Binding Segments}" Focusable="False" IsTabStop="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Path Data="{Binding Arc}" StrokeThickness="3">
+                                <Path.Style>
+                                    <Style TargetType="Path">
+                                        <Setter Property="Stroke" Value="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+                                        <Setter Property="Opacity" Value="0.3" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Lit}" Value="True">
+                                                <Setter Property="Stroke" Value="{DynamicResource RodaAccent}" />
+                                                <Setter Property="Opacity" Value="1" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Ellipse Canvas.Left="6.4" Canvas.Top="12.4" Width="11.2" Height="11.2" Opacity="0.16" Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+                <Ellipse Canvas.Left="6.4" Canvas.Top="12.4" Width="11.2" Height="11.2" StrokeThickness="1.3" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" />
+                <Polygon Points="20.4,18 13.2,21.7 7.6,21.2 7.6,14.8 13.2,14.3" Visibility="{Binding PointerVisibility}" Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}">
+                    <Polygon.RenderTransform>
+                        <RotateTransform Angle="{Binding PointerAngle}" CenterX="12" CenterY="18" />
+                    </Polygon.RenderTransform>
+                </Polygon>
+            </Canvas>
+        </Viewbox>
+    </DataTemplate>
 </ResourceDictionary>

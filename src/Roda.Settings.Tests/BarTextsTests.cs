@@ -12,6 +12,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using Roda.Common;
 using Roda.Common.Localization;
 using Xunit;
 
@@ -155,6 +156,30 @@ namespace Roda.Settings.Tests
                         if (!(nb.TryGetValue(m.Groups[2].Value, out string v) && !string.IsNullOrEmpty(v))) missing.Add(m.Groups[2].Value);
                 }
             Assert.True(missing.Count == 0, "AutomationProperties texts with no Norwegian (add them to nb_NO in texts.json):\n" + string.Join("\n", missing));
+        }
+
+        [Fact]
+        public void A_credit_line_names_the_project_and_its_author_in_the_languages_order()
+        {
+            var entry = CreditLine.Entries["Monitorian"];
+            Assert.Equal(new[] { ("Based on ", false), ("Monitorian", true), (" by ", false), ("emoacht", false) },
+                CreditLine.Pieces("Based on {0} by {1}", entry).ToArray());
+            Assert.Equal("Basert på {0} av {1}", TextsFile.Translate("nb_NO", "Based on {0} by {1}"));
+            // a language may put the author first; the link stays on the project
+            Assert.Equal(new[] { ("emoacht", false), (" sitt ", false), ("Monitorian", true) },
+                CreditLine.Pieces("{1} sitt {0}", entry).ToArray());
+        }
+
+        [Fact]
+        public void Every_credit_line_matches_the_third_party_notices()
+        {
+            string notices = File.ReadAllText(Path.Combine(SourceFolder(), "..", "THIRD-PARTY-NOTICES.md"));
+            foreach (var entry in CreditLine.Entries.Values)
+            {
+                Assert.Contains("Source: " + entry.Url, notices);
+                foreach (string owner in entry.Owner.Split(", "))
+                    Assert.Matches(@"Copyright \(c\) [\d-]+ " + Regex.Escape(owner), notices);
+            }
         }
 
         internal static IEnumerable<(string File, string[] Lines)> BarSources()

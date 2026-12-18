@@ -6,7 +6,7 @@ using System.Linq;
 namespace Roda.Machines
 {
     /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc, Quadrum, Database, FileServer, Ica, TailRemote, Container }
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, QemuOutside, Vnc, Quadrum, Database, FileServer, Ica, TailRemote, Container }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -88,7 +88,7 @@ namespace Roda.Machines
         /// <summary>A machine folder added from elsewhere (2631A; the menu line that added them went with 2916), not in C:\Roda\Machines.</summary>
         public bool AddedFolder { get; set; }
 
-        public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
+        public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu || Kind == MachineKind.QemuOutside;
         public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc || Kind == MachineKind.Quadrum
             || Kind == MachineKind.TailRemote || Kind == MachineKind.Database || Kind == MachineKind.FileServer || Kind == MachineKind.Ica;
 

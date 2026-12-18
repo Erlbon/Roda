@@ -41,6 +41,16 @@ namespace Roda.ActionCentre
             return side == PanelSide.Right ? target.Right - visible : target.Left - target.Width + visible;
         }
 
+        /// <summary>The part of a window that lies on one screen, as an (offset, width) pair in the window's own pixels.
+        /// The panel's window is as wide as the open panel, so closed, most of it lies past the screen's edge: on the next
+        /// screen when there is one (Erlend's VM test, 16 Dec 2026).</summary>
+        public static (int Offset, int Width) VisibleSpan(int left, int width, int screenLeft, int screenRight)
+        {
+            int from = Math.Max(0, screenLeft - left);
+            int to = Math.Min(width, screenRight - left);
+            return (from, Math.Max(0, to - from));
+        }
+
         /// <summary>The pointer is in a strip, between the menu bar and RodaBar (above and below, the strip lets
         /// clicks through to those bars and does not open the panel).</summary>
         public static bool InStrip(Rectangle strip, Rectangle workArea, Point p) =>

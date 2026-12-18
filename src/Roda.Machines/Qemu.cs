@@ -9,10 +9,12 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Roda.Machines
 {
@@ -254,6 +256,7 @@ namespace Roda.Machines
             // wait for QMP: a start that fails at once (a wrong option, a locked disk) ends within a second or two
             var until = DateTime.Now + TimeSpan.FromSeconds(restore ? 120 : 30);
             string qmpFile = Path.Combine(folder, QemuMachineConfig.QmpName);
+            Task send = null;
             while (DateTime.Now < until)
             {
                 if (!QemuProcess.IsRunning(pid, null))
@@ -265,6 +268,20 @@ namespace Roda.Machines
                 {
                     using var qmp = QmpClient.Connect(qmpFile, TimeSpan.FromSeconds(2));
                     if (!restore) return null;
+                    if (send == null)
+                    {
+                        // QEMU waits with -incoming defer; its own file: source fails on Windows, so Roda sends saved.state through a socket
+                        qmp.Execute("migrate-incoming", new JsonObject { ["uri"] = "unix:" + QemuMachineConfig.MigrationName });
+                        string socketFile = Path.Combine(folder, QemuMachineConfig.MigrationName);
+                        string stateFile = Path.Combine(folder, QemuMachineConfig.SavedStateName);
+                        send = Task.Run(() => SendState(socketFile, stateFile));
+                    }
+                    if (send.IsFaulted)
+                    {
+                        restoreFailed = true;
+                        EndAfterFailedRestore(qmp, pid);
+                        return send.Exception.GetBaseException().Message;
+                    }
                     string status = (string)qmp.Execute("query-status")?["status"];
                     if (status == "inmigrate") { Thread.Sleep(300); continue; }
                     if (status == "paused" || status == "postmigrate" || status == "prelaunch") qmp.Execute("cont");
@@ -394,6 +411,59 @@ namespace Roda.Machines
             return failed;
         }
 
+        public static Socket ListenOn(string socketFile)
+        {
+            TryDelete(socketFile);
+            var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            try
+            {
+                listener.Bind(new UnixDomainSocketEndPoint(socketFile));
+                listener.Listen(1);
+                return listener;
+            }
+            catch
+            {
+                listener.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>Takes the one connection QEMU makes and writes everything it sends to <paramref name="file"/>
+        /// until QEMU closes its end, then closes <paramref name="listener"/>. Returns the bytes written;
+        /// <paramref name="written"/> follows it as it goes.</summary>
+        public static long ReceiveState(Socket listener, string file, StrongBox<long> written = null)
+        {
+            using var owned = listener;
+            using var connection = listener.Accept();
+            using var output = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20);
+            var buffer = new byte[1 << 20];
+            long total = 0;
+            while (true)
+            {
+                int n;
+                // on Windows QEMU's exit resets the connection instead of closing it; Save has seen "completed" by then
+                try { n = connection.Receive(buffer); }
+                catch (SocketException ex) when (ex.SocketErrorCode == SocketError.ConnectionReset) { break; }
+                if (n == 0) break;
+                output.Write(buffer, 0, n);
+                total += n;
+                if (written != null) Volatile.Write(ref written.Value, total);
+            }
+            return total;
+        }
+
+        /// <summary>Connects to the socket QEMU listens on and sends <paramref name="file"/> through it.</summary>
+        public static void SendState(string socketFile, string file)
+        {
+            using var connection = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            connection.Connect(new UnixDomainSocketEndPoint(socketFile));
+            using var input = File.OpenRead(file);
+            var buffer = new byte[1 << 20];
+            int n;
+            while ((n = input.Read(buffer, 0, buffer.Length)) > 0) connection.Send(buffer, 0, n, SocketFlags.None);
+            connection.Shutdown(SocketShutdown.Send);
+        }
+
         /// <summary>2635A: writes the running state to saved.state and ends QEMU. Null when saved.</summary>
         public static string Save(Machine m, TimeSpan limit)
         {
@@ -401,7 +471,10 @@ namespace Roda.Machines
             string part = Path.Combine(folder, QemuMachineConfig.SavedStateName + ".part");
             string savedConfig = Path.Combine(folder, QemuMachineConfig.SavedConfigName);
             int pid = QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName));
+            string migrationSocket = Path.Combine(folder, QemuMachineConfig.MigrationName);
             QmpClient qmp = null;
+            Socket listener = null;
+            Task<long> receive = null;
             string before = null;
             bool quitSent = false;
             try
@@ -413,11 +486,17 @@ namespace Roda.Machines
                 TryDelete(part);
                 before = (string)qmp.Execute("query-status")?["status"];
                 qmp.Execute("stop");
-                qmp.Execute("migrate", new JsonObject { ["uri"] = "file:" + QemuMachineConfig.SavedStateName + ".part" });
+                // QEMU's own file: target fails on Windows ("Failed to set FD nonblocking"), so Roda listens on a socket and writes what QEMU sends
+                listener = ListenOn(migrationSocket);
+                var toFile = listener;
+                var written = new StrongBox<long>();
+                receive = Task.Run(() => ReceiveState(toFile, part, written));
+                qmp.Execute("migrate", new JsonObject { ["uri"] = "unix:" + QemuMachineConfig.MigrationName });
                 var until = DateTime.Now + limit;
                 string status = null, error = null;
                 while (DateTime.Now < until)
                 {
+                    if (receive.IsFaulted) { status = "failed"; error = receive.Exception.GetBaseException().Message; break; }
                     var info = qmp.Execute("query-migrate");
                     status = (string)info?["status"];
                     if (status == "completed" || status == "failed" || status == "cancelled") { error = (string)info?["error-desc"]; break; }
@@ -430,6 +509,15 @@ namespace Roda.Machines
                     TryDelete(part);
                     TryDelete(savedConfig);
                     return error ?? MachinesText.L("Saving did not finish in time; the machine runs on.");
+                }
+                // QEMU says "completed" when it has handed everything to the socket, not when it has been read, and its
+                // quit can drop what Roda had not read yet, so Roda reads on until it goes quiet
+                long last = -1;
+                for (int quiet = 0; quiet < 4 && !receive.IsFaulted && DateTime.Now < until; Thread.Sleep(250))
+                {
+                    long now = Volatile.Read(ref written.Value);
+                    quiet = now == last && now > 0 ? quiet + 1 : 0;
+                    last = now;
                 }
                 quitSent = true;
                 qmp.Execute("quit");
@@ -449,9 +537,21 @@ namespace Roda.Machines
             finally
             {
                 qmp?.Dispose();
+                // a closed listener resets the connection it accepted, so after a good copy it is the receiver that closes it
+                if (!quitSent) listener?.Dispose();
+                TryDelete(migrationSocket);
             }
-            // QEMU closes the file as it ends, which can take a while for a big machine; then the state becomes saved.state
+            // the copy ends when QEMU closes its end as it quits; then the state becomes saved.state
             WaitForExit(pid, TimeSpan.FromSeconds(30));
+            string copyFailed = null;
+            try { if (!receive.Wait(TimeSpan.FromMinutes(2))) copyFailed = MachinesText.L("Saving did not finish in time; the machine runs on."); }
+            catch (AggregateException ex) { copyFailed = ex.GetBaseException().Message; }
+            if (copyFailed != null)
+            {
+                TryDelete(part);
+                TryDelete(savedConfig);
+                return copyFailed;
+            }
             var giveUp = DateTime.Now + TimeSpan.FromMinutes(2);
             while (true)
             {

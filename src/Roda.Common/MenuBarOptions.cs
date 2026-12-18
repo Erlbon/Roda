@@ -31,6 +31,7 @@ namespace Roda.Common
         public const string Timers = "Timers";
         public const string Dnd = "Dnd";
         public const string Presenting = "Presenting";   // 3055A (14 Dec 2026), beside Dnd
+        public const string PowerPlan = "PowerPlan";   // 3830A (18 Dec 2026), after the battery
 
         public static readonly IReadOnlyList<string> Default = new[]
         {
@@ -43,7 +44,7 @@ namespace Roda.Common
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
-            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Meter, Clipboard, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
+            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Meter, Clipboard, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #endif
         };
 

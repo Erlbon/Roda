@@ -30,6 +30,7 @@ namespace Roda.Machines
         public const string SavedConfigName = "saved.json";
         public const string LogName = "qemu.log";
         public const string QmpName = "qmp.sock";
+        public const string MigrationName = "mig.sock";
         public const string PidName = "qemu.pid";
         public const string RunName = "running.json";
 

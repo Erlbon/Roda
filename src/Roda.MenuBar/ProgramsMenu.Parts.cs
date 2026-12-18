@@ -65,21 +65,41 @@ namespace Roda.MenuBar
                     if (!_asked && !(App is null))
                     {
                         _asked = true;
-                        // 2833 (B2): on Roda's icon worker, with a time limit per icon
-                        Roda.Common.IconWork.Shared.Run(App.IconKind, LoadIcon).ContinueWith(done =>
-                        {
-                            if (done.Status != System.Threading.Tasks.TaskStatus.RanToCompletion || done.Result == null) return;
-                            _icon = done.Result;
-                            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
-                        }, System.Threading.Tasks.TaskScheduler.Default);
+                        _ = LoadIconAsync();
                     }
                     return _icon;
                 }
             }
 
-            private ImageSource LoadIcon()
+            /// <summary>Windows gives no icon now and then (the file is busy, the shell is not ready), so a miss is asked again, as
+            /// ApplicationInfo.Icon does, and logged; the plain icon comes only after the last miss.</summary>
+            private async System.Threading.Tasks.Task LoadIconAsync()
             {
-                ImageSource icon = App.GetIconImageSource(ManagedShell.Common.Enums.IconSize.Large);
+                for (int tries = 1; tries <= ApplicationInfo.MaxIconTries; tries++)
+                {
+                    // 2833 (B2): on Roda's icon worker, with a time limit per icon
+                    ImageSource icon = await Roda.Common.IconWork.Shared.Run(App.IconKind, () => LoadIcon(false)).ConfigureAwait(false);
+                    if (icon != null)
+                    {
+                        Show(icon);
+                        return;
+                    }
+                    if (tries < ApplicationInfo.MaxIconTries) await System.Threading.Tasks.Task.Delay(ApplicationInfo.IconRetryAfter).ConfigureAwait(false);
+                }
+                ManagedShell.Common.Logging.ShellLogger.Warning($"Programs menu: no icon for {App.Name} ({App.Path}) after {ApplicationInfo.MaxIconTries} tries");
+                Show(await Roda.Common.IconWork.Shared.Run(App.IconKind, () => LoadIcon(true)).ConfigureAwait(false));
+            }
+
+            private void Show(ImageSource icon)
+            {
+                if (icon == null) return;
+                _icon = icon;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+            }
+
+            private ImageSource LoadIcon(bool returnDefault)
+            {
+                ImageSource icon = App.GetIconImageSource(ManagedShell.Common.Enums.IconSize.Large, returnDefault);
                 if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
                 return icon;
             }

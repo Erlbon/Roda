@@ -28,6 +28,7 @@ namespace Roda.Common
             Sleep = "Sleep", SignOut = "SignOut", Restart = "Restart", ShutDown = "ShutDown", LightDark = "LightDark",
             LightDarkBar = "LightDarkBar",   // the same sign on the menu bar, where it is smaller
             PowerRail = "PowerRail",   // the power sign at the size of the rail's button: the coloured set's brass fills the box
+            PowerPlan = "PowerPlan",   // the power plan item's dial and knob (PowerDial): the thin set's K1, the coloured set's K3 (3833)
             PinIn = "PinIn", PinOut = "PinOut";   // the pushpin pinned (stuck in, with its shadow) and not pinned (the whole needle)
 
         public static string Key(string icon) => "Icon." + icon;
