@@ -90,6 +90,7 @@ namespace Roda
             AddFilter(bar, "Services and drivers", StartupKind.ServicesAndDrivers);
             AddFilter(bar, "Scheduled tasks", StartupKind.ScheduledTasks);
             AddFilter(bar, "Browsers", StartupKind.Browsers);
+            AddFilter(bar, "Add-ons", StartupKind.AddOns);
             AddFilter(bar, "Proxy and hosts", StartupKind.ProxyAndHosts);
             AddTurnedOffFilter(bar);
             bar.Children.Add(_showFine);
