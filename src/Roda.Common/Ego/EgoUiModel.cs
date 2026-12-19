@@ -1,0 +1,143 @@
+// Roda addition (20 Dec 2026, cards 3860A-3865A). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Roda.Common.Ego
+{
+    public sealed record EgoItemView(
+        string SecretId,
+        string Label,
+        string ProgramName,
+        string OwnerCaller,
+        string Profile,
+        string PolicyCode,
+        string PolicyText);
+
+    public sealed record EgoProgramGroup(string ProgramName, EgoItemView[] Items);
+
+    /// <summary>
+    /// Plain-English formatting, program grouping (3861A), profile filtering (3864A),
+    /// and activity-log formatting (3863A) for the Spoke-Ego UI.
+    /// </summary>
+    public static class EgoUiModel
+    {
+        public static string FriendlyProgramName(string callerOrNamespace)
+        {
+            if (string.IsNullOrWhiteSpace(callerOrNamespace)) return "Other";
+            string key = callerOrNamespace.Trim().ToLowerInvariant();
+            return key switch
+            {
+                "spoke-garrio" or "garrio" => "Chat (Spoke-Garrio)",
+                "spoke-quaero" or "quaero" => "Databases (Spoke-Quaero)",
+                "spoke-quadrum" or "quadrum" or "machines" => "Machines",
+                "code" or "spoke-struo" => "Code room",
+                "roda-shell" => "Roda",
+                _ => callerOrNamespace
+            };
+        }
+
+        public static string FriendlyPolicy(string policy) => policy switch
+        {
+            "Silent" => "Allowed",
+            "WindowsHello" => "Windows Hello",
+            "AskEveryTime" => "Ask every time",
+            "AskOnce" => "Ask first time",
+            "Deny" => "Blocked",
+            _ => "Ask first time"
+        };
+
+        public static string ResolveEffectivePolicy(string callerId, string secretId, string ns, EgoGrantInfo[] grants)
+        {
+            if (grants != null)
+            {
+                foreach (EgoGrantInfo g in grants)
+                {
+                    if (string.Equals(g.CallerId, callerId, StringComparison.Ordinal) &&
+                        string.Equals(g.Scope, secretId, StringComparison.Ordinal))
+                        return g.Policy;
+                }
+                string wildcard = ns + "/*";
+                foreach (EgoGrantInfo g in grants)
+                {
+                    if (string.Equals(g.CallerId, callerId, StringComparison.Ordinal) &&
+                        string.Equals(g.Scope, wildcard, StringComparison.Ordinal))
+                        return g.Policy;
+                }
+            }
+            return "AskOnce";
+        }
+
+        public static EgoProgramGroup[] GroupByProgram(EgoSecretMeta[] secrets, EgoGrantInfo[] grants, string profileFilter = "all")
+        {
+            if (secrets == null || secrets.Length == 0)
+                return Array.Empty<EgoProgramGroup>();
+
+            string filter = string.IsNullOrWhiteSpace(profileFilter) ? "all" : profileFilter.Trim().ToLowerInvariant();
+
+            var items = new List<EgoItemView>();
+            foreach (EgoSecretMeta s in secrets)
+            {
+                string profile = string.IsNullOrWhiteSpace(s.Profile) ? "personal" : s.Profile.Trim().ToLowerInvariant();
+                if (filter != "all" && !string.Equals(profile, filter, StringComparison.Ordinal))
+                    continue;
+
+                string policy = ResolveEffectivePolicy(s.OwnerCaller, s.SecretId, s.Namespace, grants);
+                string program = FriendlyProgramName(!string.IsNullOrEmpty(s.OwnerCaller) ? s.OwnerCaller : s.Namespace);
+                items.Add(new EgoItemView(
+                    s.SecretId,
+                    string.IsNullOrWhiteSpace(s.Label) ? s.SecretId : s.Label,
+                    program,
+                    s.OwnerCaller,
+                    profile,
+                    policy,
+                    FriendlyPolicy(policy)));
+            }
+
+            return items
+                .GroupBy(i => i.ProgramName, StringComparer.Ordinal)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => new EgoProgramGroup(g.Key, g.OrderBy(x => x.Label, StringComparer.Ordinal).ToArray()))
+                .ToArray();
+        }
+
+        /// <summary>3863A: plain-English activity line, e.g. "14:22 · Chat (Spoke-Garrio) read garrio/history-key · Allowed".</summary>
+        public static string FormatAuditLine(EgoAuditEntry entry)
+        {
+            if (entry == null) return "";
+            string time = entry.Ts.ToLocalTime().ToString("HH:mm");
+            string who = FriendlyProgramName(entry.CallerId);
+            string verb = entry.Action switch
+            {
+                "secret.get" => "read",
+                "secret.set" => "saved",
+                "secret.delete" => "deleted",
+                "secret.migrate" => "moved",
+                "grant.set" => "changed permission for",
+                "grant.revoke" => "revoked permission for",
+                _ => entry.Action
+            };
+            string outcome = entry.Outcome switch
+            {
+                "allowed" => "Allowed",
+                "denied" => "Blocked",
+                "hello_failed" => "Windows Hello cancelled",
+                "created" => "Saved",
+                "updated" => "Updated",
+                "deleted" => "Deleted",
+                "migrated" => "Moved",
+                "revoked" => "Revoked",
+                _ => entry.Outcome
+            };
+            return $"{time} \u00B7 {who} {verb} {entry.SecretId} \u00B7 {outcome}";
+        }
+
+        public static string FormatAuditBadge(EgoAuditVerifyResult verify)
+        {
+            if (verify == null) return "Log unavailable";
+            if (verify.Valid)
+                return verify.EntriesChecked == 1 ? "\u2713 Log intact (1 entry)" : $"\u2713 Log intact ({verify.EntriesChecked} entries)";
+            return $"\u26A0 Log changed at entry #{verify.FirstBrokenSeq}";
+        }
+    }
+}

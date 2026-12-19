@@ -4,10 +4,13 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
+using Roda.Common.Ego;
 
 namespace Roda.ActionCentre
 {
@@ -41,12 +44,172 @@ namespace Roda.ActionCentre
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account picture: " + ex.Message); }
         }
 
+        private string _egoProfileFilter = "all";
+
         /// <summary>
-        /// 8 Dec 2026 (Erlend: "Click on that should take the user to user settings or a page we make later"): the account's
-        /// settings. Windows Settings (Accounts, Your info) when it can open; while Roda is the logon shell it cannot
-        /// (2049A), so Control Panel's User Accounts, which opens without Explorer.
+        /// 20 Dec 2026 (cards 3860A-3865A): clicking You on the rail toggles the 320 DIP You / Spoke-Ego view
+        /// inside the status panel (opening the panel first if closed). A link inside it still reaches Windows' own
+        /// account settings.
         /// </summary>
         private void User_Click(object sender, RoutedEventArgs e)
+        {
+            if (EgoHost == null)
+            {
+                OpenWindowsAccountSettings();
+                return;
+            }
+
+            bool show = EgoHost.Visibility != Visibility.Visible;
+            if (show && !IsShown) ActionCentreHost.Instance?.Toggle();
+            EgoHost.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show) _ = RefreshEgoPanelAsync();
+        }
+
+        private async Task RefreshEgoPanelAsync()
+        {
+            if (EgoHost == null) return;
+
+            var root = new StackPanel();
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var closeBtn = EgoLink("Hide", () => EgoHost.Visibility = Visibility.Collapsed);
+            DockPanel.SetDock(closeBtn, Dock.Right);
+            head.Children.Add(closeBtn);
+
+            var statusText = new TextBlock { FontSize = 11, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            statusText.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+            DockPanel.SetDock(statusText, Dock.Right);
+            head.Children.Add(statusText);
+
+            head.Children.Add(new TextBlock { Text = "You \u00B7 Spoke-Ego", FontSize = 13, FontWeight = FontWeights.SemiBold });
+            root.Children.Add(head);
+
+            EgoPipeClient client = await EgoPipeClient.TryConnectAsync(timeoutMs: 250);
+            if (client == null)
+            {
+                // 3865A: calm absent-state card (MSJW, never an error popup)
+                statusText.Text = "Not running";
+                var msg = new TextBlock
+                {
+                    Text = "Spoke-Ego is not running. Chat and Databases are using Windows' built-in store for now.",
+                    FontSize = 11,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 2, 0, 8)
+                };
+                msg.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                root.Children.Add(msg);
+
+                var actions = new DockPanel();
+                var winLink = EgoLink("Windows account...", OpenWindowsAccountSettings);
+                DockPanel.SetDock(winLink, Dock.Right);
+                actions.Children.Add(winLink);
+
+                var startBtn = EgoSmallButton("Start Spoke-Ego", () => TryStartEgoDaemon());
+                actions.Children.Add(startBtn);
+                root.Children.Add(actions);
+
+                EgoHost.Child = root;
+                return;
+            }
+
+            await using (client)
+            {
+                statusText.Text = "Running";
+
+                // 3864A: optional All / Personal / Work filter strip
+                var filters = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+                filters.Children.Add(EgoSmallButton("All", () => { _egoProfileFilter = "all"; _ = RefreshEgoPanelAsync(); }));
+                filters.Children.Add(EgoSmallButton("Personal", () => { _egoProfileFilter = "personal"; _ = RefreshEgoPanelAsync(); }));
+                filters.Children.Add(EgoSmallButton("Work", () => { _egoProfileFilter = "work"; _ = RefreshEgoPanelAsync(); }));
+                root.Children.Add(filters);
+
+                EgoSecretMeta[] secrets = await client.ListSecretsMetaAsync();
+                EgoGrantInfo[] grants = await client.ListGrantsAsync();
+                EgoAuditVerifyResult verify = await client.VerifyAuditAsync();
+
+                EgoProgramGroup[] groups = EgoUiModel.GroupByProgram(secrets, grants, _egoProfileFilter);
+                if (groups.Length == 0)
+                {
+                    var empty = new TextBlock { Text = "No saved keys in this view yet.", FontSize = 11, Margin = new Thickness(0, 0, 0, 6) };
+                    empty.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                    root.Children.Add(empty);
+                }
+                else
+                {
+                    foreach (EgoProgramGroup group in groups)
+                    {
+                        var gTitle = new TextBlock { Text = group.ProgramName, FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) };
+                        gTitle.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                        root.Children.Add(gTitle);
+
+                        foreach (EgoItemView item in group.Items)
+                        {
+                            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                            var revoke = EgoSmallButton("Revoke", () => _ = RevokeFromPanelAsync(item.OwnerCaller, item.SecretId));
+                            DockPanel.SetDock(revoke, Dock.Right);
+                            row.Children.Add(revoke);
+
+                            var col = new StackPanel();
+                            col.Children.Add(new TextBlock { Text = item.Label, FontSize = 12, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+                            var sub = new TextBlock { Text = item.PolicyText, FontSize = 11 };
+                            sub.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                            col.Children.Add(sub);
+                            row.Children.Add(col);
+                            root.Children.Add(row);
+                        }
+                    }
+                }
+
+                // 3863A + 3860A: quiet audit badge + Open full window... + Windows account...
+                var foot = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+                var openFull = EgoSmallButton("Open full window...", () => EgoIdentitiesWindow.ShowFor(this));
+                DockPanel.SetDock(openFull, Dock.Right);
+                foot.Children.Add(openFull);
+
+                var badge = new TextBlock { Text = EgoUiModel.FormatAuditBadge(verify), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+                badge.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                foot.Children.Add(badge);
+                root.Children.Add(foot);
+
+                var acctRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+                acctRow.Children.Add(EgoLink("Windows account...", OpenWindowsAccountSettings));
+                root.Children.Add(acctRow);
+
+                EgoHost.Child = root;
+            }
+        }
+
+        private async Task RevokeFromPanelAsync(string callerId, string secretId)
+        {
+            EgoPipeClient client = await EgoPipeClient.TryConnectAsync(timeoutMs: 250);
+            if (client == null) return;
+            await using (client)
+            {
+                await client.RevokeGrantAsync(callerId, secretId);
+            }
+            await RefreshEgoPanelAsync();
+        }
+
+        private void TryStartEgoDaemon()
+        {
+            try
+            {
+                string exe = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Roda", "Parts", "Spoke-Ego", "ego-daemon.exe");
+                if (File.Exists(exe))
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe)
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    });
+                    _ = Task.Delay(500).ContinueWith(_ => Dispatcher.InvokeAsync(() => _ = RefreshEgoPanelAsync()));
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: ego-daemon did not start: " + ex.Message); }
+        }
+
+        private static void OpenWindowsAccountSettings()
         {
             try
             {
@@ -56,6 +219,22 @@ namespace Roda.ActionCentre
                 System.Diagnostics.Process.Start(start);
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account settings did not open: " + ex.Message); }
+        }
+
+        private Button EgoSmallButton(string text, Action click)
+        {
+            var b = new Button { Content = text, Margin = new Thickness(0, 0, 4, 0), Padding = new Thickness(7, 2, 7, 2), FontSize = 11 };
+            if (TryFindResource("RodaButtonStyle") is Style style) b.Style = style;
+            b.Click += (s, e) => click();
+            return b;
+        }
+
+        private Button EgoLink(string text, Action click)
+        {
+            var b = new Button { Content = text, FontSize = 11 };
+            if (TryFindResource("LinkButton") is Style style) b.Style = style;
+            b.Click += (s, e) => click();
+            return b;
         }
 
         /// <summary>The picture Windows keeps for this account (HKLM ...\AccountPicture\Users\{SID}, Image96 or the

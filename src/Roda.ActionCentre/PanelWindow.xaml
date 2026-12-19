@@ -497,6 +497,10 @@
                 <deco:DecoBorder x:Name="GrabsHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="6" Visibility="Collapsed"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                         TextElement.Foreground="{DynamicResource RodaBarText}"/>
+                <!-- Roda addition (20 Dec 2026, cards 3860A-3865A): You / Spoke-Ego 320 DIP panel view, toggled from RailUser -->
+                <deco:DecoBorder x:Name="EgoHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="6" Visibility="Collapsed"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        TextElement.Foreground="{DynamicResource RodaBarText}"/>
             </StackPanel>
 
             <!-- 4. Alerts, or the history -->
