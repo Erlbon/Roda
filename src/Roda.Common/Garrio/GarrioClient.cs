@@ -117,7 +117,7 @@ namespace Roda.Common.Garrio
 
         /// <summary>Sends add_account, with the account's password (if any) in the "secret" field. A password given here is
         /// stored first; otherwise the stored one is sent. It never goes anywhere else.</summary>
-        public bool AddAccount(string protocol, string name, IReadOnlyDictionary<string, string> settings = null, string password = null)
+        public bool AddAccount(string protocol, string name, IReadOnlyDictionary<string, object> settings = null, string password = null)
         {
             var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
             if (settings != null) fields.Add(("settings", settings));

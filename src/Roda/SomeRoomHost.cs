@@ -97,7 +97,7 @@ namespace Roda
             string Field(string key) => (string)Array.Find(fields, f => f.Key == key).Value;
             if (cmd == "add_account")
                 return _client.AddAccount(Field("protocol"), Field("name"),
-                    Array.Find(fields, f => f.Key == "settings").Value as IReadOnlyDictionary<string, string>, Field("secret"));
+                    Array.Find(fields, f => f.Key == "settings").Value as IReadOnlyDictionary<string, object>, Field("secret"));
             if (cmd == "set_password" || cmd == "remove_account")
             {
                 string id = Field("account");

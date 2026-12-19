@@ -82,8 +82,11 @@ if it ends first.
   engine asks with `password_needed` (`account`, `protocol`, `name`, and `error` when the last one was rejected). Without
   `error` and with a stored password the client answers `set_password` itself; otherwise the room shows "Needs its
   password" or "The password was not accepted" with a "Password..." button, and what is typed is stored and sent.
-  Removing the account forgets it. Run in the test VM with IRC against a server inside the VM. Login codes (2FA) are not
-  built.
+  Removing the account forgets it. Run in the test VM with IRC against a server inside the VM.
+- Other login questions (19 Dec 2026): the engine's `prompt` (`title`, `subtitle`, `fields`) names no account, so it shows
+  above whichever tab is open with an "Answer..." button; the window draws the fields and sends `prompt_answer` with the
+  values, or `cancel`. What is typed is sent and not stored. `prompt_closed` takes it away. No protocol in the build asks
+  one; tried in the test VM with a test plugin.
 - WhatsApp linking (19 Dec 2026): the engine's `qr` (`title`, `description`, `text`, `alt`) names no account, so the room
   gives it to the last unconnected WhatsApp account: "Waiting to be linked to your phone" with a "Show code..." window
   that draws `text` as a QR code and `alt` as the code to type. The plugin (c24f36a) shows one code per sign-in and never a
@@ -138,6 +141,10 @@ the reason, 3243A an Add account dialog from the engine's protocol list, 3244A a
 and no pairing screen, 3245A a strip over the messages only for a closed history (and a quiet line for an unencrypted one),
 3246A unread counts in the window only, 3247B the conversation list lives for the session only.
 
+Changed on 19 Dec 2026 (Erlend): a tab per service, so that work chats (Teams, Slack) stay apart from private ones
+(Discord, WhatsApp, Facebook); this changes 3241A. And the roadmap's "list existing conversations": the engine now keeps
+its chat list and tells it after every `ready`, so the list is no longer for the session only (3247B).
+
 Code: the rules are in `Roda.Common/Garrio/SomeRoomModel.cs` (no window code; tested in `SomeRoomModelTests`), the window in
 `src/Roda/SomeWindow.xaml(.cs)`, the one client and model for the whole run in `SomeRoomHost.cs`, the menu line is
 `OpenSomeRoomCommand` ("SoMe" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
@@ -147,9 +154,18 @@ are not started before they are needed). Before that, the menu line only checks 
 Desktop build only: RodaPE does not carry the window.
 
 What the model does with the engine's messages, and where INTERFACE.md leaves it guessing (so the limits are Roda's):
-- `conversation` and `contacts` carry no account. A chat Roda opened (`open_dm`) belongs to the account it was opened for;
-  a chat a protocol makes itself goes to the only account, else the first connected one. Contacts go to the last connected
-  account that has none. Checked with one account only.
+- `conversation`, `message`, `contacts` and `sent` name their `account` (19 Dec 2026), and a chat is known by account and
+  id. Engine 0.1.0 names none: there a chat Roda opened (`open_dm`) belongs to the account it was opened for, a chat a
+  protocol makes itself goes to the only account, else the first connected one, and contacts go to the last connected
+  account that has none.
+- Tabs show from two services up. A tab has its service's accounts, chats, unread count and attention dot, and keeps the
+  chat that was open in it; "New chat" lists only that service's contacts. Two accounts on one service share a tab.
+- The Add form also shows the service's own settings from `protocols`, the advanced ones behind a tick box, and sends only
+  what was changed. `require-password` and `e164_phone_number` are not asked: the password field and the phone number set
+  them.
+- A message carries `id`, `time` and `attachments`; history rows carry `id` and `attachments`, which is how a row already
+  on screen is recognised. An attachment shows its name and size; a file on this PC's own drives gets "Show in folder", an
+  http(s) address "Open link". Nothing a sender names is run or fetched by Roda, and a network share is not even looked at.
 - A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice
   (unchecked whether the engine echoes own messages for a send from Roda). `sent` with `ok: false` marks the line "not sent".
 - Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
@@ -162,7 +178,7 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   Spoke-Garrio build: a Demo account survived a restart of the PC, and stayed gone after Remove).
 - Accounts has a Remove for each account (19 Dec 2026). It sends `disable_account`, then `remove_account`, which 0.1.0 does
   not know.
-- Left out because the engine cannot yet: other login screens (2FA codes, request forms), files, presence, typing, a list of existing conversations.
+- Left out because the engine cannot yet: sending files, presence, typing.
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting

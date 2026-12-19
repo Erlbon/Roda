@@ -196,7 +196,7 @@ namespace Roda.Settings.Tests
                 Assert.True(client.IsAvailable);
 
                 Assert.True(client.Send("add_account", ("protocol", "prpl-demo"), ("name", "test-user"),
-                    ("settings", new Dictionary<string, string> { ["display-name"] = "Test User" })));
+                    ("settings", new Dictionary<string, object> { ["display-name"] = "Test User" })));
                 var connected = events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2);
                 Assert.NotNull(connected);
                 string account = connected.Value.GetProperty("account").GetString();
@@ -251,7 +251,7 @@ namespace Roda.Settings.Tests
         private static void Chat(GarrioClient client, Events events)
         {
             Assert.True(WaitFor(() => client.IsAvailable));
-            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, object> { ["display-name"] = "Test User" }));
             var connected = events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2);
             Assert.NotNull(connected);
             string account = connected.Value.GetProperty("account").GetString();
@@ -269,7 +269,7 @@ namespace Roda.Settings.Tests
             var events = new Events(client);
             client.Start();
             Assert.True(WaitFor(() => client.IsAvailable));
-            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, object> { ["display-name"] = "Test User" }));
             string account = events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2).Value.GetProperty("account").GetString();
 
             client.Send("disable_account", ("account", account));
@@ -391,7 +391,7 @@ namespace Roda.Settings.Tests
                 var events = new Events(client);
                 client.Start();
                 Assert.True(WaitFor(() => client.IsAvailable));
-                Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+                Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, object> { ["display-name"] = "Test User" }));
                 Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2));
                 Assert.Null(events.Wait("error", seconds: 1));
             }
