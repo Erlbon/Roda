@@ -51,6 +51,10 @@ namespace Roda.MenuBar
                 case MachineKind.Qemu:
                     QemuItems(menu, m, Add, close);
                     break;
+                case MachineKind.QemuOutside:
+                    Add("Show", () => Svc.Connect(m));
+                    Add("End it...", () => ConfirmEndOutside(m));
+                    break;
                 case MachineKind.Wsl:
                     Add("Connect", () => Svc.Connect(m));
                     Add("Stop", () => Svc.ShutDown(m), m.State != MachineState.Off);
@@ -153,7 +157,7 @@ namespace Roda.MenuBar
             MachineKind.Wsl => "WSL",
             MachineKind.Sandbox => L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
-            MachineKind.Qemu => "QEMU",
+            MachineKind.Qemu or MachineKind.QemuOutside => "QEMU",
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
@@ -189,6 +193,7 @@ namespace Roda.MenuBar
             menu.Items.Add(new Separator());
             menu.Items.Add(SnapshotsMenu(m, close));
             add("Settings...", () => QemuMachineSettingsWindow.ShowFor(m), true);
+            add("In the QEMU manager", () => QemuManagerWindow.ShowFor(m.Id), true);
             add("Open its folder", () => MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(m.QemuFolder) { UseShellExecute = true })?.Dispose(), L("The folder of {0}", m.DisplayName)), true);
             // 2917A: only a machine Roda made, and only while it is not running
             if (!m.AddedFolder)
@@ -199,7 +204,7 @@ namespace Roda.MenuBar
         }
 
         // 2917A: asks first, with the folder and its size; a disk the machine only ran in place is never deleted
-        private static void ConfirmDelete(Machine m)
+        internal static void ConfirmDelete(Machine m)
         {
             var deletion = Qemu.DeletionOf(m);
             if (deletion == null) return;
@@ -347,11 +352,7 @@ namespace Roda.MenuBar
                 var item = new MenuItem { Header = L("{0}  ({1})", s.Name.Replace("_", "__"), when) };
                 if (!s.HasRunningState) item.ToolTip = L("Taken while the machine was off: going back to it needs the machine off.");
                 Add(item, L("Go back to this one..."), () => ConfirmGoBack(m, s), m.State != MachineState.Saved && (s.HasRunningState || m.State == MachineState.Off));
-                Add(item, L("Rename..."), () =>
-                {
-                    string name = TextPrompt.Ask(L("Rename snapshot"), L("Name of the snapshot:"), s.Name);
-                    if (name != null) { Qemu.RenameSnapshot(m, s, name); Svc.Refresh(); }
-                });
+                Add(item, L("Rename..."), () => RenameSnapshot(m, s));
                 Add(item, L("Delete..."), () => ConfirmDeleteSnapshot(m, s), m.State != MachineState.Saved);
                 menu.Items.Add(item);
             }
@@ -359,25 +360,31 @@ namespace Roda.MenuBar
             return menu;
         }
 
-        private static void TakeSnapshot(Machine m)
+        internal static void RenameSnapshot(Machine m, QemuSnapshot s)
+        {
+            string name = TextPrompt.Ask(L("Rename snapshot"), L("Name of the snapshot:"), s.Name);
+            if (name != null) { Qemu.RenameSnapshot(m, s, name); Svc.Refresh(); }
+        }
+
+        internal static void TakeSnapshot(Machine m)
         {
             string name = TextPrompt.Ask(L("Take a snapshot"), L("Name of the snapshot of {0}:", m.DisplayName), L("Snapshot {0}", DateTime.Now.ToString("d MMM HH:mm")));
             if (name == null) return;
             Svc.QemuAction(m, MachineState.Saving, "Could not take a snapshot of {0}", install => Qemu.TakeSnapshot(m, install, name));
         }
 
-        private static void ConfirmGoBack(Machine m, QemuSnapshot s) =>
+        internal static void ConfirmGoBack(Machine m, QemuSnapshot s) =>
             RodaMessage.ShowOkCancel(L("Go back to \"{0}\"? {1} becomes as it was then; anything done since is lost, unless you take a snapshot of it first.", s.Name, m.DisplayName),
                 L("Snapshots"), RodaMessageImage.Warning, L("Go back"), null,
                 result => { if (result == true) Svc.QemuAction(m, MachineState.Starting, "Could not go back to a snapshot of {0}", install => Qemu.GoBack(m, install, s)); });
 
-        private static void ConfirmDeleteSnapshot(Machine m, QemuSnapshot s) =>
+        internal static void ConfirmDeleteSnapshot(Machine m, QemuSnapshot s) =>
             RodaMessage.ShowOkCancel(L("Delete the snapshot \"{0}\" of {1}? The machine as it is now is not changed.", s.Name, m.DisplayName),
                 L("Snapshots"), RodaMessageImage.Warning, L("Delete"), null,
                 result => { if (result == true) Svc.QemuAction(m, m.State, "Could not delete a snapshot of {0}", install => Qemu.DeleteSnapshot(m, install, s)); });
 
         // 2635A: a saved state that does not come back is kept until he says to start without it
-        private static void ConfirmStartFresh(Machine m) =>
+        internal static void ConfirmStartFresh(Machine m) =>
             RodaMessage.ShowOkCancel(L("Start {0} fresh? Its saved state is thrown away: it starts as after a power cut, and anything not saved inside it is lost.", m.DisplayName),
                 L("Start fresh"), RodaMessageImage.Warning, L("Start fresh"), null, result => { if (result == true) Svc.StartFresh(m); });
 
@@ -385,6 +392,11 @@ namespace Roda.MenuBar
         internal static void ConfirmTurnOff(Machine m) =>
             RodaMessage.ShowOkCancel(L("Turn off {0}? This is like pulling the plug: anything not saved inside the machine is lost. Shut down lets it close properly.", m.DisplayName),
                 L("Turn off"), RodaMessageImage.Warning, L("Turn off"), null, result => { if (result == true) Svc.TurnOff(m); });
+
+        // a QEMU that Roda did not start cannot be closed properly from here, so this asks too
+        internal static void ConfirmEndOutside(Machine m) =>
+            RodaMessage.ShowOkCancel(L("End {0}? Roda did not start it and cannot close it properly: anything not saved inside the machine is lost, and the program that started it may stop with it.", m.DisplayName),
+                L("End it"), RodaMessageImage.Warning, L("End it"), null, result => { if (result == true) Svc.ShutDown(m); });
 
         // the sandbox forgets everything when it stops, so this asks too
         internal static void ConfirmSandboxStop(Machine m) =>

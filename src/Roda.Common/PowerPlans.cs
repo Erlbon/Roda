@@ -7,6 +7,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Media;
 
 namespace Roda.Common
 {
@@ -42,6 +44,54 @@ namespace Roda.Common
 
         /// <summary>The item is worth showing only when there is a choice (as the battery item is not shown without a battery).</summary>
         public static bool WorthShowing(IEnumerable<PowerPlan> all) => all.Count() > 1 && StepsOf(all).Count > 0;
+    }
+
+    /// <summary>One segment of the power plan dial (3833): its arc and whether the active plan has reached it.</summary>
+    public sealed class DialSegment
+    {
+        public DialSegment(Geometry arc, bool lit) { Arc = arc; Lit = lit; }
+        public Geometry Arc { get; }
+        public bool Lit { get; }
+    }
+
+    /// <summary>What the power plan icon draws (3833 K1 in the thin set, K3 in the coloured): a half dial of one segment
+    /// per step, lit up to the active plan, and a knob at its centre with its pointer on that plan. The sets only choose
+    /// how segments and knob look (Icon.PowerPlan); the geometry is here, on the 24 grid with the knob at (12,18).</summary>
+    public sealed class PowerDial
+    {
+        private const double Radius = 9.5, Gap = 3;
+
+        public PowerDial(int steps, int level)
+        {
+            steps = Math.Max(steps, 1);
+            double span = 180.0 / steps;
+            var segments = new List<DialSegment>();
+            for (int i = 0; i < steps; i++)
+                segments.Add(new DialSegment(Arc(180 - span * i - Gap, 180 - span * (i + 1) + Gap), i < level));
+            Segments = segments;
+            HasPointer = level > 0;
+            PointerAngle = -(180 - span * (level - 0.5));
+        }
+
+        public IReadOnlyList<DialSegment> Segments { get; }
+        public bool HasPointer { get; }
+        public Visibility PointerVisibility => HasPointer ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>The pointer is drawn pointing right; this turns it (WPF's clockwise degrees) to the plan.</summary>
+        public double PointerAngle { get; }
+
+        private static Geometry Arc(double fromDegrees, double toDegrees)
+        {
+            Point At(double d) => new Point(12 + Radius * Math.Cos(d * Math.PI / 180), 18 - Radius * Math.Sin(d * Math.PI / 180));
+            var arc = new StreamGeometry();
+            using (StreamGeometryContext ctx = arc.Open())
+            {
+                ctx.BeginFigure(At(fromDegrees), false, false);
+                ctx.ArcTo(At(toDegrees), new Size(Radius, Radius), 0, false, SweepDirection.Clockwise, true, false);
+            }
+            arc.Freeze();
+            return arc;
+        }
     }
 
     public static class PowerPlans

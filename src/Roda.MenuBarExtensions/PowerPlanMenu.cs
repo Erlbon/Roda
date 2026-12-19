@@ -1,5 +1,5 @@
 // Roda addition (18 Dec 2026, 3830A, 3831). Licensed under the Apache License 2.0.
-// The power plan item: a small stepped wedge lit up to the active plan, and a flyout with Keep awake as its top switch and
+// The power plan item: a small half dial with a knob on the active plan (the icon set draws it, 3833), and a flyout with Keep awake as its top switch and
 // the same wedge, large, under it: press a step to pick that plan. Plans that are not one of Windows' four are listed
 // beneath. Not shown on a PC with a single plan. The desktop build only.
 
@@ -25,13 +25,14 @@ namespace Roda.MenuBarExtensions
         private readonly PowerPlanFlyout _flyout = new PowerPlanFlyout();
         private readonly Grid _icon = new Grid { Width = 22, Height = 22 };
         private readonly Ellipse _awakeDot = new Ellipse { Width = 8, Height = 8, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
-        private readonly StackPanel _bars = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center };
+        private readonly ContentControl _dial = new ContentControl { Focusable = false, IsTabStop = false };
 
         public PowerPlanMenu()
         {
             Visibility = Visibility.Collapsed;
             _awakeDot.SetResourceReference(Shape.FillProperty, "RodaAccent");
-            _icon.Children.Add(_bars);
+            _dial.SetResourceReference(ContentControl.ContentTemplateProperty, IconSets.Key(IconSets.PowerPlan));
+            _icon.Children.Add(_dial);
             _icon.Children.Add(_awakeDot);
             _item.Header = new Border { Child = _icon, Padding = new Thickness(8, 0, 8, 0) };
             _item.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
@@ -75,15 +76,7 @@ namespace Roda.MenuBarExtensions
             _awakeDot.Visibility = KeepAwake.On ? Visibility.Visible : Visibility.Collapsed;
             List<PowerPlan> steps = PowerPlanLogic.StepsOf(plans);
             int level = active.HasValue ? PowerPlanLogic.Level(plans, active.Value) : 0;
-            _bars.Children.Clear();
-            for (int i = 0; i < steps.Count; i++)
-            {
-                var bar = new Border { Width = 3.2, Height = 5 + 4 * i, Margin = new Thickness(i == 0 ? 0 : 1.4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom, BorderThickness = new Thickness(1) };
-                bar.SetResourceReference(Border.BackgroundProperty, i < level ? "RodaAccent" : "RodaBarMuted");
-                bar.SetResourceReference(Border.BorderBrushProperty, i < level ? "RodaAccent" : "RodaBarMuted");
-                bar.Opacity = i < level ? 1 : 0.35;
-                _bars.Children.Add(bar);
-            }
+            _dial.Content = new PowerDial(steps.Count, level);
             string name = active.HasValue ? plans.FirstOrDefault(p => p.Id == active.Value)?.Name : null;
             string stepName = active.HasValue ? PowerPlanLogic.StepName(active.Value) : null;
             _item.ToolTip = string.Format(AutoTranslate.Text("Power plan: {0}"), stepName != null ? AutoTranslate.Text(stepName) : name ?? "?")
@@ -117,7 +110,7 @@ namespace Roda.MenuBarExtensions
             var foot = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Left };
             foot.Children.Add(edit);
             foot.Children.Add(open);
-            Content = new FlyoutFrame { IconData = BarObjectUi.IconData(BarObject.PowerPlan), Title = "Power plan", ShowClose = true, Body = _body, Foot = foot };
+            Content = new FlyoutFrame { IconData = BarObjectUi.IconData(BarObject.PowerPlan), Title = "Power plan", ShowClose = true, Body = _body, Foot = foot, Credit = new CreditLine { Credit = "PowerPlanHub" } };
         }
 
         /// <summary>A button that acts when the mouse is released. A pressed button takes the mouse, and inside a menu's flyout that closes the flyout before the click

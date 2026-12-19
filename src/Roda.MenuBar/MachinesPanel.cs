@@ -750,6 +750,7 @@ namespace Roda.MenuBar
                 case PanelTool.SwitchOnWhpx: MachinesMenu.SwitchOnWhpx(); break;
                 case PanelTool.AllowHyperV: MachinesMenu.AllowHyperV(); break;
                 case PanelTool.RodaQemu: Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke("qemu"); break;   // 2628A: the Spokes page at QEMU
+                case PanelTool.QemuManager: QemuManagerWindow.ShowFor(); break;
                 case PanelTool.QemuSettings: QemuSettingsWindow.ShowFor(); break;   // 2630A, until it moves to the Spokes page
                 case PanelTool.HyperVManager: MachinesMenu.Run(() => HyperV.OpenManager(), L("Hyper-V Manager")); break;
                 case PanelTool.RemoteDesktopSetup: RemoteDesktopSetupWindow.ShowFor(MachinesMenu.Service.Store); break;
@@ -796,12 +797,13 @@ namespace Roda.MenuBar
             var show = Pill(L("Show"), () => { _close(); _service.Connect(m); });
             show.Padding = new Thickness(10, 1, 10, 1);
             buttons.Children.Add(show);
-            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : L("Shut down");
+            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : m.Kind == MachineKind.QemuOutside ? L("End it") : L("Shut down");
             var stop = Pill(stopWord, () =>
             {
                 _close();
                 if (m.State == MachineState.Starting) _service.StopStarting(m);
                 else if (m.Kind == MachineKind.Sandbox) MachineActions.ConfirmSandboxStop(m);
+                else if (m.Kind == MachineKind.QemuOutside) MachineActions.ConfirmEndOutside(m);
                 else _service.ShutDown(m);
             });
             stop.Padding = new Thickness(10, 1, 10, 1);
@@ -839,7 +841,7 @@ namespace Roda.MenuBar
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
 
-        private static Brush DotBrush(MachineState s) => s switch
+        internal static Brush DotBrush(MachineState s) => s switch
         {
             MachineState.Running => new SolidColorBrush(Color.FromRgb(0x3F, 0xB9, 0x50)),
             MachineState.Starting or MachineState.Stopping or MachineState.Saving => new SolidColorBrush(Color.FromRgb(0xE3, 0xA0, 0x08)),

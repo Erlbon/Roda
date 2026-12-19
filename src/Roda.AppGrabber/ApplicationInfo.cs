@@ -27,8 +27,8 @@ namespace Roda.AppGrabber
         #region Properties
         private bool _iconLoading;
         // RodaPE change (2 Dec 2026, card 432): retry state for an icon that failed
-        private const int MaxIconTries = 3;
-        private static readonly TimeSpan IconRetryAfter = TimeSpan.FromSeconds(30);
+        public const int MaxIconTries = 3;
+        public static readonly TimeSpan IconRetryAfter = TimeSpan.FromSeconds(30);
         private bool _iconIsFallback;
         private int _iconTries;
         private DateTime _iconFailedAt = DateTime.MinValue;
@@ -402,7 +402,7 @@ namespace Roda.AppGrabber
         /// <summary>
         /// Gets an ImageSource object representing the associated icon of a file.
         /// </summary>
-        public ImageSource GetIconImageSource(IconSize size)
+        public ImageSource GetIconImageSource(IconSize size, bool returnDefault = true)
         {
             if (IsStoreApp)
             {
@@ -410,7 +410,7 @@ namespace Roda.AppGrabber
 
                 if (storeApp == null)
                 {
-                    return IconImageConverter.GetDefaultIcon();
+                    return returnDefault ? IconImageConverter.GetDefaultIcon() : null;
                 }
 
                 return storeApp.GetIconImageSource(size);
@@ -423,7 +423,7 @@ namespace Roda.AppGrabber
                 hIcon = IconHelper.GetIconByFilename(Target, size);
             }
 
-            return IconImageConverter.GetImageFromHIcon(hIcon);
+            return IconImageConverter.GetImageFromHIcon(hIcon, returnDefault);
         }
 
         public static ApplicationInfo FromStoreApp(ManagedShell.UWPInterop.StoreApp storeApp)

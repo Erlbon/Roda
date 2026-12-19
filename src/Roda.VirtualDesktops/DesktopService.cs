@@ -125,7 +125,8 @@ namespace Roda.VirtualDesktops
         private void OnTimer()
         {
             if (_backend == null) { Read(force: false); return; }
-            if (Reach == DesktopReach.Limited && _fullTries-- > 0) TryFull();
+            // the same desktops with more reach: listeners must hear it, so the next read counts as a change
+            if (Reach == DesktopReach.Limited && _fullTries-- > 0 && TryFull()) _signature = "";
             _reader.Request();
         }
 
@@ -221,8 +222,14 @@ namespace Roda.VirtualDesktops
             catch (Exception ex) { Lost(ex); }
         }
 
+        /// <summary>The numbers of Windows' desktops, asked for by their ids in Windows' order, when the screens' own
+        /// desktops take numbers too (2340A); none, or a null answer, leaves Windows' 1, 2, 3.</summary>
+        public Func<IReadOnlyList<Guid>, IReadOnlyList<int>> Numberer { get; set; }
+
         private void Apply(List<DesktopInfo> list, bool force)
         {
+            if (Numberer?.Invoke(list.Select(d => d.Id).ToList()) is { } numbers)
+                for (int i = 0; i < list.Count; i++) list[i].Number = numbers[i];
             string sig = DesktopLogic.Signature(list);
             if (sig == _signature && !force) return;
             bool changed = sig != _signature;
@@ -302,6 +309,9 @@ namespace Roda.VirtualDesktops
 
         // ---- Windows ----
 
+        /// <summary>Hides a window or shows it again, as Windows does with another desktop's: it keeps running.</summary>
+        public bool SetHidden(IntPtr hwnd, bool hidden) => _backend != null && SafeBool(() => _backend.SetCloak(hwnd, hidden)) == true;
+
         /// <summary>The desktop a window is on, from the published interface; null when Windows does not say (a
         /// window with no desktop, or no desktops at all).</summary>
         public Guid? DesktopOf(IntPtr hwnd)
@@ -336,7 +346,12 @@ namespace Roda.VirtualDesktops
 
         private readonly Dictionary<IntPtr, (bool On, DateTime At)> _everyCache = new Dictionary<IntPtr, (bool, DateTime)>();
 
-        public bool? IsWindowOnEveryDesktop(IntPtr hwnd) => CanManage ? SafeBool(() => _backend.IsWindowPinned(hwnd)) : null;
+        /// <summary>The windows Roda itself keeps on every desktop (the other screens', 2344A). The menus do not tick
+        /// them; a choice of the user's takes a window out of the list.</summary>
+        public ICollection<long> RodasPins { get; set; }
+
+        public bool? IsWindowOnEveryDesktop(IntPtr hwnd) => !CanManage ? null
+            : RodasPins?.Contains(hwnd.ToInt64()) == true ? false : SafeBool(() => _backend.IsWindowPinned(hwnd));
         public bool? IsProgramOnEveryDesktop(IntPtr hwnd) => CanManage ? SafeBool(() => _backend.IsAppPinned(hwnd)) : null;
 
         private static bool? SafeBool(Func<bool?> f)
@@ -347,6 +362,7 @@ namespace Roda.VirtualDesktops
         public bool SetWindowOnEveryDesktop(IntPtr hwnd, bool on)
         {
             _everyCache.Clear();
+            RodasPins?.Remove(hwnd.ToInt64());
             return Try(b => b.PinWindow(hwnd, on), false, "window on every desktop");
         }
 
@@ -500,14 +516,15 @@ namespace Roda.VirtualDesktops
         }
 
         /// <summary>How many taskbar windows each desktop holds (2197B); windows on every desktop are not counted.</summary>
-        public Dictionary<Guid, int> WindowCounts()
+        /// <summary>How many windows each desktop has; <paramref name="counted"/> leaves some out.</summary>
+        public Dictionary<Guid, int> WindowCounts(Func<IntPtr, bool> counted = null)
         {
             var counts = _desktops.ToDictionary(d => d.Id, d => 0);
             Win32.EnumWindows((h, l) =>
             {
                 try
                 {
-                    if (!IsTaskbarWindowOnAnyDesktop(h)) return true;
+                    if (!IsTaskbarWindowOnAnyDesktop(h) || counted?.Invoke(h) == false) return true;
                     Guid? id = DesktopOf(h);
                     if (id.HasValue && counts.ContainsKey(id.Value) && !IsOnEveryDesktop(h)) counts[id.Value]++;
                 }

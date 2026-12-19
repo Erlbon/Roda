@@ -122,7 +122,7 @@ namespace Roda.Machines
                 Add("-nic", "none");
             }
 
-            if (o.Restore) Add("-incoming", "file:" + QemuMachineConfig.SavedStateName);
+            if (o.Restore) Add("-incoming", "defer");
             return a;
         }
 

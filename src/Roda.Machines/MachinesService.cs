@@ -23,6 +23,9 @@ namespace Roda.Machines
         /// <summary>QEMU machines (10 Dec 2026): one folder each in C:\Roda\Machines or added (2631A).</summary>
         public List<Machine> QemuMachines { get; set; } = new List<Machine>();
 
+        /// <summary>QEMU processes that something other than Roda started (18 Dec 2026): shown, never started or saved.</summary>
+        public List<Machine> OutsideQemu { get; set; } = new List<Machine>();
+
         /// <summary>The QEMU Roda uses, or null when there is none (2630A).</summary>
         public QemuInstall Qemu { get; set; }
 
@@ -46,9 +49,9 @@ namespace Roda.Machines
         public List<Machine> Containers { get; set; } = new List<Machine>();
 
         public IEnumerable<Machine> All =>
-            VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Containers).Concat(Remote);
+            VirtualMachines.Concat(QemuMachines).Concat(OutsideQemu).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Containers).Concat(Remote);
 
-        public bool IsEmpty => HyperV == HyperVAvailability.NotInstalled && VirtualMachines.Count == 0 && QemuMachines.Count == 0 && Wsl.Count == 0 && Sandbox == null && Remote.Count == 0;
+        public bool IsEmpty => HyperV == HyperVAvailability.NotInstalled && VirtualMachines.Count == 0 && QemuMachines.Count == 0 && OutsideQemu.Count == 0 && Wsl.Count == 0 && Sandbox == null && Remote.Count == 0;
     }
 
     /// <summary>Reads the machines in the background, keeps the last reading, carries out the menu's actions and
@@ -163,6 +166,7 @@ namespace Roda.Machines
                 catch
                 {
                 }
+                try { snap.OutsideQemu = QemuOutside.Read(Store.QemuFolders()); } catch { }
                 snap.Remote = Store.RemoteMachines();
                 try { Remote.MarkOpenConnections(snap.Remote); } catch { }
                 try { QuadrumLauncher.MarkOpenConnections(snap.Remote); } catch { }
@@ -352,6 +356,9 @@ namespace Roda.Machines
                             StartQemu(m);
                         }
                         break;
+                    case MachineKind.QemuOutside:
+                        if (!QemuProcess.ShowWindowOf(m.ProcessId)) Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} has no window", m.DisplayName), Message = MachinesText.L("This QEMU shows no window of its own.") });
+                        break;
                     case MachineKind.Vnc:
                         MaybeWakeAndLearnMac(m);
                         ConnectVncInQuadrum(m);
@@ -480,6 +487,9 @@ namespace Roda.Machines
                     break;
                 case MachineKind.Qemu:
                     Report(m, "Could not shut down {0}", Qemu.ShutDown(m));
+                    break;
+                case MachineKind.QemuOutside:
+                    Report(m, "Could not end {0}", QemuOutside.End(m));
                     break;
                 case MachineKind.Container:
                     MarkPending(m, MachineState.Stopping, TimeSpan.FromMinutes(1));

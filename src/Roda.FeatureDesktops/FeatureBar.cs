@@ -108,6 +108,9 @@ namespace Roda.FeatureDesktops
         /// <summary>A program on the bar was clicked: bring it to the large place.</summary>
         public event Action<FeatureBar, IntPtr> ProgramPicked;
 
+        /// <summary>The room's name was clicked: show its launcher page (rooms that have one).</summary>
+        public event Action<FeatureBar> LauncherPicked;
+
         /// <summary>A window on the bar is to be closed: its X, a middle click, or Close on its right-click menu.</summary>
         public event Action<FeatureBar, IntPtr> ClosePicked;
 
@@ -167,10 +170,29 @@ namespace Roda.FeatureDesktops
 
             // left: the desktop's menu, what is playing, the programs
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            // a room with a launcher page: its name shows the page, and the old menu is "Settings ▾"
+            bool hasLauncher = FeatureWallpaper.HasList(desktop.Kind);
+            string roomName = FeatureKinds.DisplayName(desktop.Kind);
+            if (hasLauncher)
+            {
+                var name = new Button
+                {
+                    Content = "▣ " + roomName,
+                    ToolTip = "Show the launcher",
+                    FontWeight = FontWeights.SemiBold,
+                    Height = 26,
+                    Padding = new Thickness(6, 0, 6, 0),
+                    Margin = new Thickness(0, 0, 2, 0),
+                    Focusable = false,
+                };
+                StyleFlat(name);
+                name.Click += (s, e) => LauncherPicked?.Invoke(this);
+                left.Children.Add(name);
+            }
             _menuButton = new Button
             {
-                Content = "▣ " + FeatureKinds.DisplayName(desktop.Kind) + " ▾",
-                FontWeight = FontWeights.SemiBold,
+                Content = hasLauncher ? "Settings ▾" : "▣ " + roomName + " ▾",
+                FontWeight = hasLauncher ? FontWeights.Normal : FontWeights.SemiBold,
                 Height = 26,
                 Padding = new Thickness(6, 0, 6, 0),
                 Margin = new Thickness(0, 0, 8, 0),

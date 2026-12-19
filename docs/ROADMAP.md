@@ -68,6 +68,25 @@ First made on 11 Dec 2026 from a check of the roadmap against the code on main (
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
+### A desktop for each screen (16 Dec 2026, cards 2340A-2355C of 7-8 Dec)
+
+Built on Erlend's word of 16 Dec; it replaces 2870A's "screens have no numbers" at the PC. The main screen keeps
+Windows' desktops; each other screen has Roda's own, hidden with Windows' cloaking. Where each hidden window belongs is
+kept in `screen-desktops.json` in Roda's data folder. Tried on 17 Dec in a test VM with three screens (two of them
+virtual), Explorer as the shell with Roda beside it: switching by dot, wheel, list and keys; new, rename, close; moving a
+window to another screen, desktop or Windows desktop; picking another screen's desktop; a second Windows desktop; screens
+off and back; quit, kill and restart; the tick; a room made and removed. **Not tried**: a real monitor unplugged, a real
+PC's screens and everyday programs, a program running as administrator, RodaPE running (it builds).
+
+| Cards | What | Status |
+|---|---|---|
+| 2340A, 2342A, 2344A, 2347A, 2349B-2351A, 2355C | Own desktops and numbers per screen, the list grouped by screen, wheel, keys, "Move to desktop", new, rename, close; a tick in the list turns it off | Built |
+| 2343A | Any screen picks any desktop | Part built: a screen other than the main one brings any screen's desktop to itself. Windows' desktops show on the main screen only (2344A), so picking one elsewhere switches the main screen; picking a screen's desktop from the main screen switches that screen |
+| 2341C | Screens numbered by place, kept by the monitor's id | Part built: changing the numbers on a drawing in Settings is not |
+| 2345C | Cloaking; on an unknown Windows build, minimising with a line in Settings | Part built: on an unknown build the screens simply share one desktop |
+| 2346A, 2348A | New windows; an unplugged screen's windows show on another and go back when it returns | Built; unplugging tried only as switching virtual screens off and on |
+| 2352A, 2353A, 2354C | Rooms and machines as desktops in a screen's row | Not built: a room still takes a whole screen, and its button steps through Windows' desktops |
+
 ### Dossier as Roda's file manager (16 Dec 2026, Dossier's questions 121B, 122A, 123A)
 
 Decided on Dossier's decision page (Dossier's own numbers, not Roda card numbers; its record is the "Explorer mode" section of

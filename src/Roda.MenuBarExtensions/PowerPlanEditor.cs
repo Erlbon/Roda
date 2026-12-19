@@ -86,9 +86,12 @@ namespace Roda.MenuBarExtensions
             toggle.Children.Add(_all);
             toggle.Children.Add(_allLabel);
             var heading = new TextBlock { Text = AutoTranslate.Text("Power plans"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(14, 14, 14, 8) };
+            var credit = new CreditLine { Credit = "PowerPlanHub", Margin = new Thickness(14, 0, 14, 12) };
             var left = new DockPanel { Width = 230 };
             DockPanel.SetDock(toggle, Dock.Bottom);
             DockPanel.SetDock(heading, Dock.Top);
+            DockPanel.SetDock(credit, Dock.Bottom);
+            left.Children.Add(credit);
             left.Children.Add(toggle);
             left.Children.Add(heading);
             left.Children.Add(new ScrollViewer { Content = _plansList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
