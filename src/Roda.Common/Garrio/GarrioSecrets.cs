@@ -4,8 +4,8 @@ using System;
 namespace Roda.Common.Garrio
 {
     /// <summary>What Roda keeps for the Garrio engine in Windows Credential Manager. The engine never stores a secret or
-    /// the history key (INTERFACE.md, section 2): Roda holds them and sends them over the pipe when the engine reports
-    /// ready. Credential names are "&lt;prefix&gt;/history-key", "&lt;prefix&gt;/history-plain-confirmed" and
+    /// the history key (INTERFACE.md, section 2): Roda holds them and sends them over the pipe, the key when the engine
+    /// reports ready and an account's password when it is asked for. Credential names are "&lt;prefix&gt;/history-key", "&lt;prefix&gt;/history-plain-confirmed" and
     /// "&lt;prefix&gt;/account/&lt;protocol&gt;/&lt;name&gt;".</summary>
     public sealed class GarrioSecrets
     {

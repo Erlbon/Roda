@@ -23,11 +23,14 @@ namespace Roda.Common.Garrio
             public int State = -1;
             public string Error = "";
             public List<(string Id, string Name)> Contacts = new List<(string, string)>();
+            /// <summary>The engine waits for this account's password (password_needed) and Roda holds none that works.</summary>
+            public bool NeedsPassword;
+            public bool PasswordRejected;
 
             public bool Connected => State == 2;
 
             /// <summary>3244A: a dropped account says why in the engine's own words; Roda draws no QR or login screen yet.</summary>
-            public bool NeedsAttention => State == 0 && Error.Length > 0;
+            public bool NeedsAttention => NeedsPassword || (State == 0 && Error.Length > 0);
 
             public string Title => string.IsNullOrEmpty(Name) ? Id : Name;
         }
@@ -120,11 +123,23 @@ namespace Roda.Common.Garrio
         }
 
         /// <summary>3243A: sends add_account; the account shows once the engine answers account_added.</summary>
-        public bool AddAccount(string protocol, string name)
+        public bool AddAccount(string protocol, string name, string password = "")
         {
-            bool ok = _send("add_account", new (string, object)[] { ("protocol", protocol), ("name", name) });
+            var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
+            if (password.Length > 0) fields.Add(("secret", password));
+            bool ok = _send("add_account", fields.ToArray());
             if (ok) _pendingAdds.Enqueue((protocol, name));
             return ok;
+        }
+
+        /// <summary>The answer to an account that needs its password.</summary>
+        public bool SetPassword(string accountId, string password)
+        {
+            var a = Accounts.FirstOrDefault(x => x.Id == accountId);
+            if (a == null || !_send("set_password", new (string, object)[] { ("account", accountId), ("password", password) })) return false;
+            a.NeedsPassword = false;
+            Changed?.Invoke();
+            return true;
         }
 
         /// <summary>3244A "Try again": a disconnected account starts a new attempt (engine command enable_account).</summary>
@@ -202,6 +217,9 @@ namespace Roda.Common.Garrio
                 case "account_state":
                     AccountState(body);
                     break;
+                case "password_needed":
+                    PasswordNeeded(body);
+                    break;
                 case "contacts":
                     Contacts(body);
                     break;
@@ -242,7 +260,17 @@ namespace Roda.Common.Garrio
             if (a == null) return;
             a.State = body.TryGetProperty("state", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetInt32() : a.State;
             a.Error = a.State == 2 ? "" : Str(body, "error");
-            if (a.Connected) _send("contacts", new (string, object)[] { ("account", a.Id) });
+            if (!a.Connected) return;
+            a.NeedsPassword = false;
+            _send("contacts", new (string, object)[] { ("account", a.Id) });
+        }
+
+        private void PasswordNeeded(JsonElement body)
+        {
+            var a = Accounts.FirstOrDefault(x => x.Id == Str(body, "account"));
+            if (a == null) return;
+            a.NeedsPassword = true;
+            a.PasswordRejected = Str(body, "error").Length > 0;
         }
 
         private void Contacts(JsonElement body)

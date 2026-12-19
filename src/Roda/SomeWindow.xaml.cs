@@ -163,11 +163,13 @@ namespace Roda
                 head.Children.Add(row);
                 if (a.NeedsAttention)
                 {
-                    head.Children.Add(new TextBlock { Text = a.Error, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DarkOrange });
-                    var again = Btn("Try again", () => _model.Retry(a.Id));
-                    again.HorizontalAlignment = HorizontalAlignment.Left;
-                    again.Margin = new Thickness(0, 3, 0, 0);
-                    head.Children.Add(again);
+                    var account = a;
+                    var why = !a.NeedsPassword ? a.Error : Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.");
+                    head.Children.Add(new TextBlock { Text = why, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DarkOrange });
+                    var fix = a.NeedsPassword ? Btn("Password...", () => AskPassword(account)) : Btn("Try again", () => _model.Retry(account.Id));
+                    fix.HorizontalAlignment = HorizontalAlignment.Left;
+                    fix.Margin = new Thickness(0, 3, 0, 0);
+                    head.Children.Add(fix);
                 }
                 _left.Children.Add(head);
                 foreach (var c in _model.Conversations.Where(c => c.AccountId == a.Id))
@@ -244,28 +246,62 @@ namespace Roda
             menu.IsOpen = true;
         }
 
+        private Window Dialog(string title)
+        {
+            var dialog = new Window { Title = title, Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
+            return dialog;
+        }
+
+        private void AskPassword(SomeRoomModel.Account a)
+        {
+            var dialog = Dialog(Text($"Password for {a.Title}"));
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            var password = new PasswordBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            System.Windows.Automation.AutomationProperties.SetName(password, Text("Password"));
+            panel.Children.Add(new TextBlock { Text = Text("Password") });
+            panel.Children.Add(password);
+            var kept = new TextBlock { Text = Text("Kept in Windows Credential Manager."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+            kept.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            panel.Children.Add(kept);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = Btn("OK", () => { if (password.Password.Length > 0 && _model.SetPassword(a.Id, password.Password)) dialog.Close(); });
+            ok.IsDefault = true;
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = true;
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            dialog.Loaded += (s, e) => password.Focus();
+            dialog.ShowDialog();
+        }
+
         private void ShowAccounts()
         {
-            var dialog = new Window { Title = Text("Accounts"), Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
-            dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
+            var dialog = Dialog(Text("Accounts"));
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
             service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
             var name = new TextBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            var password = new PasswordBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            System.Windows.Automation.AutomationProperties.SetName(password, Text("Password (only if the service uses one)"));
             foreach (var a in _model.Accounts) panel.Children.Add(AccountRow(dialog, panel, a));
             panel.Children.Add(new TextBlock { Text = Text("Add account"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 6) });
             panel.Children.Add(new TextBlock { Text = Text("Service") });
             panel.Children.Add(service);
             panel.Children.Add(new TextBlock { Text = Text("Name") });
             panel.Children.Add(name);
+            panel.Children.Add(new TextBlock { Text = Text("Password (only if the service uses one)") });
+            panel.Children.Add(password);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var add = Btn("Add", () => { });
             add.IsDefault = true;
             add.Click += (s, e) =>
             {
                 if (service.SelectedItem == null || name.Text.Trim().Length == 0) return;
-                _model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim());
+                _model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim(), password.Password);
                 dialog.Close();
             };
             buttons.Children.Add(add);
