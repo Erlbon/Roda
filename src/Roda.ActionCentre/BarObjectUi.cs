@@ -83,11 +83,13 @@ namespace Roda.ActionCentre
             button.Style = _stripButton;
         }
 
-        public static Path CreateIcon(BarObject o, double size, string brushKey)
+        public static Path CreateIcon(BarObject o, double size, string brushKey) => CreateIcon(IconData(o), size, brushKey);
+
+        public static Path CreateIcon(string pathData, double size, string brushKey)
         {
             var p = new Path
             {
-                Data = Geometry.Parse(IconData(o)),
+                Data = Geometry.Parse(pathData),
                 StrokeThickness = Roda.Common.IconLine.For(1.7),   // the thin set (12 Dec 2026)
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
