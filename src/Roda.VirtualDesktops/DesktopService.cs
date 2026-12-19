@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Threading;
+using Roda.Common;
 using Roda.VirtualDesktops.Native;
 
 namespace Roda.VirtualDesktops
@@ -15,7 +16,8 @@ namespace Roda.VirtualDesktops
     /// Windows' virtual desktops for the whole of Roda: which one is current, the list and names, and the actions
     /// (2195A). One instance, on the UI thread (<see cref="Start"/>); it reads Windows' state a few times a second and
     /// raises <see cref="Changed"/> when the list, a name or the current desktop changes. If Explorer restarts, the
-    /// connection is made again. As the shell (no Explorer) there are no desktops (1862C): Reach is None.
+    /// connection is made again. As the shell the desktops come with Windows' app host (<see cref="WindowsAppsHost"/>);
+    /// without it (safe mode) there are none (1862C): Reach is None.
     /// </summary>
     public sealed class DesktopService : IEveryDesktopPins
     {
@@ -96,9 +98,9 @@ namespace Roda.VirtualDesktops
             try { _public = NewPublished(); }
             catch (Exception ex) { LastProblem = "published interface: " + ex.Message; }
 
-            if (!ExplorerRuns())
+            if (!DesktopsServed())
             {
-                LastProblem = "Explorer is not running";
+                LastProblem = "Explorer is not running, and Windows' app host is not up";
                 return;
             }
             if (TryFull()) return;
@@ -159,11 +161,9 @@ namespace Roda.VirtualDesktops
             return found;
         }
 
-        private static bool ExplorerRuns()
-        {
-            // Windows' desktops live in Explorer's shell (its taskbar window), not just in any explorer.exe
-            return FindWindow("Shell_TrayWnd", null) != IntPtr.Zero;
-        }
+        // Windows' desktops come with Explorer's shell (its taskbar window, not just any explorer.exe) or, where Roda
+        // is the shell, with the app host, which leaves no taskbar window
+        private static bool DesktopsServed() => FindWindow("Shell_TrayWnd", null) != IntPtr.Zero || WindowsAppsHost.IsUp;
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr FindWindow(string cls, string title);

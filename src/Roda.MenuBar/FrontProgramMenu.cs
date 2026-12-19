@@ -49,12 +49,16 @@ namespace Roda.MenuBar
             // (ForegroundEvents); it was a look every 400 ms. The first look comes once the bar is built.
             _handler = Tick;
             Subscribe();
-            ScreenDesktops.Changed += OnScreenDesktops;
+            ScreenDesktops.Changed += OnDesktopChanged;
+            DesktopService.Start().Changed += OnDesktopChanged;
             _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Tick));
         }
 
-        // a screen changed desktop: the last program may be hidden now, and no window event says so
-        private void OnScreenDesktops(object sender, EventArgs e)
+        // a screen or Windows changed desktop: the last program may be hidden now, and no window event says so
+        private void OnDesktopChanged(object sender, EventArgs e) => ForgetIfGone();
+
+        // the last program's window was closed, or is on another desktop
+        private void ForgetIfGone()
         {
             if (_front != IntPtr.Zero && !IsProgramWindow(_front)) Show(IntPtr.Zero);
         }
@@ -86,7 +90,8 @@ namespace Roda.MenuBar
 
         public void Detach()
         {
-            ScreenDesktops.Changed -= OnScreenDesktops;
+            ScreenDesktops.Changed -= OnDesktopChanged;
+            DesktopService.Instance.Changed -= OnDesktopChanged;
             Unsubscribe();
         }
 
@@ -116,7 +121,8 @@ namespace Roda.MenuBar
                 IntPtr fg = GetForegroundWindow();
                 if (fg == IntPtr.Zero) { Show(IntPtr.Zero); return; }
                 GetWindowThreadProcessId(fg, out uint pid);
-                if ((int)pid == _ownPid) return;   // Roda's own menus and panels: the last program stays
+                // Roda's own menus and panels: the last program stays. As the shell the empty desktop is Roda's own too.
+                if ((int)pid == _ownPid) { ForgetIfGone(); return; }
                 IntPtr top = GetAncestor(fg, 3);   // GA_ROOTOWNER
                 Show(IsProgramWindow(top == IntPtr.Zero ? fg : top) ? (top == IntPtr.Zero ? fg : top) : IntPtr.Zero);
             }

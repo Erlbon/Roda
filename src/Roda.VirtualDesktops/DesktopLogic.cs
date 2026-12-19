@@ -25,7 +25,7 @@ namespace Roda.VirtualDesktops
     /// <summary>How much of Windows' desktops Roda can reach (2196A).</summary>
     public enum DesktopReach
     {
-        /// <summary>No virtual desktops: Explorer is not running (Roda as the shell, 1862C) or Windows has none.</summary>
+        /// <summary>No virtual desktops: neither Explorer nor Windows' app host is there, or Windows has none.</summary>
         None,
         /// <summary>The published part only: the list, the names and switching by Windows' own keys.</summary>
         Limited,
