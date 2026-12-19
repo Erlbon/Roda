@@ -2156,6 +2156,8 @@ the branch.
 | 3085B | Boxes fold to heading and count with a click on the heading, as in the Machines panel; all start open; the folds are remembered | small | 3aq |
 | 3086A | The Box colours group in the Settings window gets one row, "Settings menu", for all the menu's boxes, as the Programs menu has; Default is the theme's own ground | small | 2979B, 2980A |
 
+**Edit mode (19 Dec 2026, asked for in chat after the menu showed in two columns).** An Edit button on the search line, as the Files menu's: the number of columns (Auto, 1 to 4; one column scrolls as a whole), and on each row and box a toggle for who sees it, User, Expert or None. "Expert view" beside it shows the Expert rows too. None is also left out of this menu's search line; pins always show.
+
 Rules applied without a question (drawn on the page): while Roda is the shell, a note line across the top and every Windows Settings line greyed with the reason (2049A); the category icons in front of each heading (2051A); a small screen gets more columns, as the Files menu does (not seen on a small screen yet).
 
 ## 3as. Decided: Roda settings, the setup and the Roda menu, cleared up (13 Dec 2026, cards 3010-3013, 3020-3024)

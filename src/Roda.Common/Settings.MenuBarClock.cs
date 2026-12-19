@@ -133,6 +133,36 @@ namespace Roda.Common
             set => Set(ref _settingsMenuFolded, value ?? new string[0]);
         }
 
+        // The Settings menu's Edit mode: how many columns of boxes (1-4; 0 = two or more, as the screen's height needs).
+        private int _settingsMenuColumns;
+        public int SettingsMenuColumns
+        {
+            get => _settingsMenuColumns;
+            set => Set(ref _settingsMenuColumns, value);
+        }
+
+        // Edit mode's rows and boxes never shown (page ids), and those shown only in the expert view.
+        private string[] _settingsMenuHidden = new string[0];
+        public string[] SettingsMenuHidden
+        {
+            get => _settingsMenuHidden;
+            set => Set(ref _settingsMenuHidden, value ?? new string[0]);
+        }
+
+        private string[] _settingsMenuExpert = new string[0];
+        public string[] SettingsMenuExpert
+        {
+            get => _settingsMenuExpert;
+            set => Set(ref _settingsMenuExpert, value ?? new string[0]);
+        }
+
+        private bool _settingsMenuExpertView;
+        public bool SettingsMenuExpertView
+        {
+            get => _settingsMenuExpertView;
+            set => Set(ref _settingsMenuExpertView, value);
+        }
+
         #endregion
 
         #region Programs menu (11 Dec 2026)

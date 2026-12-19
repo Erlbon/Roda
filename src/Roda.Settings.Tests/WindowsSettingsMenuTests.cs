@@ -213,10 +213,53 @@ namespace Roda.Settings.Tests
         {
             var s = new Roda.Common.Settings();
             Assert.Empty(s.SettingsMenuFolded);
-            string[] folded = SettingsMenuRules.ToggleFold(s.SettingsMenuFolded, "privacy");
-            Assert.True(SettingsMenuRules.IsFolded(folded, "Privacy"));
-            Assert.False(SettingsMenuRules.IsFolded(folded, "system"));
-            Assert.Empty(SettingsMenuRules.ToggleFold(folded, "PRIVACY"));
+            string[] folded = SettingsMenuRules.Toggle(s.SettingsMenuFolded, "privacy");
+            Assert.True(SettingsMenuRules.IsListed(folded, "Privacy"));
+            Assert.False(SettingsMenuRules.IsListed(folded, "system"));
+            Assert.Empty(SettingsMenuRules.Toggle(folded, "PRIVACY"));
+        }
+
+        [Fact]
+        public void TheToggle_goesUserExpertNone_andEachLevelHidesFromWhoItShould()
+        {
+            string[] expert = new string[0], never = new string[0];
+            RowLevel Step()
+            {
+                RowLevel next = SettingsMenuRules.Next(SettingsMenuRules.LevelOf(expert, never, "system"));
+                (expert, never) = SettingsMenuRules.SetLevel(expert, never, "system", next);
+                return SettingsMenuRules.LevelOf(expert, never, "system");
+            }
+
+            RowLevel level = Step();
+            Assert.Equal(RowLevel.Expert, level);
+            Assert.False(SettingsMenuRules.IsShown(level, expertView: false));
+            Assert.True(SettingsMenuRules.IsShown(level, expertView: true));
+
+            level = Step();
+            Assert.Equal(RowLevel.None, level);
+            Assert.False(SettingsMenuRules.IsShown(level, expertView: true));
+
+            Assert.Equal(RowLevel.User, Step());
+            Assert.Empty(expert);
+            Assert.Empty(never);
+        }
+
+        [Fact]
+        public void Search_leavesOutWhatIsNeverShown_alsoUnderAHiddenBox()
+        {
+            SettingsPage display = SettingsMenuRules.Search(WindowsSettingsPages.All, "display", PcParts.Unknown).First().Page;
+            var found = SettingsMenuRules.Search(WindowsSettingsPages.All, "display", PcParts.Unknown, never: new[] { display.Parent.Id });
+            Assert.DoesNotContain(found, h => h.Page == display);
+        }
+
+        [Theory]
+        [InlineData(0, 2, 4)]
+        [InlineData(1, 1, 1)]
+        [InlineData(3, 3, 3)]
+        [InlineData(9, 2, 4)]
+        public void TheChosenColumns_areExact_andAnythingElseIsAuto(int chosen, int least, int most)
+        {
+            Assert.Equal((least, most), SettingsMenuRules.ColumnRange(chosen));
         }
 
         // ---- pins (2047A) and the new install's defaults (2048A) ----

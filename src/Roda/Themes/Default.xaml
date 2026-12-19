@@ -1710,6 +1710,9 @@
                                        Cursor="Hand"
                                        Text="&#x25B2;"
                                        ToolTip="Move up" />
+                            <ContentPresenter DockPanel.Dock="Right"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding common:MenuBoxes.HeadingButton}" />
                             <TextBlock x:Name="editGrip"
                                        Style="{StaticResource editPart}"
                                        Visibility="Collapsed"

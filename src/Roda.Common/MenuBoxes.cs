@@ -44,7 +44,7 @@ namespace Roda.Common
 
         /// <summary>On the menu's top item: its boxes fill at least this many columns side by side, more when the screen's
         /// height needs them (3000, 13 Dec 2026: the Roda menu's answer of the same day, "horisontally, like the program
-        /// menu"). 0 or 1: one column, the boxes stacked.</summary>
+        /// menu"). 1: one column that scrolls as a whole. 0: one column, the boxes stacked.</summary>
         public static readonly DependencyProperty ColumnsProperty =
             DependencyProperty.RegisterAttached("Columns", typeof(int), typeof(MenuBoxes), new PropertyMetadata(0));
         public static int GetColumns(DependencyObject d) => (int)d.GetValue(ColumnsProperty);
@@ -112,6 +112,13 @@ namespace Roda.Common
             DependencyProperty.RegisterAttached("Editing", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
         public static bool GetEditing(DependencyObject d) => (bool)d.GetValue(EditingProperty);
         public static void SetEditing(DependencyObject d, bool value) => d.SetValue(EditingProperty, value);
+
+        /// <summary>A button the menu puts at a heading's right (the Settings menu's Edit mode). A separator is disabled, so
+        /// it hears nothing itself: the menu finds what is under the pointer on the heading's own events.</summary>
+        public static readonly DependencyProperty HeadingButtonProperty =
+            DependencyProperty.RegisterAttached("HeadingButton", typeof(UIElement), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static UIElement GetHeadingButton(DependencyObject d) => (UIElement)d.GetValue(HeadingButtonProperty);
+        public static void SetHeadingButton(DependencyObject d, UIElement value) => d.SetValue(HeadingButtonProperty, value);
 
         /// <summary>A heading dragged over in Edit mode: a bar above or below it marks where the dragged box will land.</summary>
         public static readonly DependencyProperty DropMarkProperty =
@@ -185,7 +192,7 @@ namespace Roda.Common
         /// <summary>How wide the menu may be: more columns than fit are dropped, and their boxes scroll.</summary>
         public double RoomWidth { get => (double)GetValue(RoomWidthProperty); set => SetValue(RoomWidthProperty, value); }
 
-        private bool InColumns => InBoxes && Columns > 1;
+        private bool InColumns => InBoxes && Columns > 0;
 
         private const double Side = 8, Edge = 5, Gap = 8, PadX = 4, PadY = 5, Corner = 6;
 
@@ -309,7 +316,9 @@ namespace Roda.Common
             public double Cap = double.PositiveInfinity;
             public double Avail;   // room for lines, set by the last layout
             public double ListTop;   // where the lines start, set by the last layout
-            public UIElement Key => Heading ?? Lines[0];
+            /// <summary>The one column's list: its scroll position is kept by this line, which outlives a rebuild of the rest.</summary>
+            public UIElement Anchor;
+            public UIElement Key => Anchor ?? Heading ?? Lines[0];
             public double Height => Math.Min(Cap, 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Lines.Sum(l => l.DesiredSize.Height));
             public double Width => Math.Max(Heading?.DesiredSize.Width ?? 0, Lines.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max()) + 2 * PadX;
         }
@@ -526,6 +535,17 @@ namespace Roda.Common
             ForgetColumns();
             _places = new List<KeyValuePair<UIElement, Rect>>();
             var (plain, boxes, nowhere, lead) = Group();
+            // all the boxes cannot fit under each other: in one column their headings and lines are one list that scrolls
+            if (Columns == 1 && boxes.Count > 0)
+            {
+                var one = new Box { Anchor = plain.FirstOrDefault() };
+                foreach (Box b in boxes)
+                {
+                    if (b.Heading != null) one.Lines.Add(b.Heading);
+                    one.Lines.AddRange(b.Lines);
+                }
+                boxes = new List<Box> { one };
+            }
             var current = new HashSet<UIElement>(boxes.Select(b => b.Key));   // lines rebuilt since: their old keys go (card 3447)
             foreach (UIElement gone in _first.Keys.Where(k => !current.Contains(k)).ToList()) _first.Remove(gone);
             double leadHeight = lead.Sum(l => l.DesiredSize.Height), leadWidth = lead.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max();
