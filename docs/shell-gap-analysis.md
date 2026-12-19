@@ -5,8 +5,9 @@ a Windows 11 VM (main at bb00219f). Rows marked "16 Dec" were re-checked against
 830 commits later); card numbers point into `ROADMAP.md`, whose status columns were last audited 11 Dec, so the code
 decided each row. Rows marked "19 Dec" were re-checked against main at 82183ecd (390 commits after a8183972) by reading
 the code, `ROADMAP.md` and `action-centre-handover.md`; no VM run was made for that update. Rows marked "19 Dec, evening"
-were changed after the Windows apps work (PRs #473 and #474), tried in a test VM (see "Windows' app host" below). The
-latest release, Roda 0.4.1375 (18 Dec), is older than both: a row that says "not released" is on main only.
+were changed after the Windows apps work (PRs #473 and #474), tried in a test VM (see "Windows' app host" below), and
+rows marked "20 Dec" after the desktop menu fix (PR #477, tried in the test VM before it was merged). The latest
+release, Roda 0.4.1375 (18 Dec), is older than all of these: a row that says "not released" is on main only.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
@@ -17,7 +18,8 @@ Windows Update and Display links, other programs' toasts on screen and Alt+Tab w
 to Part. Neither that nor the power-mode change is released: release 0.4.1375 has 57, 27 in part, 21 missing and 4
 untried. Of the 13 Dec risks, the fallback from a crash loop was seen working in a VM on 18 Dec, other programs' toasts
 reach the status panel, and on 19 Dec the Settings app opened and Win+E, I, R, D and S did their own jobs, not the
-Programs menu, with Roda as the shell in a VM.
+Programs menu, with Roda as the shell in a VM. The desktop menu fix of 20 Dec leaves the counts as they are: virtual
+desktops stays in Part until the rest of it has been tried as the shell.
 
 **The code cannot settle everything.** A row marked "VM re-test" had its status from the 13 Dec VM run, and code since
 then targets it, but only another VM run can show it works. Of the rows still marked Missing, the Explorer-hosted ones
@@ -166,9 +168,9 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Alt+Tab | Has ⚠ | 13 Dec: switches windows, but draws no switcher. No Alt+Tab code in Roda. 19 Dec, evening: with the app host Windows draws its switcher with previews (first trial; not tried again with the built-in start) | 902 |
-| Task View (Win+Tab) | Missing ⚠ | 13 Dec: Win+Tab opened the Programs menu; the key is now held with no action (759b74cb). `TaskViewCommand.cs` is not offered when Roda is the shell. 19 Dec, evening: with the app host, which now takes Win+Tab, Task View still did not appear (first trial) | 484 |
+| Task View (Win+Tab) | Missing ⚠ | 13 Dec: Win+Tab opened the Programs menu; the key is now held with no action (759b74cb). `TaskViewCommand.cs` is not offered when Roda is the shell. 19 Dec, evening: with the app host, which now takes Win+Tab, Task View still did not appear (first trial). 20 Dec: the desktop menu, now shown as the shell, has its Task View line greyed there, without saying why | 484 |
 | Snap layouts, Win+arrows | Part ⚠ | 13 Dec: Win+Left and Win+Z opened the Programs menu; nothing snapped. The keys are now held with no action; nothing snaps. 19 Dec, evening: with the app host Win+Left snaps (first trial). Snap layouts (Win+Z, the maximise button) not tried | 902 |
-| Virtual desktops | Part ⚠ | `Roda.VirtualDesktops`; registry fallback; as the shell there are no desktops (1862C), reach is None. 14 Dec: read off the UI thread and full control back after an Explorer restart (a30ee358). Roda's own switching not tried. VM re-test. 19 Dec: every screen but the main one has desktops of Roda's own (2340A-2355C; tried 17 Dec in a VM with three screens, with Explorer as the shell; not released). The main screen still uses Windows'. 19 Dec, evening: with the app host Windows' desktops work as the shell (Win+Ctrl+D and switching, first trial), but Roda's own switcher did not show on the menu bar (built-in start) | 494 |
+| Virtual desktops | Part ⚠ | `Roda.VirtualDesktops`; registry fallback; until 19 Dec there were no desktops as the shell (1862C). 14 Dec: read off the UI thread and full control back after an Explorer restart (a30ee358); VM re-test. 19 Dec: every screen but the main one has desktops of Roda's own (2340A-2355C; tried 17 Dec in a VM with three screens, with Explorer as the shell; not released). The main screen still uses Windows'. 19 Dec, evening: with the app host Windows' desktops work as the shell (Win+Ctrl+D and switching, first trial), but Roda's own switcher did not show on the menu bar (built-in start). 20 Dec: it shows them (PR #477: Roda had looked only for Explorer's taskbar; not released). VM: switching, the list, New and Close this desktop, also after a host crash. Not tried as the shell: renaming, the mouse wheel, moving a window to a desktop, show on every desktop, the per-screen desktops, several screens. Safe mode has no desktops. Roda's own desktops on the main screen (1862C) are not built | 494 |
 | Feature desktops, Machines menu | Has | Roda's own | 3l-3n |
 
 ## 10. Keys, input and accessibility
@@ -240,7 +242,7 @@ RodaPE, none of this starts. Tried in a test VM, Windows build 26200: first with
 | Start-up cost | built-in start | 0.3 to 0.5 s |
 | Alt+Tab, Win+Left snap, Windows' virtual desktops, banners and Roda hiding them | first trial | Work |
 | Task View; emoji panel | first trial | Did not appear (Roda holds Win+. itself) |
-| Roda's own desktop menu on the menu bar | built-in start | Does not show, though it does with Explorer as the shell |
+| Roda's own desktop menu on the menu bar | built-in start | Did not show, though it did with Explorer as the shell. Fixed 20 Dec (PR #477) |
 
 Not tried: lock and sleep, media keys, several screens, whether a notification shows twice, Windows build 26100.
 
@@ -276,7 +278,7 @@ or the left and right panels, and a right-click menu on the rail.
 A plan, not a schedule: nothing starts until Erlend says so. Each of the 48 rows that is not Has is in exactly one
 stage. Sizes are the ones on the cards in `ROADMAP.md`; "-" means no card gives one.
 
-### Stage A: try what is built (18 rows, no new code)
+### Stage A: try what is built (19 rows, no new code)
 
 First, because the results say what stages B and C still have to build. The same VM run should re-test the other rows
 marked "VM re-test", and run card 915 (PowerToys with Roda as the shell) if Windows' own snapping is not enough. What has not
@@ -292,6 +294,7 @@ the same run.
 | Start-up speed | Time from sign-in to usable bars (498) | Real PC |
 | Win key | Win+Shift+S; the key in a program run as administrator | VM |
 | Snap layouts, Win+arrows | Win+Z, the maximise button, the other arrows | VM |
+| Virtual desktops | As the shell: rename, the mouse wheel, move a window, show on every desktop, the per-screen desktops | VM, two screens |
 | Sums, commands, windows by typing | Sleep and hibernate | Real PC |
 | Middle-click new copy | Middle-click a File Explorer button; check the process list | VM |
 | Drag a file over a button | The Show desktop half, on a bar with its own foot | VM |
@@ -304,14 +307,16 @@ the same run.
 | Screen reader names | Narrator over the bars and menus | VM |
 | Screen added, removed, DPI | Unplug a monitor, change scaling | Real PC |
 
-### Stage B: what stands in the way of Roda as the shell (2 rows)
+### Stage B: what stands in the way of Roda as the shell (1 row)
 
-Seven rows earlier on 19 Dec: the app host did four, and Snap moved to stage A.
+Seven rows earlier on 19 Dec: the app host did four, and Snap moved to stage A. On 20 Dec virtual desktops moved to
+stage A too: Roda's switcher shows Windows' desktops as the shell (PR #477), so Task View no longer waits for it. Still
+open, with no row of its own: whether Roda also gets desktops of its own on the main screen (1862C), and the release of
+the per-screen desktops.
 
 | Order | Row | Work | Depends on | Cards, size |
 | --- | --- | --- | --- | --- |
-| 1 | Virtual desktops | Release the per-screen desktops; desktops on the main screen when Roda is the shell: Roda's own (1862C), or, now that Windows' work there, show those in Roda's switcher | Erlend's choice | 494, 1862C, large |
-| 2 | Task View | An overview of the desktops, reusing the live pictures (`DwmThumbnail.cs`) | 1; look is Erlend's choice | 484, - |
+| 1 | Task View | An overview of the desktops, reusing the live pictures (`DwmThumbnail.cs`) | Look is Erlend's choice | 484, - |
 
 ### Stage C: decided, ready to build (10 rows)
 
