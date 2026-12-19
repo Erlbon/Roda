@@ -52,6 +52,29 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AnAccountThatNeedsItsPasswordAsksForItUntilOneIsSent()
+        {
+            _m.AddAccount("prpl-ircv3", "anna", "test password");
+            Assert.Equal("test password", Field("add_account", "secret"));
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":0,\"error\":\"No valid SASL mechanisms found\"}");
+            Event("{\"event\":\"password_needed\",\"account\":\"acc1\",\"error\":\"No valid SASL mechanisms found\"}");
+            var a = _m.Accounts.Single();
+            Assert.True(a.NeedsPassword && a.PasswordRejected && a.NeedsAttention);
+
+            Assert.True(_m.SetPassword("acc1", "another one"));
+            Assert.Equal("another one", Field("set_password", "password"));
+            Assert.False(a.NeedsPassword);
+
+            // Waiting for it (state 3, no error) needs attention too, and connecting ends the question
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":3}");
+            Event("{\"event\":\"password_needed\",\"account\":\"acc1\"}");
+            Assert.True(a.NeedsPassword && !a.PasswordRejected && a.NeedsAttention);
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+            Assert.False(a.NeedsAttention);
+        }
+
+        [Fact]
         public void AFailedSendLeavesNothingWaitingForTheNextAccountOrChat()
         {
             bool works = false;
