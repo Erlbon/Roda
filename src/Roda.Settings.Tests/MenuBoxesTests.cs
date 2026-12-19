@@ -1,10 +1,13 @@
 // Roda addition (11 Dec 2026): the drop-down menus in rounded boxes (MenuBoxes.cs).
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using Roda.Common;
 using Xunit;
 
@@ -123,6 +126,61 @@ namespace Roda.Settings.Tests
             Assert.Equal(3, p.Boxes.Count);   // A, the folded box and B; the empty unfolded one draws nothing
             var open = Lay(2, Title("A"), Line(), Line(), Title("Open"), Line(), Line(), Title("B"), Line());
             Assert.True(p.DesiredSize.Height < open.DesiredSize.Height);
+        });
+
+        [DllImport("user32.dll")]
+        private static extern bool SetKeyboardState(byte[] keys);
+
+        [Fact]
+        public void A_heading_made_a_key_stop_takes_the_keyboard_and_the_mouse_still_passes_it_by() => OnSta(() =>
+        {
+            Separator heading = Title("B");
+            MenuBoxes.SetEditing(heading, true);
+            MenuBoxes.MakeKeyStop(heading);
+            var above = new MenuItem { Header = "a line" };
+            var panel = new FrameworkElementFactory(typeof(BoxedMenuPanel));
+            panel.SetValue(BoxedMenuPanel.BoxedProperty, true);
+            panel.SetValue(BoxedMenuPanel.ColumnsProperty, 2);
+            panel.SetValue(BoxedMenuPanel.FillProperty, Brushes.White);   // the box the click lands on
+            var menu = new Menu { ItemsPanel = new ItemsPanelTemplate(panel) };
+            menu.Items.Add(above);
+            menu.Items.Add(heading);
+            menu.Items.Add(new MenuItem { Header = "a line under it" });
+            var window = new Window
+            {
+                Left = -32000, Top = -32000, Width = 300, Height = 300, WindowStyle = WindowStyle.None,
+                ShowActivated = false, ShowInTaskbar = false, Content = menu,
+            };
+            window.Resources.MergedDictionaries.Add(IconFrameTests.Theme("Default.xaml"));
+            window.Show();
+            try
+            {
+                window.UpdateLayout();
+                above.Focus();
+                Assert.True(above.IsHighlighted);
+                above.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                Assert.True(heading.IsKeyboardFocused, "Down reached the heading");
+                Assert.False(above.IsHighlighted);
+
+                // with Ctrl the arrows are the heading's own (it moves its box), not a step in the walk
+                var keys = new byte[256];
+                keys[0x11] = keys[0xA2] = 0x80;   // Ctrl and left Ctrl down, for this thread only
+                SetKeyboardState(keys);
+                var ctrlDown = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                heading.RaiseEvent(ctrlDown);
+                SetKeyboardState(new byte[256]);
+                Assert.False(ctrlDown.Handled);
+                Assert.True(heading.IsKeyboardFocused);
+
+                // a click still lands on the panel, which hands it on once; the Edit mode's parts are still found under it
+                var host = (BoxedMenuPanel)VisualTreeHelper.GetParent(heading);
+                var remove = (FrameworkElement)heading.Template.FindName("editRemove", heading);
+                Point middle = new Point(remove.ActualWidth / 2, remove.ActualHeight / 2);
+                Assert.Same(host, host.InputHitTest(remove.TranslatePoint(middle, host)));
+                var hit = VisualTreeHelper.HitTest(heading, remove.TranslatePoint(middle, heading))?.VisualHit;
+                Assert.Equal("editRemove", (hit as FrameworkElement)?.Name);
+            }
+            finally { window.Close(); }
         });
 }
 }

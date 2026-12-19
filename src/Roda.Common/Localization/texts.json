@@ -1414,7 +1414,7 @@
   "Auto": "Auto",
   "Expert": "Ekspert",
   "Who sees this: User, Expert or None": "Hvem ser dette: Bruker, Ekspert eller Ingen",
-  "The button on each row and box says who sees it. Click it to change between User, Expert and None. On a row, Delete does the same from the keyboard.": "Knappen på hver linje og boks viser hvem som ser den. Klikk for å bytte mellom Bruker, Ekspert og Ingen. På en linje gjør Delete det samme fra tastaturet.",
+  "The button on each row and box says who sees it. Click it to change between User, Expert and None. On a row or box heading, Delete does the same from the keyboard.": "Knappen på hver linje og boks viser hvem som ser den. Klikk for å bytte mellom Bruker, Ekspert og Ingen. På en linje eller boksoverskrift gjør Delete det samme fra tastaturet.",
   "All program icons…": "Alle programikoner…",
   "GitHub's limit for this PC is reached; Roda asks again after {0:HH:mm}": "GitHubs grense for denne PC-en er nådd; Roda spør igjen etter {0:HH:mm}",
   "Swap left and right panels": "Bytt venstre og høyre panel",

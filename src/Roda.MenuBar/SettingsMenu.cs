@@ -273,6 +273,7 @@ namespace Roda.MenuBar
             // just read, which happens on the first opening after a start) keeps the same search line. A new one
             // took the focus away from the old, WPF dropped the focus to nothing, and that closed the menu.
             bool reuse = keepSearch && _searchLine != null && _root.Items.Count > 0 && _root.Items[0] == _searchLine;
+            var focused = _lines.OfType<Separator>().FirstOrDefault(s => s.IsKeyboardFocused)?.Tag as string;
             // a box line that has the keyboard goes with the rebuild, and a menu that loses the keyboard closes
             if (reuse && _lines.Any(l => l.IsKeyboardFocusWithin)) _search.Focus();
             if (reuse)
@@ -312,6 +313,10 @@ namespace Roda.MenuBar
                 .Where(p => p.Kind == SettingsPageKind.ControlPanel || p.Kind == SettingsPageKind.WindowsTools), null);
 
             if (typed.Length > 0) ShowResults();
+            // the heading that was folded or opened with the keys keeps them
+            if (focused != null)
+                _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+                    _lines.OfType<Separator>().FirstOrDefault(s => focused.Equals(s.Tag))?.Focus()));
         }
 
         /// <summary>One box: its heading and lines, less what Edit mode marked away; a box left with no line is not drawn.</summary>
@@ -375,7 +380,7 @@ namespace Roda.MenuBar
         /// folds are kept in the settings.</summary>
         private Separator Heading(string id, string title, string glyph, int count, bool folded)
         {
-            var heading = new Separator();
+            var heading = new Separator { Tag = id };
             MenuBoxes.SetTitle(heading, title);
             MenuBoxes.SetGlyph(heading, string.IsNullOrEmpty(glyph) ? null : glyph);
             MenuBoxes.SetCount(heading, count.ToString());
@@ -394,11 +399,16 @@ namespace Roda.MenuBar
                 else toggle();
             };
             // a keyboard stop in the menu's column walk (MenuBoxes.OnColumnKeys); Enter or Space folds it
-            heading.Focusable = true;
-            heading.FocusVisualStyle = null;
+            MenuBoxes.MakeKeyStop(heading);
             System.Windows.Automation.AutomationProperties.SetName(heading, string.Format(AutoTranslate.Text(folded ? "Show {0}" : "Fold {0}"), title));
             heading.KeyDown += (s, e) =>
             {
+                if (e.Key == Key.Delete && level.Button != null)
+                {
+                    e.Handled = true;
+                    level.Step();
+                    return;
+                }
                 if (e.Key != Key.Enter && e.Key != Key.Space) return;
                 e.Handled = true;
                 toggle();
@@ -513,7 +523,7 @@ namespace Roda.MenuBar
             }
             var hint = new TextBlock
             {
-                Text = "The button on each row and box says who sees it. Click it to change between User, Expert and None. On a row, Delete does the same from the keyboard.",
+                Text = "The button on each row and box says who sees it. Click it to change between User, Expert and None. On a row or box heading, Delete does the same from the keyboard.",
                 TextWrapping = TextWrapping.Wrap, FontSize = 12, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left,
             };
             hint.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");

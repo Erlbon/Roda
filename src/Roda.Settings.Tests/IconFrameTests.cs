@@ -130,7 +130,7 @@ namespace Roda.Settings.Tests
         }
 
         // the real theme files, with the picture sources dropped (they live in the Roda assembly, which this project does not reference)
-        private static ResourceDictionary Theme(string file)
+        internal static ResourceDictionary Theme(string file)
         {
             string dir = AppContext.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "Roda.sln")) && !Directory.Exists(Path.Combine(dir, "Roda.Taskbar")))
