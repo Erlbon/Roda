@@ -299,6 +299,17 @@ namespace Roda.Settings.Tests
         }
 
         [RealEngineFact]
+        public void AKeyMadeWhileConnectedOpensHistoryWithoutARestart()
+        {
+            using var engine = new Engine();
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.KeyNeeded));
+            engine.Secrets.SetHistoryKey("correct horse");
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenEncrypted));
+        }
+
+        [RealEngineFact]
         public void AWrongKeyClosesHistoryAndLeavesTheArchiveUntouched()
         {
             using var engine = new Engine();

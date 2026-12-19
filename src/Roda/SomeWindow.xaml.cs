@@ -1,8 +1,8 @@
 // Roda addition (new file, 16 Dec 2026, cards 3240A-3247B). Licensed under the Apache License 2.0. Desktop build only.
 // The first SoMe window: accounts with their conversations on the left (3241A), messages with send on the right, a strip when
 // the engine is not connected (3242A) and one for a closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio),
-// which holds the rules. Not in this slice: files, presence, typing, QR and login screens (the engine does not send them yet),
-// the history key screens (another thread: SomeRoomHost.OpenHistoryKeyScreens). "Get Spoke-Garrio..." is a line under the greyed SoMe line of the Roda menu (3251A), not in this window.
+// which holds the rules. Not in this slice: files, presence, typing, QR and login screens.
+// "Get Spoke-Garrio..." is a line under the greyed SoMe line of the Roda menu (3251A), not in this window.
 
 using System;
 using System.Linq;
@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Roda.Common;
 using Roda.Common.Garrio;
 using Roda.Common.Localization;
 
@@ -58,7 +59,7 @@ namespace Roda
             _newChat = Btn("New chat", ShowContacts);
             _accounts = Btn("Accounts", ShowAccounts);
             _stop = Btn("Stop Garrio", () => SomeRoomHost.StopEngine());
-            _historyButton = Btn("History key...", () => SomeRoomHost.OpenHistoryKeyScreens?.Invoke());
+            _historyButton = Btn("History key...", SomeRoomHost.OpenHistoryKeyWindow);
             Build();
             _model.Changed += Redraw;
             Redraw();
@@ -137,7 +138,7 @@ namespace Roda
             _historyStrip.Visibility = strip == null || _model.Selected == null ? Visibility.Collapsed : Visibility.Visible;
             _historyText.Text = strip == null ? "" : Text(strip);
             _historyText.SetResourceReference(TextBlock.ForegroundProperty, _model.HistoryNeedsKey ? "RodaBarAmber" : "RodaMuted");
-            _historyButton.Visibility = _model.HistoryNeedsKey && SomeRoomHost.OpenHistoryKeyScreens != null ? Visibility.Visible : Visibility.Collapsed;
+            _historyButton.Visibility = _model.HistoryNeedsKey ? Visibility.Visible : Visibility.Collapsed;
 
             DrawLeft();
             DrawMessages();
@@ -158,7 +159,7 @@ namespace Roda
                 dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, a.Connected ? "RodaBarProgressGood" : a.NeedsAttention ? "RodaBarAmber" : "RodaBarMuted");
                 System.Windows.Automation.AutomationProperties.SetName(dot, (string)dot.ToolTip);
                 row.Children.Add(dot);
-                row.Children.Add(new TextBlock { Text = (a.Protocol.Length > 0 ? a.Protocol + ", " : "") + a.Title, FontWeight = FontWeights.SemiBold });
+                row.Children.Add(new TextBlock { Text = (a.Protocol.Length > 0 ? _model.ProtocolName(a.Protocol) + ", " : "") + a.Title, FontWeight = FontWeights.SemiBold });
                 head.Children.Add(row);
                 if (a.NeedsAttention)
                 {
@@ -245,13 +246,15 @@ namespace Roda
 
         private void ShowAccounts()
         {
-            var dialog = new Window { Title = Text("Add account"), Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            var dialog = new Window { Title = Text("Accounts"), Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
             dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
             service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
             var name = new TextBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            foreach (var a in _model.Accounts) panel.Children.Add(AccountRow(dialog, panel, a));
+            panel.Children.Add(new TextBlock { Text = Text("Add account"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 6) });
             panel.Children.Add(new TextBlock { Text = Text("Service") });
             panel.Children.Add(service);
             panel.Children.Add(new TextBlock { Text = Text("Name") });
@@ -270,6 +273,21 @@ namespace Roda
             panel.Children.Add(buttons);
             dialog.Content = panel;
             dialog.ShowDialog();
+        }
+
+        private UIElement AccountRow(Window dialog, Panel rows, SomeRoomModel.Account a)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var remove = Btn("Remove...", () => { });
+            remove.Margin = new Thickness(6, 0, 0, 0);
+            remove.Click += (s, e) => RodaMessage.ShowOkCancel(dialog,
+                Text("Roda stops using this account. Your saved chats stay on this PC."),
+                Text($"Remove {a.Title}?"), RodaMessageImage.Warning, Text("Remove"), Text("Cancel"),
+                result => { if (result == true && _model.RemoveAccount(a.Id)) rows.Children.Remove(row); });
+            DockPanel.SetDock(remove, Dock.Right);
+            row.Children.Add(remove);
+            row.Children.Add(new TextBlock { Text = _model.ProtocolName(a.Protocol) + ", " + a.Title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            return row;
         }
 
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

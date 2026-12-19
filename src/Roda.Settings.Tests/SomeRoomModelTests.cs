@@ -183,6 +183,55 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ANewConnectionForgetsTheAccountsOfTheLastEngine()
+        {
+            ConnectedDemoAccount();
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            Event("{\"event\":\"ready\"}");
+            Assert.Empty(_m.Accounts);
+            Assert.Empty(_m.Conversations);
+            Assert.False(_m.SendText("into the void"));
+        }
+
+        [Fact]
+        public void ARemovedAccountLeavesWithItsChats()
+        {
+            ConnectedDemoAccount();
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            Assert.True(_m.RemoveAccount("acc1"));
+            Assert.Equal("acc1", Field("remove_account", "account"));
+            Assert.Empty(_m.Accounts);
+            Assert.Empty(_m.Conversations);
+            Assert.Null(_m.Selected);
+        }
+
+        [Fact]
+        public void AnAccountTheEngineKeptIsNamedFromItsOwnReport()
+        {
+            Event("{\"event\":\"ready\"}");
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\",\"protocol\":\"prpl-demo\",\"name\":\"kept-user\"}");
+            var a = _m.Accounts.Single();
+            Assert.Equal(("prpl-demo", "kept-user"), (a.Protocol, a.Name));
+        }
+
+        [Fact]
+        public void ANewChatShowsItsHistoryAtOnceWithOwnLinesSignedYou()
+        {
+            ConnectedDemoAccount();
+            _m.SetHistory(GarrioHistoryState.OpenEncrypted);
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            Assert.Equal("c1", Field("history_months", "conversation"));
+
+            string past = _t0.AddDays(-1).ToUniversalTime().ToString("o");
+            string csv = "\"" + past + "\",\"bf5db953-cef7\",\"1\",\"mine\"\n";
+            _m.Handle("history", JsonSerializer.SerializeToElement(new { conversation = "c1", csv }));
+            Assert.Equal("You", _m.Conversations.Single().Lines.Single().From);
+        }
+
+        [Fact]
         public void AClosedHistoryAsksForNothing()
         {
             ConnectedDemoAccount();

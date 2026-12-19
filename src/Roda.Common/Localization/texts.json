@@ -1583,6 +1583,7 @@
   "Startup programs": "Oppstartsprogrammer",
   "Startup programs...": "Oppstartsprogrammer...",
   "Add account": "Legg til konto",
+  "Roda stops using this account. Your saved chats stay on this PC.": "Roda slutter å bruke denne kontoen. Lagrede samtaler blir liggende på denne PC-en.",
   "History closed: wrong key. New messages wait in memory.": "Historikken er lukket: feil nøkkel. Nye meldinger venter i minnet.",
   "History is not encrypted.": "Historikken er ikke kryptert.",
   "History key...": "Historikknøkkel...",

@@ -5,6 +5,7 @@
 
 using System;
 using System.Windows;
+using Roda.ActionCentre;
 using Roda.Common.Garrio;
 
 namespace Roda
@@ -31,9 +32,13 @@ namespace Roda
             }
         }
 
-        /// <summary>PLACE FOR THE HISTORY KEY SCREENS (create, change, blank key, forget), another thread's page (cards 3230-3239).
-        /// While this is null the strip over the messages shows no button. The screens call GarrioClient.OpenHistory() when done.</summary>
-        public static Action OpenHistoryKeyScreens;
+        private static GarrioHistoryAlerts _alerts;
+
+        /// <summary>The strip's "History key..." button: the window that answers what is wrong (3232C, 3237A).</summary>
+        public static void OpenHistoryKeyWindow() => ShowKeyWindow(
+            Model.History == GarrioHistoryState.WrongKey ? HistoryKeyMode.Enter : HistoryKeyMode.Make);
+
+        private static void ShowKeyWindow(HistoryKeyMode mode) => HistoryKeyWindow.ShowFor(null, mode, _options.Secrets);
 
         public static void Start()
         {
@@ -48,6 +53,10 @@ namespace Roda
                 var copy = body.Clone();
                 OnUi(() => Model.Handle(name, copy));
             };
+            var center = ActionCentreHost.Instance?.Center;
+            if (center != null)
+                _alerts = new GarrioHistoryAlerts(center, client, () => ShowKeyWindow(HistoryKeyMode.Make),
+                    () => ShowKeyWindow(HistoryKeyMode.Enter), () => SettingsUI.AskForgetHistoryKey(null, _options.Secrets));
             client.Start();
         }
 
@@ -69,6 +78,8 @@ namespace Roda
             _client = null;
             if (client != null)
             {
+                _alerts?.Dispose();
+                _alerts = null;
                 await System.Threading.Tasks.Task.Run(client.Dispose);
                 Model.SetEngine(GarrioState.Stopped, "Garrio is off");
             }

@@ -75,7 +75,9 @@ if it ends first.
   A blank key never opens history without the recorded confirm.
 - `GarrioClient.HistoryState` (`HistoryStateChanged`): `Unknown` (not connected), `KeyNeeded` ("history key needed"),
   `OpenEncrypted`, `OpenPlain`, `WrongKey` ("history closed: wrong key": the engine's error "history closed, rows kept in
-  memory: ...", the archive left untouched, new rows waiting in memory until the right key is sent).
+  memory: ...", the archive left untouched, new rows waiting in memory until the right key is sent). A connected client
+  sends the key again when the user makes or changes it. Forgetting it closes nothing until the engine restarts (the
+  engine has no command for that).
 - `AddAccount(protocol, name, settings)` sends `add_account` with the stored account secret in `secret`. No protocol needs
   one yet; checked only that the Demo protocol accepts the field.
 
@@ -97,10 +99,9 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
    encrypted", "History open, unencrypted", each with a sentence on what it means. With no engine connected the tab says
    only what Roda holds ("History key set", "Garrio is not running...").
 6. Alerts in the status panel (3231B, 3237A), `GarrioHistoryAlerts` in Roda.ActionCentre: yellow "Chat history is not being
-   saved" (Make a key..., Later) and red "Chat history is closed: wrong key" (Enter the key..., Forget key...). **Built and
-   tested with a state, but attached to nothing**: it needs a `GarrioClient`, which the SoMe room will make.
-   `GarrioSecrets.HistoryChanged` (static, raised after every make, change, blank and forget) is the hook for the room to call
-   `OpenHistory()` again, as the contract above says.
+   saved" (Make a key..., Later) and red "Chat history is closed: wrong key" (Enter the key..., Forget key...).
+   `SomeRoomHost` attaches them to its client when SoMe is first opened; `GarrioClient` listens to
+   `GarrioSecrets.HistoryChanged` itself.
 
 **What Garrio will need from Spoke-Ego** (requirements for Ego's future design; **not designed**):
 1. Give a named secret (an account's, or the history key) to a named client or part, under a grant, at the moment it is
@@ -146,9 +147,13 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   rows at or after the first line shown this session are dropped, because the engine may have flushed them already.
 - "Try again" on a dropped account sends `enable_account` (engine command built 16 Dec 2026; checked with the Demo protocol
   only, by an engine test that disables and enables an account; not with WhatsApp).
+- A new connection (`ready`) empties the accounts and conversations: engine 0.1.0 does not report the ones it already has.
+  A newer engine that keeps accounts sends them again after `ready` (run in the test VM on 19 Dec 2026 with an unreleased
+  Spoke-Garrio build: a Demo account survived a restart of the PC, and stayed gone after Remove).
+- Accounts has a Remove for each account (19 Dec 2026). It sends `disable_account`, then `remove_account`, which 0.1.0 does
+  not know.
 - Left out because the engine cannot yet: pairing and login screens, files, presence, typing, a list of existing conversations.
-- The history key screens are another thread's (cards 3230-3239); the strip's "History key..." button shows only when
-  `SomeRoomHost.OpenHistoryKeyScreens` is set.
+- The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting
 The engine's libpurple DLLs are not packaged, so the engine's program and variables come from `garrio-dev.json` in
@@ -176,9 +181,10 @@ Roda window.
 
 ## Not built, or not checked
 - Packaging the engine and its DLLs into the release zip (Spoke-Garrio's side). The `spokes.json` entry is done (3250B).
-- The history key screens run live in Roda (built and unit-tested only), their alerts attached to a client, any real protocol's account secret (only the Demo protocol was run), and Spoke-Ego as the
+- Changing or forgetting the key live, the history alerts, any real protocol's account secret (only the Demo protocol was run), and Spoke-Ego as the
   final holder (section above).
 - That the engine outlives Roda when Roda itself runs inside a job object that is closed: a child of Roda stays in
   whatever job Roda is in. Not checked (the tests end the engine with `quit`, and Roda was not run).
 - A connection from another user account, and a Roda in another session (the pipe name carries the session id).
-- The window was built and its rules tested, but never run: it has not been drawn on a screen or tried against the engine.
+- Run live on 19 Dec 2026 (test VM, release 0.1.0, Demo protocol only): install, chat, making a key and reading history
+  back. WhatsApp and IRC have not been run from Roda.

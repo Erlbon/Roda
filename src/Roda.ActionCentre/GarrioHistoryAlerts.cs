@@ -1,7 +1,7 @@
 // Roda addition (new file, 16 Dec 2026, cards 3231B and 3237A). Licensed under the Apache License 2.0.
 // The status panel's alert for Garrio's history: "not being saved" (a key is needed) and "closed: wrong key". The words and
 // the rule are Roda.Common.Garrio.HistoryKeyRules.AlertFor; the buttons open the key windows (the callers pass what they do,
-// the windows are in the Roda project). Not attached to anything yet: it needs a GarrioClient, which the SoMe room will make.
+// the windows are in the Roda project). SomeRoomHost attaches it to its GarrioClient.
 using System;
 using System.Windows;
 using Roda.Common.Garrio;
