@@ -91,19 +91,31 @@ namespace Roda.ActionCentre
         }
     }
 
-    /// <summary>Reads Windows' standard Run keys and Startup folders (read-only).</summary>
+    /// <summary>Reads Windows' standard Run keys and Startup folders (read-only): the entries that do start by themselves.</summary>
     public static class StartupSnapshot
     {
         public const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-        public static List<StartupEntry> ReadLive()
+        private const string ApprovedSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+
+        public static List<StartupEntry> ReadLive() => Read(Registry.CurrentUser, Registry.LocalMachine,
+            Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup));
+
+        public static List<StartupEntry> Read(RegistryKey user, RegistryKey machine, string userFolder, string commonFolder)
         {
             var list = new List<StartupEntry>();
-            ReadRunKey(Registry.CurrentUser, isMachine: false, "Current user Run", list);
-            ReadRunKey(Registry.LocalMachine, isMachine: true, "All users Run", list);
-            ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup), isMachine: false, "User Startup folder", list);
-            ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), isMachine: true, "All users Startup folder", list);
+            ReadRunKey(user, isMachine: false, "Current user Run", list);
+            ReadRunKey(machine, isMachine: true, "All users Run", list);
+            ReadFolder(userFolder, user, isMachine: false, "User Startup folder", list);
+            ReadFolder(commonFolder, machine, isMachine: true, "All users Startup folder", list);
             return list;
+        }
+
+        // Task Manager keeps the Run value or the shortcut and writes an odd first byte here instead
+        private static bool IsSwitchedOff(RegistryKey root, string approvedList, string name)
+        {
+            using var key = root.OpenSubKey(ApprovedSubKey + approvedList, writable: false);
+            return key?.GetValue(name) is byte[] { Length: > 0 } b && (b[0] & 1) != 0;
         }
 
         private static void ReadRunKey(RegistryKey root, bool isMachine, string label, List<StartupEntry> list)
@@ -115,6 +127,7 @@ namespace Roda.ActionCentre
                 string prefix = isMachine ? "HKLM\\Run:" : "HKCU\\Run:";
                 foreach (string name in key.GetValueNames())
                 {
+                    if (IsSwitchedOff(root, "Run", name)) continue;
                     string cmd = key.GetValue(name)?.ToString() ?? "";
                     list.Add(new StartupEntry
                     {
@@ -131,7 +144,7 @@ namespace Roda.ActionCentre
             catch { }
         }
 
-        private static void ReadFolder(string folder, bool isMachine, string label, List<StartupEntry> list)
+        private static void ReadFolder(string folder, RegistryKey root, bool isMachine, string label, List<StartupEntry> list)
         {
             if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return;
             try
@@ -141,6 +154,7 @@ namespace Roda.ActionCentre
                 {
                     string name = Path.GetFileName(file);
                     if (name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (IsSwitchedOff(root, "StartupFolder", name)) continue;
                     list.Add(new StartupEntry
                     {
                         Key = prefix + file,

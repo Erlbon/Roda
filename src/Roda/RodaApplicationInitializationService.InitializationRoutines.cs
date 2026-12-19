@@ -46,7 +46,7 @@ namespace Roda
             }
 
             // check if there is an existing shell window. If not, we will assume the role of shell.
-            EnvironmentHelper.IsAppRunningAsShell = (NativeMethods.GetShellWindow() == IntPtr.Zero && !forceNoShell) || forceShell;
+            EnvironmentHelper.IsAppRunningAsShell = (!Roda.Common.WindowsAppsHost.AnotherShell() && !forceNoShell) || forceShell;
         }
 
         void IInitializationService.LoadCommands()

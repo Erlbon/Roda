@@ -10,6 +10,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Pipes;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
@@ -78,6 +79,43 @@ namespace Roda.Settings.Tests
             Assert.False(client.IsAvailable);
             Assert.Equal("Garrio is not installed", client.Reason);
             Assert.False(client.Send("protocols"));
+        }
+
+        [Fact]
+        public void AStoredPasswordAnswersByItselfAndARejectedOneIsAskedOfTheUser()
+        {
+            var secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N"));
+            string pipe = NewPipeName();
+            using var server = new NamedPipeServerStream(pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = pipe, Secrets = secrets }, TimeSpan.FromMilliseconds(100));
+            var events = new Events(client);
+            try
+            {
+                secrets.SetAccountSecret("prpl-ircv3", "anna", "stored password");
+                client.Start();
+                Assert.True(server.WaitForConnectionAsync().Wait(5000));
+                using var reader = new StreamReader(server);
+                using var writer = new StreamWriter(server) { AutoFlush = true };
+                const string needed = "{\"event\":\"password_needed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\"";
+
+                writer.WriteLine(needed + "}");
+                var answer = reader.ReadLineAsync();
+                Assert.True(answer.Wait(5000));
+                Assert.Contains("\"set_password\"", answer.Result);
+                Assert.Contains("stored password", answer.Result);
+                Assert.Null(events.Wait("password_needed", seconds: 1));
+
+                writer.WriteLine(needed + ",\"error\":\"rejected\"}");
+                Assert.NotNull(events.Wait("password_needed", seconds: 5));
+
+                var typed = reader.ReadLineAsync();
+                Assert.True(client.SetPassword("acc1", "prpl-ircv3", "anna", "typed password"));
+                Assert.True(typed.Wait(5000));
+                Assert.Contains("typed password", typed.Result);
+                Assert.Equal("typed password", secrets.AccountSecret("prpl-ircv3", "anna"));
+            }
+            finally { secrets.ForgetAccountSecret("prpl-ircv3", "anna"); }
         }
 
         private sealed class Engine : IDisposable

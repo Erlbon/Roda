@@ -86,7 +86,9 @@ namespace Roda.ActionCentre
                 Urgency = red ? AlertUrgency.Urgent : AlertUrgency.Normal,
             });
 
-            foreach (var f in suspicious.Concat(lookAt).Take(5))
+            // boot findings are one line, so they do not use up the places of the other checks
+            var boot = lookAt.Where(f => f.Area == "Boot time").ToList();
+            foreach (var f in suspicious.Concat(lookAt.Except(boot)).Take(5))
             {
                 bool isSusp = f.Mark == Mark.Suspicious;
                 alerts.Add(new Alert
@@ -98,6 +100,18 @@ namespace Roda.ActionCentre
                     Message = string.IsNullOrEmpty(f.Where) ? f.Reason : $"{f.Reason} ({f.Where})",
                     Colour = isSusp ? AlertColour.Red : AlertColour.Yellow,
                     Urgency = isSusp ? AlertUrgency.Urgent : AlertUrgency.Normal,
+                });
+            }
+            if (boot.Count > 0)
+            {
+                alerts.Add(new Alert
+                {
+                    Key = "vigil:boot",
+                    Source = "Vigil · Boot time",
+                    Title = $"Boot time: {boot.Count} to look at",
+                    Message = string.Join(". ", boot.Select(f => f.Title)) + ".",
+                    Colour = AlertColour.Yellow,
+                    Urgency = AlertUrgency.Normal,
                 });
             }
             if (startupLook.Count > 0)
@@ -179,7 +193,7 @@ namespace Roda.ActionCentre
 
             try
             {
-                if (!ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell)
+                if (Roda.Common.WindowsAppsHost.SettingsCanOpen)
                     Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true });
                 else
                     Process.Start(new ProcessStartInfo("cleanmgr.exe") { UseShellExecute = true });

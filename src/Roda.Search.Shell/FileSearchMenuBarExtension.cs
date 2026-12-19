@@ -90,14 +90,12 @@ namespace Roda.Search.Shell
             {
                 if (_settings.EnableMenuBarMultiMon)
                 {
+                    // the rail's box has no menu bar (Host is null) and is the only one, whichever screen the mouse is on
                     if (box.Host != null &&
-                        CursorHelper.IsCursorOnScreen(System.Windows.Forms.Screen.FromHandle(box.Host.GetHandle())))
-                    {
-                        box.ToggleSearch();
-                        return;
-                    }
-
-                    continue;
+                        !CursorHelper.IsCursorOnScreen(System.Windows.Forms.Screen.FromHandle(box.Host.GetHandle())))
+                        continue;
+                    box.ToggleSearch();
+                    return;
                 }
 
                 box.ToggleSearch();

@@ -52,6 +52,52 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AnAccountThatNeedsItsPasswordAsksForItUntilOneIsSent()
+        {
+            _m.AddAccount("prpl-ircv3", "anna", "test password");
+            Assert.Equal("test password", Field("add_account", "secret"));
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":0,\"error\":\"No valid SASL mechanisms found\"}");
+            Event("{\"event\":\"password_needed\",\"account\":\"acc1\",\"error\":\"No valid SASL mechanisms found\"}");
+            var a = _m.Accounts.Single();
+            Assert.True(a.NeedsPassword && a.PasswordRejected && a.NeedsAttention);
+
+            Assert.True(_m.SetPassword("acc1", "another one"));
+            Assert.Equal("another one", Field("set_password", "password"));
+            Assert.False(a.NeedsPassword);
+
+            // Waiting for it (state 3, no error) needs attention too, and connecting ends the question
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":3}");
+            Event("{\"event\":\"password_needed\",\"account\":\"acc1\"}");
+            Assert.True(a.NeedsPassword && !a.PasswordRejected && a.NeedsAttention);
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+            Assert.False(a.NeedsAttention);
+        }
+
+        [Fact]
+        public void AWhatsAppAccountIsItsPhoneNumberAndShowsTheCodeUntilItConnects()
+        {
+            Assert.False(_m.AddAccount(SomeRoomModel.WhatsApp, "anna"));
+            Assert.True(_m.AddAccount(SomeRoomModel.WhatsApp, "+47 123 45 678"));
+            Assert.Equal("4712345678", ((Dictionary<string, string>)Field("add_account", "settings"))["e164_phone_number"]);
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":3}");
+            Event("{\"event\":\"qr\",\"title\":\"Pairing\",\"text\":\"payload\",\"alt\":\"ABCD-EFGH\"}");
+            var a = _m.Accounts.Single();
+            Assert.Equal(("payload", "ABCD-EFGH", true), (a.LinkQr, a.LinkCode, a.NeedsAttention));
+
+            // A new code is a new sign-in: the old one goes at once
+            Assert.True(_m.NewCode("acc1"));
+            Assert.Null(a.LinkQr);
+            Assert.Equal(new[] { "disable_account", "enable_account" }, _sent.TakeLast(2).Select(s => s.Cmd));
+
+            Event("{\"event\":\"qr\",\"text\":\"second\",\"alt\":\"\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+            Assert.Null(a.LinkQr);
+            Assert.False(a.NeedsAttention);
+        }
+
+        [Fact]
         public void AFailedSendLeavesNothingWaitingForTheNextAccountOrChat()
         {
             bool works = false;

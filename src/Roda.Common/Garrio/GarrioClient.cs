@@ -115,15 +115,32 @@ namespace Roda.Common.Garrio
             else SetHistory(GarrioHistoryState.KeyNeeded);
         }
 
-        /// <summary>Sends add_account, with the account's stored secret (if any) in the "secret" field. No protocol needs
-        /// one yet; the secret never goes anywhere else.</summary>
-        public bool AddAccount(string protocol, string name, IReadOnlyDictionary<string, string> settings = null)
+        /// <summary>Sends add_account, with the account's password (if any) in the "secret" field. A password given here is
+        /// stored first; otherwise the stored one is sent. It never goes anywhere else.</summary>
+        public bool AddAccount(string protocol, string name, IReadOnlyDictionary<string, string> settings = null, string password = null)
         {
             var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
             if (settings != null) fields.Add(("settings", settings));
+            if (password != null) _options.Secrets.SetAccountSecret(protocol, name, password);
             string secret = _options.Secrets.AccountSecret(protocol, name);
             if (secret != null) fields.Add(("secret", secret));
             return Send("add_account", fields.ToArray());
+        }
+
+        /// <summary>Stores the password the user typed and sends it to the account that waits for it.</summary>
+        public bool SetPassword(string account, string protocol, string name, string password)
+        {
+            _options.Secrets.SetAccountSecret(protocol, name, password);
+            return Send("set_password", ("account", account), ("password", password));
+        }
+
+        /// <summary>A kept account asks for its password after an engine start: Roda answers with the stored one and nobody
+        /// is bothered. With "error" the last one was rejected, so the user is asked. True when it was answered here.</summary>
+        private bool AnswerPassword(string name, JsonElement body)
+        {
+            if (name != "password_needed" || body.TryGetProperty("error", out _)) return false;
+            string secret = _options.Secrets.AccountSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString());
+            return secret != null && Send("set_password", ("account", body.GetProperty("account").GetString()), ("password", secret));
         }
 
         private void HandleHistory(string name, JsonElement body)
@@ -320,7 +337,7 @@ namespace Roda.Common.Garrio
                     ? e.GetString() : null;
                 if (name == null) return;
                 HandleHistory(name, root);
-                EventReceived?.Invoke(name, root);
+                if (!AnswerPassword(name, root)) EventReceived?.Invoke(name, root);
             }
             catch (JsonException)
             {
@@ -328,7 +345,7 @@ namespace Roda.Common.Garrio
             }
             catch (System.ComponentModel.Win32Exception)
             {
-                // Credential Manager failed while answering "ready" (OpenHistory): the connection stays up, history stays unopened (card 3439)
+                // Credential Manager failed while answering "ready" or "password_needed": the connection stays up, history stays unopened (card 3439)
             }
         }
 

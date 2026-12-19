@@ -50,6 +50,8 @@ namespace Roda.ActionCentre.Tests
             Assert.True(AlertItem.FromActive(red, DateTime.Now).IsOpen);
             Assert.True(AlertItem.FromActive(normal, DateTime.Now, open: true).IsOpen);
             Assert.False(AlertItem.FromActive(urgent, DateTime.Now, open: false).IsOpen);
+            Assert.Equal(System.Windows.TextWrapping.Wrap, AlertItem.FromActive(urgent, DateTime.Now).TitleWrapping);
+            Assert.Equal(System.Windows.TextWrapping.NoWrap, AlertItem.FromActive(normal, DateTime.Now).TitleWrapping);
         }
 
         [Fact]

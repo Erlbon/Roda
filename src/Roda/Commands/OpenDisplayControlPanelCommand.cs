@@ -26,7 +26,7 @@ namespace Roda.Commands
 
         public string Label => DisplayString.sDesktop_DisplaySettings;
 
-        public bool IsAvailable => !EnvironmentHelper.IsWindows10OrBetter || !EnvironmentHelper.IsAppRunningAsShell;
+        public bool IsAvailable => !EnvironmentHelper.IsWindows10OrBetter || Roda.Common.WindowsAppsHost.SettingsCanOpen;
 
         public IReadOnlyCollection<RodaCommandParameter> Parameters => null;
     }

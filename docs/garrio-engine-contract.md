@@ -60,7 +60,7 @@ the end. Until it exists, Roda holds them itself, **interim**, in Windows Creden
 built.
 
 **The engine stores nothing** (INTERFACE.md sections 2, 3 and 5). A secret or the history key comes over the pipe and lives in
-the engine's memory only: `add_account.secret`, `history_open.password`, and `history_open.confirm_plain` for a blank
+the engine's memory only: `add_account.secret`, `set_password.password`, `history_open.password`, and `history_open.confirm_plain` for a blank
 password. The engine opens history only when a client sends `history_open`; until then its rows wait in memory and are lost
 if it ends first.
 
@@ -78,8 +78,18 @@ if it ends first.
   memory: ...", the archive left untouched, new rows waiting in memory until the right key is sent). A connected client
   sends the key again when the user makes or changes it. Forgetting it closes nothing until the engine restarts (the
   engine has no command for that).
-- `AddAccount(protocol, name, settings)` sends `add_account` with the stored account secret in `secret`. No protocol needs
-  one yet; checked only that the Demo protocol accepts the field.
+- Account passwords (19 Dec 2026): `AddAccount` stores a password typed in the Add form and sends it in `secret`. The
+  engine asks with `password_needed` (`account`, `protocol`, `name`, and `error` when the last one was rejected). Without
+  `error` and with a stored password the client answers `set_password` itself; otherwise the room shows "Needs its
+  password" or "The password was not accepted" with a "Password..." button, and what is typed is stored and sent.
+  Removing the account forgets it. Run in the test VM with IRC against a server inside the VM. Login codes (2FA) are not
+  built.
+- WhatsApp linking (19 Dec 2026): the engine's `qr` (`title`, `description`, `text`, `alt`) names no account, so the room
+  gives it to the last unconnected WhatsApp account: "Waiting to be linked to your phone" with a "Show code..." window
+  that draws `text` as a QR code and `alt` as the code to type. The plugin (c24f36a) shows one code per sign-in and never a
+  fresh one, so "New code" sends `disable_account`, then `enable_account`. The account is its phone number: the Add form
+  asks for it instead of a name and sends it as the setting `e164_phone_number`, without which the plugin cannot sign in.
+  Run in the test VM with a stand-in engine, not with WhatsApp.
 
 **The UI** (decided 16 Dec 2026, cards 3230A-3239B, every answer the page's recommendation; built the same day, not run
 live). Where: a "Chat history" tab in Roda's Settings (`SettingsHistoryKeyPanel.cs`), desktop build only. It needs no
@@ -152,7 +162,7 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   Spoke-Garrio build: a Demo account survived a restart of the PC, and stayed gone after Remove).
 - Accounts has a Remove for each account (19 Dec 2026). It sends `disable_account`, then `remove_account`, which 0.1.0 does
   not know.
-- Left out because the engine cannot yet: pairing and login screens, files, presence, typing, a list of existing conversations.
+- Left out because the engine cannot yet: other login screens (2FA codes, request forms), files, presence, typing, a list of existing conversations.
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting
@@ -181,10 +191,11 @@ Roda window.
 
 ## Not built, or not checked
 - Packaging the engine and its DLLs into the release zip (Spoke-Garrio's side). The `spokes.json` entry is done (3250B).
-- Changing or forgetting the key live, the history alerts, any real protocol's account secret (only the Demo protocol was run), and Spoke-Ego as the
+- Changing or forgetting the key live, the history alerts, account passwords with a real IRC service (only a test server was used), and Spoke-Ego as the
   final holder (section above).
 - That the engine outlives Roda when Roda itself runs inside a job object that is closed: a child of Roda stays in
   whatever job Roda is in. Not checked (the tests end the engine with `quit`, and Roda was not run).
 - A connection from another user account, and a Roda in another session (the pipe name carries the session id).
 - Run live on 19 Dec 2026 (test VM, release 0.1.0, Demo protocol only): install, chat, making a key and reading history
-  back. WhatsApp and IRC have not been run from Roda.
+  back. Later that day, with an unreleased engine: IRC sign-in with a password against a test server. WhatsApp has not been run
+  from Roda, so neither has the linking code.

@@ -42,7 +42,7 @@ namespace Roda.MenuBar
         private readonly List<UIElement> _results = new List<UIElement>();
         private readonly List<UIElement> _lines = new List<UIElement>();
         private PcParts _parts = PcParts.Unknown;
-        private bool _shellMode;
+        private bool _noSettings;
         private Point? _dragStart;
         private FrameworkElement _dragItem;
         private Brush _headingBrush;
@@ -164,7 +164,7 @@ namespace Roda.MenuBar
         {
             _parts = PcParts.Last;
             ReadPartsInBackground();
-            _shellMode = EnvironmentHelper.IsAppRunningAsShell;
+            _noSettings = !Roda.Common.WindowsAppsHost.SettingsCanOpen;
             WindowsLinesRead -= OnWindowsLinesRead;
             WindowsLinesRead += OnWindowsLinesRead;
             PartsRead -= OnPartsRead;
@@ -293,7 +293,7 @@ namespace Roda.MenuBar
 
             if (!reuse) _root.Items.Add(_searchLine = SearchLine(typed));
 
-            if (_shellMode)
+            if (_noSettings)
             {
                 MenuItem note = Note(ShellReason);
                 MenuBoxes.SetPlain(note, true);   // across the top, over all the columns (2049A)
@@ -436,7 +436,7 @@ namespace Roda.MenuBar
 
             bool searching = (_search?.Text ?? "").Trim().Length > 0;
             band.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
-            int at = 1 + (_shellMode ? 1 : 0);
+            int at = 1 + (_noSettings ? 1 : 0);
             _lines.Insert(Math.Min(at - 1, _lines.Count), band);
             _root.Items.Insert(Math.Min(at, _root.Items.Count), band);
         }
@@ -787,10 +787,10 @@ namespace Roda.MenuBar
             }
         }
 
-        /// <summary>2049A: Windows Settings' lines are greyed while Roda is the shell, with the reason on hover.</summary>
+        /// <summary>2049A: Windows Settings' lines are greyed while they cannot open (Roda the shell without Windows' app host), with the reason on hover.</summary>
         private void Grey(FrameworkElement item, SettingsPage page)
         {
-            if (_editing || !_shellMode || !page.NeedsWindowsSettings) return;
+            if (_editing || !_noSettings || !page.NeedsWindowsSettings) return;
             item.IsEnabled = false;
             if (!(item is MenuItem)) item.Opacity = 0.5;
             item.ToolTip = ShellReason;
@@ -876,7 +876,7 @@ namespace Roda.MenuBar
 
         private void Launch(SettingsPage page)
         {
-            if (page.Target == null || (_shellMode && page.NeedsWindowsSettings)) return;
+            if (page.Target == null || (_noSettings && page.NeedsWindowsSettings)) return;
             _root.IsSubmenuOpen = false;
             try
             {
@@ -940,7 +940,8 @@ namespace Roda.MenuBar
             {
                 open = _root.IsSubmenuOpen,
                 menuWindow = hwnd,
-                shellMode = _shellMode,
+                shellMode = EnvironmentHelper.IsAppRunningAsShell,
+                noSettings = _noSettings,
                 partsKnown = _parts.Known.ToString(),
                 partsPresent = _parts.Has.ToString(),
                 pins = _settings.SettingsMenuPins,

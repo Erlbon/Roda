@@ -1,7 +1,7 @@
 // Roda addition (new file, 16 Dec 2026, cards 3240A-3247B). Licensed under the Apache License 2.0. Desktop build only.
 // The first SoMe window: accounts with their conversations on the left (3241A), messages with send on the right, a strip when
 // the engine is not connected (3242A) and one for a closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio),
-// which holds the rules. Not in this slice: files, presence, typing, QR and login screens.
+// which holds the rules. Not in this slice: files, presence, typing, other login screens (2FA codes, request forms).
 // "Get Spoke-Garrio..." is a line under the greyed SoMe line of the Roda menu (3251A), not in this window.
 
 using System;
@@ -10,9 +10,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Roda.ActionCentre;
 using Roda.Common;
 using Roda.Common.Garrio;
 using Roda.Common.Localization;
+using Roda.Machines;
 
 namespace Roda
 {
@@ -55,6 +57,7 @@ namespace Roda
         {
             InitializeComponent();
             Title = Text("SoMe");
+            SetResourceReference(ForegroundProperty, "MenuItemForeground");
             _send = Btn("Send", Send);
             _newChat = Btn("New chat", ShowContacts);
             _accounts = Btn("Accounts", ShowAccounts);
@@ -163,11 +166,16 @@ namespace Roda
                 head.Children.Add(row);
                 if (a.NeedsAttention)
                 {
-                    head.Children.Add(new TextBlock { Text = a.Error, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DarkOrange });
-                    var again = Btn("Try again", () => _model.Retry(a.Id));
-                    again.HorizontalAlignment = HorizontalAlignment.Left;
-                    again.Margin = new Thickness(0, 3, 0, 0);
-                    head.Children.Add(again);
+                    var account = a;
+                    var why = a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
+                        : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : a.Error;
+                    head.Children.Add(new TextBlock { Text = why, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DarkOrange });
+                    var fix = a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
+                        : a.LinkQr != null ? Btn("Show code...", () => ShowLinkCode(account))
+                        : Btn("Try again", () => _model.Retry(account.Id));
+                    fix.HorizontalAlignment = HorizontalAlignment.Left;
+                    fix.Margin = new Thickness(0, 3, 0, 0);
+                    head.Children.Add(fix);
                 }
                 _left.Children.Add(head);
                 foreach (var c in _model.Conversations.Where(c => c.AccountId == a.Id))
@@ -244,29 +252,110 @@ namespace Roda
             menu.IsOpen = true;
         }
 
+        private Window Dialog(string title)
+        {
+            var dialog = new Window { Title = title, Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
+            dialog.SetResourceReference(Window.ForegroundProperty, "MenuItemForeground");
+            return dialog;
+        }
+
+        private void AskPassword(SomeRoomModel.Account a)
+        {
+            var dialog = Dialog(Text($"Password for {a.Title}"));
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            var password = new PasswordBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            System.Windows.Automation.AutomationProperties.SetName(password, Text("Password"));
+            panel.Children.Add(new TextBlock { Text = Text("Password") });
+            panel.Children.Add(password);
+            var kept = new TextBlock { Text = Text("Kept in Windows Credential Manager."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+            kept.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            panel.Children.Add(kept);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = Btn("OK", () => { if (password.Password.Length > 0 && _model.SetPassword(a.Id, password.Password)) dialog.Close(); });
+            ok.IsDefault = true;
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = true;
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            dialog.Loaded += (s, e) => password.Focus();
+            dialog.ShowDialog();
+        }
+
+        private void ShowLinkCode(SomeRoomModel.Account a)
+        {
+            var dialog = Dialog(Text("Link to your phone"));
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            (string Qr, int State, string Error) shown = default;
+            void Draw()
+            {
+                if (a.Connected || !_model.Accounts.Contains(a)) { dialog.Close(); return; }
+                if (shown == (a.LinkQr, a.State, a.Error)) return;
+                shown = (a.LinkQr, a.State, a.Error);
+                panel.Children.Clear();
+                panel.Children.Add(new TextBlock { Text = Text("On your phone, open WhatsApp, then Linked devices, and tap Link a device. Point the camera at this code."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                if (a.LinkQr != null)
+                {
+                    panel.Children.Add(new Border { Background = Brushes.White, Width = 240, Height = 240, Child = AppBarPanel.QrPicture(PhonePairing.Modules(a.LinkQr)) });
+                    panel.Children.Add(new CreditLine { Credit = "QRCoder", HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 8) });
+                    if (a.LinkCode.Length > 0)
+                        panel.Children.Add(new TextBlock { Text = Text($"Or tap Link with phone number instead and type: {a.LinkCode}"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                }
+                else
+                    panel.Children.Add(new TextBlock { Text = a.State == 0 && a.Error.Length > 0 ? a.Error : Text("Waiting for a code..."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+                buttons.Children.Add(Btn("New code", () => _model.NewCode(a.Id)));
+                var close = Btn("Close", dialog.Close);
+                close.IsCancel = true;
+                buttons.Children.Add(close);
+                panel.Children.Add(buttons);
+            }
+            _model.Changed += Draw;
+            dialog.Closed += (s, e) => _model.Changed -= Draw;
+            dialog.Content = panel;
+            Draw();
+            dialog.ShowDialog();
+        }
+
         private void ShowAccounts()
         {
-            var dialog = new Window { Title = Text("Accounts"), Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
-            dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
+            var dialog = Dialog(Text("Accounts"));
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
             service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
             var name = new TextBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            var password = new PasswordBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            System.Windows.Automation.AutomationProperties.SetName(password, Text("Password (only if the service uses one)"));
+            var nameLabel = new TextBlock();
+            var passwordLabel = new TextBlock { Text = Text("Password (only if the service uses one)") };
+            void Labels()
+            {
+                bool phone = (service.SelectedItem as ComboBoxItem)?.Tag as string == SomeRoomModel.WhatsApp;
+                nameLabel.Text = Text(phone ? "Phone number, with country code" : "Name");
+                passwordLabel.Visibility = password.Visibility = phone ? Visibility.Collapsed : Visibility.Visible;
+                if (phone) password.Clear();
+            }
+            service.SelectionChanged += (s, e) => Labels();
+            Labels();
             foreach (var a in _model.Accounts) panel.Children.Add(AccountRow(dialog, panel, a));
             panel.Children.Add(new TextBlock { Text = Text("Add account"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 6) });
             panel.Children.Add(new TextBlock { Text = Text("Service") });
             panel.Children.Add(service);
-            panel.Children.Add(new TextBlock { Text = Text("Name") });
+            panel.Children.Add(nameLabel);
             panel.Children.Add(name);
+            panel.Children.Add(passwordLabel);
+            panel.Children.Add(password);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var add = Btn("Add", () => { });
             add.IsDefault = true;
             add.Click += (s, e) =>
             {
                 if (service.SelectedItem == null || name.Text.Trim().Length == 0) return;
-                _model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim());
-                dialog.Close();
+                if (_model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim(), password.Password))
+                    dialog.Close();
             };
             buttons.Children.Add(add);
             buttons.Children.Add(Btn("Cancel", dialog.Close));

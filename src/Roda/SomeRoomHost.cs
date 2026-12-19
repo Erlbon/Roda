@@ -4,6 +4,7 @@
 // thread and are handed to the model on the UI thread, one at a time.
 
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using Roda.ActionCentre;
 using Roda.Common.Garrio;
@@ -92,16 +93,17 @@ namespace Roda
 
         private static bool Send(string cmd, (string Key, object Value)[] fields)
         {
+            // Passwords pass through the client, which keeps them in Credential Manager
+            string Field(string key) => (string)Array.Find(fields, f => f.Key == key).Value;
             if (cmd == "add_account")
+                return _client.AddAccount(Field("protocol"), Field("name"),
+                    Array.Find(fields, f => f.Key == "settings").Value as IReadOnlyDictionary<string, string>, Field("secret"));
+            if (cmd == "set_password" || cmd == "remove_account")
             {
-                // GarrioClient.AddAccount adds the account's stored secret (Credential Manager) to the command
-                string protocol = null, name = null;
-                foreach (var f in fields)
-                {
-                    if (f.Key == "protocol") protocol = (string)f.Value;
-                    else if (f.Key == "name") name = (string)f.Value;
-                }
-                return _client.AddAccount(protocol, name);
+                string id = Field("account");
+                var account = Model.Accounts.Find(a => a.Id == id);
+                if (cmd == "set_password") return _client.SetPassword(id, account.Protocol, account.Name, Field("password"));
+                _options.Secrets.ForgetAccountSecret(account.Protocol, account.Name);
             }
             return _client.Send(cmd, fields);
         }

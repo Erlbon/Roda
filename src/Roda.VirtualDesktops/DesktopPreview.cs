@@ -122,7 +122,7 @@ namespace Roda.VirtualDesktops
 
             Clear();
             // Windows draws the later one on top: the bottom window first, under them all Windows' own desktop
-            foreach (IntPtr w in windows.Append(GetShellWindow()).Reverse())
+            foreach (IntPtr w in windows.Append(Roda.Interop.TheDesktop.Window).Reverse())
             {
                 if (!GetWindowRect(w, out RECT outer)) continue;
                 if (DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT seen, Marshal.SizeOf<RECT>()) != 0) seen = outer;
@@ -252,7 +252,6 @@ namespace Roda.VirtualDesktops
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr h, IntPtr region, bool redraw);
-        [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("gdi32.dll")] private static extern IntPtr CreatePolygonRgn(POINT[] points, int count, int fillMode);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT value, int size);
     }

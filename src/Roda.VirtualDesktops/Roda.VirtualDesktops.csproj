@@ -13,6 +13,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Roda.Interop\Roda.Interop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Roda.VirtualDesktops.Tests" />
   </ItemGroup>
 

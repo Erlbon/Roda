@@ -13,7 +13,7 @@ using Spoke.Vigil;
 
 namespace Roda.ActionCentre
 {
-    public enum StartupKind { Programs, ServicesAndDrivers, ScheduledTasks, Browsers, ProxyAndHosts }
+    public enum StartupKind { Programs, ServicesAndDrivers, ScheduledTasks, Browsers, AddOns, ProxyAndHosts }
 
     /// <summary>One row of the Startup list window.</summary>
     public sealed class StartupListItem
@@ -102,6 +102,15 @@ namespace Roda.ActionCentre
         public static Action Open { get; set; }
 
         private const string Suffix = " starts by itself";
+        private const string SwitchedOffSuffix = " is switched off";
+
+        // Vigil's categories for code that other programs and Windows itself load; none of them can be turned off from here
+        private static readonly string[] AddOnIds =
+        {
+            "startup:active setup (runs once for each user at sign-in):", "startup:office add-ins:",
+            "startup:deep hooks (code loaded into windows itself):", "startup:explorer add-ons:", "startup:codecs:",
+            "startup:network add-ins (winsock):", "startup:wmi event subscriptions:",
+        };
 
         public static StartupKind KindOf(string id)
         {
@@ -109,6 +118,7 @@ namespace Roda.ActionCentre
             if (id.StartsWith("startup:scheduled tasks:", StringComparison.Ordinal)) return StartupKind.ScheduledTasks;
             if (id.StartsWith("startup:browsers (add-ons and settings):", StringComparison.Ordinal)) return StartupKind.Browsers;
             if (id.StartsWith("startup:proxy and hosts:", StringComparison.Ordinal)) return StartupKind.ProxyAndHosts;
+            if (AddOnIds.Any(p => id.StartsWith(p, StringComparison.Ordinal))) return StartupKind.AddOns;
             return StartupKind.Programs;
         }
 
@@ -132,6 +142,13 @@ namespace Roda.ActionCentre
                     && i.OffWhere.EndsWith("CurrentVersion\\Run", StringComparison.OrdinalIgnoreCase)
                 : i.OffKind == "startup-file" && string.Equals(i.OffWhere, entry.FilePath, StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>The row's name from Vigil's title; only a suspicious entry is still listed when it is switched off.</summary>
+        public static string NameOf(string title) =>
+            title.EndsWith(Suffix, StringComparison.Ordinal) ? title.Substring(0, title.Length - Suffix.Length)
+            : title.EndsWith(SwitchedOffSuffix, StringComparison.Ordinal)
+                ? title.Substring(0, title.Length - SwitchedOffSuffix.Length) + " (" + AutoTranslate.Text("switched off") + ")"
+                : title;
+
         public static StartupListResult Read(StartupKeepStore keep, bool newIsNotAPoint = false)
         {
             var check = new StartupCheck(new WinTrustChecker(), includeFine: true, newIsNotAPoint: newIsNotAPoint);
@@ -146,7 +163,7 @@ namespace Roda.ActionCentre
                     Id = f.Id,
                     Kind = KindOf(f.Id),
                     Mark = kept ? "Known" : changed && f.Mark == Mark.LooksFine ? nameof(Mark.LookAtThis) : f.Mark.ToString(),
-                    Name = f.Title.EndsWith(Suffix, StringComparison.Ordinal) ? f.Title.Substring(0, f.Title.Length - Suffix.Length) : f.Title,
+                    Name = NameOf(f.Title),
                     Where = f.Where ?? "",
                     Reason = changed ? AutoTranslate.Text("Changed since you kept it.") + " " + f.Reason : f.Reason,
                     ChangedSinceKept = changed,
