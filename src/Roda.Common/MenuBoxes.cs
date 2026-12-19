@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -130,6 +131,17 @@ namespace Roda.Common
             DependencyProperty.RegisterAttached("HeadingBrush", typeof(Brush), typeof(MenuBoxes), new PropertyMetadata(null));
         public static Brush GetHeadingBrush(DependencyObject d) => (Brush)d.GetValue(HeadingBrushProperty);
         public static void SetHeadingBrush(DependencyObject d, Brush value) => d.SetValue(HeadingBrushProperty, value);
+
+        /// <summary>A heading with keys of its own: a stop in the column walk. A separator is disabled unless told otherwise and
+        /// takes no focus. The mouse still passes it by to the panel, which hands the clicks on (OnMouseLeftButtonUp).</summary>
+        public static void MakeKeyStop(Separator heading)
+        {
+            heading.IsEnabled = true;
+            heading.IsHitTestVisible = false;
+            heading.Focusable = true;
+            heading.FocusVisualStyle = null;
+            ToolTipService.SetShowsToolTipOnKeyboardFocus(heading, false);   // it would lie over the box's first line
+        }
 
         /// <summary>On the menu's top item: a chosen colour for all its boxes (2979B, 2980A); null keeps the theme's own.</summary>
         public static readonly DependencyProperty BoxFillProperty =
@@ -658,7 +670,8 @@ namespace Roda.Common
         /// always did: the next menu on the bar.</summary>
         private void OnColumnKeys(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (!InColumns || e.Handled) return;
+            // with Ctrl the keys are the line's own (Ctrl+Up and Down on a heading move its box)
+            if (!InColumns || e.Handled || (Keyboard.Modifiers & ModifierKeys.Control) != 0) return;
             // a heading that folds its box is a stop too (3457): Enter or Space folds it
             var lines = _places.Where(p => _columnOf.ContainsKey(p.Key) && p.Key is FrameworkElement f && f.IsVisible &&
                     ((p.Key is MenuItem m && m.IsEnabled && m.Focusable) || (p.Key is Separator h && (MenuBoxes.GetFoldable(h) || MenuBoxes.GetEditing(h)) && h.Focusable)))
@@ -690,6 +703,8 @@ namespace Roda.Common
                 default:
                     return;
             }
+            // a line stays lit when a heading takes the keyboard from it, unlike when another line does
+            if (to is Separator && at >= 0 && lines[at].Item is MenuItem left) Selector.SetIsSelected(left, false);
             ScrollTo(to);
             to.Focus();
             e.Handled = true;

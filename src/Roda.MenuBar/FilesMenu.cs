@@ -257,6 +257,8 @@ namespace Roda.MenuBar
         private void Fill(bool waiting)
         {
             string typed = _search?.Text ?? "";
+            // what has the keyboard (the search line, a heading) goes with the rebuild, and a menu that loses the keyboard closes
+            if (_root.IsKeyboardFocusWithin) _root.Focus();
             _root.Items.Clear();
             _boxOf.Clear();
             _root.Items.Add(TopLine(typed));
@@ -380,7 +382,8 @@ namespace Roda.MenuBar
         /// by the heading, and Ctrl+Up, Ctrl+Down and Delete on it with the keys.</summary>
         private Separator EditHeading(string key, string title, string path)
         {
-            var heading = new Separator { Tag = key, Focusable = true, FocusVisualStyle = null, ToolTip = path };
+            var heading = new Separator { Tag = key, ToolTip = path };
+            MenuBoxes.MakeKeyStop(heading);
             MenuBoxes.SetTitle(heading, title);
             MenuBoxes.SetEditing(heading, true);
             MenuBoxes.SetFolded(heading, true);   // the panel draws a heading with no line under it only when folded
@@ -409,7 +412,9 @@ namespace Roda.MenuBar
                 if (e.Key == Key.Delete)
                 {
                     e.Handled = true;
-                    Change(FilesMenuList.Remove(Keys(), key));
+                    int at = Keys().IndexOf(key);
+                    List<string> rest = FilesMenuList.Remove(Keys(), key);
+                    Change(rest, rest.ElementAtOrDefault(Math.Min(at, rest.Count - 1)));   // the next box takes the keyboard
                 }
                 else if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && (e.Key == Key.Up || e.Key == Key.Down))
                 {
@@ -668,7 +673,7 @@ namespace Roda.MenuBar
             var row = new DockPanel { Margin = new Thickness(0, 1, 8, 4) };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             DockPanel.SetDock(buttons, Dock.Right);
-            buttons.Children.Add(TopButton(_editing ? "Done" : "Edit", () => _root.Dispatcher.BeginInvoke(new Action(() => { _editing = !_editing; Fill(waiting: false); })), closes: false, on: () => _editing));
+            buttons.Children.Add(TopButton(_editing ? "Done" : "Edit", () => _root.Dispatcher.BeginInvoke(new Action(() => { _editing = !_editing; Fill(waiting: false); FocusSearch(); })), closes: false, on: () => _editing));
             buttons.Children.Add(TopButton("This PC", () => _commands.InvokeCommand("OpenLocationInWindow", ("Path", ShellFolderPath.ComputerFolder.Value))));
 #if !RODAPE
             string storage = AndroidRoomService.StorageFolder;
