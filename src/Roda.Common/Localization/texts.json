@@ -4218,7 +4218,7 @@
   "Virtual desktops: everything works on this Windows (build {0}).": "Virtuelle skrivebord: alt fungerer i denne Windows-versjonen (build {0}).",
   "Virtual desktops: Windows build {0}: making, renaming and closing desktops and moving windows are not available yet. Switching and the list work.": "Virtuelle skrivebord: Windows build {0}: å lage, gi nytt navn til og lukke skrivebord og å flytte vinduer er ikke tilgjengelig ennå. Bytting og listen fungerer.",
   "Virtual desktops: none. Windows keeps them in Explorer, which is not running.": "Virtuelle skrivebord: ingen. Windows holder dem i Utforsker, som ikke kjører.",
-  "Explorer is not running": "Utforsker kjører ikke",
+  "Explorer is not running, and Windows' app host is not up": "Utforsker kjører ikke, og Windows sin appvert er ikke oppe",
   "Windows build {0}: ": "Windows build {0}: ",
   "new desktop": "nytt skrivebord",
   "window on every desktop": "vindu på alle skrivebord",

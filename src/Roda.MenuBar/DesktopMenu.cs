@@ -21,7 +21,7 @@ namespace Roda.MenuBar
     /// full name on hover (1848A+B). A click opens the desktop list (2197B): every desktop with its icon, name and how
     /// many windows; a click goes there; then New desktop, Rename this desktop..., Close this desktop (asks first when
     /// windows are on it), every screen with its room choices, and Task View. The mouse wheel over it goes to the next or
-    /// previous desktop. Hidden when Windows has no desktops for Roda (as the shell, 1862C). In an incoming remote
+    /// previous desktop. Hidden when Windows has no desktops for Roda (neither Explorer nor its app host). In an incoming remote
     /// session, pointing at a row of the list shows a live picture of that desktop's screen to the left of it (2871A).
     /// </summary>
     internal sealed class DesktopMenu
