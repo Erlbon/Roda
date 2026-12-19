@@ -532,30 +532,34 @@
                                             </Grid.ColumnDefinitions>
                                             <deco:DecoBorder Grid.Column="0" Background="{Binding Stripe}" CornerRadius="5,0,0,5"/>
                                             <!-- 3140B, 3141A (16 Dec 2026): the top line, the time and the headline, folds the card to that
-                                                 line; open, the message, then one foot line: the category at the left, the buttons smaller
+                                                 line; open, the headline wraps in full, then the message, then one foot line: the category at the left, the buttons smaller
                                                  and at the right ("Not now" before the alert's own button) -->
                                             <StackPanel Grid.Column="1" Margin="4,0,8,0">
-                                                <Button Style="{StaticResource FoldRow}" Tag="{Binding Id}" Click="Fold_Click" Height="30" Padding="0,0,30,0">
-                                                    <DockPanel LastChildFill="True">
-                                                        <Path DockPanel.Dock="Left" Width="10" Height="12" Margin="4,0,6,0" Data="M2,4 L6,8 L10,4" Stretch="None"
-                                                              Stroke="{DynamicResource RodaBarMuted}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                                              StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
-                                                            <Path.Style>
-                                                                <Style TargetType="Path">
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsOpen}" Value="False">
-                                                                            <Setter Property="RenderTransform">
-                                                                                <Setter.Value><RotateTransform Angle="-90"/></Setter.Value>
-                                                                            </Setter>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Path.Style>
-                                                        </Path>
-                                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12"
-                                                                   FontFamily="{DynamicResource SmallFontFamily}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <Button Style="{StaticResource FoldRow}" Tag="{Binding Id}" Click="Fold_Click" MinHeight="30" Padding="0,0,30,0">
+                                                    <DockPanel LastChildFill="True" Margin="0,5">
+                                                        <!-- as high as one headline line, so both stay beside the first when it wraps -->
+                                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Height="20" VerticalAlignment="Top">
+                                                            <Path Width="10" Height="12" Margin="4,0,6,0" Data="M2,4 L6,8 L10,4" Stretch="None"
+                                                                  Stroke="{DynamicResource RodaBarMuted}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                                  StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
+                                                                <Path.Style>
+                                                                    <Style TargetType="Path">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsOpen}" Value="False">
+                                                                                <Setter Property="RenderTransform">
+                                                                                    <Setter.Value><RotateTransform Angle="-90"/></Setter.Value>
+                                                                                </Setter>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Path.Style>
+                                                            </Path>
+                                                            <TextBlock Text="{Binding Time}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12"
+                                                                       FontFamily="{DynamicResource SmallFontFamily}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                        </StackPanel>
                                                         <TextBlock Text="{Binding Title}" Foreground="{DynamicResource RodaBarText}" FontSize="14" FontWeight="SemiBold"
-                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                                   TextWrapping="{Binding TitleWrapping}" TextTrimming="CharacterEllipsis"
+                                                                   LineHeight="20" LineStackingStrategy="BlockLineHeight"/>
                                                     </DockPanel>
                                                 </Button>
                                                 <StackPanel Margin="26,0,0,6" Visibility="{Binding OpenVisibility}">

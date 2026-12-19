@@ -19,9 +19,10 @@ namespace Roda.ActionCentre
         /// <summary>When it expires, or ended: under the message, only when there is something to say.</summary>
         public string Detail { get; set; }
         public Visibility DetailVisibility => string.IsNullOrEmpty(Detail) ? Visibility.Collapsed : Visibility.Visible;
-        /// <summary>Open: the message, the category and the buttons show under the top line. Folded: only the top line.</summary>
+        /// <summary>Open: the message, the category and the buttons show under the top line. Folded: only the top line, the headline cut to fit.</summary>
         public bool IsOpen { get; set; } = true;
         public Visibility OpenVisibility => IsOpen ? Visibility.Visible : Visibility.Collapsed;
+        public TextWrapping TitleWrapping => IsOpen ? TextWrapping.Wrap : TextWrapping.NoWrap;
 
         /// <summary>3140B: an urgent alert (or a red one) starts open, the others start folded; the history is shown open.</summary>
         public static bool StartsOpen(Alert a) => a.Urgency == AlertUrgency.Urgent || a.Colour == AlertColour.Red;
