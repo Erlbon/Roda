@@ -261,6 +261,9 @@ namespace Roda.MenuBar
             // just read, which happens on the first opening after a start) keeps the same search line. A new one
             // took the focus away from the old, WPF dropped the focus to nothing, and that closed the menu.
             bool reuse = keepSearch && _searchLine != null && _root.Items.Count > 0 && _root.Items[0] == _searchLine;
+            var focused = _lines.OfType<Separator>().FirstOrDefault(s => s.IsKeyboardFocused)?.Tag as string;
+            // a box line that has the keyboard goes with the rebuild, and a menu that loses the keyboard closes
+            if (reuse && _lines.Any(l => l.IsKeyboardFocusWithin)) _search.Focus();
             if (reuse)
             {
                 while (_root.Items.Count > 1) _root.Items.RemoveAt(1);
@@ -305,6 +308,10 @@ namespace Roda.MenuBar
             }
 
             if (typed.Length > 0) ShowResults();
+            // the heading that was folded or opened with the keys keeps them
+            if (focused != null)
+                _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+                    _lines.OfType<Separator>().FirstOrDefault(s => focused.Equals(s.Tag))?.Focus()));
         }
 
         private const string ClassicId = "classic";
@@ -313,7 +320,7 @@ namespace Roda.MenuBar
         /// folds are kept in the settings.</summary>
         private Separator Heading(string id, string title, string glyph, int count, bool folded)
         {
-            var heading = new Separator();
+            var heading = new Separator { Tag = id };
             MenuBoxes.SetTitle(heading, title);
             MenuBoxes.SetGlyph(heading, string.IsNullOrEmpty(glyph) ? null : glyph);
             MenuBoxes.SetCount(heading, count.ToString());
@@ -329,8 +336,7 @@ namespace Roda.MenuBar
                 toggle();
             };
             // a keyboard stop in the menu's column walk (MenuBoxes.OnColumnKeys); Enter or Space folds it
-            heading.Focusable = true;
-            heading.FocusVisualStyle = null;
+            MenuBoxes.MakeKeyStop(heading);
             System.Windows.Automation.AutomationProperties.SetName(heading, string.Format(AutoTranslate.Text(folded ? "Show {0}" : "Fold {0}"), title));
             heading.KeyDown += (s, e) =>
             {
