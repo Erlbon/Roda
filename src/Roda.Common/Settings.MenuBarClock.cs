@@ -85,6 +85,18 @@ namespace Roda.Common
 
         #endregion
 
+        #region Files menu (3840A-3845A)
+
+        // The Files menu's boxes in order (FilesMenuList keys and folder paths); null = Recent, Documents, Downloads, Desktop.
+        private string[] _filesMenuFolders;
+        public string[] FilesMenuFolders
+        {
+            get => _filesMenuFolders;
+            set => Set(ref _filesMenuFolders, value);
+        }
+
+        #endregion
+
         #region Settings menu (2040A-2051A)
 
         // Roda addition (7 Dec 2026, 2040A): the word menu "Settings" after Machines, on by default; desktop build only.
