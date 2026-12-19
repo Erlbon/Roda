@@ -123,6 +123,18 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void Boot_findings_are_one_line_and_leave_the_five_places_to_the_other_checks()
+        {
+            var boot = Enumerable.Range(1, 6).Select(i => new Finding("boot:slow:program:" + i, "Boot time", Mark.LookAtThis, "P" + i + " slows down starting Windows", "why", "log", null));
+            var disk = new Finding("disk.c", "Storage space", Mark.LookAtThis, "C: is almost full", "3 GB free", "C:\\", null);
+
+            var alerts = VigilRunnerBridge.ToAlerts(Report(boot.Append(disk).ToArray()));
+
+            Assert.Equal(new[] { "Check this PC: 7 items to look at", "C: is almost full", "Boot time: 6 to look at" }, alerts.Select(a => a.Title));
+            Assert.Contains("P6 slows down starting Windows", alerts[2].Message);
+        }
+
+        [Fact]
         public void A_kept_startup_entry_comes_back_when_its_file_changes()
         {
             string dir = Path.Combine(Path.GetTempPath(), "roda-keep-test-" + Guid.NewGuid().ToString("N"));
