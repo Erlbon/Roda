@@ -154,6 +154,7 @@ namespace Roda
                 return restart ? ExitCodes.PlaceTaken : ExitCodes.Intentional;
             }
             StartupMarks.Mark("single-instance");
+            Roda.Common.SystemEventsGuard.Install();   // 19 Dec 2026, the start-up deadlock: before anything subscribes
             bool afterUncleanEnd = File.Exists(RunMarker);
             try
             {

@@ -63,8 +63,8 @@ namespace Roda.Common
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
             _timer.Tick += (s, e) => SafeCheck();
             _timer.Start();
-            SystemEventsSubscribe.Posted(() => SystemEvents.PowerModeChanged += PowerModeChanged);
-            SystemEventsSubscribe.Posted(() => SystemEvents.TimeChanged += TimeChanged);
+            SystemEvents.PowerModeChanged += PowerModeChanged;
+            SystemEvents.TimeChanged += TimeChanged;
         }
 
         private void SafeCheck()

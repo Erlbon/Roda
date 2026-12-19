@@ -24,7 +24,6 @@ using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
 using Microsoft.Win32;
-using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
@@ -165,7 +164,7 @@ namespace Roda.FeatureDesktops
             if (_set.Rekey(ScreensNow())) Save();
             BuildBars();
             StartScreenDesktops();   // 2340A
-            SystemEventsSubscribe.Posted(() => SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged);
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             Hook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND);
             Hook(Native.EVENT_SYSTEM_MOVESIZESTART, Native.EVENT_SYSTEM_MOVESIZEEND);
             Hook(0x8001 /* destroy */, 0x8003 /* hide */);   // show is 0x8002

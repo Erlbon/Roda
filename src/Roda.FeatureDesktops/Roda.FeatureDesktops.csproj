@@ -30,7 +30,6 @@
   <ItemGroup>
     <!-- Roda addition (7 Dec 2026, 2202A): a feature screen's programs are shown on every virtual desktop -->
     <ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
-    <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(RodaPE)'!='true'">

@@ -25,7 +25,7 @@ namespace Roda.MenuBarExtensions
             _fullscreen = fullscreen;
 
             // register time changed handler to receive time zone updates for the clock to update correctly
-            SystemEventsSubscribe.Posted(() => Microsoft.Win32.SystemEvents.TimeChanged += TimeChanged);
+            Microsoft.Win32.SystemEvents.TimeChanged += TimeChanged;
         }
 
         public void Dispose()

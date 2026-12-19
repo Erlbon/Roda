@@ -158,9 +158,6 @@ namespace Roda
         protected override void OnStartup(StartupEventArgs e)
         {
             Roda.Common.Logging.StartupMarks.Mark("wpf run");   // Roda addition (8 Dec 2026): fine laps (StartupMarks)
-            // 19 Dec 2026, the start-up deadlock: WinForms' Screen adds its own SystemEvents handlers, on the first read, with
-            // that thread's context. Read here first, before any window, so they are posted like Roda's own.
-            SystemEventsSubscribe.Posted(() => _ = System.Windows.Forms.Screen.PrimaryScreen?.WorkingArea);
             // Roda addition (7 Dec 2026): Roda's own English texts shown in the chosen language (texts.json)
             Roda.Common.Localization.AutoTranslate.Install();
             Roda.Common.Localization.AccessibleNames.Install();   // 10 Dec 2026 (W2): tooltips become the names a screen reader speaks

@@ -41,7 +41,7 @@ namespace Roda.Services
             // 1875B 1876A (6 Dec 2026): Windows may have changed mode while Roda was not running
             _windowsLight = WindowsMode.SystemIsLight();
             FollowWindows();
-            SystemEventsSubscribe.Posted(() => SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged);
+            SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
             // 2033A 2037A (7 Dec 2026): the bars follow the four shares of the day, after Windows' own mode was read.
             // Initial FollowDay() runs in SetThemeFromSettings() after SetIsRodaRunningAsShell() has completed.
             DayClock.Shared.ShareChanged += DayClock_ShareChanged;
