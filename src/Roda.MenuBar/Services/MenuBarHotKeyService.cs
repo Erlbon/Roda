@@ -18,6 +18,7 @@ namespace Roda.MenuBar.Services
         private List<HotKey> programsMenuHotKeys = new List<HotKey>();
         private HwndSource taskmanWindow;
         private int shellHookMessage;
+        private WinKeyHook winKeyHook;
 
         private readonly IRodaApplication _rodaApplication;
         private readonly ICommandService _commandService;
@@ -76,6 +77,16 @@ namespace Roda.MenuBar.Services
         {
             registerRodaMenuHotKey();
             registerWinKey();
+
+            // 19 Dec 2026: with Windows' app host up, the Win key and Ctrl+Esc have to be caught by a hook. It is there
+            // also while Roda's Win key is switched off, so Windows' Start menu does not open in its place.
+            if (RodaShellRole.OwnsWinKeys && WindowsAppsHost.IsUp)
+            {
+                winKeyHook = new WinKeyHook(() => _rodaApplication.Dispatch(() =>
+                {
+                    if (_settings.EnableWinKey && _settings.EnableProgramsMenu) OpenFromWinKey();
+                }));
+            }
         }
 
         private void registerRodaMenuHotKey()
@@ -149,6 +160,11 @@ namespace Roda.MenuBar.Services
         {
             if (msg.message != shellHookMessage || (int)msg.wParam != 7) return;
 
+            OpenFromWinKey();
+        }
+
+        private void OpenFromWinKey()
+        {
             // Windows gives the foreground, which the menu needs to be typed in, only to the process behind the latest
             // input. This message does not count, so Roda sends a key of its own, one no keyboard has.
             keybd_event(0xFF, 0, 0, IntPtr.Zero);

@@ -193,7 +193,7 @@ namespace Roda.ActionCentre
 
             try
             {
-                if (!ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell)
+                if (Roda.Common.WindowsAppsHost.SettingsCanOpen)
                     Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true });
                 else
                     Process.Start(new ProcessStartInfo("cleanmgr.exe") { UseShellExecute = true });

@@ -43,7 +43,6 @@ namespace Roda
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
-        [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int nIndex);
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
@@ -112,7 +111,7 @@ namespace Roda
             // Not a restart of Roda, and not forced either way on the command line. Card 2828: a start beside Explorer
             // gets a watchdog too; the Shift escape and the sign-in history are about the logon start only.
             if (HasArg(args, "restart") || HasArg(args, "noshell")) return false;
-            bool besideExplorer = GetShellWindow() != IntPtr.Zero;
+            bool besideExplorer = WindowsAppsHost.AnotherShell();
 
             if (!besideExplorer && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0)
             {
@@ -238,7 +237,7 @@ namespace Roda
                         return 0;
                     }
                 }
-                else if (GetShellWindow() != IntPtr.Zero) return 0;   // another shell (Explorer) is running
+                else if (WindowsAppsHost.AnotherShell()) return 0;   // another shell (Explorer) is running
 
                 bool safe = step == WatchdogStep.Safe;
                 if (step == WatchdogStep.Explorer)
@@ -377,7 +376,10 @@ namespace Roda
             try
             {
                 // With no shell window, Explorer started without arguments becomes the shell (taskbar and desktop).
-                using var p = Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false });
+                WindowsAppsHost.HandOver(() =>
+                {
+                    using var p = Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false });
+                });
             }
             catch (Exception ex)
             {

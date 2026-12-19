@@ -154,6 +154,7 @@ namespace Roda
                 return restart ? ExitCodes.PlaceTaken : ExitCodes.Intentional;
             }
             StartupMarks.Mark("single-instance");
+            string windowsAppsProblem = null;
             bool afterUncleanEnd = File.Exists(RunMarker);
             try
             {
@@ -164,6 +165,16 @@ namespace Roda
 #if !RODAPE
             Roda.Common.Loading.StartScreen.Show();   // 11 Dec 2026: the wheel on the screen until Roda is ready
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
+            // 19 Dec 2026: as the shell, Windows' own host for Settings and other Windows apps goes up before anything of
+            // Roda's takes the shell window. Safe mode runs without it (and ends one an earlier Roda left).
+            if (SafeMode.On) WindowsAppsHost.Stop();
+            else if (!args.Any(a => a.TrimStart('/', '-').StartsWith("noshell=true", StringComparison.OrdinalIgnoreCase))
+                && !WindowsAppsHost.ExplorerIsComing && !WindowsAppsHost.AnotherShell())   // in this order
+            {
+                HoldRodasKeys();
+                windowsAppsProblem = WindowsAppsHost.Start();
+            }
+            StartupMarks.Mark("windows apps");
 #endif
 
             _host = new HostBuilder()
@@ -288,6 +299,7 @@ namespace Roda
                 })
                 .Build();
             StartupMarks.Mark("host build");
+            if (windowsAppsProblem != null) ManagedShell.Common.Logging.ShellLogger.Warning($"Windows apps: {windowsAppsProblem}; Settings cannot open in this run.");
             if (afterUncleanEnd) ManagedShell.Common.Logging.ShellLogger.Info("Roda: the last run did not end cleanly; this run logs in detail (Debug)");
 
             var app = _host.Services.GetRequiredService<IRodaApplication>();
@@ -365,6 +377,18 @@ namespace Roda
         }
 
 #if !RODAPE
+        /// <summary>Windows' app host takes some of Windows' shortcuts when it starts, Win+I and Win+Alt+D among them.
+        /// Roda holds its own first, with no action; each gives way when the part that uses it registers it.</summary>
+        private static void HoldRodasKeys()
+        {
+            var settings = Settings.Instance;
+            foreach (var keys in new[] { settings.MenuHotKey, settings.DesktopOverlayHotKey, settings.ClipboardHotKey,
+                settings.CalendarHotKey, settings.SearchHotKey, settings.CentreSearchHotKey, settings.ActionCentreHotKey,
+                settings.SettingsMenuHotKey, settings.DesktopListHotKey })
+                HotKeyManager.RegisterHotKey(keys, null);
+            new HotKey(System.Windows.Input.Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, null);
+        }
+
         /// <summary>3057A: urgent, so it passes do not disturb and shows on the status panel button's arrow.</summary>
         private static void PostRestartedAfterError(object sender, EventArgs e)
         {

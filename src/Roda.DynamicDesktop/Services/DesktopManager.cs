@@ -358,6 +358,7 @@ namespace Roda.DynamicDesktop.Services
             ShellWindow = new ShellWindow();
             ShellWindow.WallpaperChanged += WallpaperChanged;
             ShellWindow.WorkAreaChanged += WorkAreaChanged;
+            Roda.Interop.TheDesktop.Own = ShellWindow.Handle;
 
             if (ShellWindow.IsShellWindow)
             {
@@ -375,6 +376,7 @@ namespace Roda.DynamicDesktop.Services
             ShellWindow.WorkAreaChanged -= WorkAreaChanged;
             ShellWindow?.Dispose();
             ShellWindow = null;
+            Roda.Interop.TheDesktop.Own = IntPtr.Zero;
         }
         #endregion
 

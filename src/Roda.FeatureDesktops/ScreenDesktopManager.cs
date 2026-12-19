@@ -225,7 +225,7 @@ namespace Roda.FeatureDesktops
             // a hidden window must not keep the keyboard
             IntPtr next = front != default ? front : entering.Select(w => new IntPtr(w.Window)).FirstOrDefault(h => !IsIconic(h));
             if (next != default) Focus(next);
-            else if (lostFront) Focus(GetShellWindow());
+            else if (lostFront) Focus(Roda.Interop.TheDesktop.Window);
             PinOtherScreens();
             _desktops.Refresh();
             Roda.VirtualDesktops.ScreenDesktops.RaiseChanged();
@@ -287,7 +287,7 @@ namespace Roda.FeatureDesktops
                 _set.Hidden.Add(w);
                 Save();
                 if (!SetHidden(w, true)) _set.Hidden.Remove(w);
-                else if (GetForegroundWindow() == hwnd) Focus(GetShellWindow());
+                else if (GetForegroundWindow() == hwnd) Focus(Roda.Interop.TheDesktop.Window);
             }
             PinOtherScreens();
             Save();
@@ -537,7 +537,6 @@ namespace Roda.FeatureDesktops
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern void mouse_event(uint flags, int dx, int dy, int data, IntPtr extra);
-        [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll")] private static extern bool GetWindowPlacement(IntPtr hwnd, ref WINDOWPLACEMENT place);
