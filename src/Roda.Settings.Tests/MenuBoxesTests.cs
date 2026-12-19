@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using Roda.Common;
 using Xunit;
 
@@ -79,6 +80,19 @@ namespace Roda.Settings.Tests
             capped.Children.Add(scroller);
             capped.Measure(new Size(double.PositiveInfinity, 300));
             Assert.Equal(300, scroller.DesiredSize.Height);
+        });
+
+        [Fact]
+        public void One_chosen_column_is_one_list_that_fits_the_room_and_keeps_its_headings() => OnSta(() =>
+        {
+            Separator folded = Title("Folded");
+            MenuBoxes.SetFolded(folded, true);
+            var lines = new UIElement[] { folded, Title("A") }.Concat(Enumerable.Range(0, 80).Select(_ => (UIElement)Line())).ToArray();
+            var p = Lay(1, lines);
+            Assert.Single(p.Boxes);
+            Assert.True(p.DesiredSize.Height <= 1000);
+            Assert.True(LayoutInformation.GetLayoutSlot((FrameworkElement)lines[2]).Height > 0);
+            Assert.Equal(0, LayoutInformation.GetLayoutSlot((FrameworkElement)lines[81]).Height);   // below the fold: scrolled to
         });
 
         [Fact]
