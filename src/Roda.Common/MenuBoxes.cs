@@ -13,6 +13,8 @@ using System.Windows.Media;
 
 namespace Roda.Common
 {
+    public enum DropMark { None, Above, Below }
+
     public static class MenuBoxes
     {
         /// <summary>On the menu's top item: its menu is drawn in boxes.</summary>
@@ -103,6 +105,19 @@ namespace Roda.Common
             DependencyProperty.RegisterAttached("Glyph", typeof(string), typeof(MenuBoxes), new PropertyMetadata(null));
         public static string GetGlyph(DependencyObject d) => (string)d.GetValue(GlyphProperty);
         public static void SetGlyph(DependencyObject d, string value) => d.SetValue(GlyphProperty, value);
+
+        /// <summary>3840A (18 Dec 2026, the Files menu's Edit mode): the heading shows its grip, ▲ ▼ and ×; the menu draws
+        /// nothing of what they do, it hears the clicks on the elements named editUp, editDown and editRemove.</summary>
+        public static readonly DependencyProperty EditingProperty =
+            DependencyProperty.RegisterAttached("Editing", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
+        public static bool GetEditing(DependencyObject d) => (bool)d.GetValue(EditingProperty);
+        public static void SetEditing(DependencyObject d, bool value) => d.SetValue(EditingProperty, value);
+
+        /// <summary>A heading dragged over in Edit mode: a bar above or below it marks where the dragged box will land.</summary>
+        public static readonly DependencyProperty DropMarkProperty =
+            DependencyProperty.RegisterAttached("DropMark", typeof(DropMark), typeof(MenuBoxes), new PropertyMetadata(DropMark.None));
+        public static DropMark GetDropMark(DependencyObject d) => (DropMark)d.GetValue(DropMarkProperty);
+        public static void SetDropMark(DependencyObject d, DropMark value) => d.SetValue(DropMarkProperty, value);
 
         public static readonly DependencyProperty HeadingBrushProperty =
             DependencyProperty.RegisterAttached("HeadingBrush", typeof(Brush), typeof(MenuBoxes), new PropertyMetadata(null));
@@ -371,6 +386,16 @@ namespace Roda.Common
                 e.Handled = true;
                 return;
             }
+            // the press on a heading lands on the panel too (see OnMouseLeftButtonUp): the heading being edited needs it to start a drag
+            foreach (var place in _places)
+            {
+                if (place.Key is Separator heading && MenuBoxes.GetEditing(heading) && place.Value.Contains(at))
+                {
+                    heading.RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = PreviewMouseLeftButtonDownEvent, Source = heading });
+                    e.Handled = true;
+                    return;
+                }
+            }
             base.OnMouseLeftButtonDown(e);
         }
 
@@ -400,7 +425,7 @@ namespace Roda.Common
             Point at = e.GetPosition(this);
             foreach (var place in _places)
             {
-                if (place.Key is Separator heading && MenuBoxes.GetFoldable(heading) && place.Value.Contains(at))
+                if (place.Key is Separator heading && (MenuBoxes.GetFoldable(heading) || MenuBoxes.GetEditing(heading)) && place.Value.Contains(at))
                 {
                     heading.RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = PreviewMouseLeftButtonUpEvent, Source = heading });
                     e.Handled = true;
@@ -616,7 +641,7 @@ namespace Roda.Common
             if (!InColumns || e.Handled) return;
             // a heading that folds its box is a stop too (3457): Enter or Space folds it
             var lines = _places.Where(p => _columnOf.ContainsKey(p.Key) && p.Key is FrameworkElement f && f.IsVisible &&
-                    ((p.Key is MenuItem m && m.IsEnabled && m.Focusable) || (p.Key is Separator h && MenuBoxes.GetFoldable(h) && h.Focusable)))
+                    ((p.Key is MenuItem m && m.IsEnabled && m.Focusable) || (p.Key is Separator h && (MenuBoxes.GetFoldable(h) || MenuBoxes.GetEditing(h)) && h.Focusable)))
                 .Select(p => (Item: (FrameworkElement)p.Key, Column: _columnOf[p.Key], Rect: p.Value)).ToList();
             if (lines.Count == 0) return;
             int at = lines.FindIndex(l => l.Item.IsKeyboardFocusWithin);

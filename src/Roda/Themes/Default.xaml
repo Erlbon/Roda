@@ -1649,6 +1649,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Separator}">
                     <StackPanel>
+                        <Border x:Name="markAbove"
+                                Height="3"
+                                Margin="4,0,4,0"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource ResourceKey=RodaAccent}" />
                         <Border x:Name="line"
                                 Width="auto"
                                 Height="1"
@@ -1659,6 +1664,61 @@
                         <DockPanel x:Name="head"
                                    Background="Transparent"
                                    Margin="8,1,8,4">
+                            <DockPanel.Resources>
+                                <!-- 18 Dec 2026 (3840A, the Files menu's Edit mode): the grip and the three small buttons; the menu hears
+                                     a click by the name of the element under the pointer (editUp, editDown, editRemove). -->
+                                <Style x:Key="editPart"
+                                       TargetType="TextBlock">
+                                    <Setter Property="Background"
+                                            Value="Transparent" />
+                                    <Setter Property="Padding"
+                                            Value="6,0,6,0" />
+                                    <Setter Property="FontSize"
+                                            Value="12" />
+                                    <Setter Property="VerticalAlignment"
+                                            Value="Center" />
+                                    <Setter Property="Foreground"
+                                            Value="{DynamicResource ResourceKey=RodaMuted}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver"
+                                                 Value="True">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource ResourceKey=RodaAccent}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DockPanel.Resources>
+                            <TextBlock x:Name="editRemove"
+                                       Style="{StaticResource editPart}"
+                                       Visibility="Collapsed"
+                                       DockPanel.Dock="Right"
+                                       Cursor="Hand"
+                                       Text="&#x00D7;"
+                                       FontSize="15"
+                                       ToolTip="Take off the menu" />
+                            <TextBlock x:Name="editDown"
+                                       Style="{StaticResource editPart}"
+                                       Visibility="Collapsed"
+                                       DockPanel.Dock="Right"
+                                       Cursor="Hand"
+                                       Text="&#x25BC;"
+                                       ToolTip="Move down" />
+                            <TextBlock x:Name="editUp"
+                                       Style="{StaticResource editPart}"
+                                       Visibility="Collapsed"
+                                       DockPanel.Dock="Right"
+                                       Cursor="Hand"
+                                       Text="&#x25B2;"
+                                       ToolTip="Move up" />
+                            <TextBlock x:Name="editGrip"
+                                       Style="{StaticResource editPart}"
+                                       Visibility="Collapsed"
+                                       DockPanel.Dock="Left"
+                                       Cursor="SizeAll"
+                                       Padding="0,0,6,0"
+                                       FontFamily="Segoe UI Symbol"
+                                       Text="&#x22EE;&#x22EE;"
+                                       ToolTip="Drag to move the box" />
                             <TextBlock x:Name="arrow"
                                        Visibility="Collapsed"
                                        DockPanel.Dock="Left"
@@ -1688,8 +1748,25 @@
                                        FontWeight="SemiBold"
                                        Foreground="{TemplateBinding common:MenuBoxes.HeadingBrush}" />
                         </DockPanel>
+                        <Border x:Name="markBelow"
+                                Height="3"
+                                Margin="4,0,4,2"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource ResourceKey=RodaAccent}" />
                     </StackPanel>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="common:MenuBoxes.DropMark"
+                                 Value="Above">
+                            <Setter TargetName="markAbove"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.DropMark"
+                                 Value="Below">
+                            <Setter TargetName="markBelow"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                        </Trigger>
                         <Trigger Property="common:MenuBoxes.HeadingBrush"
                                  Value="{x:Null}">
                             <Setter TargetName="title"
@@ -1710,6 +1787,21 @@
                             <Setter TargetName="head"
                                     Property="Background"
                                     Value="{DynamicResource ResourceKey=RodaBarHover}" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.Editing"
+                                 Value="True">
+                            <Setter TargetName="editRemove"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            <Setter TargetName="editDown"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            <Setter TargetName="editUp"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            <Setter TargetName="editGrip"
+                                    Property="Visibility"
+                                    Value="Visible" />
                         </Trigger>
                         <Trigger Property="common:MenuBoxes.Folded"
                                  Value="True">
