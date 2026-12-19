@@ -287,10 +287,13 @@ namespace Roda.Machines
         /// The QR code the phone scans, as dark (true) and light modules, row by row, with the four-module light border a
         /// scanner needs. Made by QRCoder (MIT), at error correction level M.
         /// </summary>
-        public bool[,] QrModules()
+        public bool[,] QrModules() => Modules(QrText);
+
+        /// <summary>The same for any text; SoMe draws WhatsApp's linking code with it.</summary>
+        public static bool[,] Modules(string text)
         {
             using var generator = new QRCoder.QRCodeGenerator();
-            using QRCoder.QRCodeData data = generator.CreateQrCode(QrText, QRCoder.QRCodeGenerator.ECCLevel.M);
+            using QRCoder.QRCodeData data = generator.CreateQrCode(text, QRCoder.QRCodeGenerator.ECCLevel.M);
             int n = data.ModuleMatrix.Count;
             var modules = new bool[n, n];
             for (int y = 0; y < n; y++)

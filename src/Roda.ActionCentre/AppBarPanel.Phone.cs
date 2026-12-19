@@ -202,7 +202,7 @@ namespace Roda.ActionCentre
 
         /// <summary>The QR code as one shape on an n-by-n canvas (its light border included), scaled to fit: a square per
         /// dark module, each row's runs joined, drawn sharp.</summary>
-        private static Viewbox QrPicture(bool[,] modules)
+        public static Viewbox QrPicture(bool[,] modules)
         {
             int n = modules.GetLength(0);
             var geometry = new GeometryGroup { FillRule = FillRule.Nonzero };
