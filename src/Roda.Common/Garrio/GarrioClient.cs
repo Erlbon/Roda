@@ -66,6 +66,13 @@ namespace Roda.Common.Garrio
         {
             _options = options;
             _retryAfterFailure = retryAfterFailure ?? TimeSpan.FromSeconds(10);
+            GarrioSecrets.HistoryChanged += OnHistoryChanged;
+        }
+
+        // The engine has no command to close an open history, so a forgotten key is left until it restarts
+        private void OnHistoryChanged(GarrioSecrets changed)
+        {
+            if (_writer != null && _options.Secrets.Choice != HistoryChoice.None) OpenHistory();
         }
 
         public GarrioState State => _state;
@@ -99,7 +106,7 @@ namespace Roda.Common.Garrio
 
         /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
         /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded. It runs
-        /// by itself after every "ready" (every connect); call it again after the user made, changed or forgot the key.</summary>
+        /// by itself after every "ready" (every connect), and again when the user makes or changes the key.</summary>
         public void OpenHistory()
         {
             string key = _options.Secrets.HistoryKey;
@@ -370,6 +377,7 @@ namespace Roda.Common.Garrio
         {
             if (_disposed) return;
             _disposed = true;
+            GarrioSecrets.HistoryChanged -= OnHistoryChanged;
             _stop.Cancel();
             try { _loop?.Wait(2000); } catch (AggregateException) { }
             _stop.Dispose();

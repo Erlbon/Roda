@@ -44,8 +44,40 @@ namespace Roda.Common.WindowsSettings
         public int Rank { get; set; }
     }
 
+    /// <summary>Who a row or box of the Settings menu is for, as marked in its Edit mode.</summary>
+    public enum RowLevel { User, Expert, None }
+
     public static class SettingsMenuRules
     {
+        /// <summary>The id of the Classic box, which holds Control Panel and Windows tools.</summary>
+        public const string ClassicId = "classic";
+
+        public static RowLevel LevelOf(string[] expert, string[] never, string id) =>
+            IsListed(never, id) ? RowLevel.None : IsListed(expert, id) ? RowLevel.Expert : RowLevel.User;
+
+        /// <summary>Where a click on a row's toggle goes: User, Expert, None and round again.</summary>
+        public static RowLevel Next(RowLevel level) => (RowLevel)(((int)level + 1) % 3);
+
+        public static (string[] Expert, string[] Never) SetLevel(string[] expert, string[] never, string id, RowLevel level)
+        {
+            string[] With(string[] ids, bool listed) => IsListed(ids, id) == listed ? ids ?? Array.Empty<string>() : Toggle(ids, id);
+            return (With(expert, level == RowLevel.Expert), With(never, level == RowLevel.None));
+        }
+
+        public static bool IsShown(RowLevel level, bool expertView) =>
+            level == RowLevel.User || (level == RowLevel.Expert && expertView);
+
+        /// <summary>A page marked None, itself or through a row or box above it.</summary>
+        private static bool NeverShown(SettingsPage page, string[] never)
+        {
+            for (SettingsPage p = page; p != null; p = p.Parent)
+            {
+                if (IsListed(never, p.Id)) return true;
+                if ((p.Kind == SettingsPageKind.ControlPanel || p.Kind == SettingsPageKind.WindowsTools) && IsListed(never, ClassicId)) return true;
+            }
+            return false;
+        }
+
         /// <summary>The lines of a submenu that show on this PC: hidden pages and groups left with nothing are left out.</summary>
         public static IEnumerable<SettingsPage> Visible(IEnumerable<SettingsPage> pages, PcParts parts)
         {
@@ -66,22 +98,26 @@ namespace Roda.Common.WindowsSettings
         public static bool HasOverview(SettingsPage category) =>
             category.Kind == SettingsPageKind.WindowsSettings && category.Target != null && category.Children.Count > 0;
 
-        // ---- folded boxes (3085B) ----
+        // ---- folded (3085B) and hidden boxes ----
 
-        public static bool IsFolded(string[] folded, string id) =>
-            (folded ?? Array.Empty<string>()).Contains(id, StringComparer.OrdinalIgnoreCase);
+        public static bool IsListed(string[] ids, string id) =>
+            (ids ?? Array.Empty<string>()).Contains(id, StringComparer.OrdinalIgnoreCase);
 
-        public static string[] ToggleFold(string[] folded, string id) =>
-            IsFolded(folded, id)
-                ? folded.Where(f => !string.Equals(f, id, StringComparison.OrdinalIgnoreCase)).ToArray()
-                : (folded ?? Array.Empty<string>()).Concat(new[] { id }).ToArray();
+        public static string[] Toggle(string[] ids, string id) =>
+            IsListed(ids, id)
+                ? ids.Where(f => !string.Equals(f, id, StringComparison.OrdinalIgnoreCase)).ToArray()
+                : (ids ?? Array.Empty<string>()).Concat(new[] { id }).ToArray();
+
+        /// <summary>The fewest and the most columns for the chosen number; anything but 1-4 is Auto: two, up to four
+        /// when the screen's height needs them.</summary>
+        public static (int Least, int Most) ColumnRange(int chosen) => chosen >= 1 && chosen <= 4 ? (chosen, chosen) : (2, 4);
 
         /// <summary>
         /// The search line's filter (2043C): every page that opens something, by its name and by Roda's extra words;
         /// every word typed must match. Best first: names that start with the text, then a word of the name, then the
         /// name anywhere, then the extra words and the parents' names. Groups are left out (they open nothing).
         /// </summary>
-        public static List<SettingsSearchHit> Search(IEnumerable<SettingsPage> roots, string text, PcParts parts, int max = 40)
+        public static List<SettingsSearchHit> Search(IEnumerable<SettingsPage> roots, string text, PcParts parts, int max = 40, string[] never = null)
         {
             var hits = new List<SettingsSearchHit>();
             string query = (text ?? "").Trim();
@@ -91,7 +127,7 @@ namespace Roda.Common.WindowsSettings
 
             foreach (SettingsPage page in Shown(roots, parts))
             {
-                if (page.Kind == SettingsPageKind.Group) continue;
+                if (page.Kind == SettingsPageKind.Group || NeverShown(page, never)) continue;
                 string name = page.Name.ToLowerInvariant();
                 int worst = -1;
                 foreach (string term in terms)

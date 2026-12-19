@@ -1409,6 +1409,12 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "Expert view": "Ekspertvisning",
+  "Columns": "Kolonner",
+  "Auto": "Auto",
+  "Expert": "Ekspert",
+  "Who sees this: User, Expert or None": "Hvem ser dette: Bruker, Ekspert eller Ingen",
+  "The button on each row and box says who sees it. Click it to change between User, Expert and None. On a row or box heading, Delete does the same from the keyboard.": "Knappen på hver linje og boks viser hvem som ser den. Klikk for å bytte mellom Bruker, Ekspert og Ingen. På en linje eller boksoverskrift gjør Delete det samme fra tastaturet.",
   "All program icons…": "Alle programikoner…",
   "GitHub's limit for this PC is reached; Roda asks again after {0:HH:mm}": "GitHubs grense for denne PC-en er nådd; Roda spør igjen etter {0:HH:mm}",
   "Swap left and right panels": "Bytt venstre og høyre panel",
@@ -1583,6 +1589,7 @@
   "Startup programs": "Oppstartsprogrammer",
   "Startup programs...": "Oppstartsprogrammer...",
   "Add account": "Legg til konto",
+  "Roda stops using this account. Your saved chats stay on this PC.": "Roda slutter å bruke denne kontoen. Lagrede samtaler blir liggende på denne PC-en.",
   "History closed: wrong key. New messages wait in memory.": "Historikken er lukket: feil nøkkel. Nye meldinger venter i minnet.",
   "History is not encrypted.": "Historikken er ikke kryptert.",
   "History key...": "Historikknøkkel...",

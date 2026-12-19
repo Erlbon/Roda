@@ -77,6 +77,9 @@ namespace Roda.Common.Garrio
 
         public bool Available => State == GarrioState.Connected;
 
+        /// <summary>The engine's own name for a protocol ("Demo" for prpl-demo); the id while it is not known.</summary>
+        public string ProtocolName(string id) => Protocols.FirstOrDefault(p => p.Id == id).Name ?? id;
+
         /// <summary>3251A: true when the engine is not on this PC (so "Get Spoke-Garrio..." belongs under the greyed line):
         /// before the client started, no program and no running pipe; after, the client's own Missing state.</summary>
         public static bool EngineMissing(bool clientStarted, bool engineThere, GarrioState state) =>
@@ -127,6 +130,19 @@ namespace Roda.Common.Garrio
         /// <summary>3244A "Try again": a disconnected account starts a new attempt (engine command enable_account).</summary>
         public bool Retry(string accountId) => _send("enable_account", new (string, object)[] { ("account", accountId) });
 
+        /// <summary>The account and its chats leave the room; saved history stays on this PC.</summary>
+        public bool RemoveAccount(string accountId)
+        {
+            // Engine 0.1.0 has no remove_account, so switch the account off first; it keeps none past its own run anyway
+            if (!_send("disable_account", new (string, object)[] { ("account", accountId) })) return false;
+            _send("remove_account", new (string, object)[] { ("account", accountId) });
+            Accounts.RemoveAll(a => a.Id == accountId);
+            Conversations.RemoveAll(c => c.AccountId == accountId);
+            if (Selected?.AccountId == accountId) Selected = null;
+            Changed?.Invoke();
+            return true;
+        }
+
         public bool OpenChat(string accountId, string contactId)
         {
             bool ok = _send("open_dm", new (string, object)[] { ("account", accountId), ("contact", contactId) });
@@ -167,6 +183,13 @@ namespace Roda.Common.Garrio
             switch (name)
             {
                 case "ready":
+                    // A new connection, maybe to a new engine: what the last one reported may no longer exist
+                    Accounts.Clear();
+                    Conversations.Clear();
+                    Selected = null;
+                    _pendingAdds.Clear();
+                    _pendingOpens.Clear();
+                    _unconfirmedOwn.Clear();
                     _send("protocols", Array.Empty<(string, object)>());
                     break;
                 case "protocols":
@@ -174,7 +197,7 @@ namespace Roda.Common.Garrio
                     foreach (var item in Items(body)) Protocols.Add((Str(item, "id"), Str(item, "name")));
                     break;
                 case "account_added":
-                    AccountAdded(Str(body, "account"));
+                    AccountAdded(body);
                     break;
                 case "account_state":
                     AccountState(body);
@@ -203,11 +226,14 @@ namespace Roda.Common.Garrio
             Changed?.Invoke();
         }
 
-        private void AccountAdded(string id)
+        private void AccountAdded(JsonElement body)
         {
+            string id = Str(body, "account");
             if (id.Length == 0 || Accounts.Any(a => a.Id == id)) return;
             var pending = _pendingAdds.Count > 0 ? _pendingAdds.Dequeue() : (Protocol: "", Name: "");
-            Accounts.Add(new Account { Id = id, Protocol = pending.Protocol, Name = pending.Name });
+            // Engine 0.1.0 names neither, so what was asked for is all there is; newer engines say, also for saved accounts
+            string protocol = Str(body, "protocol"), name = Str(body, "name");
+            Accounts.Add(new Account { Id = id, Protocol = protocol.Length > 0 ? protocol : pending.Protocol, Name = name.Length > 0 ? name : pending.Name });
         }
 
         private void AccountState(JsonElement body)
@@ -236,7 +262,7 @@ namespace Roda.Common.Garrio
             if (known != null)
             {
                 // open_dm for a contact that already has a chat answers with the same "conversation" event
-                if (_pendingOpens.Count > 0) { _pendingOpens.Dequeue(); Selected = known; }
+                if (_pendingOpens.Count > 0) { _pendingOpens.Dequeue(); Select(known); }
                 return;
             }
             // The event names no account either: the one Roda opened the chat for, else the only account, else the first connected.
@@ -250,7 +276,7 @@ namespace Roda.Common.Garrio
                 Id = id, AccountId = account, Title = title.Length > 0 ? title : id, Group = Str(body, "kind") == "group"
             };
             Conversations.Add(added);
-            if (opened) Selected = added;   // the chat the user just asked for opens by itself
+            if (opened) Select(added);   // the chat the user just asked for opens by itself
         }
 
         private void MessageSeen(JsonElement body)
@@ -261,7 +287,7 @@ namespace Roda.Common.Garrio
             string text = Str(body, "text");
             bool own = body.TryGetProperty("own", out var o) && o.ValueKind == JsonValueKind.True;
             if (own && ConsumeUnconfirmed(id, text)) return;   // the line Roda already showed when the user sent it
-            c.Lines.Add(new Line { From = Str(body, "from"), Own = own, Text = text, Time = _now() });
+            c.Lines.Add(new Line { From = own ? "You" : Str(body, "from"), Own = own, Text = text, Time = _now() });
             if (!own && c != Selected) c.Unread++;
         }
 
@@ -318,7 +344,8 @@ namespace Roda.Common.Garrio
                 if (!DateTime.TryParse(row[0], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var utc)) continue;
                 var local = utc.ToLocalTime();
                 if (firstLive != null && local >= firstLive) continue;
-                old.Add(new Line { From = row[1], Own = row[2] == "1", Text = row[3], Time = local });
+                bool own = row[2] == "1";
+                old.Add(new Line { From = own ? "You" : row[1], Own = own, Text = row[3], Time = local });
             }
             c.Lines.InsertRange(0, old);
         }
