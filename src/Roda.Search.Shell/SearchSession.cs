@@ -594,13 +594,13 @@ namespace Roda.Search.Shell
         }
 
         // 881 (16 Dec 2026): Windows Settings pages whose name or extra words match ("bluetooth", "night light"), under the
-        // programs. Not while Roda is the logon shell (Windows Settings may not open then, 484; the Settings menu greys
-        // its lines the same way, 2049A) and not in the PE (no Settings app). Nothing is chosen, so Enter still means
+        // programs. Not where Windows Settings cannot open (484; the Settings menu greys its lines the same way,
+        // 2049A) and not in the PE (no Settings app). Nothing is chosen, so Enter still means
         // "Show all".
         private void SettingsRows(string text)
         {
 #if !RODAPE
-            if (EnvironmentHelper.IsAppRunningAsShell) return;
+            if (!Roda.Common.WindowsAppsHost.SettingsCanOpen) return;
             var pages = Roda.Common.WindowsSettings.SettingsMenuRules.SearchLinks(
                 Roda.Common.WindowsSettings.WindowsSettingsPages.All, text, Roda.Common.WindowsSettings.PcParts.Last, MaxSettings);
             if (pages.Count == 0) return;

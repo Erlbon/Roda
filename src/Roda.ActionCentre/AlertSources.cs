@@ -161,7 +161,7 @@ namespace Roda.ActionCentre
         /// </summary>
         private static void AddOpenWindowsUpdate(Alert a)
         {
-            if (ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell)
+            if (!Roda.Common.WindowsAppsHost.SettingsCanOpen)
             {
                 const string note = "Windows Update is in Windows Settings, which cannot open while Roda is the shell.";
                 a.Message = string.IsNullOrEmpty(a.Message) ? note : a.Message + ". " + note;

@@ -50,7 +50,7 @@ namespace Roda.ActionCentre
         {
             try
             {
-                var start = ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell
+                var start = !Roda.Common.WindowsAppsHost.SettingsCanOpen
                     ? new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "control.exe"), "/name Microsoft.UserAccounts")
                     : new System.Diagnostics.ProcessStartInfo("ms-settings:yourinfo") { UseShellExecute = true };
                 System.Diagnostics.Process.Start(start);

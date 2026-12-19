@@ -35,6 +35,42 @@ namespace Roda.ActionCentre.Tests
             Assert.Empty(diff.FindNew(second));
         }
 
+        [Fact]
+        public void An_entry_switched_off_in_Task_Manager_counts_as_new_only_when_it_is_switched_on()
+        {
+            string sub = @"Software\RodaTest-" + Guid.NewGuid().ToString("N");
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "helper.lnk"), "x");
+            try
+            {
+                using var user = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(sub + @"\user");
+                using var machine = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(sub + @"\machine");
+                using var run = user.CreateSubKey(StartupSnapshot.RunSubKey);
+                run.SetValue("Helper", "h.exe");
+                const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+                using var runList = user.CreateSubKey(approved + "Run");
+                using var folderList = user.CreateSubKey(approved + "StartupFolder");
+                void Switch(byte first)
+                {
+                    runList.SetValue("Helper", new byte[] { first, 0, 0, 0 }, Microsoft.Win32.RegistryValueKind.Binary);
+                    folderList.SetValue("helper.lnk", new byte[] { first, 0, 0, 0 }, Microsoft.Win32.RegistryValueKind.Binary);
+                }
+                var diff = new StartupDiff();
+
+                Switch(3);
+                Assert.Empty(diff.FindNew(StartupSnapshot.Read(user, machine, dir, null)));
+
+                Switch(2);
+                Assert.Equal(2, diff.FindNew(StartupSnapshot.Read(user, machine, dir, null)).Count);
+            }
+            finally
+            {
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(sub, false);
+                Directory.Delete(dir, true);
+            }
+        }
+
         [Theory]
         [InlineData("\"C:\\Program Files\\App\\app.exe\" --minimized", "C:\\Program Files\\App\\app.exe")]
         [InlineData("C:\\Tools\\helper.exe /tray", "C:\\Tools\\helper.exe")]
@@ -84,6 +120,18 @@ namespace Roda.ActionCentre.Tests
 
             var onlyStartup = VigilRunnerBridge.ToAlerts(Report(Startup("a", Mark.LookAtThis)));
             Assert.Equal(AlertColour.Yellow, onlyStartup[0].Colour);   // not "looks fine"
+        }
+
+        [Fact]
+        public void Boot_findings_are_one_line_and_leave_the_five_places_to_the_other_checks()
+        {
+            var boot = Enumerable.Range(1, 6).Select(i => new Finding("boot:slow:program:" + i, "Boot time", Mark.LookAtThis, "P" + i + " slows down starting Windows", "why", "log", null));
+            var disk = new Finding("disk.c", "Storage space", Mark.LookAtThis, "C: is almost full", "3 GB free", "C:\\", null);
+
+            var alerts = VigilRunnerBridge.ToAlerts(Report(boot.Append(disk).ToArray()));
+
+            Assert.Equal(new[] { "Check this PC: 7 items to look at", "C: is almost full", "Boot time: 6 to look at" }, alerts.Select(a => a.Title));
+            Assert.Contains("P6 slows down starting Windows", alerts[2].Message);
         }
 
         [Fact]

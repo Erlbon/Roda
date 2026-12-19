@@ -4,6 +4,7 @@
 // thread and are handed to the model on the UI thread, one at a time.
 
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using Roda.ActionCentre;
 using Roda.Common.Garrio;
@@ -94,7 +95,9 @@ namespace Roda
         {
             // Passwords pass through the client, which keeps them in Credential Manager
             string Field(string key) => (string)Array.Find(fields, f => f.Key == key).Value;
-            if (cmd == "add_account") return _client.AddAccount(Field("protocol"), Field("name"), password: Field("secret"));
+            if (cmd == "add_account")
+                return _client.AddAccount(Field("protocol"), Field("name"),
+                    Array.Find(fields, f => f.Key == "settings").Value as IReadOnlyDictionary<string, string>, Field("secret"));
             if (cmd == "set_password" || cmd == "remove_account")
             {
                 string id = Field("account");

@@ -223,7 +223,6 @@ namespace Roda.FeatureDesktops.Games
         private const uint SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
         private static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
 
-        [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
@@ -231,7 +230,7 @@ namespace Roda.FeatureDesktops.Games
         /// above the shell's desktop window. Under the desktop itself (HWND_BOTTOM) it would be hidden by it.</summary>
         private static IntPtr AboveDesktop(IntPtr self)
         {
-            IntPtr shell = GetShellWindow();
+            IntPtr shell = Roda.Interop.TheDesktop.Window;
             if (shell == IntPtr.Zero) return HWND_BOTTOM;
             IntPtr prev = GetWindow(shell, 3 /* GW_HWNDPREV */);
             return prev == IntPtr.Zero || prev == self ? IntPtr.Zero : prev;

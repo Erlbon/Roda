@@ -840,9 +840,9 @@ namespace Roda.MenuBar
 
             resultsList.ItemsSource = results;
             txtNoResults.Visibility = results.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            // 881: Windows Settings pages that match, under the programs (not while Roda is the logon shell, where Windows
-            // Settings may not open, 484; not in the PE, which has no Settings app)
-            var pages = IsPE || ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell
+            // 881: Windows Settings pages that match, under the programs (not where Windows Settings cannot
+            // open, 484; not in the PE, which has no Settings app)
+            var pages = IsPE || !Roda.Common.WindowsAppsHost.SettingsCanOpen
                 ? new List<Roda.Common.WindowsSettings.SettingsPage>()
                 : Roda.Common.WindowsSettings.SettingsMenuRules.SearchLinks(Roda.Common.WindowsSettings.WindowsSettingsPages.All,
                       query, Roda.Common.WindowsSettings.PcParts.Last, MaxSettingsResults);
