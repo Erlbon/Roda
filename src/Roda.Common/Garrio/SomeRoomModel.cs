@@ -43,11 +43,57 @@ namespace Roda.Common.Garrio
 
         public sealed class Line
         {
+            /// <summary>The engine's message id; null for a line Roda showed itself, until the engine reports it, and in
+            /// history written by engine 0.1.0.</summary>
+            public string Id;
             public string From;
             public bool Own;
             public string Text;
             public DateTime Time;
             public bool Failed;
+            public List<Attachment> Attachments = new List<Attachment>();
+        }
+
+        /// <summary>A file that came with a message: only what the engine says about it, nothing is fetched.</summary>
+        public sealed class Attachment
+        {
+            public string Name;
+            public long Size;
+            /// <summary>file: and http(s): addresses as the engine gives them; see <see cref="LocalFile"/> and <see cref="WebLink"/>.</summary>
+            public string Local;
+            public string Remote;
+        }
+
+        /// <summary>One thing that can be set when an account of a service is added (the "protocols" reply).</summary>
+        public sealed class Setting
+        {
+            public string Key;
+            public string Label;
+            /// <summary>"string", "bool", "int" or "choice".</summary>
+            public string Type;
+            public object Default;
+            public bool Advanced;
+            public List<(string Id, string Label)> Choices = new List<(string, string)>();
+        }
+
+        /// <summary>A login question other than the password (a code, say): the engine's "prompt".</summary>
+        public sealed class Prompt
+        {
+            public string Id;
+            public string Title;
+            public string Subtitle;
+            public List<Field> Fields = new List<Field>();
+        }
+
+        public sealed class Field
+        {
+            public string Key;
+            public string Label;
+            /// <summary>"string", "password", "multiline", "bool", "int", "choice" or "label" (text only).</summary>
+            public string Kind;
+            public bool Required;
+            public object Value;
+            public List<(string Id, string Label)> Choices = new List<(string, string)>();
         }
 
         public sealed class Conversation
@@ -65,7 +111,10 @@ namespace Roda.Common.Garrio
         private readonly Func<DateTime> _now;
         private readonly Queue<(string Protocol, string Name)> _pendingAdds = new Queue<(string, string)>();
         private readonly Queue<string> _pendingOpens = new Queue<string>();
-        private readonly Queue<(string Conversation, string Text)> _unconfirmedOwn = new Queue<(string, string)>();
+        private readonly Queue<(Conversation Conversation, Line Line)> _unconfirmedOwn = new Queue<(Conversation, Line)>();
+        private readonly Dictionary<string, List<Setting>> _settings = new Dictionary<string, List<Setting>>();
+        private readonly Dictionary<string, Conversation> _lastInTab = new Dictionary<string, Conversation>();
+        private string _tab;
 
         public SomeRoomModel(Func<string, (string Key, object Value)[], bool> send, Func<DateTime> now = null)
         {
@@ -76,6 +125,7 @@ namespace Roda.Common.Garrio
         public List<Account> Accounts { get; } = new List<Account>();
         public List<Conversation> Conversations { get; } = new List<Conversation>();
         public List<(string Id, string Name)> Protocols { get; } = new List<(string, string)>();
+        public List<Prompt> Prompts { get; } = new List<Prompt>();
         public Conversation Selected { get; private set; }
         public GarrioState State { get; private set; } = GarrioState.Stopped;
         public GarrioHistoryState History { get; private set; } = GarrioHistoryState.Unknown;
@@ -114,6 +164,42 @@ namespace Roda.Common.Garrio
 
         public int UnreadTotal => Conversations.Sum(c => c.Unread);
 
+        /// <summary>One tab for each service that has an account, so that work and private chats never share a list.</summary>
+        public List<string> Tabs => Accounts.Select(a => a.Protocol).Distinct().ToList();
+
+        /// <summary>The service whose accounts and chats are shown; null with no account.</summary>
+        public string Tab => Tabs.Contains(_tab) ? _tab : Tabs.FirstOrDefault();
+
+        public int UnreadIn(string protocol) => Conversations.Where(c => ProtocolOf(c) == protocol).Sum(c => c.Unread);
+
+        public bool AttentionIn(string protocol) => Accounts.Any(a => a.Protocol == protocol && a.NeedsAttention);
+
+        /// <summary>Shows a service's tab, with the chat that was last open in it, if any.</summary>
+        public void ShowTab(string protocol)
+        {
+            _tab = protocol;
+            Select(_lastInTab.TryGetValue(protocol, out var last) && Conversations.Contains(last) ? last : null);
+        }
+
+        private string ProtocolOf(Conversation c) => Accounts.FirstOrDefault(a => a.Id == c.AccountId)?.Protocol;
+
+        /// <summary>What the Add form asks for beside name and password. The password field turns "require-password" on by
+        /// itself, and a WhatsApp account's number is its name, so neither is asked twice.</summary>
+        public List<Setting> SettingsFor(string protocol) =>
+            _settings.TryGetValue(protocol ?? "", out var all)
+                ? all.Where(s => s.Key != "require-password" && s.Key != "e164_phone_number").ToList()
+                : new List<Setting>();
+
+        /// <summary>The path of an attachment that is a file on this PC's drives, else null. A share (\\server\...) is
+        /// refused: just looking for the file would sign in to whatever server a sender names.</summary>
+        public static string LocalFile(string uri) =>
+            Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.IsFile && !u.IsUnc ? u.LocalPath : null;
+
+        /// <summary>The address of an attachment that may be opened in the browser, else null.</summary>
+        public static string WebLink(string uri) =>
+            Uri.TryCreate(uri, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)
+                ? u.AbsoluteUri : null;
+
         public void SetEngine(GarrioState state, string reason)
         {
             State = state;
@@ -129,13 +215,15 @@ namespace Roda.Common.Garrio
         }
 
         /// <summary>3243A: sends add_account; the account shows once the engine answers account_added.</summary>
-        public bool AddAccount(string protocol, string name, string password = "")
+        public bool AddAccount(string protocol, string name, string password = "", IReadOnlyDictionary<string, object> settings = null)
         {
             // A WhatsApp account is its phone number, and the plugin reads the setting without checking that it is there
             if (protocol == WhatsApp) name = new string(name.Where(char.IsAsciiDigit).ToArray());
             if (name.Length == 0) return false;
             var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
-            if (protocol == WhatsApp) fields.Add(("settings", new Dictionary<string, string> { ["e164_phone_number"] = name }));
+            var chosen = new Dictionary<string, object>(settings ?? new Dictionary<string, object>());
+            if (protocol == WhatsApp) chosen["e164_phone_number"] = name;
+            if (chosen.Count > 0) fields.Add(("settings", chosen));
             if (password.Length > 0) fields.Add(("secret", password));
             bool ok = _send("add_account", fields.ToArray());
             if (ok) _pendingAdds.Enqueue((protocol, name));
@@ -190,6 +278,11 @@ namespace Roda.Common.Garrio
             Selected = conversation;
             if (conversation != null)
             {
+                if (ProtocolOf(conversation) is string protocol)
+                {
+                    _tab = protocol;
+                    _lastInTab[protocol] = conversation;
+                }
                 conversation.Unread = 0;
                 if (HistoryOpen) RequestHistory(conversation);
             }
@@ -207,10 +300,24 @@ namespace Roda.Common.Garrio
             var line = new Line { From = "You", Own = true, Text = text, Time = _now() };
             c.Lines.Add(line);
             bool ok = _send("send", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id), ("text", text) });
-            if (ok) _unconfirmedOwn.Enqueue((c.Id, text));
+            if (ok) _unconfirmedOwn.Enqueue((c, line));
             else line.Failed = true;
             Changed?.Invoke();
             return ok;
+        }
+
+        /// <summary>Answers a login question. The engine asks again if something needed is missing.</summary>
+        public bool AnswerPrompt(string promptId, IReadOnlyDictionary<string, object> values) =>
+            ClosePrompt(promptId, ("values", values));
+
+        public bool CancelPrompt(string promptId) => ClosePrompt(promptId, ("cancel", true));
+
+        private bool ClosePrompt(string promptId, (string, object) answer)
+        {
+            if (!_send("prompt_answer", new (string, object)[] { ("prompt", promptId), answer })) return false;
+            Prompts.RemoveAll(p => p.Id == promptId);
+            Changed?.Invoke();
+            return true;
         }
 
         public void Handle(string name, JsonElement body)
@@ -225,11 +332,23 @@ namespace Roda.Common.Garrio
                     _pendingAdds.Clear();
                     _pendingOpens.Clear();
                     _unconfirmedOwn.Clear();
+                    _lastInTab.Clear();
+                    Prompts.Clear();
                     _send("protocols", Array.Empty<(string, object)>());
                     break;
                 case "protocols":
                     Protocols.Clear();
-                    foreach (var item in Items(body)) Protocols.Add((Str(item, "id"), Str(item, "name")));
+                    foreach (var item in Items(body))
+                    {
+                        Protocols.Add((Str(item, "id"), Str(item, "name")));
+                        _settings[Str(item, "id")] = Elements(item, "settings").Select(ReadSetting).ToList();
+                    }
+                    break;
+                case "prompt":
+                    PromptSeen(body);
+                    break;
+                case "prompt_closed":
+                    Prompts.RemoveAll(p => p.Id == Str(body, "prompt"));
                     break;
                 case "account_added":
                     AccountAdded(body);
@@ -253,7 +372,7 @@ namespace Roda.Common.Garrio
                     MessageSeen(body);
                     break;
                 case "sent":
-                    if (body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.False) MarkLastOwnFailed(Str(body, "conversation"));
+                    if (body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.False) MarkLastOwnFailed(Find(body));
                     break;
                 case "history_months":
                     HistoryMonths(body);
@@ -308,29 +427,59 @@ namespace Roda.Common.Garrio
 
         private void Contacts(JsonElement body)
         {
-            // The event carries no account: it answers the request sent when an account connected, so it belongs to
-            // the last connected account that has no contacts yet (a limit of INTERFACE.md; checked with one account).
-            var a = Accounts.LastOrDefault(x => x.Connected && x.Contacts.Count == 0) ?? Accounts.LastOrDefault(x => x.Connected);
+            // Engine 0.1.0 names no account: the answer belongs to the last connected account that has no contacts yet
+            string id = Str(body, "account");
+            var a = id.Length > 0 ? Accounts.FirstOrDefault(x => x.Id == id)
+                : Accounts.LastOrDefault(x => x.Connected && x.Contacts.Count == 0) ?? Accounts.LastOrDefault(x => x.Connected);
             if (a == null) return;
             a.Contacts = Items(body).Select(i => (Str(i, "id"), Str(i, "name"))).ToList();
+        }
+
+        private void PromptSeen(JsonElement body)
+        {
+            var prompt = new Prompt
+            {
+                Id = Str(body, "prompt"), Title = Str(body, "title"), Subtitle = Str(body, "subtitle"),
+                Fields = Elements(body, "fields").Select(f => new Field
+                {
+                    Key = Str(f, "key"), Label = Str(f, "label"), Kind = Str(f, "kind"), Required = True(f, "required"),
+                    Value = Value(f, "value"), Choices = Choices(f)
+                }).ToList()
+            };
+            Prompts.RemoveAll(p => p.Id == prompt.Id);
+            Prompts.Add(prompt);
+        }
+
+        private static Setting ReadSetting(JsonElement s) => new Setting
+        {
+            Key = Str(s, "key"), Label = Str(s, "label"), Type = Str(s, "type"), Advanced = True(s, "advanced"),
+            Default = Value(s, "default"), Choices = Choices(s)
+        };
+
+        /// <summary>The conversation an event is about. Engine 0.1.0 names no account, so there the id has to do.</summary>
+        private Conversation Find(JsonElement body)
+        {
+            string id = Str(body, "conversation"), account = Str(body, "account");
+            return Conversations.FirstOrDefault(c => c.Id == id && (account.Length == 0 || c.AccountId == account));
         }
 
         private void ConversationSeen(JsonElement body)
         {
             string id = Str(body, "conversation");
             if (id.Length == 0) return;
-            var known = Conversations.FirstOrDefault(c => c.Id == id);
+            string account = Str(body, "account");
+            bool opened = _pendingOpens.Count > 0 && (account.Length == 0 || _pendingOpens.Peek() == account);
+            var known = Find(body);
             if (known != null)
             {
                 // open_dm for a contact that already has a chat answers with the same "conversation" event
-                if (_pendingOpens.Count > 0) { _pendingOpens.Dequeue(); Select(known); }
+                if (opened) { _pendingOpens.Dequeue(); Select(known); }
                 return;
             }
-            // The event names no account either: the one Roda opened the chat for, else the only account, else the first connected.
-            bool opened = _pendingOpens.Count > 0;
-            string account = opened ? _pendingOpens.Dequeue()
-                : Accounts.Count == 1 ? Accounts[0].Id
-                : Accounts.FirstOrDefault(x => x.Connected)?.Id ?? "";
+            // With no account named (engine 0.1.0): the one Roda opened the chat for, else the only one, else the first connected
+            string asked = opened ? _pendingOpens.Dequeue() : null;
+            if (account.Length == 0)
+                account = asked ?? (Accounts.Count == 1 ? Accounts[0].Id : Accounts.FirstOrDefault(x => x.Connected)?.Id ?? "");
             string title = Str(body, "title");
             var added = new Conversation
             {
@@ -342,23 +491,34 @@ namespace Roda.Common.Garrio
 
         private void MessageSeen(JsonElement body)
         {
-            string id = Str(body, "conversation");
-            var c = Conversations.FirstOrDefault(x => x.Id == id);
+            var c = Find(body);
             if (c == null) return;
-            string text = Str(body, "text");
-            bool own = body.TryGetProperty("own", out var o) && o.ValueKind == JsonValueKind.True;
-            if (own && ConsumeUnconfirmed(id, text)) return;   // the line Roda already showed when the user sent it
-            c.Lines.Add(new Line { From = own ? "You" : Str(body, "from"), Own = own, Text = text, Time = _now() });
+            string text = Str(body, "text"), id = Str(body, "id");
+            bool own = True(body, "own");
+            if (own && ConsumeUnconfirmed(c, text) is Line shown)   // the line Roda already showed when the user sent it
+            {
+                if (id.Length > 0) shown.Id = id;
+                return;
+            }
+            var line = new Line
+            {
+                Id = id.Length > 0 ? id : null, From = own ? "You" : Str(body, "from"), Own = own, Text = text,
+                Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = Elements(body, "attachments").Select(ReadAttachment).ToList()
+            };
+            // By its own time: messages replayed after a connect are older than what is already on screen
+            int at = c.Lines.Count;
+            while (at > 0 && c.Lines[at - 1].Time > line.Time) at--;
+            c.Lines.Insert(at, line);
             if (!own && c != Selected) c.Unread++;
         }
 
-        private bool ConsumeUnconfirmed(string conversation, string text)
+        private Line ConsumeUnconfirmed(Conversation conversation, string text)
         {
-            var kept = new Queue<(string, string)>();
-            bool found = false;
+            var kept = new Queue<(Conversation, Line)>();
+            Line found = null;
             foreach (var u in _unconfirmedOwn)
             {
-                if (!found && u.Item1 == conversation && u.Item2 == text) found = true;
+                if (found == null && u.Conversation == conversation && u.Line.Text == text) found = u.Line;
                 else kept.Enqueue(u);
             }
             _unconfirmedOwn.Clear();
@@ -366,9 +526,8 @@ namespace Roda.Common.Garrio
             return found;
         }
 
-        private void MarkLastOwnFailed(string conversation)
+        private static void MarkLastOwnFailed(Conversation c)
         {
-            var c = Conversations.FirstOrDefault(x => x.Id == conversation);
             var line = c?.Lines.LastOrDefault(l => l.Own && !l.Failed);
             if (line != null) line.Failed = true;
         }
@@ -382,34 +541,68 @@ namespace Roda.Common.Garrio
             _send("history_months", new (string, object)[] { ("protocol", account.Protocol), ("conversation", c.Id) });
         }
 
+        private Conversation FindByHistory(JsonElement body) =>
+            Conversations.FirstOrDefault(c => c.Id == Str(body, "conversation") && ProtocolOf(c) == Str(body, "protocol"));
+
         private void HistoryMonths(JsonElement body)
         {
-            var c = Conversations.FirstOrDefault(x => x.Id == Str(body, "conversation"));
-            if (c == null || !body.TryGetProperty("months", out var months) || months.ValueKind != JsonValueKind.Array) return;
-            string latest = months.EnumerateArray().Select(m => m.GetString() ?? "").OrderBy(m => m, StringComparer.Ordinal).LastOrDefault();
+            var c = FindByHistory(body);
+            if (c == null) return;
+            string latest = Elements(body, "months").Select(m => m.GetString() ?? "").OrderBy(m => m, StringComparer.Ordinal).LastOrDefault();
             if (string.IsNullOrEmpty(latest)) return;
             _send("history_read", new (string, object)[] { ("protocol", Str(body, "protocol")), ("conversation", c.Id), ("month", latest) });
         }
 
-        /// <summary>The latest month of an open history goes in front of this session's lines; rows at or after the first
-        /// line shown this session are left out, because the engine may already have flushed them to the archive.</summary>
+        /// <summary>The latest month of an open history joins this session's lines. A row already on screen is known by its
+        /// message id; a row without one (engine 0.1.0) is left out when it is not older than the first line of this
+        /// session, because the engine may already have flushed those to the archive.</summary>
         private void HistoryRead(JsonElement body)
         {
-            var c = Conversations.FirstOrDefault(x => x.Id == Str(body, "conversation"));
+            var c = FindByHistory(body);
             if (c == null) return;
             DateTime? firstLive = c.Lines.Count > 0 ? c.Lines.Min(l => l.Time) : (DateTime?)null;
+            var live = new HashSet<string>(c.Lines.Where(l => l.Id != null).Select(l => l.Id));
             var old = new List<Line>();
             foreach (var row in ParseCsv(Str(body, "csv")))
             {
-                if (row.Count < 4 || row[0] == "time") continue;
-                if (!DateTime.TryParse(row[0], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var utc)) continue;
-                var local = utc.ToLocalTime();
-                if (firstLive != null && local >= firstLive) continue;
+                if (row.Count < 4 || row[0] == "time" || LocalTime(row[0]) is not DateTime local) continue;
+                string id = row.Count > 4 && row[4].Length > 0 ? row[4] : null;
+                if (id != null ? live.Contains(id) : firstLive != null && local >= firstLive) continue;
                 bool own = row[2] == "1";
-                old.Add(new Line { From = own ? "You" : row[1], Own = own, Text = row[3], Time = local });
+                old.Add(new Line
+                {
+                    Id = id, From = own ? "You" : row[1], Own = own, Text = row[3], Time = local,
+                    Attachments = row.Count > 5 ? ReadAttachments(row[5]) : new List<Attachment>()
+                });
             }
-            c.Lines.InsertRange(0, old);
+            c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();
         }
+
+        private static DateTime? LocalTime(string utc) =>
+            DateTime.TryParse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t)
+                ? t.ToLocalTime() : null;
+
+        private static List<Attachment> ReadAttachments(string json)
+        {
+            if (json.Length == 0) return new List<Attachment>();
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                return document.RootElement.ValueKind == JsonValueKind.Array
+                    ? document.RootElement.EnumerateArray().Select(ReadAttachment).ToList()
+                    : new List<Attachment>();
+            }
+            catch (JsonException)
+            {
+                return new List<Attachment>();   // a damaged row keeps its text
+            }
+        }
+
+        private static Attachment ReadAttachment(JsonElement a) => new Attachment
+        {
+            Name = Str(a, "name"), Local = Str(a, "local"), Remote = Str(a, "remote"),
+            Size = a.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes) ? bytes : 0
+        };
 
         /// <summary>Comma separated, every field may be quoted, a doubled quote is a quote, a quoted field may hold line breaks.</summary>
         public static List<List<string>> ParseCsv(string csv)
@@ -442,8 +635,27 @@ namespace Roda.Common.Garrio
             return rows;
         }
 
-        private static IEnumerable<JsonElement> Items(JsonElement body)
-            => body.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array ? items.EnumerateArray() : Enumerable.Empty<JsonElement>();
+        private static IEnumerable<JsonElement> Items(JsonElement body) => Elements(body, "items");
+
+        private static IEnumerable<JsonElement> Elements(JsonElement body, string name)
+            => body.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray() : Enumerable.Empty<JsonElement>();
+
+        private static List<(string, string)> Choices(JsonElement e) => Elements(e, "choices").Select(c => (Str(c, "id"), Str(c, "label"))).ToList();
+
+        private static bool True(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
+
+        private static object Value(JsonElement e, string name)
+        {
+            if (!e.TryGetProperty(name, out var v)) return null;
+            return v.ValueKind switch
+            {
+                JsonValueKind.String => v.GetString(),
+                JsonValueKind.Number => v.TryGetInt32(out var i) ? i : (object)null,
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => null
+            };
+        }
 
         private static string Str(JsonElement e, string name)
             => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";

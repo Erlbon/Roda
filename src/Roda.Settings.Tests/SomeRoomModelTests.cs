@@ -79,7 +79,7 @@ namespace Roda.Settings.Tests
         {
             Assert.False(_m.AddAccount(SomeRoomModel.WhatsApp, "anna"));
             Assert.True(_m.AddAccount(SomeRoomModel.WhatsApp, "+47 123 45 678"));
-            Assert.Equal("4712345678", ((Dictionary<string, string>)Field("add_account", "settings"))["e164_phone_number"]);
+            Assert.Equal("4712345678", ((Dictionary<string, object>)Field("add_account", "settings"))["e164_phone_number"]);
             Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
             Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":3}");
             Event("{\"event\":\"qr\",\"title\":\"Pairing\",\"text\":\"payload\",\"alt\":\"ABCD-EFGH\"}");
@@ -273,8 +273,104 @@ namespace Roda.Settings.Tests
 
             string past = _t0.AddDays(-1).ToUniversalTime().ToString("o");
             string csv = "\"" + past + "\",\"bf5db953-cef7\",\"1\",\"mine\"\n";
-            _m.Handle("history", JsonSerializer.SerializeToElement(new { conversation = "c1", csv }));
+            _m.Handle("history", JsonSerializer.SerializeToElement(new { protocol = "prpl-demo", conversation = "c1", csv }));
             Assert.Equal("You", _m.Conversations.Single().Lines.Single().From);
+        }
+
+        private void Account(string id, string protocol)
+        {
+            Event("{\"event\":\"account_added\",\"account\":\"" + id + "\",\"protocol\":\"" + protocol + "\",\"name\":\"anna\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"" + id + "\",\"state\":2}");
+        }
+
+        [Fact]
+        public void EachServiceHasATabOfItsOwnAndAChatOrMessageStaysInItsAccounts()
+        {
+            Account("work", "prpl-teams");
+            Account("home", "prpl-discord");
+            // The same chat id on both services: the account the engine names decides
+            Event("{\"event\":\"conversation\",\"account\":\"work\",\"conversation\":\"anna\",\"title\":\"Anna at work\",\"kind\":\"dm\"}");
+            Event("{\"event\":\"conversation\",\"account\":\"home\",\"conversation\":\"anna\",\"title\":\"Anna\",\"kind\":\"dm\"}");
+            Event("{\"event\":\"message\",\"account\":\"home\",\"conversation\":\"anna\",\"from\":\"anna\",\"own\":false,\"text\":\"dinner?\"}");
+            var work = _m.Conversations.Single(c => c.AccountId == "work");
+            var home = _m.Conversations.Single(c => c.AccountId == "home");
+            Assert.Empty(work.Lines);
+            Assert.Equal(new[] { "prpl-teams", "prpl-discord" }, _m.Tabs);
+            Assert.Equal((0, 1), (_m.UnreadIn("prpl-teams"), _m.UnreadIn("prpl-discord")));
+
+            _m.Select(work);
+            _m.ShowTab("prpl-discord");
+            Assert.Null(_m.Selected);   // the work chat never shows under the private tab
+            _m.Select(home);
+            _m.ShowTab("prpl-teams");
+            Assert.Same(work, _m.Selected);
+        }
+
+        [Fact]
+        public void TheAddFormsSettingsComeFromTheProtocolAndGoBackWithTheAccount()
+        {
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"prpl-ircv3\",\"name\":\"IRC\",\"settings\":["
+                + "{\"key\":\"server\",\"label\":\"Server\",\"type\":\"string\",\"default\":\"irc.libera.chat\",\"advanced\":false},"
+                + "{\"key\":\"require-password\",\"label\":\"Require Password\",\"type\":\"bool\",\"default\":false,\"advanced\":false},"
+                + "{\"key\":\"port\",\"label\":\"Port\",\"type\":\"int\",\"default\":6697,\"advanced\":true}]}]}");
+            Assert.Equal(new[] { "server", "port" }, _m.SettingsFor("prpl-ircv3").Select(s => s.Key));
+            Assert.Equal(("irc.libera.chat", 6697), ((string)_m.SettingsFor("prpl-ircv3")[0].Default, (int)_m.SettingsFor("prpl-ircv3")[1].Default));
+
+            Assert.True(_m.AddAccount("prpl-ircv3", "anna", settings: new Dictionary<string, object> { ["port"] = 6667 }));
+            Assert.Equal(6667, ((Dictionary<string, object>)Field("add_account", "settings"))["port"]);
+        }
+
+        [Fact]
+        public void ALoginQuestionStaysUntilItIsAnsweredOrTheProtocolClosesIt()
+        {
+            string question = "{\"event\":\"prompt\",\"prompt\":\"1\",\"title\":\"Two-step sign-in\",\"fields\":[{\"key\":\"code\",\"label\":\"Code\",\"kind\":\"string\",\"required\":true,\"value\":\"\"}]}";
+            Event(question);
+            Event(question);   // the engine tells every connect, and again when the answer was not complete
+            Assert.Equal("code", _m.Prompts.Single().Fields.Single().Key);
+
+            Assert.True(_m.AnswerPrompt("1", new Dictionary<string, object> { ["code"] = "123456" }));
+            Assert.Equal("123456", ((IReadOnlyDictionary<string, object>)Field("prompt_answer", "values"))["code"]);
+            Assert.Empty(_m.Prompts);
+
+            Event(question);
+            Event("{\"event\":\"prompt_closed\",\"prompt\":\"1\"}");
+            Assert.Empty(_m.Prompts);
+        }
+
+        [Fact]
+        public void HistoryRowsAlreadyOnScreenAreKnownByTheirIdAndKeepTheirAttachments()
+        {
+            ConnectedDemoAccount();
+            _m.SetHistory(GarrioHistoryState.OpenEncrypted);
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"account\":\"acc1\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            string now = _t0.ToUniversalTime().ToString("o");
+            Event("{\"event\":\"message\",\"account\":\"acc1\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"live\",\"id\":\"m2\",\"time\":\"" + now + "\"}");
+
+            // Older than the line on screen, and one that came later while no client was connected
+            string later = _t0.AddMinutes(1).ToUniversalTime().ToString("o");
+            string attachment = "[{\"\"name\"\":\"\"cat.png\"\",\"\"size\"\":1234,\"\"remote\"\":\"\"https://example.com/cat.png\"\"}]";
+            string csv = "\"" + _t0.AddDays(-1).ToUniversalTime().ToString("o") + "\",\"echo\",0,\"a picture\",\"m1\",\"" + attachment + "\"\n"
+                + "\"" + now + "\",\"echo\",0,\"live\",\"m2\",\"\"\n"
+                + "\"" + later + "\",\"echo\",0,\"missed\",\"m3\",\"\"\n";
+            _m.Handle("history", JsonSerializer.SerializeToElement(new { protocol = "prpl-demo", conversation = "c1", csv }));
+
+            var lines = _m.Conversations.Single().Lines;
+            Assert.Equal(new[] { "a picture", "live", "missed" }, lines.Select(l => l.Text));
+            Assert.Equal(("cat.png", 1234L), (lines[0].Attachments.Single().Name, lines[0].Attachments.Single().Size));
+        }
+
+        [Theory]
+        [InlineData("file:///C:/Temp/cat.png", true, false)]
+        [InlineData("file://server/share/cat.png", false, false)]
+        [InlineData("\\\\server\\share\\cat.png", false, false)]
+        [InlineData("https://example.com/cat.png", false, true)]
+        [InlineData("javascript:alert(1)", false, false)]
+        [InlineData("ms-settings:", false, false)]
+        public void AnAttachmentIsOnlyAFileOnThisPcOrAWebAddress(string uri, bool file, bool web)
+        {
+            Assert.Equal(file, SomeRoomModel.LocalFile(uri) != null);
+            Assert.Equal(web, SomeRoomModel.WebLink(uri) != null);
         }
 
         [Fact]
