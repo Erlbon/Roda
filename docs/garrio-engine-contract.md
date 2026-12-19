@@ -84,6 +84,12 @@ if it ends first.
   password" or "The password was not accepted" with a "Password..." button, and what is typed is stored and sent.
   Removing the account forgets it. Run in the test VM with IRC against a server inside the VM. Login codes (2FA) are not
   built.
+- WhatsApp linking (19 Dec 2026): the engine's `qr` (`title`, `description`, `text`, `alt`) names no account, so the room
+  gives it to the last unconnected WhatsApp account: "Waiting to be linked to your phone" with a "Show code..." window
+  that draws `text` as a QR code and `alt` as the code to type. The plugin (c24f36a) shows one code per sign-in and never a
+  fresh one, so "New code" sends `disable_account`, then `enable_account`. The account is its phone number: the Add form
+  asks for it instead of a name and sends it as the setting `e164_phone_number`, without which the plugin cannot sign in.
+  Run in the test VM with a stand-in engine, not with WhatsApp.
 
 **The UI** (decided 16 Dec 2026, cards 3230A-3239B, every answer the page's recommendation; built the same day, not run
 live). Where: a "Chat history" tab in Roda's Settings (`SettingsHistoryKeyPanel.cs`), desktop build only. It needs no
@@ -156,7 +162,7 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   Spoke-Garrio build: a Demo account survived a restart of the PC, and stayed gone after Remove).
 - Accounts has a Remove for each account (19 Dec 2026). It sends `disable_account`, then `remove_account`, which 0.1.0 does
   not know.
-- Left out because the engine cannot yet: pairing and login screens, files, presence, typing, a list of existing conversations.
+- Left out because the engine cannot yet: other login screens (2FA codes, request forms), files, presence, typing, a list of existing conversations.
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting
@@ -192,4 +198,4 @@ Roda window.
 - A connection from another user account, and a Roda in another session (the pipe name carries the session id).
 - Run live on 19 Dec 2026 (test VM, release 0.1.0, Demo protocol only): install, chat, making a key and reading history
   back. Later that day, with an unreleased engine: IRC sign-in with a password against a test server. WhatsApp has not been run
-  from Roda.
+  from Roda, so neither has the linking code.

@@ -14,6 +14,8 @@ namespace Roda.Common.Garrio
 {
     public sealed class SomeRoomModel
     {
+        public const string WhatsApp = "prpl-hehoe-whatsmeow";
+
         public sealed class Account
         {
             public string Id;
@@ -26,11 +28,15 @@ namespace Roda.Common.Garrio
             /// <summary>The engine waits for this account's password (password_needed) and Roda holds none that works.</summary>
             public bool NeedsPassword;
             public bool PasswordRejected;
+            /// <summary>The QR code the account's phone must scan (event "qr"), until the account connects; else null.</summary>
+            public string LinkQr;
+            /// <summary>The code to type on the phone instead of scanning.</summary>
+            public string LinkCode = "";
 
             public bool Connected => State == 2;
 
-            /// <summary>3244A: a dropped account says why in the engine's own words; Roda draws no QR or login screen yet.</summary>
-            public bool NeedsAttention => NeedsPassword || (State == 0 && Error.Length > 0);
+            /// <summary>3244A: a dropped account says why in the engine's own words; an account that waits for its password or its phone does too.</summary>
+            public bool NeedsAttention => NeedsPassword || LinkQr != null || (State == 0 && Error.Length > 0);
 
             public string Title => string.IsNullOrEmpty(Name) ? Id : Name;
         }
@@ -125,7 +131,11 @@ namespace Roda.Common.Garrio
         /// <summary>3243A: sends add_account; the account shows once the engine answers account_added.</summary>
         public bool AddAccount(string protocol, string name, string password = "")
         {
+            // A WhatsApp account is its phone number, and the plugin reads the setting without checking that it is there
+            if (protocol == WhatsApp) name = new string(name.Where(char.IsAsciiDigit).ToArray());
+            if (name.Length == 0) return false;
             var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
+            if (protocol == WhatsApp) fields.Add(("settings", new Dictionary<string, string> { ["e164_phone_number"] = name }));
             if (password.Length > 0) fields.Add(("secret", password));
             bool ok = _send("add_account", fields.ToArray());
             if (ok) _pendingAdds.Enqueue((protocol, name));
@@ -144,6 +154,16 @@ namespace Roda.Common.Garrio
 
         /// <summary>3244A "Try again": a disconnected account starts a new attempt (engine command enable_account).</summary>
         public bool Retry(string accountId) => _send("enable_account", new (string, object)[] { ("account", accountId) });
+
+        /// <summary>The plugin shows one code per sign-in and never a fresh one, so a new code is a new sign-in.</summary>
+        public bool NewCode(string accountId)
+        {
+            var a = Accounts.FirstOrDefault(x => x.Id == accountId);
+            if (a == null || !_send("disable_account", new (string, object)[] { ("account", accountId) })) return false;
+            a.LinkQr = null;
+            Changed?.Invoke();
+            return Retry(accountId);
+        }
 
         /// <summary>The account and its chats leave the room; saved history stays on this PC.</summary>
         public bool RemoveAccount(string accountId)
@@ -220,6 +240,9 @@ namespace Roda.Common.Garrio
                 case "password_needed":
                     PasswordNeeded(body);
                     break;
+                case "qr":
+                    LinkCodeSeen(body);
+                    break;
                 case "contacts":
                     Contacts(body);
                     break;
@@ -260,6 +283,7 @@ namespace Roda.Common.Garrio
             if (a == null) return;
             a.State = body.TryGetProperty("state", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetInt32() : a.State;
             a.Error = a.State == 2 ? "" : Str(body, "error");
+            if (a.State == 0 || a.Connected) a.LinkQr = null;
             if (!a.Connected) return;
             a.NeedsPassword = false;
             _send("contacts", new (string, object)[] { ("account", a.Id) });
@@ -271,6 +295,15 @@ namespace Roda.Common.Garrio
             if (a == null) return;
             a.NeedsPassword = true;
             a.PasswordRejected = Str(body, "error").Length > 0;
+        }
+
+        private void LinkCodeSeen(JsonElement body)
+        {
+            // The event names no account (libpurple hands the engine only the code), and only WhatsApp shows one
+            var a = Accounts.LastOrDefault(x => x.Protocol == WhatsApp && !x.Connected);
+            if (a == null) return;
+            a.LinkQr = Str(body, "text");
+            a.LinkCode = Str(body, "alt");
         }
 
         private void Contacts(JsonElement body)
