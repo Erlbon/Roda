@@ -6950,6 +6950,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "{0} did not take the shell window within {1:0} s": "written to the log",
   "Current user Run": "the name of a Windows startup place, shown beside its command",
   "All users Run": "the name of a Windows startup place, shown beside its command",
   "User Startup folder": "the name of a Windows startup place, shown beside its command",
