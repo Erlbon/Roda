@@ -3,12 +3,15 @@
 // when it ends cleanly (ManagedShell's ExplorerHelper). A crash or a killed process skips that, and the taskbar stays
 // hidden (seen in the live test, 6 Dec 2026). So Roda notes the setting in a file at start and deletes the note on a
 // clean end. A note still there means the last Roda did not tidy up: the watchdog (after an unexpected end) and the
-// next Roda start put the noted setting back.
+// next Roda start put the noted setting back. Roda also hides the taskbar's windows, which a killed Roda leaves hidden
+// (19 Dec 2026: no taskbar and no Roda after a second hang), so the watchdog shows them again.
 
 #if !RODAPE
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Roda.Common;
 
@@ -60,6 +63,8 @@ namespace Roda
             {
                 if (!TryReadNote(out int noted)) return false;
                 SetState(noted);
+                foreach (IntPtr tray in ExplorerWindows("Shell_TrayWnd").Concat(ExplorerWindows("Shell_SecondaryTrayWnd")))
+                    ShowWindow(tray, SW_SHOWNA);
                 File.Delete(NotePath);
                 return true;
             }
@@ -86,22 +91,25 @@ namespace Roda
             return SHAppBarMessage(ABM_GETSTATE, ref d).ToInt32();
         }
 
-        /// <summary>Explorer's main taskbar window, or zero. Only Explorer's: when Roda is the shell, its own tray
-        /// window has the same class name.</summary>
-        private static IntPtr ExplorerTray()
+        /// <summary>Explorer's main taskbar window, or zero.</summary>
+        private static IntPtr ExplorerTray() => ExplorerWindows("Shell_TrayWnd").FirstOrDefault();
+
+        /// <summary>Only Explorer's: when Roda is the shell, its own tray window has the same class name.</summary>
+        private static IEnumerable<IntPtr> ExplorerWindows(string className)
         {
             IntPtr h = IntPtr.Zero;
-            while ((h = FindWindowEx(IntPtr.Zero, h, "Shell_TrayWnd", null)) != IntPtr.Zero)
+            while ((h = FindWindowEx(IntPtr.Zero, h, className, null)) != IntPtr.Zero)
             {
                 GetWindowThreadProcessId(h, out uint pid);
+                bool explorers = false;
                 try
                 {
                     using var p = Process.GetProcessById((int)pid);
-                    if (p.ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase)) return h;
+                    explorers = p.ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase);
                 }
                 catch { }
+                if (explorers) yield return h;
             }
-            return IntPtr.Zero;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -115,6 +123,8 @@ namespace Roda
             public IntPtr lParam;
         }
         private const uint ABM_GETSTATE = 4, ABM_SETSTATE = 10;
+        private const int SW_SHOWNA = 8;
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
         [DllImport("shell32.dll")] private static extern IntPtr SHAppBarMessage(uint msg, ref APPBARDATA data);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
