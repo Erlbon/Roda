@@ -5,6 +5,7 @@ using System.Windows.Forms;
 using System.Windows.Threading;
 using ManagedShell;
 using Microsoft.Win32;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -74,7 +75,7 @@ namespace Roda.ActionCentre
             _windows.IconsArrived += MarkDirty;
             _edges.StripEntered += OnStripEntered;
             _edges.Build(_options.Pinned, _panel.WidthDip);
-            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            SystemEventsSubscribe.Posted(() => SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged);
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnTick;
             _slowTimer.Tick += OnSlowTick;

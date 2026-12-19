@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using ManagedShell;
 using ManagedShell.AppBar;
 using Microsoft.Win32;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -191,7 +192,7 @@ namespace Roda.ActionCentre
             Center.ToastRequested += OnToast;
             BuildStrips();
             _panel.Rest(Target());
-            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            SystemEventsSubscribe.Posted(() => SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged);
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnEdgeTick;
             _slowTimer.Tick += OnSlowTick;

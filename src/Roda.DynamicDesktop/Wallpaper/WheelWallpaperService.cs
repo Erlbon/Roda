@@ -60,7 +60,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             _lastSeen = WindowsWallpaper.Current();
             _clock.ShareChanged += ShareChanged;
             _settings.PropertyChanged += Settings_PropertyChanged;
-            SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
+            SystemEventsSubscribe.Posted(() => SystemEvents.UserPreferenceChanged += UserPreferenceChanged);
             _watch = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
             _watch.Tick += (s, e) => CheckPicked();
             _watch.Start();

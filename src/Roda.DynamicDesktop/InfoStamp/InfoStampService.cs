@@ -124,7 +124,7 @@ namespace Roda.DynamicDesktop.InfoStamp
             if (!Pe) _guardTimer.Start();
             NetworkChange.NetworkAddressChanged += NetworkChanged;
             NetworkChange.NetworkAvailabilityChanged += NetworkChanged;
-            SystemEvents.PowerModeChanged += PowerModeChanged;
+            SystemEventsSubscribe.Posted(() => SystemEvents.PowerModeChanged += PowerModeChanged);
             Refresh(slow: true);
         }
 

@@ -4,6 +4,7 @@ using System.Windows.Forms;
 using System.Windows.Threading;
 using Roda.Application.Interfaces;
 using Roda.Infrastructure.ObjectModel;
+using Roda.Common;
 using ManagedShell.AppBar;
 using ManagedShell.Interop;
 using Microsoft.Extensions.Logging;
@@ -220,6 +221,8 @@ namespace Roda.Infrastructure.Services
                 if (screensField != null)
                 {
                     screensField.SetValue(null, null);
+                    // the next read adds a handler of WinForms' own to SystemEvents: read now, so it is posted like Roda's
+                    SystemEventsSubscribe.Posted(() => _ = Screen.AllScreens);
                     return;
                 }
             }

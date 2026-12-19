@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -43,7 +44,7 @@ namespace Roda.ActionCentre
             _syncTimer.Start();
             // 8 Dec 2026: when the clock is set (Windows' time changed, or "Synchronise time" ran), look again
             // after a moment, so the alert goes away by itself once the clock is right
-            Microsoft.Win32.SystemEvents.TimeChanged += OnTimeChanged;
+            SystemEventsSubscribe.Posted(() => Microsoft.Win32.SystemEvents.TimeChanged += OnTimeChanged);
             ClockHub.RecheckTimeSync = () => RecheckTimeSyncSoon();
         }
 
