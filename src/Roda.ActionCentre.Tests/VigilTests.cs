@@ -35,6 +35,42 @@ namespace Roda.ActionCentre.Tests
             Assert.Empty(diff.FindNew(second));
         }
 
+        [Fact]
+        public void An_entry_switched_off_in_Task_Manager_counts_as_new_only_when_it_is_switched_on()
+        {
+            string sub = @"Software\RodaTest-" + Guid.NewGuid().ToString("N");
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "helper.lnk"), "x");
+            try
+            {
+                using var user = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(sub + @"\user");
+                using var machine = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(sub + @"\machine");
+                using var run = user.CreateSubKey(StartupSnapshot.RunSubKey);
+                run.SetValue("Helper", "h.exe");
+                const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+                using var runList = user.CreateSubKey(approved + "Run");
+                using var folderList = user.CreateSubKey(approved + "StartupFolder");
+                void Switch(byte first)
+                {
+                    runList.SetValue("Helper", new byte[] { first, 0, 0, 0 }, Microsoft.Win32.RegistryValueKind.Binary);
+                    folderList.SetValue("helper.lnk", new byte[] { first, 0, 0, 0 }, Microsoft.Win32.RegistryValueKind.Binary);
+                }
+                var diff = new StartupDiff();
+
+                Switch(3);
+                Assert.Empty(diff.FindNew(StartupSnapshot.Read(user, machine, dir, null)));
+
+                Switch(2);
+                Assert.Equal(2, diff.FindNew(StartupSnapshot.Read(user, machine, dir, null)).Count);
+            }
+            finally
+            {
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(sub, false);
+                Directory.Delete(dir, true);
+            }
+        }
+
         [Theory]
         [InlineData("\"C:\\Program Files\\App\\app.exe\" --minimized", "C:\\Program Files\\App\\app.exe")]
         [InlineData("C:\\Tools\\helper.exe /tray", "C:\\Tools\\helper.exe")]
