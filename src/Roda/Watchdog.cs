@@ -8,7 +8,8 @@
 //    already running; any other code is not on purpose (ExitCodes, 12 Dec 2026: "gave up" and "restarting" no longer give 1);
 //  - Roda restarted itself (for example after a render-thread failure) and the new copy is there: watch that one;
 //  - another shell took over (someone started Explorer): done;
-//  - a Roda that has not answered for about twenty seconds is ended and counts as a crash (card 2827);
+//  - a Roda that has not answered for about twenty seconds is ended and counts as a crash (card 2827), after a dump of
+//    it is saved in the log folder;
 //  - otherwise Roda crashed, and WatchdogRule decides (cards 2829, 2839): start Roda again; a second end within five
 //    minutes, or a fifth in the session, starts it with its extras off (safe mode); safe mode ending within five
 //    minutes of its start shows the rescue panel (RescuePanel, 2810A): Roda again, Roda with extras off, tools, Explorer
@@ -312,9 +313,24 @@ namespace Roda
                 bool answered = WindowsAnswer(pid, out string silentClass);
                 if (!watch.IsHung(answered, Environment.TickCount64)) continue;
                 Log($"Roda has not answered for {HangWatch.SilentLimitMs / 1000} s (window class {silentClass}): ended.");
+                SaveDump(pid);
                 End(pid, ExitCodes.Hung);
                 WaitForSingleObject(shell, (uint)TakeOverWait.TotalMilliseconds);
                 return;
+            }
+        }
+
+        private static void SaveDump(int pid)
+        {
+            try
+            {
+                using var hung = Process.GetProcessById(pid);
+                string path = HangDump.Write(hung, RodaPaths.LogsFolder, DateTime.Now);
+                Log($"What it was doing is saved in {Path.GetFileName(path)}.");
+            }
+            catch (Exception ex)
+            {
+                Log($"Could not save what it was doing: {ex.Message}");
             }
         }
 
