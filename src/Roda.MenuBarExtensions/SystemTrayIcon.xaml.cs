@@ -6,6 +6,7 @@ using ManagedShell.WindowsTray;
 using System;
 using System.ComponentModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -307,6 +308,7 @@ namespace Roda.MenuBarExtensions
         private void showBalloon(NotificationBalloon balloon)
         {
             Balloon = balloon;
+            Tell(balloon, BalloonVisibility.Visible);
             playSound(Balloon);
 
             _balloonTimer?.Stop();
@@ -320,10 +322,21 @@ namespace Roda.MenuBarExtensions
             _balloonTimer.Start();
         }
 
-        private void closeBalloon()
+        private void closeBalloon(BalloonVisibility how)
         {
             _balloonTimer?.Stop();
+            Tell(Balloon, how);
             Balloon = null;
+        }
+
+        // One balloon is shared by every control that shows it (bar, promoted, rail, tray list), so its program is told
+        // once that it was shown and once how it ended
+        private static readonly ConditionalWeakTable<NotificationBalloon, object> ToldShown = new(), ToldEnd = new();
+
+        private static void Tell(NotificationBalloon balloon, BalloonVisibility visibility)
+        {
+            var told = visibility == BalloonVisibility.Visible ? ToldShown : ToldEnd;
+            if (balloon != null && told.TryAdd(balloon, null)) balloon.SetVisibility(visibility);
         }
 
         private void playSound(NotificationBalloon balloonInfo)
@@ -338,27 +351,24 @@ namespace Roda.MenuBarExtensions
 
         private void BalloonTimer_Tick(object sender, EventArgs e)
         {
-            Guarded(nameof(BalloonTimer_Tick), () =>
-            {
-                closeBalloon();
-                Balloon?.SetVisibility(BalloonVisibility.TimedOut);
-            });
+            Guarded(nameof(BalloonTimer_Tick), () => closeBalloon(BalloonVisibility.TimedOut));
         }
 
         private void Button_Click(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
-            Guarded(nameof(Button_Click), () =>
-            {
-                closeBalloon();
-                Balloon?.SetVisibility(BalloonVisibility.Hidden);
-            });
+            Guarded(nameof(Button_Click), () => closeBalloon(BalloonVisibility.Hidden));
         }
 
         private void TextBlock_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
-            Guarded(nameof(TextBlock_MouseLeftButtonUp), () => Balloon?.Click());
+            Guarded(nameof(TextBlock_MouseLeftButtonUp), () =>
+            {
+                if (Balloon == null) return;
+                Balloon.Click();
+                ToldEnd.TryAdd(Balloon, null);   // a click ends it for the program: no time-out follows
+            });
         }
 
         internal static int GetAdjustedBalloonTimeout(NotificationBalloon balloon)
