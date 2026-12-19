@@ -8,8 +8,8 @@ namespace Roda
 {
     // Roda addition (16 Dec 2026, cards 3230A-3239B): the "Chat history" page of Roda Settings. It shows what Roda holds for
     // Garrio's history key and opens the key windows (HistoryKeyWindow.cs). The rules and words are HistoryKeyRules. It works
-    // without the engine: it only touches Windows' Credential Manager. The engine's own word on the key (open, wrong key)
-    // joins the state line when something connects a GarrioClient (the SoMe room, not built). Desktop build only.
+    // without the engine: it only touches Windows' Credential Manager. While SoMe is connected, the engine's own word on
+    // the key (open, wrong key) is the state line. Desktop build only.
     public partial class SettingsUI
     {
         private void loadHistoryKey()
@@ -20,7 +20,19 @@ namespace Roda
             buildHistoryKey();
             System.Action<GarrioSecrets> rebuild = s => buildHistoryKey();
             GarrioSecrets.HistoryChanged += rebuild;
-            Closed += (s, e) => GarrioSecrets.HistoryChanged -= rebuild;
+            var shown = SomeRoomHost.Model.History;
+            System.Action engineSpoke = () =>
+            {
+                if (shown == SomeRoomHost.Model.History) return;   // the model also changes with every message
+                shown = SomeRoomHost.Model.History;
+                buildHistoryKey();
+            };
+            SomeRoomHost.Model.Changed += engineSpoke;
+            Closed += (s, e) =>
+            {
+                GarrioSecrets.HistoryChanged -= rebuild;
+                SomeRoomHost.Model.Changed -= engineSpoke;
+            };
 #endif
         }
 
@@ -34,7 +46,7 @@ namespace Roda
             pnlHistoryKey.Children.Add(new TextBlock { Text = "History key", Style = GroupHeader });
             pnlHistoryKey.Children.Add(Note("Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Roda keeps the key on this PC in Windows' Credential Manager and gives it to Garrio each time Garrio starts."));
 
-            HistoryStatus status = HistoryKeyRules.Describe(GarrioHistoryState.Unknown, choice);
+            HistoryStatus status = HistoryKeyRules.Describe(SomeRoomHost.Model.History, choice);
             var plate = new StackPanel();
             plate.Children.Add(new TextBlock { Text = status.Title, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
             plate.Children.Add(new TextBlock { Text = status.Text, TextWrapping = TextWrapping.Wrap });
