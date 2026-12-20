@@ -206,7 +206,7 @@ switch ($Action) {
         Copy-ToVm $zip "$GuestRoot\update.zip"
         Copy-ToVm $go "$GuestRoot\update.go"   # last: it is what Watch-InVm.ps1 waits for
         Remove-Item $zip, $go -Force
-        Wait-Roda 180
+        Wait-Roda 240
     }
     'Tailscaled' {
         foreach ($f in 'tailscaled.exe', 'tailscale.exe', 'wintun.dll') {

@@ -56,7 +56,8 @@ Restore from the host.
 Publish into the same folder as for Prepare, then run this. Update and Prepare return when Roda is ready in the VM, so
 there is nothing to wait for or guess: `Watch-InVm.ps1` puts a square in the middle of the VM's screen for three seconds
 (magenta: ready; yellow: failed, and the command ends with an error), which the host reads from Hyper-V's thumbnail of
-the screen. "Ready" is Roda's own log line `Roda ready in`. Update copies only the files that differ from what Prepare put
+the screen. A screen that has gone to sleep is black there, so `Watch-InVm.ps1` keeps the VM's screen on for as long as
+it runs. "Ready" is Roda's own log line `Roda ready in`. Update copies only the files that differ from what Prepare put
 in the VM (and deletes the ones that are gone) with Copy-VMFile. `Watch-InVm.ps1` in the VM sees them, ends Roda with
 `Roda.exe /quit`, puts the files in and starts Roda and its watchdog again. No Windows restart, no password, nothing
 typed in the VM. Its log is `C:\RodaTest\update.log`, which also says why when
@@ -64,7 +65,8 @@ Roda did not become ready. If no Roda was running (it crashed twice and Explorer
 it restarts Windows instead, so Roda comes up as the shell.
 
 Measured 13 Dec 2026: Update returned after 38 to 45 s with Roda ready, most of that Roda's own start in the VM; a
-refused one after 3 s. Prepare returned after about 2 minutes. The VM is shared: look when the command returns, then
+refused one after 3 s. Prepare returned after about 2 minutes. A start can be much slower (90 s on 20 Dec 2026), so
+Roda gets 150 s to say it is ready before the update counts as failed. The VM is shared: look when the command returns, then
 leave it to the next one.
 
 Run a full Prepare instead:
