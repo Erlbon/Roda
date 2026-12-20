@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
 namespace Roda.Common
@@ -13,6 +14,7 @@ namespace Roda.Common
     public static class HangDump
     {
         private const int Keep = 3;
+        private const int Attempts = 10;
 
         // DataSegs, HandleData, UnloadedModules, PrivateReadWriteMemory, FullMemoryInfo, ThreadInfo: a smaller dump
         // does not show the managed stacks
@@ -30,14 +32,22 @@ namespace Roda.Common
                 old.Delete();
 
             string path = Path.Combine(folder, $"roda-hang-{now:yyyyMMdd-HHmmss}.dmp");
-            int error;
-            using (FileStream file = File.Create(path))
+            // Reading fails while the process is still starting, and can fail while it is busy: try again
+            for (int attempt = 1; ; attempt++)
             {
-                if (MiniDumpWriteDump(process.Handle, process.Id, file.SafeFileHandle, DumpType, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero)) return path;
-                error = Marshal.GetLastWin32Error();
+                int error;
+                using (FileStream file = File.Create(path))
+                {
+                    if (MiniDumpWriteDump(process.Handle, process.Id, file.SafeFileHandle, DumpType, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero)) return path;
+                    error = Marshal.GetLastWin32Error();
+                }
+                if (attempt == Attempts)
+                {
+                    File.Delete(path);
+                    throw new Win32Exception(error);
+                }
+                Thread.Sleep(200);
             }
-            File.Delete(path);
-            throw new Win32Exception(error);
         }
     }
 }

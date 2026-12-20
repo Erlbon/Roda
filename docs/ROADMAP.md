@@ -44,6 +44,19 @@ by itself · 2746: on the pc"):
 | 2745A | **Keep it, reconnect by itself**: the picture stays, dimmed, with one plain line (locked, out of range or low on battery); Roda reconnects by itself when the phone is back |
 | 2746A | **On the PC**: while the phone is open in Roda its sound plays on the PC and shows as one line in the volume popup (Android 11 or newer) |
 
+**User phone backups in the Phone room — answered 20 Dec 2026** (spun off from Effigi: everyday user backups, not forensic imaging; page `phone-backup-decisions.html`, outside the repo; Erlend: `3870A 3871A 3872A 3873A 3874A 3875A 3876A 3877A`, every recommendation):
+
+| Card | Decided |
+|---|---|
+| 3870A | **Third stop on the switch**: `Screen · Apps · Backup` in the Phone room header, widening the panel to 440 DIP like `Apps`; "Open folder" opens the backup folder in Dossier or Explorer (`FileManagerChoice`) |
+| 3871A | **Manual + one-time plug-in offer**: always runnable with "Back up now"; when a phone is plugged in by USB (`UsbWatch`, 2744A) and has no backup or one older than 7 days, post one calm status-panel offer ("Back up Pixel 8 now?", Back up / Not now) |
+| 3872A | **Default backup folder**: `C:\Roda\Backups\Phones\<phone>` (following `RodaDrive.Root`, 2770A; private ACL via `RodaDrive.EnsurePrivateFolder`, this account/SYSTEM/Administrators only); any folder or external drive can be chosen via "Folder..." |
+| 3873A | **Everything readable by default**: Photos & videos (`DCIM`, `Pictures`, `Movies`), Downloads & documents (`Download`, `Documents`), Contacts (`.vcf`), SMS & MMS, Call history, and Installed app list (names, versions, IDs — not APKs), each toggleable; caches/`.thumbnails` skipped; OEM-blocked providers reported cleanly as skipped rather than failing the backup |
+| 3874A | **ADB first, zero-setup MTP fallback**: reuses `scrcpy`'s `adb.exe` (USB or paired Wi-Fi) when ready; when USB debugging is off, offers a one-click "Files only (no setup)" copy over Windows' built-in Portable Devices (WPD) API, clearly labelled that contacts, messages and app list need USB debugging |
+| 3875A | **Dated browsable folders + SHA-256 manifest**: streams to `.part` and atomically renames (safe to unplug and resume), records SHA-256 in `backup-manifest.json` for "Check backup", writes plain-English `summary.html`; uses NTFS hard links for unchanged files across dated snapshots and falls back automatically to a flat mirror + `_Replaced` history on exFAT/FAT32 |
+| 3876A | **Upfront plain-English limits note**: expanded until the first backup completes (and always expanded in `summary.html`), collapsible after — clearly states that stock Android keeps app sign-ins, encrypted chats (WhatsApp, Signal) and private app data locked over USB; zero engine jargon in the UI |
+| 3877A | **Small `IPhoneBackupProvider` seam now**: Android ADB now (and WPD MTP fallback under 3874A), leaving a clean plug-in point for iPhone/iPad later (candidate A7) via `libimobiledevice` (`idevicebackup2` encrypted backup + optional DCIM copy) as an optional LGPL-separated part/Spoke in `spokes.json` |
+
 ### Milestone B: Google's services, openly (microG in WineDroid)
 
 microG (Apache-2.0, row 68) in place of Google's Play services, so more phone apps run in WineDroid: sign-in, push
@@ -67,6 +80,16 @@ Every card Erlend has decided that is not built yet, or only partly built, is in
 First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 102 not built, 28 part built (2752B became part built when quota limits on jobs were built on 12 Dec 2026; 2751A became part built when the quota strip was built on 12 Dec 2026; 2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 2810A to 2817A were added on 12 Dec 2026 when decided (section 3ap). The Machines panel rows (section 3aq, cards 2911A to 2937B) were added on 13 Dec 2026 when decided; slice 1 of them was built the same day: 2896A left the list, and five rows became part built. 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
+
+### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
+
+Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("User phone backups in the Phone room"). Spun off from Effigi: everyday user backups, not forensic imaging. Desktop build only (`#if !RODAPE`).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3870A, 3871A, 3872A, 3873A, 3875A, 3876A, 3877A | Android ADB user backup in the Phone room (`Screen · Apps · Backup`, 440 DIP): `IPhoneBackupProvider` seam, incremental/resumable `.part` copy reusing `scrcpy`'s `adb.exe`, dated NTFS hard-linked snapshots (exFAT/FAT32 mirror fallback), SHA-256 manifest + "Check backup", private folder in `C:\Roda\Backups\Phones\<phone>`, contacts/SMS/MMS/call history/app list with honest partial status, plain-English `summary.html` + upfront limits note, `UsbWatch` plug-in offer (> 7 days old), English + Norwegian strings | large | Built, not run on a phone (Slices 1–3 built 20 Dec 2026) | Slices 1–3 built & unit-tested (`PhoneBackup*.cs`, `AdbPhoneBackupProvider.cs`, `PhoneRoom.cs`, `AppBarPanel.Phone.cs`, `PhoneRoomService.Backup.cs`, `Settings.Phone.cs`, `PhoneBackupTests.cs`, `PhoneRoomTests.cs`, `texts.json`). Not tried on a real Android phone or looked at by eye in a live Roda | Real Android phone verification + visual check in live Roda |
+| 3874A | Zero-setup MTP (Windows Portable Devices / WPD COM) files-only fallback when USB debugging is off | medium | Not built | WPD COM copier + "Files only (no setup)" UI state (Slice 4) | Core backup engine (Slice 1) |
+| 3877A (future iOS) | iPhone / iPad backup provider via `libimobiledevice` (`idevicebackup2` encrypted backup + optional DCIM copy) as an optional LGPL-separated part/Spoke in `spokes.json` | medium | Not built | Optional part + provider implementation | Candidate A7 (iPhone/iPad in the Phone room) |
 
 ### A desktop for each screen (16 Dec 2026, cards 2340A-2355C of 7-8 Dec)
 
@@ -414,7 +437,7 @@ Detail rows: [section 3t](#3t-decided-yes-what-the-menu-bar-is-for-7-dec-2026-ca
 |---|---|---|---|---|---|
 | 1926B | In-use sign covers microphone, camera, location, screen capture | small | Not built | See 935 | - |
 | 1927A | Now Playing item on the menu bar | small | Not built | `MediaSessions.cs` is used by the media desktop only (gap analysis: "`MediaSessions.cs` on the media desktop only") | - |
-| 1928A | A » button for what does not fit on the right side | small | Part built | The » fold exists for the left side's folders (`BarLayout.cs`); no right-side fold found | - |
+| 1928A | A » button for what does not fit on the right side | small | Part built | With the status panel on, what does not fit shows on its rail until there is room, tray first (20 Dec 2026). No » button; with the panel off the right side is still cut off | - |
 
 ### Section 3v: The status panel and the menu bar's pop-ups
 
@@ -443,13 +466,13 @@ Detail rows: [section 3y](#3y-decided-yes-tailscale-in-the-network-item-provider
 | (none) | Calendars in the clock: .ics subscription, CalDAV, Google, Microsoft 365 | medium | Part built | Local .ics files are shown on the month view (1909B). No subscription address, CalDAV or provider links | Provider sign-in needs 3z |
 | (none) | Sign in to major providers from the user page | small | Not built | Not found | "on top of 3z" |
 
-### Section 3z: Spoke-Ego (no cards yet)
+### Section 3z: Spoke-Ego (cards 3850A-3858A)
 
-Detail rows: [section 3z](#3z-decided-yes-the-identity-store-and-approvals-spoke-ego-9-dec-2026-no-cards-yet).
+Detail rows: [section 3z](#3z-decided-yes-the-identity-store-and-approvals-spoke-ego-9-dec-2026-cards-3850a-3858a).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| (none) | Identity store and approvals: secrets store, grants, SSH agent, hash-chained log, page | large | Not built | No Ego code anywhere in `src` | "The open questions are settled in the build thread"; threat model written first; code signing "open, for the release" |
+| 3850A-3865A | Spoke-Ego v1: local encrypted vault (AES-256-GCM + DPAPI + Windows Hello), named-pipe grants & PID/path/SHA-256 caller check (`callers.json`), live `approval.prompt` UI (`EgoApprovalWindow`), hash-chained audit log, automatic one-time migration from interim Credential Manager, `spokes.json` entry, and 320 DIP You panel UI (with KeePassXC/Bitwarden Option 1 link); OAuth, SSH agent, TPM sealing, backup and non-account approvals deferred | large | Built, not run live | Live smoke test on Windows (Windows Hello, `You` panel, migration), GitHub release for `Erlbon/Spoke-Ego`, Spoke-Garrio/Quaero client wiring, release code signing (`WinVerifyTrust`), `SharpFuzz` and outside review | Live VM/PC run & `Erlbon/Spoke-Ego` release |
 
 ### Section 3aa: Remote desktop both ways
 
@@ -1212,7 +1235,7 @@ row are settled in the build thread, not on a decision page first (Erlend, 9 Dec
 | Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens the identity store's page (3z): Google, Microsoft and Apple, plus CalDAV and other servers, each with Sign in or Sign out. The calendars and the task list above are its first users | small, on top of 3z | Every sign-in goes through the browser, Microsoft included; Windows' own account broker only as an option where Windows is already signed in with a Microsoft account (3z) |
 | A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view. **Built** (found in the code, 11 Dec 2026): `src/Roda.Clock/ClockTasks.cs`, `src/Roda.ActionCentre/PanelWindow.Tasks.cs`, tests in `src/Roda.Clock.Tests/ClockTaskTests.cs` |
 
-## 3z. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, no cards yet)
+## 3z. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, cards 3850A-3858A)
 
 Erlend, 9 Dec 2026: "I am imagining a central identity store, which can help approve other parts of the programs",
 then, on Windows' account broker, "That is IF you signed into windows with an MS account. I rarely do, because i think
@@ -1244,9 +1267,28 @@ What it is not: a wall against harmful programs. Any program running as the user
 the store keeps Roda's own parts to their grants and shows what was used.
 
 Decisions it touches, for the build thread:
-- 3n says the AI desktop holds "no AI account, password or API key". Either the AI desktop stays outside the store, or
-  3n is opened again.
+- 3n says the AI desktop holds "no AI account, password or API key". **Decided 19 Dec 2026 (3854A):** 3n is reopened so the Code/AI room may optionally store provider API keys in Spoke-Ego under grants (never required; local models still need no key).
 - Tailscale and headscale (3y) and the Machines menu (3l) keep their logins in the store instead of each their own.
+
+### 3z v1 boundaries (cards 3850A-3858A, answered 19 Dec 2026, every answer the recommendation)
+
+| Card | Decision |
+|---|---|
+| 3850A | v1 builds only the network-free local vault + per-Spoke grants + Windows Hello + hash-chained audit log (serves Garrio, Quaero, Machines first; stays small enough for outside review). OAuth browser sign-in, SSH agent, backup and Helium come in later slices |
+| 3851A | Encryption at rest in v1: per-secret AES-256-GCM wrapped by a DPAPI-protected master key (current user) + optional Windows Hello per grant; direct TPM sealing deferred until an encrypted recovery/backup path exists |
+| 3852A | Caller verification in v1: named pipe locked to current user SID, verifying caller PID → executable path + SHA-256 hash against Roda's installed parts manifest; upgrades to `WinVerifyTrust` once release code signing lands (no "disable checks" dev switch) |
+| 3853A | Non-account approvals (AI agents, MCP tools, admin steps) stay out of Spoke-Ego's vault core; a separate policy layer later shares the same UI conventions and audit log format |
+| 3854A | Reopens 3n so the Code/AI room may optionally store provider API keys in Spoke-Ego under grants |
+| 3855A | Automatic one-time migration (MSJW) from Roda's interim Windows Credential Manager secrets (Garrio, Quaero, Machines) into Ego on first connect: verify write, remove old entries, log the move |
+| 3856A | Encrypted backup/export deferred to a later slice (off in v1; revisit before optional TPM sealing) |
+| 3857A | Apache License 2.0 (matching Roda, Sincere, Vigil), distributed via Spoke Manager with `SHA256SUMS` and an About entry following `SPOKE-TEMPLATE.md` |
+| 3858A | First-use approval prompt (*Allow once*, *Always allow for this program*, *Require Windows Hello*, *Deny*); secrets migrated from Roda's interim store auto-grant their owning Spoke so existing users are not nagged |
+| 3860A | You / Spoke-Ego view opens inside the 320 DIP status panel (compact summary + quick Revoke) with an *Open full window...* button for full log and profile management |
+| 3861A | Saved keys and logins grouped by program (Chat, Databases, Machines) with plain-English status (*Allowed*, *Windows Hello*, *Ask every time*, *Blocked*) and one-click Revoke/Change |
+| 3862A | First-use approval prompt: small Roda window (`EgoApprovalWindow`) with 4 plain buttons (*Always allow*, *Allow once*, *Use Windows Hello*, *Deny*) |
+| 3863A | Activity log shows plain-English lines with a quiet *Log intact* / *Log changed* badge (`audit.verify`); hashes stay hidden in *Details* |
+| 3864A | Work / Personal colour-coded profiles (G10) with an optional *All · Personal · Work* filter strip; everything defaults to Personal |
+| 3865A | When Spoke-Ego is not running, show a calm state card in the You view explaining Windows' built-in store is active, with one *Start Spoke-Ego* button (never an error popup) |
 
 ### 3z security (Erlend, 9 Dec 2026: "We might need some security protocols and encryptions on this?", then "yes, please add")
 
@@ -1368,6 +1410,8 @@ The window bar's Switch, Window list and Show desktop go into the foot, Show des
 **Built, slice 1 (10 Dec 2026, branch claude/desktop-centre-build; 2610C, 2611A, 2612B, 2616A):** the menu bar is three parts, two equal halves round the desktop button, so the button sits at the screen's middle whatever is on either side (`MenuBar.Centre.cs`). The button (`DesktopMenu.cs`, rules in `DesktopButtonLogic`): the coin with the number, the name in a rounded pill, one dot for each other desktop on its side (at most 8 a side, the nearest), an arrow at each end (dim at the ends of the row, where Windows does not wrap round either); a dot or an arrow goes there, the wheel goes next or previous, any other click opens the list. The front program's name is at the button's right. The left side is icon buttons (`BarIcons.cs`): the Roda menu's wheel, Programs, Places, Machines, Settings and the folders with a page, an arrow or a letter inside; the tooltip is the name; a file dropped on a folder button goes into the folder (moved on the same drive, copied from another, Shift moves, Ctrl copies; folders dropped there still join the bar); the folders that do not fit fold into a » menu. **Changed by Erlend the same night after he saw it:** "the top icons needs more space. And they should be flat." So the buttons have no box at rest (the box of 2616A is gone; the frame shows under the pointer and while the menu is open, as 2590A) and 10 DIP between them. Not seen live: the » fold (the folder list could not be filled on the test PC). Decided afterwards and built 12 Dec 2026: 2680A, the setting that shows names beside the icon buttons (next paragraph).
 
 **Built, slice 2 (10 Dec 2026, branch claude/desktop-centre-panel; 2613A, 2614B, 2615A):** the status panel is a column down the right side (`StatusColumn.cs` in Roda.Common holds the widths and the shared open or pinned state). The head is the menu bar's right side, 380 DIP always, with the panel's line on its left, and the bar's own parts end where it begins (`MenuBar.Centre.cs`). The foot is the window bar's right end (Switch, Window list, Show desktop, Show desktop in the corner): 150 DIP with the panel closed (icons only), 380 open or pinned (with their words); the window buttons end where it begins (`RodaBar.xaml`, `ApplyFoot`). The panel itself is the body between them, as before. A move to the menu bar that does not fit (drag, right-click, or the Settings list) is refused with "No room on the menu bar. Move something to the panel first." (`ActionCentreHost.MoveObject`; an item counts 36 DIP). Only on a full bar with a free right edge and the action centre on; a short bar and a feature desktop's bar have no column. Open or pinned widens the foot on every screen's bar, not only the one the panel is on. RodaPE keeps its bars. Not seen live: the refusal message and the pinned state (the logic is tested); the open and closed states and the head's line were.
+
+**3890C, decided and built 20 Dec 2026:** the open status panel starts under the menu bar. On a narrow screen with the panels swapped to the left, the open panel covered the bar's buttons (about 12 px left at 1024x768). Now the panel's window is cut off above the bar's lower edge and the bar keeps clear of the time at the corner only, open or closed, on either side; this replaces 3120B's strip across the open panel. With the bar at the bottom or hiding itself, the panel covers the bar's end as before. Names on the left buttons (2680A) give way to icons alone when they do not fit.
 
 Later change (Erlend, 10 Dec 2026: "Note that you might need a later change - Have the option to show the icon names in the top bar"). **2680A, decided 12 Dec 2026 (Erlend: "The setting would have been A, but B is the default"):** a setting that shows the names beside the icon buttons on the menu bar, off by default (icons only, the name in the tooltip, as 2616A). It applies to the five fixed buttons: the Roda menu, Programs, Places, Machines and Settings. **Built 12 Dec 2026 (PR #182, `f25889c`):** `Settings.ShowMenuBarButtonNames`, Settings > Menu bar > Appearance, desktop build only; a change applies at once (`BarIcons.ShowName`). Tried live: off, icons only; on, the five names beside the icons in Norwegian. Not seen: the tick in the Settings window itself, and a very narrow screen where five named buttons might clip. The folder and drive buttons are gone from the desktop menu bar since PR #160 (c4d79b8d), so they are not part of it.
 

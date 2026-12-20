@@ -1,0 +1,21 @@
+// Roda addition (20 Dec 2026, cards 3850A-3858A). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+
+namespace Roda.Common.Ego
+{
+    /// <summary>
+    /// Common secret-storage interface used by Roda parts (Garrio, Quaero, Machines).
+    /// Backed by Spoke-Ego when ego-daemon is running, with interim Windows Credential Manager fallback when absent.
+    /// </summary>
+    public interface ISecretStore
+    {
+        bool IsEgoConnected { get; }
+        event Action<EgoGrantRevokedEvent> GrantRevoked;
+        event Action<EgoSecretChangedEvent> SecretChanged;
+
+        string Read(string secretId, string reason = null);
+        bool Exists(string secretId);
+        void Write(string secretId, string label, string secret, string ownerCaller = null);
+        void Delete(string secretId);
+    }
+}

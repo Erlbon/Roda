@@ -1,7 +1,6 @@
 // Roda addition (12 Dec 2026, 2788B, 2789C). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -71,7 +70,7 @@ namespace Roda.ActionCentre
                 _railObjects.Add(o);
                 _railItems.Add(item);
             }
-            foreach (BarObject o in host.Placements.In(BarPlace.Panel))
+            foreach (BarObject o in host.Placements.OnRail(host.NoRoomOnBar))
             {
                 if (Placements.IsPanelButton(o))
                 {
@@ -84,7 +83,7 @@ namespace Roda.ActionCentre
 
                 UIElement live = null;
                 try { live = host.CreateObject(o); }
-                catch (Exception ex) { Debug.WriteLine("Action centre: could not make the " + o + " item: " + ex.Message); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Action centre: could not make the {o} item on the rail: {ex}"); }
 
                 // Roda change (7 Dec 2026): an object with nothing behind it (the battery on a PC without one) is not
                 // shown; Erlend: "Why are we showing icons with functions we don't have?"
@@ -103,7 +102,8 @@ namespace Roda.ActionCentre
                 content.SetResourceReference(Control.ForegroundProperty, "RodaIconInk");
                 // an item that hides itself (the mouse and keyboard item while no device answers, 2891) takes its slot along
                 slot.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = content });
-                BarObjectUi.AttachMoving(slot, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
+                // the saved place: one that is only here for lack of room is offered "Move to the status panel"
+                BarObjectUi.AttachMoving(slot, o, () => host.Placements.Get(o), (obj, place) => host.MoveObject(obj, place),
                                          innerFirst: o == BarObject.Tray);
                 slot.ContextMenuOpening += RailMenuOpening;
                 Add(slot, o);
@@ -254,12 +254,23 @@ namespace Roda.ActionCentre
             return (true, null);
         }
 
+        /// <summary>How much of the window's top is left to the menu bar (device pixels, 3890C); 0 where no bar lies there.</summary>
+        private int _barLinePx;
+
+        private int BarLinePx()
+        {
+            if (!StatusColumn.UnderBar) return 0;
+            System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
+            return on.WorkingArea.Top - on.Bounds.Top;
+        }
+
         /// <summary>The menu bar's line: the rail's top cell, the content's top line and the time at the corner are as tall
         /// as the menu bar (2788B, 2950, 3200).</summary>
         private void FitRailClock()
         {
             System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
             double scale = DpiScale > 0 ? DpiScale : 1;
+            _barLinePx = BarLinePx();
             double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailTop.Height = line;
             ContentTop.Height = line;
@@ -267,8 +278,17 @@ namespace Roda.ActionCentre
             _corner.PlaceOn(on.Bounds, line, scale);
         }
 
-        /// <summary>Once a second (the host's slow timer): the time at the corner.</summary>
-        internal void TickRailClock() => _corner.Tick();
+        /// <summary>Once a second (the host's slow timer): the time at the corner; and the bar's line again when the bar
+        /// has taken or left its place since the panel was last placed (start-up, a change of edge or of auto-hide).</summary>
+        internal void TickRailClock()
+        {
+            if (!_target.IsEmpty && !_sliding && !_yielded && BarLinePx() != _barLinePx)
+            {
+                FitRailClock();
+                Place();
+            }
+            _corner.Tick();
+        }
 
         /// <summary>The number of alerts showing, under the bell; nothing when there are none.</summary>
         private void ShowAlertCount()

@@ -21,6 +21,12 @@ namespace Roda.ActionCentre
         /// <summary>Null until Start. Sources (disk, CPU, Windows Update) post their alerts here.</summary>
         public static ActionCentreHost Instance => _instance;
 
+        /// <summary>Installs a recommended program by winget ID through Spoke-Capio (wired in Program.cs for desktop builds).</summary>
+        public static Func<string, System.Threading.Tasks.Task<bool>> InstallRecommendedProgram;
+
+        /// <summary>Resolves the installed path of Spoke-Ego's ego-daemon.exe (wired in Program.cs via SpokeManager).</summary>
+        public static Func<string> ResolveEgoDaemonPath;
+
         public AlertCenter Center { get; } = new AlertCenter();
 
         private readonly IActionCentreOptions _options;
@@ -58,8 +64,21 @@ namespace Roda.ActionCentre
         /// <summary>Where the five objects sit now (1761).</summary>
         public Placements Placements { get; private set; }
 
-        /// <summary>Raised after an object moved, from the panel, the menu bar or the settings page.</summary>
+        /// <summary>Raised after an object moved, from the panel, the menu bar or the settings page, and when the menu bar
+        /// gains or loses room for one.</summary>
         public event EventHandler PlacementsChanged;
+
+        /// <summary>Objects placed on the menu bar that it has no room for now: the rail shows them until it has.</summary>
+        public IReadOnlyCollection<BarObject> NoRoomOnBar => _noRoomOnBar;
+        private HashSet<BarObject> _noRoomOnBar = new HashSet<BarObject>();
+
+        public void SetNoRoomOnBar(IEnumerable<BarObject> objects)
+        {
+            var fresh = new HashSet<BarObject>(objects);
+            if (fresh.SetEquals(_noRoomOnBar)) return;
+            _noRoomOnBar = fresh;
+            PlacementsChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         private readonly EventHandler _onOptionsPlacementsChanged;
 
@@ -94,10 +113,11 @@ namespace Roda.ActionCentre
         private void MoveObject(BarObject o, BarPlace place, bool reorder, BarObject? before)
         {
 #if !RODAPE
-            // 2615A (10 Dec 2026): the menu bar's head is 380 DIP and never grows; a move to the bar that does not fit is
+            // 2615A (10 Dec 2026): the menu bar's head is 380 DIP at most; a move to the bar that does not fit is
             // refused and the item stays where it is
             if (place == BarPlace.MenuBar && Placements.Get(o) != BarPlace.MenuBar && Roda.Common.StatusColumn.HeadUsedWidth != null
-                && !Roda.Common.StatusColumn.HeadHasRoom(Roda.Common.StatusColumn.HeadUsedWidth()))
+                && !Roda.Common.StatusColumn.HeadHasRoom(Roda.Common.StatusColumn.HeadUsedWidth(),
+                    room: Roda.Common.StatusColumn.HeadRoom?.Invoke() ?? Roda.Common.StatusColumn.HeadWidth))
             {
                 // after the drag or the menu that asked has finished
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>

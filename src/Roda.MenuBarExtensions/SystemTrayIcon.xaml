@@ -16,6 +16,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel Style="{DynamicResource NotifyIconPanel}">
+        <Grid>
         <deco:DecoBorder x:Name="IconHit" MouseUp="Image_MouseUp"
                 MouseDown="Image_MouseDown" 
                 MouseEnter="Image_MouseEnter" 
@@ -28,13 +29,17 @@
                    Name="NotifyIconImage"
                    Style="{DynamicResource NotifyIconImage}" />
         </deco:DecoBorder>
+        <!-- 3880B: a balloon from this program waits in the status panel -->
+        <Ellipse x:Name="BalloonDot" Width="7" Height="7" Fill="{DynamicResource RodaBarAmber}" HorizontalAlignment="Right"
+                 VerticalAlignment="Top" IsHitTestVisible="False" Visibility="Collapsed" />
+        </Grid>
         <!-- The width of this border animates to a constant value 0..1 via its style -->
         <Border Width="0"
                 Style="{DynamicResource NotifyIconBalloonAnimatedBorder}"
                 x:Name="AnimatingBorder" />
         <!-- This border contains the actual notification, its width is calculated by
              multiplying the width of the child StackPanel by the width of the above border -->
-        <Border>
+        <Border x:Name="BalloonRoom">
             <!-- The second border here shows/hides based on the balloon's existence.
                  We also use this element's hover state to determine if the popup should
                  show, as it will hide during the dismiss animation. This prevents showing

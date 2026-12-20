@@ -129,6 +129,7 @@ namespace Roda.MenuBarExtensions
             {
                 Roda.Common.Logging.StartupMarks.Mark("queued before action centre");   // Roda addition (8 Dec 2026): fine laps
                 Roda.Common.StatusColumn.SetOnLeft(_settings.SwapPanelSides);
+                ApplyUnderBar();
                 _settings.PropertyChanged += ActionCentreSettingChanged;
                 ApplyActionCentreSetting();
                 Roda.Common.Logging.StartupMarks.Mark("action centre");
@@ -185,7 +186,13 @@ namespace Roda.MenuBarExtensions
                 _rodaApplication.Dispatch(ApplyActionCentreSetting);
             else if (e.PropertyName == nameof(Settings.SwapPanelSides))
                 _rodaApplication.Dispatch(ApplyPanelSides);
+            else if (e.PropertyName == nameof(Settings.MenuBarEdge) || e.PropertyName == nameof(Settings.EnableMenuBarAutoHide))
+                _rodaApplication.Dispatch(ApplyUnderBar);
         }
+
+        // 3890C: the status panel starts under the menu bar while the bar lies along the top and stays there
+        private void ApplyUnderBar() =>
+            Roda.Common.StatusColumn.SetUnderBar(_settings.MenuBarEdge == ManagedShell.AppBar.AppBarEdge.Top && !_settings.EnableMenuBarAutoHide);
 
         // Swap left and right: both panels are built again on their new edges, and the bars make their ends again
         // (StatusColumn.Changed). The side is fixed in each panel when it is made, so a running panel cannot just move.

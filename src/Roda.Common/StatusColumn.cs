@@ -27,8 +27,10 @@ namespace Roda.Common
         public const string NoRoomMessage = "No room on the menu bar. Move something to the panel first.";
 
         /// <summary>2615A: does one more item of <paramref name="added"/> DIP fit in the head, which already holds
-        /// <paramref name="used"/> DIP? The head never grows past 380.</summary>
-        public static bool HeadHasRoom(double used, double added = ItemWidth) => used + added <= HeadWidth + 0.5;
+        /// <paramref name="used"/> DIP? The head never grows past 380, and a narrow screen leaves it less
+        /// (<paramref name="room"/>).</summary>
+        public static bool HeadHasRoom(double used, double added = ItemWidth, double room = HeadWidth) =>
+            used + added <= Math.Min(HeadWidth, room) + 0.5;
 
         /// <summary>How many more items of the usual width the head can take.</summary>
         public static int HeadRoomFor(double used, double each = ItemWidth) =>
@@ -90,6 +92,22 @@ namespace Roda.Common
             OnLeft = onLeft;
             Changed?.Invoke();
         }
+
+        /// <summary>3890C (20 Dec 2026): the menu bar lies along the top and stays there (not at the bottom, not hiding
+        /// itself), so the status panel starts under it and only the time keeps its corner.</summary>
+        public static bool UnderBar { get; private set; }
+
+        /// <summary>Sets <see cref="UnderBar"/>; the bars, which listen to <see cref="Changed"/>, make their ends again.</summary>
+        public static void SetUnderBar(bool underBar)
+        {
+            if (UnderBar == underBar) return;
+            UnderBar = underBar;
+            Changed?.Invoke();
+        }
+
+        /// <summary>How wide an end of the menu bar the status panel and its rail take (DIP): the time's width under the bar
+        /// (3890C); otherwise the whole open panel covers the bar's end.</summary>
+        public static double BarEndTakes(bool open) => open && !UnderBar ? PanelWidth : CornerWidth;
 
         // ---- shared state: the panel's, read by every bar ----
 
@@ -174,5 +192,8 @@ namespace Roda.Common
 
         /// <summary>Set by the main menu bar: how much of the head is used, so a move to the bar can be refused (2615A).</summary>
         public static Func<double> HeadUsedWidth { get; set; }
+
+        /// <summary>Set by the main menu bar: the head's room on this screen, with the panel as it rests (pinned or closed).</summary>
+        public static Func<double> HeadRoom { get; set; }
     }
 }

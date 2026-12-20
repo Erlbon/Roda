@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using Roda.Application.Interfaces;
@@ -16,7 +17,7 @@ using System.Windows.Threading;
 
 namespace Roda.MenuBarExtensions
 {
-    public partial class SystemTray
+    public partial class SystemTray : IPassingWidth
     {
         private bool _isLoaded;
         private readonly NotificationArea _notificationArea;
@@ -111,6 +112,16 @@ namespace Roda.MenuBarExtensions
             }
         }
 
+        /// <summary>What balloons take just now: their text beside an icon, and an unpinned icon shown for one. Gone in a
+        /// few seconds, so the menu bar leaves it out when it asks what it has room for.</summary>
+        public double PassingWidth => PromotedItems.DesiredSize.Width + BalloonsIn(PinnedItems)
+                                      + (UnpinnedItems.Visibility == Visibility.Visible ? BalloonsIn(UnpinnedItems) : 0);
+
+        private static double BalloonsIn(ItemsControl list) => Enumerable.Range(0, list.Items.Count)
+            .Select(i => list.ItemContainerGenerator.ContainerFromIndex(i))
+            .Sum(c => c != null && VisualTreeHelper.GetChildrenCount(c) > 0 && VisualTreeHelper.GetChild(c, 0) is SystemTrayIcon icon
+                      && icon.Visibility == Visibility.Visible ? icon.BalloonWidth : 0);
+
         public void SetTrayHostSizeData()
         {
             if (Host != null)
@@ -175,6 +186,7 @@ namespace Roda.MenuBarExtensions
             if (_vertical)
             {
                 _space.ShowIcon(notifyIcon);   // 3065A: every icon is on the rail already; scroll it into view
+                e.Handled = ListBalloon(e.Balloon);
                 return;
             }
             int duration = SystemTrayIcon.GetAdjustedBalloonTimeout(e.Balloon);
@@ -211,6 +223,42 @@ namespace Roda.MenuBarExtensions
                 unpromoteTimer.Stop();
             };
             unpromoteTimer.Start();
+        }
+
+        // the icon itself, not its program: two icons of one program each have their own dot
+        private static string BalloonKeyOf(NotifyIcon icon) => $"balloon:{icon.HWnd}:{icon.UID}:{icon.GUID}\n";
+
+        /// <summary>3880B (Erlend, 20 Dec 2026): on the rail a balloon is one of the status panel's alerts, as the rail has
+        /// no room for it beside the icon. True when it was listed, so the icon does not show it too.</summary>
+        internal bool ListBalloon(NotificationBalloon balloon)
+        {
+            AlertCenter center = ActionCentreHost.Instance?.Center;
+            if (center == null) return false;
+
+            NotifyIcon icon = balloon.NotifyIcon;
+            string name = ProgramNames.Resolve(icon.HWnd, icon.Path) ?? TrayText.Cut((icon.Title ?? "").Split('\n')[0].Trim(), TrayText.BalloonTitleMax);
+            string title = TrayText.Cut(balloon.Title?.Trim(), TrayText.BalloonTitleMax);
+            string text = TrayText.Cut(balloon.Info, TrayText.BalloonTextMax);
+            Alert alert = center.Post(new Alert
+            {
+                Key = BalloonKeyOf(icon) + title + "\n" + text,   // the same balloon sent again is one alert
+                Source = name,
+                Group = name,
+                Title = string.IsNullOrWhiteSpace(title) ? name : title,
+                Message = text,
+                Colour = AlertColour.Blue,
+                ActionText = "Open",
+                Act = balloon.Click,
+            });
+            if (!alert.Held && (balloon.Flags & NativeMethods.NIIF.NOSOUND) == 0) SoundHelper.PlayNotificationSound();
+            return true;
+        }
+
+        /// <summary>A balloon from this icon is waiting in the status panel.</summary>
+        internal static bool BalloonWaits(AlertCenter center, NotifyIcon icon)
+        {
+            string key = BalloonKeyOf(icon);
+            return center.Visible.Any(a => a.Key?.StartsWith(key, StringComparison.Ordinal) == true);
         }
 
         private void btnToggle_Click(object sender, RoutedEventArgs e)

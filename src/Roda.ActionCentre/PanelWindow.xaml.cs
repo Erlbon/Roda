@@ -80,7 +80,7 @@ namespace Roda.ActionCentre
             foreach (BarObject o in Placements.All.Where(Placements.IsPanelButton))
             {
                 Button button = PanelButton(o);
-                if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
+                if (button != null) BarObjectUi.AttachMoving(button, o, () => host.Placements.Get(o), (obj, place) => host.MoveObject(obj, place),
                                                               ownMenu: o == BarObject.LightDark ? ThemeChoiceMenu.Build : (Func<ContextMenu>)null);
             }
             RebuildRail();
@@ -228,22 +228,27 @@ namespace Roda.ActionCentre
             if (!_corner.IsVisible) FitRailClock();
             if (!IsVisible) Show();
             PlaceAt(XFor(IsShown ? 1 : 0));
-            _corner.FollowPanel(ContentEdge(IsShown ? 1 : 0));
+            FollowClock(IsShown ? 1 : 0);
         }
 
-        private (int Offset, int Width, int Height) _clip;
+        /// <summary>The time's strip spans the open content column (3120B); over the menu bar it is only the time (3890C).</summary>
+        private void FollowClock(double open) =>
+            _corner.FollowPanel(_barLinePx == 0 ? ContentEdge(open) : OnLeft ? int.MinValue : int.MaxValue);
+
+        private (int Offset, int Top, int Width, int Height) _clip;
 
         /// <summary>The window is as wide as the open panel, so closed, most of it lies past its screen's edge: on the
-        /// next screen when there is one. Only the part on the panel's own screen is shown (16 Dec 2026). The clip never
+        /// next screen when there is one. Only the part on the panel's own screen is shown (16 Dec 2026), and under the
+        /// menu bar's line that line is left to the bar (3890C; the time's plate is a window of its own). The clip never
         /// lags the move: it narrows before the window moves and widens after.</summary>
         private void PlaceAt(int x)
         {
             (int offset, int width) = EdgeGeometry.VisibleSpan(x, _target.Width, _target.Left, _target.Right);
-            var clip = (offset, width, _target.Height);
+            var clip = (offset, _barLinePx, width, _target.Height);
             bool wider = width > _clip.Width;
-            if (clip != _clip && !wider) Native.Clip(_hwnd, offset, width, _target.Height);
+            if (clip != _clip && !wider) Native.Clip(_hwnd, offset, _barLinePx, width, _target.Height);
             Native.PlaceTopmost(_hwnd, x, _target.Top, _target.Width, _target.Height);
-            if (clip != _clip && wider) Native.Clip(_hwnd, offset, width, _target.Height);
+            if (clip != _clip && wider) Native.Clip(_hwnd, offset, _barLinePx, width, _target.Height);
             _clip = clip;
         }
 
@@ -255,7 +260,7 @@ namespace Roda.ActionCentre
             if (!_yielded)
             {
                 PlaceAt(XFor(open));
-                _corner.FollowPanel(ContentEdge(open));
+                FollowClock(open);
             }
             if (t >= 1)
             {

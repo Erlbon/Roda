@@ -5,6 +5,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 
 namespace Roda.Common.Garrio
 {
@@ -41,11 +42,25 @@ namespace Roda.Common.Garrio
         [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         private static extern bool CredDeleteW(string target, uint type, uint flags);
 
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern bool CredEnumerateW(string filter, uint flags, out uint count, out IntPtr credentials);
+
         [DllImport("advapi32.dll")]
         private static extern void CredFree(IntPtr buffer);
 
+        // Credential Manager loses changes made while another call is running (a new secret reads back as missing, a
+        // deleted one comes back), so every Roda thread and process takes turns.
+        private static T InTurn<T>(Func<T> call)
+        {
+            using var turn = new Mutex(false, "Roda.CredentialManager");
+            try { turn.WaitOne(); }
+            catch (AbandonedMutexException) { }   // its holder was killed mid-call: the turn is ours
+            try { return call(); }
+            finally { turn.ReleaseMutex(); }
+        }
+
         /// <summary>The secret stored under the target name; null when there is none.</summary>
-        public static string Read(string target)
+        public static string Read(string target) => InTurn(() =>
         {
             if (!CredReadW(target, TypeGeneric, 0, out IntPtr pointer))
             {
@@ -64,7 +79,7 @@ namespace Roda.Common.Garrio
             {
                 CredFree(pointer);
             }
-        }
+        });
 
         public static void Write(string target, string secret)
         {
@@ -84,7 +99,7 @@ namespace Roda.Common.Garrio
                     Persist = PersistLocalMachine,
                     UserName = "Roda"
                 };
-                if (!CredWriteW(ref credential, 0)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                InTurn(() => CredWriteW(ref credential, 0) ? true : throw new Win32Exception(Marshal.GetLastWin32Error()));
             }
             finally
             {
@@ -94,11 +109,38 @@ namespace Roda.Common.Garrio
         }
 
         /// <summary>Removes the secret; nothing happens when there is none.</summary>
-        public static void Delete(string target)
+        public static void Delete(string target) => InTurn(() =>
         {
-            if (CredDeleteW(target, TypeGeneric, 0)) return;
+            if (CredDeleteW(target, TypeGeneric, 0)) return true;
             int error = Marshal.GetLastWin32Error();
-            if (error != ErrorNotFound) throw new Win32Exception(error);
-        }
+            return error == ErrorNotFound ? true : throw new Win32Exception(error);
+        });
+
+        /// <summary>Lists target names matching a wildcard filter (e.g. "Roda/Garrio/*"). Returns empty when none match.</summary>
+        public static string[] ListTargets(string filter) => InTurn(() =>
+        {
+            if (!CredEnumerateW(filter, 0, out uint count, out IntPtr arrayPtr))
+            {
+                int error = Marshal.GetLastWin32Error();
+                if (error == ErrorNotFound) return Array.Empty<string>();
+                throw new Win32Exception(error);
+            }
+            try
+            {
+                var targets = new string[count];
+                int ptrSize = IntPtr.Size;
+                for (int i = 0; i < count; i++)
+                {
+                    IntPtr credPtr = Marshal.ReadIntPtr(arrayPtr, i * ptrSize);
+                    var cred = Marshal.PtrToStructure<Credential>(credPtr);
+                    targets[i] = cred.TargetName;
+                }
+                return targets;
+            }
+            finally
+            {
+                CredFree(arrayPtr);
+            }
+        });
     }
 }

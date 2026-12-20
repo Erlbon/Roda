@@ -16,6 +16,8 @@ namespace Roda.Settings.Tests
             Assert.True(StatusColumn.HeadHasRoom(344));          // 344 + 36 is exactly 380
             Assert.True(StatusColumn.HeadHasRoom(380, 0));
             Assert.False(StatusColumn.HeadHasRoom(380));
+            Assert.False(StatusColumn.HeadHasRoom(0, room: 12));    // a narrow screen with the panel pinned
+            Assert.False(StatusColumn.HeadHasRoom(380, room: 900)); // never past 380, however wide the screen
         }
 
         [Fact]
@@ -94,6 +96,23 @@ namespace Roda.Settings.Tests
             Assert.False(StatusColumn.LeftEdgeIsFree(main, all));
             Assert.True(StatusColumn.LeftEdgeIsFree(leftOfMain, all));
             Assert.True(StatusColumn.LeftEdgeIsFree(above, all));
+        }
+
+        [Fact]
+        public void Under_the_bar_the_open_panel_leaves_the_bars_end_to_its_buttons() // 3890C
+        {
+            // 1024 wide, sides swapped: the desktop button stays in the middle and each half is about 392
+            const double half = 392, fiveButtons = 5 * (BarLayout.IconButtonWidth + BarLayout.IconButtonGap);
+            try
+            {
+                StatusColumn.SetUnderBar(true);
+                Assert.True(half - StatusColumn.BarEndTakes(open: true) >= fiveButtons);
+                Assert.Equal(StatusColumn.BarEndTakes(open: false), StatusColumn.BarEndTakes(open: true));
+
+                StatusColumn.SetUnderBar(false);   // the bar at the bottom or hiding itself: the open panel covers its end
+                Assert.Equal(StatusColumn.PanelWidth, StatusColumn.BarEndTakes(open: true));
+            }
+            finally { StatusColumn.SetUnderBar(false); }
         }
 
         [Fact]

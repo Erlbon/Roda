@@ -107,6 +107,10 @@ namespace Roda.ActionCentre
         /// <summary>The objects in <paramref name="place"/>, group by group (3128A), each group in its saved order.</summary>
         public IEnumerable<BarObject> In(BarPlace place) => _order.Where(o => _places[o] == place).OrderBy(GroupOf);
 
+        /// <summary>What the rail shows: the panel's objects, and those the menu bar has no room for now.</summary>
+        public IEnumerable<BarObject> OnRail(IReadOnlyCollection<BarObject> noRoomOnBar) =>
+            _order.Where(o => IsInPanel(o) || noRoomOnBar.Contains(o)).OrderBy(GroupOf);
+
         /// <summary>Puts <paramref name="o"/> just before <paramref name="before"/>, or last when that is null or lies in
         /// another group: an item moves only inside its own group (3128A). Returns true if the order changed.</summary>
         public bool MoveBefore(BarObject o, BarObject? before)

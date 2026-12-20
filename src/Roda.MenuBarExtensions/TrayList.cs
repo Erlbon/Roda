@@ -27,12 +27,8 @@ namespace Roda.MenuBarExtensions
             var pinned = new CollectionContainer();
             BindingOperations.SetBinding(unpinned, CollectionContainer.CollectionProperty, new Binding(nameof(NotificationArea.UnpinnedIcons)) { Source = area });
             BindingOperations.SetBinding(pinned, CollectionContainer.CollectionProperty, new Binding(nameof(NotificationArea.PinnedIcons)) { Source = area });
-            var items = new ItemsControl
-            {
-                Focusable = false,
-                ItemsSource = new CompositeCollection { unpinned, pinned },
-                ItemTemplate = RowTemplate(host),
-            };
+            ItemsControl items = Rows(host);
+            items.ItemsSource = new CompositeCollection { unpinned, pinned };
 
             var title = new TextBlock { Text = "Program icons", FontWeight = FontWeights.SemiBold, Margin = new Thickness(15, 10, 15, 8) };
             title.SetResourceReference(TextBlock.ForegroundProperty, "SearchTitleText");
@@ -54,11 +50,18 @@ namespace Roda.MenuBarExtensions
             _popup.IsOpen = true;
         }
 
-        private static DataTemplate RowTemplate(SystemTray host)
+        internal static ItemsControl Rows(SystemTray host)
         {
             var row = new FrameworkElementFactory(typeof(TrayRow));
-            row.SetValue(TrayRow.HostProperty, host);
-            return new DataTemplate { VisualTree = row };
+            // a binding: a template throws on a Visual as a plain value, and that took the whole tray off the rail
+            row.SetBinding(TrayRow.HostProperty, new Binding { Source = host });
+            return new ItemsControl
+            {
+                Focusable = false,
+                ItemTemplate = new DataTemplate { VisualTree = row },
+                // one row below the other: the tray's own style for lists (side by side) reaches into the popup
+                ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(StackPanel))),
+            };
         }
 
         /// <summary>A row: the icon, which works as it does anywhere, its title, the room it belongs to, and the tick for

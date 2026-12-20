@@ -1,0 +1,415 @@
+// Roda addition (20 Dec 2026, cards 3850A-3858A). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Pipes;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Roda.Common.Ego;
+using Roda.Common.Garrio;
+using Xunit;
+
+namespace Roda.Settings.Tests
+{
+    public sealed class EgoIntegrationTests
+    {
+        [Fact]
+        public async Task EgoPipeClient_RoundTrip_Migration_AndLiveRevocation()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            string testPrefix = "Roda/Garrio/ego-mig-" + Guid.NewGuid().ToString("N");
+            string legacyKeyTarget = testPrefix + "/history-key";
+            string legacyAccTarget = testPrefix + "/account/irc/alice";
+
+            WindowsCredentials.Write(legacyKeyTarget, "migrated-history-key");
+            WindowsCredentials.Write(legacyAccTarget, "alice-pw");
+
+            await using var mockDaemon = new MockEgoPipeDaemon(pipeName);
+            mockDaemon.Start();
+
+            try
+            {
+                await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+                Assert.Equal("roda-shell", await client.PingCallerIdAsync());
+
+                // 1. Automatic one-time migration (3855A): moves secrets into Ego and deletes legacy entries
+                EgoMigrationSummary summary = await EgoMigrator.MigrateGarrioAsync(client, testPrefix);
+                Assert.Equal(2, summary.MigratedCount);
+                Assert.Equal(0, summary.SkippedCount);
+                Assert.Null(WindowsCredentials.Read(legacyKeyTarget));
+                Assert.Null(WindowsCredentials.Read(legacyAccTarget));
+                Assert.Equal("migrated-history-key", await client.GetSecretAsync("garrio/history-key"));
+                Assert.Equal("alice-pw", await client.GetSecretAsync("garrio/account/irc/alice"));
+
+                // 2. GarrioSecrets wired to EgoSecretStore reads/writes through Ego
+                using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+                var secrets = new GarrioSecrets(store);
+                Assert.Equal("migrated-history-key", secrets.HistoryKey);
+                Assert.Equal(HistoryChoice.Key, secrets.Choice);
+
+                var revokedTcs = new TaskCompletionSource<EgoGrantRevokedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+                secrets.GrantRevoked += e => revokedTcs.TrySetResult(e);
+
+                // 3. Push grant.revoked from daemon -> EgoSecretStore -> GarrioSecrets
+                await mockDaemon.PushGrantRevokedAsync("garrio/history-key", "user_revoked");
+                EgoGrantRevokedEvent rev = await revokedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal("garrio/history-key", rev.Scope);
+                Assert.Equal("user_revoked", rev.Reason);
+            }
+            finally
+            {
+                WindowsCredentials.Delete(legacyKeyTarget);
+                WindowsCredentials.Delete(legacyAccTarget);
+            }
+        }
+
+        [Fact]
+        public void EgoSecretStore_FallsBackToWindowsCredentials_WhenEgoAbsent()
+        {
+            string missingPipe = "Roda.Ego.Missing." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestFallback-" + Guid.NewGuid().ToString("N");
+
+            using var store = new EgoSecretStore(missingPipe, legacyPrefix, allowLegacyFallback: true);
+            var secrets = new GarrioSecrets(store);
+            try
+            {
+                secrets.SetHistoryKey("fallback-key-12345");
+                Assert.False(store.IsEgoConnected);
+                Assert.Equal("fallback-key-12345", secrets.HistoryKey);
+                Assert.Equal("fallback-key-12345", WindowsCredentials.Read(legacyPrefix + "/Garrio/history-key"));
+            }
+            finally
+            {
+                secrets.ForgetHistoryKey();
+            }
+        }
+
+        [Fact]
+        public void EgoMigrator_SanitizesAccountTargets()
+        {
+            Assert.True(EgoMigrator.TryMapGarrioTarget("Roda/Garrio", "Roda/Garrio/history-key", out string id1, out _));
+            Assert.Equal("garrio/history-key", id1);
+
+            Assert.True(EgoMigrator.TryMapGarrioTarget("Roda/Garrio", "Roda/Garrio/account/IRC/Alice@Libera", out string id2, out _));
+            Assert.Equal("garrio/account/irc/alice-libera", id2);
+        }
+
+        [Fact]
+        public void EgoUiModel_GroupsByProgram_FiltersProfiles_AndFormatsAudit()
+        {
+            var now = DateTimeOffset.UtcNow;
+            var secrets = new[]
+            {
+                new EgoSecretMeta("garrio/history-key", "garrio", "Chat history key", "spoke-garrio", "personal", now, now, 1),
+                new EgoSecretMeta("quaero/connection/prod", "quaero", "Analytics SQL", "spoke-quaero", "work", now, now, 1)
+            };
+            var grants = new[]
+            {
+                new EgoGrantInfo("g1", "spoke-garrio", "garrio/history-key", "Silent", now),
+                new EgoGrantInfo("g2", "spoke-quaero", "quaero/*", "WindowsHello", now)
+            };
+
+            EgoProgramGroup[] all = EgoUiModel.GroupByProgram(secrets, grants, "all");
+            Assert.Equal(2, all.Length);
+            Assert.Equal("Chat (Spoke-Garrio)", all[0].ProgramName);
+            Assert.Equal("Allowed", all[0].Items[0].PolicyText);
+            Assert.Equal("Databases (Spoke-Quaero)", all[1].ProgramName);
+            Assert.Equal("Windows Hello", all[1].Items[0].PolicyText);
+
+            EgoProgramGroup[] workOnly = EgoUiModel.GroupByProgram(secrets, grants, "work");
+            Assert.Single(workOnly);
+            Assert.Equal("Analytics SQL", workOnly[0].Items[0].Label);
+
+            var entry = new EgoAuditEntry(1, now, "spoke-garrio", "secret.get", "garrio/history-key", "allowed", "Silent", "0", "abc");
+            string line = EgoUiModel.FormatAuditLine(entry);
+            Assert.Contains("Chat (Spoke-Garrio) read garrio/history-key", line);
+            Assert.Contains("Allowed", line);
+
+            Assert.Contains("Log intact (42 entries)", EgoUiModel.FormatAuditBadge(new EgoAuditVerifyResult(true, 42, null)));
+            Assert.Contains("Log changed at entry #7", EgoUiModel.FormatAuditBadge(new EgoAuditVerifyResult(false, 6, 7)));
+        }
+
+        [Fact]
+        public void PasswordManagers_DetectsInstalledInOrder_AndGeneratesStrongPasswords()
+        {
+            PasswordManagerInfo[] none = PasswordManagers.DetectAll(_ => false, null);
+            Assert.Equal(2, none.Length);
+            Assert.Equal("keepassxc", none[0].Id);
+            Assert.Equal("bitwarden", none[1].Id);
+            Assert.All(none, m => Assert.False(m.IsInstalled));
+
+            PasswordManagerInfo[] kpxcOnly = PasswordManagers.DetectAll(
+                p => p.EndsWith("KeePassXC.exe", StringComparison.OrdinalIgnoreCase), null);
+            Assert.True(kpxcOnly[0].IsInstalled);
+            Assert.False(kpxcOnly[1].IsInstalled);
+
+            PasswordManagerInfo[] both = PasswordManagers.DetectAll(
+                p => p.EndsWith("KeePassXC.exe", StringComparison.OrdinalIgnoreCase)
+                  || p.EndsWith("Bitwarden.exe", StringComparison.OrdinalIgnoreCase), null);
+            Assert.True(both[0].IsInstalled);
+            Assert.True(both[1].IsInstalled);
+
+            string p1 = PasswordManagers.GeneratePassword(20);
+            string p2 = PasswordManagers.GeneratePassword(20);
+            Assert.Equal(20, p1.Length);
+            Assert.NotEqual(p1, p2);
+            Assert.Contains(p1, char.IsUpper);
+            Assert.Contains(p1, char.IsLower);
+            Assert.Contains(p1, char.IsDigit);
+            Assert.Contains(p1, c => !char.IsLetterOrDigit(c));
+            Assert.DoesNotContain('0', p1);
+            Assert.DoesNotContain('O', p1);
+            Assert.DoesNotContain('l', p1);
+            Assert.DoesNotContain('I', p1);
+            Assert.DoesNotContain('1', p1);
+        }
+
+        [Fact]
+        public void EgoCallerManifest_WritesAtomicSha256Manifest()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ego-manifest-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string fakeExe = Path.Combine(dir, "Roda.exe");
+                File.WriteAllText(fakeExe, "roda-binary-bytes");
+                string manifestPath = Path.Combine(dir, "callers.json");
+
+                EgoCallerManifestEntry[] entries = EgoCallerManifest.WriteManifest(manifestPath, new[]
+                {
+                    ("roda-shell", fakeExe),
+                    ("spoke-garrio", Path.Combine(dir, "missing.exe"))
+                });
+
+                Assert.Single(entries);
+                Assert.Equal("roda-shell", entries[0].CallerId);
+                Assert.Equal(Path.GetFullPath(fakeExe), entries[0].Path);
+                Assert.Equal(64, entries[0].Sha256.Length);
+                Assert.True(File.Exists(manifestPath));
+                Assert.False(File.Exists(manifestPath + ".tmp"));
+            }
+            finally
+            {
+                try { Directory.Delete(dir, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public async Task EgoPipeClient_HandlesIncomingApprovalPromptRequest()
+        {
+            string pipeName = "Roda.Ego.PromptClient." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+
+            await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+            client.ApprovalPromptHandler = req =>
+            {
+                Assert.Equal("spoke-garrio", req.CallerId);
+                Assert.Equal("garrio/history-key", req.SecretId);
+                return Task.FromResult("AlwaysAllow");
+            };
+
+            // Ensure pipe is connected on server side
+            Assert.Equal("roda-shell", await client.PingCallerIdAsync());
+
+            string decision = await daemon.SendApprovalPromptAsync("spoke-garrio", "garrio/history-key", "Chat history key", "Open archive");
+            Assert.Equal("AlwaysAllow", decision);
+        }
+
+        /// <summary>Minimal JSON-RPC 2.0 Content-Length pipe server mimicking ego-daemon.exe for unit testing.</summary>
+        private sealed class MockEgoPipeDaemon : IAsyncDisposable
+        {
+            private readonly string _pipeName;
+            private readonly Dictionary<string, string> _secrets = new Dictionary<string, string>(StringComparer.Ordinal);
+            private readonly List<NamedPipeServerStream> _clients = new List<NamedPipeServerStream>();
+            private readonly CancellationTokenSource _cts = new CancellationTokenSource();
+            private TaskCompletionSource<string> _pendingPromptResponse;
+            private Task _loop;
+
+            public MockEgoPipeDaemon(string pipeName) => _pipeName = pipeName;
+
+            public void Start()
+            {
+                var first = new NamedPipeServerStream(_pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+                    PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                _loop = Task.Run(() => AcceptLoopAsync(first, _cts.Token));
+            }
+
+            private async Task AcceptLoopAsync(NamedPipeServerStream pending, CancellationToken ct)
+            {
+                while (!ct.IsCancellationRequested)
+                {
+                    var pipe = pending ?? new NamedPipeServerStream(_pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+                        PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                    pending = null;
+                    try { await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false); }
+                    catch { await pipe.DisposeAsync().ConfigureAwait(false); break; }
+
+                    lock (_clients) _clients.Add(pipe);
+                    _ = Task.Run(() => ServeClientAsync(pipe, ct), CancellationToken.None);
+                }
+            }
+
+            private async Task ServeClientAsync(NamedPipeServerStream pipe, CancellationToken ct)
+            {
+                try
+                {
+                    while (!ct.IsCancellationRequested && pipe.IsConnected)
+                    {
+                        byte[] msg = await ReadFrameAsync(pipe, ct).ConfigureAwait(false);
+                        if (msg == null) break;
+
+                        using JsonDocument doc = JsonDocument.Parse(msg);
+                        JsonElement root = doc.RootElement;
+                        if (!root.TryGetProperty("method", out JsonElement methodEl))
+                        {
+                            if (root.TryGetProperty("result", out JsonElement resEl) &&
+                                resEl.TryGetProperty("decision", out JsonElement decEl))
+                            {
+                                _pendingPromptResponse?.TrySetResult(decEl.GetString());
+                            }
+                            continue;
+                        }
+
+                        int id = root.GetProperty("id").GetInt32();
+                        string method = methodEl.GetString();
+                        JsonElement p = root.GetProperty("params");
+
+                        // Verify replay meta envelope is always sent
+                        Assert.True(p.TryGetProperty("meta", out JsonElement meta));
+                        Assert.Equal(32, meta.GetProperty("nonce").GetString().Length);
+
+                        object result = method switch
+                        {
+                            "ego.ping" => new { protocol_version = 1, caller_id = "roda-shell" },
+                            "secret.set" => HandleSet(p),
+                            "secret.get" => HandleGet(p),
+                            "secret.exists" => new { exists = _secrets.ContainsKey(p.GetProperty("secret_id").GetString()) },
+                            "secret.delete" => new { deleted = _secrets.Remove(p.GetProperty("secret_id").GetString()) },
+                            "secret.migrate_batch" => HandleMigrate(p),
+                            _ => new { }
+                        };
+
+                        await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, result }, ct).ConfigureAwait(false);
+                    }
+                }
+                catch { }
+            }
+
+            private object HandleSet(JsonElement p)
+            {
+                string sid = p.GetProperty("secret_id").GetString();
+                _secrets[sid] = p.GetProperty("value").GetString();
+                return new { secret_id = sid, version = 1 };
+            }
+
+            private object HandleGet(JsonElement p)
+            {
+                string sid = p.GetProperty("secret_id").GetString();
+                return new { secret_id = sid, value = _secrets.TryGetValue(sid, out string v) ? v : null, version = 1 };
+            }
+
+            private object HandleMigrate(JsonElement p)
+            {
+                var migrated = new List<string>();
+                foreach (JsonElement item in p.GetProperty("items").EnumerateArray())
+                {
+                    string sid = item.GetProperty("secret_id").GetString();
+                    _secrets[sid] = item.GetProperty("value").GetString();
+                    migrated.Add(sid);
+                }
+                return new { migrated = migrated.ToArray(), skipped_existing = Array.Empty<string>() };
+            }
+
+            public async Task<string> SendApprovalPromptAsync(string callerId, string secretId, string label, string reason)
+            {
+                _pendingPromptResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+                NamedPipeServerStream[] snapshot;
+                lock (_clients) snapshot = _clients.ToArray();
+                foreach (var pipe in snapshot)
+                {
+                    if (!pipe.IsConnected) continue;
+                    await WriteFrameAsync(pipe, new
+                    {
+                        jsonrpc = "2.0",
+                        id = 9001,
+                        method = "approval.prompt",
+                        @params = new { caller_id = callerId, secret_id = secretId, label, reason }
+                    }, CancellationToken.None).ConfigureAwait(false);
+                }
+                return await _pendingPromptResponse.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+            }
+
+            public async Task PushGrantRevokedAsync(string scope, string reason)
+            {
+                NamedPipeServerStream[] snapshot;
+                lock (_clients) snapshot = _clients.ToArray();
+                foreach (var pipe in snapshot)
+                {
+                    if (!pipe.IsConnected) continue;
+                    await WriteFrameAsync(pipe, new
+                    {
+                        jsonrpc = "2.0",
+                        method = "grant.revoked",
+                        @params = new { scope, reason, ts = DateTimeOffset.UtcNow.ToString("O") }
+                    }, CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+
+            private static async Task<byte[]> ReadFrameAsync(Stream stream, CancellationToken ct)
+            {
+                var ms = new MemoryStream();
+                byte[] one = new byte[1];
+                int crlf = 0;
+                while (true)
+                {
+                    int n = await stream.ReadAsync(one, 0, 1, ct).ConfigureAwait(false);
+                    if (n == 0) return null;
+                    byte b = one[0];
+                    ms.WriteByte(b);
+                    if (b == '\r' && (crlf == 0 || crlf == 2)) crlf++;
+                    else if (b == '\n' && (crlf == 1 || crlf == 3)) crlf++;
+                    else crlf = 0;
+                    if (crlf == 4) break;
+                }
+                string headers = Encoding.ASCII.GetString(ms.ToArray());
+                int len = 0;
+                foreach (string line in headers.Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries))
+                    if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                        int.TryParse(line.Substring("Content-Length:".Length).Trim(), out len);
+                byte[] body = new byte[len];
+                int read = 0;
+                while (read < len)
+                {
+                    int n = await stream.ReadAsync(body, read, len - read, ct).ConfigureAwait(false);
+                    if (n == 0) return null;
+                    read += n;
+                }
+                return body;
+            }
+
+            private static async Task WriteFrameAsync(Stream stream, object payload, CancellationToken ct)
+            {
+                byte[] body = JsonSerializer.SerializeToUtf8Bytes(payload);
+                byte[] header = Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n");
+                await stream.WriteAsync(header, 0, header.Length, ct).ConfigureAwait(false);
+                await stream.WriteAsync(body, 0, body.Length, ct).ConfigureAwait(false);
+                await stream.FlushAsync(ct).ConfigureAwait(false);
+            }
+
+            public async ValueTask DisposeAsync()
+            {
+                _cts.Cancel();
+                lock (_clients)
+                {
+                    foreach (var c in _clients) try { c.Dispose(); } catch { }
+                    _clients.Clear();
+                }
+                if (_loop != null) try { await _loop.ConfigureAwait(false); } catch { }
+                _cts.Dispose();
+            }
+        }
+    }
+}

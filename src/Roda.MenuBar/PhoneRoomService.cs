@@ -21,7 +21,7 @@ using static Roda.Machines.MachinesText;
 
 namespace Roda.MenuBar
 {
-    public sealed class PhoneRoomService : IPhoneRoom
+    public sealed partial class PhoneRoomService : IPhoneRoom
     {
         private static PhoneRoomService _instance;
         public static PhoneRoomService Instance => _instance;
@@ -188,6 +188,7 @@ namespace Roda.MenuBar
                 });
                 Ui(() => { if (_offerSerial == pick.Serial) ActionCentreHost.Instance?.Center.DismissKey(OfferKey); });
                 Set(PhoneRoomStage.Ready, pick, pick.Wireless ? L("Connected over Wi-Fi") : L("Connected with a USB cable"));
+                RefreshBackupSummary(pick.DisplayName);
                 bool read, sized;
                 lock (_gate)
                 {
@@ -292,6 +293,7 @@ namespace Roda.MenuBar
                 offered = _offered.ToList();
             }
             if (offerGone) Ui(() => ActionCentreHost.Instance?.Center.DismissKey(OfferKey));
+            UpdateBackupPlugInOffer(phones);
 
             Phone phone = PhoneOffer.Pick(phones, _settings.PhoneSerial, _settings.PhoneName, PhoneOffer.Declined(_settings.PhoneDeclined), offered);
             if (phone == null) return false;

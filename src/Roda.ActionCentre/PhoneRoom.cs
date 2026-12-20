@@ -32,6 +32,38 @@ namespace Roda.ActionCentre
     /// <summary>Android's three buttons under the phone's screen (2741A).</summary>
     public enum PhoneButton { Back, Home, Recent }
 
+    /// <summary>One plain-English limitation shown in the Backup view (3876A).</summary>
+    public sealed class PhoneBackupLimitView
+    {
+        public string Title { get; init; }
+        public string Detail { get; init; }
+    }
+
+    /// <summary>Snapshot of the Phone room's Backup view state (3870A-3876A; keeps Roda.ActionCentre free of Roda.Machines).</summary>
+    public sealed class PhoneBackupViewState
+    {
+        public bool Running { get; init; }
+        public bool Verifying { get; init; }
+        public string Phase { get; init; }
+        public string CurrentFile { get; init; }
+        public int CompletedFiles { get; init; }
+        public int TotalFiles { get; init; }
+        public double ProgressFraction { get; init; }
+        public bool HasBackup { get; init; }
+        public bool LastComplete { get; init; }
+        public DateTime? LastBackupUtc { get; init; }
+        public int LastSavedFiles { get; init; }
+        public int LastSkippedFiles { get; init; }
+        public string LastSavedSizeText { get; init; }
+        public string BackupFolder { get; init; }
+        public string LatestSummaryPath { get; init; }
+        public string VerifyMessage { get; init; }
+        public bool? VerifyOk { get; init; }
+        public int SelectedCategories { get; init; }
+        public bool LimitsExpanded { get; init; }
+        public IReadOnlyList<PhoneBackupLimitView> Limits { get; init; } = Array.Empty<PhoneBackupLimitView>();
+    }
+
     /// <summary>What the Phone room does; Roda's implementation uses adb and scrcpy (Milestone A).</summary>
     public interface IPhoneRoom
     {
@@ -120,6 +152,23 @@ namespace Roda.ActionCentre
 
         /// <summary>Stops the docked screen (the panel has been closed a while, or the room left).</summary>
         void Undock();
+
+        // ---- User phone backups (3870A-3877A) ----
+
+        /// <summary>Current Backup view state (never null when implemented).</summary>
+        PhoneBackupViewState Backup { get; }
+
+        /// <summary>True once when a status-panel plug-in offer asked to open straight onto the Backup view (3871A).</summary>
+        bool ConsumeOpenBackupView();
+
+        void StartBackup();
+        void CancelBackup();
+        void VerifyBackup();
+        void OpenBackupFolder();
+        void OpenBackupSummary();
+        void ChooseBackupFolder();
+        void ToggleBackupCategory(int categoryFlag);
+        void ToggleBackupLimits();
     }
 
     /// <summary>Where Roda registers its Phone room. Null = no Phone room (RodaPE, or not set up by Roda).</summary>
@@ -141,8 +190,9 @@ namespace Roda.ActionCentre
     {
         public const string Screen = "Screen";
         public const string AppsView = "Apps";
+        public const string BackupView = "Backup";
 
-        /// <summary>The Screen · Apps switch (2742A) shows while there is a phone to show.</summary>
+        /// <summary>The Screen · Apps · Backup switch (2742A, 3870A) shows while there is a phone to show.</summary>
         public static bool HasSwitch(PhoneRoomStage stage) => stage == PhoneRoomStage.Ready || stage == PhoneRoomStage.Away;
 
         /// <summary>Back, home and recent apps work only while the phone is here.</summary>
@@ -151,11 +201,11 @@ namespace Roda.ActionCentre
         /// <summary>2745A: the phone's picture is dimmed while it is away.</summary>
         public static double PictureOpacity(PhoneRoomStage stage) => stage == PhoneRoomStage.Away ? 0.45 : 1.0;
 
-        /// <summary>The view to show: "Apps" only when remembered and there is a phone; else "Screen".</summary>
+        /// <summary>The view to show: "Apps" or "Backup" when remembered and there is a phone; else "Screen".</summary>
         public static string View(string remembered, PhoneRoomStage stage) =>
-            remembered == AppsView && HasSwitch(stage) ? AppsView : Screen;
+            HasSwitch(stage) && (remembered == AppsView || remembered == BackupView) ? remembered : Screen;
 
-        /// <summary>The wide panel of the Phone room's Apps view: seven columns of apps (12 Dec 2026).</summary>
+        /// <summary>The wide panel of the Phone room's Apps and Backup views (440 DIP, 2742A / 3870A).</summary>
         public const double WideDip = 440;
 
         /// <summary>What the panel holds beside the docked screen, in DIP: the room's margins (12 + 12), the panel's edge
@@ -169,15 +219,25 @@ namespace Roda.ActionCentre
 
         /// <summary>
         /// The panel's width in DIP for what it shows: <paramref name="docked"/> while the phone's screen is docked
-        /// (DockedWidth); wide for the Phone room's Apps view (12 Dec 2026, Erlend: "can we make the android panel wider?"),
-        /// so the apps get seven columns; else <paramref name="narrow"/> (Programs, the Android room, and the Phone room's
-        /// cards). The Android room was wide too until 18 Dec 2026, when Erlend said he had meant the Phone room's.
+        /// (DockedWidth); wide (440 DIP) for the Phone room's Apps and Backup views (3870A); else <paramref name="narrow"/>.
         /// </summary>
         public static double PanelWidth(string room, PhoneRoomStage stage, string view, bool ownWindow, double narrow, double docked)
         {
             if (room != PanelRooms.Phone) return narrow;
             if (Docks(room, stage, view, ownWindow)) return docked;
-            return HasSwitch(stage) && View(view, stage) == AppsView ? WideDip : narrow;
+            string active = View(view, stage);
+            return HasSwitch(stage) && (active == AppsView || active == BackupView) ? WideDip : narrow;
+        }
+
+        /// <summary>
+        /// 3871A: whether to post a calm one-time status-panel backup offer when a known phone is plugged in by USB:
+        /// once per plug-in, only when there is no completed backup yet or the newest one is older than 7 days.
+        /// </summary>
+        public static bool ShouldOfferBackup(bool hasCompletedBackup, DateTime? lastCompletedUtc, DateTime nowUtc, bool alreadyOfferedThisPlugIn)
+        {
+            if (alreadyOfferedThisPlugIn) return false;
+            if (!hasCompletedBackup || lastCompletedUtc == null) return true;
+            return (nowUtc - lastCompletedUtc.Value) > TimeSpan.FromDays(7);
         }
 
         /// <summary>

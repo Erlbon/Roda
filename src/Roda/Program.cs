@@ -329,6 +329,15 @@ namespace Roda
             Roda.Programs.ProgramsService.PostAlert = (key, title, message, actionText, act) =>
                 PostActionCentreAlert("Programs", key, title, message, red: false, actionText, act);
             Roda.Programs.ProgramsService.DismissAlert = key => Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(key);
+            Roda.ActionCentre.ActionCentreHost.InstallRecommendedProgram = async wingetId =>
+            {
+                if (string.IsNullOrWhiteSpace(wingetId)) return false;
+                var offer = Roda.Programs.ProgramOffer.Read()
+                    .FirstOrDefault(o => string.Equals(o.Entry?.Id, wingetId, StringComparison.OrdinalIgnoreCase));
+                if (offer == null) return false;
+                var result = await Roda.Programs.ProgramOffer.InstallAsync(new[] { offer });
+                return result.Done > 0;
+            };
             Roda.Programs.ProgramsService.Instance.Start();
             }
 #endif
@@ -363,6 +372,8 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.FluidSynthMusic = () => Settings.Instance.GamesFluidSynth;
             Roda.FeatureDesktops.FeatureDesktopHost.OwnSoundFont = () => Settings.Instance.GamesSoundFont;
             spokes.Changed += id => Roda.FeatureDesktops.FeatureDesktopHost.RaisePartsChanged();
+            // 3850A-3865A: Spoke-Ego manifest, daemon start, live approval prompt routing and Garrio migration
+            EgoRuntime.Start(app.Dispatch);
             // 3665A (ROADMAP 3ba): PhoneBox's agent starts with Roda when it is there, and the info screen gets Roda's alerts
             Roda.ActionCentre.ActionCentreHost.Started += (s, e) => StartInfoScreen();
             spokes.Changed += id => app.Dispatch(() => { if (id == "phonebox") StartInfoScreen(); else CountInfoScreenUpdates(); });

@@ -63,6 +63,9 @@ namespace Roda.MenuBarExtensions
                 ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(TwoColumns)))
             };
             ((INotifyCollectionChanged)_items.Items).CollectionChanged += (s, e) => { Watch(); ItemsChanged?.Invoke(); };
+            // the scroll viewer between keeps its height whatever the rows, so the space is told itself, once the rows
+            // have their new height (told while they are measured, it read the old one and stayed a row short)
+            _items.SizeChanged += (s, e) => InvalidateMeasure();
             _scroll = new ScrollViewer
             {
                 Content = _items, Focusable = false, CanContentScroll = false,
@@ -271,8 +274,6 @@ namespace Roda.MenuBarExtensions
         {
             public TwoColumns() => Background = Brushes.Transparent;
 
-            private int _rows = -1;
-
             private static bool Shown(UIElement child) => child.Visibility != Visibility.Collapsed && child.DesiredSize.Height > 0;
 
             protected override Size MeasureOverride(Size available)
@@ -284,18 +285,7 @@ namespace Roda.MenuBarExtensions
                     child.Measure(new Size(cell, RowHeight));
                     if (Shown(child)) shown++;
                 }
-                int rows = RailLayout.RowsNeeded(shown);
-                // the scroll viewer between keeps its height whatever the rows, so the space is told itself
-                if (rows != _rows && _rows >= 0) FindSpace()?.InvalidateMeasure();
-                _rows = rows;
-                return new Size(cell * RailLayout.Columns, rows * RowHeight);
-            }
-
-            private RailIconSpace FindSpace()
-            {
-                DependencyObject d = this;
-                while (d != null && !(d is RailIconSpace)) d = VisualTreeHelper.GetParent(d);
-                return d as RailIconSpace;
+                return new Size(cell * RailLayout.Columns, RailLayout.RowsNeeded(shown) * RowHeight);
             }
 
             protected override Size ArrangeOverride(Size final)

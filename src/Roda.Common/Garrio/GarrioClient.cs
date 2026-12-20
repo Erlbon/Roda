@@ -15,6 +15,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Roda.Common.Ego;
 
 namespace Roda.Common.Garrio
 {
@@ -67,6 +68,7 @@ namespace Roda.Common.Garrio
             _options = options;
             _retryAfterFailure = retryAfterFailure ?? TimeSpan.FromSeconds(10);
             GarrioSecrets.HistoryChanged += OnHistoryChanged;
+            if (_options.Secrets != null) _options.Secrets.GrantRevoked += OnGrantRevoked;
         }
 
         // The engine has no command to close an open history, so a forgotten key is left until it restarts
@@ -74,6 +76,20 @@ namespace Roda.Common.Garrio
         {
             if (_writer != null && _options.Secrets.Choice != HistoryChoice.None) OpenHistory();
         }
+
+        private void OnGrantRevoked(EgoGrantRevokedEvent revoked)
+        {
+            if (revoked != null &&
+                (string.Equals(revoked.Scope, GarrioSecrets.EgoHistoryKeyId, StringComparison.Ordinal) ||
+                 string.Equals(revoked.Scope, "garrio/*", StringComparison.Ordinal)))
+            {
+                SetHistory(GarrioHistoryState.KeyNeeded);
+            }
+            GrantRevoked?.Invoke(revoked);
+        }
+
+        /// <summary>Raised when Spoke-Ego revokes a grant affecting Garrio.</summary>
+        public event Action<EgoGrantRevokedEvent> GrantRevoked;
 
         public GarrioState State => _state;
 
@@ -142,6 +158,12 @@ namespace Roda.Common.Garrio
             string secret = _options.Secrets.AccountSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString());
             return secret != null && Send("set_password", ("account", body.GetProperty("account").GetString()), ("password", secret));
         }
+
+        /// <summary>A sign-in the protocol made itself (Discord's QR code) is kept like a typed password, so that the account
+        /// signs in by itself after an engine start.</summary>
+        private void KeepPassword(JsonElement body) =>
+            _options.Secrets.SetAccountSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString(),
+                body.GetProperty("password").GetString());
 
         private void HandleHistory(string name, JsonElement body)
         {
@@ -337,7 +359,8 @@ namespace Roda.Common.Garrio
                     ? e.GetString() : null;
                 if (name == null) return;
                 HandleHistory(name, root);
-                if (!AnswerPassword(name, root)) EventReceived?.Invoke(name, root);
+                if (name == "password_changed") KeepPassword(root);
+                else if (!AnswerPassword(name, root)) EventReceived?.Invoke(name, root);
             }
             catch (JsonException)
             {
@@ -395,6 +418,7 @@ namespace Roda.Common.Garrio
             if (_disposed) return;
             _disposed = true;
             GarrioSecrets.HistoryChanged -= OnHistoryChanged;
+            if (_options.Secrets != null) _options.Secrets.GrantRevoked -= OnGrantRevoked;
             _stop.Cancel();
             try { _loop?.Wait(2000); } catch (AggregateException) { }
             _stop.Dispose();
