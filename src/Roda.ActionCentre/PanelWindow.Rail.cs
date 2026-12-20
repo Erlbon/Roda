@@ -1,7 +1,6 @@
 // Roda addition (12 Dec 2026, 2788B, 2789C). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -84,7 +83,7 @@ namespace Roda.ActionCentre
 
                 UIElement live = null;
                 try { live = host.CreateObject(o); }
-                catch (Exception ex) { Debug.WriteLine("Action centre: could not make the " + o + " item: " + ex.Message); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Action centre: could not make the {o} item on the rail: {ex}"); }
 
                 // Roda change (7 Dec 2026): an object with nothing behind it (the battery on a PC without one) is not
                 // shown; Erlend: "Why are we showing icons with functions we don't have?"

@@ -54,10 +54,11 @@ namespace Roda.MenuBarExtensions
             _popup.IsOpen = true;
         }
 
-        private static DataTemplate RowTemplate(SystemTray host)
+        internal static DataTemplate RowTemplate(SystemTray host)
         {
             var row = new FrameworkElementFactory(typeof(TrayRow));
-            row.SetValue(TrayRow.HostProperty, host);
+            // a binding: a template throws on a Visual as a plain value, and that took the whole tray off the rail
+            row.SetBinding(TrayRow.HostProperty, new Binding { Source = host });
             return new DataTemplate { VisualTree = row };
         }
 
