@@ -41,6 +41,9 @@ namespace Roda.Common.Garrio
         [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         private static extern bool CredDeleteW(string target, uint type, uint flags);
 
+        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern bool CredEnumerateW(string filter, uint flags, out uint count, out IntPtr credentials);
+
         [DllImport("advapi32.dll")]
         private static extern void CredFree(IntPtr buffer);
 
@@ -99,6 +102,33 @@ namespace Roda.Common.Garrio
             if (CredDeleteW(target, TypeGeneric, 0)) return;
             int error = Marshal.GetLastWin32Error();
             if (error != ErrorNotFound) throw new Win32Exception(error);
+        }
+
+        /// <summary>Lists target names matching a wildcard filter (e.g. "Roda/Garrio/*"). Returns empty when none match.</summary>
+        public static string[] ListTargets(string filter)
+        {
+            if (!CredEnumerateW(filter, 0, out uint count, out IntPtr arrayPtr))
+            {
+                int error = Marshal.GetLastWin32Error();
+                if (error == ErrorNotFound) return Array.Empty<string>();
+                throw new Win32Exception(error);
+            }
+            try
+            {
+                var targets = new string[count];
+                int ptrSize = IntPtr.Size;
+                for (int i = 0; i < count; i++)
+                {
+                    IntPtr credPtr = Marshal.ReadIntPtr(arrayPtr, i * ptrSize);
+                    var cred = Marshal.PtrToStructure<Credential>(credPtr);
+                    targets[i] = cred.TargetName;
+                }
+                return targets;
+            }
+            finally
+            {
+                CredFree(arrayPtr);
+            }
         }
     }
 }

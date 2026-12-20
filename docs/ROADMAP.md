@@ -443,13 +443,13 @@ Detail rows: [section 3y](#3y-decided-yes-tailscale-in-the-network-item-provider
 | (none) | Calendars in the clock: .ics subscription, CalDAV, Google, Microsoft 365 | medium | Part built | Local .ics files are shown on the month view (1909B). No subscription address, CalDAV or provider links | Provider sign-in needs 3z |
 | (none) | Sign in to major providers from the user page | small | Not built | Not found | "on top of 3z" |
 
-### Section 3z: Spoke-Ego (no cards yet)
+### Section 3z: Spoke-Ego (cards 3850A-3858A)
 
-Detail rows: [section 3z](#3z-decided-yes-the-identity-store-and-approvals-spoke-ego-9-dec-2026-no-cards-yet).
+Detail rows: [section 3z](#3z-decided-yes-the-identity-store-and-approvals-spoke-ego-9-dec-2026-cards-3850a-3858a).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| (none) | Identity store and approvals: secrets store, grants, SSH agent, hash-chained log, page | large | Not built | No Ego code anywhere in `src` | "The open questions are settled in the build thread"; threat model written first; code signing "open, for the release" |
+| 3850A-3858A | Spoke-Ego v1: local encrypted vault (AES-256-GCM + DPAPI + Windows Hello), named-pipe grants & PID/path/SHA-256 caller check, hash-chained audit log, automatic one-time migration from interim Credential Manager; OAuth, SSH agent, TPM sealing, backup and non-account approvals deferred | large | Not built | `Spoke-Ego` repo (`THREAT-MODEL.md` and `INTERFACE.md` drafted 19 Dec 2026); no daemon/vault code yet | Phase 1 build (`Ego.Core`, `Ego.Daemon`, `Ego.Client`), then Phase 3 UI decision cards |
 
 ### Section 3aa: Remote desktop both ways
 
@@ -1212,7 +1212,7 @@ row are settled in the build thread, not on a decision page first (Erlend, 9 Dec
 | Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens the identity store's page (3z): Google, Microsoft and Apple, plus CalDAV and other servers, each with Sign in or Sign out. The calendars and the task list above are its first users | small, on top of 3z | Every sign-in goes through the browser, Microsoft included; Windows' own account broker only as an option where Windows is already signed in with a Microsoft account (3z) |
 | A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view. **Built** (found in the code, 11 Dec 2026): `src/Roda.Clock/ClockTasks.cs`, `src/Roda.ActionCentre/PanelWindow.Tasks.cs`, tests in `src/Roda.Clock.Tests/ClockTaskTests.cs` |
 
-## 3z. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, no cards yet)
+## 3z. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, cards 3850A-3858A)
 
 Erlend, 9 Dec 2026: "I am imagining a central identity store, which can help approve other parts of the programs",
 then, on Windows' account broker, "That is IF you signed into windows with an MS account. I rarely do, because i think
@@ -1244,9 +1244,28 @@ What it is not: a wall against harmful programs. Any program running as the user
 the store keeps Roda's own parts to their grants and shows what was used.
 
 Decisions it touches, for the build thread:
-- 3n says the AI desktop holds "no AI account, password or API key". Either the AI desktop stays outside the store, or
-  3n is opened again.
+- 3n says the AI desktop holds "no AI account, password or API key". **Decided 19 Dec 2026 (3854A):** 3n is reopened so the Code/AI room may optionally store provider API keys in Spoke-Ego under grants (never required; local models still need no key).
 - Tailscale and headscale (3y) and the Machines menu (3l) keep their logins in the store instead of each their own.
+
+### 3z v1 boundaries (cards 3850A-3858A, answered 19 Dec 2026, every answer the recommendation)
+
+| Card | Decision |
+|---|---|
+| 3850A | v1 builds only the network-free local vault + per-Spoke grants + Windows Hello + hash-chained audit log (serves Garrio, Quaero, Machines first; stays small enough for outside review). OAuth browser sign-in, SSH agent, backup and Helium come in later slices |
+| 3851A | Encryption at rest in v1: per-secret AES-256-GCM wrapped by a DPAPI-protected master key (current user) + optional Windows Hello per grant; direct TPM sealing deferred until an encrypted recovery/backup path exists |
+| 3852A | Caller verification in v1: named pipe locked to current user SID, verifying caller PID → executable path + SHA-256 hash against Roda's installed parts manifest; upgrades to `WinVerifyTrust` once release code signing lands (no "disable checks" dev switch) |
+| 3853A | Non-account approvals (AI agents, MCP tools, admin steps) stay out of Spoke-Ego's vault core; a separate policy layer later shares the same UI conventions and audit log format |
+| 3854A | Reopens 3n so the Code/AI room may optionally store provider API keys in Spoke-Ego under grants |
+| 3855A | Automatic one-time migration (MSJW) from Roda's interim Windows Credential Manager secrets (Garrio, Quaero, Machines) into Ego on first connect: verify write, remove old entries, log the move |
+| 3856A | Encrypted backup/export deferred to a later slice (off in v1; revisit before optional TPM sealing) |
+| 3857A | Apache License 2.0 (matching Roda, Sincere, Vigil), distributed via Spoke Manager with `SHA256SUMS` and an About entry following `SPOKE-TEMPLATE.md` |
+| 3858A | First-use approval prompt (*Allow once*, *Always allow for this program*, *Require Windows Hello*, *Deny*); secrets migrated from Roda's interim store auto-grant their owning Spoke so existing users are not nagged |
+| 3860A | You / Spoke-Ego view opens inside the 320 DIP status panel (compact summary + quick Revoke) with an *Open full window...* button for full log and profile management |
+| 3861A | Saved keys and logins grouped by program (Chat, Databases, Machines) with plain-English status (*Allowed*, *Windows Hello*, *Ask every time*, *Blocked*) and one-click Revoke/Change |
+| 3862A | First-use approval prompt: small Roda window (`EgoApprovalWindow`) with 4 plain buttons (*Always allow*, *Allow once*, *Use Windows Hello*, *Deny*) |
+| 3863A | Activity log shows plain-English lines with a quiet *Log intact* / *Log changed* badge (`audit.verify`); hashes stay hidden in *Details* |
+| 3864A | Work / Personal colour-coded profiles (G10) with an optional *All · Personal · Work* filter strip; everything defaults to Personal |
+| 3865A | When Spoke-Ego is not running, show a calm state card in the You view explaining Windows' built-in store is active, with one *Start Spoke-Ego* button (never an error popup) |
 
 ### 3z security (Erlend, 9 Dec 2026: "We might need some security protocols and encryptions on this?", then "yes, please add")
 

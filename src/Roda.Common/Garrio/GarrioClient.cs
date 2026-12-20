@@ -15,6 +15,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Roda.Common.Ego;
 
 namespace Roda.Common.Garrio
 {
@@ -67,6 +68,7 @@ namespace Roda.Common.Garrio
             _options = options;
             _retryAfterFailure = retryAfterFailure ?? TimeSpan.FromSeconds(10);
             GarrioSecrets.HistoryChanged += OnHistoryChanged;
+            if (_options.Secrets != null) _options.Secrets.GrantRevoked += OnGrantRevoked;
         }
 
         // The engine has no command to close an open history, so a forgotten key is left until it restarts
@@ -74,6 +76,20 @@ namespace Roda.Common.Garrio
         {
             if (_writer != null && _options.Secrets.Choice != HistoryChoice.None) OpenHistory();
         }
+
+        private void OnGrantRevoked(EgoGrantRevokedEvent revoked)
+        {
+            if (revoked != null &&
+                (string.Equals(revoked.Scope, GarrioSecrets.EgoHistoryKeyId, StringComparison.Ordinal) ||
+                 string.Equals(revoked.Scope, "garrio/*", StringComparison.Ordinal)))
+            {
+                SetHistory(GarrioHistoryState.KeyNeeded);
+            }
+            GrantRevoked?.Invoke(revoked);
+        }
+
+        /// <summary>Raised when Spoke-Ego revokes a grant affecting Garrio.</summary>
+        public event Action<EgoGrantRevokedEvent> GrantRevoked;
 
         public GarrioState State => _state;
 
@@ -395,6 +411,7 @@ namespace Roda.Common.Garrio
             if (_disposed) return;
             _disposed = true;
             GarrioSecrets.HistoryChanged -= OnHistoryChanged;
+            if (_options.Secrets != null) _options.Secrets.GrantRevoked -= OnGrantRevoked;
             _stop.Cancel();
             try { _loop?.Wait(2000); } catch (AggregateException) { }
             _stop.Dispose();

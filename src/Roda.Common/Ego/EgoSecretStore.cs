@@ -1,0 +1,218 @@
+// Roda addition (20 Dec 2026, cards 3850A-3858A). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Threading;
+using Roda.Common.Garrio;
+
+namespace Roda.Common.Ego
+{
+    /// <summary>
+    /// Ego-backed ISecretStore with MSJW fallback to Windows Credential Manager when Spoke-Ego is not running.
+    /// Maps Ego secret IDs (e.g. "garrio/history-key") to legacy Credential Manager target names
+    /// ("Roda/Garrio/history-key") when falling back.
+    /// </summary>
+    public sealed class EgoSecretStore : ISecretStore, IDisposable
+    {
+        private readonly string _pipeName;
+        private readonly string _legacyPrefix;
+        private readonly bool _allowLegacyFallback;
+        private readonly object _lock = new object();
+        private EgoPipeClient _client;
+        private bool _disposed;
+
+        public event Action<EgoGrantRevokedEvent> GrantRevoked;
+        public event Action<EgoSecretChangedEvent> SecretChanged;
+
+        public EgoSecretStore(string pipeName = null, string legacyPrefix = "Roda", bool allowLegacyFallback = true)
+        {
+            _pipeName = pipeName;
+            _legacyPrefix = legacyPrefix ?? "Roda";
+            _allowLegacyFallback = allowLegacyFallback;
+        }
+
+        public bool IsEgoConnected
+        {
+            get
+            {
+                lock (_lock) return _client != null;
+            }
+        }
+
+        /// <summary>
+        /// Connects to Spoke-Ego if available. Returns true when connected.
+        /// </summary>
+        public bool TryConnect(int timeoutMs = 250)
+        {
+            lock (_lock)
+            {
+                if (_disposed) return false;
+                if (_client != null) return true;
+            }
+
+            EgoPipeClient connected = EgoPipeClient.TryConnectAsync(_pipeName, timeoutMs).GetAwaiter().GetResult();
+            if (connected == null)
+                return false;
+
+            lock (_lock)
+            {
+                if (_disposed)
+                {
+                    connected.Dispose();
+                    return false;
+                }
+                if (_client != null)
+                {
+                    connected.Dispose();
+                    return true;
+                }
+
+                connected.GrantRevoked += OnGrantRevoked;
+                connected.SecretChanged += OnSecretChanged;
+                _client = connected;
+                return true;
+            }
+        }
+
+        public string Read(string secretId, string reason = null)
+        {
+            EgoPipeClient client = GetClientOrTryConnect();
+            if (client != null)
+            {
+                try
+                {
+                    return client.GetSecretAsync(secretId, reason).GetAwaiter().GetResult();
+                }
+                catch (EgoRpcException ex) when (ex.ErrorCode == -32003 || ex.ErrorCode == -32004)
+                {
+                    // Denied or Windows Hello failed: never silently bypass Ego into legacy store.
+                    return null;
+                }
+                catch
+                {
+                    DropClient(client);
+                }
+            }
+
+            return _allowLegacyFallback ? WindowsCredentials.Read(ToLegacyTarget(secretId)) : null;
+        }
+
+        public bool Exists(string secretId)
+        {
+            EgoPipeClient client = GetClientOrTryConnect();
+            if (client != null)
+            {
+                try
+                {
+                    return client.SecretExistsAsync(secretId).GetAwaiter().GetResult();
+                }
+                catch
+                {
+                    DropClient(client);
+                }
+            }
+
+            return _allowLegacyFallback && WindowsCredentials.Read(ToLegacyTarget(secretId)) != null;
+        }
+
+        public void Write(string secretId, string label, string secret, string ownerCaller = null)
+        {
+            EgoPipeClient client = GetClientOrTryConnect();
+            if (client != null)
+            {
+                try
+                {
+                    client.SetSecretAsync(secretId, label, secret, ownerCaller).GetAwaiter().GetResult();
+                    return;
+                }
+                catch (EgoRpcException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    DropClient(client);
+                }
+            }
+
+            if (!_allowLegacyFallback)
+                throw new InvalidOperationException("Spoke-Ego is not running.");
+
+            WindowsCredentials.Write(ToLegacyTarget(secretId), secret);
+        }
+
+        public void Delete(string secretId)
+        {
+            EgoPipeClient client = GetClientOrTryConnect();
+            if (client != null)
+            {
+                try
+                {
+                    client.DeleteSecretAsync(secretId).GetAwaiter().GetResult();
+                    return;
+                }
+                catch
+                {
+                    DropClient(client);
+                }
+            }
+
+            if (_allowLegacyFallback)
+                WindowsCredentials.Delete(ToLegacyTarget(secretId));
+        }
+
+        private EgoPipeClient GetClientOrTryConnect()
+        {
+            lock (_lock)
+            {
+                if (_client != null) return _client;
+            }
+            TryConnect();
+            lock (_lock) return _client;
+        }
+
+        private void DropClient(EgoPipeClient failed)
+        {
+            lock (_lock)
+            {
+                if (_client == failed)
+                {
+                    _client.GrantRevoked -= OnGrantRevoked;
+                    _client.SecretChanged -= OnSecretChanged;
+                    _client = null;
+                }
+            }
+            try { failed.Dispose(); } catch { }
+        }
+
+        private void OnGrantRevoked(EgoGrantRevokedEvent e) => GrantRevoked?.Invoke(e);
+        private void OnSecretChanged(EgoSecretChangedEvent e) => SecretChanged?.Invoke(e);
+
+        /// <summary>
+        /// Maps "garrio/history-key" -> "Roda/Garrio/history-key" to preserve existing Credential Manager names.
+        /// </summary>
+        public string ToLegacyTarget(string secretId)
+        {
+            if (string.IsNullOrEmpty(secretId)) return _legacyPrefix;
+            if (secretId.StartsWith("garrio/", StringComparison.Ordinal))
+                return _legacyPrefix + "/Garrio/" + secretId.Substring("garrio/".Length);
+            return _legacyPrefix + "/" + secretId;
+        }
+
+        public void Dispose()
+        {
+            EgoPipeClient toDispose;
+            lock (_lock)
+            {
+                if (_disposed) return;
+                _disposed = true;
+                toDispose = _client;
+                _client = null;
+            }
+            if (toDispose != null)
+            {
+                toDispose.GrantRevoked -= OnGrantRevoked;
+                toDispose.SecretChanged -= OnSecretChanged;
+                toDispose.Dispose();
+            }
+        }
+    }
+}

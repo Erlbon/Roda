@@ -21,6 +21,9 @@ namespace Roda.ActionCentre
         /// <summary>Null until Start. Sources (disk, CPU, Windows Update) post their alerts here.</summary>
         public static ActionCentreHost Instance => _instance;
 
+        /// <summary>Installs a recommended program by winget ID through Spoke-Capio (wired in Program.cs for desktop builds).</summary>
+        public static Func<string, System.Threading.Tasks.Task<bool>> InstallRecommendedProgram;
+
         public AlertCenter Center { get; } = new AlertCenter();
 
         private readonly IActionCentreOptions _options;
