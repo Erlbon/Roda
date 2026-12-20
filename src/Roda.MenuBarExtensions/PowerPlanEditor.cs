@@ -65,6 +65,7 @@ namespace Roda.MenuBarExtensions
             Height = 660;
             MinWidth = 680;
             MinHeight = 440;
+            this.KeepInWorkArea();
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = true;
             _unfolded.Add(_idleName);

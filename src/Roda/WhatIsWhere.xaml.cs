@@ -45,6 +45,7 @@ namespace Roda
         {
             _settings = settings;
             InitializeComponent();
+            this.KeepInWorkArea();
 
             double screenHeight = SystemParameters.WorkArea.Height;
             scroller.MaxHeight = Math.Max(300, screenHeight - 140);

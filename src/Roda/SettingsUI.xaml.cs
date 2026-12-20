@@ -53,6 +53,7 @@ namespace Roda
             Settings settings)
         {
             InitializeComponent();
+            this.KeepInWorkArea();
 #if !RODAPE
             chkShowStacksRemovableDrives.Visibility = Visibility.Collapsed;   // the desktop build has no drive buttons
 #endif

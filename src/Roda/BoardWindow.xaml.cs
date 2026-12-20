@@ -68,8 +68,7 @@ namespace Roda
             _settings = settings;
             InitializeComponent();
             Title = Text("Change board");
-            MaxHeight = SystemParameters.WorkArea.Height;
-            MaxWidth = SystemParameters.WorkArea.Width;
+            this.KeepInWorkArea();
             Build();
             FillPicker(_settings.BoardFiles.FirstOrDefault());
             Closing += (s, e) => WriteFields();   // closing with the cursor still in a box
