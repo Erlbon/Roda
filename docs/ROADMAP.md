@@ -414,7 +414,7 @@ Detail rows: [section 3t](#3t-decided-yes-what-the-menu-bar-is-for-7-dec-2026-ca
 |---|---|---|---|---|---|
 | 1926B | In-use sign covers microphone, camera, location, screen capture | small | Not built | See 935 | - |
 | 1927A | Now Playing item on the menu bar | small | Not built | `MediaSessions.cs` is used by the media desktop only (gap analysis: "`MediaSessions.cs` on the media desktop only") | - |
-| 1928A | A » button for what does not fit on the right side | small | Part built | The » fold exists for the left side's folders (`BarLayout.cs`); no right-side fold found | - |
+| 1928A | A » button for what does not fit on the right side | small | Part built | With the status panel on, what does not fit shows on its rail until there is room, tray first (20 Dec 2026). No » button; with the panel off the right side is still cut off | - |
 
 ### Section 3v: The status panel and the menu bar's pop-ups
 

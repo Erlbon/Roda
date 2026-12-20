@@ -4,9 +4,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Roda.Common
 {
+    /// <summary>A menu bar item that is wider for a few seconds (a balloon beside a program icon).</summary>
+    public interface IPassingWidth
+    {
+        double PassingWidth { get; }
+    }
+
     public static class BarLayout
     {
         /// <summary>The width of one icon button on the menu bar's left side (36 DIP since 12 Dec 2026, was 30). A minimum: flat buttons
@@ -19,5 +26,21 @@ namespace Roda.Common
         /// <summary>2612B: where the desktop button starts so that it sits in the bar's middle and never moves: half of
         /// what is left after it. Does not go below 0.</summary>
         public static double CentreLeft(double barWidth, double buttonWidth) => Math.Max(0, (barWidth - buttonWidth) / 2);
+
+        /// <summary>1928A: the items the menu bar's right side cannot hold, taken from the far left of its order (the tray
+        /// first) until the rest fits. An item that cannot go anywhere else (the clock) stays and keeps its room.</summary>
+        public static List<string> NoRoom(IReadOnlyList<(string Id, double Width, bool CanGo)> items, double room)
+        {
+            double used = items.Sum(i => i.Width);
+            var gone = new List<string>();
+            foreach (var item in items)
+            {
+                if (used <= room + 0.5) break;
+                if (!item.CanGo || item.Width <= 0) continue;
+                gone.Add(item.Id);
+                used -= item.Width;
+            }
+            return gone;
+        }
     }
 }

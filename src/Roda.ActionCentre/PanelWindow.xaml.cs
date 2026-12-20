@@ -80,7 +80,7 @@ namespace Roda.ActionCentre
             foreach (BarObject o in Placements.All.Where(Placements.IsPanelButton))
             {
                 Button button = PanelButton(o);
-                if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
+                if (button != null) BarObjectUi.AttachMoving(button, o, () => host.Placements.Get(o), (obj, place) => host.MoveObject(obj, place),
                                                               ownMenu: o == BarObject.LightDark ? ThemeChoiceMenu.Build : (Func<ContextMenu>)null);
             }
             RebuildRail();

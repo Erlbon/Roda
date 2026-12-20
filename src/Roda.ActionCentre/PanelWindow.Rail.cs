@@ -70,7 +70,7 @@ namespace Roda.ActionCentre
                 _railObjects.Add(o);
                 _railItems.Add(item);
             }
-            foreach (BarObject o in host.Placements.In(BarPlace.Panel))
+            foreach (BarObject o in host.Placements.OnRail(host.NoRoomOnBar))
             {
                 if (Placements.IsPanelButton(o))
                 {
@@ -102,7 +102,8 @@ namespace Roda.ActionCentre
                 content.SetResourceReference(Control.ForegroundProperty, "RodaIconInk");
                 // an item that hides itself (the mouse and keyboard item while no device answers, 2891) takes its slot along
                 slot.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = content });
-                BarObjectUi.AttachMoving(slot, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
+                // the saved place: one that is only here for lack of room is offered "Move to the status panel"
+                BarObjectUi.AttachMoving(slot, o, () => host.Placements.Get(o), (obj, place) => host.MoveObject(obj, place),
                                          innerFirst: o == BarObject.Tray);
                 slot.ContextMenuOpening += RailMenuOpening;
                 Add(slot, o);

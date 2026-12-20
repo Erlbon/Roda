@@ -16,6 +16,16 @@ namespace Roda.Settings.Tests
                 Assert.Equal(1646 / 2.0, BarLayout.CentreLeft(1646, w) + w / 2, 6);
         }
 
+        [Fact]
+        public void What_the_right_side_cannot_hold_leaves_from_the_far_left_and_the_clock_stays() // 1928A
+        {
+            var items = new[] { ("Tray", 100.0, true), ("WiFi", 36.0, true), ("Clock", 110.0, false) };
+            Assert.Empty(BarLayout.NoRoom(items, 332));
+            Assert.Equal(new[] { "Tray" }, BarLayout.NoRoom(items, 200));
+            // 1024 DIP with the panel pinned leaves about 12: everything that can go goes
+            Assert.Equal(new[] { "Tray", "WiFi" }, BarLayout.NoRoom(items, 12));
+        }
+
         // 870: a bar button's progress strip, from the flags and the value a program gave the taskbar
         [Theory]
         [InlineData(0, ProgressKind.None)]

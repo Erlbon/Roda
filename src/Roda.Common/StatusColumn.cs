@@ -27,8 +27,10 @@ namespace Roda.Common
         public const string NoRoomMessage = "No room on the menu bar. Move something to the panel first.";
 
         /// <summary>2615A: does one more item of <paramref name="added"/> DIP fit in the head, which already holds
-        /// <paramref name="used"/> DIP? The head never grows past 380.</summary>
-        public static bool HeadHasRoom(double used, double added = ItemWidth) => used + added <= HeadWidth + 0.5;
+        /// <paramref name="used"/> DIP? The head never grows past 380, and a narrow screen leaves it less
+        /// (<paramref name="room"/>).</summary>
+        public static bool HeadHasRoom(double used, double added = ItemWidth, double room = HeadWidth) =>
+            used + added <= Math.Min(HeadWidth, room) + 0.5;
 
         /// <summary>How many more items of the usual width the head can take.</summary>
         public static int HeadRoomFor(double used, double each = ItemWidth) =>
@@ -174,5 +176,8 @@ namespace Roda.Common
 
         /// <summary>Set by the main menu bar: how much of the head is used, so a move to the bar can be refused (2615A).</summary>
         public static Func<double> HeadUsedWidth { get; set; }
+
+        /// <summary>Set by the main menu bar: the head's room on this screen, with the panel as it rests (pinned or closed).</summary>
+        public static Func<double> HeadRoom { get; set; }
     }
 }
