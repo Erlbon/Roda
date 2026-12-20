@@ -66,6 +66,7 @@ namespace Roda.MenuBarExtensions
             if (_settings.EnableSysTray && _notificationArea.Handle == IntPtr.Zero)
             {
                 _notificationArea.Initialize();
+                TrayText.AllowUntitledBalloons(_notificationArea);
             }
         }
 
