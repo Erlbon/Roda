@@ -254,12 +254,23 @@ namespace Roda.ActionCentre
             return (true, null);
         }
 
+        /// <summary>How much of the window's top is left to the menu bar (device pixels, 3890C); 0 where no bar lies there.</summary>
+        private int _barLinePx;
+
+        private int BarLinePx()
+        {
+            if (!StatusColumn.UnderBar) return 0;
+            System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
+            return on.WorkingArea.Top - on.Bounds.Top;
+        }
+
         /// <summary>The menu bar's line: the rail's top cell, the content's top line and the time at the corner are as tall
         /// as the menu bar (2788B, 2950, 3200).</summary>
         private void FitRailClock()
         {
             System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
             double scale = DpiScale > 0 ? DpiScale : 1;
+            _barLinePx = BarLinePx();
             double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailTop.Height = line;
             ContentTop.Height = line;
@@ -267,8 +278,17 @@ namespace Roda.ActionCentre
             _corner.PlaceOn(on.Bounds, line, scale);
         }
 
-        /// <summary>Once a second (the host's slow timer): the time at the corner.</summary>
-        internal void TickRailClock() => _corner.Tick();
+        /// <summary>Once a second (the host's slow timer): the time at the corner; and the bar's line again when the bar
+        /// has taken or left its place since the panel was last placed (start-up, a change of edge or of auto-hide).</summary>
+        internal void TickRailClock()
+        {
+            if (!_target.IsEmpty && !_sliding && !_yielded && BarLinePx() != _barLinePx)
+            {
+                FitRailClock();
+                Place();
+            }
+            _corner.Tick();
+        }
 
         /// <summary>The number of alerts showing, under the bell; nothing when there are none.</summary>
         private void ShowAlertCount()

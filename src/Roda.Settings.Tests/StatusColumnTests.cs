@@ -99,6 +99,23 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Under_the_bar_the_open_panel_leaves_the_bars_end_to_its_buttons() // 3890C
+        {
+            // 1024 wide, sides swapped: the desktop button stays in the middle and each half is about 392
+            const double half = 392, fiveButtons = 5 * (BarLayout.IconButtonWidth + BarLayout.IconButtonGap);
+            try
+            {
+                StatusColumn.SetUnderBar(true);
+                Assert.True(half - StatusColumn.BarEndTakes(open: true) >= fiveButtons);
+                Assert.Equal(StatusColumn.BarEndTakes(open: false), StatusColumn.BarEndTakes(open: true));
+
+                StatusColumn.SetUnderBar(false);   // the bar at the bottom or hiding itself: the open panel covers its end
+                Assert.Equal(StatusColumn.PanelWidth, StatusColumn.BarEndTakes(open: true));
+            }
+            finally { StatusColumn.SetUnderBar(false); }
+        }
+
+        [Fact]
         public void The_state_raises_Changed_only_when_it_changes() // 2614B
         {
             int raised = 0;

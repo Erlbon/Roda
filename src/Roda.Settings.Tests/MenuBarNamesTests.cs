@@ -44,7 +44,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("\"Machines\", IconSets.Machines, names)", bar);
             Assert.Contains("\"Settings\", IconSets.Settings, names)", bar);
             Assert.Contains("nameof(Roda.Common.Settings.ShowMenuBarButtonNames)", bar);
-            Assert.Contains("BarIcons.ShowName(button, _settings.ShowMenuBarButtonNames)", bar);
+            Assert.Contains("showButtonNames(_settings.ShowMenuBarButtonNames);", bar);
         }
 
         [Fact]

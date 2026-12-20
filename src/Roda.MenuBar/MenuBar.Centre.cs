@@ -61,7 +61,8 @@ namespace Roda.MenuBar
             _headSettingsHandler = (s, e) =>
             {
                 if (e.PropertyName == nameof(Roda.Common.Settings.EnableMenuExtraActionCenter)) updateHead();
-                else if (e.PropertyName == nameof(Roda.Common.Settings.ShowMenuBarButtonNames)) applyButtonNames();   // 2680A
+                else if (e.PropertyName == nameof(Roda.Common.Settings.ShowMenuBarButtonNames)) showButtonNames(_settings.ShowMenuBarButtonNames);   // 2680A
+                queueRoomCheck();   // a button ticked on or off, or its name, changes what fits
             };
             _settings.PropertyChanged += _headSettingsHandler;
             if (Screen.Primary)
@@ -112,10 +113,10 @@ namespace Roda.MenuBar
         private DockPanel _leftHalf;
         private System.ComponentModel.PropertyChangedEventHandler _headSettingsHandler;
 
-        /// <summary>2789C, 2795B: where the status panel's rail runs down the right edge (a full bar with a free right edge and
-        /// the panel on), the right side ends where the rail begins: 60 DIP from the edge, and the whole panel's width
-        /// while it is open, so the arrow stays just left of the rail and can close it. Closed, a time wider than the rail
-        /// (2950) pushes it further left.</summary>
+        /// <summary>2789C, 3890C: where the status panel's rail runs down a screen edge (a full bar with that edge free and
+        /// the panel on), the bar's end on that side keeps clear of the time at the corner (2950), open or closed, as the
+        /// panel starts under the bar. With the bar at the bottom or hiding itself, the open panel covers that end and the
+        /// whole panel's width is kept clear.</summary>
         private void updateHead()
         {
             if (_head == null) return;
@@ -129,10 +130,10 @@ namespace Roda.MenuBar
         private double railTakes(bool open)
         {
             bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
-            return belongs ? (open ? StatusColumn.PanelWidth : StatusColumn.CornerWidth) : 0;
+            return belongs ? StatusColumn.BarEndTakes(open) : 0;
         }
 
-        /// <summary>The right side's room: its half of the bar, less the rail or the open panel.</summary>
+        /// <summary>The right side's room: its half of the bar, less what the status panel takes of it.</summary>
         private double headRoom(bool open) => _barGrid.ColumnDefinitions[2].ActualWidth - (StatusColumn.OnLeft ? 0 : railTakes(open));
 
         // 1928A: what the right side cannot hold would be cut off, so it is on the status panel's rail until it fits
@@ -142,8 +143,20 @@ namespace Roda.MenuBar
         // Background: after the new items' layout and their Loaded handlers, which hide the icons that are not shown
         private void queueRoomCheck() => Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(checkRoom));
 
+        // 2680A: names that the left half has no room for leave the icons alone until there is room again (3890C)
+        private void fitButtonNames()
+        {
+            double room = _barGrid.ColumnDefinitions[0].ActualWidth - _leftHalf.Margin.Left;
+            if (!_settings.ShowMenuBarButtonNames || room <= 0) return;
+            showButtonNames(true);
+            UpdateLayout();
+            // the menu's own width: the stack panel it is in does not limit it to the half
+            if (RodaMenuBar.Children[0].DesiredSize.Width > room) showButtonNames(false);
+        }
+
         private void checkRoom()
         {
+            if (!_centreClosed) fitButtonNames();
             ActionCentreHost panel = ActionCentreHost.Instance;
             if (_centreClosed || panel == null || PresentationSource.FromVisual(this) == null) return;
             MenuExtrasHost.UpdateLayout();
@@ -213,10 +226,10 @@ namespace Roda.MenuBar
 
         private readonly System.Collections.Generic.List<MenuItem> _leftButtons = new System.Collections.Generic.List<MenuItem>();
 
-        /// <summary>2680A: the setting changed; the five buttons take or lose their names at once.</summary>
-        private void applyButtonNames()
+        /// <summary>2680A: the five buttons take or lose their names at once.</summary>
+        private void showButtonNames(bool show)
         {
-            foreach (var button in _leftButtons) BarIcons.ShowName(button, _settings.ShowMenuBarButtonNames);
+            foreach (var button in _leftButtons) BarIcons.ShowName(button, show);
         }
 #endif
     }
