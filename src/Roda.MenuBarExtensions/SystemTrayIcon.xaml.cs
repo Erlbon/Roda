@@ -56,6 +56,9 @@ namespace Roda.MenuBarExtensions
         private NotifyIcon _notifyIcon;
         private AlertCenter _alerts;   // on the rail only, where balloons are listed (3880B)
 
+        /// <summary>The width the balloon beside the icon takes just now.</summary>
+        internal double BalloonWidth => BalloonRoom.DesiredSize.Width + AnimatingBorder.DesiredSize.Width;
+
         public SystemTrayIcon()
         {
             InitializeComponent();
@@ -118,6 +121,8 @@ namespace Roda.MenuBarExtensions
             if (_notifyIcon != null)
             {
                 _notifyIcon.NotificationBalloonShown -= TrayIcon_NotificationBalloonShown;
+                // the icon is made again elsewhere (on the rail when the bar has no room): a balloon still up goes with it
+                if (Balloon != null && !_notifyIcon.MissedNotifications.Contains(Balloon)) _notifyIcon.MissedNotifications.Add(Balloon);
             }
             if (_alerts != null) _alerts.Changed -= Alerts_Changed;
             Settings.Instance.PropertyChanged -= Settings_PropertyChanged;

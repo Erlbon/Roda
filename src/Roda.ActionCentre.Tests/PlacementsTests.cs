@@ -217,6 +217,18 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void OnRail_alsoShowsWhatTheMenuBarHasNoRoomFor_inItsOwnGroup()
+        {
+            var p = Placements.Parse("Tray=MenuBar;WiFi=MenuBar");
+            Assert.DoesNotContain(BarObject.Tray, p.OnRail(new BarObject[0]));
+
+            var rail = p.OnRail(new[] { BarObject.Tray }).ToList();
+            Assert.DoesNotContain(BarObject.WiFi, rail);
+            Assert.True(rail.IndexOf(BarObject.Tray) < rail.IndexOf(BarObject.Dnd));
+            Assert.True(p.IsInMenuBar(BarObject.Tray));   // the saved place is kept: it goes back when there is room
+        }
+
+        [Fact]
         public void Order_badNamesAreDropped_andMissingOnesKeepTheirPlaceAfterTheSavedOnes()
         {
             // a text saved before the order existed reads as before; a saved order with a repeat, a number and an

@@ -407,6 +407,7 @@ namespace Roda.MenuBar
             // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only
             foreach (var userControlMenuBarExtension in OrderedMenuBarExtensions())
             {
+                if (_noRoom.Contains(userControlMenuBarExtension.ItemId)) continue;   // on the status panel's rail meanwhile
                 try
                 {
                     var menuExtra = userControlMenuBarExtension.StartControl(this);
@@ -847,6 +848,7 @@ namespace Roda.MenuBar
                         // modes rebuild the right side at once, no restart
                         if (MenuBarItemSwitches.Rebuilds(e.PropertyName))
                         {
+                            _noRoom.Clear();   // the items may differ now: asked again once they are made
                             StopMenuBarExtensions();
                             SetupMenuBarExtensions();
                         }
