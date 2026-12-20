@@ -61,6 +61,9 @@ namespace Roda.ActionCentre
         public bool? VerifyOk { get; init; }
         public int SelectedCategories { get; init; }
         public bool LimitsExpanded { get; init; }
+        public bool FilesOnlyMode { get; init; }
+        public string MtpPhoneName { get; init; }
+        public bool CanStartBackup { get; init; }
         public IReadOnlyList<PhoneBackupLimitView> Limits { get; init; } = Array.Empty<PhoneBackupLimitView>();
     }
 

@@ -155,7 +155,12 @@ namespace Roda.MenuBar
             lock (_gate) if (_stage == PhoneRoomStage.Pairing) return;   // the QR code stays until the phone scans it
 
             Adb adb = Adb.Find();
-            if (adb == null || Scrcpy.Find() == null) { Set(PhoneRoomStage.NoTools, null, null); return; }
+            if (adb == null || Scrcpy.Find() == null)
+            {
+                await RefreshMtpFallbackAsync().ConfigureAwait(false);
+                Set(PhoneRoomStage.NoTools, null, null);
+                return;
+            }
 
             Phone pick = await PickAsync(adb).ConfigureAwait(false);
             if ((pick == null || pick.State != PhoneState.Ready) && Remembered)
@@ -205,9 +210,21 @@ namespace Roda.MenuBar
                     Raise();
                 }
             }
-            else if (pick?.State == PhoneState.Unauthorized) Set(PhoneRoomStage.Unauthorized, pick, null);
-            else if (Remembered) Set(PhoneRoomStage.Away, null, L("Lost contact with the phone. Roda reconnects by itself when it is back."));
-            else Set(PhoneRoomStage.NoPhone, null, null);
+            else if (pick?.State == PhoneState.Unauthorized)
+            {
+                await RefreshMtpFallbackAsync().ConfigureAwait(false);
+                Set(PhoneRoomStage.Unauthorized, pick, null);
+            }
+            else if (Remembered)
+            {
+                await RefreshMtpFallbackAsync().ConfigureAwait(false);
+                Set(PhoneRoomStage.Away, null, L("Lost contact with the phone. Roda reconnects by itself when it is back."));
+            }
+            else
+            {
+                await RefreshMtpFallbackAsync().ConfigureAwait(false);
+                Set(PhoneRoomStage.NoPhone, null, null);
+            }
         }
 
         /// <summary>
