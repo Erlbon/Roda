@@ -504,7 +504,8 @@ namespace Roda.Common.Garrio
             }
             var line = new Line
             {
-                Id = id.Length > 0 ? id : null, From = own ? "You" : Str(body, "from"), Own = own, Text = text,
+                // Engine 0.1.0 sends no name, only the id
+                Id = id.Length > 0 ? id : null, From = own ? "You" : Str(body, "from_name") is { Length: > 0 } who ? who : Str(body, "from"), Own = own, Text = text,
                 Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = Elements(body, "attachments").Select(ReadAttachment).ToList()
             };
             // By its own time: messages replayed after a connect are older than what is already on screen

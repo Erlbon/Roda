@@ -170,8 +170,9 @@ namespace Roda.Settings.Tests
 
             _m.Select(c);
             Assert.Equal(0, c.Unread);
-            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"again\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"42\",\"from_name\":\"Echo\",\"own\":false,\"text\":\"again\"}");
             Assert.Equal(0, c.Unread);
+            Assert.Equal(new[] { "echo", "Echo" }, c.Lines.Select(l => l.From));
 
             _m.Deselect();
             Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"later\"}");
