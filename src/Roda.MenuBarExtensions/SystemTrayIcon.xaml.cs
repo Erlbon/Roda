@@ -1,4 +1,5 @@
-﻿using Roda.Common;
+﻿using Roda.ActionCentre;
+using Roda.Common;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Interop;
 using ManagedShell.WindowsTray;
@@ -53,6 +54,7 @@ namespace Roda.MenuBarExtensions
         private DispatcherTimer _balloonTimer;
         private bool _isLoaded;
         private NotifyIcon _notifyIcon;
+        private AlertCenter _alerts;   // on the rail only, where balloons are listed (3880B)
 
         public SystemTrayIcon()
         {
@@ -92,12 +94,19 @@ namespace Roda.MenuBarExtensions
             Settings.Instance.PropertyChanged += Settings_PropertyChanged;
             _notifyIcon.NotificationBalloonShown += TrayIcon_NotificationBalloonShown;
 
+            _alerts = Host?.IsRail == true ? ActionCentreHost.Instance?.Center : null;
+            if (_alerts != null)
+            {
+                _alerts.Changed += Alerts_Changed;
+                Alerts_Changed(null, null);
+            }
+
             // If a notification was received before we started listening, it will be here. Show the first one that is not expired.
             NotificationBalloon firstUnexpiredNotification = _notifyIcon.MissedNotifications.FirstOrDefault(balloon => balloon.Received.AddMilliseconds(GetAdjustedBalloonTimeout(balloon)) > DateTime.Now);
 
             if (firstUnexpiredNotification != null)
             {
-                showBalloon(firstUnexpiredNotification);
+                if (_alerts == null || !Host.ListBalloon(firstUnexpiredNotification)) showBalloon(firstUnexpiredNotification);
                 _notifyIcon.MissedNotifications.Remove(firstUnexpiredNotification);
             }
 
@@ -110,10 +119,14 @@ namespace Roda.MenuBarExtensions
             {
                 _notifyIcon.NotificationBalloonShown -= TrayIcon_NotificationBalloonShown;
             }
+            if (_alerts != null) _alerts.Changed -= Alerts_Changed;
             Settings.Instance.PropertyChanged -= Settings_PropertyChanged;
 
             _isLoaded = false;
         }
+
+        private void Alerts_Changed(object sender, EventArgs e) =>
+            BalloonDot.Visibility = SystemTray.BalloonWaits(_alerts, _notifyIcon) ? Visibility.Visible : Visibility.Collapsed;
 
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {

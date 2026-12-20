@@ -315,6 +315,11 @@ frame's foot. The glyph follows if the icon draws in `RodaBarText` (the rail's p
 Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
 focus frame shows, and Enter or Space does what a click does (16 Dec 2026). A program's icon also answers the Apps key (the menu key) and Shift+F10 as a right click: the program's own menu opens beside the icon.
 
+**A program's balloon on the rail (3880B, 20 Dec 2026).** The rail has no room for a balloon beside its icon, so it
+is listed in the status panel as one of Roda's alerts, with an Open button, and the icon carries a small dot until the
+alert is dismissed. It counts on the bell, pops up as a toast only at Full Alert, and is held in do not disturb like any
+alert. A tray on the menu bar shows balloons beside the icon.
+
 ## 7. Words
 
 - **Every visible word goes through the language tables** (`src/Roda.Common/Localization/texts.json`). A literal in XAML

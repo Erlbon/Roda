@@ -1,12 +1,16 @@
 using System;
+using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ManagedShell.Interop;
 using ManagedShell.WindowsTray;
+using Roda.ActionCentre;
 using Roda.Common;
 using Roda.MenuBarExtensions;
 using Xunit;
@@ -36,7 +40,7 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
-        public void The_rails_tray_is_built_and_its_list_has_working_rows_one_below_the_other_and_a_second_row_of_icons_gets_room() => OnSta(() =>
+        public void The_rails_tray_is_built_and_its_list_has_working_rows_one_below_the_other_and_a_second_row_of_icons_gets_room_and_a_balloon_becomes_an_alert() => OnSta(() =>
         {
             // the styles the tray and its icons take from the theme as they are made
             var app = System.Windows.Application.Current ?? new System.Windows.Application();
@@ -77,6 +81,34 @@ namespace Roda.Network.Tests
             Assert.Equal(30, space.DesiredSize.Height);
             Add();
             Assert.Equal(60, space.DesiredSize.Height);
+
+            // 3880B: a balloon is one of the panel's alerts, with a dot on its icon until the alert is dismissed
+            var center = new AlertCenter();
+            var host = RuntimeHelpers.GetUninitializedObject(typeof(ActionCentreHost));
+            const BindingFlags Private = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
+            typeof(ActionCentreHost).GetField("<Center>k__BackingField", Private).SetValue(host, center);
+            typeof(ActionCentreHost).GetField("_instance", Private).SetValue(null, host);
+            try
+            {
+                var say = typeof(NotificationArea).GetMethod("SysTrayCallback", Private).CreateDelegate<SystrayDelegate>(area);
+                say(0 /* NIM_ADD */, new SafeNotifyIconData { hWnd = 1, uID = 1, uFlags = NativeMethods.NIF.TIP, szTip = "Backup" });
+                NotifyIcon backup = area.TrayIcons.Single(i => i.Title == "Backup");
+                var icon = new SystemTrayIcon { DataContext = backup, Host = tray };
+                icon.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                tray.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+
+                say(1 /* NIM_MODIFY */, new SafeNotifyIconData { hWnd = 1, uID = 1, uFlags = NativeMethods.NIF.INFO,
+                    szInfoTitle = "Backup finished", szInfo = "312 files copied.", dwInfoFlags = NativeMethods.NIIF.NOSOUND });
+
+                Alert alert = Assert.Single(center.Active);
+                Assert.Equal(("Backup", "Backup finished", "312 files copied.", "Open"), (alert.Source, alert.Title, alert.Message, alert.ActionText));
+                Assert.Null(icon.Balloon);   // listed, so not shown cut off beside the icon as well
+                var dot = (UIElement)icon.FindName("BalloonDot");
+                Assert.Equal(Visibility.Visible, dot.Visibility);
+                center.Dismiss(alert.Id);
+                Assert.Equal(Visibility.Collapsed, dot.Visibility);
+            }
+            finally { typeof(ActionCentreHost).GetField("_instance", Private).SetValue(null, null); }
         });
     }
 }
