@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Roda.Common;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -54,6 +55,7 @@ namespace Roda.MenuBar
             Height = 600;
             MinWidth = 720;
             MinHeight = 420;
+            this.KeepInWorkArea();
             ResizeMode = ResizeMode.CanResizeWithGrip;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = true;

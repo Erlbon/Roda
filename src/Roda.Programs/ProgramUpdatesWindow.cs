@@ -57,6 +57,7 @@ namespace Roda.Programs
             MaxHeight = SystemParameters.WorkArea.Height * 0.85;
             ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            this.KeepInWorkArea();
             _known = RecommendedList.Read();
 
             _updateAll.Click += async (s, e) => await UpdateAllAsync();

@@ -94,6 +94,7 @@ namespace Roda.MenuBar.FreeSpace
             Height = 680;
             MinWidth = 640;
             MinHeight = 420;
+            this.KeepInWorkArea();
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = true;
 

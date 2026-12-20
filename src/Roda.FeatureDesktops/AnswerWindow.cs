@@ -13,6 +13,7 @@ using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Roda.Ai;
+using Roda.Common;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops
@@ -36,6 +37,7 @@ namespace Roda.FeatureDesktops
             Height = 640;
             MinWidth = 360;
             MinHeight = 240;
+            this.KeepInWorkArea();
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = Field;
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };

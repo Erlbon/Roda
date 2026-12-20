@@ -107,6 +107,7 @@ namespace Roda.MenuBarExtensions
         public WifiScannerWindow()
         {
             InitializeComponent();
+            this.KeepInWorkArea();
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             foreach (Column c in Columns)
                 columns.Columns.Add(ReferenceEquals(c, Columns[0])

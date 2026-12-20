@@ -32,6 +32,7 @@ namespace Roda
             _settings = settings;
 
             InitializeComponent();
+            this.KeepInWorkArea();
 
             _loading = true;
             LoadLanguages();

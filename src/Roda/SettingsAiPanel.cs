@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 #if !RODAPE
 using Roda.Ai;
+using Roda.Common;
 using WinForms = System.Windows.Forms;
 #endif
 
@@ -289,6 +290,7 @@ namespace Roda
             Width = 720;
             Height = 520;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            this.KeepInWorkArea();
             ShowInTaskbar = false;
             Background = owner.TryFindResource("SettingsWindowBackground") as Brush ?? SystemColors.WindowBrush;
             var text = owner.TryFindResource("SettingsText") as Brush ?? SystemColors.WindowTextBrush;

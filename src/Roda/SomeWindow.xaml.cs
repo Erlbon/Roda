@@ -62,6 +62,7 @@ namespace Roda
         private SomeWindow()
         {
             InitializeComponent();
+            this.KeepInWorkArea();
             Title = Text("SoMe");
             SetResourceReference(ForegroundProperty, "MenuItemForeground");
             _send = Btn("Send", Send);
