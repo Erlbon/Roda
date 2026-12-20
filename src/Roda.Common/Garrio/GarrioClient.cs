@@ -143,6 +143,12 @@ namespace Roda.Common.Garrio
             return secret != null && Send("set_password", ("account", body.GetProperty("account").GetString()), ("password", secret));
         }
 
+        /// <summary>A sign-in the protocol made itself (Discord's QR code) is kept like a typed password, so that the account
+        /// signs in by itself after an engine start.</summary>
+        private void KeepPassword(JsonElement body) =>
+            _options.Secrets.SetAccountSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString(),
+                body.GetProperty("password").GetString());
+
         private void HandleHistory(string name, JsonElement body)
         {
             if (name == "ready")
@@ -337,7 +343,8 @@ namespace Roda.Common.Garrio
                     ? e.GetString() : null;
                 if (name == null) return;
                 HandleHistory(name, root);
-                if (!AnswerPassword(name, root)) EventReceived?.Invoke(name, root);
+                if (name == "password_changed") KeepPassword(root);
+                else if (!AnswerPassword(name, root)) EventReceived?.Invoke(name, root);
             }
             catch (JsonException)
             {

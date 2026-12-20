@@ -98,6 +98,18 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ADiscordCodeGoesToTheDiscordAccountThoughWhatsAppWaitsToo()
+        {
+            _m.AddAccount(SomeRoomModel.WhatsApp, "4712345678");
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            _m.AddAccount(SomeRoomModel.Discord, "anna");
+            Event("{\"event\":\"account_added\",\"account\":\"acc2\"}");
+
+            Event("{\"event\":\"qr\",\"text\":\"https://discord.com/ra/abc\",\"alt\":\"\"}");
+            Assert.Equal(new[] { null, "https://discord.com/ra/abc" }, _m.Accounts.Select(x => x.LinkQr));
+        }
+
+        [Fact]
         public void AFailedSendLeavesNothingWaitingForTheNextAccountOrChat()
         {
             bool works = false;

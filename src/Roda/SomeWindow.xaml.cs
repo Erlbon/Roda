@@ -466,7 +466,10 @@ namespace Roda
                 if (shown == (a.LinkQr, a.State, a.Error)) return;
                 shown = (a.LinkQr, a.State, a.Error);
                 panel.Children.Clear();
-                panel.Children.Add(new TextBlock { Text = Text("On your phone, open WhatsApp, then Linked devices, and tap Link a device. Point the camera at this code."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                string how = a.Protocol == SomeRoomModel.Discord
+                    ? "On your phone, open Discord, go to your settings and tap Scan QR Code. Point the camera at this code."
+                    : "On your phone, open WhatsApp, then Linked devices, and tap Link a device. Point the camera at this code.";
+                panel.Children.Add(new TextBlock { Text = Text(how), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
                 if (a.LinkQr != null)
                 {
                     panel.Children.Add(new Border { Background = Brushes.White, Width = 240, Height = 240, Child = AppBarPanel.QrPicture(PhonePairing.Modules(a.LinkQr)) });
@@ -523,10 +526,13 @@ namespace Roda
             }
             void Labels()
             {
-                bool phone = (service.SelectedItem as ComboBoxItem)?.Tag as string == SomeRoomModel.WhatsApp;
+                var chosen = (service.SelectedItem as ComboBoxItem)?.Tag as string;
+                bool phone = chosen == SomeRoomModel.WhatsApp;
                 nameLabel.Text = Text(phone ? "Phone number, with country code" : "Name");
-                passwordLabel.Visibility = password.Visibility = phone ? Visibility.Collapsed : Visibility.Visible;
-                if (phone) password.Clear();
+                // Both sign in by a code the phone scans
+                bool code = phone || chosen == SomeRoomModel.Discord;
+                passwordLabel.Visibility = password.Visibility = code ? Visibility.Collapsed : Visibility.Visible;
+                if (code) password.Clear();
             }
             service.SelectionChanged += (s, e) => { Labels(); Settings(); };
             Labels();
