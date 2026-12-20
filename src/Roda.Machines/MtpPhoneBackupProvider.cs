@@ -582,7 +582,7 @@ namespace Roda.Machines
             public static readonly Guid PortableDeviceManager = new Guid("0af10cec-2ecd-4b92-9581-34f6ae0637f3");
             public static readonly Guid PortableDeviceFTM = new Guid("f7c0039a-4762-488a-b4b3-760ef9a1ba9b");
             public static readonly Guid PortableDeviceValues = new Guid("0c15d503-d017-47ce-9016-7b3f978721cc");
-            public static readonly Guid PortableDeviceKeyCollection = new Guid("de2d022d-2480-43be-97f0-1d02a7297128");
+            public static readonly Guid PortableDeviceKeyCollection = new Guid("de2d022d-2480-43be-97f0-d1fa2cf98f4f");
             public static readonly Guid ContentTypeFolder = new Guid("27e2e392-a111-48e0-ab0c-e17705a05f85");
             public static readonly Guid ContentTypeFunctionalObject = new Guid("99ed0160-17ff-4c44-9d98-1d7a6f941921");
         }
