@@ -213,9 +213,8 @@ namespace Roda.MenuBarExtensions
             unpromoteTimer.Start();
         }
 
-        private const string BalloonKey = "balloon:";
-
-        private static string BalloonKeyOf(NotifyIcon icon) => BalloonKey + TrayRailIcons.KeyOf(icon.Path, icon.Title) + "\n";
+        // the icon itself, not its program: two icons of one program each have their own dot
+        private static string BalloonKeyOf(NotifyIcon icon) => $"balloon:{icon.HWnd}:{icon.UID}:{icon.GUID}\n";
 
         /// <summary>3880B (Erlend, 20 Dec 2026): on the rail a balloon is one of the status panel's alerts, as the rail has
         /// no room for it beside the icon. True when it was listed, so the icon does not show it too.</summary>

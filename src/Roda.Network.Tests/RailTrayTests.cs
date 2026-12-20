@@ -17,8 +17,13 @@ using Xunit;
 
 namespace Roda.Network.Tests
 {
+    // alone: WPF's loader of compiled XAML is not safe while other tests use it on their own threads
+    [CollectionDefinition(nameof(RailTrayTests), DisableParallelization = true)]
+    public class RailTrayTestsRunAlone { }
+
     /// <summary>The program icons on the status panel's rail: the tray is built, and each row of its "All program icons"
     /// list works its icon through it. No tray window is made (EnableSysTray is off).</summary>
+    [Collection(nameof(RailTrayTests))]
     public class RailTrayTests
     {
         private static void OnSta(Action act)
@@ -92,7 +97,10 @@ namespace Roda.Network.Tests
             {
                 var say = typeof(NotificationArea).GetMethod("SysTrayCallback", Private).CreateDelegate<SystrayDelegate>(area);
                 say(0 /* NIM_ADD */, new SafeNotifyIconData { hWnd = 1, uID = 1, uFlags = NativeMethods.NIF.TIP, szTip = "Backup" });
+                say(0, new SafeNotifyIconData { hWnd = 1, uID = 2, uFlags = NativeMethods.NIF.TIP, szTip = "Sync" });
                 NotifyIcon backup = area.TrayIcons.Single(i => i.Title == "Backup");
+                var other = new SystemTrayIcon { DataContext = area.TrayIcons.Single(i => i.Title == "Sync"), Host = tray };
+                other.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
                 var icon = new SystemTrayIcon { DataContext = backup, Host = tray };
                 icon.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
                 tray.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
@@ -105,6 +113,7 @@ namespace Roda.Network.Tests
                 Assert.Null(icon.Balloon);   // listed, so not shown cut off beside the icon as well
                 var dot = (UIElement)icon.FindName("BalloonDot");
                 Assert.Equal(Visibility.Visible, dot.Visibility);
+                Assert.Equal(Visibility.Collapsed, ((UIElement)other.FindName("BalloonDot")).Visibility);   // same program, other icon
                 center.Dismiss(alert.Id);
                 Assert.Equal(Visibility.Collapsed, dot.Visibility);
             }
