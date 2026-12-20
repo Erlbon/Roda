@@ -20,5 +20,11 @@ namespace Roda.Common
         public const string SmallFamily = "pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next, Segoe UI, Tahoma";
 
         public static readonly FontFamily Small = new FontFamily(SmallFamily);
+
+        // Roda addition (20 Dec 2026, 3904A). Erlend: "3904A": Atkinson Hyperlegible Mono for terminals and code, built into
+        // Roda.Common. Cascadia Mono and Consolas stay behind it only for characters it lacks.
+        public const string MonoFamily = "pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Mono, Cascadia Mono, Consolas";
+
+        public static readonly FontFamily Mono = new FontFamily(MonoFamily);
     }
 }
