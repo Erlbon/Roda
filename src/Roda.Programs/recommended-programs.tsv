@@ -32,6 +32,7 @@ Greenshot.Greenshot	winget	greenshot	Graphics;Utility	Greenshot	Screenshots with
 Notepad++.Notepad++	winget	notepadplusplus	Utility;TextEditor	Notepad++	Text and code editor	classic	GPL-3.0-or-later
 voidtools.Everything	winget	everything	Utility	Everything	Finds files by name at once		freeware
 KeePassXCTeam.KeePassXC	winget	keepassxc	Utility;Security	KeePassXC	Password manager	classic	GPL-2.0-or-later
+Bitwarden.Bitwarden	winget	bitwarden	Utility;Security	Bitwarden	Password manager synced across devices	classic	GPL-3.0
 Microsoft.PowerToys	winget	powertoys	Utility	PowerToys	Microsoft's extra tools for Windows	classic	MIT
 AntibodySoftware.WizTree	winget	wiztree	System	WizTree	Shows what fills a disk		freeware
 CPUID.CPU-Z	winget	cpu-z	System	CPU-Z	Hardware details		freeware

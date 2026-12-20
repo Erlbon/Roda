@@ -109,7 +109,7 @@ namespace Roda.ActionCentre
             {
                 var reasonText = new TextBlock
                 {
-                    Text = "Reason: " + reason,
+                    Text = $"Reason: {reason}",
                     FontSize = 11,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 2, 0, 0)

@@ -131,6 +131,41 @@ namespace Roda.Settings.Tests
             Assert.Contains("Log changed at entry #7", EgoUiModel.FormatAuditBadge(new EgoAuditVerifyResult(false, 6, 7)));
         }
 
+        [Fact]
+        public void PasswordManagers_DetectsInstalledInOrder_AndGeneratesStrongPasswords()
+        {
+            PasswordManagerInfo[] none = PasswordManagers.DetectAll(_ => false, null);
+            Assert.Equal(2, none.Length);
+            Assert.Equal("keepassxc", none[0].Id);
+            Assert.Equal("bitwarden", none[1].Id);
+            Assert.All(none, m => Assert.False(m.IsInstalled));
+
+            PasswordManagerInfo[] kpxcOnly = PasswordManagers.DetectAll(
+                p => p.EndsWith("KeePassXC.exe", StringComparison.OrdinalIgnoreCase), null);
+            Assert.True(kpxcOnly[0].IsInstalled);
+            Assert.False(kpxcOnly[1].IsInstalled);
+
+            PasswordManagerInfo[] both = PasswordManagers.DetectAll(
+                p => p.EndsWith("KeePassXC.exe", StringComparison.OrdinalIgnoreCase)
+                  || p.EndsWith("Bitwarden.exe", StringComparison.OrdinalIgnoreCase), null);
+            Assert.True(both[0].IsInstalled);
+            Assert.True(both[1].IsInstalled);
+
+            string p1 = PasswordManagers.GeneratePassword(20);
+            string p2 = PasswordManagers.GeneratePassword(20);
+            Assert.Equal(20, p1.Length);
+            Assert.NotEqual(p1, p2);
+            Assert.Contains(p1, char.IsUpper);
+            Assert.Contains(p1, char.IsLower);
+            Assert.Contains(p1, char.IsDigit);
+            Assert.Contains(p1, c => !char.IsLetterOrDigit(c));
+            Assert.DoesNotContain('0', p1);
+            Assert.DoesNotContain('O', p1);
+            Assert.DoesNotContain('l', p1);
+            Assert.DoesNotContain('I', p1);
+            Assert.DoesNotContain('1', p1);
+        }
+
         /// <summary>Minimal JSON-RPC 2.0 Content-Length pipe server mimicking ego-daemon.exe for unit testing.</summary>
         private sealed class MockEgoPipeDaemon : IAsyncDisposable
         {

@@ -107,6 +107,8 @@ namespace Roda.ActionCentre
                 actions.Children.Add(startBtn);
                 root.Children.Add(actions);
 
+                root.Children.Add(BuildPasswordManagerSection());
+
                 EgoHost.Child = root;
                 return;
             }
@@ -159,6 +161,8 @@ namespace Roda.ActionCentre
                     }
                 }
 
+                root.Children.Add(BuildPasswordManagerSection());
+
                 // 3863A + 3860A: quiet audit badge + Open full window... + Windows account...
                 var foot = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
                 var openFull = EgoSmallButton("Open full window...", () => EgoIdentitiesWindow.ShowFor(this));
@@ -186,6 +190,140 @@ namespace Roda.ActionCentre
             {
                 await client.RevokeGrantAsync(callerId, secretId);
             }
+            await RefreshEgoPanelAsync();
+        }
+
+        private FrameworkElement BuildPasswordManagerSection()
+        {
+            var box = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var heading = new TextBlock
+            {
+                Text = "Website passwords",
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 2, 0, 3)
+            };
+            heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+            box.Children.Add(heading);
+
+            PasswordManagerInfo[] managers = PasswordManagers.DetectAll();
+            var installed = new System.Collections.Generic.List<PasswordManagerInfo>();
+            foreach (PasswordManagerInfo m in managers)
+            {
+                if (m.IsInstalled) installed.Add(m);
+            }
+
+            if (installed.Count > 0)
+            {
+                foreach (PasswordManagerInfo m in installed)
+                {
+                    var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                    Button genBtn = null;
+                    genBtn = EgoSmallButton("New password", () => CopyGeneratedPassword(genBtn));
+                    DockPanel.SetDock(genBtn, Dock.Right);
+                    row.Children.Add(genBtn);
+
+                    var openBtn = EgoSmallButton("Open", () => LaunchPasswordManager(m.ExecutablePath));
+                    DockPanel.SetDock(openBtn, Dock.Right);
+                    row.Children.Add(openBtn);
+
+                    row.Children.Add(new TextBlock
+                    {
+                        Text = m.Name,
+                        FontSize = 12,
+                        FontWeight = FontWeights.Medium,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextTrimming = TextTrimming.CharacterEllipsis
+                    });
+                    box.Children.Add(row);
+                }
+            }
+            else
+            {
+                var note = new TextBlock
+                {
+                    Text = "For browser logins, use a password manager.",
+                    FontSize = 11,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 0, 0, 5)
+                };
+                note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                box.Children.Add(note);
+
+                if (ActionCentreHost.InstallRecommendedProgram != null)
+                {
+                    var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+                    var installButtons = new System.Collections.Generic.List<Button>();
+                    foreach (PasswordManagerInfo m in managers)
+                    {
+                        PasswordManagerInfo target = m;
+                        Button btn = null;
+                        btn = EgoSmallButton("Install " + target.Name, () => _ = InstallPasswordManagerAsync(target, btn, installButtons));
+                        installButtons.Add(btn);
+                        buttons.Children.Add(btn);
+                    }
+                    box.Children.Add(buttons);
+                }
+            }
+
+            return box;
+        }
+
+        private static void LaunchPasswordManager(string exePath)
+        {
+            if (string.IsNullOrWhiteSpace(exePath)) return;
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath)
+                {
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: password manager launch failed: " + ex.Message); }
+        }
+
+        private void CopyGeneratedPassword(Button button)
+        {
+            string password = PasswordManagers.GeneratePassword();
+            if (!Roda.Common.ClipboardWrite.TrySetText(password))
+                return;
+
+            if (button != null) button.Content = "Copied (30s)";
+            _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => Dispatcher.InvokeAsync(() =>
+            {
+                try
+                {
+                    if (System.Windows.Clipboard.ContainsText() &&
+                        string.Equals(System.Windows.Clipboard.GetText(), password, StringComparison.Ordinal))
+                    {
+                        Roda.Common.ClipboardWrite.Try(() => System.Windows.Clipboard.Clear());
+                    }
+                }
+                catch { }
+                if (button != null) button.Content = "New password";
+            }));
+        }
+
+        private async Task InstallPasswordManagerAsync(
+            PasswordManagerInfo manager,
+            Button clicked,
+            System.Collections.Generic.List<Button> allButtons)
+        {
+            var install = ActionCentreHost.InstallRecommendedProgram;
+            if (install == null) return;
+
+            foreach (Button b in allButtons) b.IsEnabled = false;
+            if (clicked != null) clicked.Content = "Installing...";
+
+            try
+            {
+                await install(manager.WingetId);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Action centre: password manager install failed: " + ex.Message);
+            }
+
             await RefreshEgoPanelAsync();
         }
 

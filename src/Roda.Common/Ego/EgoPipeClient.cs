@@ -357,7 +357,7 @@ namespace Roda.Common.Ego
                     @params = parameters
                 });
 
-                byte[] header = Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n");
+                byte[] header = Encoding.ASCII.GetBytes("Content-Length: " + body.Length.ToString() + "\r\n\r\n");
 
                 await _writeLock.WaitAsync(ct).ConfigureAwait(false);
                 try
