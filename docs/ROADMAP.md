@@ -44,6 +44,19 @@ by itself · 2746: on the pc"):
 | 2745A | **Keep it, reconnect by itself**: the picture stays, dimmed, with one plain line (locked, out of range or low on battery); Roda reconnects by itself when the phone is back |
 | 2746A | **On the PC**: while the phone is open in Roda its sound plays on the PC and shows as one line in the volume popup (Android 11 or newer) |
 
+**User phone backups in the Phone room — answered 20 Dec 2026** (spun off from Effigi: everyday user backups, not forensic imaging; page `phone-backup-decisions.html`, outside the repo; Erlend: `3870A 3871A 3872A 3873A 3874A 3875A 3876A 3877A`, every recommendation):
+
+| Card | Decided |
+|---|---|
+| 3870A | **Third stop on the switch**: `Screen · Apps · Backup` in the Phone room header, widening the panel to 440 DIP like `Apps`; "Open folder" opens the backup folder in Dossier or Explorer (`FileManagerChoice`) |
+| 3871A | **Manual + one-time plug-in offer**: always runnable with "Back up now"; when a phone is plugged in by USB (`UsbWatch`, 2744A) and has no backup or one older than 7 days, post one calm status-panel offer ("Back up Pixel 8 now?", Back up / Not now) |
+| 3872A | **Default backup folder**: `C:\Roda\Backups\Phones\<phone>` (following `RodaDrive.Root`, 2770A; private ACL via `RodaDrive.EnsurePrivateFolder`, this account/SYSTEM/Administrators only); any folder or external drive can be chosen via "Folder..." |
+| 3873A | **Everything readable by default**: Photos & videos (`DCIM`, `Pictures`, `Movies`), Downloads & documents (`Download`, `Documents`), Contacts (`.vcf`), SMS & MMS, Call history, and Installed app list (names, versions, IDs — not APKs), each toggleable; caches/`.thumbnails` skipped; OEM-blocked providers reported cleanly as skipped rather than failing the backup |
+| 3874A | **ADB first, zero-setup MTP fallback**: reuses `scrcpy`'s `adb.exe` (USB or paired Wi-Fi) when ready; when USB debugging is off, offers a one-click "Files only (no setup)" copy over Windows' built-in Portable Devices (WPD) API, clearly labelled that contacts, messages and app list need USB debugging |
+| 3875A | **Dated browsable folders + SHA-256 manifest**: streams to `.part` and atomically renames (safe to unplug and resume), records SHA-256 in `backup-manifest.json` for "Check backup", writes plain-English `summary.html`; uses NTFS hard links for unchanged files across dated snapshots and falls back automatically to a flat mirror + `_Replaced` history on exFAT/FAT32 |
+| 3876A | **Upfront plain-English limits note**: expanded until the first backup completes (and always expanded in `summary.html`), collapsible after — clearly states that stock Android keeps app sign-ins, encrypted chats (WhatsApp, Signal) and private app data locked over USB; zero engine jargon in the UI |
+| 3877A | **Small `IPhoneBackupProvider` seam now**: Android ADB now (and WPD MTP fallback under 3874A), leaving a clean plug-in point for iPhone/iPad later (candidate A7) via `libimobiledevice` (`idevicebackup2` encrypted backup + optional DCIM copy) as an optional LGPL-separated part/Spoke in `spokes.json` |
+
 ### Milestone B: Google's services, openly (microG in WineDroid)
 
 microG (Apache-2.0, row 68) in place of Google's Play services, so more phone apps run in WineDroid: sign-in, push
@@ -67,6 +80,16 @@ Every card Erlend has decided that is not built yet, or only partly built, is in
 First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 102 not built, 28 part built (2752B became part built when quota limits on jobs were built on 12 Dec 2026; 2751A became part built when the quota strip was built on 12 Dec 2026; 2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 2810A to 2817A were added on 12 Dec 2026 when decided (section 3ap). The Machines panel rows (section 3aq, cards 2911A to 2937B) were added on 13 Dec 2026 when decided; slice 1 of them was built the same day: 2896A left the list, and five rows became part built. 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
+
+### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
+
+Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("User phone backups in the Phone room"). Spun off from Effigi: everyday user backups, not forensic imaging. Desktop build only (`#if !RODAPE`).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3870A, 3871A, 3872A, 3873A, 3875A, 3876A, 3877A | Android ADB user backup in the Phone room (`Screen · Apps · Backup`, 440 DIP): `IPhoneBackupProvider` seam, incremental/resumable `.part` copy reusing `scrcpy`'s `adb.exe`, dated NTFS hard-linked snapshots (exFAT/FAT32 mirror fallback), SHA-256 manifest + "Check backup", private folder in `C:\Roda\Backups\Phones\<phone>`, contacts/SMS/MMS/call history/app list with honest partial status, plain-English `summary.html` + upfront limits note, `UsbWatch` plug-in offer (> 7 days old), English + Norwegian strings | large | Part built (Slice 1 built 20 Dec 2026) | Slice 1 built & unit-tested (`PhoneBackup.cs`, `PhoneBackupEngine.cs`, `AdbPhoneBackupProvider.cs`, `RodaDrive.PhoneBackups`, `PhoneBackupTests.cs`, `texts.json`). Missing: Slice 2 (contacts, SMS/MMS, call history, app list) and Slice 3 (Phone room Backup view + `UsbWatch` plug-in offer). Not tried on a real phone | Real Android phone verification for storage + SMS/MMS/call-log provider behaviour |
+| 3874A | Zero-setup MTP (Windows Portable Devices / WPD COM) files-only fallback when USB debugging is off | medium | Not built | WPD COM copier + "Files only (no setup)" UI state (Slice 4) | Core backup engine (Slice 1) |
+| 3877A (future iOS) | iPhone / iPad backup provider via `libimobiledevice` (`idevicebackup2` encrypted backup + optional DCIM copy) as an optional LGPL-separated part/Spoke in `spokes.json` | medium | Not built | Optional part + provider implementation | Candidate A7 (iPhone/iPad in the Phone room) |
 
 ### A desktop for each screen (16 Dec 2026, cards 2340A-2355C of 7-8 Dec)
 

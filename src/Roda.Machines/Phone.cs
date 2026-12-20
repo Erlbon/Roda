@@ -591,6 +591,19 @@ namespace Roda.Machines
             return PhoneHelper.Parse(output);
         }
 
+        /// <summary>Runs a shell command on the phone and returns its text output (3870A-3877A phone backups).</summary>
+        public async Task<(bool ok, string output)> ShellOutputAsync(string serial, string shellCommand, int timeoutMs = 60000, CancellationToken cancel = default) =>
+            await RunAsync(new[] { "-s", serial, "shell", shellCommand }, timeoutMs, cancel).ConfigureAwait(false);
+
+        /// <summary>Copies one file from the phone to a local path ("adb pull", 3875A).</summary>
+        public async Task<bool> PullFileAsync(string serial, string remotePath, string localPath, int timeoutMs = 300000, CancellationToken cancel = default)
+        {
+            if (string.IsNullOrWhiteSpace(serial) || string.IsNullOrWhiteSpace(remotePath) || string.IsNullOrWhiteSpace(localPath))
+                return false;
+            var (ok, _) = await RunAsync(new[] { "-s", serial, "pull", remotePath, localPath }, timeoutMs, cancel).ConfigureAwait(false);
+            return ok && File.Exists(localPath);
+        }
+
         /// <summary>Runs a command on the phone and returns what it prints, as bytes ("adb exec-out"); null when it
         /// fails, prints nothing, or prints more than <paramref name="limit"/> bytes.</summary>
         private async Task<byte[]> ExecOutAsync(string serial, string command, int limit, int timeoutMs, CancellationToken cancel)

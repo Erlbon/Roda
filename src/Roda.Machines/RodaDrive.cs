@@ -30,6 +30,9 @@ namespace Roda.Machines
         /// <summary>C:\Roda\scrcpy: the scrcpy part, with the adb that comes with it (Milestone A, your phone in Roda).</summary>
         public static string Scrcpy => Path.Combine(Root, "scrcpy");
 
+        /// <summary>C:\Roda\Backups\Phones: user phone backups (3872A, private per-phone folders).</summary>
+        public static string PhoneBackups => Path.Combine(Root, "Backups", "Phones");
+
         /// <summary>Makes C:\Roda\Android when it is missing: SYSTEM, Administrators and this account, nobody else, as a
         /// machine's folder (the apps' data is the account's own). Returns the folder.</summary>
         public static string EnsurePrivateFolder(string folder)
