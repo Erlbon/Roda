@@ -98,6 +98,18 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ADiscordCodeGoesToTheDiscordAccountThoughWhatsAppWaitsToo()
+        {
+            _m.AddAccount(SomeRoomModel.WhatsApp, "4712345678");
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            _m.AddAccount(SomeRoomModel.Discord, "anna");
+            Event("{\"event\":\"account_added\",\"account\":\"acc2\"}");
+
+            Event("{\"event\":\"qr\",\"text\":\"https://discord.com/ra/abc\",\"alt\":\"\"}");
+            Assert.Equal(new[] { null, "https://discord.com/ra/abc" }, _m.Accounts.Select(x => x.LinkQr));
+        }
+
+        [Fact]
         public void AFailedSendLeavesNothingWaitingForTheNextAccountOrChat()
         {
             bool works = false;
@@ -158,8 +170,9 @@ namespace Roda.Settings.Tests
 
             _m.Select(c);
             Assert.Equal(0, c.Unread);
-            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"again\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"42\",\"from_name\":\"Echo\",\"own\":false,\"text\":\"again\"}");
             Assert.Equal(0, c.Unread);
+            Assert.Equal(new[] { "echo", "Echo" }, c.Lines.Select(l => l.From));
 
             _m.Deselect();
             Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"later\"}");

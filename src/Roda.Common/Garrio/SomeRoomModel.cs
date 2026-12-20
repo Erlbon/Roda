@@ -15,6 +15,7 @@ namespace Roda.Common.Garrio
     public sealed class SomeRoomModel
     {
         public const string WhatsApp = "prpl-hehoe-whatsmeow";
+        public const string Discord = "prpl-garrio-discord";
 
         public sealed class Account
         {
@@ -243,7 +244,7 @@ namespace Roda.Common.Garrio
         /// <summary>3244A "Try again": a disconnected account starts a new attempt (engine command enable_account).</summary>
         public bool Retry(string accountId) => _send("enable_account", new (string, object)[] { ("account", accountId) });
 
-        /// <summary>The plugin shows one code per sign-in and never a fresh one, so a new code is a new sign-in.</summary>
+        /// <summary>A new code is a new sign-in: the WhatsApp plugin never shows a fresh one by itself.</summary>
         public bool NewCode(string accountId)
         {
             var a = Accounts.FirstOrDefault(x => x.Id == accountId);
@@ -418,8 +419,9 @@ namespace Roda.Common.Garrio
 
         private void LinkCodeSeen(JsonElement body)
         {
-            // The event names no account (libpurple hands the engine only the code), and only WhatsApp shows one
-            var a = Accounts.LastOrDefault(x => x.Protocol == WhatsApp && !x.Connected);
+            // The event names no account (libpurple hands the engine only the code), so the code itself says whose it is
+            string protocol = Str(body, "text").StartsWith("https://discord.com/ra/", StringComparison.Ordinal) ? Discord : WhatsApp;
+            var a = Accounts.LastOrDefault(x => x.Protocol == protocol && !x.Connected);
             if (a == null) return;
             a.LinkQr = Str(body, "text");
             a.LinkCode = Str(body, "alt");
@@ -502,7 +504,8 @@ namespace Roda.Common.Garrio
             }
             var line = new Line
             {
-                Id = id.Length > 0 ? id : null, From = own ? "You" : Str(body, "from"), Own = own, Text = text,
+                // Engine 0.1.0 sends no name, only the id
+                Id = id.Length > 0 ? id : null, From = own ? "You" : Str(body, "from_name") is { Length: > 0 } who ? who : Str(body, "from"), Own = own, Text = text,
                 Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = Elements(body, "attachments").Select(ReadAttachment).ToList()
             };
             // By its own time: messages replayed after a connect are older than what is already on screen

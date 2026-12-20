@@ -114,6 +114,12 @@ namespace Roda.Settings.Tests
                 Assert.True(typed.Wait(5000));
                 Assert.Contains("typed password", typed.Result);
                 Assert.Equal("typed password", secrets.AccountSecret("prpl-ircv3", "anna"));
+
+                // A sign-in the protocol made itself is kept the same way, and is not passed on
+                writer.WriteLine("{\"event\":\"password_changed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\",\"password\":\"new token\"}");
+                writer.WriteLine(needed + ",\"error\":\"again\"}");
+                Assert.NotNull(events.Wait("password_needed", seconds: 5));
+                Assert.Equal("new token", secrets.AccountSecret("prpl-ircv3", "anna"));
             }
             finally { secrets.ForgetAccountSecret("prpl-ircv3", "anna"); }
         }
