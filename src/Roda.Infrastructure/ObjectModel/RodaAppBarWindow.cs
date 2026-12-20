@@ -3,6 +3,7 @@ using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Interop;
 using System;
+using System.Linq;
 
 namespace Roda.Infrastructure.ObjectModel
 {
@@ -28,6 +29,22 @@ namespace Roda.Infrastructure.ObjectModel
             _windowManager = windowManager;
             
             AllowsTransparency = true;
+        }
+
+        // Beside Windows, Explorer gives the screen's edge to whichever bar registered there first: a bar that comes to
+        // an edge later is pushed in above the others, which have already moved up to make room for it, and the strip at
+        // the edge stays empty. As the shell, the others are not told to move at all, also when this bar leaves their edge
+        // or starts to auto-hide. So they register again, after it.
+        protected void DockOthersAgain()
+        {
+            foreach (RodaAppBarWindow bar in _appBarManager.AppBars.OfType<RodaAppBarWindow>().ToList())
+            {
+                if (bar == this || bar.RequiresScreenEdge || bar.Screen.DeviceName != Screen.DeviceName) continue;
+
+                bar.UnregisterAppBar();
+                bar.RegisterAppBar();
+                bar.UpdatePosition();   // as the shell, registering alone does not move it
+            }
         }
 
         protected override void SetScreenProperties(ScreenSetupReason reason)
