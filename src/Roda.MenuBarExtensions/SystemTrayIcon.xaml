@@ -39,7 +39,7 @@
                 x:Name="AnimatingBorder" />
         <!-- This border contains the actual notification, its width is calculated by
              multiplying the width of the child StackPanel by the width of the above border -->
-        <Border>
+        <Border x:Name="BalloonRoom">
             <!-- The second border here shows/hides based on the balloon's existence.
                  We also use this element's hover state to determine if the popup should
                  show, as it will hide during the dismiss animation. This prevents showing

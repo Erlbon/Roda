@@ -28,6 +28,8 @@ namespace Roda.MenuBar
         private FrameworkElement _itemDragChild;
         private string _dropBeforeId;
         private bool _dropBeforeKnown;
+        // the items (by id) the right side has no room for now; filled by MenuBar.Centre.cs
+        private readonly HashSet<string> _noRoom = new HashSet<string>();
 
         private bool IsShortBar =>
             Screen != null && !Screen.Primary &&

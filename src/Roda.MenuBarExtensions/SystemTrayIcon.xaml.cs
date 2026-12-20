@@ -56,6 +56,9 @@ namespace Roda.MenuBarExtensions
         private NotifyIcon _notifyIcon;
         private AlertCenter _alerts;   // on the rail only, where balloons are listed (3880B)
 
+        /// <summary>The width the balloon beside the icon takes just now.</summary>
+        internal double BalloonWidth => BalloonRoom.DesiredSize.Width + AnimatingBorder.DesiredSize.Width;
+
         public SystemTrayIcon()
         {
             InitializeComponent();

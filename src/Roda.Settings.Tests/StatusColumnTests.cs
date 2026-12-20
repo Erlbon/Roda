@@ -16,6 +16,8 @@ namespace Roda.Settings.Tests
             Assert.True(StatusColumn.HeadHasRoom(344));          // 344 + 36 is exactly 380
             Assert.True(StatusColumn.HeadHasRoom(380, 0));
             Assert.False(StatusColumn.HeadHasRoom(380));
+            Assert.False(StatusColumn.HeadHasRoom(0, room: 12));    // a narrow screen with the panel pinned
+            Assert.False(StatusColumn.HeadHasRoom(380, room: 900)); // never past 380, however wide the screen
         }
 
         [Fact]
