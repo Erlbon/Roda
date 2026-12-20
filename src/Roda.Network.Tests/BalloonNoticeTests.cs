@@ -14,6 +14,7 @@ using Xunit;
 namespace Roda.Network.Tests
 {
     /// <summary>The program behind a tray balloon is told that it was shown and how it ended (NIN_BALLOON*).</summary>
+    [Collection(nameof(RailTrayTests))]   // alone, as it is: both load compiled XAML
     public class BalloonNoticeTests
     {
         private const int Callback = 0x8001;   // WM_APP + 1

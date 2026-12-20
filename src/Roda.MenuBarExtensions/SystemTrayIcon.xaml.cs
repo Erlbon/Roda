@@ -325,18 +325,44 @@ namespace Roda.MenuBarExtensions
         private void closeBalloon(BalloonVisibility how)
         {
             _balloonTimer?.Stop();
-            Tell(Balloon, how);
+            // one that moved on to the status panel is ended by its alert, not by this icon
+            if (Balloon != null && !InPanel.TryGetValue(Balloon, out _)) Tell(Balloon, how);
             Balloon = null;
         }
 
         // One balloon is shared by every control that shows it (bar, promoted, rail, tray list), so its program is told
         // once that it was shown and once how it ended
-        private static readonly ConditionalWeakTable<NotificationBalloon, object> ToldShown = new(), ToldEnd = new();
+        private static readonly ConditionalWeakTable<NotificationBalloon, object> ToldShown = new(), ToldEnd = new(), InPanel = new();
+        private static readonly ConditionalWeakTable<Alert, NotificationBalloon> Listed = new();
 
         private static void Tell(NotificationBalloon balloon, BalloonVisibility visibility)
         {
             var told = visibility == BalloonVisibility.Visible ? ToldShown : ToldEnd;
             if (balloon != null && told.TryAdd(balloon, null)) balloon.SetVisibility(visibility);
+        }
+
+        /// <summary>The balloon is this alert in the status panel now.</summary>
+        internal static void ListedAs(NotificationBalloon balloon, Alert alert, AlertCenter center)
+        {
+            InPanel.TryAdd(balloon, null);
+            Listed.AddOrUpdate(alert, balloon);
+            center.Ended -= Alert_Ended;
+            center.Ended += Alert_Ended;
+            Tell(balloon, BalloonVisibility.Visible);
+        }
+
+        private static void Alert_Ended(Alert alert, AlertEndReason reason)
+        {
+            if (!Listed.TryGetValue(alert, out NotificationBalloon balloon)) return;
+            BalloonVisibility how = reason == AlertEndReason.Expired ? BalloonVisibility.TimedOut : BalloonVisibility.Hidden;
+            // the alert's button ends it first and clicks after: the click must get there before "closed"
+            Dispatcher.CurrentDispatcher.InvokeAsync(() => Tell(balloon, how));
+        }
+
+        internal static void Click(NotificationBalloon balloon)
+        {
+            balloon.Click();
+            ToldEnd.TryAdd(balloon, null);   // a click ends it for the program: nothing follows
         }
 
         private void playSound(NotificationBalloon balloonInfo)
@@ -365,9 +391,7 @@ namespace Roda.MenuBarExtensions
             e.Handled = true;
             Guarded(nameof(TextBlock_MouseLeftButtonUp), () =>
             {
-                if (Balloon == null) return;
-                Balloon.Click();
-                ToldEnd.TryAdd(Balloon, null);   // a click ends it for the program: no time-out follows
+                if (Balloon != null) Click(Balloon);
             });
         }
 

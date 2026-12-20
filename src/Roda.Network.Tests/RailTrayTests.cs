@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -6,6 +7,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ManagedShell.Interop;
@@ -116,6 +118,39 @@ namespace Roda.Network.Tests
                 Assert.Equal(Visibility.Collapsed, ((UIElement)other.FindName("BalloonDot")).Visibility);   // same program, other icon
                 center.Dismiss(alert.Id);
                 Assert.Equal(Visibility.Collapsed, dot.Visibility);
+
+                // the program behind a listed balloon is told it was shown, and how its alert ended
+                var heard = new List<int>();
+                using var program = new HwndSource(new HwndSourceParameters("rail balloon test"));
+                program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+                {
+                    if (msg == 0x8001) heard.Add((int)(lParam.ToInt64() & 0xFFFF));
+                    return IntPtr.Zero;
+                });
+                var data = new SafeNotifyIconData { hWnd = program.Handle, uID = 3, uCallbackMessage = 0x8001, szTip = "Copy",
+                    uFlags = NativeMethods.NIF.TIP | NativeMethods.NIF.MESSAGE };
+                say(0, data);
+                data.uFlags = NativeMethods.NIF.INFO;
+                data.szInfoTitle = "Copy finished";
+                data.szInfo = "1 file copied.";
+                data.dwInfoFlags = NativeMethods.NIIF.NOSOUND;
+                say(1, data);
+                center.Dismiss(Assert.Single(center.Active).Id);
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                Assert.Equal(new[] { 0x402, 0x403 }, heard);
+
+                // one that was up beside the icon when it moved to the rail: the alert ends it, not that icon's timer,
+                // and its button is a click, with no "closed" before it
+                heard.Clear();
+                var balloon = new NotificationBalloon(data, area.TrayIcons.Single(i => i.Title == "Copy"));
+                var beside = new SystemTrayIcon();
+                const BindingFlags Own = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(SystemTrayIcon).GetMethod("showBalloon", Own).Invoke(beside, new object[] { balloon });
+                tray.ListBalloon(balloon);
+                typeof(SystemTrayIcon).GetMethod("BalloonTimer_Tick", Own).Invoke(beside, new object[] { null, EventArgs.Empty });
+                center.RunAction(Assert.Single(center.Active).Id);
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                Assert.Equal(new[] { 0x402, 0x405 }, heard);
             }
             finally { typeof(ActionCentreHost).GetField("_instance", Private).SetValue(null, null); }
         });
