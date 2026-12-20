@@ -624,6 +624,8 @@ namespace Roda.MenuBar
             SetBlur(TryFindResource("RodaSurfaceBlur") is bool blur && blur);
 
             setupShadow();
+
+            DockOthersAgain();   // a bar made while the window bar is already there (switched on again, a new screen mode)
         }
 
         #region Programs menu
@@ -826,6 +828,7 @@ namespace Roda.MenuBar
                         {
                             setupShadow();
                         }
+                        DockOthersAgain();
                         break;
                     case "AutoHideShowDelayMs":
                         AutoHideShowDelayMs = _settings.AutoHideShowDelayMs;
@@ -838,6 +841,7 @@ namespace Roda.MenuBar
                         AppBarEdge = _settings.MenuBarEdge;
                         UpdatePosition();
                         if (EnvironmentHelper.IsAppRunningAsShell) _appBarManager.SetWorkArea(Screen);
+                        DockOthersAgain();
                         break;
                     case nameof(_settings.RodaMenuHidden):    // Roda change (6 Dec 2026, 1902B): built again on opening
                     case nameof(_settings.RodaMenuEntries):
