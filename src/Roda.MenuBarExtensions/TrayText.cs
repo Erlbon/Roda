@@ -3,7 +3,10 @@
 // and a balloon's title and text. Roda shows them as plain text, cut to the lengths Windows itself gives those
 // fields, so an honest text is never shortened and a made-up one cannot fill the screen.
 using System;
+using System.Reflection;
 using System.Windows.Data;
+using ManagedShell.Interop;
+using ManagedShell.WindowsTray;
 
 namespace Roda.MenuBarExtensions
 {
@@ -32,6 +35,23 @@ namespace Roda.MenuBarExtensions
                 : !string.IsNullOrEmpty(title) ? Cut(title, BalloonTitleMax)
                 : Cut(iconTitle, TooltipMax);
             return line.Replace('\n', ' ').Replace('\r', ' ');
+        }
+
+        // ManagedShell 0.0.374 drops a balloon without a title, which Windows allows. Its tray window hands each
+        // message on through a private delegate, so a blank title is put in on the way.
+        public static void AllowUntitledBalloons(NotificationArea area)
+        {
+            const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+            object service = typeof(NotificationArea).GetField("_trayService", Private).GetValue(area);
+            FieldInfo callback = typeof(TrayService).GetField("trayDelegate", Private);
+            if (callback.GetValue(service) is not SystrayDelegate next) return;   // the tray did not start
+
+            callback.SetValue(service, new SystrayDelegate((message, data) =>
+            {
+                if (data.uFlags.HasFlag(NativeMethods.NIF.INFO) && string.IsNullOrEmpty(data.szInfoTitle) && !string.IsNullOrEmpty(data.szInfo))
+                    data.szInfoTitle = " ";
+                return next(message, data);
+            }));
         }
     }
 

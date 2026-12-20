@@ -49,7 +49,7 @@ function Write-WhyNotReady([datetime]$since) {
 
 # Roda's own log line for "start-up work done" (Info level, Roda's default)
 function Wait-RodaReady([datetime]$since) {
-    $end = (Get-Date).AddSeconds(60)
+    $end = (Get-Date).AddSeconds(150)   # a first start after an update has taken 90 s in the VM; the host waits longer
     while ((Get-Date) -lt $end) {
         if (Get-RodaLog $since | Select-String -SimpleMatch 'Roda ready in') { return $true }
         Start-Sleep -Milliseconds 500
@@ -86,6 +86,10 @@ public class RodaTestMark : System.Windows.Forms.Form {
 
 $once = New-Object Threading.Mutex($false, 'Roda-test-watch')
 if (-not $once.WaitOne(0)) { exit }
+
+# A screen that has gone to sleep is black to the host, so it would miss the square: kept on while this runs
+Add-Type -Namespace RodaTest -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'
+[void][RodaTest.Power]::SetThreadExecutionState([uint32]2147483650)   # ES_CONTINUOUS | ES_DISPLAY_REQUIRED
 
 # Looked for at the start only: one written later is for the Watch-InVm.ps1 of the next sign-in
 if (Test-Path $announce) {
