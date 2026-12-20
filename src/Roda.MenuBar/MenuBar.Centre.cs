@@ -61,11 +61,8 @@ namespace Roda.MenuBar
             _headSettingsHandler = (s, e) =>
             {
                 if (e.PropertyName == nameof(Roda.Common.Settings.EnableMenuExtraActionCenter)) updateHead();
-                else if (e.PropertyName == nameof(Roda.Common.Settings.ShowMenuBarButtonNames))   // 2680A
-                {
-                    showButtonNames(_settings.ShowMenuBarButtonNames);
-                    queueRoomCheck();
-                }
+                else if (e.PropertyName == nameof(Roda.Common.Settings.ShowMenuBarButtonNames)) showButtonNames(_settings.ShowMenuBarButtonNames);   // 2680A
+                queueRoomCheck();   // a button ticked on or off, or its name, changes what fits
             };
             _settings.PropertyChanged += _headSettingsHandler;
             if (Screen.Primary)
