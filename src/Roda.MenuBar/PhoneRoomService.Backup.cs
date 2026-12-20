@@ -28,7 +28,9 @@ namespace Roda.MenuBar
 
         private readonly PhoneBackupEngine _backupEngine = new PhoneBackupEngine();
         private readonly IPhoneBackupProvider _backupProvider = new AdbPhoneBackupProvider();
+        private readonly IPhoneBackupProvider _mtpProvider = new MtpPhoneBackupProvider();
         private readonly HashSet<string> _backupOffered = new HashSet<string>(StringComparer.Ordinal);
+        private PhoneBackupProbe _mtpProbe;
         private string _backupOfferSerial;
         private CancellationTokenSource _backupCancel;
         private bool _backupRunning, _backupVerifying, _openBackupView;
@@ -45,7 +47,14 @@ namespace Roda.MenuBar
             {
                 lock (_gate)
                 {
-                    string phoneName = _phone?.DisplayName ?? (string.IsNullOrWhiteSpace(_settings.PhoneName) ? "Phone" : _settings.PhoneName);
+                    bool adbReady = _stage == PhoneRoomStage.Ready && _phone != null;
+                    bool mtpReady = !adbReady && _mtpProbe?.Ready == true;
+                    IPhoneBackupProvider activeProvider = mtpReady ? _mtpProvider : _backupProvider;
+                    string phoneName = adbReady
+                        ? _phone.DisplayName
+                        : mtpReady
+                            ? _mtpProbe.PhoneName
+                            : (string.IsNullOrWhiteSpace(_settings.PhoneName) ? "Phone" : _settings.PhoneName);
                     string root = ActiveBackupRoot();
                     string folder = string.IsNullOrWhiteSpace(_backupPhoneFolder)
                         ? Path.Combine(root, PhoneBackupRules.SafeSegment(phoneName, "Phone"))
@@ -78,7 +87,10 @@ namespace Roda.MenuBar
                         VerifyOk = _backupVerifyOk,
                         SelectedCategories = categories,
                         LimitsExpanded = expanded,
-                        Limits = _backupProvider.Limits
+                        FilesOnlyMode = mtpReady,
+                        MtpPhoneName = mtpReady ? _mtpProbe.PhoneName : null,
+                        CanStartBackup = (adbReady || mtpReady) && !_backupRunning && !_backupVerifying,
+                        Limits = activeProvider.Limits
                             .Select(l => new PhoneBackupLimitView { Title = l.Title, Detail = l.Detail })
                             .ToList(),
                     };
@@ -139,19 +151,58 @@ namespace Roda.MenuBar
             return (null, null);
         }
 
+        private async Task RefreshMtpFallbackAsync()
+        {
+            PhoneBackupProbe probe;
+            try { probe = await _mtpProvider.ProbeAsync().ConfigureAwait(false); }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning("Phone backup: MTP check failed: " + ex.Message);
+                probe = null;
+            }
+            bool changed;
+            lock (_gate)
+            {
+                changed = (_mtpProbe?.Ready ?? false) != (probe?.Ready ?? false)
+                       || !string.Equals(_mtpProbe?.PhoneId, probe?.PhoneId, StringComparison.Ordinal);
+                _mtpProbe = probe;
+            }
+            if (probe?.Ready == true) RefreshBackupSummary(probe.PhoneName);
+            if (changed) Raise();
+        }
+
         public void StartBackup()
         {
-            Phone phone;
+            IPhoneBackupProvider provider;
+            string phoneName;
+            string phoneId;
             string root;
             int categories;
             CancellationToken token;
 
             lock (_gate)
             {
-                if (_backupRunning || _backupVerifying || _stage != PhoneRoomStage.Ready || _phone == null) return;
-                phone = _phone;
+                if (_backupRunning || _backupVerifying) return;
+                if (_stage == PhoneRoomStage.Ready && _phone != null)
+                {
+                    provider = _backupProvider;
+                    phoneName = _phone.DisplayName;
+                    phoneId = _phone.Serial;
+                    categories = SelectedBackupCategories();
+                }
+                else if (_mtpProbe?.Ready == true)
+                {
+                    provider = _mtpProvider;
+                    phoneName = _mtpProbe.PhoneName;
+                    phoneId = _mtpProbe.PhoneId;
+                    categories = SelectedBackupCategories() & (int)PhoneBackupCategory.StorageOnly;
+                    if (categories == 0) categories = (int)PhoneBackupCategory.StorageOnly;
+                }
+                else
+                {
+                    return;
+                }
                 root = ActiveBackupRoot();
-                categories = SelectedBackupCategories();
                 _backupCancel?.Cancel();
                 _backupCancel = new CancellationTokenSource();
                 token = _backupCancel.Token;
@@ -190,11 +241,11 @@ namespace Roda.MenuBar
             {
                 try
                 {
-                    var result = await _backupEngine.RunAsync(_backupProvider, new PhoneBackupOptions
+                    var result = await _backupEngine.RunAsync(provider, new PhoneBackupOptions
                     {
                         BackupRoot = root,
-                        PhoneName = phone.DisplayName,
-                        PhoneId = phone.Serial,
+                        PhoneName = phoneName,
+                        PhoneId = phoneId,
                         Categories = (PhoneBackupCategory)categories,
                     }, progress, token).ConfigureAwait(false);
 
@@ -209,11 +260,11 @@ namespace Roda.MenuBar
                         _backupLatestManifest = result.Manifest;
                         _backupLatestSummary = result.SummaryPath;
                     }
-                    ShellLogger.Info($"Phone backup finished for {phone.DisplayName}: {result.Manifest.CopiedCount} copied, {result.Manifest.HardLinkedCount} linked, {result.Manifest.ResumedCount} resumed, {result.Manifest.SkippedCount} skipped");
+                    ShellLogger.Info($"Phone backup finished for {phoneName}: {result.Manifest.CopiedCount} copied, {result.Manifest.HardLinkedCount} linked, {result.Manifest.ResumedCount} resumed, {result.Manifest.SkippedCount} skipped");
                 }
                 catch (OperationCanceledException)
                 {
-                    RefreshBackupSummary(phone.DisplayName);
+                    RefreshBackupSummary(phoneName);
                     ShellLogger.Info("Phone backup paused by user");
                 }
                 catch (Exception ex)

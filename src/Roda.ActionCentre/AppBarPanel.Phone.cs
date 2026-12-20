@@ -69,21 +69,33 @@ namespace Roda.ActionCentre
         {
             if (_room != PanelRooms.Phone || _phone == null || MenuOpen) return;
             PhoneRoomStage stage = _phone.Stage;
+            bool filesOnly = _phone.Backup?.FilesOnlyMode == true;
             if (_phone.ConsumeOpenBackupView()) _phoneView = PhoneRoomRules.BackupView;
-            _phoneView = PhoneRoomRules.View(_phoneView, stage);
+            _phoneView = filesOnly && _phoneView == PhoneRoomRules.BackupView
+                ? PhoneRoomRules.BackupView
+                : PhoneRoomRules.View(_phoneView, stage);
 
             PhoneHead.Children.Clear();
             PhoneSwitch.Children.Clear();
             PhoneBody.Children.Clear();
             PhoneFootLines.Children.Clear();
 
-            switch (stage)
+            if (filesOnly && _phoneView == PhoneRoomRules.BackupView && stage != PhoneRoomStage.Ready)
             {
-                case PhoneRoomStage.NoTools: DrawNoTools(); break;
-                case PhoneRoomStage.NoPhone: DrawNoPhone(); break;
-                case PhoneRoomStage.Pairing: DrawPairing(); break;
-                case PhoneRoomStage.Unauthorized: DrawUnauthorized(); break;
-                default: DrawPhone(stage); break;
+                HeadLines(_phone.Backup.MtpPhoneName ?? "Your phone", Text("Files only (no setup)"));
+                DrawBackup(stage);
+                PhoneFootLines.Children.Add(FootLine("Back", null, () => { _phoneView = PhoneRoomRules.Screen; RebuildPhone(); }));
+            }
+            else
+            {
+                switch (stage)
+                {
+                    case PhoneRoomStage.NoTools: DrawNoTools(); break;
+                    case PhoneRoomStage.NoPhone: DrawNoPhone(); break;
+                    case PhoneRoomStage.Pairing: DrawPairing(); break;
+                    case PhoneRoomStage.Unauthorized: DrawUnauthorized(); break;
+                    default: DrawPhone(stage); break;
+                }
             }
             if (stage != PhoneRoomStage.Pairing && stage != PhoneRoomStage.Unauthorized)
             {
@@ -144,6 +156,7 @@ namespace Roda.ActionCentre
             Para("See your phone here and use its apps with the mouse and keyboard, with its sound on the PC.");
             Para("Roda needs one more part for this: scrcpy, a free program. Nothing is downloaded until you say yes on the next page.", muted: true);
             PhoneBody.Children.Add(MainButton("Get the part...", () => _phone.GetTools()));
+            DrawFilesOnlyOffer();
         }
 
         private void DrawNoPhone()
@@ -153,6 +166,32 @@ namespace Roda.ActionCentre
             if (!string.IsNullOrEmpty(_phone.Status)) Para(_phone.Status, muted: true);
             PhoneBody.Children.Add(MainButton("Add your phone...", () => _phone.StartPairing()));
             Para("An Android phone with Android 11 or newer, on the same Wi-Fi as this PC. Or plug it in with a USB cable.", muted: true);
+            DrawFilesOnlyOffer();
+        }
+
+        /// <summary>3874A: zero-setup files-only backup card when a phone shares files over USB without debugging on.</summary>
+        private void DrawFilesOnlyOffer()
+        {
+            PhoneBackupViewState b = _phone.Backup;
+            if (b == null || !b.FilesOnlyMode) return;
+            var stack = new StackPanel();
+            string phoneLabel = b.MtpPhoneName ?? Text("your phone");
+            var title = Plain(string.Format(Text("Copy files from {0} (no setup)"), phoneLabel), 12.5);
+            title.FontWeight = FontWeights.SemiBold;
+            stack.Children.Add(title);
+            stack.Children.Add(SmallMuted("Photos, videos, downloads and documents only. Contacts and messages need USB debugging."));
+            var btn = BackupRaisedButton(Text("Copy files now"), primary: false, enabled: !b.Running, () =>
+            {
+                _phoneView = PhoneRoomRules.BackupView;
+                _phone.StartBackup();
+                RebuildPhone();
+            });
+            btn.Margin = new Thickness(0, 6, 0, 0);
+            stack.Children.Add(btn);
+            var card = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 6, 0, 6), Child = stack };
+            card.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            card.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+            PhoneBody.Children.Add(card);
         }
 
         /// <summary>One numbered step: the number in the accent, then what to do and where.</summary>
@@ -231,6 +270,7 @@ namespace Roda.ActionCentre
             HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
             Para("Allow USB debugging on the phone");
             Para("A question is waiting on the phone's screen. Tick Always allow from this computer, then tap Allow.", muted: true);
+            DrawFilesOnlyOffer();
         }
 
         private void DrawPhone(PhoneRoomStage stage)
@@ -585,6 +625,13 @@ namespace Roda.ActionCentre
             headText.FontWeight = FontWeights.SemiBold;
             wellStack.Children.Add(headText);
 
+            if (b.FilesOnlyMode)
+            {
+                var modeNote = SmallMuted("Files only (no setup) — contacts, messages and app list need USB debugging.");
+                modeNote.Margin = new Thickness(0, 2, 0, 2);
+                wellStack.Children.Add(modeNote);
+            }
+
             if (b.HasBackup && !b.Running)
             {
                 string stats = b.LastSkippedFiles > 0
@@ -640,8 +687,9 @@ namespace Roda.ActionCentre
             }
             else
             {
-                bool canRun = stage == PhoneRoomStage.Ready && !b.Verifying;
-                actions.Children.Add(BackupRaisedButton(Text("Back up now"), primary: true, enabled: canRun, () => _phone.StartBackup()));
+                bool canRun = b.CanStartBackup || (stage == PhoneRoomStage.Ready && !b.Verifying);
+                string btnLabel = b.FilesOnlyMode ? Text("Copy files now") : Text("Back up now");
+                actions.Children.Add(BackupRaisedButton(btnLabel, primary: true, enabled: canRun, () => _phone.StartBackup()));
             }
             actions.Children.Add(BackupRaisedButton(Text("Open folder"), primary: false, enabled: true, () => _phone.OpenBackupFolder()));
             actions.Children.Add(BackupRaisedButton(Text("Check backup"), primary: false, enabled: b.HasBackup && !b.Running && !b.Verifying, () => _phone.VerifyBackup()));
@@ -670,13 +718,15 @@ namespace Roda.ActionCentre
 
             foreach (var (flag, name) in categories)
             {
-                bool ticked = (b.SelectedCategories & flag) != 0;
+                bool storageCat = flag == (1 << 0) || flag == (1 << 1);
+                bool available = !b.FilesOnlyMode || storageCat;
+                bool ticked = available && (b.SelectedCategories & flag) != 0;
                 int capturedFlag = flag;
                 var cb = new CheckBox
                 {
                     Content = Plain(name, 12.5),
                     IsChecked = ticked,
-                    IsEnabled = !b.Running,
+                    IsEnabled = !b.Running && available,
                     Margin = new Thickness(2, 2, 2, 4),
                     VerticalContentAlignment = VerticalAlignment.Center,
                 };

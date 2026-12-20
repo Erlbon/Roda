@@ -422,6 +422,44 @@ namespace Roda.Machines.Tests
             Assert.Equal(2, verify.OkFiles);
         }
 
+        [Fact]
+        public void MtpBackupRules_MatchesStorageRoots_BuildsSafePaths_AndSkipsCaches()
+        {
+            var dcim = MtpBackupRules.MatchRootFolder("dcim");
+            Assert.NotNull(dcim);
+            Assert.Equal(PhoneBackupCategory.Photos, dcim.Value.Category);
+            Assert.Equal("Photos/DCIM", dcim.Value.CategoryFolder);
+
+            var download = MtpBackupRules.MatchRootFolder("Download");
+            Assert.NotNull(download);
+            Assert.Equal(PhoneBackupCategory.DownloadsAndDocuments, download.Value.Category);
+            Assert.Equal("Downloads", download.Value.CategoryFolder);
+
+            Assert.Null(MtpBackupRules.MatchRootFolder("Android"));
+            Assert.Null(MtpBackupRules.MatchRootFolder("Alarms"));
+
+            Assert.Equal("Photos/DCIM/Camera/IMG_001.jpg", MtpBackupRules.BuildRelativePath("Photos/DCIM", new[] { "Camera", "IMG_001.jpg" }));
+            Assert.Null(MtpBackupRules.BuildRelativePath("Photos/DCIM", new[] { ".thumbnails", "thumb.jpg" }));
+            Assert.Null(MtpBackupRules.BuildRelativePath("Photos/DCIM", Array.Empty<string>()));
+        }
+
+        [Fact]
+        public async Task MtpProvider_ExposesOnlyStorageAndReportsStructuredCategoriesBlocked()
+        {
+            var mtp = new MtpPhoneBackupProvider();
+            Assert.False(mtp.RequiresSetup);
+            Assert.Equal(PhoneBackupCategory.StorageOnly, mtp.SupportedCategories);
+            Assert.Contains(mtp.Limits, l => l.Title.Contains("Contacts", StringComparison.OrdinalIgnoreCase));
+
+            var exports = await mtp.ExportStructuredAsync("dev1", "Pixel 8", PhoneBackupCategory.AllDefault);
+            Assert.Equal(4, exports.Count);
+            Assert.All(exports, e =>
+            {
+                Assert.True(e.Blocked);
+                Assert.Contains("USB debugging", e.Note);
+            });
+        }
+
         private sealed class FakeBackupProvider : IPhoneBackupProvider
         {
             public List<(string RelPath, PhoneBackupCategory Category, byte[] Content, DateTime ModifiedUtc)> Files { get; } = new();
