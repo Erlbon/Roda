@@ -24,6 +24,9 @@ namespace Roda.ActionCentre
         /// <summary>Installs a recommended program by winget ID through Spoke-Capio (wired in Program.cs for desktop builds).</summary>
         public static Func<string, System.Threading.Tasks.Task<bool>> InstallRecommendedProgram;
 
+        /// <summary>Resolves the installed path of Spoke-Ego's ego-daemon.exe (wired in Program.cs via SpokeManager).</summary>
+        public static Func<string> ResolveEgoDaemonPath;
+
         public AlertCenter Center { get; } = new AlertCenter();
 
         private readonly IActionCentreOptions _options;

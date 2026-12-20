@@ -26,6 +26,7 @@ namespace Roda.Common.Ego
 
     public sealed record EgoGrantRevokedEvent(string Scope, string Reason, DateTimeOffset Ts);
     public sealed record EgoSecretChangedEvent(string SecretId, string Change, int Version, DateTimeOffset Ts);
+    public sealed record EgoApprovalPromptRequest(string CallerId, string SecretId, string Label, string Reason);
 
     public sealed record EgoMigrateItem(
         string SecretId,
@@ -85,6 +86,7 @@ namespace Roda.Common.Ego
 
         public event Action<EgoGrantRevokedEvent> GrantRevoked;
         public event Action<EgoSecretChangedEvent> SecretChanged;
+        public Func<EgoApprovalPromptRequest, Task<string>> ApprovalPromptHandler { get; set; }
 
         private EgoPipeClient(NamedPipeClientStream pipe)
         {
@@ -463,6 +465,41 @@ namespace Roda.Common.Ego
 
         private void DispatchMessage(JsonElement root)
         {
+            if (root.TryGetProperty("method", out JsonElement methodProp))
+            {
+                string method = methodProp.GetString();
+                bool hasParams = root.TryGetProperty("params", out JsonElement p);
+
+                if (root.TryGetProperty("id", out JsonElement reqIdProp))
+                {
+                    // Server-to-client JSON-RPC request (e.g. approval.prompt)
+                    JsonElement idClone = reqIdProp.Clone();
+                    JsonElement paramsClone = hasParams ? p.Clone() : default;
+                    _ = Task.Run(() => HandleIncomingRequestAsync(idClone, method, paramsClone));
+                    return;
+                }
+
+                if (!hasParams)
+                    return;
+
+                if (string.Equals(method, "grant.revoked", StringComparison.Ordinal))
+                {
+                    string scope = p.TryGetProperty("scope", out JsonElement s) ? s.GetString() : "";
+                    string reason = p.TryGetProperty("reason", out JsonElement r) ? r.GetString() : "";
+                    DateTimeOffset ts = p.TryGetProperty("ts", out JsonElement t) && t.TryGetDateTimeOffset(out var dto) ? dto : DateTimeOffset.UtcNow;
+                    GrantRevoked?.Invoke(new EgoGrantRevokedEvent(scope, reason, ts));
+                }
+                else if (string.Equals(method, "secret.changed", StringComparison.Ordinal))
+                {
+                    string sid = p.TryGetProperty("secret_id", out JsonElement s) ? s.GetString() : "";
+                    string change = p.TryGetProperty("change", out JsonElement c) ? c.GetString() : "";
+                    int ver = p.TryGetProperty("version", out JsonElement v) ? v.GetInt32() : 0;
+                    DateTimeOffset ts = p.TryGetProperty("ts", out JsonElement t) && t.TryGetDateTimeOffset(out var dto) ? dto : DateTimeOffset.UtcNow;
+                    SecretChanged?.Invoke(new EgoSecretChangedEvent(sid, change, ver, ts));
+                }
+                return;
+            }
+
             if (root.TryGetProperty("id", out JsonElement idProp) && idProp.ValueKind == JsonValueKind.Number)
             {
                 int id = idProp.GetInt32();
@@ -484,27 +521,77 @@ namespace Roda.Common.Ego
                 }
 
                 tcs.TrySetResult(default);
-                return;
             }
+        }
 
-            if (root.TryGetProperty("method", out JsonElement methodProp) && root.TryGetProperty("params", out JsonElement p))
+        private async Task HandleIncomingRequestAsync(JsonElement idElement, string method, JsonElement p)
+        {
+            object idValue = idElement.ValueKind == JsonValueKind.Number && idElement.TryGetInt64(out long num)
+                ? (object)num
+                : idElement.GetString();
+
+            try
             {
-                string method = methodProp.GetString();
-                if (string.Equals(method, "grant.revoked", StringComparison.Ordinal))
+                if (string.Equals(method, "approval.prompt", StringComparison.Ordinal))
                 {
-                    string scope = p.TryGetProperty("scope", out JsonElement s) ? s.GetString() : "";
-                    string reason = p.TryGetProperty("reason", out JsonElement r) ? r.GetString() : "";
-                    DateTimeOffset ts = p.TryGetProperty("ts", out JsonElement t) && t.TryGetDateTimeOffset(out var dto) ? dto : DateTimeOffset.UtcNow;
-                    GrantRevoked?.Invoke(new EgoGrantRevokedEvent(scope, reason, ts));
+                    string callerId = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("caller_id", out JsonElement c) ? c.GetString() : "";
+                    string secretId = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("secret_id", out JsonElement s) ? s.GetString() : "";
+                    string label = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("label", out JsonElement l) ? l.GetString() : secretId;
+                    string reason = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("reason", out JsonElement r) ? r.GetString() : null;
+
+                    string decision = "Deny";
+                    var handler = ApprovalPromptHandler;
+                    if (handler != null)
+                    {
+                        try
+                        {
+                            string res = await handler(new EgoApprovalPromptRequest(callerId, secretId, label, reason)).ConfigureAwait(false);
+                            if (!string.IsNullOrWhiteSpace(res))
+                                decision = res;
+                        }
+                        catch
+                        {
+                            decision = "Deny";
+                        }
+                    }
+
+                    await SendRawMessageAsync(new
+                    {
+                        jsonrpc = "2.0",
+                        id = idValue,
+                        result = new { decision }
+                    }).ConfigureAwait(false);
+                    return;
                 }
-                else if (string.Equals(method, "secret.changed", StringComparison.Ordinal))
+
+                await SendRawMessageAsync(new
                 {
-                    string sid = p.TryGetProperty("secret_id", out JsonElement s) ? s.GetString() : "";
-                    string change = p.TryGetProperty("change", out JsonElement c) ? c.GetString() : "";
-                    int ver = p.TryGetProperty("version", out JsonElement v) ? v.GetInt32() : 0;
-                    DateTimeOffset ts = p.TryGetProperty("ts", out JsonElement t) && t.TryGetDateTimeOffset(out var dto) ? dto : DateTimeOffset.UtcNow;
-                    SecretChanged?.Invoke(new EgoSecretChangedEvent(sid, change, ver, ts));
-                }
+                    jsonrpc = "2.0",
+                    id = idValue,
+                    error = new { code = -32601, message = "Method not found: " + method }
+                }).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Pipe closing; ignore.
+            }
+        }
+
+        private async Task SendRawMessageAsync(object payload)
+        {
+            byte[] body = JsonSerializer.SerializeToUtf8Bytes(payload);
+            byte[] header = Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n");
+
+            await _writeLock.WaitAsync(_cts.Token).ConfigureAwait(false);
+            try
+            {
+                await _pipe.WriteAsync(header, 0, header.Length, _cts.Token).ConfigureAwait(false);
+                await _pipe.WriteAsync(body, 0, body.Length, _cts.Token).ConfigureAwait(false);
+                await _pipe.FlushAsync(_cts.Token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _writeLock.Release();
             }
         }
 

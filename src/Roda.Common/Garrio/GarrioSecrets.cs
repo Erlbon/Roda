@@ -14,6 +14,9 @@ namespace Roda.Common.Garrio
         public const string EgoHistoryKeyId = "garrio/history-key";
         public const string EgoPlainConfirmedId = "garrio/history-plain-confirmed";
 
+        /// <summary>Process-wide Spoke-Ego secret store wired at Roda startup (null in tests or when Ego is disabled).</summary>
+        public static ISecretStore DefaultStore { get; set; }
+
         private readonly string _prefix;
         private readonly ISecretStore _store;
 
@@ -21,6 +24,11 @@ namespace Roda.Common.Garrio
         public GarrioSecrets(string prefix = DefaultPrefix)
         {
             _prefix = prefix;
+            if (string.Equals(prefix, DefaultPrefix, StringComparison.Ordinal) && DefaultStore != null)
+            {
+                _store = DefaultStore;
+                _store.GrantRevoked += e => GrantRevoked?.Invoke(e);
+            }
         }
 
         /// <summary>Creates a GarrioSecrets backed by Spoke-Ego (or any <see cref="ISecretStore"/>).</summary>

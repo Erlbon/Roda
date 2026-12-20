@@ -203,13 +203,19 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox" }, list.Select(p => p.Id).ToArray());
-            var phoneBox = list[21];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
+            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox" }, list.Select(p => p.Id).ToArray());
+            var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
+            Assert.Equal(PartKind.Spoke, ego.Kind);
+            Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
+            Assert.Equal("programs:Spoke-Ego", ego.Folder);
+            Assert.Equal("ego-daemon.exe", ego.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Ego-0.1.0-win-x64.zip", ego.Asset));
+            var phoneBox = list[22];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
             Assert.Equal("scrcpy", phoneBox.Needs);
             Assert.True(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-x64.zip", phoneBox.Asset));
             Assert.False(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-arm64.zip", phoneBox.Asset));
             Assert.False(ReleaseRules.NameFits("PhoneBox-0.11.6-win-x64-setup.exe", phoneBox.Asset));
-            var dosBox = list[20];                                              // 3383A: the Windows x64 zip of DOSBox Staging 0.83.1's release
+            var dosBox = list[21];                                              // 3383A: the Windows x64 zip of DOSBox Staging 0.83.1's release
             Assert.True(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1.zip", dosBox.Asset));
             Assert.False(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1-setup.exe", dosBox.Asset));
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A

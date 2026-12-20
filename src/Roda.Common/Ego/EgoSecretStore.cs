@@ -21,6 +21,7 @@ namespace Roda.Common.Ego
 
         public event Action<EgoGrantRevokedEvent> GrantRevoked;
         public event Action<EgoSecretChangedEvent> SecretChanged;
+        public Func<EgoApprovalPromptRequest, System.Threading.Tasks.Task<string>> ApprovalPromptHandler { get; set; }
 
         public EgoSecretStore(string pipeName = null, string legacyPrefix = "Roda", bool allowLegacyFallback = true)
         {
@@ -67,9 +68,26 @@ namespace Roda.Common.Ego
 
                 connected.GrantRevoked += OnGrantRevoked;
                 connected.SecretChanged += OnSecretChanged;
+                connected.ApprovalPromptHandler = req => ApprovalPromptHandler != null
+                    ? ApprovalPromptHandler(req)
+                    : System.Threading.Tasks.Task.FromResult("Deny");
                 _client = connected;
                 return true;
             }
+        }
+
+        /// <summary>
+        /// Runs the one-time Garrio Credential Manager migration over the live Ego pipe connection (3855A).
+        /// Returns null when Ego is not connected.
+        /// </summary>
+        public async System.Threading.Tasks.Task<EgoMigrationSummary> MigrateGarrioAsync(
+            string legacyPrefix = GarrioSecrets.DefaultPrefix,
+            CancellationToken ct = default)
+        {
+            EgoPipeClient client;
+            lock (_lock) client = _client;
+            if (client == null) return null;
+            return await EgoMigrator.MigrateGarrioAsync(client, legacyPrefix, ct).ConfigureAwait(false);
         }
 
         public string Read(string secretId, string reason = null)

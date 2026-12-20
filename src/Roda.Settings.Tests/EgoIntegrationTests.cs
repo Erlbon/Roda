@@ -166,6 +166,58 @@ namespace Roda.Settings.Tests
             Assert.DoesNotContain('1', p1);
         }
 
+        [Fact]
+        public void EgoCallerManifest_WritesAtomicSha256Manifest()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ego-manifest-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string fakeExe = Path.Combine(dir, "Roda.exe");
+                File.WriteAllText(fakeExe, "roda-binary-bytes");
+                string manifestPath = Path.Combine(dir, "callers.json");
+
+                EgoCallerManifestEntry[] entries = EgoCallerManifest.WriteManifest(manifestPath, new[]
+                {
+                    ("roda-shell", fakeExe),
+                    ("spoke-garrio", Path.Combine(dir, "missing.exe"))
+                });
+
+                Assert.Single(entries);
+                Assert.Equal("roda-shell", entries[0].CallerId);
+                Assert.Equal(Path.GetFullPath(fakeExe), entries[0].Path);
+                Assert.Equal(64, entries[0].Sha256.Length);
+                Assert.True(File.Exists(manifestPath));
+                Assert.False(File.Exists(manifestPath + ".tmp"));
+            }
+            finally
+            {
+                try { Directory.Delete(dir, true); } catch { }
+            }
+        }
+
+        [Fact]
+        public async Task EgoPipeClient_HandlesIncomingApprovalPromptRequest()
+        {
+            string pipeName = "Roda.Ego.PromptClient." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+
+            await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+            client.ApprovalPromptHandler = req =>
+            {
+                Assert.Equal("spoke-garrio", req.CallerId);
+                Assert.Equal("garrio/history-key", req.SecretId);
+                return Task.FromResult("AlwaysAllow");
+            };
+
+            // Ensure pipe is connected on server side
+            Assert.Equal("roda-shell", await client.PingCallerIdAsync());
+
+            string decision = await daemon.SendApprovalPromptAsync("spoke-garrio", "garrio/history-key", "Chat history key", "Open archive");
+            Assert.Equal("AlwaysAllow", decision);
+        }
+
         /// <summary>Minimal JSON-RPC 2.0 Content-Length pipe server mimicking ego-daemon.exe for unit testing.</summary>
         private sealed class MockEgoPipeDaemon : IAsyncDisposable
         {
@@ -173,6 +225,7 @@ namespace Roda.Settings.Tests
             private readonly Dictionary<string, string> _secrets = new Dictionary<string, string>(StringComparer.Ordinal);
             private readonly List<NamedPipeServerStream> _clients = new List<NamedPipeServerStream>();
             private readonly CancellationTokenSource _cts = new CancellationTokenSource();
+            private TaskCompletionSource<string> _pendingPromptResponse;
             private Task _loop;
 
             public MockEgoPipeDaemon(string pipeName) => _pipeName = pipeName;
@@ -210,8 +263,18 @@ namespace Roda.Settings.Tests
 
                         using JsonDocument doc = JsonDocument.Parse(msg);
                         JsonElement root = doc.RootElement;
+                        if (!root.TryGetProperty("method", out JsonElement methodEl))
+                        {
+                            if (root.TryGetProperty("result", out JsonElement resEl) &&
+                                resEl.TryGetProperty("decision", out JsonElement decEl))
+                            {
+                                _pendingPromptResponse?.TrySetResult(decEl.GetString());
+                            }
+                            continue;
+                        }
+
                         int id = root.GetProperty("id").GetInt32();
-                        string method = root.GetProperty("method").GetString();
+                        string method = methodEl.GetString();
                         JsonElement p = root.GetProperty("params");
 
                         // Verify replay meta envelope is always sent
@@ -258,6 +321,25 @@ namespace Roda.Settings.Tests
                     migrated.Add(sid);
                 }
                 return new { migrated = migrated.ToArray(), skipped_existing = Array.Empty<string>() };
+            }
+
+            public async Task<string> SendApprovalPromptAsync(string callerId, string secretId, string label, string reason)
+            {
+                _pendingPromptResponse = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+                NamedPipeServerStream[] snapshot;
+                lock (_clients) snapshot = _clients.ToArray();
+                foreach (var pipe in snapshot)
+                {
+                    if (!pipe.IsConnected) continue;
+                    await WriteFrameAsync(pipe, new
+                    {
+                        jsonrpc = "2.0",
+                        id = 9001,
+                        method = "approval.prompt",
+                        @params = new { caller_id = callerId, secret_id = secretId, label, reason }
+                    }, CancellationToken.None).ConfigureAwait(false);
+                }
+                return await _pendingPromptResponse.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
             }
 
             public async Task PushGrantRevokedAsync(string scope, string reason)

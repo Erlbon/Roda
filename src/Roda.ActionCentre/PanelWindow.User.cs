@@ -331,9 +331,13 @@ namespace Roda.ActionCentre
         {
             try
             {
-                string exe = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Roda", "Parts", "Spoke-Ego", "ego-daemon.exe");
+                string exe = ActionCentreHost.ResolveEgoDaemonPath?.Invoke();
+                if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
+                {
+                    exe = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "Roda", "Parts", "Spoke-Ego", "ego-daemon.exe");
+                }
                 if (File.Exists(exe))
                 {
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe)
