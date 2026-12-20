@@ -74,8 +74,11 @@ public class RodaTestMark : System.Windows.Forms.Form {
     $mark.FormBorderStyle = 'None'
     $mark.TopMost = $true
     $mark.ShowInTaskbar = $false
-    $mark.StartPosition = 'CenterScreen'
     $mark.Size = New-Object Drawing.Size(200, 200)
+    # The host reads the middle of the whole screen; CenterScreen centres in the work area, which a pinned status panel narrows
+    $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $mark.StartPosition = 'Manual'
+    $mark.Location = New-Object Drawing.Point(($screen.Left + ($screen.Width - 200) / 2), ($screen.Top + ($screen.Height - 200) / 2))
     $mark.BackColor = if ($ready) { [Drawing.Color]::Magenta } else { [Drawing.Color]::Yellow }
     $mark.Show()
     $mark.Activate()
