@@ -219,6 +219,13 @@ namespace Roda.Machines
             PhoneRemoteFile file,
             string localPartPath,
             CancellationToken cancel = default);
+
+        /// <summary>Exports structured data (Contacts, Messages, Call history, App list) as ready-to-save files (Slice 2).</summary>
+        Task<IReadOnlyList<PhoneStructuredExport>> ExportStructuredAsync(
+            string phoneId,
+            string phoneName,
+            PhoneBackupCategory categories,
+            CancellationToken cancel = default);
     }
 
     /// <summary>Pure path, exclusion, and formatting rules for phone backups (tested without a phone).</summary>

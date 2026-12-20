@@ -5220,7 +5220,19 @@
   "Private app data and game saves": "Private appdata og spillagringer",
   "Scanning phone...": "Skanner telefonen...",
   "Settings and progress stored inside individual apps cannot be read over a cable on a normal Android phone.": "Innstillinger og fremdrift lagret inne i enkeltapper kan ikke leses over kabel på en vanlig Android-telefon.",
-  "Skipped temporary or unsupported path": "Hoppet over midlertidig eller ustøttet sti"
+  "Skipped temporary or unsupported path": "Hoppet over midlertidig eller ustøttet sti",
+  "Could not read the list of installed apps.": "Kunne ikke lese listen over installerte apper.",
+  "Incoming": "Innkommende",
+  "Missed": "Tapt",
+  "Outgoing": "Utgående",
+  "Rejected": "Avvist",
+  "Saving contacts, messages & lists...": "Lagrer kontakter, meldinger og lister...",
+  "Unnamed": "Uten navn",
+  "Voicemail": "Telefonsvarer",
+  "Your phone did not share call history over USB.": "Telefonen delte ikke anropsloggen over USB.",
+  "Your phone did not share contacts over USB.": "Telefonen delte ikke kontakter over USB.",
+  "Your phone did not share messages over USB.": "Telefonen delte ikke meldinger over USB.",
+  "Your phone did not share this item over USB": "Telefonen delte ikke dette over USB"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
@@ -7941,6 +7953,12 @@
   "<title>Phone backup — {0}</title>": "HTML report title in phone backup summary.html",
   "h1{margin:0 0 4px;font-size:24px;}h2{margin:18px 0 6px;font-size:15px;border-bottom:1px solid #8E949C;padding-bottom:4px;}": "CSS rule in phone backup summary.html",
   "table{width:100%;border-collapse:collapse;font-size:13px;}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #CFD2D7;}th{font-weight:600;color:#5A616C;}": "CSS rule in phone backup summary.html",
-  "if [ -d '{0}' ]; then find '{1}' -type f -exec stat -c '%s|%Y|%n' {{}} + 2>/dev/null; fi": "adb shell command for Android storage listing"
+  "if [ -d '{0}' ]; then find '{1}' -type f -exec stat -c '%s|%Y|%n' {{}} + 2>/dev/null; fi": "adb shell command for Android storage listing",
+  "<div class=\"meta\">{0} messages saved</div>": "HTML report line in phone backup messages.html",
+  "<div class=\"msg\">": "HTML markup in phone backup messages.html",
+  "<div class=\"msg-body\">{0}</div>": "HTML markup in phone backup messages.html",
+  "<div class=\"msg-head\"><strong>{0}</strong> · {1} · {2} · {3}</div>": "HTML markup in phone backup messages.html",
+  "MMS #": "label prefix for MMS message id in backup CSV/HTML",
+  "pm list packages -3": "adb shell command for listing user-installed Android packages"
  }
 }

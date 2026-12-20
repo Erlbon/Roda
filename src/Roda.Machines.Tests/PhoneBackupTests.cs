@@ -314,18 +314,128 @@ namespace Roda.Machines.Tests
             Assert.DoesNotContain("content://", html, StringComparison.OrdinalIgnoreCase);
         }
 
+        [Fact]
+        public void ParseContentQuery_HandlesCommasAndNewlinesInSmsBody_AndDetectsBlocks()
+        {
+            const string sms =
+                "Row: 0 address=+4712345678, date=1734652800000, type=1, body=Hello, world!\nSecond line, still same SMS\n" +
+                "Row: 1 address=+4799887766, date=1734652900000, type=2, body=See you at 18:00, ok?\n";
+
+            var messages = PhoneStructuredParse.ParseSms(sms);
+            Assert.Equal(2, messages.Count);
+            Assert.Equal("+4712345678", messages[0].Address);
+            Assert.Equal("Received", messages[0].Direction);
+            Assert.Equal("Hello, world!\nSecond line, still same SMS", messages[0].Body);
+            Assert.Equal("Sent", messages[1].Direction);
+            Assert.Equal("See you at 18:00, ok?", messages[1].Body);
+
+            Assert.True(PhoneStructuredParse.IsBlockedOutput("Error while accessing provider:sms\njava.lang.SecurityException: Permission Denial"));
+            Assert.False(PhoneStructuredParse.IsBlockedOutput(sms));
+        }
+
+        [Fact]
+        public void Contacts_Mms_CallLog_AndAppList_ExportCleanFormats()
+        {
+            const string contactsRaw =
+                "Row: 0 contact_id=7, display_name=Ada Lovelace, mimetype=vnd.android.cursor.item/phone_v2, data1=+47 900 11 222\n" +
+                "Row: 1 contact_id=7, display_name=Ada Lovelace, mimetype=vnd.android.cursor.item/email_v2, data1=ada@example.org\n" +
+                "Row: 2 contact_id=7, display_name=Ada Lovelace, mimetype=vnd.android.cursor.item/organization, data1=Engines, Ltd.\n";
+
+            var contacts = PhoneStructuredParse.ParseContacts(contactsRaw);
+            Assert.Single(contacts);
+            string vcf = PhoneStructuredParse.RenderVCard(contacts);
+            Assert.Contains("BEGIN:VCARD", vcf);
+            Assert.Contains("FN:Ada Lovelace", vcf);
+            Assert.Contains("TEL;TYPE=CELL:+47 900 11 222", vcf);
+            Assert.Contains("EMAIL:ada@example.org", vcf);
+            Assert.Contains("ORG:Engines\\, Ltd.", vcf);
+
+            const string mmsRaw = "Row: 0 _id=12, date=1734652800, msg_box=1, sub=NULL\n";
+            const string partsRaw = "Row: 0 mid=12, ct=text/plain, text=Group photo text\nRow: 1 mid=12, ct=image/jpeg, text=NULL\n";
+            var mms = PhoneStructuredParse.ParseMms(mmsRaw, partsRaw);
+            Assert.Single(mms);
+            Assert.Equal("Group photo text", mms[0].Body);
+            Assert.Contains("Group photo text", PhoneStructuredParse.RenderMessagesHtml("Pixel 8", mms));
+
+            const string callsRaw = "Row: 0 number=+4712345678, name=Ada, date=1734652800000, duration=42, type=3\n";
+            var calls = PhoneStructuredParse.ParseCallLog(callsRaw);
+            Assert.Single(calls);
+            Assert.Equal("Missed", calls[0].Direction);
+            Assert.Contains("Missed,+4712345678,Ada,42", PhoneStructuredParse.RenderCallLogCsv(calls));
+
+            var appsCsv = PhoneStructuredParse.RenderAppListCsv(new[]
+            {
+                new PhoneApp { Name = "Firefox", Package = "org.mozilla.firefox", System = false },
+                new PhoneApp { Name = "Camera", Package = "com.android.camera2", System = true },
+            });
+            Assert.Contains("Firefox,org.mozilla.firefox,Installed", appsCsv);
+            Assert.Contains("Camera,com.android.camera2,Built-in", appsCsv);
+        }
+
+        [Fact]
+        public async Task Engine_WritesStructuredExports_VerifiesThem_AndReportsBlockedCategoryHonestly()
+        {
+            var m1 = new DateTime(2026, 12, 19, 8, 0, 0, DateTimeKind.Utc);
+            var provider = new FakeBackupProvider
+            {
+                Supported = PhoneBackupCategory.AllDefault,
+                Files =
+                {
+                    ("Photos/a.jpg", PhoneBackupCategory.Photos, Encoding.UTF8.GetBytes("img"), m1),
+                },
+                StructuredExports =
+                {
+                    new PhoneStructuredExport
+                    {
+                        Category = PhoneBackupCategory.Contacts,
+                        Artifacts = { ("Contacts/contacts.vcf", Encoding.UTF8.GetBytes("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada\r\nEND:VCARD\r\n")) },
+                    },
+                    new PhoneStructuredExport
+                    {
+                        Category = PhoneBackupCategory.CallHistory,
+                        Blocked = true,
+                        Note = "Your phone did not share call history over USB.",
+                    },
+                },
+            };
+
+            var engine = new PhoneBackupEngine();
+            var run = await engine.RunAsync(provider, new PhoneBackupOptions
+            {
+                BackupRoot = _tempRoot,
+                PhoneName = "Pixel 8",
+                PhoneId = "SER1",
+                Categories = PhoneBackupCategory.AllDefault,
+                IsNtfsVolume = _ => true,
+            });
+
+            Assert.True(run.Manifest.Complete);
+            Assert.Equal(2, run.Manifest.CopiedCount);   // photo + contacts.vcf
+            Assert.Equal(1, run.Manifest.SkippedCount);  // blocked call history
+            Assert.True(File.Exists(Path.Combine(run.SnapshotFolder, "Contacts", "contacts.vcf")));
+
+            string summary = File.ReadAllText(run.SummaryPath);
+            Assert.Contains("Your phone did not share call history over USB.", summary);
+
+            var verify = await engine.VerifyAsync(run.SnapshotFolder);
+            Assert.True(verify.AllOk);
+            Assert.Equal(2, verify.OkFiles);
+        }
+
         private sealed class FakeBackupProvider : IPhoneBackupProvider
         {
             public List<(string RelPath, PhoneBackupCategory Category, byte[] Content, DateTime ModifiedUtc)> Files { get; } = new();
+            public List<PhoneStructuredExport> StructuredExports { get; } = new();
             public List<string> PulledPaths { get; } = new();
             public int CancelOnPullIndex { get; set; } = -1;
             public CancellationTokenSource CancelSource { get; set; }
+            public PhoneBackupCategory Supported { get; set; } = PhoneBackupCategory.StorageOnly;
             private int _pullCalls;
 
             public string Id => "fake-android";
             public string DisplayName => "Fake Android";
             public bool RequiresSetup => false;
-            public PhoneBackupCategory SupportedCategories => PhoneBackupCategory.StorageOnly;
+            public PhoneBackupCategory SupportedCategories => Supported;
             public IReadOnlyList<PhoneBackupLimit> Limits => PhoneBackupRules.StockAndroidLimits;
 
             public Task<PhoneBackupProbe> ProbeAsync(CancellationToken cancel = default) =>
@@ -361,6 +471,18 @@ namespace Roda.Machines.Tests
                 File.WriteAllBytes(localPartPath, match.Content);
                 PulledPaths.Add(file.RelativePath);
                 return Task.FromResult(true);
+            }
+
+            public Task<IReadOnlyList<PhoneStructuredExport>> ExportStructuredAsync(
+                string phoneId,
+                string phoneName,
+                PhoneBackupCategory categories,
+                CancellationToken cancel = default)
+            {
+                IReadOnlyList<PhoneStructuredExport> list = StructuredExports
+                    .Where(e => (categories & e.Category) != 0)
+                    .ToList();
+                return Task.FromResult(list);
             }
         }
     }

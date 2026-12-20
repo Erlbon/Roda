@@ -287,6 +287,80 @@ namespace Roda.Machines
                 ReportProgress();
             }
 
+            // 4. Structured categories (Slice 2: Contacts, Messages, Call history, Installed app list).
+            PhoneBackupCategory structuredRequested = covered & (PhoneBackupCategory.Contacts | PhoneBackupCategory.Messages | PhoneBackupCategory.CallHistory | PhoneBackupCategory.AppList);
+            if (structuredRequested != PhoneBackupCategory.None)
+            {
+                progress?.Report(new PhoneBackupProgress
+                {
+                    Phase = "Saving contacts, messages & lists...",
+                    CompletedFiles = completedFiles,
+                    TotalFiles = remoteFiles.Count,
+                    CompletedBytes = completedBytes,
+                    TotalBytes = totalBytes,
+                    HardLinkedFiles = hardLinked,
+                    ResumedFiles = resumed,
+                    SkippedFiles = skipped,
+                });
+
+                IReadOnlyList<PhoneStructuredExport> exports = await provider
+                    .ExportStructuredAsync(options.PhoneId, phoneName, structuredRequested, cancel)
+                    .ConfigureAwait(false);
+
+                foreach (PhoneStructuredExport export in exports ?? Array.Empty<PhoneStructuredExport>())
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    if (export.Blocked)
+                    {
+                        skipped++;
+                        updatedEntries.Add(new PhoneBackupFileEntry
+                        {
+                            RelativePath = PhoneBackupRules.CategoryLabel(export.Category),
+                            Category = export.Category,
+                            Size = 0,
+                            ModifiedUtc = nowUtc,
+                            Status = PhoneBackupFileStatus.Skipped,
+                            Note = string.IsNullOrWhiteSpace(export.Note) ? "Your phone did not share this item over USB" : export.Note,
+                        });
+                        continue;
+                    }
+
+                    foreach (var (relPath, content) in export.Artifacts ?? new List<(string, byte[])>())
+                    {
+                        string safeRel = PhoneBackupRules.SafeRelativeWindowsPath(relPath);
+                        if (safeRel == null || content == null) continue;
+                        string targetPath = Path.Combine(filesRoot, safeRel);
+                        string targetDir = Path.GetDirectoryName(targetPath);
+                        if (!string.IsNullOrEmpty(targetDir)) Directory.CreateDirectory(targetDir);
+
+                        string partPath = targetPath + PhoneBackupRules.PartSuffix;
+                        TryDelete(partPath);
+                        await File.WriteAllBytesAsync(partPath, content, cancel).ConfigureAwait(false);
+                        string sha256 = await HashFileAsync(partPath, cancel).ConfigureAwait(false);
+
+                        if (mode == PhoneBackupSnapshotMode.FlatMirror && File.Exists(targetPath))
+                        {
+                            string replacedPath = Path.Combine(phoneFolder, "_Replaced", dateTag, safeRel);
+                            string replacedDir = Path.GetDirectoryName(replacedPath);
+                            if (!string.IsNullOrEmpty(replacedDir)) Directory.CreateDirectory(replacedDir);
+                            File.Move(targetPath, replacedPath, overwrite: true);
+                        }
+
+                        File.Move(partPath, targetPath, overwrite: true);
+                        updatedEntries.Add(new PhoneBackupFileEntry
+                        {
+                            RelativePath = relPath,
+                            Category = export.Category,
+                            Size = content.Length,
+                            ModifiedUtc = nowUtc,
+                            Sha256 = sha256,
+                            Status = PhoneBackupFileStatus.Copied,
+                        });
+                        completedBytes += content.Length;
+                    }
+                }
+            }
+
             manifest.Files = updatedEntries;
             manifest.Complete = true;
             manifest.CompletedUtc = options.UtcNow ?? DateTime.UtcNow;
