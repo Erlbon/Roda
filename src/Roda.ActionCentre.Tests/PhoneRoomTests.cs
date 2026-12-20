@@ -124,5 +124,27 @@ namespace Roda.ActionCentre.Tests
             // the pairing has its own wait; the room does not look on top of it
             Assert.Null(PhoneRoomRules.LookEvery(PhoneRoomStage.Pairing, shown: true));
         }
+
+        [Fact]
+        public void BackupViewWidensPanelAndDoesNotDockScreen()
+        {
+            Assert.Equal(PhoneRoomRules.BackupView, PhoneRoomRules.View(PhoneRoomRules.BackupView, PhoneRoomStage.Ready));
+            Assert.Equal(PhoneRoomRules.BackupView, PhoneRoomRules.View(PhoneRoomRules.BackupView, PhoneRoomStage.Away));
+            Assert.Equal(PhoneRoomRules.Screen, PhoneRoomRules.View(PhoneRoomRules.BackupView, PhoneRoomStage.NoPhone));
+            Assert.False(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.BackupView, ownWindow: false));
+            Assert.Equal(PhoneRoomRules.WideDip, PhoneRoomRules.PanelWidth(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.BackupView, ownWindow: false, AppBarPanelWidth, 367));
+            Assert.Equal(PhoneRoomRules.WideDip, PhoneRoomRules.PanelWidth(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.BackupView, ownWindow: false, AppBarPanelWidth, 367));
+        }
+
+        [Fact]
+        public void BackupOfferShowsOncePerPlugInWhenMissingOrOlderThanSevenDays()
+        {
+            var now = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+            Assert.True(PhoneRoomRules.ShouldOfferBackup(hasCompletedBackup: false, lastCompletedUtc: null, now, alreadyOfferedThisPlugIn: false));
+            Assert.False(PhoneRoomRules.ShouldOfferBackup(hasCompletedBackup: false, lastCompletedUtc: null, now, alreadyOfferedThisPlugIn: true));
+            Assert.False(PhoneRoomRules.ShouldOfferBackup(hasCompletedBackup: true, lastCompletedUtc: now.AddDays(-6), now, alreadyOfferedThisPlugIn: false));
+            Assert.True(PhoneRoomRules.ShouldOfferBackup(hasCompletedBackup: true, lastCompletedUtc: now.AddDays(-8), now, alreadyOfferedThisPlugIn: false));
+            Assert.False(PhoneRoomRules.ShouldOfferBackup(hasCompletedBackup: true, lastCompletedUtc: now.AddDays(-14), now, alreadyOfferedThisPlugIn: true));
+        }
     }
 }

@@ -69,6 +69,7 @@ namespace Roda.ActionCentre
         {
             if (_room != PanelRooms.Phone || _phone == null || MenuOpen) return;
             PhoneRoomStage stage = _phone.Stage;
+            if (_phone.ConsumeOpenBackupView()) _phoneView = PhoneRoomRules.BackupView;
             _phoneView = PhoneRoomRules.View(_phoneView, stage);
 
             PhoneHead.Children.Clear();
@@ -245,22 +246,27 @@ namespace Roda.ActionCentre
                 DrawScreen(stage);
                 return;
             }
+            if (_phoneView == PhoneRoomRules.BackupView)
+            {
+                DrawBackup(stage);
+                return;
+            }
             DrawApps(stage);
             if (stage == PhoneRoomStage.Away) PhoneFootLines.Children.Add(FootLine("Try now", "Roda also tries by itself", () => _phone.Refresh()));
             if (stage == PhoneRoomStage.Ready) PhoneFootLines.Children.Add(FootLine("Read the apps again", null, () => _phone.RefreshApps()));
             PhoneFootLines.Children.Add(FootLine("Stop using this phone", "Roda forgets it; add it again at any time", () => _phone.Forget()));
         }
 
-        // 2742A: Screen · Apps, drawn as the Programs menu's Groups · A to Z switch
+        // 2742A, 3870A: Screen · Apps · Backup, drawn as the Programs menu's Groups · A to Z switch
         private DecoBorder SwitchBox()
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (string view in new[] { PhoneRoomRules.Screen, PhoneRoomRules.AppsView })
+            foreach (string view in new[] { PhoneRoomRules.Screen, PhoneRoomRules.AppsView, PhoneRoomRules.BackupView })
             {
                 bool on = view == _phoneView;
                 var text = new TextBlock { Text = view, FontSize = 13 };
                 text.SetResourceReference(TextBlock.ForegroundProperty, on ? "MenuBackgroundGradient" : "RodaBarText");
-                var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 3, 14, 3), Child = text };
+                var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(11, 3, 11, 3), Child = text };
                 if (on) box.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
                 else box.Background = Brushes.Transparent;
                 var b = new Button { Style = (Style)FindResource("LineButton"), Content = box, Padding = new Thickness(0), Margin = new Thickness(0) };
@@ -545,6 +551,222 @@ namespace Roda.ActionCentre
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name };
             b.Click += (s, e) => PhoneDo("open " + app.Package, () => _phone.OpenApp(app));
+            return b;
+        }
+
+        // ---- User phone backups (3870A-3876A) ----
+
+        private void DrawBackup(PhoneRoomStage stage)
+        {
+            PhoneBackupViewState b = _phone.Backup;
+            if (b == null)
+            {
+                Para("Backups are not available right now.", muted: true);
+                return;
+            }
+
+            // Flat/inset status well (readout, never raised)
+            var wellStack = new StackPanel();
+            string headline;
+            if (b.Running)
+            {
+                headline = string.IsNullOrEmpty(b.Phase) ? Text("Backing up...") : b.Phase;
+            }
+            else if (b.HasBackup && b.LastBackupUtc != null)
+            {
+                string when = b.LastBackupUtc.Value.ToLocalTime().ToString("dd MMM, HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+                headline = b.LastComplete ? Text($"Last backup: {when}") : Text($"Paused backup: {when}");
+            }
+            else
+            {
+                headline = Text("No backup yet");
+            }
+            var headText = Plain(headline, 13.5);
+            headText.FontWeight = FontWeights.SemiBold;
+            wellStack.Children.Add(headText);
+
+            if (b.HasBackup && !b.Running)
+            {
+                string stats = b.LastSkippedFiles > 0
+                    ? Text($"{b.LastSavedFiles} files · {b.LastSavedSizeText ?? ""} · {b.LastSkippedFiles} skipped")
+                    : Text($"{b.LastSavedFiles} files · {b.LastSavedSizeText ?? ""}");
+                var statsLine = SmallMuted(stats);
+                statsLine.Margin = new Thickness(0, 2, 0, 0);
+                wellStack.Children.Add(statsLine);
+            }
+
+            if (!string.IsNullOrWhiteSpace(b.BackupFolder))
+            {
+                var folderLine = SmallMuted(b.BackupFolder);
+                folderLine.TextTrimming = TextTrimming.CharacterEllipsis;
+                folderLine.ToolTip = b.BackupFolder;
+                folderLine.Margin = new Thickness(0, 2, 0, 0);
+                wellStack.Children.Add(folderLine);
+            }
+
+            if (b.Running)
+            {
+                var barTrack = new Border { Height = 6, Margin = new Thickness(0, 8, 0, 4), BorderThickness = new Thickness(1) };
+                barTrack.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+                barTrack.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+                var barFill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(4, Math.Min(1.0, b.ProgressFraction) * 380) };
+                barFill.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+                barTrack.Child = barFill;
+                wellStack.Children.Add(barTrack);
+
+                string progText = b.TotalFiles > 0
+                    ? Text($"{b.CompletedFiles} of {b.TotalFiles} files · Safe to unplug and resume")
+                    : Text("Safe to unplug and resume");
+                wellStack.Children.Add(SmallMuted(progText));
+            }
+
+            if (!string.IsNullOrWhiteSpace(b.VerifyMessage))
+            {
+                var verifyLine = SmallMuted(b.VerifyMessage);
+                verifyLine.Margin = new Thickness(0, 4, 0, 0);
+                wellStack.Children.Add(verifyLine);
+            }
+
+            var well = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 10), Child = wellStack };
+            well.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            well.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+            PhoneBody.Children.Add(well);
+
+            // Raised pressable action buttons (depth principle, 2904A)
+            var actions = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
+            if (b.Running)
+            {
+                actions.Children.Add(BackupRaisedButton(Text("Stop"), primary: false, enabled: true, () => _phone.CancelBackup()));
+            }
+            else
+            {
+                bool canRun = stage == PhoneRoomStage.Ready && !b.Verifying;
+                actions.Children.Add(BackupRaisedButton(Text("Back up now"), primary: true, enabled: canRun, () => _phone.StartBackup()));
+            }
+            actions.Children.Add(BackupRaisedButton(Text("Open folder"), primary: false, enabled: true, () => _phone.OpenBackupFolder()));
+            actions.Children.Add(BackupRaisedButton(Text("Check backup"), primary: false, enabled: b.HasBackup && !b.Running && !b.Verifying, () => _phone.VerifyBackup()));
+            actions.Children.Add(BackupRaisedButton(Text("Folder..."), primary: false, enabled: !b.Running && !b.Verifying, () => _phone.ChooseBackupFolder()));
+            PhoneBody.Children.Add(actions);
+
+            // Category checkboxes (3873A)
+            var catHeader = Plain("Included in this backup", 12.5);
+            catHeader.FontWeight = FontWeights.SemiBold;
+            catHeader.Margin = new Thickness(2, 0, 2, 4);
+            PhoneBody.Children.Add(catHeader);
+
+            var catRule = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 6) };
+            catRule.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
+            PhoneBody.Children.Add(catRule);
+
+            var categories = new (int Flag, string Name)[]
+            {
+                (1 << 0, "Photos & videos"),
+                (1 << 1, "Downloads & documents"),
+                (1 << 2, "Contacts"),
+                (1 << 3, "Messages (SMS & MMS)"),
+                (1 << 4, "Call history"),
+                (1 << 5, "List of installed apps"),
+            };
+
+            foreach (var (flag, name) in categories)
+            {
+                bool ticked = (b.SelectedCategories & flag) != 0;
+                int capturedFlag = flag;
+                var cb = new CheckBox
+                {
+                    Content = Plain(name, 12.5),
+                    IsChecked = ticked,
+                    IsEnabled = !b.Running,
+                    Margin = new Thickness(2, 2, 2, 4),
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                };
+                System.Windows.Automation.AutomationProperties.SetName(cb, Text(name));
+                cb.Click += (s, e) => PhoneDo(name, () => _phone.ToggleBackupCategory(capturedFlag));
+                PhoneBody.Children.Add(cb);
+            }
+
+            // Upfront plain-English limits box (3876A: expanded until first backup completes, collapsible after)
+            var limitsStack = new StackPanel();
+            var toggleDock = new DockPanel();
+            var toggleLabel = SmallMuted(b.LimitsExpanded ? Text("Hide") : Text("Show"));
+            toggleLabel.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(toggleLabel, Dock.Right);
+            toggleDock.Children.Add(toggleLabel);
+            var limitsTitle = Plain("What is not included", 12);
+            limitsTitle.FontWeight = FontWeights.SemiBold;
+            toggleDock.Children.Add(limitsTitle);
+
+            var toggleBtn = new Button
+            {
+                Style = (Style)FindResource("LineButton"),
+                Content = toggleDock,
+                Padding = new Thickness(2, 2, 2, 2),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(toggleBtn, Text("What is not included"));
+            toggleBtn.Click += (s, e) => PhoneDo("limits", () => _phone.ToggleBackupLimits());
+            limitsStack.Children.Add(toggleBtn);
+
+            if (b.LimitsExpanded && b.Limits != null)
+            {
+                foreach (var limit in b.Limits)
+                {
+                    var itemTitle = SmallPlain(limit.Title);
+                    itemTitle.FontWeight = FontWeights.SemiBold;
+                    itemTitle.Margin = new Thickness(2, 4, 2, 0);
+                    limitsStack.Children.Add(itemTitle);
+                    var itemDetail = SmallMuted(limit.Detail);
+                    itemDetail.Margin = new Thickness(2, 0, 2, 2);
+                    limitsStack.Children.Add(itemDetail);
+                }
+            }
+
+            var limitsBox = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 8, 0, 6), Child = limitsStack };
+            limitsBox.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            limitsBox.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+            PhoneBody.Children.Add(limitsBox);
+
+            // Foot lines
+            if (!string.IsNullOrWhiteSpace(b.LatestSummaryPath))
+            {
+                string detail = b.LastSkippedFiles > 0
+                    ? Text($"{b.LastSavedFiles} saved · {b.LastSkippedFiles} skipped")
+                    : Text($"{b.LastSavedFiles} files saved");
+                PhoneFootLines.Children.Add(FootLine("View last backup report", detail, () => _phone.OpenBackupSummary()));
+            }
+        }
+
+        private TextBlock SmallMuted(string text)
+        {
+            var t = Muted(text, 11);
+            t.FontFamily = RodaFonts.Small;
+            return t;
+        }
+
+        private TextBlock SmallPlain(string text)
+        {
+            var t = Plain(text, 11);
+            t.FontFamily = RodaFonts.Small;
+            return t;
+        }
+
+        private Button BackupRaisedButton(string text, bool primary, bool enabled, Action action)
+        {
+            var label = new TextBlock { Text = text, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center };
+            label.SetResourceReference(TextBlock.ForegroundProperty, primary ? "MenuBackgroundGradient" : "RodaBarText");
+            var box = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(10, 5, 10, 5), Child = label };
+            box.SetResourceReference(Border.BackgroundProperty, primary ? "RodaAccent" : "RodaBarRise");
+            box.SetResourceReference(Border.BorderBrushProperty, primary ? "RodaAccent" : "RodaBarLine");
+            var b = new Button
+            {
+                Style = (Style)FindResource("LineButton"),
+                Content = box,
+                Padding = new Thickness(0),
+                Margin = new Thickness(0, 0, 6, 6),
+                IsEnabled = enabled,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(b, text);
+            b.Click += (s, e) => PhoneDo(text, action);
             return b;
         }
     }

@@ -48,6 +48,30 @@ namespace Roda.Common
             set => Set(ref _phoneOwnWindow, value);
         }
 
+        // 3872A: root folder for user phone backups. Empty = default (C:\Roda\Backups\Phones).
+        private string _phoneBackupFolder = "";
+        public string PhoneBackupFolder
+        {
+            get => _phoneBackupFolder;
+            set => Set(ref _phoneBackupFolder, value ?? "");
+        }
+
+        // 3873A: bitmask of included backup categories (-1 = all default categories enabled).
+        private int _phoneBackupCategories = -1;
+        public int PhoneBackupCategories
+        {
+            get => _phoneBackupCategories;
+            set => Set(ref _phoneBackupCategories, value);
+        }
+
+        // 3876A: "What is not included" starts expanded until the first backup completes, then folds cleanly.
+        private bool _phoneBackupLimitsFolded;
+        public bool PhoneBackupLimitsFolded
+        {
+            get => _phoneBackupLimitsFolded;
+            set => Set(ref _phoneBackupLimitsFolded, value);
+        }
+
         #endregion
     }
 }
