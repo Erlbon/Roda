@@ -107,6 +107,7 @@ namespace Roda.MenuBar
 #else
             txtEditHint.Text = AutoTranslate.Text("Click a program or a heading to show or hide it. Drag a program to another category. The bin marks it to be uninstalled.");
             btnUninstall.Visibility = _marked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            btnAddWebApp.Visibility = AddWebApp != null ? Visibility.Visible : Visibility.Collapsed;
             txtUninstall.Text = _marked.Count == 1
                 ? AutoTranslate.Text("Uninstall 1 program...")
                 : string.Format(AutoTranslate.Text("Uninstall {0} programs..."), _marked.Count);
@@ -385,6 +386,11 @@ namespace Roda.MenuBar
         private void programsMenu_Uninstall(object sender, RoutedEventArgs e)
         {
             if (!(sender is FrameworkElement fe) || !(fe.DataContext is ApplicationInfo app)) return;
+            if (app.IsWebApp)
+            {
+                RemoveWebApp(app);
+                return;
+            }
             _uninstallEntries = null;   // read now: a program may have been installed since
             UninstallPlan plan = PlanOf(app);
             if (plan.Kind == UninstallKind.PartOfPackage)
@@ -548,10 +554,34 @@ namespace Roda.MenuBar
             if (notGone.Count > 0) text.AppendLine(AutoTranslate.Text("Not uninstalled:") + " " + string.Join(", ", notGone));
             RodaMessage.Show(text.ToString().TrimEnd(), AutoTranslate.Text("Uninstall programs"), RodaMessageImage.Default);
         }
+        /// <summary>Roda addition (21 Dec 2026, 3910C, 3912B): set by Roda; runs the box for a new web app and makes its
+        /// shortcut. Null where there are no web apps, and the button stays away.</summary>
+        public static Func<System.Threading.Tasks.Task> AddWebApp;
+
+        private async void btnAddWebApp_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (AddWebApp == null) return;
+            await AddWebApp();
+            MenuBar.OpenProgramsMenu();   // back to where it was
+        }
+
+        /// <summary>"Uninstall..." on a web app takes its shortcut away; the site itself is not touched.</summary>
+        private void RemoveWebApp(ApplicationInfo app)
+        {
+            RodaMessage.ShowOkCancel(AutoTranslate.Text("The web app is taken out of the menu. The site itself is not touched."),
+                                     string.Format(AutoTranslate.Text("Remove {0}?"), app.Name), RodaMessageImage.Default,
+                                     AutoTranslate.Text("Remove"), DisplayString.sInterface_Cancel, result =>
+            {
+                if (result == true) System.IO.File.Delete(app.Path);
+                MenuBar.OpenProgramsMenu();
+            });
+        }
         #endregion
 #else
         private void programBin_Click(object sender, RoutedEventArgs e) => e.Handled = true;
         private void btnUninstall_Click(object sender, RoutedEventArgs e) { }
+        private void btnAddWebApp_Click(object sender, RoutedEventArgs e) { }
         private void programsMenu_Uninstall(object sender, RoutedEventArgs e) { }
 #endif
 

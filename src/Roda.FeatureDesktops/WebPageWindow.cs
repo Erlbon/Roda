@@ -67,17 +67,28 @@ namespace Roda.FeatureDesktops
 
         public IntPtr Handle => new WindowInteropHelper(this).Handle;
 
-        public WebPageWindow(WebPage page)
+        /// <param name="alone">3911A: a web app opened from the Programs menu, in a window of its own with Windows' frame,
+        /// not placed by a feature screen's layout.</param>
+        public WebPageWindow(WebPage page, bool alone = false)
         {
             Page = page;
             Title = page.Shown;
-            WindowStyle = WindowStyle.None;   // 1938D: no frame on a feature screen
-            ResizeMode = ResizeMode.NoResize;
-            ShowActivated = false;
             ShowInTaskbar = true;
-            WindowStartupLocation = WindowStartupLocation.Manual;
-            Width = 800;
-            Height = 600;
+            if (alone)
+            {
+                Width = 1100;
+                Height = 760;
+                WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
+            else
+            {
+                WindowStyle = WindowStyle.None;   // 1938D: no frame on a feature screen
+                ResizeMode = ResizeMode.NoResize;
+                ShowActivated = false;
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Width = 800;
+                Height = 600;
+            }
             var field = new SolidColorBrush(Color.FromRgb(0x0e, 0x14, 0x28));
             field.Freeze();
             Background = field;

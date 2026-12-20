@@ -23,5 +23,15 @@ namespace Roda.AppGrabber.Tests
             Assert.False(ApplicationInfo.IsAndroidShortcut(null));
             Assert.False(ApplicationInfo.IsAndroidShortcut("appx:Microsoft.WindowsCalculator"));
         }
+
+        [Fact]
+        public void AShortcutInTheWebAppsFolderIsAWebAppAndNotAnAndroidApp()   // 3910C
+        {
+            Assert.True(ApplicationInfo.IsWebAppShortcut(@"C:\Users\u\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Web apps\Notes.lnk"));
+            Assert.False(ApplicationInfo.IsAndroidShortcut(@"C:\x\Web apps\Notes.lnk"));
+            Assert.False(ApplicationInfo.IsWebAppShortcut(@"C:\x\Android apps\OpenCalc.lnk"));
+            Assert.False(ApplicationInfo.IsWebAppShortcut(@"C:\x\Web apps\Sub\a.lnk"));
+            Assert.False(ApplicationInfo.IsWebAppShortcut(null));
+        }
     }
 }

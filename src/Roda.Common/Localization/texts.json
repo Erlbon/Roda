@@ -3821,6 +3821,10 @@
   "Add count-down...": "Legg til nedtelling...",
   "Add count-up...": "Legg til opptelling...",
   "Remove": "Fjern",
+  "Add a web app...": "Legg til en nettapp...",
+  "Web app": "Nettapp",
+  "Add a web app": "Legg til en nettapp",
+  "The web app is taken out of the menu. The site itself is not touched.": "Nettappen tas ut av menyen. Selve nettstedet røres ikke.",
   "No counts.": "Ingen tellinger.",
   "Count-down": "Nedtelling",
   "Count-up": "Opptelling",
@@ -7073,6 +7077,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Web apps": "compared",
   "{0} did not take the shell window within {1:0} s": "written to the log",
   "Current user Run": "the name of a Windows startup place, shown beside its command",
   "All users Run": "the name of a Windows startup place, shown beside its command",
