@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Reflection;
 using ManagedShell.Interop;
 using ManagedShell.WindowsTray;
@@ -86,6 +87,8 @@ namespace Roda.Network.Tests
             // what NotificationArea.Initialize wires up, without making the tray windows
             var service = new TrayService();
             var area = new NotificationArea(service, new ExplorerTrayService());
+            // ManagedShell gives every area the same icon list, and a list is tied to the thread that first views it
+            typeof(NotificationArea).GetProperty("TrayIcons").SetValue(area, new ObservableCollection<NotifyIcon>());
             typeof(NotificationArea).GetMethod("prepareCollections", Private).Invoke(area, null);
             FieldInfo callback = typeof(TrayService).GetField("trayDelegate", Private);
             callback.SetValue(service, typeof(NotificationArea).GetMethod("SysTrayCallback", Private).CreateDelegate<SystrayDelegate>(area));
