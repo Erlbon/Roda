@@ -20,6 +20,14 @@ Atkinson Hyperlegible Next Project Authors. The licence's full text is `src/Roda
 which is also copied beside the program. The fonts are not changed and are not sold on their own; the name is the font's,
 not Roda's.
 
+## Atkinson Hyperlegible Mono (SIL Open Font License 1.1)
+
+Source: https://github.com/googlefonts/atkinson-hyperlegible-next-mono, the static TTFs in `fonts/ttf` (Regular, Bold,
+Italic, Bold Italic). Made by the Braille Institute of America. Roda's fixed-width face for terminals and code since
+20 Dec 2026 (3904A): in `src/Roda.Common/Fonts`, built into Roda.Common.dll. Copyright 2020-2024 The Atkinson Hyperlegible
+Mono Project Authors. The licence's full text is `src/Roda.Common/Fonts/AtkinsonHyperlegibleMono-OFL.txt`, which is also
+copied beside the program. The fonts are not changed and are not sold on their own; the name is the font's, not Roda's.
+
 ## ManagedShell (MIT)
 
 Source: https://github.com/cairoshell/ManagedShell (NuGet package `ManagedShell`). Used across Roda's shell, menu bar,

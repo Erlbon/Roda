@@ -43,6 +43,10 @@
          Roda draws text at 11 px and below in it; Jost stays for everything larger. -->
     <Resource Include="Fonts\AtkinsonHyperlegibleNext-*.ttf" />
     <None Include="Fonts\AtkinsonHyperlegibleNext-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Roda addition (20 Dec 2026, 3904A): Atkinson Hyperlegible Mono (SIL Open Font License 1.1,
+         Fonts\AtkinsonHyperlegibleMono-OFL.txt), the fixed-width face for terminals and code. -->
+    <Resource Include="Fonts\AtkinsonHyperlegibleMono-*.ttf" />
+    <None Include="Fonts\AtkinsonHyperlegibleMono-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
