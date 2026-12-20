@@ -93,6 +93,22 @@ namespace Roda.Common
             Changed?.Invoke();
         }
 
+        /// <summary>3890C (20 Dec 2026): the menu bar lies along the top and stays there (not at the bottom, not hiding
+        /// itself), so the status panel starts under it and only the time keeps its corner.</summary>
+        public static bool UnderBar { get; private set; }
+
+        /// <summary>Sets <see cref="UnderBar"/>; the bars, which listen to <see cref="Changed"/>, make their ends again.</summary>
+        public static void SetUnderBar(bool underBar)
+        {
+            if (UnderBar == underBar) return;
+            UnderBar = underBar;
+            Changed?.Invoke();
+        }
+
+        /// <summary>How wide an end of the menu bar the status panel and its rail take (DIP): the time's width under the bar
+        /// (3890C); otherwise the whole open panel covers the bar's end.</summary>
+        public static double BarEndTakes(bool open) => open && !UnderBar ? PanelWidth : CornerWidth;
+
         // ---- shared state: the panel's, read by every bar ----
 
         private static bool _open;
