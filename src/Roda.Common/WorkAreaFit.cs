@@ -24,7 +24,8 @@ namespace Roda.Common
         {
             window.Loaded += (s, e) => Fit(window);
             window.ContentRendered += (s, e) => Fit(window);   // a window that sizes to its content is centred again once drawn
-            window.SourceInitialized += (s, e) => HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)?.AddHook(OnMoving);
+            window.SourceInitialized += (s, e) => HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)?.AddHook(
+                (IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) => KeepOutOfReserved(window, hwnd, msg, lParam));
         }
 
         /// <summary>Pinned panels and bars take their strip out of the work area; a window being dragged is pushed back out
@@ -41,20 +42,33 @@ namespace Roda.Common
             return new Rect(x, y, window.Width, window.Height);
         }
 
-        private const int WM_MOVING = 0x0216;
+        private const int WM_WINDOWPOSCHANGING = 0x0046;
+        private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002;
 
-        private static IntPtr OnMoving(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct WINDOWPOS { public IntPtr hwnd, hwndInsertAfter; public int x, y, cx, cy; public uint flags; }
+
+        // The position is corrected just before Windows applies it. (Changing the rectangle of WM_MOVING instead made
+        // Windows' move loop resize the window: the settings card went from 600 to 639 wide when pushed.)
+        private static IntPtr KeepOutOfReserved(Window window, IntPtr hwnd, int msg, IntPtr lParam)
         {
-            if (msg != WM_MOVING) return IntPtr.Zero;
-            RECT r = System.Runtime.InteropServices.Marshal.PtrToStructure<RECT>(lParam);
-            System.Windows.Forms.Screen screen = System.Windows.Forms.Screen.FromRectangle(System.Drawing.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
-            var now = new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
-            Rect pushed = PushOutOfReserved(now, ToRect(screen.Bounds), ToRect(screen.WorkingArea));
-            if (pushed == now) return IntPtr.Zero;
-            r = new RECT { Left = (int)pushed.Left, Top = (int)pushed.Top, Right = (int)pushed.Right, Bottom = (int)pushed.Bottom };
-            System.Runtime.InteropServices.Marshal.StructureToPtr(r, lParam, false);
-            handled = true;
-            return (IntPtr)1;
+            if (msg != WM_WINDOWPOSCHANGING || window.WindowState != WindowState.Normal) return IntPtr.Zero;
+            WINDOWPOS p = System.Runtime.InteropServices.Marshal.PtrToStructure<WINDOWPOS>(lParam);
+            if ((p.flags & SWP_NOMOVE) != 0) return IntPtr.Zero;
+            int width = p.cx, height = p.cy;
+            if ((p.flags & SWP_NOSIZE) != 0)
+            {
+                if (!GetWindowRect(hwnd, out RECT cur)) return IntPtr.Zero;
+                width = cur.Right - cur.Left;
+                height = cur.Bottom - cur.Top;
+            }
+            System.Windows.Forms.Screen screen = System.Windows.Forms.Screen.FromRectangle(new System.Drawing.Rectangle(p.x, p.y, width, height));
+            Rect pushed = PushOutOfReserved(new Rect(p.x, p.y, width, height), ToRect(screen.Bounds), ToRect(screen.WorkingArea));
+            if ((int)pushed.X == p.x && (int)pushed.Y == p.y) return IntPtr.Zero;
+            p.x = (int)pushed.X;
+            p.y = (int)pushed.Y;
+            System.Runtime.InteropServices.Marshal.StructureToPtr(p, lParam, false);
+            return IntPtr.Zero;
         }
 
         private static Rect ToRect(System.Drawing.Rectangle r) => new Rect(r.Left, r.Top, r.Width, r.Height);
