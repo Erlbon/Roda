@@ -235,6 +235,39 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void DismissBundle_endsEveryActiveAlertOfTheGroup_andNoOthers()
+        {
+            var c = Make();
+            Alert first = null;
+            foreach (string t in new[] { "m1", "m2", "m3" })
+            {
+                Alert x = A(t);
+                x.Group = "Outlook";
+                Alert posted = c.Post(x);
+                first ??= posted;
+                _now = _now.AddSeconds(1);
+            }
+            Alert other = c.Post(A("other"));
+
+            c.DismissBundle(first.Id);
+
+            Assert.Equal(other.Id, Assert.Single(c.Active).Id);
+            Assert.Equal(3, c.History.Single().Count);
+        }
+
+        [Fact]
+        public void FromActive_bundleShowsGroupWithCountAndLatestTitle()
+        {
+            Alert a = A("newest");
+            a.Group = "Outlook";
+
+            AlertItem item = AlertItem.FromActive(a, _now, count: 4);
+
+            Assert.Equal("Outlook (4)", item.Title);
+            Assert.Equal("Latest: newest", item.Message);
+        }
+
+        [Fact]
         public void Changed_raisedOnPostDismissAndDndChange_notOnNoOpDnd()
         {
             AlertCenter c = Make();
