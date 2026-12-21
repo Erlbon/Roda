@@ -85,7 +85,8 @@ namespace Roda.VirtualDesktops.Tests
         {
             for (int n = 3; n <= 12; n++) Assert.Equal(n, DesktopLogic.ShapePoints(n, 10, 10, 9).Count);
             Assert.Empty(DesktopLogic.ShapePoints(2, 10, 10, 9));
-            Assert.Equal(12, DesktopLogic.CornersFor(15));
+            Assert.Equal(12, DesktopLogic.CornersFor(12));
+            Assert.Equal(1, DesktopLogic.CornersFor(13));
             Assert.Equal(1, DesktopLogic.CornersFor(1));
         }
 

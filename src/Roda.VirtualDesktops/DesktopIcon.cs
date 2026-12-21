@@ -11,7 +11,7 @@ namespace Roda.VirtualDesktops
 {
     /// <summary>
     /// A desktop's icon (1822C-1827A): 1 a small circle with the 1 inside, 2 a line with the 2 above it, 3 to 12 the
-    /// shape with that many corners and the number inside; 20 px on the menu bar and the app bar. The current desktop
+    /// shape with that many corners and the number inside, 13 and up a circle again; 20 px on the menu bar and the app bar. The current desktop
     /// is filled (the number in the bar's own colour), the others are outlines.
     /// </summary>
     public static class DesktopIcon
