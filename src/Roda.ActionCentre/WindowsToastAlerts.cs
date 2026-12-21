@@ -52,9 +52,12 @@ namespace Roda.ActionCentre
             ToastHistoryFile.Load(_historyFile, _center);
             _center.Ended += (a, r) => { if (a.Key != null && a.Key.StartsWith(ToastMirror.KeyPrefix, StringComparison.Ordinal)) ToastHistoryFile.Save(_historyFile, _center); };
 
-            _listener = UserNotificationListener.Current;
             UserNotificationListenerAccessStatus access;
-            try { access = await _listener.RequestAccessAsync(); }
+            try
+            {
+                _listener = UserNotificationListener.Current;   // throws CLASS_E_CLASSNOTAVAILABLE where Windows' notification classes are missing (LiberNT)
+                access = await _listener.RequestAccessAsync();
+            }
             catch (System.Runtime.InteropServices.COMException ex)
             {
                 Status = "Not available";
