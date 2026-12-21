@@ -46,6 +46,8 @@ namespace Roda.ActionCentre
             Title = "Roda clock";
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            // Jost's digits are proportional: without this the plate resized on every tick (0 to 1, 1 to 2)
+            System.Windows.Documents.Typography.SetNumeralAlignment(_text, FontNumeralAlignment.Tabular);
             // 3202 (16 Dec 2026, Erlend): the time is a plate of its own on the rail's ground, with a line on its left
             // edge; the menu bar's line runs under it. Wider than the rail, it grows to the left and the rail stays as it is.
             if (_onLeft) _text.HorizontalAlignment = HorizontalAlignment.Left;
