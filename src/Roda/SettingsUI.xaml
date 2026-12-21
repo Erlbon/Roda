@@ -473,30 +473,42 @@
             <TabItem Header="Roda and its parts"
                      Name="TabUpdates">
                 <StackPanel Orientation="Vertical">
-                    <!-- 3011A (13 Dec 2026): Roda's row (pnlUpdates), every part (pnlParts, SettingsSpokesPanel.cs),
-                         then one "Update all" and when Roda looked (pnlUpdatesFoot) -->
-                    <StackPanel Name="pnlUpdates" Orientation="Vertical" />
+                    <!-- 3011A (13 Dec 2026): Roda's row (pnlUpdates), then one "Update all" and when Roda looked
+                         (pnlUpdatesBar), then every part (pnlParts, SettingsSpokesPanel.cs). 3921A (21 Dec 2026): the first two
+                         stay pinned at the top (SettingsUpdatesPanel.cs moves the bar with the scroll); the bar shows once
+                         loadUpdates has filled it. -->
+                    <Border Name="barUpdates" Visibility="Collapsed" Panel.ZIndex="10" Margin="-16,-8,-16,6" Padding="16,8,16,6"
+                            Background="{DynamicResource SettingsContentBackground}"
+                            BorderThickness="0,0,0,1" BorderBrush="{DynamicResource SettingsButtonBorder}">
+                        <StackPanel Orientation="Vertical">
+                            <StackPanel Name="pnlUpdates" Orientation="Vertical" />
+                            <StackPanel Name="pnlUpdatesBar" Orientation="Vertical" />
+                        </StackPanel>
+                    </Border>
                     <StackPanel Name="pnlParts" Orientation="Vertical" />
-                    <StackPanel Name="pnlUpdatesFoot" Orientation="Vertical" />
                     <!-- 3013A (13 Dec 2026): of Advanced's lines only the developer channel stays, at the foot of Roda's
-                         own page, with the log folder. 1806B: desktop build only. -->
-                    <CheckBox IsChecked="{Binding Path=EnableDeveloperTools, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkEnableDeveloperTools"
-                              ToolTip="Lets scripts and AI assistants run by you control Roda through a private channel only your Windows user can open.">
-                        <Label Content="Developer channel" />
-                    </CheckBox>
-                    <CheckBox IsChecked="{Binding Path=KeepDeveloperChannelOn, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkKeepDeveloperChannelOn" Margin="24,0,0,0"
-                              IsEnabled="{Binding ElementName=chkEnableDeveloperTools, Path=IsChecked}"
-                              ToolTip="Without this tick the developer channel is off again each time Roda starts.">
-                        <Label Content="Keep on" />
-                    </CheckBox>
-                    <Button Padding="10,0"
-                            Margin="5,4"
-                            HorizontalAlignment="Left"
-                            Name="btnOpenLogsFolder"
-                            Click="btnOpenLogsFolder_OnClick"
-                            Content="{Binding Path=(l10n:DisplayString.sSettings_Advanced_OpenLogsFolder)}" />
+                         own page, with the log folder; 3924A (21 Dec 2026): in a closed "Advanced" fold. 1806B: desktop build only. -->
+                    <Expander Header="Advanced" IsExpanded="False" Margin="0,10,0,0">
+                        <StackPanel Orientation="Vertical">
+                            <CheckBox IsChecked="{Binding Path=EnableDeveloperTools, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableDeveloperTools"
+                                      ToolTip="Lets scripts and AI assistants run by you control Roda through a private channel only your Windows user can open.">
+                                <Label Content="Developer channel" />
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding Path=KeepDeveloperChannelOn, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkKeepDeveloperChannelOn" Margin="24,0,0,0"
+                                      IsEnabled="{Binding ElementName=chkEnableDeveloperTools, Path=IsChecked}"
+                                      ToolTip="Without this tick the developer channel is off again each time Roda starts.">
+                                <Label Content="Keep on" />
+                            </CheckBox>
+                            <Button Padding="10,0"
+                                    Margin="5,4"
+                                    HorizontalAlignment="Left"
+                                    Name="btnOpenLogsFolder"
+                                    Click="btnOpenLogsFolder_OnClick"
+                                    Content="{Binding Path=(l10n:DisplayString.sSettings_Advanced_OpenLogsFolder)}" />
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
             </TabItem>
 

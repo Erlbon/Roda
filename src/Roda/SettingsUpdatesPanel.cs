@@ -15,7 +15,7 @@ using System.Windows.Media;
 namespace Roda
 {
     // Roda addition (7 Dec 2026, 2315C-2320A): Roda's own share of "Roda and its parts" (3011A), built in code: Roda's
-    // row (pnlUpdates) and the foot (pnlUpdatesFoot); the parts' rows between them come from SettingsSpokesPanel.cs.
+    // row (pnlUpdates) and the pinned bar under it (pnlUpdatesBar); the parts' rows between them come from SettingsSpokesPanel.cs.
     // Roda looks once a day by itself (3024A, UpdateLook.cs) and "Check now" asks GitHub at once (2316A); nothing
     // downloads without a question. Roda's "Update" shows once something newer is found (2317A), downloads the setup
     // with progress, checks it (2319A), asks once and runs it silently (2318A). A Roda that was unzipped rather than
@@ -41,7 +41,7 @@ namespace Roda
             var grid = new Grid { Margin = new Thickness(5, 4, 5, 4) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var left = new StackPanel { Orientation = Orientation.Vertical, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Left };
+            var left = new StackPanel { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Left };
             left.Children.Add(new TextBlock { Text = "Roda", FontWeight = FontWeights.SemiBold });
             left.Children.Add(new TextBlock
             {
@@ -94,8 +94,8 @@ namespace Roda
                 pnlUpdates.Children.Add(_rowGoBack);
             }
 
-            // 3011A: the foot: one "Update all" (parts first, Roda last), "Check now", and when Roda last looked
-            var foot = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 8, 5, 8) };
+            // 3011A: one "Update all" (parts first, Roda last), "Check now", and when Roda last looked; 3921A: pinned under Roda's row
+            var foot = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 8, 5, 2) };
             _btnUpdateAll = new Button { Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0),
                 ToolTip = "Updates every part with a newer release, then Roda itself (it closes and starts again)." };
             _btnUpdateAll.Click += async (s, e) => await updateAllParts(includeRoda: true);
@@ -116,7 +116,20 @@ namespace Roda
             foot.Children.Add(install);
             _txtUpdateLooked = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Opacity = 0.8 };
             foot.Children.Add(_txtUpdateLooked);
-            pnlUpdatesFoot.Children.Add(foot);
+            pnlUpdatesBar.Children.Add(foot);
+
+            // 3921A: the bar slides down with the page's scroll, so it stays in view above the parts
+            barUpdates.Visibility = Visibility.Visible;
+            barUpdates.RenderTransform = new TranslateTransform();
+            ScrollViewer pageScroll = null;
+            barUpdates.Loaded += (s, e) =>
+            {
+                if (pageScroll != null) return;
+                for (DependencyObject d = barUpdates; d != null && pageScroll == null; d = VisualTreeHelper.GetParent(d))
+                    pageScroll = d as ScrollViewer;
+                if (pageScroll == null) return;
+                pageScroll.ScrollChanged += (s2, e2) => ((TranslateTransform)barUpdates.RenderTransform).Y = pageScroll.VerticalOffset;
+            };
 
             if (UpdateLook.Newest != null) showNewest(UpdateLook.Newest);
             showUpdateState();
