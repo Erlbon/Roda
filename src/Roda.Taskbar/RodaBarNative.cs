@@ -43,6 +43,13 @@ namespace Roda.Taskbar
 
         internal static readonly uint OwnPid = (uint)Environment.ProcessId;
 
+        [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr region, uint flags);
+
+        private const uint RDW_INVALIDATE = 0x1, RDW_ERASE = 0x4, RDW_ALLCHILDREN = 0x80, RDW_UPDATENOW = 0x100, RDW_FRAME = 0x400;
+
+        internal static void Repaint(IntPtr h) =>
+            RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
+
         internal static List<IntPtr> FindTaskbarWindows() => Roda.Interop.WindowInterop.FindTaskbarWindows();
 
         internal static bool IsTaskbarWindow(IntPtr h) => Roda.Interop.WindowInterop.IsTaskbarWindow(h);
