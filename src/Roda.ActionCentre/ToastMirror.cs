@@ -131,7 +131,7 @@ namespace Roda.ActionCentre
             {
                 Key = KeyPrefix + "group:" + GroupedApp,
                 Source = GroupedApp,
-                Title = list.Count == 1 ? lines[0] : GroupedApp + ": " + list.Count + " sessions",
+                Title = list.Count == 1 ? lines[0] : string.Format(Roda.Common.Localization.AutoTranslate.Text("{0}: {1} sessions"), GroupedApp, list.Count),
                 Message = list.Count == 1 ? list[0].Body : string.Join("\n", lines),
                 Colour = AlertColour.Blue,
                 Urgency = Listed(_urgent(), list[0]) ? AlertUrgency.Urgent : AlertUrgency.Normal,
