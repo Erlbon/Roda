@@ -246,7 +246,7 @@ namespace Roda.MenuBar
                 FontSize = 13, Opacity = 0.75,
             };
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Children = { name, about } };
-            var check = new Button { Content = AutoTranslate.Text("Check for updates"), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var check = new Button { Content = AutoTranslate.Text("Check for updates"), Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("CardButton") };
             check.Click += (s, e) =>
             {
                 RodaMenu.IsSubmenuOpen = false;
