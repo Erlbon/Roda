@@ -168,12 +168,9 @@
                                      AutomationProperties.Name="Search programs, files, machines and the clock"
                                      FontSize="30"
                                      FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                     Background="Transparent"
+                                     Style="{StaticResource RodaSearchBox}"
                                      Foreground="{DynamicResource ResourceKey=SearchResultText}"
                                      CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
-                                     BorderThickness="0"
-                                     Padding="0"
-                                     VerticalContentAlignment="Center"
                                      TextChanged="searchStr_TextChanged"
                                      PreviewKeyDown="searchStr_PreviewKeyDown"
                                      PreviewTextInput="searchStr_PreviewTextInput" />

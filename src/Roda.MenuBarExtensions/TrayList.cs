@@ -83,6 +83,8 @@ namespace Roda.MenuBarExtensions
 
             public TrayRow()
             {
+                _room.SetResourceReference(StyleProperty, "RodaComboBox");
+                _tick.SetResourceReference(StyleProperty, "RodaCheckBox");
                 Margin = new Thickness(4, 2, 4, 2);
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

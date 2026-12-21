@@ -621,11 +621,10 @@ namespace Roda.MenuBar
         {
             _search = new TextBox
             {
-                MinWidth = 200, Text = typed, Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center,
+                MinWidth = 200, Text = typed, VerticalAlignment = VerticalAlignment.Center,
             };
             _search.CaretIndex = typed.Length;   // a refill while the user types must not throw the caret back to the start
-            _search.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
-            _search.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "RodaBarText");
+            _search.SetResourceReference(FrameworkElement.StyleProperty, "RodaSearchBox");
             System.Windows.Automation.AutomationProperties.SetName(_search, "Find a file");
             var hint = new TextBlock
             {

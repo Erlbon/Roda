@@ -52,6 +52,7 @@ namespace Roda
         private StartupWindow()
         {
             InitializeComponent();
+            ButtonLook.Use(this);
             this.KeepInWorkArea();
             Title = Text("Startup programs");
             _keepButton = Btn("Keep", KeepSelected);

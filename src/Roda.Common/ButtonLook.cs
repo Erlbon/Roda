@@ -7,14 +7,20 @@ using System.Windows.Shapes;
 namespace Roda.Common
 {
     /// <summary>
-    /// A window or panel built in code that holds buttons with no style of their own calls <see cref="Use"/> once, so every
-    /// Button in it is a RodaButton (Buttons.xaml) instead of Windows' grey box. A button with a style of its own keeps it.
+    /// A window or panel built in code that holds buttons or input controls with no style of their own calls <see cref="Use"/>
+    /// once, so every Button is a RodaButton (Buttons.xaml) and every TextBox, PasswordBox, ComboBox, CheckBox and RadioButton
+    /// is the Roda class of Inputs.xaml, instead of Windows' grey box. A control with a style of its own keeps it.
     /// </summary>
     public static class ButtonLook
     {
         public static void Use(FrameworkElement scope)
         {
             scope.Resources[typeof(Button)] = Application.Current.FindResource("RodaButton");
+            scope.Resources[typeof(TextBox)] = Application.Current.FindResource("RodaTextBox");
+            scope.Resources[typeof(PasswordBox)] = Application.Current.FindResource("RodaPasswordBox");
+            scope.Resources[typeof(ComboBox)] = Application.Current.FindResource("RodaComboBox");
+            scope.Resources[typeof(CheckBox)] = Application.Current.FindResource("RodaCheckBox");
+            scope.Resources[typeof(RadioButton)] = Application.Current.FindResource("RodaRadioButton");
         }
 
         /// <summary>The close cross for a RodaIconButton, stroked in the bar's text colour.</summary>
