@@ -261,14 +261,8 @@ namespace Roda.MenuBar
 
         private void ShowView()
         {
-            void Look(Button button, bool on)
-            {
-                if (on) button.SetResourceReference(BackgroundProperty, "RodaAccent");
-                else button.Background = Brushes.Transparent;
-                button.SetResourceReference(ForegroundProperty, on ? "MenuBackgroundGradient" : "RodaBarText");
-            }
-            Look(btnGroups, !AtoZ);
-            Look(btnAtoZ, AtoZ);
+            btnGroups.Tag = AtoZ ? null : "sel";
+            btnAtoZ.Tag = AtoZ ? "sel" : null;
         }
         #endregion
 

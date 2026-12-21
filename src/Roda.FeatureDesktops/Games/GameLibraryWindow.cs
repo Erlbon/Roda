@@ -40,7 +40,6 @@ namespace Roda.FeatureDesktops.Games
         private static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
         private static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
         private static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
-        private static readonly Brush PlayBrush = Frozen(Color.FromRgb(0x2f, 0x6f, 0xd0));
 
         private readonly Grid _hero = new Grid { ClipToBounds = true };
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
@@ -94,7 +93,7 @@ namespace Roda.FeatureDesktops.Games
             _area = area;
             Consoles.Visibility = area == LibraryArea.Steam ? Visibility.Collapsed : Visibility.Visible;
             if (area != LibraryArea.Steam) Consoles.Area = area;
-            for (int i = 0; i < Areas.Length; i++) _areaButtons[i].Background = Areas[i].Area == area ? PlayBrush : Brushes.Transparent;
+            for (int i = 0; i < Areas.Length; i++) _areaButtons[i].Tag = Areas[i].Area == area ? "sel" : null;
             if (area != LibraryArea.Steam) Consoles.Focus();
         }
 
@@ -105,13 +104,9 @@ namespace Roda.FeatureDesktops.Games
             {
                 var b = new Button { Content = name };
                 _areaButtons.Add(b);
-                b.Foreground = Brushes.White;
-                b.Background = Brushes.Transparent;
-                b.BorderThickness = new Thickness(0);
+                b.SetResourceReference(StyleProperty, "RodaSegment");
                 b.Padding = new Thickness(14, 4, 14, 4);
                 b.Focusable = false;
-                b.Cursor = Cursors.Hand;
-                b.Template = FlatButton();
                 b.Click += (s, e) =>
                 {
                     ShowArea(area);
@@ -175,8 +170,8 @@ namespace Roda.FeatureDesktops.Games
             var outer = new Grid();
             outer.Children.Add(root);
             // with no games: the reason, and while Steam is on the PC, Open Steam and Steam Store to install some
-            _emptyButtons.Children.Add(SteamButton("Open Steam", PlayBrush, false));
-            _emptyButtons.Children.Add(SteamButton("Steam Store", Line, true));
+            _emptyButtons.Children.Add(SteamButton("Open Steam", true, false));
+            _emptyButtons.Children.Add(SteamButton("Steam Store", false, true));
             _emptyPanel.Children.Add(_empty);
             _emptyPanel.Children.Add(_emptyButtons);
             FeaturePoster.Band(_poster, FeatureKinds.Games);
@@ -345,12 +340,12 @@ namespace Roda.FeatureDesktops.Games
             }
             _line.Children.Add(facts);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(MakeButton("Play", PlayBrush, g, GameAction.Play, g.FullyInstalled));
-            buttons.Children.Add(MakeButton("Open its folder", Line, g, GameAction.OpenFolder, Directory.Exists(g.InstallPath ?? "")));
+            buttons.Children.Add(MakeButton("Play", true, g, GameAction.Play, g.FullyInstalled));
+            buttons.Children.Add(MakeButton("Open its folder", false, g, GameAction.OpenFolder, Directory.Exists(g.InstallPath ?? "")));
             if (!g.IsShortcut)
             {
-                buttons.Children.Add(MakeButton("Store page", Line, g, GameAction.StorePage, true));
-                buttons.Children.Add(MakeButton("Properties in Steam", Line, g, GameAction.Properties, true));
+                buttons.Children.Add(MakeButton("Store page", false, g, GameAction.StorePage, true));
+                buttons.Children.Add(MakeButton("Properties in Steam", false, g, GameAction.Properties, true));
             }
             _line.Children.Add(buttons);
         }
@@ -378,59 +373,35 @@ namespace Roda.FeatureDesktops.Games
             return parts;
         }
 
-        private Button MakeButton(string text, Brush back, SteamGame g, GameAction action, bool enabled)
+        private Button MakeButton(string text, bool hot, SteamGame g, GameAction action, bool enabled)
         {
             var b = new Button
             {
                 Content = text,
-                Background = back,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
                 Padding = new Thickness(14, 5, 14, 5),
                 Margin = new Thickness(0, 0, 8, 0),
                 IsEnabled = enabled,
                 Focusable = false,
-                Cursor = Cursors.Hand,
                 FontWeight = action == GameAction.Play ? FontWeights.SemiBold : FontWeights.Normal,
             };
-            b.Template = FlatButton();
+            b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => ActionAsked?.Invoke(g, action);
             return b;
         }
 
-        private Button SteamButton(string text, Brush back, bool store)
+        private Button SteamButton(string text, bool hot, bool store)
         {
             var b = new Button
             {
                 Content = text,
-                Background = back,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
                 Padding = new Thickness(14, 5, 14, 5),
                 Margin = new Thickness(0, 0, 8, 0),
                 Focusable = false,
-                Cursor = Cursors.Hand,
                 FontWeight = store ? FontWeights.Normal : FontWeights.SemiBold,
             };
-            b.Template = FlatButton();
+            b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => SteamAsked?.Invoke(store);
             return b;
-        }
-
-        internal static ControlTemplate FlatButton()
-        {
-            var bd = new FrameworkElementFactory(typeof(Border), "bd");
-            bd.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            bd.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            cp.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-            bd.AppendChild(cp);
-            var t = new ControlTemplate(typeof(Button)) { VisualTree = bd };
-            t.Triggers.Add(new Trigger { Property = IsMouseOverProperty, Value = true, Setters = { new Setter(OpacityProperty, 0.85, "bd") } });
-            t.Triggers.Add(new Trigger { Property = IsEnabledProperty, Value = false, Setters = { new Setter(OpacityProperty, 0.4, "bd") } });
-            return t;
         }
 
         private const double TileWidth = 230, TileHeight = 107.5;   // Steam's wide picture is 460 x 215

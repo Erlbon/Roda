@@ -83,7 +83,7 @@ namespace Roda.ActionCentre
             foreach (bool up in new[] { false, true })
             {
                 var add = new Button { Content = up ? "+ Add count-up..." : "+ Add count-down...", Margin = new Thickness(0, 0, 14, 0) };
-                add.SetResourceReference(StyleProperty, "LinkButton");
+                add.SetResourceReference(StyleProperty, "RodaLinkButton");
                 bool countUp = up;
                 add.Click += (s, e) => AddCount(countUp);
                 adds.Children.Add(add);

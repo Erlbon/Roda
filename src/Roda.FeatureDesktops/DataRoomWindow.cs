@@ -68,6 +68,7 @@ namespace Roda.FeatureDesktops
             Height = 600;
             Background = Ground;
             FontFamily = new FontFamily("Jost, Segoe UI");
+            Roda.Common.ButtonLook.Use(this);
 
             var root = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(_row1, Dock.Top);
@@ -175,9 +176,6 @@ namespace Roda.FeatureDesktops
                 Content = text,
                 Padding = new Thickness(10, 1, 10, 1),
                 Margin = new Thickness(0, 0, 6, 0),
-                Background = Lit,
-                Foreground = Ink,
-                BorderThickness = new Thickness(0),
             };
             b.Click += (s, e) => click();
             return b;
@@ -519,6 +517,7 @@ namespace Roda.FeatureDesktops
         public DataEntryDialog(string title, string name, string address, bool? inBrowser, string kind)
         {
             Title = title;
+            Roda.Common.ButtonLook.Use(this);
             _askAddress = address != null;
             _askOpenIn = inBrowser != null;
             _askKind = kind != null;

@@ -112,11 +112,9 @@ namespace Roda.MenuBar
                     Height = h,
                     Content = label,
                     Padding = new Thickness(2),
-                    BorderThickness = new Thickness(picked ? 2 : 1),
+                    Tag = picked ? "sel" : null,
                 };
-                btn.SetResourceReference(Control.BackgroundProperty, picked ? "RodaAccent" : "RodaBarRise");
-                btn.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
-                if (picked) btn.SetResourceReference(Control.ForegroundProperty, "MenuBackgroundGradient");   // the text on the accent, as the Phone room's buttons do
+                btn.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
                 AutomationProperties.SetName(btn, L("Screen {0} ({1}×{2})", idx + 1, mon.width, mon.height));
                 btn.Click += (s, e) =>
                 {

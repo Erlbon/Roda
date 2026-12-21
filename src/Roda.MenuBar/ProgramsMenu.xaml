@@ -429,77 +429,6 @@
                 </Grid>
             </DataTemplate>
 
-            <!-- the bar's buttons in the look of "Install programs" and "Edit"; a pressed toggle gets the accent line -->
-            <Style x:Key="BarButton" TargetType="Button">
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
-                                    BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}"
-                                    TextElement.Foreground="{DynamicResource RodaBarText}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </deco:DecoBorder>
-                            <ControlTemplate.Triggers>
-                                <MultiTrigger>
-                                    <MultiTrigger.Conditions>
-                                        <Condition Property="IsMouseOver" Value="True" />
-                                        <Condition Property="IsEnabled" Value="True" />
-                                    </MultiTrigger.Conditions>
-                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                                </MultiTrigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
-                                </Trigger>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="bd" Property="Opacity" Value="0.5" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-            <Style x:Key="BarToggle" TargetType="ToggleButton">
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="ToggleButton">
-                            <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
-                                    BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}"
-                                    TextElement.Foreground="{DynamicResource RodaBarText}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </deco:DecoBorder>
-                            <ControlTemplate.Triggers>
-                                <MultiTrigger>
-                                    <MultiTrigger.Conditions>
-                                        <Condition Property="IsMouseOver" Value="True" />
-                                        <Condition Property="IsEnabled" Value="True" />
-                                    </MultiTrigger.Conditions>
-                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                                </MultiTrigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
-                                </Trigger>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
-                                </Trigger>
-                                <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                                    <Setter TargetName="bd" Property="BorderThickness" Value="2" />
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="bd" Property="Opacity" Value="0.5" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
             <DataTemplate x:Key="ProgramInstallTemplate">
                 <MenuItem Style="{StaticResource ProgramRow}" Click="offerRow_Click" StaysOpenOnClick="True" ContextMenu="{x:Null}"
                           ToolTip="{Binding Path=ToolTip}">
@@ -683,19 +612,6 @@
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
-
-            <Style x:Key="ViewButton" TargetType="Button">
-                <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <deco:DecoBorder Background="{TemplateBinding Background}" CornerRadius="4" Padding="12,3">
-                                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
-                            </deco:DecoBorder>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
@@ -710,59 +626,22 @@
         <!-- Roda addition (8 Dec 2026, 2383A): the Edit toggle, at the right of the top row (RodaPE too, without the
              search box and the bin) -->
         <DockPanel Grid.Row="0" LastChildFill="True">
-        <ToggleButton x:Name="editToggle" DockPanel.Dock="Right" Margin="0,6,10,4" Padding="13,3" VerticalAlignment="Center"
-                      Checked="editToggle_Changed" Unchecked="editToggle_Changed" PreviewMouseLeftButtonDown="editToggle_PreviewMouseLeftButtonDown" FocusVisualStyle="{x:Null}" Cursor="Hand"
+        <ToggleButton x:Name="editToggle" Style="{DynamicResource RodaToggle}" Content="Edit" DockPanel.Dock="Right" Margin="0,6,10,4" Padding="13,3" VerticalAlignment="Center"
+                      Checked="editToggle_Changed" Unchecked="editToggle_Changed" PreviewMouseLeftButtonDown="editToggle_PreviewMouseLeftButtonDown"
                       AutomationProperties.Name="Edit the menu">
-            <ToggleButton.Template>
-                <ControlTemplate TargetType="ToggleButton">
-                    <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
-                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}">
-                        <TextBlock x:Name="txt" Text="Edit" Foreground="{DynamicResource RodaBarText}" />
-                    </deco:DecoBorder>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaAccent}" />
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                            <Setter TargetName="txt" Property="Foreground" Value="White" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </ToggleButton.Template>
         </ToggleButton>
         <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Install programs", left of Edit (desktop build;
              shown from code) -->
-        <Button x:Name="btnAddPrograms" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="13,3" VerticalAlignment="Center"
-                PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" Click="btnAddPrograms_PreviewMouseLeftButtonDown" FocusVisualStyle="{x:Null}" Cursor="Hand"
+        <Button x:Name="btnAddPrograms" Style="{DynamicResource RodaButton}" Content="Install programs" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="13,3" VerticalAlignment="Center"
+                PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" Click="btnAddPrograms_PreviewMouseLeftButtonDown"
                 Visibility="Collapsed" ToolTip="Install programs" AutomationProperties.Name="Install programs">
-            <Button.Template>
-                <ControlTemplate TargetType="Button">
-                    <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
-                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}">
-                        <TextBlock x:Name="txt" Text="Install programs" Foreground="{DynamicResource RodaBarText}" />
-                    </deco:DecoBorder>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Button.Template>
         </Button>
         <!-- Roda addition (11 Dec 2026): by category, or one list A to Z (desktop build; shown from code) -->
         <deco:DecoBorder x:Name="viewSwitch" DockPanel.Dock="Right" Margin="0,6,6,4" VerticalAlignment="Center" BorderThickness="1" CornerRadius="4"
                 BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal">
-                <Button x:Name="btnGroups" Content="Groups" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnGroups_Click" Click="btnGroups_Click" />
-                <Button x:Name="btnAtoZ" Content="A to Z" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnAtoZ_Click" Click="btnAtoZ_Click" />
+                <Button x:Name="btnGroups" Content="Groups" Style="{DynamicResource RodaSegment}" PreviewMouseLeftButtonDown="btnGroups_Click" Click="btnGroups_Click" />
+                <Button x:Name="btnAtoZ" Content="A to Z" Style="{DynamicResource RodaSegment}" PreviewMouseLeftButtonDown="btnAtoZ_Click" Click="btnAtoZ_Click" />
             </StackPanel>
         </deco:DecoBorder>
         <!-- Roda change (13 Dec 2026, Erlend: "make the program search bar longer and put the Groups - AZ - add - edit
@@ -789,9 +668,9 @@
         </DockPanel>
         <!-- Roda addition (8 Dec 2026, 2383A 2387B): what edit mode does, and the one uninstall button -->
         <DockPanel x:Name="editBar" Grid.Row="1" Margin="10,0,8,6" Visibility="Collapsed">
-            <Button x:Name="btnAddWebApp" DockPanel.Dock="Right" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center" Content="Add a web app..."
+            <Button x:Name="btnAddWebApp" Style="{DynamicResource RodaButton}" DockPanel.Dock="Right" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center" Content="Add a web app..."
                     PreviewMouseLeftButtonDown="btnAddWebApp_Click" Click="btnAddWebApp_Click" Visibility="Collapsed" />
-            <Button x:Name="btnUninstall" DockPanel.Dock="Right" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center"
+            <Button x:Name="btnUninstall" Style="{DynamicResource RodaButton}" DockPanel.Dock="Right" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center"
                     PreviewMouseLeftButtonDown="btnUninstall_Click" Click="btnUninstall_Click" Visibility="Collapsed">
                 <TextBlock x:Name="txtUninstall" />
             </Button>
@@ -802,14 +681,14 @@
              item around the menu takes the click); the code wires them (ProgramsMenu.Install.cs). -->
         <StackPanel x:Name="installBar" Grid.Row="1" Margin="10,0,8,6" Visibility="Collapsed">
             <DockPanel>
-                <Button x:Name="btnInstallDone" Style="{StaticResource BarButton}" DockPanel.Dock="Right" Padding="12,2" Margin="8,0,0,0" Content="Done" />
-                <Button x:Name="btnInstallRun" Style="{StaticResource BarButton}" DockPanel.Dock="Right" Padding="12,2" Margin="8,0,0,0">
+                <Button x:Name="btnInstallDone" Style="{DynamicResource RodaButton}" DockPanel.Dock="Right" Padding="12,2" Margin="8,0,0,0" Content="Done" />
+                <Button x:Name="btnInstallRun" Style="{DynamicResource RodaButton}" DockPanel.Dock="Right" Padding="12,2" Margin="8,0,0,0">
                     <TextBlock x:Name="txtInstallRun" />
                 </Button>
                 <WrapPanel VerticalAlignment="Center">
-                    <ToggleButton x:Name="tglOpenOnly" Style="{StaticResource BarToggle}" Padding="8,2" Margin="0,0,6,0" Content="Open source only" />
-                    <ToggleButton x:Name="tglClassic" Style="{StaticResource BarToggle}" Padding="8,2" Margin="0,0,6,0" Content="Classic" ToolTip="What most people use" />
-                    <ToggleButton x:Name="tglChoice" Style="{StaticResource BarToggle}" Padding="8,2" Margin="0,0,6,0" Content="Choice" ToolTip="Picked by the maker of the list" />
+                    <ToggleButton x:Name="tglOpenOnly" Style="{DynamicResource RodaToggle}" Padding="8,2" Margin="0,0,6,0" Content="Open source only" />
+                    <ToggleButton x:Name="tglClassic" Style="{DynamicResource RodaToggle}" Padding="8,2" Margin="0,0,6,0" Content="Classic" ToolTip="What most people use" />
+                    <ToggleButton x:Name="tglChoice" Style="{DynamicResource RodaToggle}" Padding="8,2" Margin="0,0,6,0" Content="Choice" ToolTip="Picked by the maker of the list" />
                 </WrapPanel>
             </DockPanel>
             <TextBlock x:Name="txtInstallHint" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="{DynamicResource RodaMuted}" FontSize="11.5"

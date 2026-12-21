@@ -1,5 +1,6 @@
 // Roda addition (7 Dec 2026, 1934B, 1951B, 1847C). Licensed under the Apache License 2.0, like the rest of this tree.
 #if !RODAPE
+using Roda.Common;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -1316,6 +1317,7 @@ namespace Roda.MenuBar
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
             panel.Children.Add(buttons);
+            ButtonLook.Use(this);
             Content = panel;
             Loaded += (s, e) => _address.Focus();
         }

@@ -23,6 +23,7 @@ namespace Roda.FeatureDesktops
         {
             _page = page;
             Title = title;
+            Roda.Common.ButtonLook.Use(this);
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;

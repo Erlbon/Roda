@@ -22,6 +22,28 @@ namespace Roda.Settings.Tests
             return Path.Combine(dir, Path.Combine(parts));
         }
 
+        // 21 Dec 2026: "one uniform look and behaviour per class of button". A file that builds a Button in code either styles
+        // it (a Roda.Common/Buttons.xaml class), or builds a window that does (RodaDialogWindow, ButtonLook.Use), or is a
+        // Settings page, which sits in SettingsUI's implicit RodaButton style. A new bare window would show Windows' grey box.
+        [Fact]
+        public void Buttons_built_in_code_get_a_Roda_button_class()
+        {
+            string root = Path.GetDirectoryName(SrcPath("Roda.sln"));
+            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel" };   // RescuePanel is Windows Forms
+            var styled = new System.Text.RegularExpressions.Regex(@"ButtonLook\.Use|RodaDialogWindow|UseStripStyle|StyleProperty|\bStyle\s*=|\.Style\b");
+            var bare = new System.Collections.Generic.List<string>();
+            foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
+            {
+                string rel = file.Substring(root.Length + 1);
+                if (rel.Contains("Tests") || rel.Contains("\\obj\\") || rel.Contains("\\bin\\")) continue;
+                string name = Path.GetFileName(file);
+                if (Array.Exists(settingsPages, p => name.StartsWith(p, StringComparison.Ordinal))) continue;
+                string text = File.ReadAllText(file);
+                if (System.Text.RegularExpressions.Regex.IsMatch(text, @"new (Button|ToggleButton)\b") && !styled.IsMatch(text)) bare.Add(rel);
+            }
+            Assert.True(bare.Count == 0, "Buttons built in code with no Roda button class: " + string.Join(", ", bare));
+        }
+
         // 2722 2723 (11 Dec 2026): "Roda deco: 2722: cut · 2723: double lines · 2724: no circles". The bars, menus and
         // the status panel draw their boxes with DecoBorder (cut corners), and the menus' tops and the bars' inner edges
         // carry the double line's second line.

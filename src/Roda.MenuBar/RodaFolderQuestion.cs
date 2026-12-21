@@ -4,6 +4,7 @@
 // we don't have to bring up the question again"). A folder that already holds Roda's things is kept as the choice
 // without asking: the first put happened before this question existed, and Settings can change it (2772A).
 #if !RODAPE   // the four places that ask are the desktop build's
+using Roda.Common;
 using System;
 using System.IO;
 using System.Linq;
@@ -65,6 +66,7 @@ namespace Roda.MenuBar
             buttons.Children.Add(_use);
             buttons.Children.Add(new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80, Padding = new Thickness(10, 2, 10, 2) });
             panel.Children.Add(buttons);
+            ButtonLook.Use(this);
             Content = panel;
             Show(Folder, null);
         }

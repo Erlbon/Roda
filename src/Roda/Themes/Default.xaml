@@ -5,6 +5,10 @@
                     xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
                     xmlns:common="clr-namespace:Roda.Common;assembly=Roda.Common"
                     xmlns:system="clr-namespace:System;assembly=mscorlib">
+    <!-- the buttons: one look per class, for every window and project (21 Dec 2026) -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Buttons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
     <!-- Font resources -->
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
          call FailFast (the Restart... / Shut down... confirm box crashed Roda). Segoe UI and Tahoma are in every WinPE. -->
@@ -684,54 +688,6 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsListBoxItem}" />
     </Style>
-    <!-- 2881A/2884A (13 Dec 2026): 4 px cut corners with raised/hover/sunken depth across all themes (Metal Light
-         gets its top-lit brushed gradient from DialogButtonNormalBackground / MenuHeaderButtonRaised / Sunken).
-         Settings' button; since 14 Dec 2026 every dialog's too (RodaDialogWindow below). -->
-    <Style x:Key="RodaDialogButton" TargetType="{x:Type Button}">
-        <Setter Property="Foreground" Value="{DynamicResource SettingsButtonForeground}" />
-        <Setter Property="Background" Value="{DynamicResource DialogButtonNormalBackground}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="10,3" />
-        <Setter Property="MinHeight" Value="26" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <deco:DecoBorder Name="Chrome"
-                                     Background="{TemplateBinding Background}"
-                                     BorderBrush="{TemplateBinding BorderBrush}"
-                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                     CornerRadius="4"
-                                     SnapsToDevicePixels="True">
-                        <ContentPresenter Margin="{TemplateBinding Padding}"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center"
-                                          RecognizesAccessKey="True" />
-                    </deco:DecoBorder>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
-                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
-                        </Trigger>
-                        <Trigger Property="IsDefault" Value="True">
-                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource DialogButtonDefaultBorder}" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.5" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
     <!-- Roda change (6 Dec 2026): a small window of Roda's own built in code (the clock's Convert dates) in the
          Settings colours: window.SetResourceReference(StyleProperty, "RodaDialogWindow"). The styles inside reach every
          text, box, list and button in the window. 14 Dec 2026: Jost (2720) and Settings' buttons in them too. -->
@@ -773,7 +729,7 @@
                 <Setter Property="Background" Value="{DynamicResource SettingsContentBackground}" />
                 <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
             </Style>
-            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource RodaDialogButton}" />
+            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource RodaButton}" />
         </Style.Resources>
     </Style>
 
@@ -2565,9 +2521,9 @@
         <Setter Property="Margin"
                 Value="12,7,12,17" />
     </Style>
-    <!-- 3458 (17 Dec 2026): one dialog button. The look is RodaDialogButton's (raised, pushed in while pressed, the focus border);
-         this style only gives the dialog its size and font. -->
-    <Style x:Key="RodaButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource RodaDialogButton}">
+    <!-- 3458 (17 Dec 2026): one dialog button. The look is RodaButton's (Roda.Common/Buttons.xaml); this style only gives the
+         dialog its size and font. -->
+    <Style x:Key="RodaButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource RodaButton}">
         <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=DialogFontFamily}" />
         <Setter Property="FontSize" Value="{DynamicResource ResourceKey=LargeFontSize}" />
         <Setter Property="MinWidth" Value="100" />

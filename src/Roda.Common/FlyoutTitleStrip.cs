@@ -53,7 +53,7 @@ namespace Roda.Common
         private void Show()
         {
             if (!_close) { _end.Content = _custom; return; }
-            var cross = new Button { Style = (Style)FindResource("FlyoutClose") };
+            var cross = new Button { Style = (Style)FindResource("RodaIconButton"), Width = 26, Height = 26, Content = ButtonLook.Cross(10, 1.5) };
             System.Windows.Automation.AutomationProperties.SetName(cross, AutoTranslate.Text("Close"));
             cross.Click += (s, e) => CloseHost();
             _end.Content = cross;

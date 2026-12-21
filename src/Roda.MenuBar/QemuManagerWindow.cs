@@ -105,13 +105,12 @@ namespace Roda.MenuBar
             Fill();
         }
 
-        // ---- toolbar: flat at rest, raised under the pointer (the dialog button's own hover) ----
+        // ---- toolbar: flat at rest, raised under the pointer ----
 
         private static Button Flat(string text) => new Button
         {
             Content = text,
-            Background = Brushes.Transparent,
-            BorderBrush = Brushes.Transparent,
+            Style = (Style)System.Windows.Application.Current.FindResource("RodaSegment"),
             Margin = new Thickness(0, 0, 2, 0),
             Padding = new Thickness(12, 4, 12, 4),
         };

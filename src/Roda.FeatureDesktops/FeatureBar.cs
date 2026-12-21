@@ -225,9 +225,6 @@ namespace Roda.FeatureDesktops
             SetPlaying(null, false);
         }
 
-        private static readonly Brush Lit = Frozen(Color.FromArgb(0x40, 0x6f, 0xb3, 0xff));
-        private static readonly Brush Hover = Frozen(Color.FromArgb(0x26, 0xff, 0xff, 0xff));
-
         internal static Brush Frozen(Color c)
         {
             var b = new SolidColorBrush(c);
@@ -235,33 +232,9 @@ namespace Roda.FeatureDesktops
             return b;
         }
 
-        /// <summary>A flat button as in the drawing: no Windows chrome, a faint light on hover, the lit blue when
-        /// checked (the layout in use).</summary>
-        private static ControlTemplate FlatTemplate(Type type)
+        internal static void StyleFlat(Button c)
         {
-            var bd = new FrameworkElementFactory(typeof(Border), "bd");
-            bd.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            bd.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            bd.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding("BorderThickness") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            bd.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            cp.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-            bd.AppendChild(cp);
-            var t = new ControlTemplate(type) { VisualTree = bd };
-            t.Triggers.Add(new Trigger { Property = IsMouseOverProperty, Value = true, Setters = { new Setter(Border.BackgroundProperty, Hover, "bd") } });
-            if (typeof(ToggleButton).IsAssignableFrom(type))
-                t.Triggers.Add(new Trigger { Property = ToggleButton.IsCheckedProperty, Value = true, Setters = { new Setter(Border.BackgroundProperty, Lit, "bd") } });
-            return t;
-        }
-
-        internal static void StyleFlat(Control c)
-        {
-            c.Template = FlatTemplate(c.GetType());
-            c.Background = Brushes.Transparent;
-            c.BorderThickness = new Thickness(0);
-            c.SetResourceReference(ForegroundProperty, "RodaBarText");
+            c.SetResourceReference(StyleProperty, "RodaSegment");
             c.VerticalAlignment = VerticalAlignment.Center;
         }
 
@@ -406,11 +379,7 @@ namespace Roda.FeatureDesktops
                 var parts = new StackPanel { Orientation = Orientation.Horizontal };
                 var tab = new Border { Child = parts, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = Brushes.Transparent, Background = Brushes.Transparent };
                 parts.Children.Add(b);
-                if (p.Front)
-                {
-                    tab.Background = new SolidColorBrush(Color.FromArgb(0x40, 0x6f, 0xb3, 0xff));
-                    tab.BorderBrush = new SolidColorBrush(Color.FromRgb(0x6f, 0xb3, 0xff));
-                }
+                if (p.Front) b.Tag = "sel";
                 if (p.Dim) b.Opacity = 0.5;
                 IntPtr hwnd = p.Window;
                 Action click = p.Click;
@@ -422,17 +391,15 @@ namespace Roda.FeatureDesktops
 
         private const double TabHeight = 25, CloseWidth = 30;   // with the tab's 2 px line and the bar's own line: the 30 px
 
-        private static readonly ControlTemplate CloseTemplate = MakeCloseTemplate();
-
-        /// <summary>The ways to close a window from its tab. The X is as high as the tab, and red under the mouse. The
+        /// <summary>The ways to close a window from its tab. The X is as high as the tab. The
         /// Code desktop's small marks get no X (one window may hold several sessions, and a slip would end them all):
         /// there it is the right-click menu or a middle click.</summary>
         private void AddClose(Border tab, StackPanel parts, IntPtr hwnd, bool x)
         {
             if (x)
             {
-                var close = new Button { Template = CloseTemplate, Width = CloseWidth, Height = TabHeight, Focusable = false, ToolTip = "Close window" };
-                close.SetResourceReference(ForegroundProperty, "RodaBarText");
+                var close = new Button { Content = Roda.Common.ButtonLook.Cross(11, 2), Width = CloseWidth, Height = TabHeight, Focusable = false, ToolTip = "Close window" };
+                close.SetResourceReference(StyleProperty, "RodaIconButton");
                 System.Windows.Automation.AutomationProperties.SetName(close, "Close window");
                 close.Click += (s, e) => ClosePicked?.Invoke(this, hwnd);
                 parts.Children.Add(close);
@@ -446,30 +413,6 @@ namespace Roda.FeatureDesktops
                 e.Handled = true;
                 ClosePicked?.Invoke(this, hwnd);
             };
-        }
-
-        private static ControlTemplate MakeCloseTemplate()
-        {
-            var bd = new FrameworkElementFactory(typeof(Border), "bd");
-            bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);   // the whole of it takes the click, not only the lines
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-            var cross = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path), "cross");
-            var lines = new GeometryGroup { Children = { new LineGeometry(new Point(0, 0), new Point(11, 11)), new LineGeometry(new Point(0, 11), new Point(11, 0)) } };
-            lines.Freeze();
-            cross.SetValue(System.Windows.Shapes.Path.DataProperty, lines);
-            cross.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, 2.0);
-            cross.SetValue(System.Windows.Shapes.Shape.StrokeProperty, new TemplateBindingExtension(ForegroundProperty));
-            cross.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            cross.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-            bd.AppendChild(cross);
-            var t = new ControlTemplate(typeof(Button)) { VisualTree = bd };
-            t.Triggers.Add(new Trigger
-            {
-                Property = IsMouseOverProperty,
-                Value = true,
-                Setters = { new Setter(Border.BackgroundProperty, Frozen(Color.FromRgb(0xd9, 0x36, 0x2e)), "bd"), new Setter(System.Windows.Shapes.Shape.StrokeProperty, Brushes.White, "cross") },
-            });
-            return t;
         }
 
         /// <summary>The hover box of a program: its name, then the lines from <see cref="HoverLines"/>, read again each

@@ -55,7 +55,8 @@ namespace Roda.FeatureDesktops.Tabs
             SetRow(_area, 1);
             if (homeName != null)
             {
-                _home = new Button { Content = homeName, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(0) };
+                _home = new Button { Content = homeName, Padding = new Thickness(14, 6, 14, 6) };
+                _home.SetResourceReference(StyleProperty, "RodaSegment");
                 _home.Click += (s, e) => Select(null, focus: false);
                 _strip.Children.Add(_home);
             }
@@ -87,7 +88,8 @@ namespace Roda.FeatureDesktops.Tabs
 
             TabNative.Own(window, new WindowInteropHelper(owner).Handle);
             var tab = new Tab { Name = name, ProcessId = processId, Window = window };
-            tab.Button = new Button { Content = name, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(0) };
+            tab.Button = new Button { Content = name, Padding = new Thickness(14, 6, 14, 6) };
+            tab.Button.SetResourceReference(StyleProperty, "RodaSegment");
             tab.Button.Click += (s, e) => Select(tab, focus: true);
             _strip.Children.Add(tab.Button);
             _tabs.Add(tab);
@@ -146,9 +148,7 @@ namespace Roda.FeatureDesktops.Tabs
         private static void Mark(Button button, bool selected)
         {
             if (button == null) return;
-            if (selected) button.SetResourceReference(BackgroundProperty, "SearchTitleBackground");
-            else button.Background = Brushes.Transparent;
-            button.SetResourceReference(Control.ForegroundProperty, "SearchTitleText");
+            button.Tag = selected ? "sel" : null;
         }
 
         private void Hook(Window owner)

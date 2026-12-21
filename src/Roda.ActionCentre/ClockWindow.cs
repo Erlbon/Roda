@@ -142,8 +142,8 @@ namespace Roda.ActionCentre
         private Button Sign(string icon, bool chosen)
         {
             var path = new Path { Width = 16, Height = 16, Data = (Geometry)FindResource(icon), Style = (Style)FindResource("IconPath") };
-            var sign = new Button { Content = path, Focusable = false, Tag = chosen ? "sel" : null };
-            sign.SetResourceReference(StyleProperty, "BlockToggle");
+            var sign = new Button { Content = path, Width = 30, Height = 24, Focusable = false, Tag = chosen ? "sel" : null };
+            sign.SetResourceReference(StyleProperty, "RodaSegment");
             return sign;
         }
 
@@ -163,7 +163,7 @@ namespace Roda.ActionCentre
             {
                 int index = i;
                 var button = new Button { Content = names[i] };
-                button.SetResourceReference(StyleProperty, "BlockToggle");
+                button.SetResourceReference(StyleProperty, "RodaSegment");
                 button.Width = width;
                 if (double.IsNaN(width)) button.Padding = new Thickness(10, 0, 10, 0);
                 if (double.IsNaN(width) && names[i] is string s) button.Content = new TextBlock { Text = s, Margin = new Thickness(10, 0, 10, 0) };

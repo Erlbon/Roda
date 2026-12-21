@@ -180,6 +180,7 @@ namespace Roda
                 panel.Children.Add(_status);
                 panel.Children.Add(_note);
                 panel.Children.Add(_button);
+                ButtonLook.Use(this);
                 Content = panel;
                 Loaded += async (s, e) => await Run();
                 Closing += (s, e) =>
