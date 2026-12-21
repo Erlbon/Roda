@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows.Controls;
 
 namespace Roda.ActionCentre
@@ -17,9 +18,12 @@ namespace Roda.ActionCentre
         /// <summary>Adds the screen's feature-desktop entries to a right-click menu.</summary>
         public static Action<ItemsControl, string> FillScreenMenu { get; set; }
 
-        /// <summary>Adds every screen with its room choices to the desktop button's list; the device name says which
-        /// screen the button is on.</summary>
-        public static Action<ItemsControl, string> FillScreenList { get; set; }
+        /// <summary>3931: adds one screen's room choices (the kinds to make it, or its room's own menu) to a menu; the
+        /// device name says which screen. The room button on the screen's line in the desktop button's list opens it.</summary>
+        public static Action<ItemsControl, string> FillRooms { get; set; }
+
+        /// <summary>Every connected screen: its device name, Windows' number for it, and whether it is the main one.</summary>
+        public static Func<IReadOnlyList<(string Device, int Number, bool Main)>> Screens { get; set; }
 
         /// <summary>Docks the feature desktops' own bars again (2164A): a menu bar that opens on a feature screen after
         /// them would otherwise sit under the feature bar instead of above it.</summary>

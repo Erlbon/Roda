@@ -20,12 +20,17 @@ namespace Roda.VirtualDesktops
     {
         /// <summary>A picture of the screen, in its proportions, left of <paramref name="list"/> (the list's top left
         /// corner); null when there is no room for one worth looking at.</summary>
-        public static Rect? Picture(Rect screen, Point list, double gap, double maxWidth, double minWidth)
+        public static Rect? Picture(Rect screen, Point list, double gap, double maxWidth, double minWidth, double listRight = double.NaN, double screenRight = double.NaN)
         {
             double width = Math.Floor(Math.Min(maxWidth, list.X - screen.Left - 2 * gap));
+            bool left = width >= minWidth;
+            // 3924A: the list stands near the screen's left edge, so the picture goes on its right
+            if (!left && !double.IsNaN(listRight) && !double.IsNaN(screenRight))
+                width = Math.Floor(Math.Min(maxWidth, screenRight - listRight - 2 * gap));
             if (width < minWidth) return null;
             double height = Math.Round(width * screen.Height / screen.Width);
-            return new Rect(list.X - gap - width, Math.Max(screen.Top, Math.Min(list.Y, screen.Bottom - height)), width, height);
+            double x = left ? list.X - gap - width : listRight + gap;
+            return new Rect(x, Math.Max(screen.Top, Math.Min(list.Y, screen.Bottom - height)), width, height);
         }
 
         /// <summary>The part of a window that is on the screen, in the window's own pixels, and where it goes in the
@@ -102,9 +107,10 @@ namespace Roda.VirtualDesktops
         }
 
         /// <summary>Shows the screen as the given windows (topmost first) make it, left of the list whose top left
-        /// corner is <paramref name="list"/> (screen pixels). <paramref name="of"/>: the screen the windows are on, when
+        /// corner is <paramref name="list"/> (screen pixels); right of it, from <paramref name="listRight"/>, when the left has no
+        /// room (3924A). <paramref name="of"/>: the screen the windows are on, when
         /// it is not the one the list is on.</summary>
-        public void ShowBeside(Point list, IReadOnlyList<IntPtr> windows, Brush back, Brush edge, Rect? of = null)
+        public void ShowBeside(Point list, double listRight, IReadOnlyList<IntPtr> windows, Brush back, Brush edge, Rect? of = null)
         {
             if (ScreenAt(list) is not Rect listScreen) return;
             Rect screen = of ?? listScreen;
@@ -115,7 +121,7 @@ namespace Roda.VirtualDesktops
             double dpi = GetDpiForWindow(h) / 96.0;
             int inset = (int)Math.Round(Inset * dpi);
             // the picture has the shown screen's proportions, but stands where the list's screen is
-            Rect? place = DesktopPreviewLayout.Picture(new Rect(listScreen.Location, screen.Size), list, Gap * dpi + inset, WidestPicture * dpi, NarrowestPicture * dpi);
+            Rect? place = DesktopPreviewLayout.Picture(new Rect(listScreen.Location, screen.Size), list, Gap * dpi + inset, WidestPicture * dpi, NarrowestPicture * dpi, listRight, listScreen.Right);
             if (place == null) { HidePicture(); return; }
             Rect p = place.Value;
             Place(h, new Rect(p.X - inset, p.Y - inset, p.Width + 2 * inset, p.Height + 2 * inset), dpi);

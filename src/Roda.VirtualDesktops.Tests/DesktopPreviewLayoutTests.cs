@@ -24,6 +24,15 @@ namespace Roda.VirtualDesktops.Tests
         }
 
         [Fact]
+        public void With_no_room_on_the_left_the_picture_stands_right_of_the_list() // 3924A
+        {
+            Rect p = DesktopPreviewLayout.Picture(Screen, new Point(12, 40), gap: 10, maxWidth: 480, minWidth: 180, listRight: 330, screenRight: 1920).Value;
+            Assert.Equal(new Rect(340, 40, 480, 270), p);
+            // too narrow on both sides: none
+            Assert.Null(DesktopPreviewLayout.Picture(Screen, new Point(12, 40), gap: 10, maxWidth: 480, minWidth: 180, listRight: 330, screenRight: 500));
+        }
+
+        [Fact]
         public void Only_the_part_of_a_window_that_is_on_the_screen_is_drawn() // 2871A
         {
             // hangs 100 px off the left edge, with a 7 px shadow frame around what is seen
