@@ -4217,6 +4217,7 @@
   "Recent": "Nylig",
   "{0} more folders": "{0} mapper til",
   "Search": "Søk",
+  "{0}: {1} sessions": "{0}: {1} økter",
   "Chat history...": "Samtalehistorikk...",
   "sent": "sendt",
   "Engine: libpurple": "Motor: libpurple",
@@ -7183,6 +7184,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+    "Claude": "a program's name",
   "Attach": "name",
   "Cannot join the group: ": "compared",
   "Cannot sign out: ": "compared",
