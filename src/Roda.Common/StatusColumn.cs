@@ -105,9 +105,26 @@ namespace Roda.Common
             Changed?.Invoke();
         }
 
-        /// <summary>How wide an end of the menu bar the status panel and its rail take (DIP): the time's width under the bar
-        /// (3890C); otherwise the whole open panel covers the bar's end.</summary>
-        public static double BarEndTakes(bool open) => open && !UnderBar ? PanelWidth : CornerWidth;
+        /// <summary>21 Dec 2026 (Erlend: the clock takes "as much width as the system panel in unfolded setting"): over the
+        /// open panel the time's plate is as wide as the panel, where the bar has the room.</summary>
+        public static bool ClockSpansPanel { get; private set; }
+
+        /// <summary>Set by the status panel when it is placed: the width (DIP) of the screen it stands on.</summary>
+        public static void SetPanelScreenWidth(double width)
+        {
+            bool spans = ClockCanSpan(width);
+            if (ClockSpansPanel == spans) return;
+            ClockSpansPanel = spans;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Each half of the bar holds the open panel's width and a full head, with the desktop button (about 240) in
+        /// the middle. On a narrower screen the time keeps its own width, so the bar's buttons stay (3890C).</summary>
+        public static bool ClockCanSpan(double screenWidth) => screenWidth >= 2 * (PanelWidth + HeadWidth) + 240;
+
+        /// <summary>How wide an end of the menu bar the status panel and its rail take (DIP): closed, the time's width; open,
+        /// the panel's, but on a narrow screen under the bar still only the time's (3890C).</summary>
+        public static double BarEndTakes(bool open) => open && (!UnderBar || ClockSpansPanel) ? PanelWidth : CornerWidth;
 
         // ---- shared state: the panel's, read by every bar ----
 

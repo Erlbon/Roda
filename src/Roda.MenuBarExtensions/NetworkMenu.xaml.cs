@@ -129,7 +129,8 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        /// <summary>Once a second while the wired icon shows: each LED from its byte counter.</summary>
+        /// <summary>Once a second while the wired icon shows: each LED from its byte counter. A lit one pulses slowly (21 Dec
+        /// 2026: held steadily lit, a line in use never moved).</summary>
         private void LedTick_Tick(object sender, EventArgs e)
         {
             if (wiredIcon.Visibility != Visibility.Visible || _ledLink == null) return;
@@ -137,8 +138,8 @@ namespace Roda.MenuBarExtensions
             {
                 var stats = _ledLink.GetIPStatistics();
                 DateTime now = DateTime.Now;
-                ledSent.Opacity = _sent.Read(stats.BytesSent, now) ? LedLit : LedDark;
-                ledReceived.Opacity = _received.Read(stats.BytesReceived, now) ? LedLit : LedDark;
+                Pulse(ledSent, _sent.Read(stats.BytesSent, now));
+                Pulse(ledReceived, _received.Read(stats.BytesReceived, now));
             }
             catch (System.Net.NetworkInformation.NetworkInformationException)
             {
@@ -146,7 +147,10 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        private const double LedLit = 1.0, LedDark = 0.1;
+        private static void Pulse(UIElement led, bool lit)
+        {
+            if (led.HasAnimatedProperties != lit) led.BeginAnimation(OpacityProperty, lit ? Roda.ActionCentre.PanelWindow.SlowBlink : null);
+        }
 
         private WiredLink WorkingWired => _wired.Count > 0 && _wired[0].Working ? _wired[0] : null;
 

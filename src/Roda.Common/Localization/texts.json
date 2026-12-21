@@ -7123,6 +7123,7 @@
   "M2,10 L2.6,7.4 L8.6,1.4 L10.6,3.4 L4.6,9.4 Z": "a drawn shape (path data)",
   "M2,2 L10,10 M10,2 L2,10": "a drawn shape (path data)",
   "M6,1 V11 M1,6 H11": "a drawn shape (path data)",
+  "M4 5h16v14H4z M8 9l3 3-3 3 M13 15h3": "a drawn shape (path data)",
   "{0} did not take the shell window within {1:0} s": "written to the log",
   "Current user Run": "the name of a Windows startup place, shown beside its command",
   "All users Run": "the name of a Windows startup place, shown beside its command",
