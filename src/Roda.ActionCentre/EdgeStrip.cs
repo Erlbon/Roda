@@ -75,6 +75,26 @@ namespace Roda.ActionCentre
             };
         }
 
+        /// <summary>3935A (21 Dec 2026): a thin amber tab on the borderline, so a new user can see the panel is there. A click
+        /// opens the panel; hovering the strip still does.</summary>
+        public void ShowHandle(Action<EdgeStrip> open, string name)
+        {
+            var handle = new Border
+            {
+                Width = StripWidthDip - 2,
+                Height = 36,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = Side == PanelSide.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+                CornerRadius = Side == PanelSide.Left ? new CornerRadius(0, 3, 3, 0) : new CornerRadius(3, 0, 0, 3),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = name,
+            };
+            handle.SetResourceReference(Border.BackgroundProperty, "RodaBarAmber");
+            System.Windows.Automation.AutomationProperties.SetName(handle, name);
+            handle.MouseLeftButtonUp += (s, e) => { e.Handled = true; open(this); };
+            _band.Child = handle;
+        }
+
         /// <summary>The pointer came into the strip (2690A, 11 Dec 2026). The host then runs its fast edge check while the
         /// pointer stays or a panel is open; until then nothing polls the pointer. Raised only where the strip is
         /// drawn: above and below the band the window is fully transparent and clicks (and the pointer) pass through.</summary>
