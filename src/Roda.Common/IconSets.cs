@@ -24,7 +24,7 @@ namespace Roda.Common
         public const string Folder = "IconSets";
 
         /// <summary>The names of the icons: each set answers to "Icon." and one of these.</summary>
-        public const string Programs = "Programs", Places = "Places", Machines = "Machines", Settings = "Settings",
+        public const string Programs = "Programs", Places = "Places", Machines = "Machines", Tasks = "Tasks", Settings = "Settings",
             Sleep = "Sleep", SignOut = "SignOut", Restart = "Restart", ShutDown = "ShutDown", LightDark = "LightDark",
             LightDarkBar = "LightDarkBar",   // the same sign on the menu bar, where it is smaller
             PowerRail = "PowerRail",   // the power sign at the size of the rail's button: the coloured set's brass fills the box

@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using Roda.InfoStamp;
+using Xunit;
+
+namespace Roda.InfoStamp.Tests
+{
+    /// <summary>Cards 3960A-3968A: the task manager's readings, its tree, and ending a task.</summary>
+    public class TaskManagerTests
+    {
+        private static RunningTask T(int pid, int parent, string name, double cpu = 0, ulong memory = 0, int minutesAgo = 10, int session = 1) =>
+            new RunningTask { Pid = pid, ParentPid = parent, Name = name, CpuShare = cpu, PrivateBytes = memory, SessionId = session, Started = new DateTime(2026, 12, 21, 12, 0, 0).AddMinutes(-minutesAgo) };
+
+        [Fact]
+        public void The_reading_finds_this_program_with_its_start_time_and_the_tasks_it_started()
+        {
+            using Process child = Process.Start(new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false });
+            try
+            {
+                var tasks = TaskList.Take();
+                var self = tasks.Single(t => t.Pid == Environment.ProcessId);
+                Assert.True(Math.Abs((self.Started.Value - Process.GetCurrentProcess().StartTime).TotalSeconds) < 2);
+                Assert.True(self.PrivateBytes > 0);
+                Assert.Equal(Environment.ProcessId, tasks.Single(t => t.Pid == child.Id).ParentPid);
+            }
+            finally { child.Kill(); }
+        }
+
+        [Fact]
+        public void A_tree_is_folded_to_its_roots_with_totals_and_opens_where_it_is_expanded()
+        {
+            var tasks = new[] { T(10, 1, "chrome", 0.05, 100), T(11, 10, "chrome", 0.10, 200), T(12, 10, "chrome", 0.01, 50), T(20, 1, "code", 0.20, 10) };
+            var folded = TaskTree.Build(tasks, true, TaskColumn.Cpu, true, "", new HashSet<string>());
+            Assert.Equal(new[] { 20, 10 }, folded.Select(r => r.Task.Pid));   // pid 1 is not running: both are roots; code 0.20 beats chrome's total 0.16
+            Assert.Equal(0.16, folded[1].Cpu, 3);
+            Assert.Equal(350UL, folded[1].Memory);
+            Assert.Equal(2, folded[1].Below);
+
+            var open = TaskTree.Build(tasks, true, TaskColumn.Cpu, true, "", new HashSet<string> { TaskTree.KeyOf(tasks[0]) });
+            Assert.Equal(new[] { 20, 10, 11, 12 }, open.Select(r => r.Task.Pid));
+            Assert.Equal(new[] { 0, 0, 1, 1 }, open.Select(r => r.Depth));
+        }
+
+        [Fact]
+        public void A_number_that_was_reused_does_not_make_the_old_parent_a_parent()
+        {
+            // pid 10 started after pid 11, so 11's "parent 10" was another program that has since ended
+            var tasks = new[] { T(10, 1, "new", minutesAgo: 1), T(11, 10, "old", minutesAgo: 30) };
+            var rows = TaskTree.Build(tasks, true, TaskColumn.Name, false, "", new HashSet<string>());
+            Assert.Equal(2, rows.Count);
+            Assert.All(rows, r => Assert.Equal(0, r.Depth));
+        }
+
+        [Fact]
+        public void Sorting_by_running_time_and_by_start_time_are_opposites_and_search_gives_a_flat_list()
+        {
+            var tasks = new[] { T(1, 0, "old", minutesAgo: 90), T(2, 0, "mid", minutesAgo: 30), T(3, 0, "new", minutesAgo: 2) };
+            Assert.Equal(new[] { 1, 2, 3 }, TaskTree.Build(tasks, false, TaskColumn.Started, false, "", null).Select(r => r.Task.Pid));
+            Assert.Equal(new[] { 1, 2, 3 }, TaskTree.Build(tasks, false, TaskColumn.RunningFor, true, "", null).Select(r => r.Task.Pid));
+            Assert.Equal(new[] { 2 }, TaskTree.Build(tasks, true, TaskColumn.Name, false, "mi", null).Select(r => r.Task.Pid));
+            Assert.Equal(new[] { 3 }, TaskTree.Build(tasks, true, TaskColumn.Name, false, "3", null).Select(r => r.Task.Pid));
+        }
+
+        [Fact]
+        public void Core_windows_tasks_cannot_be_ended_and_roda_and_services_are_asked_first()
+        {
+            Assert.Equal(EndRisk.Core, TaskActions.Classify(T(700, 4, "csrss", session: 0), 5000));
+            Assert.Equal(EndRisk.Core, TaskActions.Classify(T(4, 0, "System", session: 0), 5000));
+            Assert.Equal(EndRisk.Roda, TaskActions.Classify(T(5000, 4, "Roda"), 5000));
+            Assert.Equal(EndRisk.System, TaskActions.Classify(T(900, 700, "spooler", session: 0), 5000));
+            Assert.Equal(EndRisk.Normal, TaskActions.Classify(T(900, 700, "notepad"), 5000));
+            Assert.Equal(EndRisk.Roda, TaskActions.Classify(new[] { T(900, 700, "notepad"), T(5000, 4, "Roda") }, 5000));
+        }
+
+        [Fact]
+        public void Ending_by_force_stops_the_task_and_its_tree_and_never_a_task_that_has_the_number_now()
+        {
+            using Process parent = Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 60 127.0.0.1 >nul") { CreateNoWindow = true, UseShellExecute = false });
+            using Process loner = Process.Start(new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false });
+            try
+            {
+                RunningTask kids = null;
+                for (int i = 0; i < 50 && kids == null; i++)
+                {
+                    System.Threading.Thread.Sleep(100);
+                    kids = TaskList.Take().FirstOrDefault(t => t.ParentPid == parent.Id);
+                }
+                Assert.NotNull(kids);
+                var all = TaskList.Take();
+                RunningTask lonerTask = all.Single(t => t.Pid == loner.Id);
+
+                // gentle end has nothing to ask: a console program has no window
+                Assert.False(TaskActions.EndGently(lonerTask));
+                Assert.False(loner.HasExited);
+
+                // the same number with another start time is another program: nothing happens
+                var impostor = new RunningTask { Pid = loner.Id, Started = lonerTask.Started.Value.AddHours(-5) };
+                Assert.Equal(EndResult.Replaced, TaskActions.EndNow(impostor, false));
+                Assert.False(loner.HasExited);
+
+                Assert.Equal(EndResult.Ended, TaskActions.EndNow(lonerTask, false));
+                Assert.True(loner.WaitForExit(5000));
+
+                RunningTask parentTask = all.Single(t => t.Pid == parent.Id);
+                Assert.Equal(EndResult.Ended, TaskActions.EndNow(parentTask, true));
+                Assert.True(parent.WaitForExit(5000));
+                Assert.True(Process.GetProcesses().All(p => p.Id != kids.Pid) || WaitGone(kids.Pid));
+                Assert.Equal(EndResult.Gone, TaskActions.EndNow(lonerTask, false));
+            }
+            finally
+            {
+                if (!loner.HasExited) loner.Kill();
+                if (!parent.HasExited) parent.Kill(true);
+            }
+        }
+
+        private static bool WaitGone(int pid)
+        {
+            for (int i = 0; i < 30; i++)
+            {
+                if (Process.GetProcesses().All(p => p.Id != pid)) return true;
+                System.Threading.Thread.Sleep(100);
+            }
+            return false;
+        }
+
+        [Theory]
+        [InlineData("notepad", "notepad", "")]
+        [InlineData("  notepad  C:\\a b.txt ", "notepad", "C:\\a b.txt")]
+        [InlineData("\"C:\\Program Files\\x\\y.exe\" /s", "C:\\Program Files\\x\\y.exe", "/s")]
+        [InlineData("", "", "")]
+        public void Run_new_task_splits_the_program_from_its_arguments(string text, string program, string arguments)
+        {
+            Assert.Equal((program, arguments), TaskActions.SplitCommand(text));
+        }
+    }
+}
