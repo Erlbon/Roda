@@ -30,12 +30,12 @@ namespace Roda.MenuBar
         private readonly TextBlock _hint = new TextBlock { Text = L("Type to find a machine"), IsHitTestVisible = false, Margin = new Thickness(3, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _tagChip = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _modeButtons = new StackPanel { Orientation = Orientation.Horizontal };
-        private readonly TextBlock _groupsLabel = new TextBlock { Text = L("Groups") };
-        private readonly TextBlock _atoZLabel = new TextBlock { Text = L("A to Z") };
+        private readonly Button _groupsButton = new Button { Content = L("Groups") };
+        private readonly Button _atoZButton = new Button { Content = L("A to Z") };
         private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         private readonly StackPanel _content = new StackPanel();
 
-        private readonly DecoBorder _editToggle;
+        private readonly ToggleButton _editToggle = new ToggleButton { Content = L("Edit"), Padding = new Thickness(13, 3, 13, 3), Margin = new Thickness(0, 0, 8, 0) };
         private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
 
         private bool _atoZ;
@@ -60,23 +60,22 @@ namespace Roda.MenuBar
 
             var top = new DockPanel { Margin = new Thickness(10, 6, 10, 4), LastChildFill = false };
             var add = Pill(L("Add"), null);
-            add.Margin = new Thickness(0, 0, 0, 0);
-            Click(add, () => ShowAddMenu(add));
+            Press(add, () => ShowAddMenu(add));
             DockPanel.SetDock(add, Dock.Right);
             top.Children.Add(add);
 
-            // 2970B: the Edit toggle is made like the Programs menu's: a bordered word, blue while on
-            _editToggle = Pill(L("Edit"), ToggleEdit);
-            _editToggle.Margin = new Thickness(0, 0, 8, 0);
+            // 2970B: the Edit toggle is made like the Programs menu's
+            _editToggle.SetResourceReference(StyleProperty, "RodaToggle");
+            Press(_editToggle, ToggleEdit);
             AutomationProperties.SetName(_editToggle, L("Edit the panel"));
             DockPanel.SetDock(_editToggle, Dock.Right);
             top.Children.Add(_editToggle);
 
-            var mode = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 10, 0), Child = _modeButtons };
+            var mode = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 10, 0), Child = _modeButtons };
             mode.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             mode.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
-            _modeButtons.Children.Add(ModeButton(_groupsLabel, false));
-            _modeButtons.Children.Add(ModeButton(_atoZLabel, true));
+            _modeButtons.Children.Add(ModeButton(_groupsButton, false));
+            _modeButtons.Children.Add(ModeButton(_atoZButton, true));
             DockPanel.SetDock(mode, Dock.Right);
             top.Children.Add(mode);
 
@@ -181,37 +180,36 @@ namespace Roda.MenuBar
             }
         }
 
-        private DecoBorder ModeButton(TextBlock label, bool atoZ)
+        private Button ModeButton(Button b, bool atoZ)
         {
-            var b = new DecoBorder { Child = label, CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 3, 12, 3), Cursor = Cursors.Hand };
-            AutomationProperties.SetName(b, label.Text);
-            Click(b, () => { _atoZ = atoZ; ShowMode(); Refresh(true); });
+            b.SetResourceReference(StyleProperty, "RodaSegment");
+            AutomationProperties.SetName(b, (string)b.Content);
+            Press(b, () => { _atoZ = atoZ; ShowMode(); Refresh(true); });
             return b;
         }
 
         private void ShowMode()
         {
-            void Set(TextBlock label, bool on)
-            {
-                var b = (DecoBorder)label.Parent;
-                if (on) b.SetResourceReference(Border.BackgroundProperty, "RodaAccent"); else b.Background = Brushes.Transparent;
-                if (on) label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarPanel");
-                else label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            }
-            Set(_groupsLabel, !_atoZ);
-            Set(_atoZLabel, _atoZ);
+            _groupsButton.Tag = _atoZ ? null : "sel";
+            _atoZButton.Tag = _atoZ ? "sel" : null;
         }
 
-        private DecoBorder Pill(string text, Action act)
+        private Button Pill(string text, Action act)
         {
-            var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
-            label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            var pill = new DecoBorder { Child = label, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(13, 3, 13, 3), Cursor = Cursors.Hand };
-            pill.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            pill.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
+            var pill = new Button { Content = text, Padding = new Thickness(13, 3, 13, 3) };
+            pill.SetResourceReference(StyleProperty, "RodaButton");
             AutomationProperties.SetName(pill, text);
-            if (act != null) Click(pill, act);
+            if (act != null) Press(pill, act);
             return pill;
+        }
+
+        /// <summary>The menu item around the panel takes the mouse, so the press is handled here and the action runs on the
+        /// release; Enter and Space reach the same action through Click.</summary>
+        private static void Press(ButtonBase button, Action act)
+        {
+            button.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
+            button.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
+            button.Click += (s, e) => act();
         }
 
         /// <summary>The menu item around the panel takes the mouse, so the press is handled here and the action runs
@@ -260,19 +258,7 @@ namespace Roda.MenuBar
         private void ShowEdit()
         {
             _editHint.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
-            var label = (TextBlock)_editToggle.Child;
-            if (_editing)
-            {
-                _editToggle.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
-                _editToggle.SetResourceReference(Border.BorderBrushProperty, "RodaAccent");
-                label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarPanel");
-            }
-            else
-            {
-                _editToggle.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
-                _editToggle.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-                label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            }
+            _editToggle.IsChecked = _editing;
         }
 
         /// <summary>Keeps what is typed in the open editor (name, tags, pin) and closes it.</summary>
@@ -453,14 +439,14 @@ namespace Roda.MenuBar
             if (view.HiddenCount > 0 && !view.Narrowed)
             {
                 bool showing = _service.Store.Data.ShowHidden;
-                var toggle = new TextBlock
+                var toggle = new Button
                 {
-                    Text = showing ? L("Hide other programs' ones") : L("Show hidden ones ({0})", view.HiddenCount),
+                    Content = showing ? L("Hide other programs' ones") : L("Show hidden ones ({0})", view.HiddenCount),
                     ToolTip = L("Distributions that belong to other programs, such as Docker Desktop's"),
-                    Margin = new Thickness(14, 0, 8, 8), Cursor = Cursors.Hand,
+                    Margin = new Thickness(14, 0, 8, 8), HorizontalAlignment = HorizontalAlignment.Left,
                 };
-                toggle.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-                Click(toggle, () => _service.Store.Update(d => d.ShowHidden = !d.ShowHidden));
+                toggle.SetResourceReference(StyleProperty, "RodaLinkButton");
+                Press(toggle, () => _service.Store.Update(d => d.ShowHidden = !d.ShowHidden));
                 _content.Children.Add(toggle);
             }
         }
@@ -598,9 +584,10 @@ namespace Roda.MenuBar
                 foreach (var button in l.Buttons) buttons.Children.Add(SmallButton(m, button));
                 Put(grid, buttons, 4);
 
-                var more = new TextBlock { Text = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = L("More") };
+                var more = new Button { Content = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = L("More") };
+                more.SetResourceReference(StyleProperty, "RodaSegment");
                 AutomationProperties.SetName(more, L("More"));
-                Click(more, () => ShowMachineMenu(m, more));
+                Press(more, () => ShowMachineMenu(m, more));
                 Put(grid, more, 5);
             }
 
@@ -623,7 +610,7 @@ namespace Roda.MenuBar
             return row;
         }
 
-        private DecoBorder SmallButton(Machine m, LineButton button)
+        private Button SmallButton(Machine m, LineButton button)
         {
             switch (button)
             {
@@ -637,11 +624,17 @@ namespace Roda.MenuBar
             }
         }
 
-        private DecoBorder SmallButton(string text, string tip, Action act)
+        private Button SmallButton(string text, string tip, Action act)
         {
-            var chip = Chip(text, () => { _close(); act(); }, false, true);
-            chip.ToolTip = tip;
-            return chip;
+            var b = new Button
+            {
+                Content = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small },
+                Padding = new Thickness(6, 1, 6, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = tip,
+            };
+            b.SetResourceReference(StyleProperty, "RodaButton");
+            AutomationProperties.SetName(b, text);
+            Press(b, () => { _close(); act(); });
+            return b;
         }
 
         private static void Put(Grid grid, UIElement element, int column)
@@ -813,19 +806,21 @@ namespace Roda.MenuBar
             return stack;
         }
 
-        private DecoBorder Chip(string text, Action click = null, bool tag = false, bool button = false)
+        private FrameworkElement Chip(string text, Action click = null, bool tag = false)
         {
-            var label = new TextBlock { Text = text, FontSize = button ? 11.5 : 10.5, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = 10.5, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            if (click != null)
+            {
+                var b = new Button { Content = label, Padding = new Thickness(4, 0, 4, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                b.SetResourceReference(StyleProperty, "RodaSegment");
+                AutomationProperties.SetName(b, text);
+                if (tag) b.ToolTip = L("Show only these");
+                Press(b, click);
+                return b;
+            }
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var chip = new DecoBorder { Child = label, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(4, 0, 4, 1), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             chip.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            if (click != null)
-            {
-                chip.Cursor = Cursors.Hand;
-                AutomationProperties.SetName(chip, text);
-                if (tag) chip.ToolTip = L("Show only these");
-                Click(chip, click);
-            }
             return chip;
         }
 

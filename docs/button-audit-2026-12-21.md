@@ -80,7 +80,7 @@ and the six XAML buttons in `SettingsUI.xaml`.
 
 ### Not a Button at all, so not touched: boxes that act as buttons
 
-`Roda.MenuBar/MachinesPanel.cs` builds its own: `Pill` (Add, Edit, Done, Start, Show, Stop, Remove from the list: round 8 px corners), `ModeButton` (Groups / A to Z),
-`SmallButton`, `Chip` as `DecoBorder` with mouse handlers (they keep the menu open that way). Also the "+" tile in `ProgramsMenu.xaml` and the task
-check boxes in `PanelWindow.Tasks.cs`. These look different from every class above. Converting them means turning them into real buttons that do not close
-their menu: **decided as follow-up, not built here.**
+`Roda.MenuBar/MachinesPanel.cs` was converted afterwards (21 Dec 2026): `Pill` (Add, Done, Start, Show, Stop, Remove from the list) is `RodaButton`, Edit is `RodaToggle`,
+Groups / A to Z are `RodaSegment` with `Tag="sel"`, the line buttons (Screen, Quadrum, Files) are `RodaButton`, the clickable tag chips and the "..." button are `RodaSegment`, and
+"Show hidden ones" is `RodaLinkButton`. They still act on mouse release, so the menu stays open as before. Chips that only show a mark stay plain labels.
+Still not Buttons: the "+" tile in `ProgramsMenu.xaml` and the task check boxes in `PanelWindow.Tasks.cs`: **decided as follow-up, not built.**
