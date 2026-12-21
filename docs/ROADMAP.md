@@ -2469,11 +2469,11 @@ The games are two parts from https://github.com/Erlbon/Roda-Games: LittleJS Arca
 | 3950B | Two new tabs on the Games room's switch, after DOS: one for each package. The page drew the split by kind ("Puzzles" and the rest); with the typed names it is read as one tab per package, so LittleJS's own puzzle games are on the LittleJS tab | Built, seen in the test VM 21 Dec |
 | 3951 | The tabs are called "LittleJS" and "Puzzles", the projects' own names | Built, seen in the test VM 21 Dec |
 | 3952B | Shelves by kind, each game a card with a picture of its own board, made when the package is built. The Puzzles package has one kind, so its one shelf wraps into rows | Built, seen in the test VM 21 Dec |
-| 3953A | Only the finished games, 79 in all: the three that copy a famous game and the 21 their maker marks "Under Construction" are left out | Built in Roda-Games, not yet released |
-| 3954A | The tabs are always there; with no games, one "Add the games" button gets both parts after one question that gives the size (411) | Built; in the test VM up to the question, the download itself not run (no release yet) |
+| 3953A | Only the finished games, 79 in all: the three that copy a famous game and the 21 their maker marks "Under Construction" are left out | Released 21 Dec as Roda-Games v1.0.0 |
+| 3954A | The tabs are always there; with no games, one "Add the games" button gets both parts after one question that gives the size (411) | Built; in the test VM 21 Dec the download from v1.0.0 ran. The second part failed once (Windows refused to rename a folder just unpacked into); the part installer now waits and tries again, unit tested, not rerun in the VM |
 | 3955 | The Games room's switch and tab strip take the theme's bar colour (answered in chat: "Theme's bar colour"). Their text already followed the theme, so a light theme's was unreadable on the library's dark ground | Built, seen in the test VM 21 Dec in Dark and Metal Light |
 
-A game opens in a tab inside the window (3703A), never full screen (3706A), and one click picks it (2240B). Desktop build only. Not tried: a gamepad, sound and muting, and the download.
+A game opens in a tab inside the window (3703A), never full screen (3706A), and one click picks it (2240B). Desktop build only. Not tried: a gamepad, sound and muting.
 
 ## 4. Later (ask again when this list is planned)
 

@@ -506,6 +506,20 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void UnpackInto_waits_for_a_file_another_program_is_still_reading()
+        {
+            string target = Path.Combine(_dir, "Puzzles"), fonts = Path.Combine(target, "fonts");
+            Directory.CreateDirectory(fonts);
+            File.WriteAllText(Path.Combine(fonts, "old.ttf"), "old");
+            var reader = File.OpenRead(Path.Combine(fonts, "old.ttf"));
+            var done = System.Threading.Tasks.Task.Delay(700).ContinueWith(_ => reader.Dispose());
+            PartFiles.UnpackInto(Zip("p.zip", ("games.json", "[]")), target, "games.json");
+            done.Wait();
+            Assert.True(File.Exists(Path.Combine(target, "games.json")));
+            Assert.False(Directory.Exists(fonts));
+        }
+
+        [Fact]
         public void UnpackInto_lifts_one_top_folder()
         {
             string target = Path.Combine(_dir, "QEMU");
