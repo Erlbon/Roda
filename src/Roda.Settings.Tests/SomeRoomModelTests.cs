@@ -75,6 +75,30 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void TwoChatsThatAreOneKeepTheirLinesAndAStoredFileIsAskedForByItsId()
+        {
+            ConnectedDemoAccount();
+            Event("{\"event\":\"conversation\",\"conversation\":\"hidden\",\"account\":\"acc1\",\"title\":\"Otto\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"hidden\",\"account\":\"acc1\",\"id\":\"m1\",\"text\":\"first\","
+                + "\"attachments\":[{\"id\":\"a1\",\"name\":\"photo.jpg\",\"stored\":true}]}");
+            _m.Select(_m.Conversations.Single());
+            Event("{\"event\":\"conversation\",\"conversation\":\"number\",\"account\":\"acc1\",\"title\":\"+1\"}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"number\",\"account\":\"acc1\",\"title\":\"Otto Address\"}");
+            Event("{\"event\":\"conversation_removed\",\"conversation\":\"hidden\",\"account\":\"acc1\",\"replaced_by\":\"number\"}");
+
+            var kept = _m.Conversations.Single();
+            Assert.Equal(("number", "Otto Address"), (kept.Id, kept.Title));
+            Assert.Same(kept, _m.Selected);
+            _m.OpenAttachment(kept, kept.Lines.Single().Attachments.Single());
+            Assert.Equal("a1", Field("open_attachment", "attachment"));
+
+            string ready = null;
+            _m.FileReady += path => ready = path;
+            Event("{\"event\":\"attachment\",\"attachment\":\"a1\",\"path\":\"copy\"}");
+            Assert.Equal("copy", ready);
+        }
+
+        [Fact]
         public void AWhatsAppAccountIsItsPhoneNumberAndShowsTheCodeUntilItConnects()
         {
             Assert.False(_m.AddAccount(SomeRoomModel.WhatsApp, "anna"));

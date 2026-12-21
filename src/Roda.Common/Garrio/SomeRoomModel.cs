@@ -58,6 +58,9 @@ namespace Roda.Common.Garrio
         /// <summary>A file that came with a message: only what the engine says about it, nothing is fetched.</summary>
         public sealed class Attachment
         {
+            /// <summary>With <see cref="Stored"/>, the engine keeps the file and gives a copy on request.</summary>
+            public string Id;
+            public bool Stored;
             public string Name;
             public long Size;
             /// <summary>file: and http(s): addresses as the engine gives them; see <see cref="LocalFile"/> and <see cref="WebLink"/>.</summary>
@@ -134,6 +137,9 @@ namespace Roda.Common.Garrio
 
         /// <summary>Raised after anything changed; the window redraws.</summary>
         public event Action Changed;
+
+        /// <summary>The engine has made the copy <see cref="OpenAttachment"/> asked for, at this path.</summary>
+        public event Action<string> FileReady;
 
         public bool Available => State == GarrioState.Connected;
 
@@ -293,6 +299,10 @@ namespace Roda.Common.Garrio
         /// <summary>Called when the window closes: from then on a message counts as unread (3246A).</summary>
         public void Deselect() => Select(null);
 
+        /// <summary>Asks for a readable copy of a file the engine keeps.</summary>
+        public void OpenAttachment(Conversation c, Attachment a) =>
+            _send("open_attachment", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("attachment", a.Id) });
+
         /// <summary>Sends text in the selected conversation. The line shows at once; "sent" with ok:false marks it failed.</summary>
         public bool SendText(string text)
         {
@@ -369,9 +379,15 @@ namespace Roda.Common.Garrio
                 case "conversation":
                     ConversationSeen(body);
                     break;
+                case "conversation_removed":
+                    ConversationRemoved(body);
+                    break;
                 case "message":
                     MessageSeen(body);
                     break;
+                case "attachment":
+                    if (Str(body, "path") is { Length: > 0 } path) FileReady?.Invoke(path);
+                    return;
                 case "sent":
                     if (body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.False) MarkLastOwnFailed(Find(body));
                     break;
@@ -474,6 +490,8 @@ namespace Roda.Common.Garrio
             var known = Find(body);
             if (known != null)
             {
+                // A name learnt later comes as the same event again
+                if (Str(body, "title") is { Length: > 0 } renamed) known.Title = renamed;
                 // open_dm for a contact that already has a chat answers with the same "conversation" event
                 if (opened) { _pendingOpens.Dequeue(); Select(known); }
                 return;
@@ -489,6 +507,22 @@ namespace Roda.Common.Garrio
             };
             Conversations.Add(added);
             if (opened) Select(added);   // the chat the user just asked for opens by itself
+        }
+
+        /// <summary>The engine found that two chats are one (WhatsApp knows a person by two ids): what was on screen
+        /// moves over to the one that stays.</summary>
+        private void ConversationRemoved(JsonElement body)
+        {
+            var old = Find(body);
+            if (old == null) return;
+            Conversations.Remove(old);
+            var kept = Conversations.FirstOrDefault(c => c.Id == Str(body, "replaced_by") && c.AccountId == old.AccountId);
+            if (kept != null)
+            {
+                kept.Lines = kept.Lines.Concat(old.Lines).OrderBy(l => l.Time).ToList();
+                kept.Unread += old.Unread;
+            }
+            if (Selected == old) Select(kept);
         }
 
         private void MessageSeen(JsonElement body)
@@ -603,7 +637,7 @@ namespace Roda.Common.Garrio
 
         private static Attachment ReadAttachment(JsonElement a) => new Attachment
         {
-            Name = Str(a, "name"), Local = Str(a, "local"), Remote = Str(a, "remote"),
+            Id = Str(a, "id"), Stored = True(a, "stored"), Name = Str(a, "name"), Local = Str(a, "local"), Remote = Str(a, "remote"),
             Size = a.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes) ? bytes : 0
         };
 
