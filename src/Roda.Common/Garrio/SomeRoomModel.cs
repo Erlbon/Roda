@@ -204,8 +204,6 @@ namespace Roda.Common.Garrio
         private readonly Queue<string> _pendingOpens = new Queue<string>();
         private readonly Queue<(Conversation Conversation, Line Line)> _unconfirmedOwn = new Queue<(Conversation, Line)>();
         private readonly Dictionary<string, List<Setting>> _settings = new Dictionary<string, List<Setting>>();
-        private readonly Dictionary<string, Conversation> _lastInTab = new Dictionary<string, Conversation>();
-        private string _tab;
         private readonly List<(Conversation Conversation, Line Line, bool Files)> _inFlight = new List<(Conversation, Line, bool)>();
         // A picture's path by the person's or group's id: null while asked for, "" when there is none to see
         private readonly Dictionary<string, string> _pictures = new Dictionary<string, string>();
@@ -237,7 +235,7 @@ namespace Roda.Common.Garrio
         /// <summary>The engine has made the copy <see cref="OpenAttachment"/> asked for, at this path.</summary>
         public event Action<string> FileReady;
 
-        /// <summary>The engine could not do something the person asked for: "join" or "logout", and why.</summary>
+        /// <summary>The engine could not do something the person asked for: "join", "logout" or "file", and why.</summary>
         public event Action<string, string> Failed;
 
         public bool Available => State == GarrioState.Connected;
@@ -269,23 +267,6 @@ namespace Roda.Common.Garrio
         public bool HistoryOpen => History == GarrioHistoryState.OpenEncrypted || History == GarrioHistoryState.OpenPlain;
 
         public int UnreadTotal => Conversations.Sum(c => c.Unread);
-
-        /// <summary>One tab for each service that has an account, so that work and private chats never share a list.</summary>
-        public List<string> Tabs => Accounts.Select(a => a.Protocol).Distinct().ToList();
-
-        /// <summary>The service whose accounts and chats are shown; null with no account.</summary>
-        public string Tab => Tabs.Contains(_tab) ? _tab : Tabs.FirstOrDefault();
-
-        public int UnreadIn(string protocol) => Conversations.Where(c => ProtocolOf(c) == protocol).Sum(c => c.Unread);
-
-        public bool AttentionIn(string protocol) => Accounts.Any(a => a.Protocol == protocol && a.NeedsAttention);
-
-        /// <summary>Shows a service's tab, with the chat that was last open in it, if any.</summary>
-        public void ShowTab(string protocol)
-        {
-            _tab = protocol;
-            Select(_lastInTab.TryGetValue(protocol, out var last) && Conversations.Contains(last) ? last : null);
-        }
 
         private string ProtocolOf(Conversation c) => Accounts.FirstOrDefault(a => a.Id == c.AccountId)?.Protocol;
 
@@ -385,11 +366,6 @@ namespace Roda.Common.Garrio
             Selected = conversation;
             if (conversation != null)
             {
-                if (ProtocolOf(conversation) is string protocol)
-                {
-                    _tab = protocol;
-                    _lastInTab[protocol] = conversation;
-                }
                 conversation.Unread = 0;
                 if (HistoryOpen) RequestHistory(conversation);
                 if (conversation.Group && Live(conversation))
@@ -594,7 +570,6 @@ namespace Roda.Common.Garrio
                     _pendingAdds.Clear();
                     _pendingOpens.Clear();
                     _unconfirmedOwn.Clear();
-                    _lastInTab.Clear();
                     Prompts.Clear();
                     _inFlight.Clear();
                     _pictures.Clear();
@@ -648,7 +623,7 @@ namespace Roda.Common.Garrio
                 case "error":
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: ") })
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "attachment":

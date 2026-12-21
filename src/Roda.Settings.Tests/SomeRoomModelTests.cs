@@ -454,7 +454,7 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void EachServiceHasATabOfItsOwnAndAChatOrMessageStaysInItsAccounts()
+        public void AChatOrMessageStaysInItsAccounts()
         {
             Account("work", "prpl-teams");
             Account("home", "prpl-discord");
@@ -465,15 +465,7 @@ namespace Roda.Settings.Tests
             var work = _m.Conversations.Single(c => c.AccountId == "work");
             var home = _m.Conversations.Single(c => c.AccountId == "home");
             Assert.Empty(work.Lines);
-            Assert.Equal(new[] { "prpl-teams", "prpl-discord" }, _m.Tabs);
-            Assert.Equal((0, 1), (_m.UnreadIn("prpl-teams"), _m.UnreadIn("prpl-discord")));
-
-            _m.Select(work);
-            _m.ShowTab("prpl-discord");
-            Assert.Null(_m.Selected);   // the work chat never shows under the private tab
-            _m.Select(home);
-            _m.ShowTab("prpl-teams");
-            Assert.Same(work, _m.Selected);
+            Assert.Equal((0, 1), (work.Unread, home.Unread));
         }
 
         [Fact]

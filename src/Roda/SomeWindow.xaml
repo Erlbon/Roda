@@ -18,41 +18,9 @@
         PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged">
     <!-- The window draws its own frame, so the edges that resize it reach from the clear margin into the frame -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="0" ResizeBorderThickness="18,12,18,22" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="8" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Window.Resources>
-        <!-- A tab per service: the Settings tabs' colours and marker, laid in a row -->
-        <Style x:Key="SomeTab" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{DynamicResource SettingsTabForeground}" />
-            <Setter Property="Margin" Value="0,0,2,0" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Grid>
-                            <Border Name="Tab" Background="Transparent" Padding="12,5,12,7">
-                                <ContentPresenter />
-                            </Border>
-                            <Border Name="Marker" Height="3" VerticalAlignment="Bottom" IsHitTestVisible="False" />
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource SettingsTabHoverBackground}" />
-                                <Setter Property="Foreground" Value="{DynamicResource SettingsTabSelectedForeground}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource SettingsTabHoverBackground}" />
-                                <Setter Property="Foreground" Value="{DynamicResource SettingsTabSelectedForeground}" />
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource SettingsTabSelectedBackground}" />
-                                <Setter TargetName="Marker" Property="Background" Value="{DynamicResource SettingsTabSelectedMarker}" />
-                                <Setter Property="Foreground" Value="{DynamicResource SettingsTabSelectedForeground}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <!-- Flat until the pointer or the keyboard is on it: the paperclip inside the reply field -->
         <Style x:Key="SomeFlat" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
@@ -77,8 +45,10 @@
     </Window.Resources>
     <Grid>
         <deco:DecoBorder x:Name="frame" Style="{StaticResource RodaWindowStyle}" />
-        <Border x:Name="inside" Style="{StaticResource RodaWindowContainer}" Padding="18,14,18,14" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
-            <DockPanel Name="root" />
+        <Border x:Name="inside" Style="{StaticResource RodaWindowContainer}" Padding="1,3,1,1" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
+            <deco:DecoBorder CornerRadius="6" ClipContent="True">
+                <DockPanel Name="root" />
+            </deco:DecoBorder>
         </Border>
     </Grid>
 </Window>

@@ -193,6 +193,18 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 
 Not surfaces of their own: the menus that open from the menu bar, Roda settings (a window), RodaFind (a window).
 
+## 2b. The Garrio window: the approved design
+
+Erlend, 21 Dec 2026, of the mockup below: "we can do some adjustments here and there, but in general - that is the approved
+desing". It is the target for the window; a later drawing does not replace it unless Erlend says so. Its names and messages
+are invented.
+
+![The approved Garrio window](design/garrio-window.png)
+
+Adjustments made since, each his: the paperclip inside the field instead of "Attach" (it reads without language, 3940B);
+one search box instead of "New chat" (3960C); chats ordered by latest activity. "Mute" is not built: Garrio makes no
+sound or notification to switch off yet.
+
 ## 3. Names
 
 What people see uses these words. Code names (FeatureDesktop, ActionCentre, RodaBar, AppBar) stay until a quiet moment
