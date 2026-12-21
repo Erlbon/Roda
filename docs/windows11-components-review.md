@@ -69,11 +69,13 @@ bandwidth only on a LAN and is best off at home.
 ## The same list against LiberNT as the base OS
 
 Sources: LiberNT's GitHub tree on 21 Dec 2026 (master, last push 07:08 UTC), read by folder and source size only.
-Nothing was run for this section. "Stub" means a service with 2 to 5 KB of source: a reading of file size, not
+The tree was read, not run, except that the print spooler and update rows also use the process list of one boot of
+the 9 Dec image (21 Dec 2026). "Stub" means a service with 2 to 5 KB of source: a reading of file size, not
 verified. The runtime facts come from our own runs on 9 and 10 Dec 2026 (amd64 live CD and disk image): x64
-PowerShell 7 and the Ianitor quick tests passed once the full ICU package was installed. No Roda or WPF test has
-been run on LiberNT (WPF failed on its i386 image on 9 Dec, before the ICU fix). LiberNT says its own builds are
-pre-releases for a VM or spare hardware.
+PowerShell 7 and the Ianitor quick tests passed once the full ICU package was installed. A WPF test app (.NET 10,
+win-x64) passed 12 of 12 checks on the amd64 image on 21 Dec 2026, with software rendering only (render tier 0).
+WPF had failed on the i386 image on 9 Dec, before the ICU fix. Roda itself is not covered here. LiberNT says its own
+builds are pre-releases for a VM or spare hardware.
 
 ### Needed components
 
@@ -83,8 +85,8 @@ pre-releases for a VM or spare hardware.
 | Firewall | Partial. `mpssvc` is 36 KB, `bfe` is a 4 KB stub. | Check what the filtering engine does before relying on simplewall. |
 | Antivirus | Absent (no Defender or SmartScreen path). | Vigil (own Spoke, watchman role). ClamAV is on-demand only. No OSS real-time scanner of Defender's quality exists on any OS. |
 | Disk encryption | Absent (no BitLocker or `fvevol` path). | VeraCrypt needs a kernel driver; whether LiberNT loads it is untested. |
-| Windows Update | Stub (`wuauserv` 4 KB, `wusa` 4 KB). | Scoop or Chocolatey over PowerShell, or Roda's Spokes page. |
-| Print spooler | Not found. No `spoolsv` service in the tree; `winspool` DLLs exist. | None identified. A real gap for desktop use. |
+| Windows Update | Stub (`wuauserv` 4 KB, `wusa` 4 KB). LiberNT has its own `lntupdate.exe` ("LiberNT Update", an update agent in `base/setup/libernt`), which runs at boot in the guest; what it updates was not checked. | Scoop or Chocolatey over PowerShell, or Roda's Spokes page. |
+| Print spooler | Present, unverified. `spoolsv.exe` runs in the guest (process list of a 21 Dec run on the 9 Dec image). Source is in `subsystems/win/win32k/printing/base/spoolsv` (20 files, about 68 KB). Whether it prints a page was not tested. | Test with a real or virtual printer before judging it a gap. |
 | Search | Absent (no `wsearch` path). | Indago (own Spoke). |
 | Remote access | Present: `rdpserver` 272 KB, `mstsc` 513 KB. | RustDesk as an add-on. |
 | Task scheduler, event log, time, audio | Present: `schedsvc` 98 KB, `eventlog` 104 KB, `w32time` 33 KB. WMI is thin (5 KB). | Nothing needed. |
@@ -106,8 +108,9 @@ not searched for, and no component's code was read for nags.
 ### Net result
 
 - **Covered or better:** hardware and drivers, remote desktop, scheduling, logging, shell basics; no fluff found.
-- **No substitute on LiberNT today:** real-time antivirus, disk encryption, print spooler, system search, Windows
-  Update, a virtualisation host, a winget equivalent.
+- **No substitute on LiberNT today:** real-time antivirus, disk encryption, system search, a virtualisation host, a
+  winget equivalent. Windows Update is a stub, but LiberNT has its own updater (not checked). The print spooler
+  exists and runs; whether it prints is untested.
 - **Gaps our own Spokes can fill:** watchman (Vigil), search (Indago), hardware readings (Sincere).
 - **Risks:** Win32 compatibility is uneven and the system is young. Our 9 and 10 Dec runs showed no Storage cmdlets
   (`Get-Disk` and the like), no `reg load`, DISM without `/Image`, and a `chkdsk` that exits 0 and says "Problems
