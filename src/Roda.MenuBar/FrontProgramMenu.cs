@@ -64,9 +64,11 @@ namespace Roda.MenuBar
         }
 
         /// <summary>3162 (P4A): a right-click on the desktop button's name part opens the window's menu under it (16 Dec 2026).</summary>
-        public void OpenMenu(FrameworkElement under)
+        public void OpenMenu(FrameworkElement under, MenuItem lastLine)
         {
             Build();
+            _menu.Items.Add(new Separator());
+            _menu.Items.Add(lastLine);
             _menu.PlacementTarget = under;
             _menu.IsOpen = true;
         }
