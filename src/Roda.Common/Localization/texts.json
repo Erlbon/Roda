@@ -2554,6 +2554,8 @@
   "sWhatIsWhere_Keys": "Taster",
   "sWhatIsWhere_NoKeys": "Roda har ingen taster akkurat nå.",
   "sWhatIsWhere_Overlay": "Skrivebordsoverlegget: skrivebordet ditt over vinduene dine, uten å flytte dem.",
+  "sWhatIsWhere_Settings": "Innstillinger: Windows-innstillingenes sider etter kategori, Kontrollpanel og Windows-verktøyene. Skriv for å finne en side, høyreklikk en linje for å feste den øverst.",
+  "sWhatIsWhere_Desktop": "Skrivebordsknappen: nummer og navn på skrivebordet denne skjermen viser, og programmet som er foran. Klikk for lista over skrivebord, snu musehjulet for å bytte skrivebord.",
   "sWhatIsWhere_Places": "Filer: de nyeste filene dine, og Nedlastinger, Dokumenter og Skrivebord med mappene sine. Denne PC-en er på den øverste linjen.",
   "sWhatIsWhere_Programs": "Programmer: programmene dine, sortert i grupper, med et søkefelt øverst.",
   "sWhatIsWhere_RodaBar": "Vinduslinjen: én knapp for hvert åpent vindu, med Vis skrivebordet til slutt.",

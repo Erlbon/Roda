@@ -79,8 +79,8 @@ namespace Roda
             yield return new Part { Text = DisplayString.sWhatIsWhere_RodaMenu, Shown = menuBar, X = 46, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Programs, Shown = menuBar && _settings.EnableProgramsMenu, X = 150, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Places, Shown = menuBar && _settings.EnablePlacesMenu, X = 252, Y = 62 };
-            // Roda addition (7 Dec 2026, 2040A): the Settings menu (English only for now, like its menu)
-            yield return new Part { Text = "Settings: Windows Settings' pages by category, Control Panel and the Windows tools; type to find a page, right-click a line to pin it to the top.", Shown = menuBar && _settings.EnableSettingsMenu, X = 340, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_Settings, Shown = menuBar && _settings.EnableSettingsMenu, X = 340, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_Desktop, Shown = menuBar, X = W / 2, Y = 62 };
 #if RODAPE
             yield return new Part { Text = DisplayString.sWhatIsWhere_Stacks, Shown = menuBar, X = 452, Y = 62 };
 #endif
@@ -162,6 +162,10 @@ namespace Roda
             Text(222, 7, "Files", text, 17);   // 3003A (13 Dec 2026): was Places
             Text(310, 7, "Settings", text, 17);   // 2040A (7 Dec 2026)
             Text(418, 7, "▤ Projects", text, 17);
+            Rect(W / 2 - 100, 5, 26, 26, accent, null, 13);
+            Text(W / 2 - 92, 7, "1", back, 16, true);
+            Rect(W / 2 - 68, 5, 150, 26, rise, null, 6);
+            Text(W / 2 - 40, 7, "Documents", text, 16, true);
             Text(1250, 6, "📷", text, 17);
             Rect(1300, 6, 140, 24, rise, line, 4);
             Text(1310, 8, "Search", muted, 15);
