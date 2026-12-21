@@ -79,6 +79,10 @@ namespace Roda.Services
                 case "updates": // Roda addition (7 Dec 2026, 2315C): the Roda menu's "Roda x is ready" (3024A)
                     SettingsUi.ShowUpdates();
                     break;
+                case "updates:check": // the "Check for updates" button beside the logo in the Roda menu
+                    SettingsUi.ShowUpdates();
+                    SettingsUi.CheckUpdatesNow();
+                    break;
                 case "ai": // Roda addition (7 Dec 2026, 2140A): the AI page (hidden in RodaPE)
                     if (SettingsUi.TabAi.Visibility == System.Windows.Visibility.Visible) SettingsUi.TabAi.IsSelected = true;
                     break;

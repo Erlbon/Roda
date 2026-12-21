@@ -103,6 +103,17 @@ namespace Roda
             _btnCheck = new Button { Content = "Check now", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part now. Roda also looks once a day by itself." };
             _btnCheck.Click += async (s, e) => await checkForUpdates();
             foot.Children.Add(_btnCheck);
+            var auto = new CheckBox { Content = "Check once a day", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), IsChecked = _settings.AutoCheckUpdates,
+                ToolTip = "Roda asks GitHub for a newer Roda and its parts once a day and after each start. Untick to look only when you press Check now." };
+            var install = new CheckBox { Content = "Install updates by itself", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
+                IsChecked = _settings.AutoInstallUpdates, IsEnabled = _settings.AutoCheckUpdates,
+                ToolTip = "When Roda starts and finds a newer Roda, it downloads it, checks it, and installs it: Roda closes and starts again. Not when Roda is your desktop. Off unless you tick it." };
+            install.Checked += (s, e) => _settings.AutoInstallUpdates = true;
+            install.Unchecked += (s, e) => _settings.AutoInstallUpdates = false;
+            auto.Checked += (s, e) => { _settings.AutoCheckUpdates = true; install.IsEnabled = true; };
+            auto.Unchecked += (s, e) => { _settings.AutoCheckUpdates = false; install.IsChecked = false; install.IsEnabled = false; };
+            foot.Children.Add(auto);
+            foot.Children.Add(install);
             _txtUpdateLooked = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Opacity = 0.8 };
             foot.Children.Add(_txtUpdateLooked);
             pnlUpdatesFoot.Children.Add(foot);
@@ -243,5 +254,10 @@ namespace Roda
 
         /// <summary>Shows Roda and its parts (the Roda menu's "Roda x is ready", 3024A).</summary>
         public void ShowUpdates() => TabUpdates.IsSelected = true;
+
+        public void CheckUpdatesNow()
+        {
+            if (_btnCheck != null && _btnCheck.IsEnabled) _ = checkForUpdates();
+        }
     }
 }

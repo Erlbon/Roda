@@ -3797,6 +3797,8 @@
   "From the next sign-in Roda is the whole desktop.": "Fra neste pålogging er Roda hele skrivebordet.",
   "If Roda as your desktop cannot start, Windows' desktop comes back by itself. \"Go back to Explorer\" in the Start menu also brings it back.": "Hvis Roda som skrivebord ikke kan starte, kommer Windows' skrivebord tilbake av seg selv. «Go back to Explorer» i Start-menyen henter det også tilbake.",
   "Check now": "Sjekk nå",
+  "Check once a day": "Sjekk én gang om dagen",
+  "Install updates by itself": "Installer oppdateringer automatisk",
   "Look": "Utseende",
   "Roda and its parts": "Roda og delene",
   "Starting Roda": "Når Roda starter",

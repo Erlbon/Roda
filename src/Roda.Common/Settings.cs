@@ -561,6 +561,22 @@ namespace Roda.Common
         }
 
 
+        // 21 Dec 2026: Erlend asked for a tick to turn the daily look off; on for a new install
+        private bool _autoCheckUpdates = true;
+        public bool AutoCheckUpdates
+        {
+            get => _autoCheckUpdates;
+            set => Set(ref _autoCheckUpdates, value);
+        }
+
+        // 21 Dec 2026: opt-in, off by default; ticking it is the press card 411 asks for
+        private bool _autoInstallUpdates;
+        public bool AutoInstallUpdates
+        {
+            get => _autoInstallUpdates;
+            set => Set(ref _autoInstallUpdates, value);
+        }
+
         private string[] _pinnedNotifyIcons = { NotificationArea.HEALTH_GUID, NotificationArea.POWER_GUID, NotificationArea.NETWORK_GUID, NotificationArea.VOLUME_GUID };
         public string[] PinnedNotifyIcons
         {

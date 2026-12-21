@@ -1,6 +1,6 @@
 // Roda addition (new file, 13 Dec 2026, 3024A). Licensed under the Apache License 2.0, like the rest of this tree.
-// Desktop build only. Roda looks for a newer Roda and its parts once a day and after each start; card 411 changes in this one point. Nothing is
-// downloaded here: only "Update" and "Update all" download, after their question. What a look finds is kept on the Spoke
+// Desktop build only. Roda looks for a newer Roda and its parts once a day and after each start; card 411 changes in this one point. A look
+// downloads nothing, except under the opt-in "Install updates by itself" (off by default); otherwise only "Update" and "Update all" download, after their question. What a look finds is kept on the Spoke
 // Manager (RodaReady, the parts' lookups), where the Roda menu shows it as a mark and a line.
 
 #if !RODAPE
@@ -34,9 +34,31 @@ namespace Roda.Updates
 
         private async void Due()
         {
-            if (!UpdateRules.LookIsDue(Newest != null, _settings.UpdatesLookedAt, DateTime.Now)) return;
+            if (!_settings.AutoCheckUpdates || !UpdateRules.LookIsDue(Newest != null, _settings.UpdatesLookedAt, DateTime.Now)) return;
             ShellLogger.Info("Updates: looking for a newer Roda and its parts");
             await LookAsync(_settings);
+            if (_installTried) return;
+            _installTried = true;   // only the first look after a start installs; a failure is not retried until the next start
+            await InstallIfAskedAsync();
+        }
+
+        private bool _installTried;
+
+        /// <summary>The opt-in "Install updates by itself": download and check the setup like "Update now", then run it.
+        /// Not when Roda is the Windows shell or was unzipped (cannot update itself).</summary>
+        private async Task InstallIfAskedAsync()
+        {
+            var release = Found;
+            if (!_settings.AutoInstallUpdates || release?.Setup == null || !RodaUpdater.InstalledWithSetup
+                || ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell) return;
+            ShellLogger.Info($"Updates: installing {release.Version} by itself, as the setting asks");
+            var (path, error) = await RodaUpdater.DownloadAsync(release, null);
+            if (path == null)
+            {
+                ShellLogger.Warning($"Updates: not installed by itself: {error}");
+                return;
+            }
+            RodaUpdater.RunSetup(path);
         }
 
         /// <summary>One look for Roda and every part (2624A), from the daily look and from the Settings page's button.</summary>
