@@ -52,8 +52,10 @@ namespace Roda.ActionCentre
 
         /// <summary>Windows' list as it is now. Toasts that left it leave the panel (3270A); new ones come in. The first
         /// call brings in everything already waiting, listed only and never toasted (3275A).</summary>
-        public void Sync(IReadOnlyList<ToastInfo> now)
+        public void Sync(IReadOnlyList<ToastInfo> all)
         {
+            SyncGroup(all.Where(IsGrouped).ToList());
+            IReadOnlyList<ToastInfo> now = all.Where(t => !IsGrouped(t)).ToList();
             var ids = new HashSet<uint>(now.Select(t => t.Id));
 
             foreach (KeyValuePair<uint, Guid> gone in _alertOf.Where(p => !ids.Contains(p.Key)).ToList())
@@ -62,7 +64,8 @@ namespace Roda.ActionCentre
                 _toastOf.Remove(gone.Value);
                 _center.Dismiss(gone.Value);
             }
-            _removing.RemoveWhere(id => !ids.Contains(id));
+            var listed = new HashSet<uint>(all.Select(t => t.Id));
+            _removing.RemoveWhere(id => !listed.Contains(id));
 
             foreach (ToastInfo t in now)
             {
@@ -86,8 +89,71 @@ namespace Roda.ActionCentre
             _first = false;
         }
 
+        // Claude posts one toast per finished session; they pile up, so they are one alert: "Claude: 5 sessions".
+        private const string GroupedApp = "Claude";
+        private const int GroupLines = 6;
+        private readonly Dictionary<uint, ToastInfo> _group = new Dictionary<uint, ToastInfo>();
+        private Guid _groupAlert;
+
+        private bool IsGrouped(ToastInfo t) =>
+            string.Equals(t.App, GroupedApp, StringComparison.OrdinalIgnoreCase) && !Listed(_leaveOut(), t);
+
+        private void SyncGroup(IReadOnlyList<ToastInfo> now)
+        {
+            var ids = new HashSet<uint>(now.Select(t => t.Id));
+            bool changed = false;
+            foreach (uint gone in _group.Keys.Where(id => !ids.Contains(id)).ToList())
+            {
+                _group.Remove(gone);
+                changed = true;
+            }
+
+            bool added = false;
+            foreach (ToastInfo t in now.Where(t => !_group.ContainsKey(t.Id) && !_removing.Contains(t.Id)))
+            {
+                _group[t.Id] = t;
+                added = true;
+            }
+
+            if (_group.Count == 0)
+            {
+                if (changed && _groupAlert != Guid.Empty) _center.Dismiss(_groupAlert);
+                return;
+            }
+            if (!changed && !added) return;
+
+            List<ToastInfo> list = _group.Values.OrderByDescending(t => t.Id).ToList();
+            List<string> lines = list.Take(GroupLines).Select(t => string.IsNullOrWhiteSpace(t.Title) ? t.App : t.Title).ToList();
+            if (list.Count > GroupLines) lines.Add("and " + (list.Count - GroupLines) + " more");
+            string appId = list[0].AppId;
+            Alert alert = _center.Post(new Alert
+            {
+                Key = KeyPrefix + "group:" + GroupedApp,
+                Source = GroupedApp,
+                Title = list.Count == 1 ? lines[0] : GroupedApp + ": " + list.Count + " sessions",
+                Message = list.Count == 1 ? list[0].Body : string.Join("\n", lines),
+                Colour = AlertColour.Blue,
+                Urgency = Listed(_urgent(), list[0]) ? AlertUrgency.Urgent : AlertUrgency.Normal,
+                ActionText = "Open",
+                Act = () => _openApp(appId),
+                NeverToast = _first || !added,
+            });
+            _groupAlert = alert.Id;
+        }
+
         private void OnEnded(Alert alert, AlertEndReason reason)
         {
+            if (alert.Id == _groupAlert)
+            {
+                _groupAlert = Guid.Empty;
+                foreach (uint grouped in _group.Keys.ToList())
+                {
+                    _removing.Add(grouped);
+                    _removeFromWindows(grouped);
+                }
+                _group.Clear();
+                return;
+            }
             if (!_toastOf.TryGetValue(alert.Id, out uint id)) return;
             _toastOf.Remove(alert.Id);
             _alertOf.Remove(id);
