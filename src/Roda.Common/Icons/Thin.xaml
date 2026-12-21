@@ -43,6 +43,11 @@
               Data="M6.77,3.05 L7.01,0.97 L8.99,0.97 L9.23,3.05 L10.63,3.63 L12.27,2.33 L13.67,3.73 L12.37,5.37 L12.95,6.77 L15.03,7.01 L15.03,8.99 L12.95,9.23 L12.37,10.63 L13.67,12.27 L12.27,13.67 L10.63,12.37 L9.23,12.95 L8.99,15.03 L7.01,15.03 L6.77,12.95 L5.37,12.37 L3.73,13.67 L2.33,12.27 L3.63,10.63 L3.05,9.23 L0.97,8.99 L0.97,7.01 L3.05,6.77 L3.63,5.37 L2.33,3.73 L3.73,2.33 L5.37,3.63 Z M8,5.9 a2.1,2.1 0 1 1 -0.01,0 z" />
     </DataTemplate>
 
+    <DataTemplate x:Key="Icon.Attach">
+        <Path Style="{StaticResource ThinSetLine}"
+              Data="M10.8,5 v6 a2.8,2.8 0 0 1 -5.6,0 v-7 a1.9,1.9 0 0 1 3.8,0 v6.5 a1,1 0 0 1 -2,0 v-5.5" />
+    </DataTemplate>
+
     <DataTemplate x:Key="Icon.Sleep">
         <Path Width="28" Height="28" Stretch="Uniform" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.7"
               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"

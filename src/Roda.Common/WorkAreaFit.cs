@@ -26,14 +26,21 @@ namespace Roda.Common
             window.ContentRendered += (s, e) => Fit(window);   // a window that sizes to its content is centred again once drawn
         }
 
+        /// <summary>The work area of the screen a shown window is on, in the window's own units.</summary>
+        public static Rect WorkArea(this Window window)
+        {
+            System.Drawing.Rectangle work = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(window).Handle).WorkingArea;
+            Matrix toDip = PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice;
+            return new Rect(toDip.Transform(new Point(work.Left, work.Top)), toDip.Transform(new Point(work.Right, work.Bottom)));
+        }
+
         private static void Fit(Window window)
         {
             if (window.WindowState != WindowState.Normal) return;
             IntPtr handle = new WindowInteropHelper(window).Handle;
             if (!GetWindowRect(handle, out RECT at)) return;
-            System.Drawing.Rectangle work = System.Windows.Forms.Screen.FromHandle(handle).WorkingArea;
             Matrix toDip = PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice;
-            var area = new Rect(toDip.Transform(new Point(work.Left, work.Top)), toDip.Transform(new Point(work.Right, work.Bottom)));
+            var area = window.WorkArea();
             var now = new Rect(toDip.Transform(new Point(at.Left, at.Top)), toDip.Transform(new Point(at.Right, at.Bottom)));
             Rect fit = Inside(now, area);
             if (fit.Width < now.Width)
