@@ -154,6 +154,50 @@ namespace Roda.Common.Garrio
             public List<Member> Members;
         }
 
+        /// <summary>When each chat was last written in, by "account/chat": what orders the list, also after a restart when
+        /// no lines are loaded yet. The window keeps it in a file.</summary>
+        public Dictionary<string, DateTime> Touched { get; } = new Dictionary<string, DateTime>();
+
+        /// <summary>Goes up when <see cref="Touched"/> changes, for the one that keeps it.</summary>
+        public int Touches { get; private set; }
+
+        public DateTime LastActivity(Conversation c)
+        {
+            Touched.TryGetValue(c.AccountId + "/" + c.Id, out var kept);
+            return c.Lines.Count > 0 && c.Lines[c.Lines.Count - 1].Time > kept ? c.Lines[c.Lines.Count - 1].Time : kept;
+        }
+
+        private void Touch(Conversation c, DateTime time)
+        {
+            if (Touched.TryGetValue(c.AccountId + "/" + c.Id, out var kept) && time <= kept) return;
+            Touched[c.AccountId + "/" + c.Id] = time;
+            Touches++;
+        }
+
+        /// <summary>The number behind a WhatsApp person's id, as they write it; "" for a group or another service.</summary>
+        public static string Number(string id)
+        {
+            if (id == null || !id.EndsWith("@s.whatsapp.net", StringComparison.Ordinal)) return "";
+            string digits = id.Substring(0, id.IndexOf('@'));
+            // Norway's eight digits are written 400 00 123
+            return digits.Length == 10 && digits.StartsWith("47", StringComparison.Ordinal)
+                ? $"+47 {digits.Substring(2, 3)} {digits.Substring(5, 2)} {digits.Substring(7)}" : "+" + digits;
+        }
+
+        private static bool Matches(string query, string name, string id) =>
+            (name ?? "").Contains(query, StringComparison.OrdinalIgnoreCase)
+            || query.Any(char.IsDigit) && Number(id).Replace("+", "").Replace(" ", "").Contains(query.Replace(" ", "").TrimStart('+'), StringComparison.Ordinal);
+
+        /// <summary>3960C: an account's chats, the latest written in first; with a query, those that match it.</summary>
+        public List<Conversation> ChatsOf(Account a, string query = "") => Conversations
+            .Where(c => c.AccountId == a.Id && (query.Length == 0 || Matches(query, c.Title, c.Id)))
+            .OrderByDescending(LastActivity).ThenBy(c => c.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        /// <summary>3960C: the people who match and have no chat yet, by name.</summary>
+        public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 ? new List<(string, string)>()
+            : a.Contacts.Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
+                .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
         private readonly Func<string, (string Key, object Value)[], bool> _send;
         private readonly Func<DateTime> _now;
         private readonly Queue<(string Protocol, string Name)> _pendingAdds = new Queue<(string, string)>();
@@ -402,6 +446,7 @@ namespace Roda.Common.Garrio
                     { ["id"] = replyTo.Id, ["from"] = replyTo.Own ? "" : replyTo.SenderId, ["text"] = line.ReplyTo.Text }));
             }
             c.Lines.Add(line);
+            Touch(c, line.Time);
             bool ok = _send("send", fields.ToArray());
             if (ok)
             {
@@ -792,6 +837,7 @@ namespace Roda.Common.Garrio
             {
                 kept.Lines = kept.Lines.Concat(old.Lines).OrderBy(l => l.Time).ToList();
                 kept.Unread += old.Unread;
+                Touch(kept, LastActivity(old));
             }
             if (Selected == old) Select(kept);
             Revision++;
@@ -831,6 +877,7 @@ namespace Roda.Common.Garrio
             int at = c.Lines.Count;
             while (at > 0 && c.Lines[at - 1].Time > line.Time) at--;
             c.Lines.Insert(at, line);
+            Touch(c, line.Time);
             if (!own && !old && c != Selected) c.Unread++;
             if (!own && !old && c == Selected) MarkRead();
         }

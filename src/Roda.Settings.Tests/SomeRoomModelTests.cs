@@ -88,6 +88,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void TheListIsInOrderOfLatestActivityAndASearchFindsChatsThenOtherPeople()
+        {
+            ConnectedDemoAccount();
+            foreach (var id in new[] { "4740000001@s.whatsapp.net", "4740000002@s.whatsapp.net" })
+                Event("{\"event\":\"conversation\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"title\":\"" + (id[9] == '1' ? "Kari Old" : "Kari New") + "\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"4740000002@s.whatsapp.net\",\"account\":\"acc1\",\"text\":\"a\",\"time\":\"2026-12-20T10:00:00Z\",\"old\":true}");
+            Event("{\"event\":\"message\",\"conversation\":\"4740000001@s.whatsapp.net\",\"account\":\"acc1\",\"text\":\"b\",\"time\":\"2026-12-01T10:00:00Z\",\"old\":true}");
+            var a = _m.Accounts.Single();
+            a.Contacts = new() { ("4740000003@s.whatsapp.net", "Kari Zed"), ("4740000002@s.whatsapp.net", "Kari New"), ("4790000000@s.whatsapp.net", "Ola") };
+
+            Assert.Equal(new[] { "Kari New", "Kari Old" }, _m.ChatsOf(a).Select(c => c.Title));
+            Assert.Equal(new[] { "Kari Zed" }, _m.PeopleOf(a, "kari").Select(p => p.Name));
+            Assert.Equal(new[] { "Ola" }, _m.PeopleOf(a, "+47 900").Select(p => p.Name));
+        }
+
+        [Fact]
         public void TwoChatsThatAreOneKeepTheirLinesAndAStoredFileIsAskedForByItsId()
         {
             ConnectedDemoAccount();
