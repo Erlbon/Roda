@@ -17,6 +17,35 @@
         MouseEnter="MenuBar_OnMouseEnter"
         MouseLeave="MenuBar_OnMouseLeave"
         MaxHeight="29"><!-- Roda change (6 Dec 2026, 1803A): 29 px, was Cairo's 23 -->
+    <Window.Resources>
+        <!-- the Roda card's "Check for updates", in the look of the program panel's "Edit" and "Install programs" -->
+        <Style x:Key="CardButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <common:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}"
+                                TextElement.Foreground="{DynamicResource RodaBarText}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </common:DecoBorder>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Window.DataContext>
         <l10n:DisplayString />
     </Window.DataContext>
