@@ -433,6 +433,7 @@ namespace Roda.MenuBar
             if (Placements.IsOwnGroup(key))
             {
                 var rename = new TextBox { Text = Placements.GroupName(key), MinWidth = 140, Margin = new Thickness(0, 8, 4, 0), MaxLength = 24 };
+                rename.SetResourceReference(FrameworkElement.StyleProperty, "RodaTextBox");
                 var line = new StackPanel { Orientation = Orientation.Horizontal };
                 line.Children.Add(rename);
                 var save = MakeButton("Button", "Rename", false, () => { popup.IsOpen = false; ChangeGroups(p => p.RenameGroup(key, rename.Text)); });
@@ -466,6 +467,7 @@ namespace Roda.MenuBar
         {
             var (popup, box) = NewBox(button, "New group");
             var field = new TextBox { MinWidth = 140, Margin = new Thickness(0, 0, 4, 0), MaxLength = 24 };
+            field.SetResourceReference(FrameworkElement.StyleProperty, "RodaTextBox");
             var taken = new TextBlock { Text = AutoTranslate.Text("Choose a name that is not used yet."), FontSize = 11, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
             taken.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
             Action add = () =>
