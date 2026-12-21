@@ -36,6 +36,7 @@ Bitwarden.Bitwarden	winget	bitwarden	Utility;Security	Bitwarden	Password manager
 Microsoft.PowerToys	winget	powertoys	Utility	PowerToys	Microsoft's extra tools for Windows	classic	MIT
 AntibodySoftware.WizTree	winget	wiztree	System	WizTree	Shows what fills a disk		freeware
 CPUID.CPU-Z	winget	cpu-z	System	CPU-Z	Hardware details		freeware
+Rufus.Rufus	winget	rufus	System;Filesystem	Rufus	Writes ISO files to USB sticks	classic	GPL-3.0-or-later
 Git.Git	winget	git	Development	Git	Version control	classic	GPL-2.0
 Microsoft.VisualStudioCode	winget	vscode	Development;IDE	Visual Studio Code	Code editor	classic	freeware
 Python.Python.3.13	winget	python313	Development	Python 3.13	Programming language	classic	PSF-2.0
