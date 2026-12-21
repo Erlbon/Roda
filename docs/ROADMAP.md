@@ -83,6 +83,23 @@ Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this che
 
 Audited again on 21 Dec 2026 against main f6c2a891 (Roda 0.4.1481), by reading the code, not by running it: 388 decided rows, 224 built, 54 partly built, 86 not built, 29 cannot be told. The full list, with the evidence for each row, is the file `decided-not-built-0.4.1481.md` attached to the Roda 0.4.1481 release. This table was brought in line with it: 118 rows the audit found built were removed (5 tables left empty say so), the 4 rows the audit found missing are in "Added by the audit of 21 Dec 2026" at the end, and the states of 1812C and 2362A were corrected. The detailed rows further down were marked built the same way (a "Built" note in the last column, with no per-row evidence kept; rows that are answers to questions, or that already said what is built, were left alone), and 7 rows whose built state I did not confirm (122A, 2750A to 2755A) stay as they were. Rows that say "(none)" or "(chat)" were not matched by number and were left alone.
 
+### Cards 3940-3949: SoMe's screens for WhatsApp (21 Dec 2026)
+
+Page "Roda: SoMe and WhatsApp" (https://claude.ai/artifact/WjC5TVMSYmJtHLUKJWHcdY), answered 21 Dec 2026. WhatsApp only: no such button on a tab whose service cannot do it. The engine part (Spoke-Garrio roadmap stage 6) is tested against a stand-in only, not with WhatsApp. Desktop build only.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3940B | **A paperclip inside the reply field** adds files; the picked files wait above the field, each with what it goes as (photo, document and so on), and nothing leaves until Send; dragging a file in or pasting a picture does the same. The paperclip is a new icon: Erlend sees it before it goes in | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3941A | **"Reply" appears beside the message under the pointer** (keyboard focus and right click too); the answered message shows as a set-in quote, with "Replying to ..." and a way out above the field | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3942A | **One word under your newest**: "Read" under the newest read message, "Delivered" under a newer unread one; "Read by 2" in a group, "Played" for voice | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3943A | **The others see "read" when you open the chat**, the window in front | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3944A | **Online and typing while SoMe is in front with a chat open**, off when another window takes over. Accepted with it: you show as online and the phone holds back its notifications meanwhile | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3945A | **"online", "last seen ..." and "typing..." under the chat's name**; a group names who is typing or recording | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3946B | **Profile pictures in the chat list, above the chat and beside each message that arrives**, cut corners, initials where there is none | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3947C | **A "Groups" heading in the chat list** with your groups and "Join a group..." at its foot (the invitation-link box as drawn on the page); "New chat" stays as it is | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3948B | **A "Members" button opens a column on the right**: picture, name, "admin", "Message". The window keeps its size | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+| 3949A | **"Sign out..." beside "Remove..." in Accounts**, a question that says what it does, then "Signed out" with "Link again..." | - | Not built | All of it | Garrio stage 6 released; Roda branch `feat/garrio-attachments` merged |
+
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
 Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("User phone backups in the Phone room"). Spun off from Effigi: everyday user backups, not forensic imaging. Desktop build only (`#if !RODAPE`).
