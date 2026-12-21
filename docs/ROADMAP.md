@@ -85,7 +85,7 @@ Audited again on 21 Dec 2026 against main f6c2a891 (Roda 0.4.1481), by reading t
 
 ### Cards 3940-3949: SoMe's screens for WhatsApp (21 Dec 2026)
 
-Page "Roda: SoMe and WhatsApp" (https://claude.ai/artifact/WjC5TVMSYmJtHLUKJWHcdY), answered 21 Dec 2026. WhatsApp only: no such button on a tab whose service cannot do it. The engine part (Spoke-Garrio roadmap stage 6) is tested against a stand-in only, not with WhatsApp. Desktop build only. All ten are built (21 Dec 2026), checked with made-up events and a drawing of the window off screen; not tried in a running Roda or with an engine.
+Page "Roda: SoMe and WhatsApp" (https://claude.ai/artifact/WjC5TVMSYmJtHLUKJWHcdY), answered 21 Dec 2026. WhatsApp only: no such button on a tab whose service cannot do it. The engine part (Spoke-Garrio roadmap stage 6) is tested against a stand-in only, not with WhatsApp. Desktop build only. All ten are built (21 Dec 2026), checked with made-up events and a drawing of the window off screen; not tried in a running Roda or with an engine. Added the same day on Erlend's word, without a card: the window resizes and maximises to the work area, words in a message can be marked, and a message has "Copy" (a picture also "Copy picture").
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|

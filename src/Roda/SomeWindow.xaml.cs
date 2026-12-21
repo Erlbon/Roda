@@ -53,6 +53,8 @@ namespace Roda
         private SomeRoomModel.Conversation _draftFor;
         private bool _membersOpen;
         private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>();
+        private readonly Dictionary<SomeRoomModel.Line, TextBox> _texts = new Dictionary<SomeRoomModel.Line, TextBox>();
+        private Action<string> _whenReady;   // what to do with the copy of a stored file the engine was asked for
         private readonly DockPanel _historyStrip = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         private readonly TextBlock _historyText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _historyButton;
@@ -61,6 +63,8 @@ namespace Roda
         private readonly Button _newChat;
         private readonly Button _accounts;
         private readonly Button _stop;
+        private Button _maximise;
+        private Rect? _restore;   // where the window was before it was maximised
         private readonly TextBlock _status = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen) _drawn;
         private bool _sending;
@@ -96,7 +100,7 @@ namespace Roda
             DropPastedPictures();
             Build();
             _model.Changed += Redraw;
-            _model.FileReady += ShowInFolder;
+            _model.FileReady += OnFileReady;
             _model.Failed += ShowFailure;
             Activated += (s, e) => _model.SetFront(true);
             // A window of SoMe's own is still SoMe: only another window taking over ends "online"
@@ -111,7 +115,7 @@ namespace Roda
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             _typedPause.Stop();
             _model.Changed -= Redraw;
-            _model.FileReady -= ShowInFolder;
+            _model.FileReady -= OnFileReady;
             _model.Failed -= ShowFailure;
             _model.SetFront(false);
             _model.Deselect();
@@ -160,6 +164,9 @@ namespace Roda
             var close = Btn("Close", Close);
             DockPanel.SetDock(close, Dock.Right);
             head.Children.Add(close);
+            _maximise = Btn("Maximise", ToggleMaximise);
+            DockPanel.SetDock(_maximise, Dock.Right);
+            head.Children.Add(_maximise);
             DockPanel.SetDock(_stop, Dock.Right);
             head.Children.Add(_stop);
             var left = new StackPanel { Orientation = Orientation.Horizontal };
@@ -466,24 +473,28 @@ namespace Roda
         {
             if (path == null) return null;
             if (_images.TryGetValue(path, out var kept)) return kept;
-            ImageSource image = null;
+            return _images[path] = ReadPicture(path, 96);
+        }
+
+        private static BitmapSource ReadPicture(string path, int width = 0)
+        {
             try
             {
                 var bitmap = new BitmapImage();
                 bitmap.BeginInit();
                 bitmap.CacheOption = BitmapCacheOption.OnLoad;   // the engine empties its cache when it ends
                 bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-                bitmap.DecodePixelWidth = 96;
+                bitmap.DecodePixelWidth = width;
                 bitmap.UriSource = new Uri(path);
                 bitmap.EndInit();
                 bitmap.Freeze();
-                image = bitmap;
+                return bitmap;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException)
             {
-                ShellLogger.Warning($"SoMe: cannot show the picture {Path.GetFileName(path)}: {e.Message}");
+                ShellLogger.Warning($"SoMe: cannot read the picture {Path.GetFileName(path)}: {e.Message}");
+                return null;
             }
-            return _images[path] = image;
         }
 
         /// <summary>3945A: who is there and who types, under the chat's name; 3948B: the way to the members.</summary>
@@ -560,11 +571,21 @@ namespace Roda
             if (shown == _drawn) return;
             bool atEnd = _sending || c != _drawn.Conversation || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1;
             _drawn = shown;
+            // A new message or read mark redraws the list: the words marked stay marked
+            var marked = FocusManager.GetFocusedElement(this) as TextBox;
+            bool held = marked?.IsKeyboardFocused == true;
+            _texts.Clear();
             _messages.Children.Clear();
             if (c == null) return;
             var marks = SomeRoomModel.Marks(c).ToDictionary(m => m.Line);
             foreach (var l in c.Lines.Skip(Math.Max(0, c.Lines.Count - 200)))
                 _messages.Children.Add(MessageRow(c, l, marks.TryGetValue(l, out var mark) ? MarkText(c, mark.Receipt, mark.ReadBy) : null));
+            if (marked?.SelectionLength > 0 && marked.Tag is SomeRoomModel.Line line && _texts.TryGetValue(line, out var again))
+            {
+                again.Select(marked.SelectionStart, marked.SelectionLength);
+                if (held) again.Focus();
+                else FocusManager.SetFocusedElement(this, again);
+            }
             if (atEnd) _scroll.ScrollToEnd();
         }
 
@@ -584,10 +605,35 @@ namespace Roda
             var box = new StackPanel { HorizontalAlignment = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left, MaxWidth = 520 };
             box.Children.Add(who);
             if (l.ReplyTo != null) box.Children.Add(QuoteBox(Sender(l.ReplyTo.From), l.ReplyTo.Text));
+            // Status updates cannot be answered, nor can a line the engine gave no id (3941A)
+            bool whatsapp = _model.IsWhatsApp(c), answers = whatsapp && l.Id != null && c.Id != "status@broadcast";
+            bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy);
+            ContextMenu Menu(TextBox marked = null)
+            {
+                var menu = new ContextMenu();
+                void Item(string english, Action click)
+                {
+                    var item = new MenuItem { Header = Text(english) };
+                    item.Click += (s, e) => click();
+                    menu.Items.Add(item);
+                }
+                if (marked != null) menu.Items.Add(new MenuItem { Header = Text("Copy selection"), Command = ApplicationCommands.Copy, CommandTarget = marked });
+                if (copies) Item("Copy message", () => CopyMessage(l));
+                if (answers) Item("Reply", () => ReplyTo(l));
+                return menu;
+            }
             if (l.Text.Length > 0)
             {
-                var text = new TextBlock { Text = l.Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 2, 0) };
+                // A read-only box, not a label, so that words in it can be marked and copied
+                var text = new TextBox
+                {
+                    Text = l.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Tag = l, MinHeight = 0, MinWidth = 0,
+                    Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0)
+                };
+                text.SetBinding(ForegroundProperty, new Binding(nameof(Foreground)) { Source = this });
                 if (l.Failed) text.Foreground = Brushes.DarkOrange;
+                text.ContextMenu = Menu(text);
+                _texts[l] = text;
                 box.Children.Add(text);
             }
             foreach (var attachment in l.Attachments) box.Children.Add(AttachmentRow(attachment));
@@ -598,10 +644,9 @@ namespace Roda
                 word.Margin = new Thickness(2, 0, 2, 0);
                 box.Children.Add(word);
             }
-            if (!_model.IsWhatsApp(c)) return box;
 
             var row = new DockPanel { Background = Brushes.Transparent };
-            if (!l.Own)
+            if (whatsapp && !l.Own)
             {
                 var face = Face(c.AccountId, l.SenderId, l.From, 24);
                 face.Margin = new Thickness(0, 8, 4, 0);
@@ -609,22 +654,27 @@ namespace Roda
                 row.Children.Add(face);
             }
             var beside = new DockPanel { HorizontalAlignment = box.HorizontalAlignment };
-            // Status updates cannot be answered, nor can a line the engine gave no id (3941A)
-            if (l.Id != null && c.Id != "status@broadcast")
+            if (answers || copies)
             {
-                var reply = Small("Reply", () => ReplyTo(l));
-                reply.Margin = new Thickness(4, 0, 4, 0);
-                reply.Opacity = 0;   // not Hidden: Tab still reaches it
-                DockPanel.SetDock(reply, l.Own ? Dock.Left : Dock.Right);
-                beside.Children.Add(reply);
-                row.MouseEnter += (s, e) => reply.Opacity = 1;
-                row.MouseLeave += (s, e) => reply.Opacity = reply.IsKeyboardFocused ? 1 : 0;
-                reply.GotKeyboardFocus += (s, e) => reply.Opacity = 1;
-                reply.LostKeyboardFocus += (s, e) => reply.Opacity = row.IsMouseOver ? 1 : 0;
-                var answer = new MenuItem { Header = Text("Reply") };
-                answer.Click += (s, e) => ReplyTo(l);
-                row.ContextMenu = new ContextMenu();
-                row.ContextMenu.Items.Add(answer);
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) };
+                actions.Opacity = 0;   // not Hidden: Tab still reaches them
+                Button copy = null;
+                if (answers) actions.Children.Add(Small("Reply", () => ReplyTo(l)));
+                if (copies)
+                {
+                    copy = Small("Copy", () => { if (CopyMessage(l)) copy.Content = Text("Copied"); });
+                    actions.Children.Add(copy);
+                }
+                DockPanel.SetDock(actions, l.Own ? Dock.Left : Dock.Right);
+                beside.Children.Add(actions);
+                row.MouseEnter += (s, e) => actions.Opacity = 1;
+                row.MouseLeave += (s, e) =>
+                {
+                    actions.Opacity = actions.IsKeyboardFocusWithin ? 1 : 0;
+                    if (copy != null) copy.Content = Text("Copy");
+                };
+                actions.IsKeyboardFocusWithinChanged += (s, e) => actions.Opacity = actions.IsKeyboardFocusWithin || row.IsMouseOver ? 1 : 0;
+                row.ContextMenu = Menu();
             }
             beside.Children.Add(box);
             row.Children.Add(beside);
@@ -801,13 +851,18 @@ namespace Roda
                 TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0)
             });
             // A file the engine keeps is encrypted with the history: there is a copy to show only while that is open
+            bool picture = Path.GetExtension(a.Name).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp";
             if (a.Stored && _model.HistoryOpen)
             {
                 var conversation = _model.Selected;
-                row.Children.Add(Btn("Show in folder", () => _model.OpenAttachment(conversation, a)));
+                row.Children.Add(Btn("Show in folder", () => WithStored(conversation, a, ShowInFolder)));
+                if (picture) row.Children.Add(Btn("Copy picture", () => WithStored(conversation, a, path => Copy("", path))));
             }
-            else if (SomeRoomModel.LocalFile(a.Local) is string file && File.Exists(file))
+            else if (OnThisPc(a) is string file)
+            {
                 row.Children.Add(Btn("Show in folder", () => ShowInFolder(file)));
+                if (picture) row.Children.Add(Btn("Copy picture", () => Copy("", file)));
+            }
             else if (SomeRoomModel.WebLink(a.Remote) is string link)
             {
                 var open = Btn("Open link", () => ShellHelper.StartProcess(link));
@@ -815,6 +870,62 @@ namespace Roda
                 row.Children.Add(open);
             }
             return row;
+        }
+
+        private static string OnThisPc(SomeRoomModel.Attachment a) =>
+            SomeRoomModel.LocalFile(a.Local) is string file && File.Exists(file) ? file : null;
+
+        private bool CanCopy(SomeRoomModel.Attachment a) =>
+            (a.Stored && _model.HistoryOpen) || OnThisPc(a) != null || SomeRoomModel.WebLink(a.Remote) != null;
+
+        private void WithStored(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a, Action<string> then)
+        {
+            _whenReady = then;
+            _model.OpenAttachment(c, a);
+        }
+
+        private void OnFileReady(string path) => _whenReady?.Invoke(path);
+
+        /// <summary>The whole message: its words and its files, a web address for a file that is not on this PC.</summary>
+        private bool CopyMessage(SomeRoomModel.Line l)
+        {
+            var links = l.Attachments.Where(a => OnThisPc(a) == null).Select(a => SomeRoomModel.WebLink(a.Remote))
+                .Where(link => link != null && !l.Text.Contains(link));
+            var words = string.Join(Environment.NewLine, links.Prepend(l.Text).Where(part => part.Length > 0));
+            // The engine sends one file a message, so one stored copy is the whole message
+            var stored = l.Attachments.FirstOrDefault(a => a.Stored);
+            if (stored == null || !_model.HistoryOpen)
+                return Copy(words, l.Attachments.Select(OnThisPc).Where(path => path != null).ToArray());
+            WithStored(_model.Selected, stored, path => Copy(words, path));
+            return true;
+        }
+
+        // A picture goes as a picture and as a file, so it pastes into a drawing program, a chat or a folder
+        private static DataObject Clip(string words, string[] files)
+        {
+            var data = new DataObject();
+            if (words.Length > 0) data.SetText(words);
+            if (files.Length == 0) return data;
+            var list = new System.Collections.Specialized.StringCollection();
+            list.AddRange(files);
+            data.SetFileDropList(list);
+            if (ReadPicture(files[0]) is BitmapSource picture) data.SetImage(picture);
+            return data;
+        }
+
+        private static bool Copy(string words, params string[] files)
+        {
+            try
+            {
+                System.Windows.Clipboard.SetDataObject(Clip(words, files), true);
+                return true;
+            }
+            catch (ExternalException e)
+            {
+                ShellLogger.Warning("SoMe: cannot copy: " + e.Message);
+                RodaMessage.Show(Text("Could not copy: another program is using the clipboard. Try again."), Text("SoMe"), RodaMessageImage.Warning);
+                return false;
+            }
         }
 
         private static void ShowInFolder(string file) => ShellHelper.StartProcess("explorer.exe", $"/select,\"{file}\"");
@@ -1179,9 +1290,32 @@ namespace Roda
             }
         }
 
+        // WPF's own maximise would cover the bars, as the window draws its own frame: it takes the work area instead
+        private void ToggleMaximise()
+        {
+            Rect to = _restore ?? this.WorkArea();
+            _restore = _restore == null ? new Rect(Left, Top, Width, Height) : (Rect?)null;
+            (Left, Top, Width, Height) = (to.X, to.Y, to.Width, to.Height);
+            foreach (FrameworkElement part in new FrameworkElement[] { frame, inside })
+            {
+                if (_restore == null) part.ClearValue(MarginProperty);
+                else part.Margin = new Thickness(0);
+            }
+            _maximise.Content = Text(_restore == null ? "Maximise" : "Restore");
+        }
+
+        // Windows maximises by itself when the window is dragged to the top edge
+        private void Window_StateChanged(object sender, EventArgs e)
+        {
+            if (WindowState != WindowState.Maximized) return;
+            WindowState = WindowState.Normal;
+            if (_restore == null) ToggleMaximise();
+        }
+
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is Border)
+            if (e.ClickCount == 2 && e.OriginalSource is Border) ToggleMaximise();
+            else if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is Border)
             {
                 try { DragMove(); } catch (InvalidOperationException) { }
             }

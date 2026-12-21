@@ -7,13 +7,19 @@
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
         Width="900"
         Height="620"
+        MinWidth="640"
+        MinHeight="420"
         AllowsTransparency="True"
         WindowStyle="None"
         Background="Transparent"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
-        PreviewKeyDown="Window_PreviewKeyDown">
+        PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged">
+    <!-- The window draws its own frame, so the edges that resize it reach from the clear margin into the frame -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="18,12,18,22" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <!-- A tab per service: the Settings tabs' colours and marker, laid in a row -->
         <Style x:Key="SomeTab" TargetType="RadioButton">
@@ -70,8 +76,8 @@
         </Style>
     </Window.Resources>
     <Grid>
-        <deco:DecoBorder Style="{StaticResource RodaWindowStyle}" />
-        <Border Style="{StaticResource RodaWindowContainer}" Padding="18,14,18,14" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
+        <deco:DecoBorder x:Name="frame" Style="{StaticResource RodaWindowStyle}" />
+        <Border x:Name="inside" Style="{StaticResource RodaWindowContainer}" Padding="18,14,18,14" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
             <DockPanel Name="root" />
         </Border>
     </Grid>
