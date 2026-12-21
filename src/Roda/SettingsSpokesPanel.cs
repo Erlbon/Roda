@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Roda
@@ -76,41 +77,72 @@ namespace Roda
             var manager = SpokeManager.Instance;
             _pnlSpokeRows.Children.Clear();
             FrameworkElement highlighted = null;
-            foreach (var part in manager.Parts)
+            // 3922A 3923A: updates first, then what is installed, then "Add a part" with what is not (not released at the end)
+            int shownGroup = 0;
+            foreach (var (part, state) in manager.Parts.Select(p => (part: p, state: manager.StateOf(p))).OrderBy(x => groupOf(x.state)))
             {
-                var row = spokeRow(part, manager.StateOf(part));
+                int group = groupOf(state);
+                if (group >= 2 && shownGroup < 2)
+                    _pnlSpokeRows.Children.Add(new TextBlock { Text = DisplayString.Translate("Add a part"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(5, 14, 5, 4) });
+                shownGroup = group;
+                var row = spokeRow(part, state, group == 3);
                 _pnlSpokeRows.Children.Add(row);
                 if (part.Id == _spokeHighlight) highlighted = row;
             }
             if (highlighted != null) Dispatcher.BeginInvoke(new Action(highlighted.BringIntoView), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
-        private Border spokeRow(PartEntry part, PartState state)
+        // 0 an update is ready, 1 on this PC, 2 can be added, 3 cannot be added now
+        private static int groupOf(PartState s) =>
+            s.Status == PartStatus.UpdateReady ? 0
+            : s.Status == PartStatus.Installed || s.Status == PartStatus.BuiltIn ? 1
+            : s.Status == PartStatus.NotInstalled ? 2
+            : 3;
+
+        // 3922A: two lines (name, then the first line of what it does) and its state beside them; a click opens the rest
+        private Border spokeRow(PartEntry part, PartState state, bool greyed)
         {
             var muted = TryFindResource("SettingsMutedText") as Brush ?? Brushes.Gray;
-            var grid = new Grid { Margin = new Thickness(5, 4, 5, 4) };
+            var grid = new Grid { Margin = new Thickness(5, 4, 5, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent,
+                ToolTip = DisplayString.Translate("Show its version, size, licence and repository") };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var left = new StackPanel { Orientation = Orientation.Vertical, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Left };
-            var name = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
-            var link = new Hyperlink(new Run(part.ShownName)) { ToolTip = DisplayString.Translate("Show its version, size, licence and repository") };
-            link.Click += (s, e) =>
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 70 });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.MouseLeftButtonUp += (s, e) =>
             {
                 if (!_spokeOpen.Remove(part.Id)) _spokeOpen.Add(part.Id);
                 showSpokes();
             };
-            name.Inlines.Add(link);
+
+            var left = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Top };
+            var name = new TextBlock { FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            if (state.Status == PartStatus.UpdateReady)
+                name.Inlines.Add(new Run("\u25CF ") { Foreground = TryFindResource("SettingsTabSelectedMarker") as Brush ?? Brushes.Orange });
+            name.Inlines.Add(new Run(part.ShownName));
             left.Children.Add(name);
             if (!string.IsNullOrEmpty(part.About))
-                left.Children.Add(new TextBlock { Text = DisplayString.Translate(part.About), TextWrapping = TextWrapping.Wrap, Foreground = muted });
-            var stateLine = new TextBlock { Text = stateText(part, state), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
-            left.Children.Add(stateLine);
-            if (_spokeProgress.TryGetValue(part.Id, out string progress))
-                left.Children.Add(new TextBlock { Text = progress, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
-            if (_spokeOpen.Contains(part.Id)) left.Children.Add(spokeDetails(part, state, muted));
+            {
+                string about = DisplayString.Translate(part.About);
+                left.Children.Add(new TextBlock { Text = about, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = muted, ToolTip = about });
+            }
             Grid.SetColumn(left, 0);
             grid.Children.Add(left);
+
+            var stateLine = new TextBlock { Text = stateText(part, state), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top,
+                FontWeight = state.Status == PartStatus.UpdateReady ? FontWeights.SemiBold : FontWeights.Normal };
+            Grid.SetColumn(stateLine, 1);
+            grid.Children.Add(stateLine);
+
+            var under = new StackPanel { Orientation = Orientation.Vertical };
+            if (_spokeProgress.TryGetValue(part.Id, out string progress))
+                under.Children.Add(new TextBlock { Text = progress, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            if (_spokeOpen.Contains(part.Id)) under.Children.Add(spokeDetails(part, state, muted));
+            Grid.SetRow(under, 1);
+            Grid.SetColumnSpan(under, 3);
+            grid.Children.Add(under);
+            if (greyed) grid.Opacity = 0.6;
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0) };
 #if !RODAPE
@@ -118,7 +150,7 @@ namespace Roda
             if (state.CanUpdate) buttons.Children.Add(spokeButton("Update", () => addOrUpdatePart(part)));
             if (state.CanRemove) buttons.Children.Add(spokeButton("Remove", () => removePart(part)));
 #endif
-            Grid.SetColumn(buttons, 1);
+            Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);
 
             var border = new Border

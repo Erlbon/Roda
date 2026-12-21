@@ -4640,6 +4640,7 @@
   "Download {0} {1} ({2}) from github.com/{3} and put it in {4}?": "Laste ned {0} {1} ({2}) fra github.com/{3} og legge den i {4}?",
   "Update a part": "Oppdater en del",
   "Add a part": "Legg til en del",
+  "Advanced": "Avansert",
   "Download": "Last ned",
   "Downloading {0}": "Laster ned {0}",
   "Not put in place: {0}.": "Ikke lagt på plass: {0}.",
