@@ -12,6 +12,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
+using System.Threading;
 using Microsoft.Win32;
 
 namespace Roda.Machines
@@ -75,7 +76,13 @@ namespace Roda.Machines
         public static void Remove(string package, string folder = null)
         {
             string path = Find(package, folder);
-            if (path != null) File.Delete(path);
+            if (path == null) return;
+            // Windows (search indexer, antivirus, Explorer) briefly holds a shortcut it has just seen; it lets go within about 30 ms.
+            for (int attempt = 1; ; attempt++)
+            {
+                try { File.Delete(path); return; }
+                catch (IOException) when (attempt < 5) { Thread.Sleep(20); }
+            }
         }
 
         /// <summary>2772A: every Android app's shortcut points into the moved Roda folder. Returns how many changed.</summary>
