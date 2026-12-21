@@ -242,9 +242,11 @@ namespace Roda.MenuBar
             {
                 name.Cursor = Cursors.Hand;
                 Point? start = null;
-                name.PreviewMouseLeftButtonDown += (s, e) => start = e.GetPosition(null);
+                // capture keeps the move events coming when the pointer leaves the small name at once
+                name.PreviewMouseLeftButtonDown += (s, e) => { start = e.GetPosition(null); name.CaptureMouse(); };
                 name.PreviewMouseLeftButtonUp += (s, e) =>
                 {
+                    name.ReleaseMouseCapture();
                     if (start == null) return;
                     start = null;
                     OpenGroupBox(name, key, row);
@@ -253,11 +255,12 @@ namespace Roda.MenuBar
                 {
                     if (start == null || e.LeftButton != MouseButtonState.Pressed || !FarEnough(start.Value, e)) return;
                     start = null;
+                    name.ReleaseMouseCapture();
                     DragDrop.DoDragDrop(name, new DataObject(GroupFormat, (int)row + ":" + key), DragDropEffects.Move);
                 };
             }
 
-            var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0), MinHeight = _showNames ? 30 : 36 };
+            var chips = new WrapPanel { Margin = new Thickness(0, 4, 0, 0), MinHeight = _showNames ? 30 : 36 };
             foreach (MenuBarItemSwitch sw in items) chips.Children.Add(Chip(sw, key, row));
             if (items.Count == 0)
             {
@@ -314,9 +317,10 @@ namespace Roda.MenuBar
             _chips.Add((chip, sw.Id, key, row));
 
             Point? start = null;
-            chip.PreviewMouseLeftButtonDown += (s, e) => start = e.GetPosition(null);
+            chip.PreviewMouseLeftButtonDown += (s, e) => { start = e.GetPosition(null); chip.CaptureMouse(); };
             chip.PreviewMouseLeftButtonUp += (s, e) =>
             {
+                chip.ReleaseMouseCapture();
                 if (start == null) return;
                 start = null;
                 OpenBox(chip, sw);
@@ -325,6 +329,7 @@ namespace Roda.MenuBar
             {
                 if (start == null || e.LeftButton != MouseButtonState.Pressed || !FarEnough(start.Value, e)) return;
                 start = null;
+                chip.ReleaseMouseCapture();
                 DragDrop.DoDragDrop(chip, new DataObject(ItemFormat, sw.Id), DragDropEffects.Move);
             };
             return chip;
