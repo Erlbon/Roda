@@ -54,7 +54,8 @@ namespace Roda.Common
                 thread.Start();
             }
 
-            Task finished = Task.WhenAll(slots.Select(s => s.Task.ContinueWith(_ => { }, TaskScheduler.Default)));
+            // reading t.Exception marks a thrown piece as observed; otherwise the finalizer rethrows it as UnobservedTaskException (crash file)
+            Task finished = Task.WhenAll(slots.Select(s => s.Task.ContinueWith(t => { _ = t.Exception; }, TaskScheduler.Default)));
             await Task.WhenAny(finished, Task.Delay(limit)).ConfigureAwait(false);
 
             return slots.Select(s => s.Task.Status == TaskStatus.RanToCompletion

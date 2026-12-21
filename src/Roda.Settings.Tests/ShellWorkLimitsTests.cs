@@ -110,6 +110,26 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public async Task A_piece_that_throws_is_not_left_to_the_unobserved_exception_handler()
+        {
+            var unobserved = new List<Exception>();
+            void Collect(object s, UnobservedTaskExceptionEventArgs e) => unobserved.Add(e.Exception);
+            TaskScheduler.UnobservedTaskException += Collect;
+            try
+            {
+                await StaWork.All(new List<Func<string>> { () => throw new InvalidOperationException("no folder") }, TimeSpan.FromSeconds(5));
+                for (int i = 0; i < 3; i++)
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                }
+            }
+            finally { TaskScheduler.UnobservedTaskException -= Collect; }
+
+            Assert.Empty(unobserved);
+        }
+
+        [Fact]
         public async Task When_all_answer_it_does_not_wait_for_the_limit()
         {
             var started = DateTime.UtcNow;
