@@ -79,12 +79,17 @@ namespace Roda.ActionCentre
 
         /// <param name="open">The reader's own choice for this alert while the panel has been open (3141A: forgotten when
         /// it closes); null = the starting rule.</param>
-        public static AlertItem FromActive(Alert a, DateTime now, bool? open = null)
+        /// <param name="count">More than 1: the row stands for that many active alerts of <paramref name="a"/>'s group;
+        /// <paramref name="a"/> is the newest of them.</param>
+        public static AlertItem FromActive(Alert a, DateTime now, bool? open = null, int count = 1)
         {
             string badge = a.Held ? "Held (do not disturb)" : (a.Urgency == AlertUrgency.Urgent ? "Urgent" : null);
+            bool bundled = count > 1;
             return new AlertItem
             {
-                Id = a.Id, Source = T(a.Source), Title = T(a.Title), Message = T(a.Message),
+                Id = a.Id, Source = T(a.Source),
+                Title = bundled ? $"{T(a.Group)} ({count})" : T(a.Title),
+                Message = bundled ? T("Latest:") + " " + T(a.Title) : T(a.Message),
                 IsOpen = open ?? StartsOpen(a),
                 Detail = a.ExpiresAt.HasValue ? $"{T("expires")} {FormatTime(a.ExpiresAt.Value, now)}" : null,
                 Stripe = ColourBrush(a.Colour), Badge = T(badge), Time = FormatTime(a.Created, now), Opacity = a.Held ? 0.55 : 1,

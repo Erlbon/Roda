@@ -72,6 +72,7 @@ namespace Roda.ActionCentre
                 {
                     Key = KeyPrefix + t.Id,
                     Source = t.App,
+                    Group = t.App,
                     Title = string.IsNullOrWhiteSpace(t.Title) ? t.App : t.Title,
                     Message = t.Body,
                     Colour = AlertColour.Blue,

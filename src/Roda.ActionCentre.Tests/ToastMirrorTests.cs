@@ -35,6 +35,14 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void ToastsOfOneApp_shareAGroup_otherAppsDoNot()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1, "Outlook"), T(2, "Outlook"), T(3, "Teams") });
+            Assert.Equal(new[] { "Outlook", "Outlook", "Teams" }, _center.Active.Select(a => a.Group).OrderBy(g => g).ToArray());
+        }
+
+        [Fact]
         public void DismissedInThePanel_isRemovedFromWindows_andNotPostedAgainWhileWindowsKeepsIt()
         {
             ToastMirror m = Make();
