@@ -18,6 +18,19 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ADraggedWindowIsPushedOutOfAPinnedPanelsStrip_butNotOutOfAnOpenEdge()
+        {
+            var bounds = new Rect(0, 0, 2880, 1800);
+            var work = new Rect(18, 51, 2197, 1672);   // panel pinned on the right, bars at the top and left
+
+            Assert.Equal(new Rect(1165, 300, 1050, 700), WorkAreaFit.PushOutOfReserved(new Rect(1400, 300, 1050, 700), bounds, work));
+            Assert.Equal(new Rect(100, 51, 1050, 700), WorkAreaFit.PushOutOfReserved(new Rect(100, 20, 1050, 700), bounds, work));
+
+            var free = new Rect(0, 0, 2880, 1800);   // nothing reserved: a window may hang off the edge
+            Assert.Equal(new Rect(2500, 300, 1050, 700), WorkAreaFit.PushOutOfReserved(new Rect(2500, 300, 1050, 700), bounds, free));
+        }
+
+        [Fact]
         public void AWindowThatFitsIsOnlyMovedInFromTheEdges()
         {
             var area = new Rect(0, 28, 1540, 1000);
