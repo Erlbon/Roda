@@ -131,8 +131,9 @@ namespace Roda.VirtualDesktops
             return points;
         }
 
-        /// <summary>The shape a desktop's icon has: its number up to 12 (1823B); past 12 a 12-cornered shape with the
-        /// number inside (nothing was decided past 12).</summary>
-        public static int CornersFor(int number) => number < 1 ? 1 : Math.Min(number, 12);
+        /// <summary>The shape a desktop's icon has: its number up to 12 (1823B); 1 is a circle (a one-cornered shape is a
+        /// point), and past 12 it is a circle again, because more corners cannot be told apart at icon size (Erlend, 21 Dec
+        /// 2026).</summary>
+        public static int CornersFor(int number) => number < 1 || number > 12 ? 1 : number;
     }
 }
