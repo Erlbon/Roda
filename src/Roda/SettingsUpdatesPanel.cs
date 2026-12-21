@@ -257,7 +257,9 @@ namespace Roda
 
         public void CheckUpdatesNow()
         {
+#if !RODAPE
             if (_btnCheck != null && _btnCheck.IsEnabled) _ = checkForUpdates();
+#endif
         }
     }
 }
