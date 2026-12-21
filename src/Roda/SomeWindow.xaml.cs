@@ -66,7 +66,6 @@ namespace Roda
         private readonly TextBox _search = new TextBox { Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
         private int _keptTouches;   // the model's Touches when the activity file was last written
         private readonly Button _accounts;
-        private readonly Button _stop;
         private Button _maximise;
         private Rect? _restore;   // where the window was before it was maximised
         private readonly TextBlock _status = new TextBlock { FontSize = 13 };
@@ -97,7 +96,6 @@ namespace Roda
             SetResourceReference(ForegroundProperty, "MenuItemForeground");
             _send = Btn("Send", Send);
             _accounts = Btn("Accounts", ShowAccounts);
-            _stop = Btn("Stop Garrio", () => SomeRoomHost.StopEngine());
             _historyButton = Btn("History key...", SomeRoomHost.OpenHistoryKeyWindow);
             _info = Btn("Info", () => { _infoOpen = !_infoOpen; Redraw(); });
             _findButton = Btn("Search", ToggleFind);
@@ -171,7 +169,7 @@ namespace Roda
         private void Build()
         {
             var title = new DockPanel();
-            foreach (var button in new[] { Btn("Close", Close), _maximise = Btn("Maximise", ToggleMaximise), _stop, Btn("Settings", OpenSettings) })
+            foreach (var button in new[] { Btn("Close", Close), _maximise = Btn("Maximise", ToggleMaximise), Btn("Settings", OpenSettings) })
             {
                 button.Margin = new Thickness(8, 0, 0, 0);
                 Put(button, System.Windows.Controls.Dock.Right, title);
@@ -398,7 +396,6 @@ namespace Roda
             _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
             bool on = _model.Available;
             _accounts.IsEnabled = on;
-            _stop.IsEnabled = on;
             var open = _model.Selected;
             if (open != _draftFor)
             {
@@ -741,7 +738,8 @@ namespace Roda
             if (c == null) return;
             var marks = SomeRoomModel.Marks(c).ToDictionary(m => m.Line);
             DateTime day = default;
-            var lines = find.Length == 0 ? c.Lines : c.Lines.Where(l => l.Text.Contains(find, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            // A line with nothing in it (a notice Garrio cannot word) is not drawn as an empty bubble
+            var lines = c.Lines.Where(l => (l.Text.Length > 0 || l.Attachments.Count > 0) && (find.Length == 0 || l.Text.Contains(find, StringComparison.CurrentCultureIgnoreCase))).ToList();
             foreach (var l in lines.Skip(Math.Max(0, lines.Count - 200)))
             {
                 if (l.Time.Date != day)
@@ -1450,14 +1448,21 @@ namespace Roda
                 if (_model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim(), password.Password, changed))
                     dialog.Close();
             };
+            var stop = Btn("Stop Garrio", () => { dialog.Close(); SomeRoomHost.StopEngine(); });
+            stop.IsEnabled = _model.Available;
+            var ends = new DockPanel();
+            Put(stop, System.Windows.Controls.Dock.Left, ends);
             buttons.Children.Add(add);
             buttons.Children.Add(Btn("Cancel", dialog.Close));
             // A service can have many settings: they scroll above the buttons, and the dialog, which grows downwards, stays
             // within this window (Windows' work area does not always leave out Roda's bars)
             buttons.Margin = new Thickness(14, 8, 14, 14);
             var root = new DockPanel();
-            DockPanel.SetDock(buttons, Dock.Bottom);
-            root.Children.Add(buttons);
+            ends.Margin = buttons.Margin;
+            buttons.Margin = new Thickness(0);
+            ends.Children.Add(buttons);
+            DockPanel.SetDock(ends, Dock.Bottom);
+            root.Children.Add(ends);
             root.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             dialog.MaxHeight = ActualHeight;
             dialog.SizeChanged += (s, e) => dialog.Top = Math.Max(Top, Math.Min(dialog.Top, Top + ActualHeight - dialog.ActualHeight));
