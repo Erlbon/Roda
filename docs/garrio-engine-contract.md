@@ -170,8 +170,9 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   and shows the copy the engine answers with (`attachment`).
 - A `conversation` event for a chat already listed updates its title. `conversation_removed` moves the chat's lines and
   unread count to `replaced_by`.
-- A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice
-  (unchecked whether the engine echoes own messages for a send from Roda). `sent` with `ok: false` marks the line "not sent".
+- A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice.
+  The engine answers each `send` with one `sent`, taken in order per chat; `ok: false` marks the line "not sent". Roda does not
+  send again in a chat until the answer has come.
 - Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
 - With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines;
   rows at or after the first line shown this session are dropped, because the engine may have flushed them already.
@@ -182,8 +183,11 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   Spoke-Garrio build: a Demo account survived a restart of the PC, and stayed gone after Remove).
 - Accounts has a Remove for each account (19 Dec 2026). It sends `disable_account`, then `remove_account`, which 0.1.0 does
   not know.
-- Left out, though an engine newer than 0.1.0.1 can for WhatsApp: sending files, writing a reply, typing and read marks,
-  presence and pictures, groups, signing out. Each changes how SoMe looks, so it starts with a decision page.
+- WhatsApp only, with an engine newer than 0.1.0.1 (cards 3940B-3949A, 21 Dec 2026; checked against made-up events, not run
+  with an engine): `send` with `files` and `reply_to`; `receipt` as "Read" or "Delivered" under your newest; `mark_read` for a
+  chat opened with the window in front; `watch` and `typing` only while the window is in front with a chat open; `presence`
+  and `typing` under the chat's name; `avatar` pictures; `groups`, `members` and `join`; `logout` and "Link again...".
+  With the account's `send_receipts` off, `mark_read` tells only your own devices (Spoke-Garrio 3686c3f).
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting

@@ -235,6 +235,7 @@ namespace Roda.Settings.Tests
             Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"anna\",\"own\":true,\"text\":\"hello\"}");
             Assert.Single(c.Lines);
 
+            Event("{\"event\":\"sent\",\"conversation\":\"c1\",\"ok\":true}");
             Assert.True(_m.SendText("lost"));
             Event("{\"event\":\"sent\",\"conversation\":\"c1\",\"ok\":false,\"text\":\"offline\"}");
             Assert.True(c.Lines.Last().Failed);
@@ -313,6 +314,95 @@ namespace Roda.Settings.Tests
             _m.Handle("history", JsonSerializer.SerializeToElement(new { protocol = "prpl-demo", conversation = "c1", csv }));
             Assert.Equal("You", _m.Conversations.Single().Lines.Single().From);
         }
+
+        private SomeRoomModel.Conversation WhatsAppChat()
+        {
+            Account("wa", SomeRoomModel.WhatsApp);
+            Event("{\"event\":\"conversation\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"title\":\"Kari\",\"kind\":\"dm\"}");
+            return _m.Conversations.Single(c => c.AccountId == "wa");
+        }
+
+        [Fact]
+        public void OthersSeeReadAndOnlineOnlyForAWhatsAppChatWithTheWindowInFront()
+        {
+            var kari = WhatsAppChat();
+            Account("irc", "prpl-ircv3");
+            Event("{\"event\":\"conversation\",\"account\":\"irc\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+
+            _m.Select(kari);
+            _m.Typed(true);
+            Assert.DoesNotContain(_sent, s => s.Cmd is "watch" or "mark_read" or "typing");
+
+            _m.SetFront(true);
+            _m.Typed(true);
+            _m.Typed(true);   // said once, not at every key
+            Assert.Equal(true, Field("watch", "on"));
+            Assert.Single(_sent, s => s.Cmd == "mark_read");
+            Assert.Single(_sent, s => s.Cmd == "typing");
+
+            _sent.Clear();
+            _m.SetFront(false);
+            Assert.Equal(new[] { "typing", "watch" }, _sent.Select(s => s.Cmd));
+            Assert.Equal(false, Field("watch", "on"));
+
+            _sent.Clear();
+            _m.SetFront(true);
+            _m.Select(_m.Conversations.Single(c => c.AccountId == "irc"));
+            _m.Typed(true);
+            Assert.Equal(false, Field("watch", "on"));
+            Assert.DoesNotContain(_sent, s => s.Cmd == "typing");
+        }
+
+        [Fact]
+        public void FilesAndAReplyGoWithTheSendWhichStandsUntilTheEngineSaysHowItWent()
+        {
+            var kari = WhatsAppChat();
+            Event("{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"id\":\"m1\",\"from\":\"4790000000@s.whatsapp.net\",\"text\":\"the drawing?\"}");
+            _m.Select(kari);
+
+            Assert.True(_m.SendText("here", new[] { "drawing.png" }, kari.Lines.Single()));
+            var reply = (Dictionary<string, object>)Field("send", "reply_to");
+            Assert.Equal(("m1", "4790000000@s.whatsapp.net", "the drawing?"), (reply["id"], reply["from"], reply["text"]));
+            Assert.Equal(new[] { "drawing.png" }, (string[])Field("send", "files"));
+            Assert.False(_m.SendText("too soon"));
+
+            // The engine's own copy, quote line and all, takes the place of the line that stood for it
+            Event("{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"id\":\"m2\",\"own\":true,\"text\":\"> Kari: the drawing?\\nhere\","
+                + "\"reply_to\":{\"id\":\"m1\",\"from_name\":\"Kari\",\"text\":\"the drawing?\"}}");
+            Event("{\"event\":\"sent\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ok\":true}");
+            Assert.Equal(new[] { "the drawing?", "here" }, kari.Lines.Select(l => l.Text));
+            Assert.Equal("Kari", kari.Lines.Last().ReplyTo.From);
+
+            Assert.True(_m.SendText("", new[] { "birds.wav" }));
+            Event("{\"event\":\"sent\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ok\":false}");
+            Assert.True(kari.Lines.Last().Failed);
+        }
+
+        [Fact]
+        public void ReadShowsUnderTheNewestReadAndDeliveredUnderANewerUnreadOne()
+        {
+            var kari = WhatsAppChat();
+            foreach (var id in new[] { "a", "b", "c" })
+                Event("{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"id\":\"" + id + "\",\"own\":true,\"text\":\"" + id + "\"}");
+            string Receipt(string state, string ids) =>
+                "{\"event\":\"receipt\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ids\":" + ids + ",\"state\":\"" + state + "\",\"by\":\"x\"}";
+
+            Event(Receipt("delivered", "[\"a\",\"b\",\"c\"]"));
+            Event(Receipt("read", "[\"a\",\"b\"]"));
+            Event(Receipt("delivered", "[\"b\"]"));   // late: read stays read
+
+            Assert.Equal(new[] { ("c", SomeRoomModel.Receipt.Delivered), ("b", SomeRoomModel.Receipt.Read) },
+                SomeRoomModel.Marks(kari).Select(m => (m.Line.Id, m.Receipt)));
+        }
+
+        [Theory]
+        [InlineData("a.png", new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, false, SomeRoomModel.FileKind.Photo)]
+        [InlineData("a.gif", new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, true, SomeRoomModel.FileKind.Document)]
+        [InlineData("a.m4a", new byte[] { 0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32 }, false, SomeRoomModel.FileKind.Audio)]
+        [InlineData("a.mp4", new byte[] { 0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32 }, false, SomeRoomModel.FileKind.Video)]
+        [InlineData("a.wav", new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45 }, false, SomeRoomModel.FileKind.Document)]
+        public void AFileIsSaidToGoAsWhatTheEngineWillSendItAs(string name, byte[] head, bool moving, SomeRoomModel.FileKind kind) =>
+            Assert.Equal(kind, SomeRoomModel.SendsAs(name, head, moving));
 
         private void Account(string id, string protocol)
         {
