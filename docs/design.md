@@ -402,8 +402,9 @@ the review section or card that raised it.
 
 **Known gaps against this page today** (fixes, not choices):
 
-- "What is where" (`src/Roda/WhatIsWhere.xaml.cs`) draws the menu bar before 3ab: words for Programs, Places and
-  Settings, no desktop button, no status column. Its Settings line is an English literal outside the tables.
+- "What is where" (`src/Roda/WhatIsWhere.xaml.cs`) still draws the menu bar before 3ab: words for Programs, Files and
+  Settings, no status rail, and its window bar line still mentions Show desktop at the end. It has the desktop button
+  now (21 Dec 2026); the Desktop and Settings lines are English plus Norwegian only.
 - Nothing has been tried with Narrator (section 9).
 
 ## 12. Checking a PR against this page
