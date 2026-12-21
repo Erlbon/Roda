@@ -5294,7 +5294,17 @@
   "Files only (no setup) — contacts, messages and app list need USB debugging.": "Bare filer (uten oppsett) — kontakter, meldinger og appliste krever USB-feilsøking.",
   "Needs USB debugging (files-only mode does not share this item).": "Krever USB-feilsøking (modus for bare filer deler ikke dette).",
   "No phone is sharing files over USB right now.": "Ingen telefon deler filer over USB akkurat nå.",
-  "Photos, videos, downloads and documents only. Contacts and messages need USB debugging.": "Bare bilder, videoer, nedlastinger og dokumenter. Kontakter og meldinger krever USB-feilsøking."
+  "Photos, videos, downloads and documents only. Contacts and messages need USB debugging.": "Bare bilder, videoer, nedlastinger og dokumenter. Kontakter og meldinger krever USB-feilsøking.",
+  "Add the games": "Legg til spillene",
+  "Puzzles and small games that play without the internet once they are on this PC.": "Hjernetrim og småspill som går uten internett når de først er på denne PC-en.",
+  "{0}: help": "{0}: hjelp",
+  "Download {0} ({1}) from github.com/{2}?": "Last ned {0} ({1}) fra github.com/{2}?",
+  "Arcade": "Arkade",
+  "Board": "Brettspill",
+  "Extra Games": "Andre spill",
+  "Puzzle": "Hjernetrim",
+  "Shooter": "Skytespill",
+  "Strategy": "Strategi"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
@@ -8033,6 +8043,9 @@
   "<div class=\"msg-body\">{0}</div>": "HTML markup in phone backup messages.html",
   "<div class=\"msg-head\"><strong>{0}</strong> · {1} · {2} · {3}</div>": "HTML markup in phone backup messages.html",
   "MMS #": "label prefix for MMS message id in backup CSV/HTML",
-  "pm list packages -3": "adb shell command for listing user-installed Android packages"
+  "pm list packages -3": "adb shell command for listing user-installed Android packages",
+  "LittleJS": "the project's own name",
+  "Puzzles": "the collection's own name",
+  "✕": "close mark on a tab"
  }
 }

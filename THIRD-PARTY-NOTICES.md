@@ -302,6 +302,10 @@ ScummVM (https://www.scummvm.org, GPL-3.0), which starts the ScummVM games, is n
 fetches it from downloads.scummvm.org when the person says yes, checks it against the checksum published beside it, and
 Roda starts it as a program of its own.
 
+The web games on the LittleJS and Puzzles tabs are not part of Roda either: the Spokes page fetches them from
+https://github.com/Erlbon/Roda-Games when the person says yes. They are LittleJS Arcade by Frank Force (MIT) and Simon
+Tatham's Portable Puzzle Collection (MIT); each package carries its licences and credits.
+
 ## SDL3 (zlib)
 
 Source: https://github.com/libsdl-org/SDL, release 3.4.22. `SDL3.dll` comes with Roda beside `Roda.exe`, unchanged from

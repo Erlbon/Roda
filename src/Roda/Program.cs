@@ -374,6 +374,7 @@ namespace Roda
                 return place.There && !string.IsNullOrEmpty(place.Folder) ? System.IO.Path.Combine(place.Folder, exe) : null;
             };
             Roda.FeatureDesktops.FeatureDesktopHost.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
+            Roda.FeatureDesktops.FeatureDesktopHost.GetParts = ids => Roda.MenuBar.Spokes.SpokeManager.AddParts?.Invoke(ids);
             // 3380A, 3381C: how ScummVM plays MIDI music, from the Games page of Roda's settings
             Roda.FeatureDesktops.FeatureDesktopHost.FluidSynthMusic = () => Settings.Instance.GamesFluidSynth;
             Roda.FeatureDesktops.FeatureDesktopHost.OwnSoundFont = () => Settings.Instance.GamesSoundFont;

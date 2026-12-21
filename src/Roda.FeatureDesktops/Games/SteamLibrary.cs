@@ -70,6 +70,8 @@ namespace Roda.FeatureDesktops.Games
         Consoles,
         ScummVm,
         Dos,
+        LittleJs,
+        Puzzles,
     }
 
     public sealed class SteamLibrary

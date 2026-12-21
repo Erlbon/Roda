@@ -37,6 +37,9 @@ namespace Roda.MenuBar.Spokes
         /// <summary>As <see cref="ShowPage"/>, and starts the part's Add there ("Get Spoke-Quadrum..."). Set beside it.</summary>
         public static Action<string> AddPart { get; set; }
 
+        /// <summary>As <see cref="AddPart"/> for several parts, after one question (3954A: both packages of web games).</summary>
+        public static Action<string[]> AddParts { get; set; }
+
         /// <summary>3253A: for a part's program that may be running, the question to ask before Update or Remove (null when
         /// nothing runs), and what stops it. Set by Roda's settings service.</summary>
         public static Func<string, string> RunningQuestion { get; set; }

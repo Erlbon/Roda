@@ -664,6 +664,7 @@ namespace Roda.FeatureDesktops
                 w.Desktop.LibraryArea = area;
                 Save();
             };
+            SetUpWebGames(w);
             w.ShowArea(w.Desktop.LibraryArea ?? (_steam?.Found == true ? LibraryArea.Steam : LibraryArea.Consoles));
             w.Consoles.SetGames(_consoleGames, ConsoleLibrary.Folders, ConsoleLibrary.Covers, _consoleScanning);
             if (_consoleGames.Count == 0 && !_consoleScanning) ScanConsoles();
@@ -696,6 +697,7 @@ namespace Roda.FeatureDesktops
             if (action == PadAction.Leave)
             {
                 if (_consoleRun != null && pid == (uint)_consoleRun.ProcessId) LeaveConsoleGame(_consoleRun);
+                else _libraries.Values.FirstOrDefault(l => new System.Windows.Interop.WindowInteropHelper(l).Handle == foreground)?.Tabs.CloseShown();
                 return;
             }
             if (pid != (uint)Environment.ProcessId)
@@ -711,7 +713,7 @@ namespace Roda.FeatureDesktops
             }
             GameLibraryWindow w = _libraries.Values.FirstOrDefault(l => new System.Windows.Interop.WindowInteropHelper(l).Handle == foreground)
                 ?? _libraries.Values.FirstOrDefault(l => l.IsVisible);
-            if (w == null) return;
+            if (w == null || w.Tabs.ShowsContent) return;   // a web game reads the pad itself
             if (action == PadAction.Back)
             {
                 w.PadSwitchSide();

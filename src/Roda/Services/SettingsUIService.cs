@@ -36,6 +36,8 @@ namespace Roda.Services
             Roda.MenuBar.Spokes.SpokeManager.StopRunning = SomeRoomHost.StopForChangeAsync;
             Roda.MenuBar.Spokes.SpokeManager.AddPart = id =>
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + id); _ = SettingsUi.AddSpoke(id); }));
+            Roda.MenuBar.Spokes.SpokeManager.AddParts = ids =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + ids[0]); _ = SettingsUi.AddSpokes(ids); }));
 #endif
         }
         

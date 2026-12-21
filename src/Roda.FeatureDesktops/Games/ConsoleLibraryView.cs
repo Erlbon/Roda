@@ -52,12 +52,12 @@ namespace Roda.FeatureDesktops.Games
 
     public sealed class ConsoleLibraryView : Grid
     {
-        private static readonly Brush Back = Frozen(Color.FromRgb(0x0e, 0x14, 0x20));
-        private static readonly Brush Panel = Frozen(Color.FromRgb(0x16, 0x21, 0x3a));
-        private static readonly Brush Line = Frozen(Color.FromRgb(0x2c, 0x3d, 0x63));
-        private static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
-        private static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
-        private static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
+        internal static readonly Brush Back = Frozen(Color.FromRgb(0x0e, 0x14, 0x20));
+        internal static readonly Brush Panel = Frozen(Color.FromRgb(0x16, 0x21, 0x3a));
+        internal static readonly Brush Line = Frozen(Color.FromRgb(0x2c, 0x3d, 0x63));
+        internal static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
+        internal static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
+        internal static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
         private static readonly Brush Warn = Frozen(Color.FromRgb(0xe0, 0xa0, 0x40));
 
         private const double TileWidth = 132, TileHeight = 184;   // box pictures stand about 5 by 7
@@ -365,19 +365,8 @@ namespace Roda.FeatureDesktops.Games
             if (AskingCovers) _shelves.Children.Add(CoversQuestion());
             foreach (var (system, games) in _groups)
             {
-                var heading = new TextBlock { Foreground = Text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 12, 0, 4) };
-                heading.Inlines.Add(new System.Windows.Documents.Run(system?.Name ?? "Not sorted yet"));
-                heading.Inlines.Add(new System.Windows.Documents.Run("  " + games.Count.ToString(CultureInfo.InvariantCulture)) { Foreground = Dim, FontWeight = FontWeights.Normal });
-                _shelves.Children.Add(heading);
-                var row = new StackPanel { Orientation = Orientation.Horizontal };
-                foreach (GameEntry g in games) row.Children.Add(Tile(g, g == sel));
-                _shelves.Children.Add(new ScrollViewer
-                {
-                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                    Content = row,
-                    Focusable = false,
-                });
+                _shelves.Children.Add(Shelves.Heading(system?.Name ?? "Not sorted yet", games.Count));
+                _shelves.Children.Add(Shelves.Row(games.Select(g => Tile(g, g == sel))));
             }
         }
 
@@ -484,35 +473,21 @@ namespace Roda.FeatureDesktops.Games
         public bool HandleKey(Key key)
         {
             if (_games.Count == 0) return false;
-            List<GameEntry> flat = _groups.SelectMany(x => x.Games).ToList();
             GameEntry sel = Selected;
-            if (sel == null)
+            if (sel != null && key == Key.Enter)
             {
-                if (key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Enter)) return false;
-                Select(key == Key.End ? flat[^1] : flat[0], true);
+                if (sel.System == null) return false;
+                ActionAsked?.Invoke(sel, ConsoleAction.Play);
                 return true;
             }
-            int shelf = _groups.FindIndex(x => x.Games.Contains(sel));
-            int place = _groups[shelf].Games.IndexOf(sel);
-            switch (key)
-            {
-                case Key.Left: Select(_groups[shelf].Games[Math.Max(0, place - 1)], true); break;
-                case Key.Right: Select(_groups[shelf].Games[Math.Min(_groups[shelf].Games.Count - 1, place + 1)], true); break;
-                case Key.Up when shelf > 0: Select(Near(_groups[shelf - 1].Games, place), true); break;
-                case Key.Down when shelf < _groups.Count - 1: Select(Near(_groups[shelf + 1].Games, place), true); break;
-                case Key.Home: Select(flat[0], true); break;
-                case Key.End: Select(flat[^1], true); break;
-                case Key.Enter when sel.System != null: ActionAsked?.Invoke(sel, ConsoleAction.Play); break;
-                default: return false;
-            }
+            if (!Shelves.TryStep(_groups.Select(x => x.Games).ToList(), sel, key, out GameEntry next)) return false;
+            Select(next, true);
             return true;
         }
 
-        private static GameEntry Near(List<GameEntry> shelf, int place) => shelf[Math.Min(place, shelf.Count - 1)];
-
         #endregion
 
-        private Button Flat(string text, bool hot, bool enabled, Action click, bool bold = false)
+        internal static Button Flat(string text, bool hot, bool enabled, Action click, bool bold = false)
         {
             var b = new Button
             {
@@ -526,6 +501,58 @@ namespace Roda.FeatureDesktops.Games
             b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             if (click != null) b.Click += (s, e) => click();
             return b;
+        }
+    }
+
+    /// <summary>The shelves both libraries with shelves draw and walk (2805B, 3952B).</summary>
+    internal static class Shelves
+    {
+        public static TextBlock Heading(string name, int count)
+        {
+            var heading = new TextBlock { Foreground = ConsoleLibraryView.Text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 12, 0, 4) };
+            heading.Inlines.Add(new System.Windows.Documents.Run(name));
+            heading.Inlines.Add(new System.Windows.Documents.Run("  " + count.ToString(CultureInfo.InvariantCulture)) { Foreground = ConsoleLibraryView.Dim, FontWeight = FontWeights.Normal });
+            return heading;
+        }
+
+        public static ScrollViewer Row(IEnumerable<UIElement> tiles)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (UIElement tile in tiles) row.Children.Add(tile);
+            return new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = row,
+                Focusable = false,
+            };
+        }
+
+        /// <summary>Where a key moves the pick on these shelves (2240B). With nothing picked a key picks the first game
+        /// (End the last). False when the key moves nothing.</summary>
+        public static bool TryStep<T>(List<List<T>> shelves, T picked, Key key, out T next) where T : class
+        {
+            next = null;
+            if (picked == null)
+            {
+                if (key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Enter)
+                    next = key == Key.End ? shelves[^1][^1] : shelves[0][0];
+                return next != null;
+            }
+            int shelf = shelves.FindIndex(s => s.Contains(picked));
+            int place = shelves[shelf].IndexOf(picked);
+            T Near(int i) => shelves[i][Math.Min(place, shelves[i].Count - 1)];
+            next = key switch
+            {
+                Key.Left => shelves[shelf][Math.Max(0, place - 1)],
+                Key.Right => shelves[shelf][Math.Min(shelves[shelf].Count - 1, place + 1)],
+                Key.Up when shelf > 0 => Near(shelf - 1),
+                Key.Down when shelf < shelves.Count - 1 => Near(shelf + 1),
+                Key.Home => shelves[0][0],
+                Key.End => shelves[^1][^1],
+                _ => null,
+            };
+            return next != null;
         }
     }
 }

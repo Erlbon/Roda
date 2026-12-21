@@ -264,6 +264,30 @@
       "needs": "scrcpy",
       "licence": "MIT, a program of its own (PhoneBox's PC agent); its phone app comes from the same release",
       "neededBy": "The info screen (the Phone room's \"Use an old phone as an info screen\")"
+    },
+    {
+      "id": "littlejs",
+      "name": "LittleJS",
+      "kind": "program",
+      "about": "Small games by Frank Force: arcade, board, card, puzzle and sport, played inside the Games room.",
+      "repository": "Erlbon/Roda-Games",
+      "asset": "Roda-Games-LittleJS.zip",
+      "folder": "drive:LittleJS",
+      "check": "games.json",
+      "licence": "MIT (LittleJS Arcade); its emoji font is Twemoji, CC BY 4.0",
+      "neededBy": "The LittleJS tab in the Games room"
+    },
+    {
+      "id": "puzzles",
+      "name": "Puzzles",
+      "kind": "program",
+      "about": "Simon Tatham's forty logic puzzles, played inside the Games room.",
+      "repository": "Erlbon/Roda-Games",
+      "asset": "Roda-Games-Puzzles.zip",
+      "folder": "drive:Puzzles",
+      "check": "games.json",
+      "licence": "MIT (Simon Tatham's Portable Puzzle Collection)",
+      "neededBy": "The Puzzles tab in the Games room"
     }
   ]
 }

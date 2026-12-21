@@ -2460,6 +2460,21 @@ A web app is a shortcut in the user's Start menu folder "Web apps", as an Androi
 | 3911A | A web app opens in Roda's own window by default, with a switch per entry, "Open in: Roda window / my browser" (3681C). Erlend's note beside the answer: "Helium+Ego" | **Built 21 Dec 2026 and tried in the Roda-Test VM** (`WebAppLauncher`, `WebPageWindow` with Windows' own frame; "my browser" and Reload come from the Web page room's box; Roda's own window and the browser's app window both opened the Notes app). The demo apps ask for a Puter sign-in ("Saved as files in your own Puter cloud"), so they are not use-at-once. Not built: the note, read as "where a site needs your own sign-ins, the browser is Helium, and Spoke-Ego holds them" (3ae, 3850A: OAuth browser sign-in is not in Ego v1). The browser for "my browser" is still the default one if Edge or Chrome (2156A) |
 | 3912B | Roda offers a short list of web apps, each opened and seen working first, in the Programs menu's install mode (a "Web apps" group with tick boxes; ticking adds an entry, nothing is downloaded) | **Built 21 Dec 2026 and tried in the Roda-Test VM** (`web-apps.tsv`, `ProgramOffer.IsWeb`): Chess, Checkers, Backgammon, Sudoku, Solitaire, Whiteboard, Spreadsheet and Documents from HeyPuter/everything, each used in Chrome first (the games play at once; Spreadsheet and Documents say "Sign in to save"; Tasks and Notes need a Puter sign-in first and are left out). In the VM, ticking Chess and Checkers added both, and Chess played in Roda's window. Not tried: the other six in Roda's window; the licence column is the repository's (MIT), not read per app. Adding by address is built and tried in the VM: edit mode, "Add a web app...", the Web page room's box, then the shortcut with the site's own icon (the PNG its page names, else `/favicon.ico`); the same address added again replaces the old entry; the bin removes a web app (the shortcut only) |
 
+## 3bc. Decided: web games from Roda-Games in the Games room (21 Dec 2026, cards 3950-3955, all answered)
+
+The games are two parts from https://github.com/Erlbon/Roda-Games: LittleJS Arcade by Frank Force and Simon Tatham's Portable Puzzle Collection. They play without the internet once they are on the PC. Page "Roda: web games in the Games room" (outside the repo; it numbered these 3930-3934). Answers: **3950B, 3951 "LittleJS" and "Puzzles" (typed), 3952B, 3953A, 3954A**.
+
+| Card | What | State |
+|---|---|---|
+| 3950B | Two new tabs on the Games room's switch, after DOS: one for each package. The page drew the split by kind ("Puzzles" and the rest); with the typed names it is read as one tab per package, so LittleJS's own puzzle games are on the LittleJS tab | Built, seen in the test VM 21 Dec |
+| 3951 | The tabs are called "LittleJS" and "Puzzles", the projects' own names | Built, seen in the test VM 21 Dec |
+| 3952B | Shelves by kind, each game a card with a picture of its own board, made when the package is built. The Puzzles package has one kind, so its one shelf wraps into rows | Built, seen in the test VM 21 Dec |
+| 3953A | Only the finished games, 79 in all: the three that copy a famous game and the 21 their maker marks "Under Construction" are left out | Built in Roda-Games, not yet released |
+| 3954A | The tabs are always there; with no games, one "Add the games" button gets both parts after one question that gives the size (411) | Built; in the test VM up to the question, the download itself not run (no release yet) |
+| 3955 | The Games room's switch and tab strip take the theme's bar colour (answered in chat: "Theme's bar colour"). Their text already followed the theme, so a light theme's was unreadable on the library's dark ground | Built, seen in the test VM 21 Dec in Dark and Metal Light |
+
+A game opens in a tab inside the window (3703A), never full screen (3706A), and one click picks it (2240B). Desktop build only. Not tried: a gamepad, sound and muting, and the download.
+
 ## 4. Later (ask again when this list is planned)
 
 - Short maker names in the Wi-Fi scanner (Erlend, 13 Dec 2026, after 3040A: "in the future, we might want to make an alias table - ie. "ASUSTEK COMPUTER INC." = "Asus", but let us not overcomplicate this further"). Section 3at.
