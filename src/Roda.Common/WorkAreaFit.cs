@@ -24,7 +24,40 @@ namespace Roda.Common
         {
             window.Loaded += (s, e) => Fit(window);
             window.ContentRendered += (s, e) => Fit(window);   // a window that sizes to its content is centred again once drawn
+            window.SourceInitialized += (s, e) => HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)?.AddHook(OnMoving);
         }
+
+        /// <summary>Pinned panels and bars take their strip out of the work area; a window being dragged is pushed back out
+        /// of any such strip it reaches into (Erlend, 21 Dec 2026: "you should not be able to drag it under the rail when
+        /// the rail is pinned"). A side the work area leaves free is not limited, so a window can still be dragged on to
+        /// the next screen or half off the screen's open edge.</summary>
+        public static Rect PushOutOfReserved(Rect window, Rect bounds, Rect work)
+        {
+            double x = window.X, y = window.Y;
+            if (work.Right < bounds.Right && x + window.Width > work.Right && x < work.Right) x = Math.Max(work.Left, work.Right - window.Width);
+            if (work.Left > bounds.Left && x < work.Left && x + window.Width > work.Left) x = work.Left;
+            if (work.Bottom < bounds.Bottom && y + window.Height > work.Bottom && y < work.Bottom) y = Math.Max(work.Top, work.Bottom - window.Height);
+            if (work.Top > bounds.Top && y < work.Top && y + window.Height > work.Top) y = work.Top;
+            return new Rect(x, y, window.Width, window.Height);
+        }
+
+        private const int WM_MOVING = 0x0216;
+
+        private static IntPtr OnMoving(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg != WM_MOVING) return IntPtr.Zero;
+            RECT r = System.Runtime.InteropServices.Marshal.PtrToStructure<RECT>(lParam);
+            System.Windows.Forms.Screen screen = System.Windows.Forms.Screen.FromRectangle(System.Drawing.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
+            var now = new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+            Rect pushed = PushOutOfReserved(now, ToRect(screen.Bounds), ToRect(screen.WorkingArea));
+            if (pushed == now) return IntPtr.Zero;
+            r = new RECT { Left = (int)pushed.Left, Top = (int)pushed.Top, Right = (int)pushed.Right, Bottom = (int)pushed.Bottom };
+            System.Runtime.InteropServices.Marshal.StructureToPtr(r, lParam, false);
+            handled = true;
+            return (IntPtr)1;
+        }
+
+        private static Rect ToRect(System.Drawing.Rectangle r) => new Rect(r.Left, r.Top, r.Width, r.Height);
 
         private static void Fit(Window window)
         {
