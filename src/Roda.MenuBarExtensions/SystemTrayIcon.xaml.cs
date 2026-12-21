@@ -6,6 +6,7 @@ using ManagedShell.WindowsTray;
 using System;
 using System.ComponentModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -307,6 +308,7 @@ namespace Roda.MenuBarExtensions
         private void showBalloon(NotificationBalloon balloon)
         {
             Balloon = balloon;
+            Tell(balloon, BalloonVisibility.Visible);
             playSound(Balloon);
 
             _balloonTimer?.Stop();
@@ -320,10 +322,47 @@ namespace Roda.MenuBarExtensions
             _balloonTimer.Start();
         }
 
-        private void closeBalloon()
+        private void closeBalloon(BalloonVisibility how)
         {
             _balloonTimer?.Stop();
+            // one that moved on to the status panel is ended by its alert, not by this icon
+            if (Balloon != null && !InPanel.TryGetValue(Balloon, out _)) Tell(Balloon, how);
             Balloon = null;
+        }
+
+        // One balloon is shared by every control that shows it (bar, promoted, rail, tray list), so its program is told
+        // once that it was shown and once how it ended
+        private static readonly ConditionalWeakTable<NotificationBalloon, object> ToldShown = new(), ToldEnd = new(), InPanel = new();
+        private static readonly ConditionalWeakTable<Alert, NotificationBalloon> Listed = new();
+
+        private static void Tell(NotificationBalloon balloon, BalloonVisibility visibility)
+        {
+            var told = visibility == BalloonVisibility.Visible ? ToldShown : ToldEnd;
+            if (balloon != null && told.TryAdd(balloon, null)) balloon.SetVisibility(visibility);
+        }
+
+        /// <summary>The balloon is this alert in the status panel now.</summary>
+        internal static void ListedAs(NotificationBalloon balloon, Alert alert, AlertCenter center)
+        {
+            InPanel.TryAdd(balloon, null);
+            Listed.AddOrUpdate(alert, balloon);
+            center.Ended -= Alert_Ended;
+            center.Ended += Alert_Ended;
+            Tell(balloon, BalloonVisibility.Visible);
+        }
+
+        private static void Alert_Ended(Alert alert, AlertEndReason reason)
+        {
+            if (!Listed.TryGetValue(alert, out NotificationBalloon balloon)) return;
+            BalloonVisibility how = reason == AlertEndReason.Expired ? BalloonVisibility.TimedOut : BalloonVisibility.Hidden;
+            // the alert's button ends it first and clicks after: the click must get there before "closed"
+            Dispatcher.CurrentDispatcher.InvokeAsync(() => Tell(balloon, how));
+        }
+
+        internal static void Click(NotificationBalloon balloon)
+        {
+            balloon.Click();
+            ToldEnd.TryAdd(balloon, null);   // a click ends it for the program: nothing follows
         }
 
         private void playSound(NotificationBalloon balloonInfo)
@@ -338,27 +377,22 @@ namespace Roda.MenuBarExtensions
 
         private void BalloonTimer_Tick(object sender, EventArgs e)
         {
-            Guarded(nameof(BalloonTimer_Tick), () =>
-            {
-                closeBalloon();
-                Balloon?.SetVisibility(BalloonVisibility.TimedOut);
-            });
+            Guarded(nameof(BalloonTimer_Tick), () => closeBalloon(BalloonVisibility.TimedOut));
         }
 
         private void Button_Click(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
-            Guarded(nameof(Button_Click), () =>
-            {
-                closeBalloon();
-                Balloon?.SetVisibility(BalloonVisibility.Hidden);
-            });
+            Guarded(nameof(Button_Click), () => closeBalloon(BalloonVisibility.Hidden));
         }
 
         private void TextBlock_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
-            Guarded(nameof(TextBlock_MouseLeftButtonUp), () => Balloon?.Click());
+            Guarded(nameof(TextBlock_MouseLeftButtonUp), () =>
+            {
+                if (Balloon != null) Click(Balloon);
+            });
         }
 
         internal static int GetAdjustedBalloonTimeout(NotificationBalloon balloon)

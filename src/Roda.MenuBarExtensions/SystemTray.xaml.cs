@@ -248,8 +248,9 @@ namespace Roda.MenuBarExtensions
                 Message = text,
                 Colour = AlertColour.Blue,
                 ActionText = "Open",
-                Act = balloon.Click,
+                Act = () => SystemTrayIcon.Click(balloon),
             });
+            SystemTrayIcon.ListedAs(balloon, alert, center);
             if (!alert.Held && (balloon.Flags & NativeMethods.NIIF.NOSOUND) == 0) SoundHelper.PlayNotificationSound();
             return true;
         }
