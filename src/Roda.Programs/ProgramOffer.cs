@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Capio.Engine.Managers;
@@ -24,10 +25,13 @@ namespace Roda.Programs
         public string Column { get; init; }
         public string Heading { get; init; }
         public string Licence { get; init; }
+        /// <summary>3912B: set for a web app, which is only added to the menu: nothing is installed.</summary>
+        public string WebAddress { get; init; }
+        public bool IsWeb => WebAddress != null;
 
         public string Name => Entry.Name ?? Entry.Id ?? Entry.Choco;
         public string Note => Entry.Note;
-        public string Source => Entry.Id != null
+        public string Source => IsWeb ? WebAddress : Entry.Id != null
             ? Entry.Source + "/" + Entry.Id + (Entry.Choco != null ? "  (Chocolatey: " + Entry.Choco + ")" : "")
             : "Chocolatey: " + Entry.Choco;
         public string ToolTip => string.Join(Environment.NewLine,
@@ -64,7 +68,7 @@ namespace Roda.Programs
         public event PropertyChangedEventHandler PropertyChanged;
         private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-        private void SetInstalled()
+        public void SetInstalled()
         {
             IsInstalled = true;
             _ticked = false;
@@ -82,7 +86,31 @@ namespace Roda.Programs
                     Heading = g.Heading,
                     Licence = licences.TryGetValue(e.Line, out string l) ? l : "",
                 }))
+                .Concat(ReadWebApps())
                 .ToList();
+        }
+
+        /// <summary>3912B: web-apps.tsv (address, name, note, licence), each one tried before it was listed. They sit under
+        /// their own heading after the programs' columns.</summary>
+        private static IEnumerable<ProgramOffer> ReadWebApps()
+        {
+            using Stream s = typeof(ProgramOffer).Assembly.GetManifestResourceStream("Roda.Programs.web-apps.tsv")
+                ?? throw new InvalidOperationException("web-apps.tsv is missing from Roda.Programs.");
+            using var reader = new StreamReader(s);
+            string line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                string[] cells = line.Split('\t');
+                if (cells.Length < 2 || line.TrimStart().StartsWith('#')) continue;
+                yield return new ProgramOffer
+                {
+                    Entry = new ProgramEntry { Name = cells[1], Note = cells.Length > 2 ? cells[2] : null, Source = "web" },
+                    Column = "WebApps",
+                    Heading = L("Web apps"),
+                    Licence = cells.Length > 3 ? cells[3] : "",
+                    WebAddress = cells[0],
+                };
+            }
         }
 
         /// <summary>Reads the programs on this PC (several seconds) and marks the offers that are installed. Returns the

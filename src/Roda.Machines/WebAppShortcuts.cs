@@ -74,6 +74,13 @@ namespace Roda.Machines
             return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.lnk").Count(f => ShellLink.Rebase(f, from, to)) : 0;
         }
 
+        /// <summary>A web app made from an address: the site's icon, then the shortcut in Roda's name. Returns the shortcut.</summary>
+        public static async Task<string> AddAsync(string name, string address, bool inBrowser, int reloadMinutes)
+        {
+            string icon = await SaveIconAsync(address, Roda.Places.RodaFolder.InLocalData("web-app-icons"));
+            return Write(name, address, inBrowser, reloadMinutes, Environment.ProcessPath, icon);
+        }
+
         /// <summary>The site's own icon, as a .ico in <paramref name="folder"/>: the PNG or icon its page names (an
         /// apple-touch-icon first), else its /favicon.ico. Null when the site has none, or the address is not https.
         /// All within 8 seconds.</summary>

@@ -122,8 +122,13 @@ namespace Roda.Programs.Tests
         [Fact]
         public void OffersAreTheWholeListInTheMenusOrderWithNothingTicked()
         {
-            IReadOnlyList<ProgramOffer> offers = ProgramOffer.Read();
+            IReadOnlyList<ProgramOffer> all = ProgramOffer.Read();
+            List<ProgramOffer> offers = all.Where(o => !o.IsWeb).ToList();
             Assert.Equal(RecommendedList.Read().Count, offers.Count);
+            // 3912B: the web apps follow, each a web address and a name, nothing installed by ticking
+            List<ProgramOffer> web = all.Skip(offers.Count).ToList();
+            Assert.NotEmpty(web);
+            Assert.All(web, o => { Assert.True(o.IsWeb); Assert.StartsWith("https://", o.WebAddress); Assert.False(string.IsNullOrEmpty(o.Name)); });
             Assert.All(offers, o => Assert.False(o.IsTicked || o.IsInstalled));
             Assert.All(offers, o => Assert.Equal(RecommendedList.Licences().GetValueOrDefault(o.Entry.Line, ""), o.Licence));
             List<string> columns = FreedesktopCategories.Columns().Select(c => c.Code).ToList();
