@@ -43,7 +43,7 @@ namespace Roda
         private readonly Button _accounts;
         private readonly Button _stop;
         private readonly TextBlock _status = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
-        private (SomeRoomModel.Conversation Conversation, int Lines, int Failed) _drawn;
+        private (SomeRoomModel.Conversation Conversation, int Lines, int Failed, bool HistoryOpen) _drawn;
         private bool _sending;
 
         public static void ShowOne()
@@ -54,7 +54,7 @@ namespace Roda
                 return;
             }
             _open = new SomeWindow();
-            _open.Closed += (s, e) => { _open._model.Changed -= _open.Redraw; _open._model.Deselect(); _open = null; };
+            _open.Closed += (s, e) => { _open._model.Changed -= _open.Redraw; _open._model.FileReady -= ShowInFolder; _open._model.Deselect(); _open = null; };
             _open.Show();
             _open.Activate();
         }
@@ -72,6 +72,7 @@ namespace Roda
             _historyButton = Btn("History key...", SomeRoomHost.OpenHistoryKeyWindow);
             Build();
             _model.Changed += Redraw;
+            _model.FileReady += ShowInFolder;
             Redraw();
         }
 
@@ -272,7 +273,7 @@ namespace Roda
         {
             var c = _model.Selected;
             _title.Text = c == null ? Text("Pick a conversation, or start one with New chat.") : c.Title;
-            var shown = (c, c?.Lines.Count ?? 0, c?.Lines.Count(l => l.Failed) ?? 0);
+            var shown = (c, c?.Lines.Count ?? 0, c?.Lines.Count(l => l.Failed) ?? 0, _model.HistoryOpen);
             if (shown == _drawn) return;
             bool atEnd = _sending || c != _drawn.Conversation || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1;
             _drawn = shown;
@@ -303,8 +304,14 @@ namespace Roda
                 Text = Text("Attachment") + ": " + a.Name + (a.Size > 0 ? ", " + UpdateRules.SizeText(a.Size) : ""),
                 TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0)
             });
-            if (SomeRoomModel.LocalFile(a.Local) is string file && File.Exists(file))
-                row.Children.Add(Btn("Show in folder", () => ShellHelper.StartProcess("explorer.exe", $"/select,\"{file}\"")));
+            // A file the engine keeps is encrypted with the history: there is a copy to show only while that is open
+            if (a.Stored && _model.HistoryOpen)
+            {
+                var conversation = _model.Selected;
+                row.Children.Add(Btn("Show in folder", () => _model.OpenAttachment(conversation, a)));
+            }
+            else if (SomeRoomModel.LocalFile(a.Local) is string file && File.Exists(file))
+                row.Children.Add(Btn("Show in folder", () => ShowInFolder(file)));
             else if (SomeRoomModel.WebLink(a.Remote) is string link)
             {
                 var open = Btn("Open link", () => ShellHelper.StartProcess(link));
@@ -313,6 +320,8 @@ namespace Roda
             }
             return row;
         }
+
+        private static void ShowInFolder(string file) => ShellHelper.StartProcess("explorer.exe", $"/select,\"{file}\"");
 
         private void Send()
         {
