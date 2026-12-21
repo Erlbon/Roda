@@ -272,7 +272,7 @@ namespace Roda
                 _replyTo = null;
                 DrawWaiting();
             }
-            bool whatsapp = _model.IsWhatsApp(open);
+            bool whatsapp = _model.HasExtras(open);
             _send.IsEnabled = on && open != null && !_model.Sending(open);
             _input.IsEnabled = on && open != null;
             _attach.Visibility = whatsapp ? Visibility.Visible : Visibility.Collapsed;
@@ -377,7 +377,7 @@ namespace Roda
                     head.Children.Add(fix);
                 }
                 // 3949A: signed out here or on the phone, also after a restart, when only "not connected" is left to see
-                else if (a.Protocol == SomeRoomModel.WhatsApp && (a.SignedOut || a.State == 0))
+                else if (_model.Extras(a.Protocol) && (a.SignedOut || a.State == 0))
                 {
                     var account = a;
                     head.Children.Add(Muted(Text(a.SignedOut ? "Signed out" : "Not connected")));
@@ -388,13 +388,13 @@ namespace Roda
                 }
                 _left.Children.Add(head);
                 var chats = _model.Conversations.Where(c => c.AccountId == a.Id).ToList();
-                bool whatsapp = a.Protocol == SomeRoomModel.WhatsApp;
-                foreach (var c in chats.Where(c => !whatsapp || !c.Group))
+                bool extras = _model.Extras(a.Protocol);
+                foreach (var c in chats.Where(c => !extras || !c.Group))
                 {
                     var conv = c;
                     _left.Children.Add(ChatRow(a, c.Id, c.Title, c, () => _model.Select(conv)));
                 }
-                if (whatsapp) DrawGroups(a, chats.Where(c => c.Group).ToList());
+                if (extras) DrawGroups(a, chats.Where(c => c.Group).ToList());
             }
         }
 
@@ -423,7 +423,7 @@ namespace Roda
         private UIElement ChatRow(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, Action open)
         {
             var line = new DockPanel { Margin = new Thickness(10, 1, 0, 1), Background = Brushes.Transparent, Cursor = Cursors.Hand };
-            if (a.Protocol == SomeRoomModel.WhatsApp)
+            if (_model.Extras(a.Protocol))
             {
                 var face = Face(a.Id, id, title, 22);
                 face.Margin = new Thickness(0, 0, 6, 0);
@@ -503,7 +503,7 @@ namespace Roda
             var c = _model.Selected;
             _title.Text = c == null ? Text("Pick a conversation, or start one with New chat.") : c.Title;
             _title.TextWrapping = c == null ? TextWrapping.Wrap : TextWrapping.NoWrap;
-            bool whatsapp = _model.IsWhatsApp(c);
+            bool whatsapp = _model.HasExtras(c);
             _face.Content = whatsapp ? Face(c.AccountId, c.Id, c.Title, 30) : null;
             _face.Visibility = whatsapp ? Visibility.Visible : Visibility.Collapsed;
 
@@ -536,7 +536,7 @@ namespace Roda
         private void DrawColumn()
         {
             var c = _model.Selected;
-            bool shown = _membersOpen && _model.IsWhatsApp(c) && c.Group && c.Members != null;
+            bool shown = _membersOpen && _model.HasExtras(c) && c.Group && c.Members != null;
             _column.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
             if (!shown) return;
             var list = new StackPanel();
@@ -606,7 +606,7 @@ namespace Roda
             box.Children.Add(who);
             if (l.ReplyTo != null) box.Children.Add(QuoteBox(Sender(l.ReplyTo.From), l.ReplyTo.Text));
             // Status updates cannot be answered, nor can a line the engine gave no id (3941A)
-            bool whatsapp = _model.IsWhatsApp(c), answers = whatsapp && l.Id != null && c.Id != "status@broadcast";
+            bool whatsapp = _model.HasExtras(c), answers = whatsapp && l.Id != null && c.Id != "status@broadcast";
             bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy);
             ContextMenu Menu(TextBox marked = null)
             {
@@ -1259,7 +1259,7 @@ namespace Roda
             remove.Margin = new Thickness(6, 0, 0, 0);
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
-            if (a.Protocol == SomeRoomModel.WhatsApp)
+            if (_model.Extras(a.Protocol))
             {
                 // 3949A
                 Button other = null;

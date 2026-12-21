@@ -183,7 +183,7 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   Spoke-Garrio build: a Demo account survived a restart of the PC, and stayed gone after Remove).
 - Accounts has a Remove for each account (19 Dec 2026). It sends `disable_account`, then `remove_account`, which 0.1.0 does
   not know.
-- WhatsApp only, with an engine newer than 0.1.0.1 (cards 3940B-3949A, 21 Dec 2026; checked against made-up events, not run
+- WhatsApp only, with an engine newer than 0.1.0.1, which Roda knows by the `send_receipts` setting in `protocols` (cards 3940B-3949A, 21 Dec 2026; checked against made-up events, not run
   with an engine): `send` with `files` and `reply_to`; `receipt` as "Read" or "Delivered" under your newest; `mark_read` for a
   chat opened with the window in front; `watch` and `typing` only while the window is in front with a chat open; `presence`
   and `typing` under the chat's name; `avatar` pictures; `groups`, `members` and `join`; `logout` and "Link again...".

@@ -359,14 +359,22 @@ namespace Roda.Common.Garrio
         /// <summary>Called when the window closes: from then on a message counts as unread (3246A).</summary>
         public void Deselect() => Select(null);
 
+        private void AskGroups(string accountId) => _send("groups", new (string, object)[] { ("account", accountId) });
+
         /// <summary>Asks for a readable copy of a file the engine keeps.</summary>
         public void OpenAttachment(Conversation c, Attachment a) =>
             _send("open_attachment", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("attachment", a.Id) });
 
-        public bool IsWhatsApp(Conversation c) => c != null && ProtocolOf(c) == WhatsApp;
+        /// <summary>Whether this service's engine does files, replies, read marks, presence, pictures, groups and signing out
+        /// (3940B-3949A). Only WhatsApp's newer plugin does, told by the setting it brought: an older one would drop an
+        /// attached file without a word.</summary>
+        public bool Extras(string protocol) =>
+            protocol == WhatsApp && _settings.TryGetValue(protocol, out var all) && all.Any(s => s.Key == "send_receipts");
 
-        /// <summary>A WhatsApp chat whose account is connected: what the engine's WhatsApp commands can be sent for.</summary>
-        private bool Live(Conversation c) => IsWhatsApp(c) && Accounts.Any(a => a.Id == c.AccountId && a.Connected);
+        public bool HasExtras(Conversation c) => c != null && Extras(ProtocolOf(c));
+
+        /// <summary>A chat with those whose account is connected: what the engine's commands for them can be sent for.</summary>
+        private bool Live(Conversation c) => HasExtras(c) && Accounts.Any(a => a.Id == c.AccountId && a.Connected);
 
         /// <summary>True while files are on their way in this chat: the next send waits, so that each answer is matched.</summary>
         public bool Sending(Conversation c) => _inFlight.Any(s => s.Conversation == c && s.Files);
@@ -494,7 +502,7 @@ namespace Roda.Common.Garrio
         {
             if (id == null || !(id.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) || id.EndsWith("@g.us", StringComparison.Ordinal))) return null;
             if (_pictures.TryGetValue(id, out var path)) return string.IsNullOrEmpty(path) ? null : path;
-            if (Accounts.Any(a => a.Id == accountId && a.Protocol == WhatsApp && a.Connected)
+            if (Accounts.Any(a => a.Id == accountId && Extras(a.Protocol) && a.Connected)
                 && _send("avatar", new (string, object)[] { ("account", accountId), ("conversation", id) }))
                 _pictures[id] = null;
             return null;
@@ -557,6 +565,10 @@ namespace Roda.Common.Garrio
                         Protocols.Add((Str(item, "id"), Str(item, "name")));
                         _settings[Str(item, "id")] = Elements(item, "settings").Select(ReadSetting).ToList();
                     }
+                    // The accounts an engine already has are told before this answer
+                    foreach (var a in Accounts.Where(a => a.Connected && Extras(a.Protocol))) AskGroups(a.Id);
+                    Watch();
+                    MarkRead();
                     break;
                 case "prompt":
                     PromptSeen(body);
@@ -619,7 +631,7 @@ namespace Roda.Common.Garrio
                     break;
                 case "joined":
                     if (Find(body) is { } joined) Select(joined);
-                    if (AccountOf(body) is { } joiner) _send("groups", new (string, object)[] { ("account", joiner.Id) });
+                    if (AccountOf(body) is { } joiner) AskGroups(joiner.Id);
                     break;
                 case "avatar":
                     _pictures[Str(body, "contact")] = Str(body, "path");
@@ -678,8 +690,8 @@ namespace Roda.Common.Garrio
             a.SignedOut = false;
             a.SelfId = Str(body, "self");
             _send("contacts", new (string, object)[] { ("account", a.Id) });
-            if (a.Protocol != WhatsApp) return;
-            _send("groups", new (string, object)[] { ("account", a.Id) });
+            if (!Extras(a.Protocol)) return;
+            AskGroups(a.Id);
             Watch();
             MarkRead();
         }

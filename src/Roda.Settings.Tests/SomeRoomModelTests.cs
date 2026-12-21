@@ -315,11 +315,25 @@ namespace Roda.Settings.Tests
             Assert.Equal("You", _m.Conversations.Single().Lines.Single().From);
         }
 
-        private SomeRoomModel.Conversation WhatsAppChat()
+        private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["
+                + (newPlugin ? "{\"key\":\"send_receipts\",\"type\":\"bool\"}" : "") + "]}]}");
             Account("wa", SomeRoomModel.WhatsApp);
             Event("{\"event\":\"conversation\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"title\":\"Kari\",\"kind\":\"dm\"}");
             return _m.Conversations.Single(c => c.AccountId == "wa");
+        }
+
+        [Fact]
+        public void AnOlderWhatsAppPluginIsAskedForNothingItCannotDo()
+        {
+            var kari = WhatsAppChat(newPlugin: false);
+            _m.Select(kari);
+            _m.SetFront(true);
+            _m.Typed(true);
+            Assert.False(_m.HasExtras(kari));
+            Assert.Null(_m.Picture("wa", kari.Id));
+            Assert.DoesNotContain(_sent, s => s.Cmd is "watch" or "mark_read" or "typing" or "groups" or "avatar");
         }
 
         [Fact]
