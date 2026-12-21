@@ -276,7 +276,24 @@ namespace Roda.Machines.Tests
             string other = WebAppShortcuts.Write("Notes", "https://other.example/", false, 0, exe, null, temp.Path);
             Assert.NotEqual(path, other);
             Assert.Equal(path, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
+            // the same site again under another name: one entry, the new name
+            string renamed = WebAppShortcuts.Write("Notes at work", "https://notes.puter.com/", false, 0, exe, null, temp.Path);
+            Assert.Equal(Path.Combine(temp.Path, "Notes at work.lnk"), renamed);
+            Assert.False(File.Exists(path));
+            Assert.Equal(renamed, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
             Assert.Equal(2, WebAppShortcuts.Rebase(temp.Path, Path.Combine(temp.Path, "moved"), temp.Path));   // 2772A
+        }
+
+        [Fact]
+        public void ASitesIconsAreTriedFromItsPageFirst()
+        {
+            var page = new Uri("https://notes.puter.com/app/");
+            string html = "<head><link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" />" +
+                          "<link rel='icon' href='/img/tab.png'><link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\"/>" +
+                          "<link rel=\"icon\" href=\"http://insecure.example/i.png\"><link rel=\"stylesheet\" href=\"/a.css\"></head>";
+            Assert.Equal(new[] { "https://notes.puter.com/app/apple-touch-icon.png", "https://notes.puter.com/img/tab.png", "https://notes.puter.com/favicon.ico" },
+                         WebAppShortcuts.IconLinks(html, page).Select(u => u.ToString()));
+            Assert.Equal(new[] { "https://notes.puter.com/favicon.ico" }, WebAppShortcuts.IconLinks(null, page).Select(u => u.ToString()));
         }
 
         [Fact]

@@ -28,7 +28,8 @@ namespace Roda.AppGrabber
             "rundll32.exe", "notepad.exe", "wordpad.exe", "write.exe", "mmc.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "powershell_ise.exe",
             "net.exe", "net1.exe", "sc.exe", "explorer.exe", "control.exe", "wscript.exe", "cscript.exe", "mshta.exe", "msiexec.exe",
             "python.exe", "pythonw.exe", "java.exe", "javaw.exe", "chrome_proxy.exe", "msedge_proxy.exe", "steam.exe", "wsl.exe", "wslg.exe",
-            "shutdown.exe", "taskkill.exe", "conhost.exe", "bash.exe", "mintty.exe", "dosbox.exe", "electron.exe", "node.exe", "update.exe"
+            "shutdown.exe", "taskkill.exe", "conhost.exe", "bash.exe", "mintty.exe", "dosbox.exe", "electron.exe", "node.exe", "update.exe",
+            "roda.exe"   // 3910C: every web app is "Roda.exe /web-app <address>"
         };
 
         private static readonly HashSet<string> TextHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "notepad.exe", "wordpad.exe", "write.exe" };

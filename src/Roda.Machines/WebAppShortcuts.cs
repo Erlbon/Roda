@@ -4,9 +4,12 @@
 // "Roda.exe /web-app <address>", which opens the address in a window of its own on Roda's one web engine and needs no
 // running Roda. The address is read back from the shortcut's arguments, so nothing else is kept.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Roda.Machines
@@ -44,8 +47,10 @@ namespace Roda.Machines
             folder ??= Folder;
             Directory.CreateDirectory(folder);
             string host = new Uri(address).Host;
-            string path = Find(address, folder) ?? Path.Combine(folder, AndroidShortcuts.FileNameFor(name, host));
+            string path = Path.Combine(folder, AndroidShortcuts.FileNameFor(name, host));
             if (File.Exists(path) && AddressOf(path) != address) path = Path.Combine(folder, AndroidShortcuts.FileNameFor(name + " (" + host + ")", host));
+            string before = Find(address, folder);   // one entry per address: the name typed now replaces the old one
+            if (before != null && !before.Equals(path, StringComparison.OrdinalIgnoreCase)) File.Delete(before);
             ShellLink.Save(path, program, ArgumentsFor(address, name, inBrowser, reloadMinutes), Path.GetDirectoryName(program), iconPath, name, AppId(address));
             return path;
         }
@@ -69,24 +74,50 @@ namespace Roda.Machines
             return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.lnk").Count(f => ShellLink.Rebase(f, from, to)) : 0;
         }
 
-        /// <summary>The site's own icon, as a .ico in <paramref name="folder"/>: the address's /favicon.ico when it is an icon
-        /// or a PNG. Null when the site has none, or the address is not https.</summary>
+        /// <summary>The site's own icon, as a .ico in <paramref name="folder"/>: the PNG or icon its page names (an
+        /// apple-touch-icon first), else its /favicon.ico. Null when the site has none, or the address is not https.
+        /// All within 8 seconds.</summary>
         public static async Task<string> SaveIconAsync(string address, string folder)
         {
             if (!Uri.TryCreate(address, UriKind.Absolute, out Uri u) || u.Scheme != Uri.UriSchemeHttps) return null;
-            byte[] bytes;
-            try
+            using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            string html = null;
+            try { html = await http.GetStringAsync(u, limit.Token); }
+            catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException) { }
+            foreach (Uri link in IconLinks(html, u))
             {
-                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-                bytes = await http.GetByteArrayAsync(new Uri(u, "/favicon.ico"));
+                byte[] ico;
+                try { ico = IconFrom(await http.GetByteArrayAsync(link, limit.Token)); }
+                catch (Exception e) when (e is HttpRequestException || e is OperationCanceledException) { continue; }
+                if (ico == null) continue;
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, u.Host + ".ico");
+                File.WriteAllBytes(path, ico);
+                return path;
             }
-            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException) { return null; }
-            byte[] ico = IconFrom(bytes);
-            if (ico == null) return null;
-            Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, u.Host + ".ico");
-            File.WriteAllBytes(path, ico);
-            return path;
+            return null;
+        }
+
+        /// <summary>The icons to try, best first: the page's apple-touch-icon, its other PNG or icon links (an SVG cannot
+        /// be an .ico), then /favicon.ico. Only https. Pure.</summary>
+        public static List<Uri> IconLinks(string html, Uri page)
+        {
+            var touch = new List<Uri>();
+            var plain = new List<Uri>();
+            foreach (Match tag in Regex.Matches(html ?? "", @"<link\b[^>]*>", RegexOptions.IgnoreCase))
+            {
+                Match rel = Regex.Match(tag.Value, @"\brel\s*=\s*[""']([^""']*)[""']", RegexOptions.IgnoreCase);
+                Match href = Regex.Match(tag.Value, @"\bhref\s*=\s*[""']([^""']*)[""']", RegexOptions.IgnoreCase);
+                if (!rel.Success || !href.Success || !Uri.TryCreate(page, href.Groups[1].Value, out Uri link) || link.Scheme != Uri.UriSchemeHttps) continue;
+                string kind = rel.Groups[1].Value.ToLowerInvariant();
+                if (kind.Contains("apple-touch-icon")) touch.Add(link);
+                else if (kind.Contains("icon") && !link.AbsolutePath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)) plain.Add(link);
+            }
+            var all = touch.Concat(plain).ToList();
+            var fallback = new Uri(page, "/favicon.ico");
+            if (!all.Contains(fallback)) all.Add(fallback);
+            return all;
         }
 
         /// <summary>An .ico from what a site served: an icon as it is, a PNG wrapped in one; anything else, or more than

@@ -65,7 +65,8 @@ namespace Roda.AppGrabber.Tests
             var found = ProgramFilter.Find(new[]
             {
                 App("IDLE", @"C:\Python312\pythonw.exe", "idle.pyw"), App("Viewer", @"C:\Python312\pythonw.exe", "view.pyw"),
-                App("Hyper-V Manager", @"C:\Windows\System32\mmc.exe", "virtmgmt.msc"), App("Policy", @"C:\Windows\System32\mmc.exe", "gpedit.msc")
+                App("Hyper-V Manager", @"C:\Windows\System32\mmc.exe", "virtmgmt.msc"), App("Policy", @"C:\Windows\System32\mmc.exe", "gpedit.msc"),
+                App("Notes", @"C:\Roda\Roda.exe", "/web-app \"https://notes.puter.com/\" \"Notes\""), App("Chess", @"C:\Roda\Roda.exe", "/web-app \"https://chess.example/\" \"Chess\"")   // 3910C
             }, None);
             Assert.Empty(found);
         }
