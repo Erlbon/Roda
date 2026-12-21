@@ -103,15 +103,9 @@ namespace Roda.MenuBar
             if (e.Handled || !IsEmptyPartOfBar(e.OriginalSource as DependencyObject)) return;
 
             var menu = new ContextMenu();
-            foreach (MenuBarItemSwitch sw in MenuBarItemSwitches.For(_settings))
-            {
-                string header = sw.Kind == MenuBarItemSwitchKind.Place ? $"{sw.Label} in the menu bar" : sw.Label;
-                if (!sw.Available) header = $"{header} ({sw.Note})";
-                var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = sw.On, IsEnabled = sw.Available };
-                MenuBarItemSwitch captured = sw;
-                item.Click += (s2, e2) => captured.Set(item.IsChecked);
-                menu.Items.Add(item);
-            }
+            var arrangeItem = new MenuItem { Header = "Arrange the menu bar" };
+            arrangeItem.Click += (s2, e2) => ArrangeWindow.Open(_settings);
+            menu.Items.Add(arrangeItem);
             menu.Items.Add(new Separator());
             // Roda addition (7 Dec 2026, 1960C): "Make this screen a feature desktop" (desktop build; empty in RodaPE)
             if (ScreenRoles.FillScreenMenu != null && Screen != null)
