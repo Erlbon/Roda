@@ -609,6 +609,44 @@ Found in the same search; Erlend picked it.
   2026) is the update framework it uses, with delta updates and rollback. It would be for
   Roda's own update, not for its parts; not looked at beyond its GitHub page.
 
+## Web apps in the Programs menu: Everything (added 21 Dec 2026)
+
+Erlend, 21 Dec 2026: "Add this repo to candidates for download", then, after seeing that these
+are web apps: "We should at least think of a way to add web apps to the start menu. Either
+marking them or making a second tab." Not a program updater source after all: there is nothing
+to download or compare.
+
+- Link: https://github.com/HeyPuter/everything
+- Licence: MIT (checked on GitHub 21 Dec 2026; the repo as a whole, not each app).
+- Size: JavaScript, about 11,200 stars, created 13 Oct 2026, last push 18 Dec 2026.
+- What (from the README; the code was not read): a monorepo of about 50 browser apps that
+  rebuild paid software: Office (Spreadsheet, Documents, Presentation, PDF, Notes), Collaboration
+  (Meetings, Email, Calendar), Creative (Photo Studio, Video Studio, Vector Studio, Audio and
+  Music Studio, 3D), Engineering (CAD, Parametric, Circuits), Productivity, Finance, Business,
+  Developer Tools and Games (Chess, Backgammon, Checkers, Solitaire, Sudoku). Run from source with
+  Node 22.12 or newer (`npm install`, `npm run dev`); no installers or release files seen.
+- Checked 21 Dec 2026: 48 demo addresses under `*.puter.com`, all answered HTTP 200; Notes,
+  Spreadsheet and CAD link a web app manifest (the other 45 were not looked at). Expenses, Assets
+  and Property Management have no demo in the README. Not checked: sign-in needs, offline use,
+  how they run in WebView2, the licence of each app, how long the addresses stay up.
+- What it means for Roda: Roda has no web-app support in the Programs menu. It has a Web page
+  room on Roda's shared WebView2 (1966D, 2277B) and, for the cloud consoles, an "Open in: Roda
+  window / my browser" choice (3681C). Web apps have no version on the PC, so the updater
+  (Spokes, 3011A) has nothing to check; an entry is an address plus a name and an icon.
+- Ways to show them in the Programs menu, to be chosen (a decision page with mockups comes
+  first, as for any change to how Roda looks):
+  1. Mark them: web apps sit in the same list with a small badge on the icon, and a filter
+     "Web apps".
+  2. A second tab or a fourth stop on the slider (2730A-2735A, "Windows · Linux · Android"),
+     so web apps have a place of their own and search still finds them everywhere.
+  3. Either way: opened in Roda's window (shared WebView2) or the browser's app window (the
+     person's sign-ins), as 3681C does, and a "Add a web app" button that takes an address
+     and reads the name and icon from its manifest, with this repo's demos as an offered list.
+- Keep / extend what we have: the Programs menu list, the Web page room and the 3681C
+  choice already exist; the smallest change is an entry kind "web app" in the menu's list.
+  Not decided: whether any of these apps are worth offering (they are clones of paid
+  programs, their quality is not seen), or whether the idea is only for the user's own addresses.
+
 ## Rooms with tabs: Slate (added 17 Dec 2026)
 
 Erlend, 17 Dec 2026, on the Games room (Otium): tabs per area (Steam, ScummVM, DOS, ares),
