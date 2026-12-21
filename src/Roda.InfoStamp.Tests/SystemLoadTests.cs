@@ -22,6 +22,25 @@ namespace Roda.InfoStamp.Tests
             Assert.True(total > 0 && available <= total);
         }
 
+        [Fact]
+        public void Cpu_memory_and_disk_history_grow_together_while_the_reader_is_held()
+        {
+            var load = SystemLoad.Instance;
+            load.Acquire();
+            try
+            {
+                var until = DateTime.UtcNow.AddSeconds(8);
+                while (load.CpuHistory().Length < 2 && DateTime.UtcNow < until) System.Threading.Thread.Sleep(200);
+                var cpu = load.CpuHistory();
+                Assert.True(cpu.Length >= 2);
+                Assert.Equal(cpu.Length, load.MemoryHistory().Length);
+                Assert.Equal(cpu.Length, load.DiskHistory().Length);
+                Assert.All(load.MemoryHistory().Concat(cpu).Concat(load.DiskHistory()), v => Assert.InRange(v, 0.0, 1.0));
+                Assert.True(load.MemoryHistory().All(v => v > 0));
+            }
+            finally { load.Release(); }
+        }
+
         private static ProcessSample P(int id, string name, long ticks, ulong bytes) => new ProcessSample(id, name, ticks, bytes);
 
         [Fact]
