@@ -246,8 +246,14 @@ namespace Roda.MenuBar
                 FontSize = 13, Opacity = 0.75,
             };
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Children = { name, about } };
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 8, 6), Children = { new Viewbox { Width = 34, Height = 34, Child = wheel }, words } };
-            var card = new MenuItem { Header = row, StaysOpenOnClick = true, Focusable = false, IsHitTestVisible = false };
+            var check = new Button { Content = AutoTranslate.Text("Check for updates"), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            check.Click += (s, e) =>
+            {
+                RodaMenu.IsSubmenuOpen = false;
+                _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "updates:check"));
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 8, 6), Children = { new Viewbox { Width = 34, Height = 34, Child = wheel }, words, check } };
+            var card = new MenuItem { Header = row, StaysOpenOnClick = true, Focusable = false };
             MenuBoxes.SetLead(card, true);   // 16 Dec 2026: the card heads the left column, This PC under it; Roda and Tools stand right
             RodaMenu.Items.Add(card);
 
