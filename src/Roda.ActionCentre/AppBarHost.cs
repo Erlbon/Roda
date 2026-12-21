@@ -45,7 +45,11 @@ namespace Roda.ActionCentre
             // a file dragged onto a strip opens the app bar there, so it can be dropped to pin it (1820A)
             // the program panel takes the edge the status panel leaves: the left one, or the right one when swapped
             _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Right : PanelSide.Left;
-            _edges = new EdgeStripSet(shell, _side, "App bar", strip => strip.OpenOnDrag(OpenOnStrip));
+            _edges = new EdgeStripSet(shell, _side, "App bar", strip =>
+            {
+                strip.OpenOnDrag(OpenOnStrip);
+                strip.ShowHandle(OpenOnStrip, Roda.Common.Localization.DisplayString.Translate("Open the program panel"));
+            });
         }
 
         /// <param name="shell">Roda's ShellManager: the strips are app bars through it, and its window list feeds the
