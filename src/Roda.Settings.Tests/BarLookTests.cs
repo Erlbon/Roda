@@ -44,6 +44,47 @@ namespace Roda.Settings.Tests
             Assert.True(bare.Count == 0, "Buttons built in code with no Roda button class: " + string.Join(", ", bare));
         }
 
+        // 21 Dec 2026, the same for the input controls (Roda.Common/Inputs.xaml). A file that builds a TextBox, PasswordBox,
+        // ComboBox, CheckBox or RadioButton in code names a Roda class for that kind (or the round switch), or builds a
+        // window that gives them (RodaDialogWindow, ButtonLook.Use), or is a Settings page. Checked per kind, so a styled
+        // switch does not excuse a bare text box beside it.
+        [Fact]
+        public void Input_controls_built_in_code_get_a_Roda_class()
+        {
+            string root = Path.GetDirectoryName(SrcPath("Roda.sln"));
+            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "BoxColoursPanel" };
+            const string window = @"ButtonLook\.Use|RodaDialogWindow";
+            var kinds = new[]
+            {
+                ("TextBox", window + @"|RodaTextBox|RodaSearchBox|SearchTextBox"),
+                ("PasswordBox", window + @"|RodaPasswordBox"),
+                ("ComboBox", window + @"|RodaComboBox"),
+                ("CheckBox", window + @"|RodaCheckBox|RodaSwitch|SlideSwitch"),
+                ("RadioButton", window + @"|RodaRadioButton|SomeTab"),
+            };
+            var bare = new System.Collections.Generic.List<string>();
+            foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
+            {
+                string rel = file.Substring(root.Length + 1);
+                if (rel.Contains("Tests") || rel.Contains("\\obj\\") || rel.Contains("\\bin\\")) continue;
+                if (Array.Exists(settingsPages, p => Path.GetFileName(file).StartsWith(p, StringComparison.Ordinal))) continue;
+                string text = File.ReadAllText(file);
+                foreach (var (kind, accepted) in kinds)
+                    if (System.Text.RegularExpressions.Regex.IsMatch(text, @"new " + kind + @"\b") && !System.Text.RegularExpressions.Regex.IsMatch(text, accepted))
+                        bare.Add(rel + " (" + kind + ")");
+            }
+            var inXaml = new System.Text.RegularExpressions.Regex(@"<(TextBox|PasswordBox|ComboBox|CheckBox|RadioButton)\b[^>]*>");
+            foreach (string file in Directory.EnumerateFiles(root, "*.xaml", SearchOption.AllDirectories))
+            {
+                string rel = file.Substring(root.Length + 1);
+                string name = Path.GetFileName(file);
+                if (rel.Contains("\\obj\\") || rel.Contains("\\bin\\") || name == "SettingsUI.xaml" || name == "Welcome.xaml" || name == "Inputs.xaml") continue;   // the first two carry implicit Roda styles, the last holds the classes
+                foreach (System.Text.RegularExpressions.Match m in inXaml.Matches(File.ReadAllText(file)))
+                    if (!m.Value.Contains("Style=")) bare.Add(rel + " " + m.Value.Substring(0, Math.Min(50, m.Value.Length)));
+            }
+            Assert.True(bare.Count == 0, "Input controls with no Roda class: " + string.Join(", ", bare));
+        }
+
         // 2722 2723 (11 Dec 2026): "Roda deco: 2722: cut · 2723: double lines · 2724: no circles". The bars, menus and
         // the status panel draw their boxes with DecoBorder (cut corners), and the menus' tops and the bars' inner edges
         // carry the double line's second line.

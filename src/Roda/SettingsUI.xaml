@@ -143,19 +143,15 @@
                     Value="Center" />
         </Style>
         <!-- Roda change (3 Dec 2026): a gap between the box and its words (Padding was 0, so the text touched the tick) -->
-        <Style TargetType="{x:Type CheckBox}">
+        <Style TargetType="{x:Type CheckBox}"
+               BasedOn="{StaticResource RodaCheckBox}">
             <Setter Property="Margin"
                     Value="5,8" />
-            <Setter Property="Padding"
-                    Value="6,0,0,0" />
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center" />
         </Style>
-        <Style TargetType="{x:Type RadioButton}">
+        <Style TargetType="{x:Type RadioButton}"
+               BasedOn="{StaticResource RodaRadioButton}">
             <Setter Property="Margin"
                     Value="0,4" />
-            <Setter Property="Padding"
-                    Value="0" />
         </Style>
         <Style TargetType="{x:Type TextBlock}">
             <Setter Property="Foreground"
@@ -173,40 +169,21 @@
             <Setter Property="Padding"
                     Value="0" />
         </Style>
-        <Style TargetType="{x:Type TextBox}">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource SettingsText}" />
-            <Setter Property="Background"
-                    Value="{DynamicResource SettingsTextBoxBackground}" />
+        <Style TargetType="{x:Type TextBox}"
+               BasedOn="{StaticResource RodaTextBox}">
             <Setter Property="Margin"
                     Value="0,8" />
-            <Setter Property="Padding"
-                    Value="3" />
             <Setter Property="Width"
                     Value="200" />
-            <!-- Roda change (3 Dec 2026): MinHeight, same reason as the ComboBox below -->
-            <Setter Property="MinHeight"
-                    Value="24" />
         </Style>
-        <!-- Roda change (3 Dec 2026): MinHeight in place of a fixed Height, and less vertical padding. In the PE the
-             fixed 23 px left too little room for the text, so the selected item was cut off at the bottom on every
-             settings page (Erlend, VM, 3 Dec 16:01). -->
-        <!-- Roda change (6 Dec 2026): based on the theme's SettingsComboBox (Themes\Default.xaml), so the lists follow the
-             theme; the ListBox style below likewise (they were Windows' light grey and white on the dark page) -->
         <Style TargetType="{x:Type ListBox}"
                BasedOn="{StaticResource SettingsListBox}" />
         <Style TargetType="{x:Type ComboBox}"
-               BasedOn="{StaticResource SettingsComboBox}">
+               BasedOn="{StaticResource RodaComboBox}">
             <Setter Property="Margin"
                     Value="0,8" />
-            <Setter Property="Padding"
-                    Value="5,2,3,2" />
             <Setter Property="Width"
                     Value="200" />
-            <Setter Property="MinHeight"
-                    Value="23" />
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center" />
         </Style>
         <Style TargetType="{x:Type Button}"
                BasedOn="{StaticResource RodaButton}" />

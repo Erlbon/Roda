@@ -730,6 +730,7 @@ namespace Roda.ActionCentre
                     Margin = new Thickness(2, 2, 2, 4),
                     VerticalContentAlignment = VerticalAlignment.Center,
                 };
+                cb.SetResourceReference(StyleProperty, "RodaCheckBox");
                 System.Windows.Automation.AutomationProperties.SetName(cb, Text(name));
                 cb.Click += (s, e) => PhoneDo(name, () => _phone.ToggleBackupCategory(capturedFlag));
                 PhoneBody.Children.Add(cb);

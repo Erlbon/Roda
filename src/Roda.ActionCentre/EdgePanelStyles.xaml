@@ -4,6 +4,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Buttons.xaml"/>
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Inputs.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <!-- Outline icons on a 24 grid, drawn for Roda in the Tabler outline style (stroke only, round caps). -->
 

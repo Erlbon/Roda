@@ -83,6 +83,7 @@ namespace Roda.MenuBarExtensions
 
             public TrayRow()
             {
+                ButtonLook.Use(this);
                 Margin = new Thickness(4, 2, 4, 2);
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

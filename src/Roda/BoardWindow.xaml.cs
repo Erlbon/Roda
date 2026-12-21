@@ -67,6 +67,7 @@ namespace Roda
         {
             _settings = settings;
             InitializeComponent();
+            ButtonLook.Use(this);
             Title = Text("Change board");
             this.KeepInWorkArea();
             Build();

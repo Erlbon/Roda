@@ -21,11 +21,10 @@
         <l10n:DisplayString/>
     </Window.DataContext>
     <Window.Resources>
-        <Style TargetType="{x:Type ComboBox}">
+        <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource RodaComboBox}">
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=DialogFontFamily}" />
             <Setter Property="FontSize" Value="{DynamicResource ResourceKey=LargeFontSize}" />
             <Setter Property="Margin" Value="0" />
-            <Setter Property="Padding" Value="5" />
             <Setter Property="Height" Value="27" />
             <Setter Property="MinWidth" Value="260" />
             <Setter Property="HorizontalAlignment" Value="Left" />
@@ -42,8 +41,7 @@
             <Setter Property="Foreground" Value="{DynamicResource ResourceKey=DialogMessageForeground}" />
             <Setter Property="Margin" Value="0,6,0,0" />
         </Style>
-        <Style x:Key="SetupCheck" TargetType="{x:Type CheckBox}">
-            <Setter Property="Foreground" Value="{DynamicResource ResourceKey=DialogWindowForeground}" />
+        <Style x:Key="SetupCheck" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource RodaCheckBox}">
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=DialogFontFamily}" />
             <Setter Property="FontSize" Value="{DynamicResource ResourceKey=LargeFontSize}" />
             <Setter Property="Margin" Value="0,8,0,0" />

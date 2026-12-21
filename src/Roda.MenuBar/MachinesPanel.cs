@@ -26,7 +26,7 @@ namespace Roda.MenuBar
 
         private readonly Action _close;
         private readonly MachinesService _service;
-        private readonly TextBox _search = new TextBox { MinWidth = 220, Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBox _search = new TextBox { MinWidth = 220, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _hint = new TextBlock { Text = L("Type to find a machine"), IsHitTestVisible = false, Margin = new Thickness(3, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _tagChip = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _modeButtons = new StackPanel { Orientation = Orientation.Horizontal };
@@ -52,6 +52,7 @@ namespace Roda.MenuBar
         {
             _close = close;
             _service = service;
+            ButtonLook.Use(this);
             MinWidth = 640;
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             SetResourceReference(FontSizeProperty, "MediumFontSize");
@@ -127,8 +128,7 @@ namespace Roda.MenuBar
             };
             magnifier.SetResourceReference(Shape.StrokeProperty, "RodaBarMuted");
             _hint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
-            _search.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");
-            _search.SetResourceReference(TextBox.CaretBrushProperty, "RodaBarText");
+            _search.SetResourceReference(StyleProperty, "RodaSearchBox");
             AutomationProperties.SetName(_search, L("Type to find a machine"));
             _search.TextChanged += (s, e) =>
             {

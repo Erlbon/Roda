@@ -78,9 +78,8 @@
                         </Canvas>
                         <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Search apps" FontSize="13" VerticalAlignment="Center"
                                    Foreground="{DynamicResource RodaBarMuted}" IsHitTestVisible="False"/>
-                        <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="13" VerticalAlignment="Center" Background="Transparent"
-                                 BorderThickness="0" Foreground="{DynamicResource RodaBarText}" CaretBrush="{DynamicResource RodaBarText}"
-                                 AutomationProperties.Name="Search apps"/>
+                        <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="13" VerticalAlignment="Center"
+                                 Style="{StaticResource RodaSearchBox}" AutomationProperties.Name="Search apps"/>
                     </Grid>
                 </deco:DecoBorder>
 

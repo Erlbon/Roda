@@ -32,6 +32,7 @@ namespace Roda.FeatureDesktops
         public AnswerWindow(JobEntry job)
         {
             _job = job;
+            ButtonLook.Use(this);
             Title = job.Name;
             Width = 760;
             Height = 640;
