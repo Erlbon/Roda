@@ -424,7 +424,12 @@ namespace Roda
                 chkEnableMenuExtraActionCenter.Visibility = Visibility.Collapsed;
             }
 
+#if !RODAPE
+            // 3931: only where the screens can have desktops of their own: the feature is started and there is a second screen
+            chkScreenDesktops.Visibility = Roda.VirtualDesktops.ScreenDesktops.Current != null && System.Windows.Forms.Screen.AllScreens.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
+#endif
 #if RODAPE
+            chkScreenDesktops.Visibility = Visibility.Collapsed;         // no desktops for each screen in RodaPE (3931)
             chkEnableDeveloperTools.Visibility = Visibility.Collapsed;   // 1806B: never in RodaPE (it runs as SYSTEM)
             chkKeepDeveloperChannelOn.Visibility = Visibility.Collapsed;
             chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)
@@ -883,6 +888,14 @@ namespace Roda
             {
                 _settings.FileManager = FileManagerChoice.Explorer;
             }
+        }
+
+        // 3931: through the manager, which also gives each screen its desktop, or gives them back
+        private void chkScreenDesktops_Click(object sender, RoutedEventArgs e)
+        {
+#if !RODAPE
+            if (Roda.VirtualDesktops.ScreenDesktops.Current is { } screens) screens.Enabled = chkScreenDesktops.IsChecked == true;
+#endif
         }
 
         private void btnDesktopHomeSelect_Click(object sender, RoutedEventArgs e)

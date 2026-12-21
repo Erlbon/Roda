@@ -331,7 +331,8 @@ namespace Roda.MenuBarExtensions
                 var host = Roda.FeatureDesktops.FeatureDesktopHost.Start(new FeatureDesktopSettingsAdapter(_settings), _shellManager);
                 Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
                 Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
-                Roda.ActionCentre.ScreenRoles.FillScreenList = host.FillScreenList;
+                Roda.ActionCentre.ScreenRoles.FillRooms = host.FillRooms;
+                Roda.ActionCentre.ScreenRoles.Screens = host.ScreenList;
                 Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
                 // Roda addition (7 Dec 2026, 2165A-2169A): the Settings page, and the desktop's right-click
                 host.OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "featuredesktops"));
@@ -389,7 +390,8 @@ namespace Roda.MenuBarExtensions
         {
             Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
             Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
-            Roda.ActionCentre.ScreenRoles.FillScreenList = null;
+            Roda.ActionCentre.ScreenRoles.FillRooms = null;
+            Roda.ActionCentre.ScreenRoles.Screens = null;
             Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
             Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = null;
             Roda.Common.FeatureScreens.IsFeatureScreenAt = null;

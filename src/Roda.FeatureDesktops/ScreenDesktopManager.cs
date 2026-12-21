@@ -253,15 +253,17 @@ namespace Roda.FeatureDesktops
             Roda.VirtualDesktops.ScreenDesktops.RaiseChanged();
         }
 
-        public DesktopInfo CloseTarget(string device) => Own(device) is string key && _set.AfterClosing(key) is ScreenDesktop d ? Info(d, false) : null;
+        public DesktopInfo CloseTarget(Guid id) => Active && _set.Find(id) is ScreenDesktop d && _set.AfterClosing(d) is ScreenDesktop to ? Info(to, false) : null;
 
-        public void Close(string device)
+        public void Close(Guid id)
         {
-            if (CloseTarget(device) is not DesktopInfo target) return;
-            ScreenSpot spot = Spot(device);
-            // the closed desktop's windows are on the screen: they stay, with those of the one that takes over
-            var entering = _set.Hidden.Where(w => w.Desktop == target.Id).ToList();
-            _set.Close(spot.Key);
+            if (!Active || _set.Find(id) is not ScreenDesktop closing || _set.AfterClosing(closing) is not ScreenDesktop target) return;
+            ScreenSpot spot = _screens().FirstOrDefault(s => s.Key == closing.Home);
+            if (spot == null) return;
+            // the windows hidden on the desktop that ends up shown are on the screen: they stay, with those of the one
+            // that takes over (3922D: a desktop that is not shown can be closed too, then its own windows come out)
+            var entering = _set.Hidden.Where(w => w.Desktop == (_set.IsShown(closing) ? target.Id : closing.Id)).ToList();
+            _set.Close(closing);
             foreach (HiddenWindow w in entering)
             {
                 if (Alive(w)) { MoveTo(new IntPtr(w.Window), spot); Unhide(w); }

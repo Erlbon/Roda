@@ -66,11 +66,28 @@ namespace Roda.FeatureDesktops.Tests
             ScreenDesktop second = set.Add("left");
             set.Shown["left"] = second.Id;
             set.Hidden.Add(Hidden(first, 100));
-            set.Close("left");
+            set.Close(second);
 
             Assert.Equal(first.Id, set.ShownOn("left").Id);
             Assert.Equal(first.Id, Assert.Single(set.Hidden).Desktop);
             Assert.Single(set.Desktops);
+        }
+
+        [Fact]
+        public void A_desktop_that_is_not_shown_can_be_closed_and_its_windows_go_to_the_shown_one() // 3922D
+        {
+            var set = new ScreenDesktopSet();
+            set.Sync(new[] { "left" });
+            ScreenDesktop shown = set.ShownOn("left");
+            ScreenDesktop other = set.Add("left");
+            set.Hidden.Add(Hidden(other, 200));
+
+            Assert.Equal(shown.Id, set.AfterClosing(other).Id);
+            set.Close(other);
+
+            Assert.Equal(shown.Id, set.ShownOn("left").Id);
+            Assert.Equal(shown.Id, Assert.Single(set.Hidden).Desktop);
+            Assert.Null(set.AfterClosing(shown));   // now the only one
         }
 
         [Fact]

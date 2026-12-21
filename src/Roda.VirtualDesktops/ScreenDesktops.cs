@@ -58,10 +58,10 @@ namespace Roda.VirtualDesktops
         void Step(string device, int delta);
         void New(string device);
         void Rename(Guid id, string name);
-        /// <summary>The desktop that takes over if the screen's shown one is closed; null when it is the only one.</summary>
-        DesktopInfo CloseTarget(string device);
-        /// <summary>Closes the screen's shown desktop; its windows go to <see cref="CloseTarget"/>.</summary>
-        void Close(string device);
+        /// <summary>The desktop that takes over if this one is closed (3922D: shown or not); null when it is its screen's only one.</summary>
+        DesktopInfo CloseTarget(Guid id);
+        /// <summary>Closes the desktop; its windows go to <see cref="CloseTarget"/>.</summary>
+        void Close(Guid id);
 
         /// <summary>Moves a window to a screen desktop.</summary>
         void MoveWindow(IntPtr hwnd, Guid id);

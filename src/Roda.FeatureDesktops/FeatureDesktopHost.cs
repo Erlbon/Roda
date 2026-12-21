@@ -664,26 +664,18 @@ namespace Roda.FeatureDesktops
             foreach (MenuItem item in KindItems(deviceName)) menu.Items.Add(item);
         }
 
-        /// <summary>The desktop button's list (16 Dec 2026, Erlend): every screen of the PC, each with its room choices,
-        /// or the room's own menu where it already is one.</summary>
-        public void FillScreenList(ItemsControl menu, string buttonDevice)
+        /// <summary>3931 (21 Dec 2026, Erlend): one screen's room choices, or the room's own menu where it already is one;
+        /// opened from the room button on the screen's line in the desktop button's list.</summary>
+        public void FillRooms(ItemsControl menu, string deviceName)
         {
-            menu.Items.Add(new MenuItem { Header = "Screens and rooms", IsEnabled = false });
-            foreach (PageScreen s in PageScreens())
-            {
-                // separate texts, so each is translated on its own
-                var name = new StackPanel { Orientation = Orientation.Horizontal };
-                name.Children.Add(new TextBlock { Text = s.IsMain ? $"Screen {s.Number} (main)" : $"Screen {s.Number}" });
-                if (s.Desktop != null) name.Children.Add(Aside(FeatureKinds.DisplayName(s.Desktop.Kind)));
-                if (string.Equals(s.DeviceName, buttonDevice, StringComparison.OrdinalIgnoreCase)) name.Children.Add(Aside("This screen"));
-                var line = new MenuItem { Header = name };
-                if (s.Desktop != null) FillDesktopMenu(s.Desktop, line);
-                else FillMakeLines(line, s.DeviceName, s.WhyNot);
-                menu.Items.Add(line);
-            }
+            PageScreen s = PageScreens().FirstOrDefault(p => string.Equals(p.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase));
+            if (s == null) return;
+            if (s.Desktop != null) FillDesktopMenu(s.Desktop, menu);
+            else FillMakeLines(menu, s.DeviceName, s.WhyNot);
         }
 
-        private static TextBlock Aside(string text) => new TextBlock { Text = text, Opacity = 0.65, Margin = new Thickness(16, 0, 0, 0) };
+        public IReadOnlyList<(string Device, int Number, bool Main)> ScreenList() =>
+            PageScreens().Select(s => (s.DeviceName, s.Number, s.IsMain)).ToList();
 
         /// <summary>2169A: the feature desktop's own menu at the pointer.</summary>
         public void OpenDesktopMenuAt(int x, int y)

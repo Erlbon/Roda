@@ -122,14 +122,19 @@ namespace Roda.FeatureDesktops
         /// after), or null when it is the screen's only one.</summary>
         public ScreenDesktop AfterClosing(string screen) => Next(screen, -1) ?? Next(screen, +1);
 
-        /// <summary>Removes the screen's shown desktop and shows <see cref="AfterClosing"/>.</summary>
-        public void Close(string screen)
+        /// <summary>3922D: what takes over when <paramref name="d"/> is closed: for the shown desktop <see cref="AfterClosing(string)"/>,
+        /// for another one the desktop its screen shows; null when it is the screen's only one.</summary>
+        public ScreenDesktop AfterClosing(ScreenDesktop d) => Row(d.Home).Count < 2 ? null : IsShown(d) ? AfterClosing(d.Home) : ShownOn(d.Home);
+
+        /// <summary>Removes <paramref name="d"/>; its windows go to <see cref="AfterClosing(ScreenDesktop)"/>, which the screen
+        /// shows when <paramref name="d"/> was the shown one.</summary>
+        public void Close(ScreenDesktop d)
         {
-            ScreenDesktop shown = ShownOn(screen), to = AfterClosing(screen);
+            ScreenDesktop to = AfterClosing(d);
             if (to == null) return;
-            Shown[screen] = to.Id;
-            foreach (HiddenWindow w in Hidden.Where(w => w.Desktop == shown.Id)) w.Desktop = to.Id;
-            Desktops.Remove(shown);
+            if (IsShown(d)) Shown[d.Home] = to.Id;
+            foreach (HiddenWindow w in Hidden.Where(w => w.Desktop == d.Id)) w.Desktop = to.Id;
+            Desktops.Remove(d);
         }
     }
 }
