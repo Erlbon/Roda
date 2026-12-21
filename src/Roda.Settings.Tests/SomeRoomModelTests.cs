@@ -104,6 +104,29 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void NoWhatsAppIdIsShownAndAMessageWithNothingInItMakesNoRow()
+        {
+            var kari = WhatsAppChat();
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp (whatsmeow)\"}]}");
+            Assert.Equal("WhatsApp", _m.ProtocolName(SomeRoomModel.WhatsApp));
+            Assert.Equal("+47 900 00 000", SomeRoomModel.Called("4790000000@s.whatsapp.net", "4790000000@s.whatsapp.net"));
+            Assert.Equal("Unknown person", SomeRoomModel.Called("129876543210987", "129876543210987@lid"));
+            Assert.Equal("#general", SomeRoomModel.Called("", "#general"));
+
+            string start = "{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"" + kari.Id + "\",";
+            Event(start + "\"id\":\"n\",\"text\":\"\"}");
+            Assert.Empty(kari.Lines);
+            Event(start + "\"id\":\"f\",\"text\":\"\",\"attachments\":[{\"id\":\"f\",\"name\":\"photo.jpg\"}]}");
+            Assert.Single(kari.Lines);
+
+            // The same in history already saved
+            var csv = "time,from,own,text,id,attachments\r\n2026-01-01T10:00:00Z,x,0,,e,\r\n2026-01-01T10:01:00Z,x,0,,g,\"[{\"\"name\"\":\"\"a.png\"\"}]\"\r\n";
+            var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv });
+            _m.Handle("history", body);
+            Assert.Equal(new[] { "g", "f" }, kari.Lines.Select(l => l.Id));
+        }
+
+        [Fact]
         public void TwoChatsThatAreOneKeepTheirLinesAndAStoredFileIsAskedForByItsId()
         {
             ConnectedDemoAccount();

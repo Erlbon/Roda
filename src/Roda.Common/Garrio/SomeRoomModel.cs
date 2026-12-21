@@ -52,7 +52,9 @@ namespace Roda.Common.Garrio
             /// <summary>3244A: a dropped account says why in the engine's own words; an account that waits for its password or its phone does too.</summary>
             public bool NeedsAttention => NeedsPassword || LinkQr != null || (State == 0 && Error.Length > 0);
 
-            public string Title => string.IsNullOrEmpty(Name) ? Id : Name;
+            /// <summary>A WhatsApp account's name is its number, written as one.</summary>
+            public string Title => string.IsNullOrEmpty(Name) ? Id
+                : Protocol == WhatsApp && Name.All(char.IsDigit) ? Number(Name + "@s.whatsapp.net") : Name;
         }
 
         public sealed class Line
@@ -182,6 +184,18 @@ namespace Roda.Common.Garrio
             // Norway's eight digits are written 400 00 123
             return digits.Length == 10 && digits.StartsWith("47", StringComparison.Ordinal)
                 ? $"+47 {digits.Substring(2, 3)} {digits.Substring(5, 2)} {digits.Substring(7)}" : "+" + digits;
+        }
+
+        /// <summary>What a person or chat is called on screen, never a WhatsApp id: without a name, the number, else
+        /// plain words. Other services' ids are names already.</summary>
+        public static string Called(string name, string id, bool group = false)
+        {
+            bool Jid(string s) => s.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) || s.EndsWith("@lid", StringComparison.Ordinal)
+                || s.EndsWith("@g.us", StringComparison.Ordinal);
+            if (!Jid(id)) return name.Length > 0 ? name : id;
+            // The engine falls back to the digits of an id when it knows no name
+            if (name.Length > 0 && !Jid(name) && !name.TrimStart('+').All(char.IsDigit)) return name;
+            return Number(id) is { Length: > 0 } number ? number : group ? "Unnamed group" : "Unknown person";
         }
 
         private static bool Matches(string query, string name, string id) =>
@@ -582,7 +596,8 @@ namespace Roda.Common.Garrio
                     Protocols.Clear();
                     foreach (var item in Items(body))
                     {
-                        Protocols.Add((Str(item, "id"), Str(item, "name")));
+                        // The plugin calls itself "WhatsApp (whatsmeow)"
+                        Protocols.Add((Str(item, "id"), Str(item, "id") == WhatsApp ? "WhatsApp" : Str(item, "name")));
                         _settings[Str(item, "id")] = Elements(item, "settings").Select(ReadSetting).ToList();
                     }
                     // The accounts an engine already has are told before this answer
@@ -782,7 +797,7 @@ namespace Roda.Common.Garrio
             if (known != null)
             {
                 // A name learnt later comes as the same event again
-                if (Str(body, "title") is { Length: > 0 } renamed) known.Title = renamed;
+                if (Str(body, "title") is { Length: > 0 } renamed) known.Title = Called(renamed, id, known.Group);
                 // open_dm for a contact that already has a chat answers with the same "conversation" event
                 if (opened) { _pendingOpens.Dequeue(); Select(known); }
                 return;
@@ -794,7 +809,7 @@ namespace Roda.Common.Garrio
             string title = Str(body, "title");
             var added = new Conversation
             {
-                Id = id, AccountId = account, Title = title.Length > 0 ? title : id, Group = Str(body, "kind") == "group"
+                Id = id, AccountId = account, Title = Called(title, id, Str(body, "kind") == "group"), Group = Str(body, "kind") == "group"
             };
             Conversations.Add(added);
             if (opened) Select(added);   // the chat the user just asked for opens by itself
@@ -829,13 +844,16 @@ namespace Roda.Common.Garrio
             Quote reply = null;
             if (body.TryGetProperty("reply_to", out var r) && r.ValueKind == JsonValueKind.Object)
             {
-                reply = new Quote { Id = Str(r, "id"), From = Str(r, "from_name") is { Length: > 0 } name ? name : Str(r, "from"), Text = Str(r, "text") };
+                reply = new Quote { Id = Str(r, "id"), From = Called(Str(r, "from_name"), Str(r, "from")), Text = Str(r, "text") };
                 // The text starts with the quote as a "> " line, for a client that shows nothing else
                 if (text.StartsWith("> ", StringComparison.Ordinal))
                     text = text.IndexOf('\n') is var end && end >= 0 ? text.Substring(end + 1) : "";
             }
-            Revision++;
+            var attachments = Elements(body, "attachments").Select(ReadAttachment).ToList();
             c.Typing.Remove(from);
+            Revision++;
+            // Nothing to show: no empty row for it
+            if (text.Length == 0 && attachments.Count == 0) return;
             if (own && !old && ConsumeUnconfirmed(c, text) is Line shown)   // the line Roda already showed when the user sent it
             {
                 if (id.Length > 0) shown.Id = id;
@@ -844,9 +862,9 @@ namespace Roda.Common.Garrio
             var line = new Line
             {
                 // Engine 0.1.0 sends no name, only the id
-                Id = id.Length > 0 ? id : null, From = own ? "You" : Str(body, "from_name") is { Length: > 0 } who ? who : from, Own = own, Text = text,
+                Id = id.Length > 0 ? id : null, From = own ? "You" : Called(Str(body, "from_name"), from), Own = own, Text = text,
                 SenderId = from, ReplyTo = reply,
-                Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = Elements(body, "attachments").Select(ReadAttachment).ToList()
+                Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = attachments
             };
             // By its own time: messages replayed after a connect are older than what is already on screen
             int at = c.Lines.Count;
@@ -912,7 +930,7 @@ namespace Roda.Common.Garrio
         {
             var c = Find(body);
             if (c == null) return;
-            if (True(body, "on")) c.Typing[Str(body, "contact")] = (Str(body, "name"), True(body, "recording"));
+            if (True(body, "on")) c.Typing[Str(body, "contact")] = (Called(Str(body, "name"), Str(body, "contact")), True(body, "recording"));
             else c.Typing.Remove(Str(body, "contact"));
         }
 
@@ -932,7 +950,7 @@ namespace Roda.Common.Garrio
             var a = Accounts.FirstOrDefault(x => x.Id == c.AccountId);
             c.Members = Items(body).Select(m => new Member
             {
-                Id = Str(m, "id"), Name = Str(m, "name"), Admin = True(m, "admin"),
+                Id = Str(m, "id"), Name = Called(Str(m, "name"), Str(m, "id")), Admin = True(m, "admin"),
                 // A WhatsApp account's name is its number
                 You = a != null && (Str(m, "id") == a.SelfId || Str(m, "id") == a.Name + "@s.whatsapp.net")
             }).ToList();
@@ -991,10 +1009,14 @@ namespace Roda.Common.Garrio
                 string id = row.Count > 4 && row[4].Length > 0 ? row[4] : null;
                 if (id != null ? live.Contains(id) : firstLive != null && local >= firstLive) continue;
                 bool own = row[2] == "1";
+                var files = row.Count > 5 ? ReadAttachments(row[5]) : new List<Attachment>();
+                if (row[3].Length == 0 && files.Count == 0) continue;
+                // A row holds the sender's id only: in a chat with one person that is the chat's name
+                var book = Accounts.FirstOrDefault(a => a.Id == c.AccountId)?.Contacts.FirstOrDefault(p => p.Id == row[1]).Name;
                 old.Add(new Line
                 {
-                    Id = id, From = own ? "You" : row[1], SenderId = row[1], Own = own, Text = row[3], Time = local,
-                    Attachments = row.Count > 5 ? ReadAttachments(row[5]) : new List<Attachment>()
+                    Id = id, From = own ? "You" : !c.Group && row[1] == c.Id ? c.Title : Called(book ?? "", row[1]), SenderId = row[1], Own = own,
+                    Text = row[3], Time = local, Attachments = files
                 });
             }
             c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();

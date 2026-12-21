@@ -61,7 +61,7 @@ namespace Roda
         private readonly DockPanel _historyStrip = new DockPanel { Margin = new Thickness(16, 6, 16, 0) };
         private readonly TextBlock _historyText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _historyButton;
-        private readonly TextBox _input = new TextBox { Padding = new Thickness(12, 6, 12, 6), VerticalContentAlignment = VerticalAlignment.Center, FontSize = 15 };
+        private readonly TextBox _input = new TextBox { Padding = new Thickness(12, 2, 12, 2), VerticalContentAlignment = VerticalAlignment.Center, FontSize = 15 };
         private readonly Button _send;
         private readonly TextBox _search = new TextBox { Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
         private int _keptTouches;   // the model's Touches when the activity file was last written
@@ -414,7 +414,7 @@ namespace Roda
             _input.IsEnabled = on && open != null;
             _attach.Visibility = whatsapp ? Visibility.Visible : Visibility.Collapsed;
             _attach.IsEnabled = on && whatsapp;
-            _input.Padding = new Thickness(12, 6, whatsapp ? 32 : 12, 6);
+            _input.Padding = new Thickness(12, 2, whatsapp ? 32 : 12, 2);
             _drop.Visibility = whatsapp ? Visibility.Visible : Visibility.Collapsed;
 
             var strip = _model.HistoryStrip;
@@ -741,8 +741,7 @@ namespace Roda
             if (c == null) return;
             var marks = SomeRoomModel.Marks(c).ToDictionary(m => m.Line);
             DateTime day = default;
-            // A line with nothing in it (a notice Garrio cannot word) is not drawn as an empty bubble
-            var lines = c.Lines.Where(l => (l.Text.Length > 0 || l.Attachments.Count > 0) && (find.Length == 0 || l.Text.Contains(find, StringComparison.CurrentCultureIgnoreCase))).ToList();
+            var lines = find.Length == 0 ? c.Lines : c.Lines.Where(l => l.Text.Contains(find, StringComparison.CurrentCultureIgnoreCase)).ToList();
             foreach (var l in lines.Skip(Math.Max(0, lines.Count - 200)))
             {
                 if (l.Time.Date != day)
