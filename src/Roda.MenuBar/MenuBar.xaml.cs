@@ -405,6 +405,9 @@ namespace Roda.MenuBar
         private void SetupMenuBarExtensions()
         {
             // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only
+            // 3952A: a thin double line between two groups
+            Placements placed = Placements.Parse(_settings.ActionCentrePlacements);
+            string lastGroup = null;
             foreach (var userControlMenuBarExtension in OrderedMenuBarExtensions())
             {
                 if (_noRoom.Contains(userControlMenuBarExtension.ItemId)) continue;   // on the status panel's rail meanwhile
@@ -413,6 +416,9 @@ namespace Roda.MenuBar
                     var menuExtra = userControlMenuBarExtension.StartControl(this);
                     if (menuExtra != null)
                     {
+                        string group = placed.GroupOfItem(userControlMenuBarExtension.ItemId);
+                        if (group != null && lastGroup != null && group != lastGroup) MenuExtrasHost.Children.Add(GroupLine());
+                        if (group != null) lastGroup = group;
                         MenuExtrasHost.Children.Add(menuExtra);
                         _loadedMenuExtras.Add(userControlMenuBarExtension, menuExtra);
                     }

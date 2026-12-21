@@ -78,10 +78,19 @@ namespace Roda.ActionCentre
         /// <summary>Hides a window (the docked phone screen while the panel is away, 2740A).</summary>
         public static void HideWindow(IntPtr hwnd) => ShowWindow(hwnd, 0);   // SW_HIDE
 
-        /// <summary>Places a window in device pixels, topmost, without activating it.</summary>
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        private const long WS_EX_TOPMOST = 0x00000008;
+        private const uint SWP_NOZORDER = 0x0004;
+
+        /// <summary>Places a window in device pixels, topmost, without activating it. A window that is already shown and
+        /// topmost keeps its place in the stack: every move of the rail, the panel or the clock used to lift it over the
+        /// screen grabber's picker, which is topmost too (Erlend, 21 Dec 2026).</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {
-            SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            bool settled = IsWindowVisible(hwnd) && (GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0;
+            SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW | (settled ? SWP_NOZORDER : 0));
         }
 
         [DllImport("gdi32.dll")]

@@ -28,6 +28,7 @@ namespace Roda.MenuBar
         private FrameworkElement _itemDragChild;
         private string _dropBeforeId;
         private bool _dropBeforeKnown;
+        private string _dropGroup;
         // the items (by id) the right side has no room for now; filled by MenuBar.Centre.cs
         private readonly HashSet<string> _noRoom = new HashSet<string>();
 
@@ -67,16 +68,31 @@ namespace Roda.MenuBar
             if (hwnd != IntPtr.Zero) ShowWindow(hwnd, aside ? 0 /* hide */ : 4 /* show, no activate */);
         }));
 
+        /// <summary>3952A (21 Dec 2026): the rail's thin double line between groups, standing upright on the bar.</summary>
+        private static UIElement GroupLine()
+        {
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Height = 16, Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+            for (int i = 0; i < 2; i++)
+            {
+                var rule = new Border { Width = 1, Margin = new Thickness(i == 0 ? 0 : 1, 0, 0, 0) };
+                rule.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
+                line.Children.Add(rule);
+            }
+            return line;
+        }
+
         private IEnumerable<UserControlMenuBarExtension> OrderedMenuBarExtensions()
         {
             var order = MenuBarItemOrder.Parse(_settings.MenuBarItemOrder);
             bool featureBar = IsFeatureBar;
             bool shortBar = !featureBar && IsShortBar;
+            Placements placed = Placements.Parse(_settings.ActionCentrePlacements);   // 3952A: an item sits on the bar inside its group
             return _rodaApplication.MenuBarExtensions.OfType<UserControlMenuBarExtension>()
                 .Select((x, i) => (x, i))
                 .Where(p => !featureBar || p.x.ItemId == MenuBarItemOrder.Clock || p.x.ItemId == MenuBarItemOrder.Tray)
                 .Where(p => !shortBar || p.x.ItemId == MenuBarItemOrder.Clock)
-                .OrderBy(p => MenuBarItemOrder.IndexOf(order, p.x.ItemId))
+                .OrderBy(p => placed.BarGroupIndex(p.x.ItemId))
+                .ThenBy(p => MenuBarItemOrder.IndexOf(order, p.x.ItemId))
                 .ThenBy(p => p.i)
                 .Select(p => p.x)
                 .ToList();
@@ -389,15 +405,29 @@ namespace Roda.MenuBar
             if (dragged == null) return;
 
             // the item the drop goes before: the first other item whose middle is right of the pointer
+            // 3952A: and the group it joins: the group of that item; the left half of a group line is the end of the group
+            // before it, the right half the start of the group after it
             double x = e.GetPosition(MenuExtrasHost).X;
+            Placements placed = Placements.Parse(_settings.ActionCentrePlacements);
             _dropBeforeId = null;
+            _dropGroup = null;
+            string lastGroup = null;
+            bool found = false;
             foreach (FrameworkElement child in MenuExtrasHost.Children.OfType<FrameworkElement>())
             {
                 string id = IdOf(child);
-                if (id == null || id == dragged) continue;
                 Point left = child.TranslatePoint(new Point(0, 0), MenuExtrasHost);
-                if (left.X + child.ActualWidth / 2 > x) { _dropBeforeId = id; break; }
+                bool pointerBefore = left.X + child.ActualWidth / 2 > x;
+                if (id == null)
+                {
+                    if (pointerBefore) break;   // a group line: the end of the group before it
+                    continue;
+                }
+                if (id == dragged) continue;
+                if (pointerBefore) { _dropBeforeId = id; _dropGroup = placed.GroupOfItem(id) ?? lastGroup; found = true; break; }
+                lastGroup = placed.GroupOfItem(id) ?? lastGroup;
             }
+            if (!found) _dropGroup = lastGroup;
             _dropBeforeKnown = true;
 
             if (e.Data.GetDataPresent(ItemDragFormat))
@@ -414,6 +444,12 @@ namespace Roda.MenuBar
             _dropBeforeKnown = false;
             if (_dropBeforeId == dragged) return;
 
+            if (_dropGroup != null && Enum.TryParse(dragged, out BarObject o) && o.ToString() == dragged)
+            {
+                Placements placed = Placements.Parse(_settings.ActionCentrePlacements);
+                placed.SetGroup(o, _dropGroup);
+                if (placed.ToString() != _settings.ActionCentrePlacements) _settings.ActionCentrePlacements = placed.ToString();
+            }
             string order = MenuBarItemOrder.MoveBefore(_settings.MenuBarItemOrder, dragged, _dropBeforeId);
             if (order != MenuBarItemOrder.Format(MenuBarItemOrder.Parse(_settings.MenuBarItemOrder)))
             {

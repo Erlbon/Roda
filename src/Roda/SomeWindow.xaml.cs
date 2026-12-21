@@ -87,6 +87,7 @@ namespace Roda
         private SomeWindow()
         {
             InitializeComponent();
+            ButtonLook.Use(this);
             this.KeepInWorkArea();
             Title = "Garrio";   // the room is SoMe; what lives in this window is Garrio
             SetResourceReference(ForegroundProperty, "MenuItemForeground");

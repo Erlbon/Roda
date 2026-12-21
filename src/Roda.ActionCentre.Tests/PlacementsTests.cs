@@ -241,5 +241,66 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(Placements.All.Length - 1, order.Distinct().Count());   // all but the CPU and RAM item, which starts in the menu bar
             Assert.Equal(order.Count, Placements.All.Length - 1);
         }
+
+        // 3950A-3952A (21 Dec 2026): own groups
+
+        [Fact]
+        public void OwnGroups_surviveASaveAndLoad_andAnOldTextStillReadsTheSame()
+        {
+            const string old = "Volume=MenuBar";
+            Assert.Equal(old, Placements.Parse(old).ToString());   // no group text in an old file: Roda's four, nothing chosen
+
+            var p = Placements.Parse(old);
+            string mine = p.AddGroup("My screens");
+            p.SetGroup(BarObject.Camera, mine);
+            p.MoveGroupBefore(mine, RailGroup.Windows.ToString());
+            var back = Placements.Parse(p.ToString());
+            Assert.Equal(p.Groups, back.Groups);
+            Assert.Equal(mine, back.Group(BarObject.Camera));
+            Assert.Equal(RailGroup.Hardware.ToString(), back.Group(BarObject.Volume));
+            Assert.Equal(p.ToString(), back.ToString());
+        }
+
+        [Fact]
+        public void DeletingAGroup_sendsItsItemsToTheGroupBefore_andNeverLosesOne()
+        {
+            var p = new Placements();
+            string mine = p.AddGroup("Mine");   // last, after Alerts
+            p.SetGroup(BarObject.Camera, mine);
+            p.SetGroup(BarObject.Clipboard, mine);
+            Assert.True(p.DeleteGroup(mine));
+            Assert.Equal(RailGroup.State.ToString(), p.Group(BarObject.Camera));
+            Assert.Equal(Placements.All.Length, p.In(BarPlace.Panel).Count() + p.In(BarPlace.MenuBar).Count());
+            Assert.False(p.DeleteGroup(RailGroup.Tray.ToString()));   // Roda's four stay
+
+            string first = p.AddGroup("First");
+            p.MoveGroupBefore(first, RailGroup.Hardware.ToString());
+            p.SetGroup(BarObject.Mouse, first);
+            p.DeleteGroup(first);   // nothing before it: the group after takes them
+            Assert.Equal(RailGroup.Hardware.ToString(), p.Group(BarObject.Mouse));
+        }
+
+        [Fact]
+        public void ASavedChoiceForAGroupThatIsGone_leavesTheItemInItsOwnGroup()
+        {
+            var p = Placements.Parse("Of=Camera:+Gone,Volume:Tray");
+            Assert.Equal(RailGroup.Windows.ToString(), p.Group(BarObject.Camera));
+            Assert.Equal(RailGroup.Tray.ToString(), p.Group(BarObject.Volume));
+            Assert.Equal(new[] { "State", "Hardware", "Windows", "Tray" }, Placements.Parse("Groups=State,Hardware").Groups);   // a missing one of Roda's four goes last
+        }
+
+        [Fact]
+        public void TheRail_followsTheGroupOrder_andNamesAreChecked()
+        {
+            var p = new Placements();
+            string mine = p.AddGroup("Mine");
+            p.SetGroup(BarObject.Camera, mine);
+            p.MoveGroupBefore(mine, RailGroup.Hardware.ToString());
+            Assert.Equal(BarObject.Camera, p.In(BarPlace.Panel).First());
+            Assert.Null(p.AddGroup("mine"));       // taken
+            Assert.Null(p.AddGroup("hardware"));   // Roda's own name
+            Assert.Null(p.AddGroup("  ;= "));      // nothing left
+            Assert.Equal("Wife", p.CleanName("W;if=e"));
+        }
     }
 }

@@ -5,6 +5,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Buttons.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Inputs.xaml" />
     </ResourceDictionary.MergedDictionaries>
     <Style x:Key="FlyoutButton" TargetType="Button" BasedOn="{StaticResource RodaButton}">
         <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />

@@ -9,9 +9,9 @@ name: Build
 
 # Erlend, 6 Dec 2026: "I don't think github should be building anything of Roda before we release a build" (commit
 # a473b7e). Erlend, 12 Dec 2026: "we wanted to turn off ALL the auto-builds for Roda" ("we build locally"): it builds
-# only by hand (Actions > Build > Run workflow), for a release. Every change is built and tested on the PC before it is
-# pushed: the hooks in .githooks (git config core.hooksPath .githooks). Runs only once GitHub Actions is turned on in
-# the repository's settings.
+# only by hand (Actions > Build > Run workflow), for a release. Erlend, 21 Dec 2026: no build on commit or push; a full
+# build and the tests run when a bigger pull request is merged and when a release is compiled. Runs only once GitHub
+# Actions is turned on in the repository's settings.
 on:
   workflow_dispatch:
 

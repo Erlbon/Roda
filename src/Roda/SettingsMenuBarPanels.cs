@@ -23,7 +23,8 @@ namespace Roda
 
         private void loadMenuBarPanels()
         {
-            buildMenuBarItems();
+            pnlMenuBarItems.Children.Add(new ArrangeBoard(_settings, true));   // 3940B: the items in one board; it follows the settings itself
+            showPanelSides();
             buildRodaMenuList();
             buildScreens();
             buildKeys();
@@ -34,15 +35,34 @@ namespace Roda
 
             System.ComponentModel.PropertyChangedEventHandler changed = (s, e) =>
             {
-                if (e.PropertyName == nameof(Settings.MenuBarItemOrder) || MenuBarItemSwitches.Rebuilds(e.PropertyName))
-                    Dispatcher.BeginInvoke(new Action(buildMenuBarItems));
                 if (e.PropertyName == nameof(Settings.MenuBarScreenModes))
                     Dispatcher.BeginInvoke(new Action(buildScreens));
+                if (e.PropertyName == nameof(Settings.SwapPanelSides))
+                    Dispatcher.BeginInvoke(new Action(showPanelSides));
             };
             EventHandler taken = (s, e) => Dispatcher.BeginInvoke(new Action(showTakenKeys));
             _settings.PropertyChanged += changed;
             HotKeyStatus.Changed += taken;
             Closed += (s, e) => { _settings.PropertyChanged -= changed; HotKeyStatus.Changed -= taken; };
+        }
+
+        // 3941C: Look, Screens and Colours are pages of one tab strip under the items board
+        private void menuTab_Click(object sender, RoutedEventArgs e)
+        {
+            var tabs = new[] { (tabLook, (UIElement)pgLook), (tabScreens, pgScreens), (tabColours, pgColours) };
+            foreach (var (button, page) in tabs)
+            {
+                bool shown = ReferenceEquals(button, sender);
+                button.Tag = shown ? "sel" : null;
+                page.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        // 3943B: the picture shows the status panel on the side it is on
+        private void showPanelSides()
+        {
+            Grid.SetColumn(picPrograms, _settings.SwapPanelSides ? 2 : 0);
+            Grid.SetColumn(picStatus, _settings.SwapPanelSides ? 0 : 2);
         }
 
         private static TextBlock RowLabel(string text, double width = 200) =>
@@ -60,45 +80,6 @@ namespace Roda
             return b;
         }
 
-        #region Menu bar items (1900B, 1901C)
-
-        private void buildMenuBarItems()
-        {
-            pnlMenuBarItems.Children.Clear();
-            pnlMenuBarItems.Children.Add(new TextBlock
-            {
-                Text = "In the bar's order, left to right. Drag an item along the bar to move it there too; right-click an empty part of the bar for the same switches.",
-                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(5, 0, 5, 4), Opacity = 0.75
-            });
-            // handled in code with 3as (13 Dec 2026): an item that cannot be on this PC is not listed (it was greyed)
-            foreach (MenuBarItemSwitch sw in MenuBarItemSwitches.For(_settings).Where(sw => sw.Available))
-            {
-                var row = new StackPanel { Orientation = Orientation.Horizontal };
-                string id = sw.Id;
-                row.Children.Add(SmallButton("↑", () => _settings.MenuBarItemOrder = MenuBarItemOrder.Move(_settings.MenuBarItemOrder, id, -1), string.Format(AutoTranslate.Text("Move {0} left"), sw.Label)));
-                row.Children.Add(SmallButton("↓", () => _settings.MenuBarItemOrder = MenuBarItemOrder.Move(_settings.MenuBarItemOrder, id, 1), string.Format(AutoTranslate.Text("Move {0} right"), sw.Label)));
-                row.Children.Add(RowLabel(sw.Label, 180));
-                MenuBarItemSwitch captured = sw;
-                if (sw.Kind == MenuBarItemSwitchKind.Place)
-                {
-                    var box = new ComboBox { Width = 160, IsEditable = false };
-                    box.Items.Add(new ComboBoxItem { Content = "Menu bar" });
-                    box.Items.Add(new ComboBoxItem { Content = "Status panel" });
-                    box.SelectedIndex = sw.On ? 0 : 1;
-                    box.SelectionChanged += (s, e) => captured.Set(box.SelectedIndex == 0);
-                    row.Children.Add(box);
-                }
-                else
-                {
-                    var tick = new CheckBox { IsChecked = sw.On, VerticalAlignment = VerticalAlignment.Center, Content = new Label { Content = "On the bar" } };
-                    tick.Click += (s, e) => captured.Set(tick.IsChecked == true);
-                    row.Children.Add(tick);
-                }
-                pnlMenuBarItems.Children.Add(row);
-            }
-        }
-
-        #endregion
 
         #region Roda menu (1902B)
 

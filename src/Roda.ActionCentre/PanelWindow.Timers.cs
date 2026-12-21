@@ -635,11 +635,7 @@ namespace Roda.ActionCentre
                 Width = width, Height = 28, Margin = new Thickness(0, 0, 6, 0), ToolTip = hint, FontSize = 13,
                 VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(4, 0, 4, 0)
             };
-            // the panel's own brushes, not Windows' white box (live check, 6 Dec 2026)
-            box.SetResourceReference(Control.BackgroundProperty, "RodaBarBack");
-            box.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
-            box.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
-            box.SetResourceReference(TextBoxBase.CaretBrushProperty, "RodaBarText");
+            box.SetResourceReference(FrameworkElement.StyleProperty, "RodaTextBox");
             return box;
         }
     }

@@ -121,7 +121,7 @@ namespace Roda.MenuBar
             RebuildGroups();
         }
 
-        private void topPlus_Click(object sender, MouseButtonEventArgs e)
+        private void topPlus_Click(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
             _adding = !_adding;

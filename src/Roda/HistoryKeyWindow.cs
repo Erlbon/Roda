@@ -48,6 +48,7 @@ namespace Roda
         {
             _mode = mode;
             _secrets = secrets;
+            ButtonLook.Use(this);
             Width = 480;
             SizeToContent = SizeToContent.Height;
             AllowsTransparency = true;

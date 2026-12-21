@@ -285,7 +285,10 @@ namespace Roda.ActionCentre
             }
             else
             {
-                var items = _center.Active.Select(a => AlertItem.FromActive(a, now, _foldChoice.TryGetValue(a.Id, out bool open) ? open : (bool?)null)).ToList();
+                var items = _center.Active
+                    .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held)
+                    .Select(g => AlertItem.FromActive(g.First(), now, _foldChoice.TryGetValue(g.First().Id, out bool open) ? open : (bool?)null, g.Count()))
+                    .ToList();
                 AlertList.ItemsSource = items;
                 ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
                 ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
@@ -362,7 +365,7 @@ namespace Roda.ActionCentre
 
         private void Dismiss_Click(object sender, RoutedEventArgs e)
         {
-            _center.Dismiss((Guid)((FrameworkElement)sender).Tag);
+            _center.DismissBundle((Guid)((FrameworkElement)sender).Tag);
         }
 
         // 1877B (6 Dec 2026): the alert's own button ("Restart Roda")

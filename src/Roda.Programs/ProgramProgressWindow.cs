@@ -63,6 +63,8 @@ namespace Roda.Programs
                 list.Children.Add(line);
             }
             _bar.Maximum = batch.Operations.Count;
+            _bar.SetResourceReference(StyleProperty, "RodaProgressBar");
+            foreach (Button b in new[] { _pause, _stop, _close }) b.SetResourceReference(StyleProperty, "RodaButton");
 
             _pause.Click += (s, e) => TogglePause();
             _stop.Click += (s, e) => Stop();
@@ -178,8 +180,9 @@ namespace Roda.Programs
             if (_batch.Stopping) text += " " + L("Stopped.");
             if (results.Any(r => r.RebootRequired)) text += " " + L("Restart Windows to finish.");
             _heading.Text = text;
+            Title = text;   // it said "Installing programs" long after it had finished
             _wheel.Visibility = Visibility.Collapsed;
-            _pause.IsEnabled = _stop.IsEnabled = false;
+            _pause.Visibility = _stop.Visibility = Visibility.Collapsed;   // only Close is left to press
             _close.IsEnabled = true;
             _close.IsCancel = true;
             _close.Focus();

@@ -35,6 +35,14 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void ToastsOfOneApp_shareAGroup_otherAppsDoNot()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1, "Outlook"), T(2, "Outlook"), T(3, "Teams") });
+            Assert.Equal(new[] { "Outlook", "Outlook", "Teams" }, _center.Active.Select(a => a.Group).OrderBy(g => g).ToArray());
+        }
+
+        [Fact]
         public void DismissedInThePanel_isRemovedFromWindows_andNotPostedAgainWhileWindowsKeepsIt()
         {
             ToastMirror m = Make();
@@ -83,6 +91,33 @@ namespace Roda.ActionCentre.Tests
             _center.RunAction(_center.Active[0].Id);
             Assert.Equal(new[] { "Chat!App" }, _opened);
             Assert.Equal(new uint[] { 1 }, _removed);
+        }
+
+        [Fact]
+        public void ClaudeToasts_areOneAlert_otherAppsStayIndividual()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1, "Claude", "Disk C cleanup"), T(2, "Claude", "Roda layout"), T(3, "Chat") });
+
+            Assert.Equal(2, _center.Active.Count);
+            Alert group = _center.Active.Single(a => a.Source == "Claude");
+            Assert.Equal("Claude: 2 sessions", group.Title);
+            Assert.Contains("Disk C cleanup", group.Message);
+
+            m.Sync(new[] { T(1, "Claude", "Disk C cleanup"), T(2, "Claude", "Roda layout"), T(4, "Claude", "microG"), T(3, "Chat") });
+            Assert.Equal("Claude: 3 sessions", _center.Active.Single(a => a.Source == "Claude").Title);
+        }
+
+        [Fact]
+        public void DismissingTheClaudeAlert_removesEveryClaudeToastFromWindows()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1, "Claude"), T(2, "Claude") });
+            _center.Dismiss(_center.Active.Single().Id);
+
+            Assert.Equal(new uint[] { 1, 2 }, _removed.OrderBy(i => i));
+            m.Sync(new[] { T(1, "Claude"), T(2, "Claude") });   // Windows has not dropped them yet
+            Assert.Empty(_center.Active);
         }
     }
 

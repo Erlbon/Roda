@@ -85,6 +85,17 @@ namespace Roda.ActionCentre
 
         public bool Dismiss(Guid id) => End(id, AlertEndReason.Dismissed);
 
+        /// <summary>The panel shows active alerts of one group (and one held state) as a single row; dismissing the row ends them all.</summary>
+        public void DismissBundle(Guid id)
+        {
+            Alert a = _active.FirstOrDefault(x => x.Id == id);
+            if (a == null) return;
+            if (string.IsNullOrEmpty(a.Group)) { End(id, AlertEndReason.Dismissed); return; }
+            foreach (Alert same in _active.Where(x => x.Group == a.Group && x.Held == a.Held).ToList())
+                MoveToHistory(same, AlertEndReason.Dismissed);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
         /// <summary>
         /// 8 Dec 2026: the active alert with this key ends because what it warned about is over (the clock is right again).
         /// False when there is none. It goes to the history like a dismissed one.

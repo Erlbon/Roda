@@ -63,6 +63,7 @@ namespace Roda.FeatureDesktops
             _button.Click += (s, e) => Toggle();
             Children.Add(_button);
 
+            Roda.Common.ButtonLook.Use(_panel);
             _panel.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             _panel.BorderBrush = Edge;
             _panel.Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 460, Content = _body };
@@ -333,9 +334,7 @@ namespace Roda.FeatureDesktops
 
         private static TextBox Box(double? width)
         {
-            var b = new TextBox { Padding = new Thickness(5, 2, 5, 2), BorderBrush = Edge, BorderThickness = new Thickness(1), Margin = new Thickness(0, 2, 0, 2), Background = Frozen(Color.FromRgb(0x14, 0x21, 0x3F)) };
-            b.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");
-            b.SetResourceReference(TextBox.CaretBrushProperty, "RodaBarText");
+            var b = new TextBox { Margin = new Thickness(0, 2, 0, 2) };
             if (width != null) { b.Width = width.Value; b.HorizontalAlignment = HorizontalAlignment.Left; }
             return b;
         }

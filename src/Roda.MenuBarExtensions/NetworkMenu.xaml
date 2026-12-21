@@ -260,44 +260,30 @@
                                     <TextBlock Text="Network name:" Margin="0,0,0,2"
                                                Foreground="{DynamicResource RodaBarText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                                    <deco:DecoBorder Background="Transparent" CornerRadius="4" Padding="7,3,7,3">
-                                        <TextBox Name="nameBox"
-                                                 BorderThickness="0"
-                                                 Background="Transparent"
-                                                 Foreground="{DynamicResource RodaBarText}"
-                                                 CaretBrush="{DynamicResource RodaBarText}"
-                                                 FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                                 FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                                 PreviewKeyDown="keyBox_PreviewKeyDown" />
-                                    </deco:DecoBorder>
+                                    <TextBox Name="nameBox"
+                                             Style="{StaticResource RodaTextBox}"
+                                             FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                             FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                                             PreviewKeyDown="keyBox_PreviewKeyDown" />
                                     <TextBlock Text="Key (leave empty for an open network):" Margin="0,6,0,2"
                                                Foreground="{DynamicResource RodaBarText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 </StackPanel>
-                                <deco:DecoBorder Background="Transparent"
-                                                 CornerRadius="4"
-                                                 Padding="7,3,7,3">
-                                    <Grid>
-                                        <PasswordBox Name="keyBox"
-                                                     BorderThickness="0"
-                                                     Background="Transparent"
-                                                     Foreground="{DynamicResource RodaBarText}"
-                                                     CaretBrush="{DynamicResource RodaBarText}"
-                                                     FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                                     FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                                     PreviewKeyDown="keyBox_PreviewKeyDown" />
-                                        <TextBox Name="keyPlain"
-                                                 BorderThickness="0"
-                                                 Background="Transparent"
-                                                 Visibility="Collapsed"
-                                                 Foreground="{DynamicResource RodaBarText}"
-                                                 CaretBrush="{DynamicResource RodaBarText}"
+                                <Grid>
+                                    <PasswordBox Name="keyBox"
+                                                 Style="{StaticResource RodaPasswordBox}"
                                                  FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                  FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                  PreviewKeyDown="keyBox_PreviewKeyDown" />
-                                    </Grid>
-                                </deco:DecoBorder>
+                                    <TextBox Name="keyPlain"
+                                             Style="{StaticResource RodaTextBox}"
+                                             Visibility="Collapsed"
+                                             FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                             FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                                             PreviewKeyDown="keyBox_PreviewKeyDown" />
+                                </Grid>
                                 <CheckBox Name="chkShowKey"
+                                          Style="{StaticResource RodaCheckBox}"
                                           Margin="0,8,0,0"
                                           Checked="chkShowKey_Changed"
                                           Unchecked="chkShowKey_Changed">
@@ -306,7 +292,7 @@
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 </CheckBox>
                                 <!-- 1196A: off by default; only in RodaPE with the stick found -->
-                                <CheckBox Name="chkRemember" Margin="0,4,0,0" Visibility="Collapsed">
+                                <CheckBox Name="chkRemember" Style="{StaticResource RodaCheckBox}" Margin="0,4,0,0" Visibility="Collapsed">
                                     <TextBlock TextWrapping="Wrap"
                                                Text="Remember on this stick (the key is stored on the stick, readable by anyone who has it)"
                                                Foreground="{DynamicResource RodaBarText}"

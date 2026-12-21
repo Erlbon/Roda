@@ -24,6 +24,16 @@ namespace Roda.Common
                 {
                     if (HotKeys.TryGetValue((int)msg.wParam, out HotKey hotKey))
                     {
+                        if (hotKey.Repeats != null)
+                        {
+                            if (!hotKey.Repeats.Accept())
+                            {
+                                handled = true;
+                                return;
+                            }
+                            WatchRelease(hotKey.Repeats);
+                        }
+
                         if (hotKey.Action != null)
                         {
                             ShellLogger.Debug(string.Format("HotKey {0} pressed", hotKey.Key.ToString()));
@@ -43,6 +53,26 @@ namespace Roda.Common
                     }
                 }
             }
+        }
+
+        private static readonly List<RepeatGuard> _waiting = new List<RepeatGuard>();
+        private static System.Windows.Threading.DispatcherTimer _releaseTimer;
+
+        // runs on the UI thread (the thread filter above), where the timer must be made
+        private static void WatchRelease(RepeatGuard guard)
+        {
+            _waiting.Add(guard);
+            if (_releaseTimer == null)
+            {
+                _releaseTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+                _releaseTimer.Tick += (s, e) =>
+                {
+                    foreach (RepeatGuard g in _waiting) g.Poll();
+                    _waiting.RemoveAll(g => !g.Waiting);
+                    if (_waiting.Count == 0) _releaseTimer.Stop();
+                };
+            }
+            _releaseTimer.Start();
         }
 
         #region The keys listed in "What is where" (Roda addition, 6 Dec 2026, 2013)

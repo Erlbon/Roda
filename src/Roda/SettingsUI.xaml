@@ -143,19 +143,15 @@
                     Value="Center" />
         </Style>
         <!-- Roda change (3 Dec 2026): a gap between the box and its words (Padding was 0, so the text touched the tick) -->
-        <Style TargetType="{x:Type CheckBox}">
+        <Style TargetType="{x:Type CheckBox}"
+               BasedOn="{StaticResource RodaCheckBox}">
             <Setter Property="Margin"
                     Value="5,8" />
-            <Setter Property="Padding"
-                    Value="6,0,0,0" />
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center" />
         </Style>
-        <Style TargetType="{x:Type RadioButton}">
+        <Style TargetType="{x:Type RadioButton}"
+               BasedOn="{StaticResource RodaRadioButton}">
             <Setter Property="Margin"
                     Value="0,4" />
-            <Setter Property="Padding"
-                    Value="0" />
         </Style>
         <Style TargetType="{x:Type TextBlock}">
             <Setter Property="Foreground"
@@ -173,40 +169,21 @@
             <Setter Property="Padding"
                     Value="0" />
         </Style>
-        <Style TargetType="{x:Type TextBox}">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource SettingsText}" />
-            <Setter Property="Background"
-                    Value="{DynamicResource SettingsTextBoxBackground}" />
+        <Style TargetType="{x:Type TextBox}"
+               BasedOn="{StaticResource RodaTextBox}">
             <Setter Property="Margin"
                     Value="0,8" />
-            <Setter Property="Padding"
-                    Value="3" />
             <Setter Property="Width"
                     Value="200" />
-            <!-- Roda change (3 Dec 2026): MinHeight, same reason as the ComboBox below -->
-            <Setter Property="MinHeight"
-                    Value="24" />
         </Style>
-        <!-- Roda change (3 Dec 2026): MinHeight in place of a fixed Height, and less vertical padding. In the PE the
-             fixed 23 px left too little room for the text, so the selected item was cut off at the bottom on every
-             settings page (Erlend, VM, 3 Dec 16:01). -->
-        <!-- Roda change (6 Dec 2026): based on the theme's SettingsComboBox (Themes\Default.xaml), so the lists follow the
-             theme; the ListBox style below likewise (they were Windows' light grey and white on the dark page) -->
         <Style TargetType="{x:Type ListBox}"
                BasedOn="{StaticResource SettingsListBox}" />
         <Style TargetType="{x:Type ComboBox}"
-               BasedOn="{StaticResource SettingsComboBox}">
+               BasedOn="{StaticResource RodaComboBox}">
             <Setter Property="Margin"
                     Value="0,8" />
-            <Setter Property="Padding"
-                    Value="5,2,3,2" />
             <Setter Property="Width"
                     Value="200" />
-            <Setter Property="MinHeight"
-                    Value="23" />
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center" />
         </Style>
         <Style TargetType="{x:Type Button}"
                BasedOn="{StaticResource RodaButton}" />
@@ -259,6 +236,191 @@
                                    Margin="5" />
                         </Border>
                     </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Menu Bar page (21 Dec 2026, 3940B-3945B): round switches (the design rules keep switches round), headings over a thin
+             double line, the position picture's two strips. Buttons and segments are Roda's own classes (Buttons.xaml). -->
+        <Style x:Key="SettingsHeadText"
+               TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource SettingsMutedText}" />
+            <Setter Property="FontSize"
+                    Value="11.5" />
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+            <Setter Property="Margin"
+                    Value="2,14,0,3" />
+            <Setter Property="MinWidth"
+                    Value="0" />
+        </Style>
+        <Style x:Key="SettingHint"
+               TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource SettingsMutedText}" />
+            <Setter Property="FontSize"
+                    Value="11.5" />
+            <Setter Property="TextWrapping"
+                    Value="Wrap" />
+            <Setter Property="Margin"
+                    Value="0,2,0,0" />
+            <Setter Property="MinWidth"
+                    Value="0" />
+        </Style>
+        <Style x:Key="SettingsSwitch"
+               TargetType="{x:Type CheckBox}">
+            <Setter Property="Margin"
+                    Value="0" />
+            <Setter Property="Padding"
+                    Value="6,6" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Setter Property="FocusVisualStyle"
+                    Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type CheckBox}">
+                        <deco:DecoBorder x:Name="Row"
+                                         Background="Transparent"
+                                         BorderBrush="Transparent"
+                                         BorderThickness="1"
+                                         CornerRadius="4"
+                                         Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter VerticalAlignment="Center"
+                                                  Margin="0,0,12,0" />
+                                <Border x:Name="Track"
+                                        Grid.Column="1"
+                                        Width="34"
+                                        Height="18"
+                                        VerticalAlignment="Center"
+                                        CornerRadius="9"
+                                        BorderThickness="1"
+                                        BorderBrush="{DynamicResource RodaBarLine}"
+                                        Background="{DynamicResource RodaBarPanel}">
+                                    <Ellipse x:Name="Thumb"
+                                             Width="12"
+                                             Height="12"
+                                             HorizontalAlignment="Left"
+                                             Margin="2,0,0,0"
+                                             Fill="{DynamicResource RodaBarMuted}" />
+                                </Border>
+                            </Grid>
+                        </deco:DecoBorder>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="Row"
+                                        Property="Background"
+                                        Value="{DynamicResource MenuHeaderButtonRaised}" />
+                                <Setter TargetName="Row"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource RodaBarLine}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+                                <Setter TargetName="Row"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource RodaBarAmber}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked"
+                                     Value="True">
+                                <Setter TargetName="Track"
+                                        Property="Background"
+                                        Value="{DynamicResource RodaAccent}" />
+                                <Setter TargetName="Track"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource RodaAccent}" />
+                                <Setter TargetName="Thumb"
+                                        Property="HorizontalAlignment"
+                                        Value="Right" />
+                                <Setter TargetName="Thumb"
+                                        Property="Margin"
+                                        Value="0,0,2,0" />
+                                <Setter TargetName="Thumb"
+                                        Property="Fill"
+                                        Value="{DynamicResource RodaBarBack}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+                                <Setter Property="Opacity"
+                                        Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- 3943B: one strip of the position picture; the one that holds the menu bar says so, the other is the window bar -->
+        <Style x:Key="SettingsEdgeStrip"
+               TargetType="{x:Type RadioButton}">
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Setter Property="FocusVisualStyle"
+                    Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type RadioButton}">
+                        <deco:DecoBorder x:Name="Strip"
+                                         Background="{DynamicResource RodaBarRise}"
+                                         BorderBrush="{DynamicResource RodaBarLine}"
+                                         BorderThickness="1"
+                                         CornerRadius="3">
+                            <Grid>
+                                <TextBlock x:Name="WindowBar"
+                                           Text="Window bar"
+                                           Margin="0"
+                                           MinWidth="0"
+                                           FontSize="11"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource RodaBarMuted}" />
+                                <TextBlock x:Name="MenuBar"
+                                           Text="Menu bar"
+                                           Visibility="Collapsed"
+                                           Margin="0"
+                                           MinWidth="0"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource RodaBarBack}" />
+                            </Grid>
+                        </deco:DecoBorder>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="Strip"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource RodaAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+                                <Setter TargetName="Strip"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource RodaBarAmber}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked"
+                                     Value="True">
+                                <Setter TargetName="Strip"
+                                        Property="Background"
+                                        Value="{DynamicResource RodaAccent}" />
+                                <Setter TargetName="Strip"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource RodaAccent}" />
+                                <Setter TargetName="WindowBar"
+                                        Property="Visibility"
+                                        Value="Collapsed" />
+                                <Setter TargetName="MenuBar"
+                                        Property="Visibility"
+                                        Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -539,120 +701,169 @@
                      Name="TabMenuBar"
                      Tag="part"
                      Visibility="Collapsed">
-                <StackPanel Orientation="Vertical">
-                    <CheckBox IsChecked="{Binding Path=ShowStacksRemovableDrives, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkShowStacksRemovableDrives">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ShowStacksRemovableDrives)}" />
-                    </CheckBox>
-                    <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
-                               Style="{StaticResource SettingGroupHeader}" />
-                    <!-- 12 Dec 2026, 2680A: the names beside the menu bar's five fixed icons; off by default -->
-                    <CheckBox IsChecked="{Binding Path=ShowMenuBarButtonNames, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkShowMenuBarButtonNames">
-                        <Label Content="Show the names beside the icons on the menu bar (Roda menu, Programs, Files, Machines, Settings)" />
-                    </CheckBox>
-                    <CheckBox IsChecked="{Binding Path=EnableMenuBarAutoHide, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkEnableMenuBarAutoHide">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarAutoHide)}" />
-                    </CheckBox>
-                    <CheckBox IsChecked="{Binding Path=EnableMenuBarShadow, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkEnableMenuBarShadow">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarShadow)}" />
-                    </CheckBox>
-                    <CheckBox IsChecked="{Binding Path=EnableMenuBarMultiMon, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkEnableMenuBarMultiMon">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarMultiMon)}" />
-                    </CheckBox>
-                    <StackPanel Orientation="Horizontal"
-                                Style="{StaticResource RadioGroup}">
-                        <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_MenuBarEdge)}"
-                                   MinWidth="165"
-                                   VerticalAlignment="Top"
-                                   Margin="5,3,5,4" />
-                        <StackPanel Orientation="Vertical">
-                            <RadioButton GroupName="rdoMenuBarEdge"
-                                         Name="radMenuBarEdgeTop"
-                                         Click="radMenuBarEdgeTop_Click">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_PositionTop)}" />
-                            </RadioButton>
-                            <RadioButton GroupName="rdoMenuBarEdge"
-                                         Name="radMenuBarEdgeBottom"
-                                         Click="radMenuBarEdgeBottom_Click">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_PositionBottom)}" />
-                            </RadioButton>
-                        </StackPanel>
-                    </StackPanel>
-                    <Button Name="btnSwapBars"
-                            Content="{Binding Path=(l10n:DisplayString.sSettings_SwapBars)}"
-                            HorizontalAlignment="Left"
-                            Margin="5,3,5,4"
-                            Click="btnSwapBars_Click" />
-                    <Button Name="btnSwapPanels"
-                            Content="{Binding Path=(l10n:DisplayString.sSettings_SwapPanels)}"
-                            HorizontalAlignment="Left"
-                            Margin="5,3,5,4"
-                            Click="btnSwapPanels_Click" />
-                    <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_MenuExtras)}"
-                               Style="{StaticResource SettingGroupHeader}" />
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel Orientation="Vertical">
-                            <CheckBox IsChecked="{Binding Path=EnablePlacesMenu, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnablePlacesMenu">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sPlacesMenu)}" />
-                            </CheckBox>
-                            <!-- Roda addition (7 Dec 2026, 1930A): hidden in RodaPE (SettingsUI.xaml.cs) -->
-                            <CheckBox IsChecked="{Binding Path=EnableMachinesMenu, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableMachinesMenu">
-                                <Label Content="Machines" />
-                            </CheckBox>
-                            <!-- Roda addition (7 Dec 2026, 2040A): hidden in RodaPE (SettingsUI.xaml.cs) -->
-                            <CheckBox IsChecked="{Binding Path=EnableSettingsMenu, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableSettingsMenu">
-                                <Label Content="Settings" />
-                            </CheckBox>
-                            <!-- Roda addition (7 Dec 2026, 2195A): the current desktop and the desktop list; hidden in RodaPE -->
-                            <CheckBox IsChecked="{Binding Path=EnableDesktopMenu, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableDesktopMenu">
-                                <Label Content="Desktop" />
-                            </CheckBox>
-                            <!-- Roda addition (10 Dec 2026, 1925A): the front program's name and its window menu; hidden in RodaPE -->
-                            <CheckBox IsChecked="{Binding Path=EnableFrontProgramMenu, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableFrontProgramMenu">
-                                <Label Content="Program in front" />
-                            </CheckBox>
-                            <!-- Roda addition (21 Dec 2026, 3931): the tick that used to be in the desktop list; shown only with a second screen, never in RodaPE -->
-                            <CheckBox IsChecked="{Binding Path=ScreenDesktops, Mode=OneWay}" Click="chkScreenDesktops_Click"
-                                      Name="chkScreenDesktops">
-                                <Label Content="A desktop for each screen" />
-                            </CheckBox>
-                            <TextBlock Name="txtDesktopReach" TextWrapping="Wrap" MaxWidth="330" Margin="24,0,0,4" FontSize="11.5" Opacity="0.75" />
-                        </StackPanel>
-                        <StackPanel Orientation="Vertical" Margin="10,0,0,0">
-                            <CheckBox IsChecked="{Binding Path=EnableProgramsMenu, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnablePrgoramsMenu">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sProgramsMenu)}" />
-                            </CheckBox>
-                            <CheckBox IsChecked="{Binding Path=EnableMenuExtraActionCenter, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableMenuExtraActionCenter">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraActionCenter)}" />
-                            </CheckBox>
-                        </StackPanel>
-                    </StackPanel>
-                    <!-- Roda change (6 Dec 2026, 1900B, 1901C, 1902B, 1905C, 1903A): the right side's items in the bar's
-                         order (a switch or a place each, Up/Down), the Roda menu's entries, the screens and the clock.
-                         Built in code (SettingsMenuBarPanels.cs). The clock, search, network and volume ticks and the
-                         action centre's place list moved into the items list. -->
-                    <TextBlock Text="Menu bar items"
-                               Style="{StaticResource SettingGroupHeader}" />
+                <StackPanel Orientation="Vertical" MaxWidth="640" HorizontalAlignment="Left">
+                    <!-- Menu Bar page (21 Dec 2026, 3940B-3945B): the bar's items in one board on top (the Arrange window's board, with
+                         names), then Look / Screens / Colours. Every control keeps its name and binding. -->
+                    <TextBlock Text="Menus on the bar"
+                               Style="{StaticResource SettingsHeadText}"
+                               Margin="2,0,0,4" />
+                    <WrapPanel Margin="0,0,0,2">
+                        <ToggleButton IsChecked="{Binding Path=EnableProgramsMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnablePrgoramsMenu"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="{Binding Path=(l10n:DisplayString.sProgramsMenu)}" />
+                        <ToggleButton IsChecked="{Binding Path=EnablePlacesMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnablePlacesMenu"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="{Binding Path=(l10n:DisplayString.sPlacesMenu)}" />
+                        <!-- Roda addition (7 Dec 2026, 1930A): hidden in RodaPE (SettingsUI.xaml.cs) -->
+                        <ToggleButton IsChecked="{Binding Path=EnableMachinesMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableMachinesMenu"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="Machines" />
+                        <!-- Roda addition (7 Dec 2026, 2040A): hidden in RodaPE (SettingsUI.xaml.cs) -->
+                        <ToggleButton IsChecked="{Binding Path=EnableSettingsMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableSettingsMenu"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="Settings" />
+                        <!-- Roda addition (7 Dec 2026, 2195A): the current desktop and the desktop list; hidden in RodaPE -->
+                        <ToggleButton IsChecked="{Binding Path=EnableDesktopMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableDesktopMenu"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="Desktop" />
+                        <!-- Roda addition (10 Dec 2026, 1925A): the front program's name and its window menu; hidden in RodaPE -->
+                        <ToggleButton IsChecked="{Binding Path=EnableFrontProgramMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableFrontProgramMenu"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="Program in front" />
+                        <ToggleButton IsChecked="{Binding Path=EnableMenuExtraActionCenter, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableMenuExtraActionCenter"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraActionCenter)}" />
+                    </WrapPanel>
+                    <TextBlock Name="txtDesktopReach" Style="{StaticResource SettingHint}" Margin="4,0,0,0" />
+
+                    <!-- Roda change (6 Dec 2026, 1900B, 1901C, 1902B, 1905C, 1903A): the right side's items; built in code
+                         (ArrangeBoard in Roda.MenuBar, SettingsMenuBarPanels.cs). -->
+                    <TextBlock Text="Items on the bar"
+                               Style="{StaticResource SettingsHeadText}" />
                     <StackPanel Orientation="Vertical" Name="pnlMenuBarItems" />
-                    <TextBlock Text="Screens"
-                               Name="txtScreensHeader"
-                               Style="{StaticResource SettingGroupHeader}" />
-                    <StackPanel Orientation="Vertical" Name="pnlScreens" />
+
+                    <WrapPanel Margin="0,10,0,6">
+                        <Button Name="tabLook" Style="{StaticResource RodaSegment}" Tag="sel" Content="Look" Click="menuTab_Click" />
+                        <Button Name="tabScreens" Style="{StaticResource RodaSegment}" Content="Screens" Click="menuTab_Click" />
+                        <Button Name="tabColours" Style="{StaticResource RodaSegment}" Content="Colours" Click="menuTab_Click" />
+                    </WrapPanel>
+
+                    <StackPanel Name="pgLook" Orientation="Vertical">
+                        <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
+                                   Style="{StaticResource SettingsHeadText}"
+                                   Margin="2,6,0,3" />
+                        <Border Height="1" Background="{DynamicResource RodaBarLine}" />
+                        <Border Height="1" Margin="0,1,0,4" Background="{DynamicResource RodaBarLine}" />
+                        <CheckBox IsChecked="{Binding Path=ShowStacksRemovableDrives, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkShowStacksRemovableDrives"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ShowStacksRemovableDrives)}" />
+                        </CheckBox>
+                        <!-- 12 Dec 2026, 2680A: the names beside the menu bar's five fixed icons; off by default -->
+                        <CheckBox IsChecked="{Binding Path=ShowMenuBarButtonNames, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkShowMenuBarButtonNames"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <StackPanel>
+                                <Label Content="Show names beside the icons" />
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="Roda menu, Programs, Files, Machines and Settings." />
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding Path=EnableMenuBarAutoHide, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkEnableMenuBarAutoHide"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarAutoHide)}" />
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding Path=EnableMenuBarShadow, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkEnableMenuBarShadow"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarShadow)}" />
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding Path=EnableMenuBarMultiMon, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkEnableMenuBarMultiMon"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarMultiMon)}" />
+                        </CheckBox>
+                        <!-- Roda addition (21 Dec 2026, 3931): the tick that used to be in the desktop list; shown only with a second screen, never in RodaPE -->
+                        <CheckBox IsChecked="{Binding Path=ScreenDesktops, Mode=OneWay}" Click="chkScreenDesktops_Click"
+                                  Name="chkScreenDesktops"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <Label Content="A desktop for each screen" />
+                        </CheckBox>
+
+                        <TextBlock Text="Position"
+                                   Style="{StaticResource SettingsHeadText}" />
+                        <Border Height="1" Background="{DynamicResource RodaBarLine}" />
+                        <Border Height="1" Margin="0,1,0,8" Background="{DynamicResource RodaBarLine}" />
+                        <StackPanel Orientation="Horizontal">
+                            <!-- 3943B: a picture of the screen; the strip that holds the menu bar says so, a click on a strip puts the menu bar there -->
+                            <Grid Width="240" Height="132" Margin="4,0,16,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="20" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="20" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="56" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="56" />
+                                </Grid.ColumnDefinitions>
+                                <RadioButton GroupName="rdoMenuBarEdge" Name="radMenuBarEdgeTop" Grid.ColumnSpan="3" Margin="0,0,0,2"
+                                             Style="{StaticResource SettingsEdgeStrip}" Click="radMenuBarEdgeTop_Click"
+                                             AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sSettings_PositionTop)}" />
+                                <Border Name="picPrograms" Grid.Row="1" Grid.Column="0" Margin="0,0,2,2" BorderThickness="1"
+                                        BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarPanel}">
+                                    <TextBlock Text="Programs" FontSize="10.5" Margin="0" MinWidth="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource RodaBarMuted}" />
+                                </Border>
+                                <Border Grid.Row="1" Grid.Column="1" Margin="0,0,0,2" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}" />
+                                <Border Name="picStatus" Grid.Row="1" Grid.Column="2" Margin="2,0,0,2" BorderThickness="1"
+                                        BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarPanel}">
+                                    <TextBlock Text="Status" FontSize="10.5" Margin="0" MinWidth="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource RodaBarMuted}" />
+                                </Border>
+                                <RadioButton GroupName="rdoMenuBarEdge" Name="radMenuBarEdgeBottom" Grid.Row="2" Grid.ColumnSpan="3"
+                                             Style="{StaticResource SettingsEdgeStrip}" Click="radMenuBarEdgeBottom_Click"
+                                             AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sSettings_PositionBottom)}" />
+                            </Grid>
+                            <StackPanel VerticalAlignment="Center">
+                                <Button Name="btnSwapBars"
+                                        Content="{Binding Path=(l10n:DisplayString.sSettings_SwapBars)}"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,0,0,8"
+                                        Click="btnSwapBars_Click" />
+                                <Button Name="btnSwapPanels"
+                                        Content="{Binding Path=(l10n:DisplayString.sSettings_SwapPanels)}"
+                                        HorizontalAlignment="Left"
+                                        Click="btnSwapPanels_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Name="pgScreens" Orientation="Vertical" Visibility="Collapsed">
+                        <StackPanel Orientation="Vertical" Name="pnlScreens" />
+                    </StackPanel>
+
                     <!-- Roda change (10 Dec 2026, 2641A): the Clock group moved to the Status panel page
                          (SettingsStatusPanelTab.cs) -->
                     <!-- Roda addition (13 Dec 2026, 2980A): box colours for the menus (BoxColoursPanel.cs in Roda.MenuBar; desktop build only) -->
-                    <StackPanel Name="pnlBoxColours" Orientation="Vertical" />
+                    <StackPanel Name="pgColours" Orientation="Vertical" Visibility="Collapsed">
+                        <StackPanel Name="pnlBoxColours" Orientation="Vertical" />
+                    </StackPanel>
                 </StackPanel>
             </TabItem>
 

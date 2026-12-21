@@ -287,6 +287,8 @@ namespace Roda.Common.Localization
             { "sWhatIsWhere_AppBar", "The program panel: your pinned programs and the open ones. Move the mouse to the left edge to open it." },
             { "sWhatIsWhere_RodaBar", "The window bar: one button for each open window, with Show desktop at the end." },
             { "sWhatIsWhere_Overlay", "The desktop overlay: your desktop over your windows, without moving them." },
+            { "sWhatIsWhere_Settings", "Settings: Windows Settings' pages by category, Control Panel and the Windows tools; type to find a page, right-click a line to pin it to the top." },
+            { "sWhatIsWhere_Desktop", "The desktop button: the number and name of the desktop this screen shows, and the program in front. Click it for the list of desktops; turn the mouse wheel to change desktop." },
             { "sKeys_SearchBox", "The search box" },
             { "sKeys_CentreSearch", "The search in the centre of the screen" },
             { "sKeys_Run", "Run a command" },

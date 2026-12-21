@@ -55,7 +55,7 @@ namespace Roda
                 }
                 else if (!rail.IsEmpty && rail.Left > area.Left && rail.Left <= area.Right)
                     left = Math.Min(left, toDip.Transform(new Point(rail.Left, 0)).X - 12 - ActualWidth);
-                Left = Math.Max(topLeft.X, left);
+                Left = Math.Max(topLeft.X, Math.Min(left, bottomRight.X - ActualWidth));   // the work area leaves out the pinned panel
                 Top = Math.Max(topLeft.Y, Math.Min(at.Y - 20, bottomRight.Y - ActualHeight));
             }
             Loaded += (s, e) => Place();

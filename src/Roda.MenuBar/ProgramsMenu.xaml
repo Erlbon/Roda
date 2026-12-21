@@ -196,14 +196,13 @@
                     <Button x:Name="takeOff" Template="{StaticResource TakeOffButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,7,0"
                             PreviewMouseLeftButtonDown="topTakeOff_Click" Click="topTakeOff_Click" ToolTip="Take it off the top"
                             AutomationProperties.Name="Take it off the top" Visibility="Collapsed" />
-                    <deco:DecoBorder x:Name="plus" Margin="3" CornerRadius="4" BorderThickness="1.3" BorderBrush="{DynamicResource RodaMuted}" Background="Transparent"
-                            MouseLeftButtonUp="topPlus_Click" Cursor="Hand" Visibility="Collapsed">
+                    <Button x:Name="plus" Style="{DynamicResource RodaButton}" Margin="3" Padding="0" Visibility="Collapsed"
+                            PreviewMouseLeftButtonDown="topPlus_Click" Click="topPlus_Click" AutomationProperties.Name="Add icon">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="+" FontSize="22" LineHeight="26" LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource MenuItemForeground}" />
+                            <TextBlock Text="+" FontSize="22" LineHeight="26" LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center" />
                             <TextBlock Text="Add icon" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center" Foreground="{DynamicResource RodaMuted}" />
                         </StackPanel>
-                    </deco:DecoBorder>
+                    </Button>
                 </Grid>
                 <DataTemplate.Triggers>
                     <Trigger SourceName="root" Property="local:ProgramsMenu.Editing" Value="True">
@@ -659,8 +658,7 @@
                         <TextBlock x:Name="txtSearchHint" Text="Type to find a program" IsHitTestVisible="False" Margin="3,0,0,0"
                                    VerticalAlignment="Center" Foreground="{DynamicResource RodaBarMuted}" />
                         <TextBox x:Name="txtSearch" MinWidth="234" TextChanged="txtSearch_TextChanged" PreviewKeyDown="txtSearch_PreviewKeyDown" PreviewLostKeyboardFocus="txtSearch_PreviewLostKeyboardFocus"
-                                 Background="Transparent" BorderThickness="0" Foreground="{DynamicResource RodaBarText}"
-                                 CaretBrush="{DynamicResource RodaBarText}" VerticalAlignment="Center" AutomationProperties.Name="Find a program" />
+                                 Style="{StaticResource RodaSearchBox}" VerticalAlignment="Center" AutomationProperties.Name="Find a program" />
                     </Grid>
                 </DockPanel>
             </deco:DecoBorder>

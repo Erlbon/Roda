@@ -30,13 +30,8 @@
                      LostKeyboardFocus="txtRename_LostKeyboardFocus" 
                      KeyUp="txtRename_KeyUp" 
                      TextWrapping="Wrap" 
-                     TextAlignment="Left">
-                <TextBox.Resources>
-                    <Style TargetType="{x:Type Border}">
-                        <Setter Property="CornerRadius" Value="2" />
-                    </Style>
-                </TextBox.Resources>
-            </TextBox>
+                     TextAlignment="Left"
+                     Style="{StaticResource RodaTextBox}" Padding="3,1" MinHeight="0" />
             <Border Name="bdrFilename"
                     DockPanel.Dock="Bottom" >
                 <Border.Effect>

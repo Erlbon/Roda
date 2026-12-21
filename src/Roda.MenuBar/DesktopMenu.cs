@@ -366,15 +366,27 @@ namespace Roda.MenuBar
         private static string ScreenText(int number, bool main, bool here) =>
             (main ? $"Screen {number} (main)" : $"Screen {number}") + (here ? " · this screen" : "");
 
-        /// <summary>3931: a screen's line. While it is pointed at, a small screen glyph at its right end shows that it opens
-        /// the screen's room choices, the same ones the bottom "Screens and rooms" list held; they are asked for then, so
-        /// the line has no arrow until it is pointed at.</summary>
+        /// <summary>3931: a screen's line. While it is pointed at, buttons at its right end (Show desktop, a plus for a
+        /// new desktop, a room button) act on that screen.</summary>
         private MenuItem ScreenLine(string text, string device, Action add = null, string addBlocked = null, bool room = true)
         {
             var row = new DockPanel { LastChildFill = true, MinWidth = 300 };
-            var glyph = new Path { Data = Geometry.Parse("M1,1.5 H11 V8 H1 Z M4,11 H8"), Stroke = Fore, StrokeThickness = 1.4, StrokeLineJoin = PenLineJoin.Round, Width = 12, Height = 12, Stretch = Stretch.None, Margin = new Thickness(8, 0, 4, 0), Visibility = Visibility.Hidden, VerticalAlignment = VerticalAlignment.Center, ToolTip = "Rooms for this screen" };
-            DockPanel.SetDock(glyph, Dock.Right);
-            row.Children.Add(glyph);
+            // the room button sits in the same column as the others and opens the room choices at the pointer; the main
+            // screen cannot be a room (2165A), so its line has none
+            var fillRooms = room ? Roda.ActionCentre.ScreenRoles.FillRooms : null;
+            UIElement rooms = null;
+            if (fillRooms != null)
+            {
+                rooms = RowButton("M1,1.5 H11 V8 H1 Z M4,11 H8", "Rooms for this screen", Fore, null, () =>
+                {
+                    var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
+                    fillRooms(menu, device);
+                    if (menu.Items.Count > 0) menu.IsOpen = true;
+                });
+                rooms.Visibility = Visibility.Hidden;
+                DockPanel.SetDock(rooms, Dock.Right);
+                row.Children.Add(rooms);
+            }
             // Show desktop for this screen (Erlend, 21 Dec 2026). It is a toggle, so while this screen's windows are hidden the
             // button stays visible, to show that "Restore desktop" is waiting; otherwise it shows on hover like the others
             bool hidden = Roda.Taskbar.RodaBar.IsDesktopShownOn(device);
@@ -394,24 +406,14 @@ namespace Roda.MenuBar
             }
             row.Children.Add(new TextBlock { Text = text, Opacity = 0.65, FontSize = 12, FontWeight = FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
             var line = new MenuItem { Header = row, StaysOpenOnClick = true };
-            bool asked = false;
-            // the main screen cannot be a room (2165A), so its line has no room button
-            var rooms = room ? Roda.ActionCentre.ScreenRoles.FillRooms : null;
             void marks(bool on)
             {
                 showDesktop.Visibility = on || hidden ? Visibility.Visible : Visibility.Hidden;
                 if (plus != null) plus.Visibility = on ? Visibility.Visible : Visibility.Hidden;
-                if (rooms != null) glyph.Visibility = on || line.IsSubmenuOpen ? Visibility.Visible : Visibility.Hidden;
+                if (rooms != null) rooms.Visibility = on ? Visibility.Visible : Visibility.Hidden;
             }
-            line.MouseEnter += (s, e) =>
-            {
-                marks(true);
-                if (rooms == null || asked) return;
-                asked = true;
-                rooms(line, device);
-            };
+            line.MouseEnter += (s, e) => marks(true);
             line.MouseLeave += (s, e) => marks(false);
-            line.SubmenuClosed += (s, e) => { if (!line.IsMouseOver) marks(false); };
             return line;
         }
 
