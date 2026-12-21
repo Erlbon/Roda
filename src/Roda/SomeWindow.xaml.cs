@@ -65,7 +65,7 @@ namespace Roda
         private readonly Button _send;
         private readonly TextBox _search = new TextBox { Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
         private int _keptTouches;   // the model's Touches when the activity file was last written
-        private readonly Button _accounts;
+        private readonly Button _settings;
         private Button _maximise;
         private Rect? _restore;   // where the window was before it was maximised
         private readonly TextBlock _status = new TextBlock { FontSize = 13 };
@@ -95,7 +95,13 @@ namespace Roda
             Title = "Garrio";   // the room is SoMe; what lives in this window is Garrio
             SetResourceReference(ForegroundProperty, "MenuItemForeground");
             _send = Btn("Send", Send);
-            _accounts = Btn("Accounts", ShowAccounts);
+            _settings = Btn("Settings", ShowSettings);
+            var mark = IconSets.Icon(IconSets.Settings);
+            mark.SetBinding(ForegroundProperty, new Binding(nameof(Foreground)) { Source = _settings });
+            _settings.Content = mark;
+            _settings.MinWidth = 0;
+            _settings.ToolTip = Text("Settings");
+            System.Windows.Automation.AutomationProperties.SetName(_settings, Text("Settings"));
             _historyButton = Btn("History key...", SomeRoomHost.OpenHistoryKeyWindow);
             _info = Btn("Info", () => { _infoOpen = !_infoOpen; Redraw(); });
             _findButton = Btn("Search", ToggleFind);
@@ -169,15 +175,12 @@ namespace Roda
         private void Build()
         {
             var title = new DockPanel();
-            foreach (var button in new[] { Btn("Close", Close), _maximise = Btn("Maximise", ToggleMaximise), Btn("Settings", OpenSettings) })
+            foreach (var button in new[] { Btn("Close", Close), _maximise = Btn("Maximise", ToggleMaximise), _settings })
             {
                 button.Margin = new Thickness(8, 0, 0, 0);
                 Put(button, System.Windows.Controls.Dock.Right, title);
             }
-            var left = new StackPanel { Orientation = Orientation.Horizontal };
-            left.Children.Add(new TextBlock { Text = "Garrio", FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 24, 0) });
-            left.Children.Add(_accounts);
-            title.Children.Add(left);
+            title.Children.Add(new TextBlock { Text = "Garrio", FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
             Put(Band(title, "RodaBarBack", new Thickness(14, 8, 14, 8), new Thickness(0, 0, 0, 1)), System.Windows.Controls.Dock.Top, root);
 
             _banner.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
@@ -345,7 +348,7 @@ namespace Roda
             else _find.Clear();
         }
 
-        private static void OpenSettings() =>
+        private static void OpenChatHistory() =>
             (Program.Services?.GetService(typeof(Roda.Application.Interfaces.ISettingsUIService)) as Roda.Application.Interfaces.ISettingsUIService)?.Show("chathistory");
 
         private static string ActivityFile => Path.Combine(Roda.Places.RodaFolder.LocalData, "garrio-activity.json");
@@ -395,7 +398,7 @@ namespace Roda
             _banner.Text = _model.Banner ?? "";
             _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
             bool on = _model.Available;
-            _accounts.IsEnabled = on;
+            _settings.IsEnabled = on;
             var open = _model.Selected;
             if (open != _draftFor)
             {
@@ -475,7 +478,7 @@ namespace Roda
         {
             _left.Children.Clear();
             if (_model.Accounts.Count == 0)
-                _left.Children.Add(new TextBlock { Text = Text("No account yet. Use Accounts to add one."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 12, 18, 0) });
+                _left.Children.Add(new TextBlock { Text = Text("No account yet. Add one in Settings."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 12, 18, 0) });
             // A login question names no account
             foreach (var p in _model.Prompts)
             {
@@ -1362,9 +1365,9 @@ namespace Roda
             dialog.ShowDialog();
         }
 
-        private void ShowAccounts()
+        private void ShowSettings()
         {
-            var dialog = Dialog(Text("Accounts"));
+            var dialog = Dialog(Text("Settings"));
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
@@ -1420,6 +1423,7 @@ namespace Roda
             Rows();
             _model.Changed += Rows;
             dialog.Closed += (s, e) => _model.Changed -= Rows;
+            panel.Children.Add(new TextBlock { Text = Text("Accounts"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
             panel.Children.Add(rows);
             panel.Children.Add(new TextBlock { Text = Text("Add account"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 6) });
             panel.Children.Add(new TextBlock { Text = Text("Service") });
@@ -1450,10 +1454,12 @@ namespace Roda
             };
             var stop = Btn("Stop Garrio", () => { dialog.Close(); SomeRoomHost.StopEngine(); });
             stop.IsEnabled = _model.Available;
+            var history = Btn("Chat history...", () => { dialog.Close(); OpenChatHistory(); });
             var ends = new DockPanel();
             Put(stop, System.Windows.Controls.Dock.Left, ends);
+            Put(history, System.Windows.Controls.Dock.Left, ends);
             buttons.Children.Add(add);
-            buttons.Children.Add(Btn("Cancel", dialog.Close));
+            buttons.Children.Add(Btn("Close", dialog.Close));
             // A service can have many settings: they scroll above the buttons, and the dialog, which grows downwards, stays
             // within this window (Windows' work area does not always leave out Roda's bars)
             buttons.Margin = new Thickness(14, 8, 14, 14);

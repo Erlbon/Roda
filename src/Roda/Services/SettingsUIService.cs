@@ -110,7 +110,7 @@ namespace Roda.Services
                 case "screengrabber": return ui => ui.TabScreenGrabber;
                 case "clipboard": return ui => ui.TabClipboard;
                 case "notificationarea": return ui => ui.TabNotificationArea;
-                case "chathistory": return ui => ui.TabHistoryKey;          // Garrio's "Settings" button
+                case "chathistory": return ui => ui.TabHistoryKey;          // "Chat history..." in Garrio's Settings
                 default: return null;
             }
         }
