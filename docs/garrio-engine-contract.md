@@ -9,6 +9,9 @@ never links, copies or includes it, and Spoke-Garrio is not a submodule of Roda.
 Built 16 Dec 2026 in `src/Roda.Common/Garrio` (`GarrioClient`, `GarrioOptions`), tests in
 `src/Roda.Settings.Tests/GarrioClientTests.cs`. The first SoMe window uses it (see "The first SoMe window" below).
 
+Names (Erlend, 21 Dec 2026): SoMe is the room, where Garrio and other utilities live; Garrio is the interface, and the
+chat window is titled so; the engine is libpurple. "The engine" below is the Spoke-Garrio program that carries it.
+
 ## The pipe
 - Name `Garrio.<SessionId>` (`GarrioOptions.DefaultPipeName`, one constant; Roda's own pipes are `<Name>.<SessionId>`; the
   name is not decided by Erlend). Roda passes it to the engine in the environment variable `GARRIO_PIPE`.
@@ -88,8 +91,9 @@ if it ends first.
   values, or `cancel`. What is typed is sent and not stored. `prompt_closed` takes it away. No protocol in the build asks
   one; tried in the test VM with a test plugin.
 - WhatsApp linking (19 Dec 2026): the engine's `qr` (`title`, `description`, `text`, `alt`) names no account, so the room
-  gives it to the last unconnected WhatsApp account: "Waiting to be linked to your phone" with a "Show code..." window
-  that draws `text` as a QR code and `alt` as the code to type. The plugin (c24f36a) shows one code per sign-in and never a
+  gives it to the last unconnected WhatsApp account: "Waiting to be linked to your phone" with a window that draws
+  `text` as a QR code and `alt` as the code to type. It opens by itself when SoMe is open (21 Dec 2026); after Close it is
+  behind "Show code...". The plugin (c24f36a) shows one code per sign-in and never a
   fresh one, so "New code" sends `disable_account`, then `enable_account`. The account is its phone number: the Add form
   asks for it instead of a name and sends it as the setting `e164_phone_number`, without which the plugin cannot sign in.
   Run in the test VM with a stand-in engine, not with WhatsApp.
@@ -173,6 +177,8 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
 - A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice.
   The engine answers each `send` with one `sent`, taken in order per chat; `ok: false` marks the line "not sent". Roda does not
   send again in a chat until the answer has come.
+- A `message` with `old: true` (WhatsApp history, sent after a device is linked) is put in by its time and is neither unread
+  nor marked read.
 - Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
 - With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines;
   rows at or after the first line shown this session are dropped, because the engine may have flushed them already.

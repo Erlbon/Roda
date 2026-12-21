@@ -75,6 +75,19 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void OldMessagesFromANewLinkAreShownInTimeOrderAndAreNotUnread()
+        {
+            ConnectedDemoAccount();
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"account\":\"acc1\",\"title\":\"Otto\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"account\":\"acc1\",\"text\":\"new\",\"time\":\"2026-12-21T10:00:00Z\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"account\":\"acc1\",\"text\":\"last week\",\"time\":\"2026-12-14T10:00:00Z\",\"old\":true}");
+
+            var chat = _m.Conversations.Single();
+            Assert.Equal(new[] { "last week", "new" }, chat.Lines.Select(l => l.Text));
+            Assert.Equal(1, chat.Unread);
+        }
+
+        [Fact]
         public void TwoChatsThatAreOneKeepTheirLinesAndAStoredFileIsAskedForByItsId()
         {
             ConnectedDemoAccount();

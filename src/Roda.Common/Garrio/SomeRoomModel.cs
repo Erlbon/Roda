@@ -803,6 +803,8 @@ namespace Roda.Common.Garrio
             if (c == null) return;
             string text = Str(body, "text"), id = Str(body, "id"), from = Str(body, "from");
             bool own = True(body, "own");
+            // From the history a new link brings: read or answered long ago
+            bool old = True(body, "old");
             Quote reply = null;
             if (body.TryGetProperty("reply_to", out var r) && r.ValueKind == JsonValueKind.Object)
             {
@@ -813,7 +815,7 @@ namespace Roda.Common.Garrio
             }
             Revision++;
             c.Typing.Remove(from);
-            if (own && ConsumeUnconfirmed(c, text) is Line shown)   // the line Roda already showed when the user sent it
+            if (own && !old && ConsumeUnconfirmed(c, text) is Line shown)   // the line Roda already showed when the user sent it
             {
                 if (id.Length > 0) shown.Id = id;
                 return;
@@ -829,8 +831,8 @@ namespace Roda.Common.Garrio
             int at = c.Lines.Count;
             while (at > 0 && c.Lines[at - 1].Time > line.Time) at--;
             c.Lines.Insert(at, line);
-            if (!own && c != Selected) c.Unread++;
-            if (!own && c == Selected) MarkRead();
+            if (!own && !old && c != Selected) c.Unread++;
+            if (!own && !old && c == Selected) MarkRead();
         }
 
         private Line ConsumeUnconfirmed(Conversation conversation, string text)

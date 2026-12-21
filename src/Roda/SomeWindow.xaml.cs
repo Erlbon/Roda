@@ -68,6 +68,8 @@ namespace Roda
         private readonly TextBlock _status = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen) _drawn;
         private bool _sending;
+        private bool _redrawWaits;
+        private readonly HashSet<string> _codeShown = new HashSet<string>();
 
         public static void ShowOne()
         {
@@ -86,7 +88,7 @@ namespace Roda
         {
             InitializeComponent();
             this.KeepInWorkArea();
-            Title = Text("SoMe");
+            Title = "Garrio";   // the room is SoMe; what lives in this window is Garrio
             SetResourceReference(ForegroundProperty, "MenuItemForeground");
             _send = Btn("Send", Send);
             _newChat = Btn("New chat", ShowContacts);
@@ -99,7 +101,7 @@ namespace Roda
             System.Windows.Automation.AutomationProperties.SetName(_attach, Text("Send a file"));
             DropPastedPictures();
             Build();
-            _model.Changed += Redraw;
+            _model.Changed += QueueRedraw;
             _model.FileReady += OnFileReady;
             _model.Failed += ShowFailure;
             Activated += (s, e) => _model.SetFront(true);
@@ -114,7 +116,7 @@ namespace Roda
         {
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             _typedPause.Stop();
-            _model.Changed -= Redraw;
+            _model.Changed -= QueueRedraw;
             _model.FileReady -= OnFileReady;
             _model.Failed -= ShowFailure;
             _model.SetFront(false);
@@ -170,7 +172,7 @@ namespace Roda
             DockPanel.SetDock(_stop, Dock.Right);
             head.Children.Add(_stop);
             var left = new StackPanel { Orientation = Orientation.Horizontal };
-            left.Children.Add(new TextBlock { Text = Text("SoMe"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) });
+            left.Children.Add(new TextBlock { Text = "Garrio", FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) });
             left.Children.Add(_newChat);
             left.Children.Add(_accounts);
             head.Children.Add(left);
@@ -256,6 +258,18 @@ namespace Roda
             root.Children.Add(_scroll);
         }
 
+        /// <summary>One redraw for all that arrived: a new link brings thousands of old lines at once.</summary>
+        private void QueueRedraw()
+        {
+            if (_redrawWaits) return;
+            _redrawWaits = true;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                _redrawWaits = false;
+                Redraw();
+            }));
+        }
+
         private void Redraw()
         {
             _banner.Text = _model.Banner ?? "";
@@ -293,6 +307,26 @@ namespace Roda
             int connected = _model.Accounts.Count(a => a.Connected),
                 attention = _model.Accounts.Count(a => a.NeedsAttention) + _model.Prompts.Count;
             _status.Text = Text(attention > 0 ? $"{connected} connected   {attention} needs attention" : $"{connected} connected");
+            OpenWaitingCodes();
+        }
+
+        /// <summary>Nothing can be done with an account before its phone has scanned the code, so the code opens by itself.
+        /// Once: after Close it is behind "Show code...".</summary>
+        private void OpenWaitingCodes()
+        {
+            foreach (var a in _model.Accounts)
+            {
+                if (a.Connected) _codeShown.Remove(a.Id);
+                else if (a.LinkQr != null && _codeShown.Add(a.Id))
+                {
+                    var account = a;
+                    // Opened after this redraw: a dialog runs its own message loop. The code may be gone by then
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (account.LinkQr != null && _model.Accounts.Contains(account)) ShowLinkCode(account);
+                    }));
+                }
+            }
         }
 
         /// <summary>Shown from two services up. The buttons are kept while the services are the same, so that keyboard focus stays.</summary>
@@ -923,7 +957,7 @@ namespace Roda
             catch (ExternalException e)
             {
                 ShellLogger.Warning("SoMe: cannot copy: " + e.Message);
-                RodaMessage.Show(Text("Could not copy: another program is using the clipboard. Try again."), Text("SoMe"), RodaMessageImage.Warning);
+                RodaMessage.Show(Text("Could not copy: another program is using the clipboard. Try again."), "Garrio", RodaMessageImage.Warning);
                 return false;
             }
         }
@@ -946,6 +980,7 @@ namespace Roda
                 _replyTo = null;
                 DrawWaiting();
             }
+            Redraw();   // now, while it is known to be the user's own line: the list goes to the end
             _sending = false;
         }
 
@@ -1112,6 +1147,7 @@ namespace Roda
 
         private void ShowLinkCode(SomeRoomModel.Account a)
         {
+            _codeShown.Add(a.Id);   // "Link again..." opens this before the code is there
             var dialog = Dialog(Text("Link to your phone"));
             var panel = new StackPanel { Margin = new Thickness(14) };
             (string Qr, int State, string Error) shown = default;
