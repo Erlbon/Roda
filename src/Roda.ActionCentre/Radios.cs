@@ -17,6 +17,10 @@ namespace Roda.ActionCentre
     [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.10240.0")]
     public static class Radios
     {
+#if !RODAPE
+        private static bool _apiMissing;
+#endif
+
         /// <summary>Whether a radio of that kind is on now; null when this PC has none or Windows will not say (3136A: the
         /// Bluetooth button shows only on a PC that has one).</summary>
         public static async Task<bool?> IsOnAsync(PcRadio which)
@@ -25,6 +29,7 @@ namespace Roda.ActionCentre
             await Task.CompletedTask;
             return null;
 #else
+            if (_apiMissing) return null;
             try
             {
                 if (await Radio.RequestAccessAsync() != RadioAccessStatus.Allowed) return null;
@@ -40,6 +45,8 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex)
             {
+                // LiberNT has no radio API (NotImplementedException): the buttons poll every 20 s, so ask and say it once
+                if (ex is NotImplementedException) _apiMissing = true;
                 ShellLogger.Warning($"Radios: could not read {which}: {ex.Message}");
                 return null;
             }
