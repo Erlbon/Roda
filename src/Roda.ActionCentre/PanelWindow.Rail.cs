@@ -60,10 +60,10 @@ namespace Roda.ActionCentre
             _railObjects.Clear();
             _railItems.Clear();
             int at = start;
-            RailGroup? lastGroup = null;
+            string lastGroup = null;
             void Add(UIElement item, BarObject o)
             {
-                RailGroup group = Placements.GroupOf(o);
+                string group = host.Placements.Group(o);
                 if (lastGroup != null && lastGroup != group) Rail.Children.Insert(at++, GroupLine());   // 3127A
                 lastGroup = group;
                 Rail.Children.Insert(at++, item);
