@@ -248,5 +248,63 @@ namespace Roda.Machines.Tests
             Assert.False(File.Exists(path));
             Assert.Null(AndroidShortcuts.Find("org.example.calc", temp.Path));
         }
+
+        // 3910C: web apps are shortcuts in the Start menu folder "Web apps", the same way
+        [Fact]
+        public void AWebAppShortcutKeepsItsAddressAndWhereItOpens()
+        {
+            string args = WebAppShortcuts.ArgumentsFor("https://notes.puter.com/", "Notes", false, 5);
+            Assert.Equal("/web-app \"https://notes.puter.com/\" \"Notes\" reload=5", args);
+            Assert.Equal("https://notes.puter.com/", WebAppShortcuts.AddressFromArguments(args));
+            Assert.EndsWith(" browser", WebAppShortcuts.ArgumentsFor("https://a.example/", "A \"x\"", true, 5));   // the browser's window has no reload
+            Assert.Null(WebAppShortcuts.AddressFromArguments("--verbose"));
+            Assert.Null(WebAppShortcuts.AddressFromArguments("/web-app \"file:///C:/secret.txt\" \"x\""));   // only web addresses
+            Assert.Null(WebAppShortcuts.AddressFromArguments(null));
+        }
+
+        [Fact]
+        public void AWebAppShortcutIsWrittenFoundAndMoves()
+        {
+            using var temp = new TempFolder();
+            string exe = Path.Combine(temp.Path, "Roda.exe");
+            File.WriteAllBytes(exe, Array.Empty<byte>());
+            string path = WebAppShortcuts.Write("Notes", "https://notes.puter.com/", false, 0, exe, null, temp.Path);
+            Assert.Equal(Path.Combine(temp.Path, "Notes.lnk"), path);
+            Assert.Equal(path, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
+            Assert.Equal(path, WebAppShortcuts.Write("Notes", "https://notes.puter.com/", false, 0, exe, null, temp.Path));   // again: the same file
+            // another site with the same name does not take the first one's place
+            string other = WebAppShortcuts.Write("Notes", "https://other.example/", false, 0, exe, null, temp.Path);
+            Assert.NotEqual(path, other);
+            Assert.Equal(path, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
+            // the same site again under another name: one entry, the new name
+            string renamed = WebAppShortcuts.Write("Notes at work", "https://notes.puter.com/", false, 0, exe, null, temp.Path);
+            Assert.Equal(Path.Combine(temp.Path, "Notes at work.lnk"), renamed);
+            Assert.False(File.Exists(path));
+            Assert.Equal(renamed, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
+            Assert.Equal(2, WebAppShortcuts.Rebase(temp.Path, Path.Combine(temp.Path, "moved"), temp.Path));   // 2772A
+        }
+
+        [Fact]
+        public void ASitesIconsAreTriedFromItsPageFirst()
+        {
+            var page = new Uri("https://notes.puter.com/app/");
+            string html = "<head><link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" />" +
+                          "<link rel='icon' href='/img/tab.png'><link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\"/>" +
+                          "<link rel=\"icon\" href=\"http://insecure.example/i.png\"><link rel=\"stylesheet\" href=\"/a.css\"></head>";
+            Assert.Equal(new[] { "https://notes.puter.com/app/apple-touch-icon.png", "https://notes.puter.com/img/tab.png", "https://notes.puter.com/favicon.ico" },
+                         WebAppShortcuts.IconLinks(html, page).Select(u => u.ToString()));
+            Assert.Equal(new[] { "https://notes.puter.com/favicon.ico" }, WebAppShortcuts.IconLinks(null, page).Select(u => u.ToString()));
+        }
+
+        [Fact]
+        public void ASitesIconIsKeptOnlyWhenItIsAnIconOrAPng()
+        {
+            byte[] ico = new byte[30]; ico[2] = 1;
+            Assert.Same(ico, WebAppShortcuts.IconFrom(ico));
+            byte[] png = new byte[30]; png[0] = 0x89; png[1] = 0x50; png[2] = 0x4E; png[3] = 0x47; png[19] = 16; png[23] = 16;
+            Assert.Equal(new byte[] { 0, 0, 1, 0 }, WebAppShortcuts.IconFrom(png).Take(4));
+            Assert.Null(WebAppShortcuts.IconFrom(System.Text.Encoding.ASCII.GetBytes("<html>not found, a page in place of an icon</html>")));
+            Assert.Null(WebAppShortcuts.IconFrom(new byte[300 * 1024]));
+        }
     }
 }

@@ -107,6 +107,7 @@ namespace Roda.Machines
             try
             {
                 AndroidShortcuts.Rebase(from, to, shortcutFolder);
+                if (shortcutFolder == null) WebAppShortcuts.Rebase(from, to);   // 3910C: the web apps' shortcuts start Roda.exe too
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.COMException)
             {

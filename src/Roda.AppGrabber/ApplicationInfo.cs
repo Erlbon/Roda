@@ -270,11 +270,20 @@ namespace Roda.AppGrabber
         public bool IsAndroid => IsAndroidShortcut(path);
 
         /// <summary>True for a shortcut in a Start menu folder named "Android apps".</summary>
-        public static bool IsAndroidShortcut(string lnkPath)
+        public static bool IsAndroidShortcut(string lnkPath) => InStartFolder(lnkPath, "Android apps");
+
+        /// <summary>Roda addition (21 Dec 2026, 3910C): a web app, made by the Programs menu's "Add a web app" as a
+        /// shortcut in a Start menu folder "Web apps". Its icon gets a small globe.</summary>
+        public bool IsWebApp => IsWebAppShortcut(path);
+
+        /// <summary>True for a shortcut in a Start menu folder named "Web apps".</summary>
+        public static bool IsWebAppShortcut(string lnkPath) => InStartFolder(lnkPath, "Web apps");
+
+        private static bool InStartFolder(string lnkPath, string folderName)
         {
             if (string.IsNullOrEmpty(lnkPath) || !lnkPath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return false;
             string dir = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(lnkPath) ?? "");
-            return string.Equals(dir, "Android apps", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(dir, folderName, StringComparison.OrdinalIgnoreCase);
         }
 
         private bool isHidden;

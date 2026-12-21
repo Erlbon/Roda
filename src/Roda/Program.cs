@@ -89,6 +89,11 @@ namespace Roda
             {
                 return aiStateExit;
             }
+            // 3910C: "/web-app <address> <name>" (a web app's Start menu shortcut) opens the address in a window of its own and ends with it
+            if (WebAppLauncher.TryRunFromCommandLine(args, out int webAppExit))
+            {
+                return webAppExit;
+            }
             // 2652B: "/add-apk <file>" (a double-click on an .apk) hands the file to the running Roda and starts nothing
             if (ApkSignal.TryRunFromCommandLine(args, out int apkExit))
             {
@@ -309,6 +314,7 @@ namespace Roda
 #if !RODAPE
             // 3070B 3071B (14 Dec 2026): the low-disk alert's buttons open "Free up space" (PEroxide and gdu)
             Roda.ActionCentre.AlertSources.OpenFreeSpace = Roda.MenuBar.FreeSpace.FreeSpaceWindow.ShowFor;
+            Roda.MenuBar.ProgramsMenu.AddWebApp = WebAppAdder.AddAsync;   // 3910C
             if (!SafeMode.On)   // 2838: the pipes, the Spokes and the rest of the extras stay off
             {
             // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first

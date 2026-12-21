@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="recommended-programs.tsv" LogicalName="Roda.Programs.recommended-programs.tsv" />
+    <EmbeddedResource Include="web-apps.tsv" LogicalName="Roda.Programs.web-apps.tsv" />
   </ItemGroup>
 
   <ItemGroup>

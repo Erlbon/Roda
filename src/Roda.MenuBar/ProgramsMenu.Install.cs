@@ -31,7 +31,8 @@ namespace Roda.MenuBar
 #if !RODAPE
         private IReadOnlyList<ProgramOffer> _offers = Array.Empty<ProgramOffer>();
         private List<ProgramOffer> _shown = new List<ProgramOffer>();   // the offers the search and the filters let through
-        private bool _installBusy;   // the PC's programs are being read, or programs are being installed: Install waits
+        private bool _installBusy;   // programs are being installed: Install waits
+        private bool _scanning;      // the PC's programs are being read: Install waits, except for web apps (3912B), which need no scan
         private string _installStatus = "";
 
         /// <summary>The buttons act on the press: the menu item around the menu takes the click.</summary>
@@ -52,7 +53,7 @@ namespace Roda.MenuBar
             // like edit mode, it ends when the menu closes, unless programs are being installed (their window takes the keyboard)
             IsVisibleChanged += (s, e) =>
             {
-                if (e.NewValue is bool shown && !shown && _installing && !_installBusy) EndInstalling();
+                if (e.NewValue is bool shown && !shown && _installing && !_installBusy && !_scanning) EndInstalling();
             };
         }
 
@@ -67,6 +68,7 @@ namespace Roda.MenuBar
             if (_editing) editToggle.IsChecked = false;
             _installing = true;
             _installBusy = false;
+            _scanning = false;
             editToggle.IsEnabled = false;
             viewSwitch.Visibility = Visibility.Collapsed;
             SetInstalling(programsScroller, true);
@@ -84,6 +86,7 @@ namespace Roda.MenuBar
                 _offers = Array.Empty<ProgramOffer>();
                 _installStatus = ProgramsText.F("Could not read the programs: {0}", ex.Message);
             }
+            foreach (ProgramOffer web in _offers.Where(o => o.IsWeb && Roda.Machines.WebAppShortcuts.Find(o.WebAddress) != null)) web.SetInstalled();   // 3912B
             RebuildGroups();
             if (_offers.Count > 0) _ = MarkInstalledAsync(_offers);
         }
@@ -109,7 +112,7 @@ namespace Roda.MenuBar
         /// marks wait for it.</summary>
         private async Task MarkInstalledAsync(IReadOnlyList<ProgramOffer> offers)
         {
-            _installBusy = true;
+            _scanning = true;
             _installStatus = ProgramsText.L("Looking at the programs on this PC...");
             UpdateInstallBar();
             string status;
@@ -122,7 +125,7 @@ namespace Roda.MenuBar
                 status = ProgramsText.F("Could not read the programs: {0}", ex.Message);
             }
             if (!ReferenceEquals(offers, _offers)) return;   // the mode ended, or began again, meanwhile
-            _installBusy = false;
+            _scanning = false;
             _installStatus = status;
             RebuildGroups();
         }
@@ -130,7 +133,7 @@ namespace Roda.MenuBar
         private async Task InstallTickedAsync()
         {
             List<ProgramOffer> picked = _offers.Where(o => o.IsTicked).ToList();
-            if (picked.Count == 0 || _installBusy) return;
+            if (picked.Count == 0 || _installBusy || _scanning && picked.Any(o => !o.IsWeb)) return;
             _installBusy = true;
             _installStatus = picked.Count == 1
                 ? ProgramsText.F("Installing {0}...", picked[0].Name)
@@ -138,7 +141,17 @@ namespace Roda.MenuBar
             UpdateInstallBar();
             try
             {
-                (int done, int failed, bool reboot) = await ProgramOffer.InstallAsync(picked);
+                // 3912B: a web app is only added to the menu; the programs go through Spoke-Capio
+                int webDone = 0;
+                foreach (ProgramOffer web in picked.Where(o => o.IsWeb))
+                {
+                    await Roda.Machines.WebAppShortcuts.AddAsync(web.Name, web.WebAddress, false, 0);
+                    web.SetInstalled();
+                    webDone++;
+                }
+                List<ProgramOffer> programs = picked.Where(o => !o.IsWeb).ToList();
+                (int done, int failed, bool reboot) = programs.Count > 0 ? await ProgramOffer.InstallAsync(programs) : (0, 0, false);
+                done += webDone;
                 _installStatus = failed == 0 ? ProgramsText.F("{0} installed.", done) : ProgramsText.F("{0} installed, {1} not.", done, failed);
                 if (reboot) _installStatus += " " + ProgramsText.L("Restart Windows to finish.");
             }
@@ -194,7 +207,7 @@ namespace Roda.MenuBar
             txtInstallRun.Text = ticked == 0 ? AutoTranslate.Text("Install")
                 : ticked == 1 ? AutoTranslate.Text("Install 1 program")
                 : string.Format(AutoTranslate.Text("Install {0} programs"), ticked);
-            btnInstallRun.IsEnabled = !_installBusy && ticked > 0;
+            btnInstallRun.IsEnabled = !_installBusy && ticked > 0 && (!_scanning || _offers.Where(o => o.IsTicked).All(o => o.IsWeb));
             foreach ((ToggleButton button, string stamp) in new[] { (tglClassic, "classic"), (tglChoice, "choice") })
             {
                 List<ProgramOffer> rows = InTier(stamp);
@@ -204,7 +217,8 @@ namespace Roda.MenuBar
             txtInstallHint.Text = _installStatus.Length > 0
                 ? _installStatus
                 : AutoTranslate.Text("Tick the programs to install, or click a heading to tick all of it.") + " "
-                  + AutoTranslate.Text("They come from winget's catalogue, or from Chocolatey when winget has no way to install them. Installing accepts each program's licence terms.");
+                  + AutoTranslate.Text("They come from winget's catalogue, or from Chocolatey when winget has no way to install them. Installing accepts each program's licence terms.") + " "
+                  + AutoTranslate.Text("A web app is only added to the menu: nothing is downloaded.");
         }
 
         /// <summary>The offers in the menu's own categories, in the menu's order: the programs the search and the filters

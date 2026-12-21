@@ -1,0 +1,18 @@
+# Web apps offered in the Programs menu's install mode (3912B): nothing is downloaded, ticking one adds an entry that
+# opens the address in a window of its own. Each was opened and used in a browser (21 Dec 2026) before it was listed, and
+# none needs an account to start; the ones that save say "Sign in to save". All are from github.com/HeyPuter/everything
+# (MIT). Columns, TAB-separated:
+#   address     the page to open
+#   name        shown in the menu
+#   note        one short line
+#   licence     an SPDX name
+#
+# address	name	note	licence
+https://chess.puter.com/	Chess	Against the computer or a friend	MIT
+https://checkers.puter.com/	Checkers	Against the computer or a friend	MIT
+https://backgammon.puter.com/	Backgammon	Against the computer or a friend	MIT
+https://sudoku.puter.com/	Sudoku	Puzzles with hints and notes	MIT
+https://solitaire.puter.com/	Solitaire	Klondike solitaire	MIT
+https://whiteboard.puter.com/	Whiteboard	An endless board for sketches and plans	MIT
+https://spreadsheet.puter.com/	Spreadsheet	Sign in to save online	MIT
+https://documents.puter.com/	Documents	Sign in to save online	MIT
