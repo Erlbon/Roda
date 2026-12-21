@@ -55,7 +55,7 @@ namespace Roda.ActionCentre
 
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6), LastChildFill = true };
             var clear = new Button { Content = "Clear", ToolTip = "Remove the screen grabs from the panel" };
-            clear.SetResourceReference(StyleProperty, "LinkButton");
+            clear.SetResourceReference(StyleProperty, "RodaLinkButton");
             clear.Click += (s, e) => ClearGrabs();
             DockPanel.SetDock(clear, Dock.Right);
             head.Children.Add(clear);
@@ -133,7 +133,7 @@ namespace Roda.ActionCentre
             if (grab.Save != null)
             {
                 var save = new Button { Content = "Save..." };
-                save.SetResourceReference(StyleProperty, "LinkButton");
+                save.SetResourceReference(StyleProperty, "RodaLinkButton");
                 save.Click += (s, e) => grab.Save?.Invoke();
                 links.Children.Add(save);
             }
@@ -144,7 +144,7 @@ namespace Roda.ActionCentre
                     Content = "Copy text", ToolTip = "Windows reads the text in this grab and Roda copies it to the clipboard",
                     Margin = new Thickness(links.Children.Count > 0 ? 12 : 0, 0, 0, 0)
                 };
-                copy.SetResourceReference(StyleProperty, "LinkButton");
+                copy.SetResourceReference(StyleProperty, "RodaLinkButton");
                 copy.Click += (s, e) => grab.CopyText?.Invoke();
                 links.Children.Add(copy);
             }

@@ -73,6 +73,7 @@ namespace Roda.FeatureDesktops
         {
             Page = page;
             Title = page.Shown;
+            Roda.Common.ButtonLook.Use(this);
             ShowInTaskbar = true;
             if (alone)
             {

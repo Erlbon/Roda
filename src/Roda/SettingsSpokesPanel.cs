@@ -467,6 +467,7 @@ namespace Roda
             buttons.Children.Add(ok);
             buttons.Children.Add(new Button { Content = DisplayString.Translate("Cancel"), IsCancel = true, MinWidth = 90 });
             panel.Children.Add(buttons);
+            ButtonLook.Use(this);
             Content = panel;
         }
     }

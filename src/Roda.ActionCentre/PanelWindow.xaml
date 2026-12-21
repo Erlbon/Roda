@@ -48,193 +48,12 @@
         <Geometry x:Key="IconFoldDown">M6 9l6 6 6-6</Geometry>
         <Geometry x:Key="IconTrash">M4 7h16 M10 11v6 M14 11v6 M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12 M9 7V4h6v3</Geometry>
         <!-- one sign of that toggle: Tag "sel" marks the state shown -->
-        <Style x:Key="BlockToggle" TargetType="Button">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
-                            </Trigger>
-                            <Trigger Property="Tag" Value="sel">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <!-- a round icon button on a live card (Pause, Stop, Lap) -->
-        <Style x:Key="RoundButton" TargetType="Button">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1"
-                                BorderBrush="{DynamicResource RodaBarLine}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <!-- a pill: the presets, Lap, Reset; ChipGhost has no fill, ChipGo is the amber main button -->
-        <Style x:Key="Chip" TargetType="Button">
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="MinWidth" Value="44"/>
-            <Setter Property="Margin" Value="3,0"/>
-            <Setter Property="Padding" Value="12,0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Background" Value="{DynamicResource RodaBarActive}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}"/>
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="{TemplateBinding Background}" BorderThickness="1"
-                                BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="ChipGhost" TargetType="Button" BasedOn="{StaticResource Chip}">
-            <Setter Property="Background" Value="Transparent"/>
-        </Style>
-        <Style x:Key="ChipGo" TargetType="Button" BasedOn="{StaticResource Chip}">
-            <Setter Property="Background" Value="{DynamicResource RodaBarAmber}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarBack}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="16,0"/>
-        </Style>
         <!-- the block's tabs (2170A): Tag "sel" marks the one shown -->
-        <Style x:Key="TabChip" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="0,4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
-                            </Trigger>
-                            <Trigger Property="Tag" Value="sel">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <!-- a day of an alarm (2181A): amber when ticked -->
-        <Style x:Key="DayToggle" TargetType="ToggleButton">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="Margin" Value="0,0,4,0"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1"
-                                BorderBrush="{DynamicResource RodaBarLine}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarAmber}"/>
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource RodaBarBack}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
 
-        <Style x:Key="LinkButton" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <TextBlock x:Name="tb" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="13"/>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="tb" Property="TextDecorations" Value="Underline"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="tb" Property="TextDecorations" Value="Underline"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <!-- 8 Dec 2026: the four power buttons. Icon above the word; on hover the box lights and icon and word turn amber
              (the icon's stroke follows the button's Foreground through IconPath). -->
@@ -242,6 +61,31 @@
 
         <!-- 8 Dec 2026: an alert's own action ("Switch W11PPI's panel off", "Restart Roda") as a real button: an outlined
              box that lights on hover. As amber link text it read as more of the message (Erlend, real-PC test). -->
+        <!-- the status panel's sizes for the shared button classes (Roda.Common/Buttons.xaml) -->
+        <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource RodaButton}">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinWidth" Value="44"/>
+            <Setter Property="Margin" Value="3,0"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ChipGo" TargetType="Button" BasedOn="{StaticResource Chip}">
+            <Setter Property="Foreground" Value="{DynamicResource RodaAccent}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource RodaAccent}"/>
+        </Style>
+        <Style x:Key="DayToggle" TargetType="ToggleButton" BasedOn="{StaticResource RodaToggle}">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="AlertActionButton" TargetType="Button" BasedOn="{StaticResource RodaButtonHot}">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="8,1,8,2"/>
+        </Style>
         <!-- 3140B (16 Dec 2026): an alert card's top line, a flat button that folds and opens the card -->
         <Style x:Key="FoldRow" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
@@ -260,32 +104,6 @@
             </Setter>
         </Style>
 
-        <Style x:Key="AlertActionButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="3" BorderThickness="1" Padding="8,1,8,2"
-                                Background="Transparent" BorderBrush="{DynamicResource RodaBarAmber}">
-                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="12"/>
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <!-- 1881A (6 Dec 2026): do-not-disturb as a sliding switch in the theme's colours. Off: an outline track with
              the knob on the left; on: the track filled with the highlight and the knob slid to the right. Still a
@@ -456,24 +274,24 @@
                     <StackPanel>
                         <DockPanel x:Name="BlockHead" Margin="0,0,0,8">
                             <!-- 10 Dec 2026: folds the block to one line (the menu bar clock's text) and opens it again -->
-                            <Button x:Name="BlockFoldButton" DockPanel.Dock="Right" Style="{StaticResource BlockToggle}" Margin="4,0,0,0"
+                            <Button x:Name="BlockFoldButton" DockPanel.Dock="Right" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Margin="4,0,0,0"
                                     VerticalAlignment="Center" Click="BlockFold_Click" ToolTip="Fold to one line">
                                 <Path x:Name="BlockFoldIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconFoldUp}" Width="16" Height="16"/>
                             </Button>
                             <deco:DecoBorder DockPanel.Dock="Right" CornerRadius="4" Padding="2" BorderThickness="1" VerticalAlignment="Center"
                                     Background="{DynamicResource RodaBarBack}" BorderBrush="{DynamicResource RodaBarLine}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="BlockClockButton" Style="{StaticResource BlockToggle}" Click="BlockClock_Click" ToolTip="Big clock">
+                                    <Button x:Name="BlockClockButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockClock_Click" ToolTip="Big clock">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconClock}" Width="16" Height="16"/>
                                     </Button>
-                                    <Button x:Name="BlockMonthButton" Style="{StaticResource BlockToggle}" Click="BlockMonth_Click" ToolTip="Month view">
+                                    <Button x:Name="BlockMonthButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockMonth_Click" ToolTip="Month view">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconCalendar}" Width="16" Height="16"/>
                                     </Button>
-                                    <Button x:Name="BlockTasksButton" Style="{StaticResource BlockToggle}" Click="BlockTasks_Click" ToolTip="Tasks">
+                                    <Button x:Name="BlockTasksButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockTasks_Click" ToolTip="Tasks">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconList}" Width="16" Height="16"/>
                                     </Button>
                                     <!-- 2952A (13 Dec 2026): timers, stopwatch and alarms, the card's fourth state -->
-                                    <Button x:Name="BlockTimersButton" Style="{StaticResource BlockToggle}" Click="BlockTimers_Click" ToolTip="Timers, stopwatch and alarms">
+                                    <Button x:Name="BlockTimersButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockTimers_Click" ToolTip="Timers, stopwatch and alarms">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconStopwatch}" Width="16" Height="16"/>
                                     </Button>
                                 </StackPanel>
@@ -510,10 +328,10 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,2,0,6">
-                    <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="Clear_Click"/>
+                    <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{DynamicResource RodaLinkButton}" Click="Clear_Click"/>
                     <!-- 10 Dec 2026 (Erlend): the History / "< Back to alerts" link lives here, in the list's own header, not in
                          the footer beside the name, where it cut the name to "Erlend Bonderuc" -->
-                    <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Margin="0,0,8,0"
+                    <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{DynamicResource RodaLinkButton}" Margin="0,0,8,0"
                             Click="History_Click"/>
                     <TextBlock x:Name="ListTitle" Foreground="{DynamicResource RodaBarMuted}" FontSize="12"/>
                 </DockPanel>

@@ -28,8 +28,6 @@ namespace Roda.FeatureDesktops
     {
         private static readonly Brush Amber = Frozen(Color.FromRgb(0xF2, 0xB8, 0x4B));
         private static readonly Brush AmberText = Frozen(Color.FromRgb(0x2B, 0x1D, 0x00));
-        private static readonly Brush Accent = Frozen(Color.FromRgb(0x8A, 0xB4, 0xF8));
-        private static readonly Brush AccentText = Frozen(Color.FromRgb(0x0B, 0x16, 0x30));
         private static readonly Brush Edge = Frozen(Color.FromRgb(0x3A, 0x4D, 0x7A));
         private static readonly Brush Divider = Frozen(Color.FromArgb(0x60, 0x3A, 0x4D, 0x7A));
         private static readonly Brush ClaudeBadge = Frozen(Color.FromRgb(0xD9, 0x77, 0x57));
@@ -510,11 +508,10 @@ namespace Roda.FeatureDesktops
 
         private static UIElement Action(string label, bool primary, Action click)
         {
-            var b = new Button { Content = new TextBlock { Text = label, FontSize = 12 }, Padding = new Thickness(9, 1, 9, 1), Focusable = false, Cursor = Cursors.Hand };
-            FeatureBar.StyleFlat(b);
-            if (primary) b.Foreground = AccentText;
+            var b = new Button { Content = new TextBlock { Text = label, FontSize = 12 }, Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(4, 0, 0, 0), Focusable = false };
+            b.SetResourceReference(FrameworkElement.StyleProperty, primary ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => click();
-            return new Border { Child = b, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), BorderBrush = primary ? Accent : Edge, Background = primary ? Accent : Brushes.Transparent, Margin = new Thickness(4, 0, 0, 0) };
+            return b;
         }
 
         private static TextBlock Text(string s)

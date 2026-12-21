@@ -374,7 +374,7 @@ namespace Roda.ActionCentre
         private Button EgoLink(string text, Action click)
         {
             var b = new Button { Content = text, FontSize = 11 };
-            if (TryFindResource("LinkButton") is Style style) b.Style = style;
+            if (TryFindResource("RodaLinkButton") is Style style) b.Style = style;
             b.Click += (s, e) => click();
             return b;
         }

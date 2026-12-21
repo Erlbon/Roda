@@ -288,6 +288,12 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls | 13 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
 
+**Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
+`RodaButton` (an action), `RodaButtonHot` (the one to press now), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
+marks the one shown), `RodaIconButton` (drawn by `IconFrame`) and `RodaLinkButton`. All six follow the states above. A new
+button takes a class; a code-built window with plain buttons calls `ButtonLook.Use(this)`. The list of what was moved onto
+them, and what was left on purpose, is `docs/button-audit-2026-12-21.md`.
+
 **Icons on the rail and the menu bar (3280D to 3285A, 16 Dec 2026).** Every icon there is framed by one class, `IconFrame`
 (`Roda.Common`): the buttons (`StripButton`), the menu items (`FlatMenuButton`, which also frames the menu bar's
 buttons), volume, the battery, the program icons and the menu-bar copies of the panel buttons. The place draws the

@@ -159,6 +159,7 @@ namespace Roda.MenuBar
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
             panel.Children.Add(buttons);
+            ButtonLook.Use(this);
             Content = panel;
         }
 
@@ -253,6 +254,7 @@ namespace Roda.MenuBar
             var close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             close.Click += (s, e) => Close();
             panel.Children.Add(close);
+            ButtonLook.Use(this);
             Content = panel;
             _get.Click += (s, e) => GetRodasQemu();
             _pick.Click += (s, e) => Pick();

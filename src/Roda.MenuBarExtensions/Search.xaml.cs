@@ -110,13 +110,12 @@ namespace Roda.MenuBarExtensions
                     Content = new TextBlock { Text = Roda.Machines.MachineSearch.Label(m), TextTrimming = TextTrimming.CharacterEllipsis },
                     HorizontalContentAlignment = HorizontalAlignment.Left,
                     Padding = new Thickness(12, 5, 12, 5),
-                    BorderThickness = new Thickness(0),
                     Focusable = false,
                     ToolTip = m.DisplayName != m.InternalName ? m.InternalName : null,
                 };
+                row.SetResourceReference(StyleProperty, "RodaSegment");
                 row.SetResourceReference(ForegroundProperty, "SearchTitleText");
                 if (i == 0) row.SetResourceReference(BackgroundProperty, "SearchResultBackground1");   // Enter connects to this one
-                else row.Background = Brushes.Transparent;
                 row.Click += (s, e) => ConnectMachine(m);
                 machineMatches.Children.Add(row);
             }

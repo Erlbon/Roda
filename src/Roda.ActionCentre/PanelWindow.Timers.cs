@@ -61,7 +61,7 @@ namespace Roda.ActionCentre
             foreach (TimersTab t in new[] { TimersTab.Timer, TimersTab.Stopwatch, TimersTab.Alarms, TimersTab.Counts })
             {
                 var b = new Button { Content = t.ToString() };
-                b.SetResourceReference(StyleProperty, "TabChip");
+                b.SetResourceReference(StyleProperty, "RodaSegment");
                 TimersTab captured = t;
                 b.Click += (s, e) => { _tab = captured; _otherOpen = false; _eggOpen = false; _editing = null; RefreshTimers(); };
                 _tabButtons[t] = b;
@@ -218,7 +218,7 @@ namespace Roda.ActionCentre
                         ResetTimersRows();
                     }));
                 }
-                eggRow.Children.Add(Chip("Back", "ChipGhost", () => { _eggOpen = false; RefreshTimers(); }));
+                eggRow.Children.Add(Chip("Back", "Chip", () => { _eggOpen = false; RefreshTimers(); }));
                 _tabContent.Children.Add(eggRow);
                 _tabContent.Children.Add(Label("Start when the water boils · the lengths are in Settings, Clock", 11, "RodaBarMuted", new Thickness(0, 5, 0, 0)));
                 return;
@@ -236,8 +236,8 @@ namespace Roda.ActionCentre
                         ResetTimersRows();
                     }));
                 }
-                row.Children.Add(Chip("Egg...", "ChipGhost", () => { _eggOpen = true; RefreshTimers(); }));
-                row.Children.Add(Chip("Other...", "ChipGhost", () => { _otherOpen = true; RefreshTimers(); _lengthBox.Focus(); }));
+                row.Children.Add(Chip("Egg...", "Chip", () => { _eggOpen = true; RefreshTimers(); }));
+                row.Children.Add(Chip("Other...", "Chip", () => { _otherOpen = true; RefreshTimers(); _lengthBox.Focus(); }));
                 _tabContent.Children.Add(row);
                 return;
             }
@@ -285,14 +285,14 @@ namespace Roda.ActionCentre
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 4) };
             if (T.StopwatchActive)
             {
-                Button lap = Chip("Lap", "ChipGhost", T.Lap);
+                Button lap = Chip("Lap", "Chip", T.Lap);
                 lap.IsEnabled = T.StopwatchRunning;
                 buttons.Children.Add(lap);
             }
             buttons.Children.Add(T.StopwatchRunning
                 ? Chip("Pause", "ChipGo", T.PauseStopwatch)
                 : Chip(T.StopwatchActive ? "Go on" : "Start", "ChipGo", T.StartStopwatch));
-            if (T.StopwatchActive) buttons.Children.Add(Chip("Reset", "ChipGhost", T.ResetStopwatch));
+            if (T.StopwatchActive) buttons.Children.Add(Chip("Reset", "Chip", T.ResetStopwatch));
             _tabContent.Children.Add(buttons);
 
             if (T.Laps.Count > 0) _tabContent.Children.Add(LapList());
@@ -416,7 +416,7 @@ namespace Roda.ActionCentre
                 _tabContent.Children.Add(row);
             }
             var add = new Button { Content = "+ Add alarm...", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
-            add.SetResourceReference(StyleProperty, "LinkButton");
+            add.SetResourceReference(StyleProperty, "RodaLinkButton");
             add.Click += (s, e) => EditAlarm(new ClockAlarm { Time = new TimeSpan(7, 0, 0) }, isNew: true);
             _tabContent.Children.Add(add);
         }
@@ -588,8 +588,8 @@ namespace Roda.ActionCentre
 
         private Button RoundButton(string icon, string tip, Action click)
         {
-            var b = new Button { Content = Icon(icon, 14, "RodaBarText"), ToolTip = tip };
-            b.SetResourceReference(StyleProperty, "RoundButton");
+            var b = new Button { Content = Icon(icon, 14, "RodaBarText"), ToolTip = tip, Width = 30, Height = 30, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            b.SetResourceReference(StyleProperty, "RodaIconButton");
             b.Click += (s, e) => click();
             return b;
         }

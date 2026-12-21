@@ -78,7 +78,7 @@ namespace Roda.FeatureDesktops
                 if (icon != null) row.Children.Add(new Image { Source = icon, Width = 24, Height = 24, Margin = new Thickness(0, 0, 7, 0) });
                 row.Children.Add(new TextBlock { Text = p.Program.Name, FontSize = 15, Foreground = text, VerticalAlignment = VerticalAlignment.Center });
                 var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = "Start " + p.Program.Name };
-                b.Template = FlatButton();
+                b.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
                 InstalledProgram captured = p;
                 b.Click += (s, e) => ProgramFinder.Start(captured);
                 line.Children.Add(b);
@@ -92,20 +92,6 @@ namespace Roda.FeatureDesktops
         internal static bool HasList(string kind) =>
             string.Equals(kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)
             || string.Equals(kind, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase);
-
-        private static ControlTemplate FlatButton()
-        {
-            var bd = new FrameworkElementFactory(typeof(Border), "bd");
-            bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);
-            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
-            bd.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
-            bd.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
-            var t = new ControlTemplate(typeof(Button)) { VisualTree = bd };
-            var hover = new SolidColorBrush(Color.FromArgb(0x30, 0xff, 0xff, 0xff));
-            hover.Freeze();
-            t.Triggers.Add(new Trigger { Property = UIElement.IsMouseOverProperty, Value = true, Setters = { new Setter(Border.BackgroundProperty, hover, "bd") } });
-            return t;
-        }
 
         private void OnSourceInitialized(object sender, EventArgs e)
         {

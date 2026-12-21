@@ -338,6 +338,7 @@ namespace Roda
                 BorderThickness = new Thickness(1),
             };
             root.Children.Add(new Border { BorderBrush = TryFindResource("SettingsMutedText") as Brush ?? Brushes.Gray, BorderThickness = new Thickness(1), Child = scroll });
+            ButtonLook.Use(this);
             Content = root;
         }
 

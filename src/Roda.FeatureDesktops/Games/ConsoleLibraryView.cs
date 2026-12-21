@@ -58,7 +58,6 @@ namespace Roda.FeatureDesktops.Games
         private static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
         private static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
         private static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
-        private static readonly Brush PlayBrush = Frozen(Color.FromRgb(0x2f, 0x6f, 0xd0));
         private static readonly Brush Warn = Frozen(Color.FromRgb(0xe0, 0xa0, 0x40));
 
         private const double TileWidth = 132, TileHeight = 184;   // box pictures stand about 5 by 7
@@ -223,7 +222,7 @@ namespace Roda.FeatureDesktops.Games
             if (!_scanning)
             {
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
-                buttons.Children.Add(Flat(_folders.Count == 0 ? "Choose a games folder..." : "Add another folder...", PlayBrush, true, () => FolderAsked?.Invoke()));
+                buttons.Children.Add(Flat(_folders.Count == 0 ? "Choose a games folder..." : "Add another folder...", true, true, () => FolderAsked?.Invoke()));
                 _emptyPanel.Children.Add(buttons);
             }
             _emptyPanel.Children.Add(new TextBlock
@@ -280,15 +279,15 @@ namespace Roda.FeatureDesktops.Games
 
             StarterState starter = g.System == null ? new StarterState() : Starter(g.System);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(Flat("Play", PlayBrush, g.System != null && starter.Found, () => ActionAsked?.Invoke(g, ConsoleAction.Play), bold: true));
+            buttons.Children.Add(Flat("Play", true, g.System != null && starter.Found, () => ActionAsked?.Invoke(g, ConsoleAction.Play), bold: true));
             if (g.System == null) buttons.Children.Add(ConsoleMenuButton(g));
             else if (!starter.Found && starter.PartId != null)
-                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), PlayBrush, true, () => PartAsked?.Invoke(starter.PartId), bold: true));
+                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), true, true, () => PartAsked?.Invoke(starter.PartId), bold: true));
             else if (!starter.Found && starter.EmulatorId != null)
-                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Point at {0}...", starter.Name), Line, true, () => EmulatorAsked?.Invoke(starter.EmulatorId)));
-            buttons.Children.Add(Flat("Open its folder", Line, true, () => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder)));
+                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Point at {0}...", starter.Name), false, true, () => EmulatorAsked?.Invoke(starter.EmulatorId)));
+            buttons.Children.Add(Flat("Open its folder", false, true, () => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder)));
             foreach (var (header, action, isChecked) in DosLines(g))
-                buttons.Children.Add(Flat(isChecked == null ? header : isChecked.Value ? "Music: MT-32" : "Music: General MIDI", Line, starter.Found, () => ActionAsked?.Invoke(g, action)));
+                buttons.Children.Add(Flat(isChecked == null ? header : isChecked.Value ? "Music: MT-32" : "Music: General MIDI", false, starter.Found, () => ActionAsked?.Invoke(g, action)));
             _line.Children.Add(buttons);
 
             string note = g.System == null ? "Roda cannot tell which console this game is for. Say which, and Roda remembers it."
@@ -318,7 +317,7 @@ namespace Roda.FeatureDesktops.Games
 
         private Button ConsoleMenuButton(GameEntry g)
         {
-            Button b = Flat("Which console?", Line, true, null);
+            Button b = Flat("Which console?", false, true, null);
             b.Click += (s, e) =>
             {
                 ContextMenu m = ConsoleMenu(g);
@@ -396,8 +395,8 @@ namespace Roda.FeatureDesktops.Games
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 14, 0),
             });
-            panel.Children.Add(Flat("Fetch covers", PlayBrush, true, () => CoversAnswered?.Invoke(true), bold: true));
-            panel.Children.Add(Flat("Not now", Line, true, () => CoversAnswered?.Invoke(false)));
+            panel.Children.Add(Flat("Fetch covers", true, true, () => CoversAnswered?.Invoke(true), bold: true));
+            panel.Children.Add(Flat("Not now", false, true, () => CoversAnswered?.Invoke(false)));
             return new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
         }
 
@@ -513,22 +512,18 @@ namespace Roda.FeatureDesktops.Games
 
         #endregion
 
-        private Button Flat(string text, Brush back, bool enabled, Action click, bool bold = false)
+        private Button Flat(string text, bool hot, bool enabled, Action click, bool bold = false)
         {
             var b = new Button
             {
                 Content = text,
-                Background = back,
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
                 Padding = new Thickness(14, 5, 14, 5),
                 Margin = new Thickness(0, 0, 8, 0),
                 IsEnabled = enabled,
                 Focusable = false,
-                Cursor = Cursors.Hand,
                 FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-                Template = GameLibraryWindow.FlatButton(),
             };
+            b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             if (click != null) b.Click += (s, e) => click();
             return b;
         }
