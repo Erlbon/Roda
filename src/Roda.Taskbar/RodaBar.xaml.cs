@@ -1039,6 +1039,9 @@ namespace Roda.Taskbar
         /// <summary>Show desktop on one screen only (16 Dec 2026, Erlend: a right-click on the desktop button, "should only
         /// minimize the monitor it is on"): minimises that screen's windows, a second use brings the same ones back. Kept
         /// apart from Win+D's state. Called on the UI thread; false when no bar is open on that screen.</summary>
+        public static bool IsDesktopShownOn(string screenDevice) =>
+            _hiddenOnScreen.TryGetValue(screenDevice, out List<IntPtr> hidden) && hidden.Count > 0;
+
         public static bool ToggleShowDesktopOn(string screenDevice)
         {
             RodaBar bar = Bars.FirstOrDefault(b => b.Screen != null && b.Screen.DeviceName == screenDevice);

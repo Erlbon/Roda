@@ -39,6 +39,7 @@ namespace Roda.MenuBar
         public DesktopMenu(Roda.Application.Interfaces.ICommandService commands, string screenDevice, FrontProgramMenu front)
         {
             _screenDevice = screenDevice;
+            _commands = commands;
             _front = front;
             _front.Changed += UpdateHeader;
             _service = DesktopService.Start();
@@ -71,6 +72,7 @@ namespace Roda.MenuBar
         }
 
         private readonly FrontProgramMenu _front;
+        private readonly Roda.Application.Interfaces.ICommandService _commands;
 
         /// <summary>The tick (EnableDesktopMenu); the item also hides itself while Windows has no desktops.</summary>
         public void SetWanted(bool wanted)
@@ -143,7 +145,7 @@ namespace Roda.MenuBar
                 pill.PreviewMouseRightButtonUp += (s, e) =>
                 {
                     e.Handled = true;
-                    _front.OpenMenu(pill);
+                    _front.OpenMenu(pill, ShowDesktopLine());
                 };
             }
             _header.Children.Add(pill);
@@ -314,8 +316,16 @@ namespace Roda.MenuBar
                 screens(_root, _screenDevice);
                 _root.Items.Add(new Separator());
             }
+            // 21 Dec 2026 (Erlend): Show desktop is also a line in the list, "Restore desktop" while this screen's windows are hidden
+            _root.Items.Add(ShowDesktopLine());
             // Task View is Explorer's; Roda only opens it
             _root.Items.Add(Action("Task View", "Win+Tab", !EnvironmentHelper.IsAppRunningAsShell, null, () => ShellHelper.ShowWindowSwitcher()));
+        }
+
+        private MenuItem ShowDesktopLine()
+        {
+            string text = Roda.Taskbar.RodaBar.IsDesktopShownOn(_screenDevice) ? "Restore desktop" : "Show desktop";
+            return Action(text, null, Roda.Taskbar.RodaBar.HasBars, "The window bar is off.", () => _commands.InvokeCommand("ShowDesktop", ("Screen", _screenDevice)));
         }
 
         private MenuItem Row(DesktopInfo d, int windows, Brush fore, Brush back)
