@@ -488,6 +488,35 @@ namespace Roda.Settings.Tests
             Assert.Equal("Kai N", first.Title);
         }
 
+        [Fact]
+        public void DiscordsRoomsAndFriendsAreListedWithoutASearch()
+        {
+            _m.AddAccount(SomeRoomModel.Discord, "me");
+            Event("{\"event\":\"account_added\",\"account\":\"d\",\"protocol\":\"prpl-garrio-discord\",\"name\":\"me\"}");
+            Event("{\"event\":\"contacts\",\"account\":\"d\",\"items\":[{\"id\":\"1\",\"name\":\"#general · Lounge\"},{\"id\":\"2\",\"name\":\"Mo\"}]}");
+            Assert.Equal(new[] { "#general · Lounge", "Mo" }, _m.PeopleOf(_m.Accounts.Single(), "").Select(p => p.Name));
+        }
+
+        [Fact]
+        public void ChatsOlderThanTheDateAreLeftOutUnlessFavouriteAndASearchStillFindsThem()
+        {
+            ConnectedDemoAccount();
+            foreach (var (id, when) in new[] { ("old", "2026-01-05"), ("pinned", "2026-01-06"), ("new", "2026-12-20") })
+            {
+                Event("{\"event\":\"conversation\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"title\":\"" + id + " one\"}");
+                Event("{\"event\":\"message\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"text\":\"x\",\"time\":\"" + when + "T10:00:00Z\",\"old\":true}");
+            }
+            var a = _m.Accounts.Single();
+            _m.SetFavourite("acc1", "pinned", true);
+            _m.SetSince(new DateTime(2026, 6, 1));
+
+            Assert.Equal(new[] { "new", "pinned" }, _m.ChatsOf(a).Select(c => c.Id));
+            Assert.Equal("old", Assert.Single(_m.ChatsOf(a, "old")).Id);
+            Assert.True(_m.HidesOld(a));
+            _m.SetSince(null);
+            Assert.Equal(3, _m.ChatsOf(a).Count);
+        }
+
         private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
             Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["
