@@ -276,7 +276,7 @@ Detail rows: [section 3](#3-decided-yes-from-muelle-3-dec-ideas-only-our-own-c).
 |---|---|---|---|---|---|
 | 933 | Bar hides only while the active window reaches under it | medium | Not built | No such mode in `Roda.Taskbar` | "Before 933" is 867 (auto-hide) |
 | 934 | Replace a bar that has stopped responding (hung) | medium | Not built | `IsHungAppWindow` exists only for window buttons (`RodaBar.xaml.cs:414`); `Watchdog.cs` only handles a crashed process | Extends 482 (built); VM test of the watchdog |
-| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Part built | Built 23 Dec 2026: the microphone and camera sign on the menu bar (red, pulsing, names the program; 4200B recording red, 4201B thin line only). Not tried in a running Roda. Missing: location and screen capture (1926B), other brands' Bluetooth battery (1304) | Nothing written |
+| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Part built | Built 23 Dec 2026: the microphone, camera, location and screen capture signs on the menu bar (red, pulsing, names the program; 4200B recording red, 4201B thin line only). Not tried in a running Roda. Missing: other brands' Bluetooth battery (1304) | Nothing written |
 
 ### Section 3b: From the shell survey
 
@@ -421,7 +421,7 @@ Detail rows: [section 3t](#3t-decided-yes-what-the-menu-bar-is-for-7-dec-2026-ca
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Part built | Microphone and camera built; location and screen capture not built | - |
+| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Built, not tried | `InUseSign.cs`; screen capture only where Windows records it, and Settings says so | - |
 | 1927A | Now Playing item on the menu bar | small | Not built | `MediaSessions.cs` is used by the media desktop only (gap analysis: "`MediaSessions.cs` on the media desktop only") | - |
 | 1928A | A » button for what does not fit on the right side | small | Part built | With the status panel on, what does not fit shows on its rail until there is room, tray first (20 Dec 2026). No » button; with the panel off the right side is still cut off | - |
 

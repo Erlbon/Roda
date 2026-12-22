@@ -13,13 +13,19 @@ using System.Threading;
 namespace Roda.Common
 {
     /// <summary>
-    /// Which programs use the microphone or the camera now, from Windows' privacy records
+    /// Which programs use the microphone, the camera, location or capture the screen now, from Windows' privacy records
     /// (CapabilityAccessManager\ConsentStore): in use = a start time with no stop time after it.
     /// </summary>
     public static class PrivacyUse
     {
         public const string Microphone = "microphone";
         public const string Camera = "webcam";
+        public const string Location = "location";
+        // the two ways a program asks Windows to capture the screen; other ways leave no record
+        public const string ScreenCapture = "graphicsCaptureProgrammatic";
+        public const string BorderlessScreenCapture = "graphicsCaptureWithoutBorder";
+
+        private static readonly string[] Watched = { Microphone, Camera, Location, ScreenCapture, BorderlessScreenCapture };
 
         private const string Store = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\";
         private const string NonPackaged = "NonPackaged";
@@ -34,15 +40,27 @@ namespace Roda.Common
         /// <summary>Raised on a background thread when Windows' records change.</summary>
         public static event Action Changed;
 
-        /// <summary>The record names of the programs that use <paramref name="device"/> now.</summary>
-        public static List<string> InUse(string device)
+        /// <summary>Whether this Windows keeps records for <paramref name="device"/> at all.</summary>
+        public static bool Records(string device)
         {
-            var found = new List<string>();
             foreach (RegistryKey hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
             {
                 using RegistryKey key = hive.OpenSubKey(Store + device);
-                if (key != null) found.AddRange(InUseUnder(key));
+                if (key != null) return true;
             }
+            return false;
+        }
+
+        /// <summary>The record names of the programs that use any of <paramref name="devices"/> now.</summary>
+        public static List<string> InUse(params string[] devices)
+        {
+            var found = new List<string>();
+            foreach (RegistryKey hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+                foreach (string device in devices)
+                {
+                    using RegistryKey key = hive.OpenSubKey(Store + device);
+                    if (key != null) found.AddRange(InUseUnder(key));
+                }
             return found.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
@@ -88,7 +106,7 @@ namespace Roda.Common
         public static void StartWatching()
         {
             if (Interlocked.Exchange(ref _started, 1) == 1) return;
-            new Thread(Watch) { IsBackground = true, Name = "Roda microphone and camera watch", Priority = ThreadPriority.BelowNormal }.Start();
+            new Thread(Watch) { IsBackground = true, Name = "Roda privacy record watch", Priority = ThreadPriority.BelowNormal }.Start();
         }
 
         private static void Watch()
@@ -97,7 +115,7 @@ namespace Roda.Common
             {
                 var keys = new List<RegistryKey>();
                 foreach (RegistryKey hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
-                    foreach (string device in new[] { Microphone, Camera })
+                    foreach (string device in Watched)
                         if (hive.OpenSubKey(Store + device) is RegistryKey key) keys.Add(key);
                 if (keys.Count == 0) return;
 

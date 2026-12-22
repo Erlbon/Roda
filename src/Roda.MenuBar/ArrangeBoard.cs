@@ -370,6 +370,12 @@ namespace Roda.MenuBar
             string other = sw.Kind == MenuBarItemSwitchKind.Place ? "In the status panel" : "Not shown";
             choice.Children.Add(MakeButton("Segment", other, !sw.On, () => { popup.IsOpen = false; if (sw.On) sw.Set(false); }));
             box.Children.Add(choice);
+            if (sw.Note != null)
+            {
+                var note = new TextBlock { Text = AutoTranslate.Text(sw.Note), TextWrapping = TextWrapping.Wrap, MaxWidth = 260, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) };
+                note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                box.Children.Add(note);
+            }
 
             if (sw.On)
             {
