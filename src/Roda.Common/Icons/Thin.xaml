@@ -47,6 +47,21 @@
               Data="M6.77,3.05 L7.01,0.97 L8.99,0.97 L9.23,3.05 L10.63,3.63 L12.27,2.33 L13.67,3.73 L12.37,5.37 L12.95,6.77 L15.03,7.01 L15.03,8.99 L12.95,9.23 L12.37,10.63 L13.67,12.27 L12.27,13.67 L10.63,12.37 L9.23,12.95 L8.99,15.03 L7.01,15.03 L6.77,12.95 L5.37,12.37 L3.73,13.67 L2.33,12.27 L3.63,10.63 L3.05,9.23 L0.97,8.99 L0.97,7.01 L3.05,6.77 L3.63,5.37 L2.33,3.73 L3.73,2.33 L5.37,3.63 Z M8,5.9 a2.1,2.1 0 1 1 -0.01,0 z" />
     </DataTemplate>
 
+    <!-- 22 Dec 2026: the three buttons of a remote session: the window it is shown in (full screen's corners round the
+         minimise line), sign out (out through the door) and disconnect (a plug pulled apart) -->
+    <DataTemplate x:Key="Icon.RemoteWindow">
+        <Path Style="{StaticResource ThinSetLine}"
+              Data="M2,5.5 v-3 h3 M11,2.5 h3 v3 M14,10.5 v3 h-3 M5,13.5 h-3 v-3 M5.5,9.5 h5" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.RemoteSignOut">
+        <Path Style="{StaticResource ThinSetLine}"
+              Data="M9,5 v-2.5 h-6.5 v11 h6.5 v-2.5 M6,8 h8.5 M12,5.5 l2.5,2.5 l-2.5,2.5" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.RemoteDisconnect">
+        <Path Style="{StaticResource ThinSetLine}"
+              Data="M3.6,8.4 l4,4 l-1.2,1.2 a2.83,2.83 0 0 1 -4,-4 z M2.4,13.6 l-1.4,1.4 M5.2,10 l1.6,-1.6 M6,10.8 l1.6,-1.6 M8.4,3.6 l4,4 l1.2,-1.2 a2.83,2.83 0 0 0 -4,-4 z M13.6,2.4 l1.4,-1.4" />
+    </DataTemplate>
+
     <DataTemplate x:Key="Icon.Attach">
         <Path Style="{StaticResource ThinSetLine}"
               Data="M10.8,5 v6 a2.8,2.8 0 0 1 -5.6,0 v-7 a1.9,1.9 0 0 1 3.8,0 v6.5 a1,1 0 0 1 -2,0 v-5.5" />
