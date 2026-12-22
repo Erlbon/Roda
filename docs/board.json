@@ -2664,17 +2664,21 @@
     {
       "number": "GAP-2.11",
       "title": "Win+X power-user menu",
-      "column": "Idea",
-      "owner": "",
-      "risk": "",
+      "column": "Built",
+      "owner": "Erlbon",
+      "risk": "low",
       "approver": "",
-      "link": "",
-      "effort": "",
-      "notes": "Gap analysis status: Missing ⚠. Explorer-hosted; not decided. 13 Dec: opens the Programs menu\nFrom docs/shell-gap-analysis.md, section 2.",
+      "link": "PR 558, 563, 565",
+      "effort": "medium",
+      "notes": "Gap analysis status: Missing ⚠. Roda's own power tools menu, cards 3986A-3992A (ROADMAP section 3be). In main since 22 Dec 2026. Built (it compiles) and nothing more; never run: the look, Win+X (the app host may take the key), the right-click, the Admin lines and the centring are untried.\nFrom docs/shell-gap-analysis.md, section 2.",
       "history": [
         {
           "when": "2026-12-16 13:52",
           "text": "Added from the shell gap analysis as Idea"
+        },
+        {
+          "when": "2026-12-22 22:31",
+          "text": "Moved to Built: power tools menu in main (PR 558, 563, 565), not tried"
         }
       ]
     },
