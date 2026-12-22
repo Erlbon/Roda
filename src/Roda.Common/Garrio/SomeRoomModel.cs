@@ -771,7 +771,7 @@ namespace Roda.Common.Garrio
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
                     if (why.StartsWith("Cannot get the file: ", StringComparison.Ordinal) && _asked.Count > 0 && _asked.Dequeue().ToShow) return;
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: ") })
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "account_settings":
@@ -1178,7 +1178,9 @@ namespace Roda.Common.Garrio
                 }
                 if (id != null ? live.Contains(id) : firstLive != null && local >= firstLive) continue;
                 var files = row.Count > 5 ? ReadAttachments(row[5]) : new List<Attachment>();
-                if (row[3].Length == 0 && files.Count == 0) continue;
+                // A deleted message of your own: its words were taken out of history, the row is kept
+                bool deleted = own && row.Count > 6 && row[6] == "deleted";
+                if (!deleted && row[3].Length == 0 && files.Count == 0) continue;
                 // A row holds the sender's id only: in a chat with one person that is the chat's name
                 var book = Accounts.FirstOrDefault(a => a.Id == c.AccountId)?.Contacts.FirstOrDefault(p => p.Id == row[1]).Name;
                 old.Add(new Line
@@ -1186,6 +1188,7 @@ namespace Roda.Common.Garrio
                     Id = id, From = own ? "You" : !c.Group && row[1] == c.Id ? c.Title : Called(book ?? "", row[1]), SenderId = row[1], Own = own,
                     Text = row[3], Time = local, Attachments = files
                 });
+                if (deleted && id != null) c.TakenBack.Add(id);
             }
             c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();
             foreach (var id in c.TakenBack.ToList()) TakeBack(c, id);

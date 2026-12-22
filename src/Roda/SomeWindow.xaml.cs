@@ -152,6 +152,8 @@ namespace Roda
         {
             if (command == "delete")
                 RodaMessage.Show(Text("Could not delete this message. Try again."), "Garrio", RodaMessageImage.Warning);
+            else if (command == "wipe")
+                RodaMessage.Show(Text("The message is deleted, but it could not be removed from your history yet. Garrio will try again."), "Garrio", RodaMessageImage.Warning);
             else
                 RodaMessage.Show(why, Text(command == "join" ? "Could not join the group" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
         }
@@ -1244,7 +1246,7 @@ namespace Roda
         {
             var dialog = Dialog(Text("Delete this message for everyone?"));
             var panel = new StackPanel { Margin = new Thickness(14) };
-            panel.Children.Add(new TextBlock { Text = Text("It disappears from the chat for everyone in it. It cannot be brought back."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+            panel.Children.Add(new TextBlock { Text = Text("It disappears from the chat for everyone in it. It cannot be brought back. It is also removed from your history on this PC."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             buttons.Children.Add(Btn("Delete", () => { _model.Delete(c, line); dialog.Close(); }));
             var cancel = Btn("Cancel", dialog.Close);

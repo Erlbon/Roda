@@ -543,6 +543,21 @@ namespace Roda.Settings.Tests
             Assert.Equal("acc1", Field("set_settings", "account"));
         }
 
+        [Fact]
+        public void AWipedMessageOfYourOwnShowsAsDeletedAndAFailedWipeIsSaid()
+        {
+            var kari = WhatsAppChat();
+            var csv = "time,from,own,text,id,attachments\r\n2026-01-01T10:00:00Z,me,1,\"\",mine,,deleted\r\n";
+            var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv });
+            _m.Handle("history", body);
+            Assert.True(Assert.Single(kari.Lines).Deleted);
+
+            string failed = null;
+            _m.Failed += (command, why) => failed = command;
+            Event("{\"event\":\"error\",\"text\":\"Cannot remove it from history: it is locked\"}");
+            Assert.Equal("wipe", failed);
+        }
+
         private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
             Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["
