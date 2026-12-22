@@ -81,6 +81,9 @@ namespace Roda.MenuBar.Spokes
         /// <summary>The uninstaller's list of what the manager added outside Roda's folder (2674A).</summary>
         public static string OutsideListPath => Path.Combine(RodaPaths.DataFolder, SpokeRecords.OutsideFileName);
 
+        /// <summary>True when the last check could not look up one part or more, so it is made again within the hour.</summary>
+        public bool LookFailed => Parts.Any(p => LookupOf(p)?.Error != null);
+
         /// <summary>When the last check ran (this session only).</summary>
         public DateTime? LastLooked { get; private set; }
 
@@ -162,7 +165,8 @@ namespace Roda.MenuBar.Spokes
                 foreach (var part in Parts.Where(p => p.IsSeparate))
                 {
                     cancel.ThrowIfCancellationRequested();
-                    _lookups[part.Id] = await LookUpAsync(part, answers, cancel).ConfigureAwait(false);
+                    var lookup = await LookUpAsync(part, answers, cancel).ConfigureAwait(false);
+                    _lookups[part.Id] = PartRules.AfterLook(LookupOf(part), lookup);
                 }
                 LastLooked = DateTime.Now;
             }
@@ -224,7 +228,7 @@ namespace Roda.MenuBar.Spokes
         public async Task<PartLookup> LookUpAsync(PartEntry part, CancellationToken cancel = default)
         {
             var lookup = await LookUpAsync(part, new Dictionary<string, LatestAnswer>(StringComparer.OrdinalIgnoreCase), cancel).ConfigureAwait(false);
-            _lookups[part.Id] = lookup;
+            _lookups[part.Id] = lookup = PartRules.AfterLook(LookupOf(part), lookup);
             Changed?.Invoke(part.Id);
             return lookup;
         }
@@ -241,8 +245,8 @@ namespace Roda.MenuBar.Spokes
             if (before.OwnSetup) return "its own setup put it on this PC and updates it";
             bool rodaPutIt = Records.Get(part.Id) != null;   // only a copy Roda put there may be taken away after a move
             var lookup = LookupOf(part);
-            if (lookup == null || lookup.Error != null) lookup = await LookUpAsync(part, cancel).ConfigureAwait(false);
-            if (lookup.Error != null) return lookup.Error;
+            if (lookup == null || (lookup.Error != null && lookup.File == null)) lookup = await LookUpAsync(part, cancel).ConfigureAwait(false);
+            if (lookup.Error != null && lookup.File == null) return lookup.Error;
             if (lookup.NoRelease || lookup.Release == null || lookup.File == null) return "it is not released yet";
             if (!lookup.Fits || !SpokeList.FitsRoda(part, RodaVersion)) return "it needs a newer Roda";
             string folder = FolderOf(part);

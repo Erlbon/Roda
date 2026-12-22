@@ -33,15 +33,54 @@ namespace Roda.Common.Updates
 
     public static class ReleaseFetch
     {
-        private static readonly HttpClient Http = MakeClient();
+        private static readonly HttpClient Http = MakeClient(new HttpClientHandler(), TimeSpan.FromMinutes(30));
+        /// <summary>For the release link: the answer is where it points, so it is not followed.</summary>
+        private static readonly HttpClient Links = MakeClient(new HttpClientHandler { AllowAutoRedirect = false }, TimeSpan.FromSeconds(30));
 
-        /// <summary>Asks GitHub for a repository's latest release (one small request to api.github.com).</summary>
-        public static async Task<LatestAnswer> LatestAsync(string repository, CancellationToken cancel = default)
+        /// <summary>What the API said about each repository's latest release, kept on disk.</summary>
+        private static readonly Lazy<SavedReleases> Saved = new Lazy<SavedReleases>(() => new SavedReleases(Path.Combine(RodaPaths.DataFolder, "releases-seen.json")));
+
+        /// <summary>A repository's latest release. The tag comes from the public release link, which does not count against
+        /// the API's limit; the API is asked only for a tag not seen before, or once a day.</summary>
+        public static Task<LatestAnswer> LatestAsync(string repository, CancellationToken cancel = default) =>
+            LatestAsync(repository, Saved.Value, r => LatestTagAsync(r, cancel), r => AskLatestAsync(r, cancel), DateTime.UtcNow);
+
+        internal static async Task<LatestAnswer> LatestAsync(string repository, SavedReleases saved, Func<string, Task<LatestTag>> readTag,
+            Func<string, Task<LatestAnswer>> askApi, DateTime now)
         {
             if (!ReleaseRules.IsRepository(repository)) return new LatestAnswer { Error = "the repository name is not one Roda can use" };
-            var manifest = await ManifestAsync(cancel).ConfigureAwait(false);
-            if (manifest != null && manifest.TryGetValue(repository, out var listed))
-                return listed == null ? new LatestAnswer { NoRelease = true } : new LatestAnswer { Release = listed };
+            var latest = await readTag(repository).ConfigureAwait(false);
+            if (latest.NoRelease) return new LatestAnswer { NoRelease = true };
+            var seen = saved.Get(repository);
+            bool same = latest.Tag != null && seen?.Release.Tag == latest.Tag;
+            if (same && seen.HoldsAt(now)) return new LatestAnswer { Release = seen.Release };
+            var answer = await askApi(repository).ConfigureAwait(false);
+            if (answer.Release != null) saved.Set(repository, answer.Release, now);
+            return answer.Error != null && same ? new LatestAnswer { Release = seen.Release } : answer;
+        }
+
+        /// <summary>Where github.com's "latest release" link points. Neither a tag nor NoRelease: the link did not say, and
+        /// the API is asked.</summary>
+        private static async Task<LatestTag> LatestTagAsync(string repository, CancellationToken cancel)
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Head, ReleaseRules.LatestPage(repository));
+                using var response = await Links.SendAsync(request, cancel).ConfigureAwait(false);
+                var latest = response.StatusCode == HttpStatusCode.NotFound ? new LatestTag(null, true) : ReleaseRules.TagFromLink(response.Headers.Location);
+                ShellLogger.Info($"Releases: {repository} is at {latest.Tag ?? (latest.NoRelease ? "no release (or is private)" : $"an address Roda does not know ({(int)response.StatusCode})")}");
+                return latest;
+            }
+            catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !cancel.IsCancellationRequested) || e is IOException)
+            {
+                ShellLogger.Warning($"Releases: the release link of {repository} did not answer: {e.Message}");
+                return default;
+            }
+        }
+
+        /// <summary>Asks GitHub's API for a repository's latest release (one small request, counted against the limit).</summary>
+        private static async Task<LatestAnswer> AskLatestAsync(string repository, CancellationToken cancel)
+        {
             if (LimitMessage() is string limited) return new LatestAnswer { Error = limited };
             string url = ReleaseRules.LatestUrl(repository);
             ShellLogger.Info($"Releases: asking {url}");
@@ -109,45 +148,29 @@ namespace Roda.Common.Updates
             }
         }
 
-        // ---- The signed manifest, so a look does not ask GitHub's API once for every part ----
-
-        private static readonly SemaphoreSlim ManifestLock = new SemaphoreSlim(1, 1);
-        private static Dictionary<string, GitHubRelease> _manifest;
-        private static DateTime _manifestAt = DateTime.MinValue;
-        private static readonly TimeSpan ManifestKeep = TimeSpan.FromMinutes(10);
-        private const int MaxManifestBytes = 2 * 1024 * 1024;
-
-        /// <summary>The manifest's answers, kept ten minutes; null when it cannot be had or is not signed by the
-        /// publisher (the caller then asks GitHub's API itself).</summary>
-        private static async Task<Dictionary<string, GitHubRelease>> ManifestAsync(CancellationToken cancel)
+        /// <summary>The SHA256SUMS file of one release, by its tag, without the API. Exists false: there is no such release.
+        /// Sums null with no error: the release has no such file.</summary>
+        public static async Task<(bool exists, string sums, string error)> SumsOfTagAsync(string repository, string tag, CancellationToken cancel = default)
         {
-            await ManifestLock.WaitAsync(cancel).ConfigureAwait(false);
             try
             {
-                if (DateTime.UtcNow - _manifestAt < ManifestKeep) return _manifest;
-                _manifestAt = DateTime.UtcNow;
-                _manifest = null;
-                try
+                using (var page = new HttpRequestMessage(HttpMethod.Head, ReleaseRules.TagPage(repository, tag)))
+                using (var answer = await Http.SendAsync(page, cancel).ConfigureAwait(false))
                 {
-                    byte[] file = await Http.GetByteArrayAsync(ReleaseManifest.Url, cancel).ConfigureAwait(false);
-                    string signature = await Http.GetStringAsync(ReleaseManifest.SignatureUrl, cancel).ConfigureAwait(false);
-                    if (file.Length > MaxManifestBytes) ShellLogger.Warning("Releases: the manifest is too large; not used");
-                    else
-                    {
-                        _manifest = ReleaseManifest.Read(file, signature);
-                        if (_manifest == null) ShellLogger.Warning("Releases: the manifest is not signed by the publisher or cannot be read; not used");
-                        else ShellLogger.Info($"Releases: the manifest lists {_manifest.Count} repositories");
-                    }
+                    if (answer.StatusCode == HttpStatusCode.NotFound) return (false, null, null);
+                    if (!answer.IsSuccessStatusCode) return (false, null, $"GitHub answered {(int)answer.StatusCode} {answer.ReasonPhrase}");
                 }
-                catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException)
+                foreach (string name in new[] { "SHA256SUMS.txt", "SHA256SUMS" })
                 {
-                    ShellLogger.Warning($"Releases: could not fetch the manifest: {e.Message}");
+                    try { return (true, await ReadTextBoundedAsync(ReleaseRules.FileOfTag(repository, tag, name), MaxSumsBytes, cancel).ConfigureAwait(false), null); }
+                    catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound) { }
                 }
-                return _manifest;
+                return (true, null, null);
             }
-            finally
+            catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !cancel.IsCancellationRequested) || e is IOException)
             {
-                ManifestLock.Release();
+                ShellLogger.Warning($"Releases: could not read the checksums of {repository} {tag}: {e.Message}");
+                return (false, null, $"could not reach GitHub: {e.Message}");
             }
         }
 
@@ -266,6 +289,7 @@ namespace Roda.Common.Updates
                 {
                     ShellLogger.Warning($"Releases: {file.Name} refused: {why} (file {actual}, SHA256SUMS {sumsHex ?? "none"}, GitHub {file.Sha256 ?? "none"}); deleted");
                     TryDelete(part);   // a damaged file is never gone on from
+                    Saved.Value.Forget(release.Repository);   // the file may have been replaced under the same tag
                     return (null, why);
                 }
                 File.Move(part, path, overwrite: true);
@@ -452,9 +476,9 @@ namespace Roda.Common.Updates
             return false;
         }
 
-        private static HttpClient MakeClient()
+        private static HttpClient MakeClient(HttpMessageHandler handler, TimeSpan timeout)
         {
-            var c = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+            var c = new HttpClient(handler) { Timeout = timeout };
             // GitHub's API wants a User-Agent; this one names only the program
             c.DefaultRequestHeaders.UserAgent.ParseAdd("Roda-update-check");
             return c;

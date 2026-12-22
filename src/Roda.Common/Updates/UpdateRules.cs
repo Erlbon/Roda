@@ -64,9 +64,10 @@ namespace Roda.Common.Updates
         }
 
         /// <summary>3024A: a look once a day, and one after each start: what a look finds is only in memory, so a
-        /// restarted Roda has nothing to show until it has looked.</summary>
-        public static bool LookIsDue(bool foundSinceStart, DateTime? lookedAt, DateTime now) =>
-            !foundSinceStart || lookedAt == null || now - lookedAt.Value >= TimeSpan.FromDays(1);
+        /// restarted Roda has nothing to show until it has looked. A look that failed for Roda or a part
+        /// (<paramref name="complete"/> false) is made again at the next hour.</summary>
+        public static bool LookIsDue(bool complete, DateTime? lookedAt, DateTime now) =>
+            !complete || lookedAt == null || now - lookedAt.Value >= TimeSpan.FromDays(1);
 
         /// <summary>True when the release is newer than the running Roda (major.minor.build).</summary>
         public static bool IsNewer(Version running, Version release)
@@ -142,8 +143,14 @@ namespace Roda.Common.Updates
         /// </summary>
         public static string HashFromSums(string sumsText, string fileName)
         {
-            if (string.IsNullOrEmpty(sumsText) || string.IsNullOrEmpty(fileName)) return null;
-            using var reader = new StringReader(sumsText);
+            if (string.IsNullOrEmpty(fileName)) return null;
+            return SumsLines(sumsText).FirstOrDefault(l => string.Equals(l.name, fileName, StringComparison.OrdinalIgnoreCase)).hex;
+        }
+
+        /// <summary>Each file a SHA256SUMS lists, with its fingerprint.</summary>
+        public static IEnumerable<(string hex, string name)> SumsLines(string sumsText)
+        {
+            using var reader = new StringReader(sumsText ?? "");
             string line;
             while ((line = reader.ReadLine()) != null)
             {
@@ -151,10 +158,8 @@ namespace Roda.Common.Updates
                 if (line.Length < 66) continue;
                 string hex = line.Substring(0, 64).ToLowerInvariant();
                 if (!IsSha256Hex(hex) || !char.IsWhiteSpace(line[64])) continue;
-                string name = line.Substring(65).TrimStart().TrimStart('*').Trim();
-                if (string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase)) return hex;
+                yield return (hex, line.Substring(65).TrimStart().TrimStart('*').Trim());
             }
-            return null;
         }
 
         /// <summary>
