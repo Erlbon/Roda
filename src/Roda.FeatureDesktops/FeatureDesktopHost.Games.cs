@@ -240,6 +240,8 @@ namespace Roda.FeatureDesktops
             catch (Exception ex) { Debug.WriteLine("Games: " + a + " for " + g + ": " + ex.Message); }
         }
 
+        private static string GamesFolder => Path.Combine(Roda.Places.RodaFolder.Root, "Games");
+
         /// <summary>3982A: the game's page, filled in when Steam's public pages have answered (or from the cache when
         /// looking up is off).</summary>
         private async void OpenGamePage(SteamGame g)

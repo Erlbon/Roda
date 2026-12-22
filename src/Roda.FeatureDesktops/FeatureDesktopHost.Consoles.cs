@@ -59,7 +59,6 @@ namespace Roda.FeatureDesktops
             public AresSession Ares;   // null for another emulator
         }
 
-        private static string GamesFolder => Path.Combine(Roda.Places.RodaFolder.Root, "Games");
         private static string LibraryFile => Path.Combine(GamesFolder, "library.json");
         private static string CoversFolder => Path.Combine(GamesFolder, "Covers");
         private static string SystemFilesFolder => Path.Combine(GamesFolder, "System files");
