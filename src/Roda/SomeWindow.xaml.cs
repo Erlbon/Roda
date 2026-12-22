@@ -1367,6 +1367,7 @@ namespace Roda
         private void ShowSettings()
         {
             var dialog = Dialog(Text("Settings"));
+            dialog.Width = 500;   // room for its four buttons in one row: at the usual width "Add" was cut off
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
