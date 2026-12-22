@@ -1408,6 +1408,7 @@ namespace Roda
         private void ShowAccounts()
         {
             var dialog = Dialog(Text("Accounts"));
+            dialog.Width = 500;   // at the usual width an account's name and number are cut off beside its two buttons
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
