@@ -50,7 +50,7 @@
       "asset": "Spoke-Vigil-*-win-x64.zip",
       "folder": "programs:Spoke-Vigil",
       "check": "vigil.exe",
-      "minRoda": "0.4.1600",
+      "minRoda": "0.4.1580",
       "licence": "Apache-2.0",
       "neededBy": "Check this PC and the Startup list (the Roda menu)"
     },
