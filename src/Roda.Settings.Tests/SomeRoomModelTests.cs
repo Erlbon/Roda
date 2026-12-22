@@ -521,6 +521,14 @@ namespace Roda.Settings.Tests
             Assert.Equal("acc1", Field("set_settings", "account"));
         }
 
+        [Fact]
+        public void AReelOrVideoLinkInAMessageCanBePlayedAndOtherLinksCannot()
+        {
+            Assert.Equal("https://www.facebook.com/share/r/Abc123xyZ/", SomeRoomModel.ReelLink("Look https://www.facebook.com/share/r/Abc123xyZ/\n» Reel"));
+            Assert.Equal("https://facebook.com/reel/2540908846401546", SomeRoomModel.ReelLink("(https://facebook.com/reel/2540908846401546)."));
+            Assert.Null(SomeRoomModel.ReelLink("https://www.facebook.com/someone and https://example.com/reel/1"));
+        }
+
         private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
             Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["
