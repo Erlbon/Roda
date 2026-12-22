@@ -461,7 +461,7 @@ namespace Roda.MenuBar.FreeSpace
                 string tag = SpokeManager.Instance.Records.Get("peroxide")?.Tag;
                 Busy(_cleanStatus, _cleanBar, "Checking PEroxide's protected copy...", true);
                 var copy = await ProtectedFolder.EnsureAsync("peroxide", tag,
-                    () => Busy(_cleanStatus, _cleanBar, "Clean runs PEroxide as an administrator, from a protected copy in Program Files. Windows asks once to make that copy...", true), _closing.Token);
+                    () => Dispatcher.Invoke(() => Busy(_cleanStatus, _cleanBar, "Clean runs PEroxide as an administrator, from a protected copy in Program Files. Windows asks once to make that copy...", true)), _closing.Token);
                 if (copy.Cancelled)
                 {
                     Busy(_cleanStatus, _cleanBar, "Nothing was cleaned: Windows' question about an administrator was answered No.", false);

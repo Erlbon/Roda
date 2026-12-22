@@ -104,6 +104,7 @@ namespace Roda.Common.Spokes
             Version available = releaseOk ? lookup.Release.Version : null;
             string availableName = releaseOk ? available?.ToString() ?? lookup.Release.Tag : null;
             long size = releaseOk ? lookup.File.Size : 0;
+            string error = releaseOk ? null : lookup?.Error;   // a failed look does not cover what an earlier one found
 
             if (filesThere && ownSetup)
             {
@@ -116,7 +117,7 @@ namespace Roda.Common.Spokes
                     Available = available,
                     AvailableName = availableName,
                     Size = size,
-                    LookupError = lookup?.Error,
+                    LookupError = error,
                     OwnSetup = true,
                 };
             }
@@ -138,7 +139,7 @@ namespace Roda.Common.Spokes
                     AvailableName = byTag ? lookup.Release.Tag : availableName,
                     Size = size,
                     NewerNeedsRoda = newer && !fits,
-                    LookupError = lookup?.Error,
+                    LookupError = error,
                     CanUpdate = newer && fits && !readOnly,
                     CanRemove = !readOnly,
                 };
@@ -150,8 +151,8 @@ namespace Roda.Common.Spokes
                 return new PartState { Status = PartStatus.NeedsNewerRoda };
             if (lookup == null)
                 return new PartState { Status = PartStatus.NotInstalled, CanAdd = !readOnly };
-            if (lookup.Error != null)
-                return new PartState { Status = PartStatus.NotInstalled, LookupError = lookup.Error, CanAdd = !readOnly };
+            if (error != null)
+                return new PartState { Status = PartStatus.NotInstalled, LookupError = error, CanAdd = !readOnly };
             if (lookup.NoRelease || !releaseOk)
                 return new PartState { Status = PartStatus.NotReleased };
             if (!lookup.Fits)

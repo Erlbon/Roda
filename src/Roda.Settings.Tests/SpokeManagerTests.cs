@@ -433,8 +433,9 @@ namespace Roda.Settings.Tests
             var record = new InstalledPart { Version = "9.1.0", Tag = "v9.1.0" };
             var s = State(record, true, PartRules.AfterLook(Found("v9.2.0"), new PartLookup { Error = "limit" }));
             Assert.True(s.CanUpdate);
-            Assert.Equal("limit", s.LookupError);
-            Assert.Null(State(record, true, PartRules.AfterLook(Found("v9.2.0"), Found("v9.1.0"))).LookupError);
+            Assert.Null(s.LookupError);
+            Assert.Equal("9.2.0", State(null, false, PartRules.AfterLook(Found("v9.2.0"), new PartLookup { Error = "limit" })).AvailableName);
+            Assert.Equal("limit", State(record, true, PartRules.AfterLook(null, new PartLookup { Error = "limit" })).LookupError);
         }
 
         [Fact]
