@@ -245,6 +245,8 @@ namespace Roda.FeatureDesktops
             catch (Exception ex) { Debug.WriteLine("Games: " + a + " for " + g + ": " + ex.Message); }
         }
 
+        private static string GamesFolder => Path.Combine(Roda.Places.RodaFolder.Root, "Games");
+
         /// <summary>3982A: the game's page, filled in when Steam's public pages have answered (or from the cache when
         /// looking up is off).</summary>
         private async void OpenGamePage(SteamGame g)
@@ -434,6 +436,17 @@ namespace Roda.FeatureDesktops
 
         private const int SW_MINIMIZE = 6;
         private const uint SWP_NOSIZE = 0x1;
+
+        private static bool IsRunning(int processId)
+        {
+            try
+            {
+                using Process p = Process.GetProcessById(processId);
+                return !p.HasExited;
+            }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
+        }
 
         /// <summary>Asks the game's windows to close as their own close button does; ends the game after a short wait.</summary>
         private static async void CloseGame(int pid)

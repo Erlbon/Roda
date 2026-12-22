@@ -55,12 +55,20 @@ namespace Roda.Common.Updates
         /// <summary>"0.4.605", "0.4.605.45356" or "0.4.605+b12c0ed" give 0.4.605 (major.minor.build only).</summary>
         public static Version ParseVersion(string text)
         {
+            var v = ParsePartVersion(text);
+            return v == null ? null : Trim(v);
+        }
+
+        /// <summary>As <see cref="ParseVersion"/>, but a fourth number above 0 is kept: a part's 0.1.2.1 is a release
+        /// after 0.1.2. Roda's own fourth number comes from its commit, so Roda never reads itself with this.</summary>
+        public static Version ParsePartVersion(string text)
+        {
             if (string.IsNullOrWhiteSpace(text)) return null;
             string t = text.Trim();
             int cut = t.IndexOfAny(new[] { '+', '-', ' ' });
             if (cut >= 0) t = t.Substring(0, cut);
             if (!Version.TryParse(t, out var v)) return null;
-            return new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
+            return v.Revision > 0 ? v : Trim(v);
         }
 
         /// <summary>3024A: a look once a day, and one after each start: what a look finds is only in memory, so a

@@ -59,7 +59,6 @@ namespace Roda.FeatureDesktops
             public AresSession Ares;   // null for another emulator
         }
 
-        private static string GamesFolder => Path.Combine(Roda.Places.RodaFolder.Root, "Games");
         private static string LibraryFile => Path.Combine(GamesFolder, "library.json");
         private static string CoversFolder => Path.Combine(GamesFolder, "Covers");
         private static string SystemFilesFolder => Path.Combine(GamesFolder, "System files");
@@ -595,17 +594,6 @@ namespace Roda.FeatureDesktops
                 PlayTimes.Save(PlayTimeFile);
             }
             catch (IOException ex) { ShellLogger.Warning("Games: saving the play time: " + ex.Message); }
-        }
-
-        private static bool IsRunning(int processId)
-        {
-            try
-            {
-                using Process p = Process.GetProcessById(processId);
-                return !p.HasExited;
-            }
-            catch (ArgumentException) { return false; }
-            catch (InvalidOperationException) { return false; }
         }
 
         private void TellNotStarted(GameEntry g, string why)

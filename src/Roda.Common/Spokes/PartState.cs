@@ -112,8 +112,8 @@ namespace Roda.Common.Spokes
                 return new PartState
                 {
                     Status = PartStatus.Installed,
-                    Installed = UpdateRules.ParseVersion(ownVersion),
-                    InstalledName = UpdateRules.ParseVersion(ownVersion)?.ToString(),
+                    Installed = UpdateRules.ParsePartVersion(ownVersion),
+                    InstalledName = UpdateRules.ParsePartVersion(ownVersion)?.ToString(),
                     Available = available,
                     AvailableName = availableName,
                     Size = size,
@@ -126,7 +126,8 @@ namespace Roda.Common.Spokes
             {
                 // a part that came another way (the setup's wallpapers, a QEMU fetched before the manager) has no
                 // version on record, so no update is offered: an existing install keeps what it has (2672C)
-                Version installed = record != null ? UpdateRules.ParseVersion(record.Version) : null;
+                // the tag first: a Roda that dropped the fourth number recorded 0.1.2.1 as 0.1.2
+                Version installed = record != null ? ReleaseRules.VersionFromAnyTag(record.Tag) ?? UpdateRules.ParsePartVersion(record.Version) : null;
                 bool newer = releaseOk && IsNewerRelease(installed, record?.Tag, available, lookup.Release.Tag);
                 bool byTag = newer && Equals(installed, available);
                 bool fits = newer && lookup.Fits && SpokeList.FitsRoda(e, roda);
@@ -162,12 +163,11 @@ namespace Roda.Common.Spokes
 
         /// <summary>
         /// True when GitHub's latest release is another than the one on record and not an older version. The version alone
-        /// misses a release: "v148" holds none Roda can read, and a second release of a day, "roda2" after "roda1" and
-        /// 0.1.0.2 after 0.1.0.1 all read as the same.
+        /// misses a release: "v148" holds none Roda can read, and "roda2" after "roda1" reads as the same.
         /// </summary>
         private static bool IsNewerRelease(Version installed, string installedTag, Version available, string availableTag)
         {
-            if (installed != null && available != null && !installed.Equals(available)) return UpdateRules.IsNewer(installed, available);
+            if (installed != null && available != null && !installed.Equals(available)) return available > installed;
             return installedTag != null && installedTag != availableTag;
         }
 
