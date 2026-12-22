@@ -175,6 +175,70 @@ namespace Roda.Common.Garrio
             public List<Member> Members;
         }
 
+        /// <summary>The call that is on (3976A), as the engine last told it. State is ringing, connecting, active or ended.</summary>
+        public sealed class Call
+        {
+            public string Id, AccountId, Conversation, Name, State, Key;
+            /// <summary>Why it ended: "declined", "timeout", "busy" or another word of the service's.</summary>
+            public string Reason = "";
+            public bool Incoming, Video;
+            public int Port;
+            public bool TheirCamera, TheyAskVideo, MyCamera, IAskVideo;
+            /// <summary>Quarter turns clockwise that make their picture stand upright.</summary>
+            public int TheirTurn;
+        }
+
+        public Call OnCall { get; private set; }
+
+        /// <summary>A call rings, goes on or has ended; an ended one is told once and is no longer <see cref="OnCall"/>.</summary>
+        public event Action<Call> CallChanged;
+
+        private bool _calls;   // the engine has the call commands
+
+        public bool Calls(Conversation c) => _calls && c != null && !c.Group && c.Id != "status@broadcast" && ProtocolOf(c) == WhatsApp && Live(c);
+
+        public void StartCall(Conversation c, bool video)
+        {
+            if (Calls(c) && OnCall == null) _send("call", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id), ("video", video) });
+        }
+
+        public void Answer() => TellCall("call_answer");
+        public void HangUp() => TellCall("call_end");
+        public void MuteCall(bool on) => TellCall("call_mute", ("on", on));
+        public void CallCamera(bool on) => TellCall("call_camera", ("on", on));
+
+        private void TellCall(string command, params (string, object)[] more)
+        {
+            if (OnCall is { } call) _send(command, new (string, object)[] { ("account", call.AccountId), ("call_id", call.Id) }.Concat(more).ToArray());
+        }
+
+        private void CallSeen(JsonElement body)
+        {
+            string id = Str(body, "call_id"), account = Str(body, "account"), chat = Str(body, "conversation"), state = Str(body, "state");
+            if (state == "ended")
+            {
+                if (OnCall?.Id == id) CallOver(Str(body, "reason"));
+                return;
+            }
+            int Number(string name) => body.TryGetProperty(name, out var n) && n.TryGetInt32(out int value) ? value : 0;
+            var call = OnCall?.Id == id ? OnCall : new Call { Id = id, AccountId = account, Conversation = chat, Incoming = True(body, "incoming") };
+            call.Name = Conversations.FirstOrDefault(c => c.AccountId == account && c.Id == chat)?.Title ?? Called(Str(body, "name"), chat);
+            call.State = state;
+            (call.Port, call.Key, call.TheirTurn) = (Number("media_port"), Str(body, "media_key"), Number("their_turn"));
+            (call.Video, call.TheirCamera, call.TheyAskVideo) = (True(body, "video"), True(body, "their_camera"), True(body, "they_ask_video"));
+            (call.MyCamera, call.IAskVideo) = (True(body, "my_camera"), True(body, "i_ask_video"));
+            OnCall = call;
+            CallChanged?.Invoke(call);
+        }
+
+        private void CallOver(string reason)
+        {
+            if (OnCall is not { } call) return;
+            OnCall = null;
+            (call.State, call.Reason) = ("ended", reason);
+            CallChanged?.Invoke(call);
+        }
+
         /// <summary>When each chat was last written in, by "account/chat": what orders the list, also after a restart when
         /// no lines are loaded yet. The window keeps it in a file.</summary>
         public Dictionary<string, DateTime> Touched { get; } = new Dictionary<string, DateTime>();
@@ -454,6 +518,7 @@ namespace Roda.Common.Garrio
             // An engine that is gone answers nothing: a picture not yet here is asked for again
             if (state != GarrioState.Connected)
                 while (_asked.Count > 0) _asked.Dequeue().File.Asked = false;
+            if (state != GarrioState.Connected) CallOver("failed");
             Changed?.Invoke();
         }
 
@@ -772,6 +837,8 @@ namespace Roda.Common.Garrio
             switch (name)
             {
                 case "ready":
+                    CallOver("failed");
+                    _calls = True(body, "calls");
                     // A new connection, maybe to a new engine: what the last one reported may no longer exist
                     Accounts.Clear();
                     Conversations.Clear();
@@ -834,7 +901,7 @@ namespace Roda.Common.Garrio
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
                     if (why.StartsWith("Cannot get the file: ", StringComparison.Ordinal) && _asked.Count > 0 && _asked.Dequeue().ToShow) return;
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: ") })
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: "), ("call", "Cannot call: "), ("call", "Cannot answer: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "account_settings":
@@ -863,6 +930,9 @@ namespace Roda.Common.Garrio
                     break;
                 case "receipt":
                     ReceiptSeen(body);
+                    break;
+                case "call":
+                    CallSeen(body);
                     break;
                 case "typing":
                     TypingSeen(body);

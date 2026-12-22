@@ -38,6 +38,8 @@ namespace Roda
 
         private static GarrioHistoryAlerts _alerts;
 
+        static SomeRoomHost() => Model.CallChanged += CallWindow.Changed;
+
         /// <summary>The strip's "History key..." button: the window that answers what is wrong (3232C, 3237A).</summary>
         public static void OpenHistoryKeyWindow() => ShowKeyWindow(
             Model.History == GarrioHistoryState.WrongKey ? HistoryKeyMode.Enter : HistoryKeyMode.Make);
