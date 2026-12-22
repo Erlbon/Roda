@@ -782,8 +782,7 @@ namespace Roda
             if (query.Length > 0 && chats.Count + groups.Count + people.Count == 0) return;
 
             var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 14, 18, 6) };
-            heading.Children.Add(Light(a.Protocol, a.Connected,
-                a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
+            heading.Children.Add(Light(a, a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
             string service = _model.ProtocolName(a.Protocol).ToUpper();
             heading.Children.Add(Muted(_model.Accounts.Count(x => x.Protocol == a.Protocol) > 1 ? service + ", " + a.Title : service, 13));
             _left.Children.Add(heading);
@@ -1831,7 +1830,7 @@ namespace Roda
             string drawn = null;
             void Rows()
             {
-                var now = string.Join(";", _model.Accounts.Select(a => $"{a.Id},{a.Connected},{a.SignedOut},{a.State == 0},{a.Title},{a.SelfName}"));
+                var now = string.Join(";", _model.Accounts.Select(a => $"{a.Id},{a.Connected},{a.SignedOut},{a.State == 0},{a.NeedsAttention},{a.Title},{a.SelfName}"));
                 if (now == drawn) return;
                 drawn = now;
                 rows.Children.Clear();
@@ -1892,23 +1891,25 @@ namespace Roda
             dialog.ShowDialog();
         }
 
-        /// <summary>An account's light: a circle split in its service's two colours while signed on, grey while not. No
-        /// logo of theirs is drawn; a service without colours gets the plain dot.</summary>
-        private static FrameworkElement Light(string protocol, bool on, string state)
+        /// <summary>An account's light: a circle split in its service's two colours while signed on, grey while not, red
+        /// when something is wrong. No logo of theirs is drawn; a service without colours gets the plain dot.</summary>
+        private static FrameworkElement Light(SomeRoomModel.Account a, string state)
         {
-            (Color one, Color two) = protocol switch
+            (Color one, Color two) = a.Protocol switch
             {
                 SomeRoomModel.WhatsApp => (Color.FromRgb(0x25, 0xD3, 0x66), Colors.White),
                 "prpl-garrio-messenger" => (Color.FromRgb(0x00, 0x84, 0xFF), Color.FromRgb(0xA0, 0x33, 0xFF)),
                 SomeRoomModel.Discord => (Color.FromRgb(0x58, 0x65, 0xF2), Colors.White),
                 _ => default
             };
-            if (one == default) return Dot(on ? "RodaBarProgressGood" : "RodaMuted", state);
+            bool on = a.Connected, wrong = !on && a.NeedsAttention;
+            if (one == default) return Dot(on ? "RodaBarProgressGood" : wrong ? "RodaBarProgressBad" : "RodaMuted", state);
             var light = new Grid { Width = 13, Height = 13, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, ToolTip = Text(state) };
             foreach (var (half, colour) in new[] { ("M1.9,11.1 A6.5,6.5 0 0 1 11.1,1.9 Z", one), ("M11.1,1.9 A6.5,6.5 0 0 1 1.9,11.1 Z", two) })
             {
                 var path = new System.Windows.Shapes.Path { Data = Geometry.Parse(half), Fill = new SolidColorBrush(colour) };
-                if (!on)
+                if (wrong) path.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaBarProgressBad");
+                else if (!on)
                 {
                     path.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaMuted");
                     path.Opacity = colour == two ? 0.45 : 0.8;
@@ -1935,7 +1936,7 @@ namespace Roda
                 Grid.SetColumn(part, column);
                 row.Children.Add(part);
             }
-            var light = Light(a.Protocol, a.Connected, a.Connected ? "Signed on" : "Not signed on");
+            var light = Light(a, a.Connected ? "Signed on" : a.NeedsAttention ? "Needs attention" : "Not signed on");
             light.HorizontalAlignment = HorizontalAlignment.Left;
             At(0, light);
             At(1, new TextBlock { Text = _model.ProtocolName(a.Protocol), TextTrimming = TextTrimming.CharacterEllipsis });
