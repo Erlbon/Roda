@@ -53,10 +53,10 @@
                           Visibility="Collapsed"
                           Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
                     <!-- two muted activity LEDs under the socket, either side of the notch: sent on the left, received on the right -->
-                    <Ellipse Name="ledSent" Width="2.4" Height="2.4" Margin="2.3,12.8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    <Ellipse Name="ledSent" Width="3.2" Height="3.2" Margin="0.7,12.8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                              Visibility="{Binding Visibility, ElementName=wiredIcon}" Opacity="0.1"
                              Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
-                    <Ellipse Name="ledReceived" Width="2.4" Height="2.4" Margin="11.3,12.8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    <Ellipse Name="ledReceived" Width="3.2" Height="3.2" Margin="12.1,12.8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                              Visibility="{Binding Visibility, ElementName=wiredIcon}" Opacity="0.1"
                              Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
                 </Grid>

@@ -103,10 +103,9 @@ namespace Roda.ActionCentre
             StatusColumn.SetCornerWidth(widthDip);
         }
 
-        /// <summary>3120B (15 Dec 2026): while the panel is open the strip's ground spans the content column, from the
-        /// rail's divider to the screen's edge, and the time stays at its right end. <paramref name="contentLeftPx"/> is the
-        /// content column's left edge (the panel's left edge plus the rail); closed, that is the screen's edge, so the
-        /// strip is only as wide as the time.</summary>
+        /// <summary>While the panel is open the plate's ground reaches from <paramref name="contentLeftPx"/>, the panel's or
+        /// its content column's inner edge (3120B; PanelWindow.FollowClock), to the screen's edge, and the time stays in
+        /// the corner. The plate is never narrower than the time.</summary>
         public void FollowPanel(int contentLeftPx)
         {
             if (_contentLeftPx == contentLeftPx) return;
