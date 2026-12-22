@@ -82,7 +82,9 @@ namespace Roda
             var close = Btn("Close", Close);
             DockPanel.SetDock(close, Dock.Right);
             head.Children.Add(close);
-            head.Children.Add(new TextBlock { Text = Text("Startup programs"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
+            var title = new TextBlock { Text = Text("Startup programs"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "DialogWindowForeground");
+            head.Children.Add(title);
             DockPanel.SetDock(head, Dock.Top);
             root.Children.Add(head);
 
@@ -170,7 +172,7 @@ namespace Roda
         /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
         private async void AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
         {
-            if (!await Ask(Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"), RodaMessageImage.Default)) { _message = ""; Reload(); return; }
+            if (!await Ask(Text("This needs administrator rights. Do it as administrator now?"), Text(action == "turnoff" ? "Turn off" : "Undo"), RodaMessageImage.Default)) { _message = ""; Reload(); return; }
             _status.Text = Text("Waiting for Windows to ask for permission...");
             StartupAdminResult result;
             try { result = await Task.Run(() => StartupAdminLauncher.Run(action, id)); }   // the UAC prompt waits for the user: never on the UI thread

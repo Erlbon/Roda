@@ -92,7 +92,9 @@ namespace Roda
             var close = Btn("Close", Close);
             DockPanel.SetDock(close, Dock.Right);
             head.Children.Add(close);
-            head.Children.Add(new TextBlock { Text = Text("Change board"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
+            var title = new TextBlock { Text = Text("Change board"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "DialogWindowForeground");
+            head.Children.Add(title);
             DockPanel.SetDock(head, Dock.Top);
             root.Children.Add(head);
 
