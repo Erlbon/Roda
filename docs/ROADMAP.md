@@ -111,6 +111,7 @@ Pages "Roda: Garrio, finding a person" (https://claude.ai/artifact/RrmNtnsZGrCcu
 | 3971C | **Minimise, maximise and close as three small Roda-drawn buttons** at the far right, flat until the pointer is on them | - | Built | Tried in a running Roda | A release |
 | 3972B | **Bubbles stay cut at 6 px**, as they were | - | Decided | Nothing | - |
 | 3973B | **Copy is an icon in the bubble's upper right corner**, shown under the pointer; Reply stays a word beside. With it, a bin that deletes your own message for everyone (asked for the same day) | - | Built | Tried in a running Roda; delete tried with real WhatsApp | A release, with the engine's "delete" command |
+| - | **Deleting your own message also wipes its words from history on this PC** (Erlend, 22 Dec 2026: "wipe on your own deletes"). Deletions by others are not wiped (not decided) | - | Built | Tried with real WhatsApp and a real history file | A release with the engine that wipes |
 
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
