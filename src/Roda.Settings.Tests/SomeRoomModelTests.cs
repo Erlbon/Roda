@@ -23,6 +23,16 @@ namespace Roda.Settings.Tests
 
         private object Field(string cmd, string key) => _sent.Last(s => s.Cmd == cmd).Fields.First(f => f.Key == key).Value;
 
+        [Fact]
+        public void A_Facebook_session_is_taken_only_once_the_home_page_is_reached()
+        {
+            var cookies = new[] { ("c_user", "100"), ("xs", "s"), ("datr", "d"), ("locale", "nb_NO") };
+            Assert.Null(FacebookSession.From("https://www.facebook.com/checkpoint/?next=x", cookies));
+            Assert.Null(FacebookSession.From("https://www.facebook.com/", new[] { ("datr", "d") }));
+            var session = JsonDocument.Parse(FacebookSession.From("https://www.facebook.com/?sk=welcome", cookies)).RootElement;
+            Assert.Equal(new[] { "c_user", "datr", "xs" }, session.EnumerateObject().Select(c => c.Name).OrderBy(n => n));
+        }
+
         private void ConnectedDemoAccount()
         {
             _m.AddAccount("prpl-demo", "anna");
@@ -124,6 +134,18 @@ namespace Roda.Settings.Tests
             var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv });
             _m.Handle("history", body);
             Assert.Equal(new[] { "g", "f" }, kari.Lines.Select(l => l.Id));
+        }
+
+        [Fact]
+        public void AMessengerAccountDoesWhatWhatsAppDoesAndShowsNoRawId()
+        {
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.Messenger + "\",\"name\":\"Facebook Messenger\",\"settings\":[{\"key\":\"send_receipts\",\"type\":\"bool\"}]}]}");
+            Account("fb", SomeRoomModel.Messenger);
+            Assert.Equal("fb", Field("groups", "account"));
+            Event("{\"event\":\"groups\",\"account\":\"fb\",\"items\":[{\"id\":\"555\",\"name\":\"\"}]}");
+            Assert.Equal("Unnamed group", _m.Accounts.Single().Groups.Single().Name);
+            Assert.Equal("Unknown person", SomeRoomModel.Called("1003", "1003"));
+            Assert.Equal("Otto", SomeRoomModel.Called("Otto", "1002"));
         }
 
         [Fact]

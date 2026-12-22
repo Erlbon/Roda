@@ -17,6 +17,7 @@ namespace Roda.Common.Garrio
     {
         public const string WhatsApp = "prpl-hehoe-whatsmeow";
         public const string Discord = "prpl-garrio-discord";
+        public const string Messenger = "prpl-garrio-messenger";
 
         /// <summary>How far a message of one's own has got (3942A), in the order it gets there.</summary>
         public enum Receipt { None, Delivered, Read, Played }
@@ -189,16 +190,22 @@ namespace Roda.Common.Garrio
                 ? $"+47 {digits.Substring(2, 3)} {digits.Substring(5, 2)} {digits.Substring(7)}" : "+" + digits;
         }
 
-        /// <summary>What a person or chat is called on screen, never a WhatsApp id: without a name, the number, else
-        /// plain words. Other services' ids are names already.</summary>
+        /// <summary>What a person or chat is called on screen, never a raw id: without a name, the WhatsApp number, else
+        /// plain words. Messenger's and Discord's ids are bare numbers; other services' ids are names already.</summary>
         public static string Called(string name, string id, bool group = false)
         {
             bool Jid(string s) => s.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) || s.EndsWith("@lid", StringComparison.Ordinal)
                 || s.EndsWith("@g.us", StringComparison.Ordinal);
-            if (!Jid(id)) return name.Length > 0 ? name : id;
+            string plain = group ? "Unnamed group" : "Unknown person";
+            if (!Jid(id))
+            {
+                // The engine falls back to the id when it knows no name
+                if (name.Length > 0 && name != id) return name;
+                return id.Length > 0 && id.All(char.IsAsciiDigit) ? plain : id;
+            }
             // The engine falls back to the digits of an id when it knows no name
             if (name.Length > 0 && !Jid(name) && !name.TrimStart('+').All(char.IsDigit)) return name;
-            return Number(id) is { Length: > 0 } number ? number : group ? "Unnamed group" : "Unknown person";
+            return Number(id) is { Length: > 0 } number ? number : plain;
         }
 
         private static bool Matches(string query, string name, string id) =>
@@ -403,10 +410,10 @@ namespace Roda.Common.Garrio
             _send("open_attachment", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("attachment", a.Id) });
 
         /// <summary>Whether this service's engine does files, replies, read marks, presence, pictures, groups and signing out
-        /// (3940B-3949A). Only WhatsApp's newer plugin does, told by the setting it brought: an older one would drop an
-        /// attached file without a word.</summary>
+        /// (3940B-3949A). WhatsApp's newer plugin and Messenger do, told by the setting they bring: an older WhatsApp one
+        /// would drop an attached file without a word.</summary>
         public bool Extras(string protocol) =>
-            protocol == WhatsApp && _settings.TryGetValue(protocol, out var all) && all.Any(s => s.Key == "send_receipts");
+            (protocol == WhatsApp || protocol == Messenger) && _settings.TryGetValue(protocol, out var all) && all.Any(s => s.Key == "send_receipts");
 
         public bool HasExtras(Conversation c) => c != null && Extras(ProtocolOf(c));
 
@@ -686,7 +693,7 @@ namespace Roda.Common.Garrio
                     break;
                 case "groups":
                     if (AccountOf(body) is { } owner)
-                        owner.Groups = Items(body).Select(g => (Str(g, "id"), Str(g, "name"),
+                        owner.Groups = Items(body).Select(g => (Str(g, "id"), Called(Str(g, "name"), Str(g, "id"), true),
                             g.TryGetProperty("members", out var n) && n.TryGetInt32(out var members) ? members : 0)).ToList();
                     break;
                 case "members":
