@@ -321,7 +321,7 @@ read "Explorer running: False" at 19:43). Same limits: screenshots with keys inj
 | Emoji panel (Win+.) | Nothing appeared | Agrees (Missing) |
 | Task View (Win+Tab) | No Task View. The menu bar title changed to "Desktop 1" and the terminal's bar button dimmed; nothing was drawn | Agrees (Missing) |
 | Win+N | Nothing appeared | No row for it |
-| Progress strip and overlay badge | Not seen: 18 screenshots about 0.8 s apart over the 15 s test step showed no strip on the button, and the script's pixel probe read zero for every state. The button is Windows Terminal's (it hosts the test's console), which may not forward taskbar progress | Not confirmed (this row says Has); a run with a program that sets progress on its own window is needed. Same result on the old build on 22 Dec, 13:35 |
+| Progress strip and overlay badge | Not seen: 18 screenshots about 0.8 s apart over the 15 s test step showed no strip on the button, and the script's pixel probe read zero for every state. The button is Windows Terminal's (it hosts the test's console), which may not forward taskbar progress | Agrees (Has), seen at 19:56 with a program that sets progress on its own window (a WPF window, `TaskbarItemInfo`, one state every 4 s): green at 60 %, yellow paused, red error, a pale strip indeterminate, green at 80 %, then none, on the program's own button. The overlay badge (red dot) and the strip's length were not checked. The 19:44 miss was Windows Terminal's button, which does not forward progress; the old build on 22 Dec, 13:35 showed the same miss for the same reason |
 
 Not tried: Win+L, anything needing the mouse (middle click, drag, right-click menus), Task View's own keys once open,
 the touch keyboard, a second screen, Z01 to Z04.
