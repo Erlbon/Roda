@@ -299,7 +299,7 @@ screenshots with keys injected by Hyper-V, nobody watching live. It answers the 
 | Snap layouts, Win+arrows | Win+Left snapped the terminal to the left half. Win+Z not tried | Agrees on Win+Left |
 | Virtual desktops | Win+Ctrl+D made "Desktop 2" (shown on the menu bar); Win+Ctrl+F4 closed it | Agrees (switching and New work) |
 | Settings app (ms-settings) | `ms-settings:` opened Settings; `ms-actioncenter:` opened the Notifications panel with the earlier test toast | Agrees, and `ms-actioncenter:`, not tried on 19 Dec, works |
-| Win+I | Opened "All Control Panel Items", not Settings | Open: the 19 Dec rows say Win+I does its own job; whether Control Panel is meant is not known |
+| Win+I | Opened "All Control Panel Items", not Settings | Agrees: Win+I is Roda's own key for Control Panel (`ShellHotKeyService.cs`, `OpenControlPanel`). Windows 11 itself opens Settings on Win+I; whether Roda should follow that is not decided |
 | Win+E, Win+S, Win+D | Win+E opened a This PC window (caught while loading); Win+S showed Roda's search box; Win+D showed the desktop | Agrees |
 
 Not tried in this re-run: Win+Z, Win+Shift+S, Win+L, Task View, Win+X, Win+., the touch keyboard, the progress strip,
