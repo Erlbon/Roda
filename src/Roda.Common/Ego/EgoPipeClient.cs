@@ -3,6 +3,7 @@
 // compatible with StreamJsonRpc's HeaderDelimitedMessageHandler in Spoke-Ego's ego-daemon.exe).
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
 using System.Security.Cryptography;
@@ -296,6 +297,22 @@ namespace Roda.Common.Ego
             return res.TryGetProperty("revoked", out JsonElement r) && r.GetBoolean();
         }
 
+        /// <summary>Takes back standing permission for a secret from every program that has it. Roda itself reads the chat
+        /// secrets for Garrio, so revoking only the owner would leave Roda reading them.</summary>
+        public async Task RevokeSecretAsync(string ownerCaller, string secretId, CancellationToken ct = default)
+        {
+            string wildcard = secretId.Substring(0, secretId.IndexOf('/')) + "/*";
+            var callers = new HashSet<string>(StringComparer.Ordinal) { ownerCaller };
+            foreach (EgoGrantInfo grant in await ListGrantsAsync(ct: ct).ConfigureAwait(false))
+            {
+                if (grant.Scope == secretId || grant.Scope == wildcard)
+                    callers.Add(grant.CallerId);
+            }
+
+            foreach (string caller in callers)
+                await RevokeGrantAsync(caller, secretId, ct).ConfigureAwait(false);
+        }
+
         public async Task<EgoAuditEntry[]> TailAuditAsync(int limit = 50, long? beforeSeq = null, CancellationToken ct = default)
         {
             JsonElement res = await InvokeAsync("audit.tail", new
@@ -532,7 +549,8 @@ namespace Roda.Common.Ego
 
             try
             {
-                if (string.Equals(method, "approval.prompt", StringComparison.Ordinal))
+                // Without a handler the answer is "method not found", and Ego asks through another connection
+                if (string.Equals(method, "approval.prompt", StringComparison.Ordinal) && ApprovalPromptHandler is { } handler)
                 {
                     string callerId = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("caller_id", out JsonElement c) ? c.GetString() : "";
                     string secretId = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("secret_id", out JsonElement s) ? s.GetString() : "";
@@ -540,19 +558,15 @@ namespace Roda.Common.Ego
                     string reason = p.ValueKind == JsonValueKind.Object && p.TryGetProperty("reason", out JsonElement r) ? r.GetString() : null;
 
                     string decision = "Deny";
-                    var handler = ApprovalPromptHandler;
-                    if (handler != null)
+                    try
                     {
-                        try
-                        {
-                            string res = await handler(new EgoApprovalPromptRequest(callerId, secretId, label, reason)).ConfigureAwait(false);
-                            if (!string.IsNullOrWhiteSpace(res))
-                                decision = res;
-                        }
-                        catch
-                        {
-                            decision = "Deny";
-                        }
+                        string res = await handler(new EgoApprovalPromptRequest(callerId, secretId, label, reason)).ConfigureAwait(false);
+                        if (!string.IsNullOrWhiteSpace(res))
+                            decision = res;
+                    }
+                    catch
+                    {
+                        decision = "Deny";
                     }
 
                     await SendRawMessageAsync(new

@@ -18,8 +18,8 @@ namespace Roda
     /// <summary>
     /// Manages Roda's live connection to Spoke-Ego: refreshes <c>callers.json</c> (3852A) from Roda and installed
     /// Spokes, starts <c>ego-daemon.exe</c> when installed, routes live <c>approval.prompt</c> requests to
-    /// <see cref="EgoApprovalWindow"/> (3858A, 3862A), wires <see cref="GarrioSecrets.DefaultStore"/>, and runs the
-    /// automatic one-time Credential Manager migration (3855A).
+    /// <see cref="EgoApprovalWindow"/> (3858A, 3862A), and wires <see cref="GarrioSecrets.DefaultStore"/>,
+    /// which moves Credential Manager secrets into Ego when it connects (3855A).
     /// </summary>
     internal static class EgoRuntime
     {
@@ -109,13 +109,13 @@ namespace Roda
             {
                 RefreshCallerManifest();
                 if (string.Equals(id, "ego", StringComparison.OrdinalIgnoreCase))
-                    _ = Task.Run(() => ConnectAndMigrateAsync());
+                    _ = Task.Run(() => ConnectAsync());
             };
 
-            _ = Task.Run(() => ConnectAndMigrateAsync());
+            _ = Task.Run(() => ConnectAsync());
         }
 
-        private static async Task ConnectAndMigrateAsync()
+        private static async Task ConnectAsync()
         {
             try
             {
@@ -140,19 +140,10 @@ namespace Roda
                         }
                     }
                 }
-
-                if (_store.IsEgoConnected)
-                {
-                    EgoMigrationSummary summary = await _store.MigrateGarrioAsync().ConfigureAwait(false);
-                    if (summary != null && summary.MigratedCount > 0)
-                    {
-                        ShellLogger.Info($"EgoRuntime: migrated {summary.MigratedCount} Garrio secret(s) from Windows Credential Manager into Spoke-Ego.");
-                    }
-                }
             }
             catch (Exception ex)
             {
-                ShellLogger.Warning("EgoRuntime: connect/migrate failed: " + ex.Message);
+                ShellLogger.Warning("EgoRuntime: connect failed: " + ex.Message);
             }
         }
 
@@ -166,7 +157,7 @@ namespace Roda
                     try
                     {
                         Window owner = System.Windows.Application.Current?.MainWindow;
-                        EgoApprovalChoice choice = EgoApprovalWindow.ShowPrompt(owner, req.CallerId, req.Label, req.Reason);
+                        EgoApprovalChoice choice = EgoApprovalWindow.ShowPrompt(owner, req.CallerId, req.SecretId, req.Label, req.Reason);
                         tcs.TrySetResult(choice.ToString());
                     }
                     catch
