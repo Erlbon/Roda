@@ -754,9 +754,24 @@ namespace Roda.FeatureDesktops
         {
             IntPtr foreground = Native.GetForegroundWindow();
             Native.GetWindowThreadProcessId(foreground, out uint pid);
+            if (_gameMenu != null)
+            {
+                // the menu over a game is Roda's own window, so the pad moves in it
+                System.Windows.Input.Key? menuKey = action switch
+                {
+                    PadAction.Up => System.Windows.Input.Key.Up,
+                    PadAction.Down => System.Windows.Input.Key.Down,
+                    PadAction.Left => System.Windows.Input.Key.Left,
+                    PadAction.Right => System.Windows.Input.Key.Right,
+                    PadAction.Accept => System.Windows.Input.Key.Enter,
+                    _ => System.Windows.Input.Key.Escape,   // Back, and Guide/PS again
+                };
+                _gameMenu.Press(menuKey.Value);
+                return;
+            }
             if (action == PadAction.Leave)
             {
-                if (_consoleRun != null && pid == (uint)_consoleRun.ProcessId) LeaveConsoleGame(_consoleRun);
+                OpenGameMenu();   // 3980A: Guide/PS, or Select and Start together, opens the menu over the game in front
                 return;
             }
             if (pid != (uint)Environment.ProcessId)
@@ -790,22 +805,14 @@ namespace Roda.FeatureDesktops
             if (key != null) w.PadKey(key.Value);
         }
 
-        /// <summary>3332A: Guide/PS, or Select and Start together, closes the console game in front. ares closes as its own
-        /// close button does, so it saves; another emulator's window is asked to close.</summary>
-        private void LeaveConsoleGame(ConsoleRun run)
+        /// <summary>Close game (3980A) for the running console game when it runs in ares: through ares's own session,
+        /// which closes as its close button does, so it saves. False for any other game, which the menu closes itself.</summary>
+        private bool CloseConsoleGame(int processId)
         {
-            ShellLogger.Info("Games: the pad leaves " + run.Game.Name);
-            if (run.Ares != null)
-            {
-                _ = run.Ares.CloseAsync(TimeSpan.FromSeconds(5));
-                return;
-            }
-            try
-            {
-                using Process p = Process.GetProcessById(run.ProcessId);
-                p.CloseMainWindow();
-            }
-            catch (ArgumentException) { }   // it ended a moment ago
+            if (_consoleRun?.Ares == null || _consoleRun.ProcessId != processId) return false;
+            ShellLogger.Info("Games: closing " + _consoleRun.Game.Name);
+            _ = _consoleRun.Ares.CloseAsync(TimeSpan.FromSeconds(5));
+            return true;
         }
 
         private void StopPads()
@@ -879,6 +886,8 @@ namespace Roda.FeatureDesktops
         private string ConsoleGameNameOnBar(string programPath) => null;
 
         private SteamGame StoreGameOf(string programPath) => null;
+
+        private bool CloseConsoleGame(int processId) => false;
 
         private void CloseConsoles() { }
     }

@@ -108,18 +108,24 @@ namespace Roda.FeatureDesktops.Games
 
         private void OnKey(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Escape) { Dismiss(); e.Handled = true; return; }
-            if (e.Key == Key.Down) { _at = (_at + 1) % _lines.Count; Mark(); e.Handled = true; return; }
-            if (e.Key == Key.Up) { _at = (_at + _lines.Count - 1) % _lines.Count; Mark(); e.Handled = true; return; }
-            if (_lines[_at].IsVolume && (e.Key == Key.Left || e.Key == Key.Right))
+            if (Press(e.Key)) e.Handled = true;
+        }
+
+        /// <summary>A key, or a pad's press as the key it stands for; true when the menu used it.</summary>
+        public bool Press(Key key)
+        {
+            if (key == Key.Escape) { Dismiss(); return true; }
+            if (key == Key.Down) { _at = (_at + 1) % _lines.Count; Mark(); return true; }
+            if (key == Key.Up) { _at = (_at + _lines.Count - 1) % _lines.Count; Mark(); return true; }
+            if (_lines[_at].IsVolume && (key == Key.Left || key == Key.Right))
             {
-                _percent = VolumeLogic.Key(_percent, e.Key.ToString());
+                _percent = VolumeLogic.Key(_percent, key.ToString());
                 SpeakerVolume.Set(_percent);
                 ShowVolume();
-                e.Handled = true;
-                return;
+                return true;
             }
-            if (e.Key == Key.Enter && !_lines[_at].IsVolume) { _lines[_at].Do(); e.Handled = true; }
+            if (key == Key.Enter && !_lines[_at].IsVolume) { _lines[_at].Do(); return true; }
+            return false;
         }
 
         private void Finish(Action act)
