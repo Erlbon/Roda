@@ -70,6 +70,7 @@ namespace Roda
         private Button _maximise;
         private Rect? _restore;   // where the window was before it was maximised
         private Button _rename, _star;
+        private readonly TextBlock _credit = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _favourites = new StackPanel();
         private const string Star = "M5.5,0.8 L6.9,4 L10.4,4.3 L7.8,6.6 L8.6,10 L5.5,8.2 L2.4,10 L3.2,6.6 L0.6,4.3 L4.1,4 Z";
         private readonly TextBlock _status = new TextBlock { FontSize = 13 };
@@ -200,9 +201,13 @@ namespace Roda
             Put(_banner, System.Windows.Controls.Dock.Top, root);
 
             var status = new DockPanel();
-            // The engine is libpurple, the interface is Garrio
-            var engine = Muted(Text("Engine: libpurple"), 13);
-            Put(engine, System.Windows.Controls.Dock.Right, status);
+            // Whoever built the chat that is open gets the credit; everyone is in About
+            _credit.FontSize = 13;
+            _credit.TextTrimming = TextTrimming.CharacterEllipsis;
+            _credit.TextAlignment = TextAlignment.Right;
+            _credit.MaxWidth = 560;
+            _credit.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            Put(_credit, System.Windows.Controls.Dock.Right, status);
             var counts = new StackPanel { Orientation = Orientation.Horizontal };
             _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             _needs.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
@@ -394,6 +399,67 @@ namespace Roda
             else _find.Clear();
         }
 
+        private static string Credit(string protocol) => protocol switch
+        {
+            SomeRoomModel.WhatsApp => Text("WhatsApp: whatsmeow by Tulir Asokan, plugin by Hermann Höhne, with Garrio's additions by Erlbon · libpurple"),
+            SomeRoomModel.Messenger => Text("Messenger: mautrix-meta by Tulir Asokan, plugin after Herrie82, with Garrio's additions by Erlbon · libpurple"),
+            SomeRoomModel.Discord => Text("Discord: Garrio's plugin by Erlbon, after purple-discord by Eion Robb · libpurple"),
+            _ => Text("libpurple, by the Pidgin project")
+        };
+
+        /// <summary>What the installed engine says it was built from; nothing for an engine that does not say.</summary>
+        private static Dictionary<string, string> UsedVersions()
+        {
+            try
+            {
+                var file = Path.Combine(Path.GetDirectoryName(SomeRoomHost.EnginePath ?? "") ?? "", "versions.json");
+                if (File.Exists(file)) return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ShellLogger.Warning("SoMe: cannot read the engine's versions: " + e.Message);
+            }
+            return new Dictionary<string, string>();
+        }
+
+        private void ShowAbout()
+        {
+            var dialog = Dialog(Text("About Garrio"));
+            dialog.Width = 520;
+            var panel = new StackPanel { Margin = new Thickness(16) };
+            panel.Children.Add(new TextBlock { Text = Text("Who did the work:"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+            var used = UsedVersions();
+            void By(string name, string what, string address, string version = null)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+                var open = Btn(address.Contains("github.com") ? "GitHub" : address.Contains("codeberg.org") ? "Codeberg" : "Website", () => ShellHelper.StartProcess(address));
+                open.ToolTip = address;
+                open.VerticalAlignment = VerticalAlignment.Center;
+                open.Margin = new Thickness(12, 0, 0, 0);
+                Put(open, System.Windows.Controls.Dock.Right, row);
+                var words = new StackPanel();
+                words.Children.Add(new TextBlock { Text = version != null && used.TryGetValue(version, out var number) ? name + "  " + number : name, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
+                var under = new TextBlock { Text = what, TextWrapping = TextWrapping.Wrap };
+                under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+                words.Children.Add(under);
+                row.Children.Add(words);
+                panel.Children.Add(row);
+            }
+            By("Garrio", Text("The window, the Discord plugin and what was added to the other two, by Erlbon"), "https://github.com/Erlbon/Roda", "garrio-engine");
+            By("libpurple", Text("The engine, by the Pidgin project, with Garrio's changes"), "https://pidgin.im", "libpurple");
+            By("whatsmeow", Text("WhatsApp, by Tulir Asokan"), "https://github.com/tulir/whatsmeow", "whatsmeow");
+            By("purple3-whatsmeow", Text("The WhatsApp plugin, by Hermann Höhne, with Garrio's changes"), "https://codeberg.org/hoehermann/purple3-whatsmeow", "purple3-whatsmeow");
+            By("mautrix-meta", Text("Facebook Messenger, by Tulir Asokan and contributors"), "https://github.com/mautrix/meta", "mautrix-meta");
+            By("purple-gowhatsapp #316", Text("The Messenger plugin is adapted from Herrie82's work"), "https://github.com/hoehermann/purple-gowhatsapp/pull/316", "purple-gowhatsapp");
+            By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "https://github.com/EionRobb/purple-discord", "purple-discord");
+            var close = Btn("Close", dialog.Close);
+            close.IsCancel = close.IsDefault = true;
+            close.HorizontalAlignment = HorizontalAlignment.Right;
+            panel.Children.Add(close);
+            dialog.Content = panel;
+            dialog.ShowDialog();
+        }
+
         private void ShowSettingsMenu()
         {
             var menu = new ContextMenu { PlacementTarget = _settings, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
@@ -406,6 +472,7 @@ namespace Roda
             Item("Accounts...", ShowAccounts, _model.Available);
             Item("Chat history...", OpenChatHistory);
             Item("Hide older chats...", AskSince);
+            Item("About Garrio...", ShowAbout);
             menu.Items.Add(new Separator());
             // Off means off: the client goes too, or it starts the program again
             if (SomeRoomHost.Started) Item("Turn chats off", () => _ = SomeRoomHost.StopForChangeAsync());
@@ -432,6 +499,20 @@ namespace Roda
             }
         }
 
+        private void Rename(string account, string id, string name)
+        {
+            _model.Rename(account, id, name);
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(NamesFile));
+                File.WriteAllText(NamesFile, System.Text.Json.JsonSerializer.Serialize(_model.Names));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                RodaMessage.Show(e.Message, "Garrio", RodaMessageImage.Warning);
+            }
+        }
+
         private void AskName(string account, string id, string now)
         {
             var dialog = Dialog(Text("Rename"));
@@ -445,16 +526,7 @@ namespace Roda
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var ok = Btn("OK", () =>
             {
-                _model.Rename(account, id, name.Text);
-                try
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(NamesFile));
-                    File.WriteAllText(NamesFile, System.Text.Json.JsonSerializer.Serialize(_model.Names));
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    RodaMessage.Show(e.Message, "Garrio", RodaMessageImage.Warning);
-                }
+                Rename(account, id, name.Text);
                 dialog.Close();
             });
             ok.IsDefault = true;
@@ -715,8 +787,7 @@ namespace Roda
             if (query.Length > 0 && chats.Count + groups.Count + people.Count == 0) return;
 
             var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 14, 18, 6) };
-            heading.Children.Add(Dot(a.Connected ? "RodaBarProgressGood" : "RodaMuted",
-                a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
+            heading.Children.Add(Light(a, a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
             string service = _model.ProtocolName(a.Protocol).ToUpper();
             heading.Children.Add(Muted(_model.Accounts.Count(x => x.Protocol == a.Protocol) > 1 ? service + ", " + a.Title : service, 13));
             _left.Children.Add(heading);
@@ -906,6 +977,8 @@ namespace Roda
         private void DrawHeader()
         {
             var c = _model.Selected;
+            _credit.Text = Credit(_model.Accounts.FirstOrDefault(a => a.Id == c?.AccountId)?.Protocol);
+            _credit.ToolTip = _credit.Text;
             _title.Text = c == null ? Text("Pick a conversation, or search for someone.") : c.Title;
             _title.TextWrapping = c == null ? TextWrapping.Wrap : TextWrapping.NoWrap;
             _face.Content = c != null ? Face(c.AccountId, c.Id, c.Title, 40) : null;
@@ -1571,6 +1644,16 @@ namespace Roda
             dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
             dialog.SetResourceReference(Window.ForegroundProperty, "MenuItemForeground");
             Roda.Common.ButtonLook.Use(dialog);
+            dialog.Style = (Style)FindResource("SomeDialog");
+            dialog.WindowStyle = WindowStyle.None;
+            dialog.AllowsTransparency = true;
+            // The frame's clear margin is not the content's room
+            dialog.SourceInitialized += (s, e) => dialog.Width += 26;
+            dialog.CommandBindings.Add(new CommandBinding(SystemCommands.CloseWindowCommand, (s, e) => dialog.Close()));
+            dialog.MouseLeftButtonDown += (s, e) =>
+            {
+                if (e.ButtonState == MouseButtonState.Pressed) dialog.DragMove();
+            };
             return dialog;
         }
 
@@ -1730,13 +1813,14 @@ namespace Roda
             dialog.Width = 500;   // at the usual width an account's name and number are cut off beside its two buttons
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
-            foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
+            // The services chatted with here, WhatsApp first; the engine's IRC and Demo are not offered
+            string[] offered = { SomeRoomModel.WhatsApp, SomeRoomModel.Messenger, SomeRoomModel.Discord };
+            foreach (var p in _model.Protocols.Where(p => offered.Contains(p.Id)).OrderBy(p => Array.IndexOf(offered, p.Id)))
+                service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
             service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
             var name = new TextBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
-            var password = new PasswordBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
-            System.Windows.Automation.AutomationProperties.SetName(password, Text("Password (only if the service uses one)"));
-            var nameLabel = new TextBlock();
-            var passwordLabel = new TextBlock { Text = Text("Password (only if the service uses one)") };
+            var nameLabel = new TextBlock { Text = Text("Phone number, with country code") };
+            System.Windows.Automation.AutomationProperties.SetName(name, nameLabel.Text);
             // The service's own settings, the everyday ones first; only what is changed is sent
             var common = new StackPanel();
             var advanced = new StackPanel { Visibility = Visibility.Collapsed };
@@ -1756,16 +1840,9 @@ namespace Roda
                 }
                 more.Visibility = advanced.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
-            void Labels()
-            {
-                var chosen = (service.SelectedItem as ComboBoxItem)?.Tag as string;
-                bool phone = chosen == SomeRoomModel.WhatsApp;
-                nameLabel.Text = Text(phone ? "Phone number, with country code" : "Name");
-                // WhatsApp and Discord sign in by a code the phone scans, Messenger on Facebook's own page
-                bool elsewhere = phone || chosen == SomeRoomModel.Discord || chosen == SomeRoomModel.Messenger;
-                passwordLabel.Visibility = password.Visibility = elsewhere ? Visibility.Collapsed : Visibility.Visible;
-                if (elsewhere) password.Clear();
-            }
+            // Only WhatsApp is named by something typed; the others sign in first and are named after the service
+            void Labels() => nameLabel.Visibility = name.Visibility =
+                (service.SelectedItem as ComboBoxItem)?.Tag as string == SomeRoomModel.WhatsApp ? Visibility.Visible : Visibility.Collapsed;
             service.SelectionChanged += (s, e) => { Labels(); Settings(); };
             Labels();
             Settings();
@@ -1774,7 +1851,7 @@ namespace Roda
             string drawn = null;
             void Rows()
             {
-                var now = string.Join(";", _model.Accounts.Select(a => $"{a.Id},{a.Connected},{a.SignedOut},{a.State == 0}"));
+                var now = string.Join(";", _model.Accounts.Select(a => $"{a.Id},{a.Connected},{a.SignedOut},{a.State == 0},{a.NeedsAttention},{a.Title},{a.SelfName}"));
                 if (now == drawn) return;
                 drawn = now;
                 rows.Children.Clear();
@@ -1782,6 +1859,9 @@ namespace Roda
             }
             Rows();
             _model.Changed += Rows;
+            var note = new TextBlock { Text = Text("The name is your own label, on this PC. What others see is your profile name, set on the service itself."), FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
+            note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            panel.Children.Add(note);
             dialog.Closed += (s, e) => _model.Changed -= Rows;
             panel.Children.Add(rows);
             panel.Children.Add(new TextBlock { Text = Text("Add account"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 6) });
@@ -1789,8 +1869,6 @@ namespace Roda
             panel.Children.Add(service);
             panel.Children.Add(nameLabel);
             panel.Children.Add(name);
-            panel.Children.Add(passwordLabel);
-            panel.Children.Add(password);
             panel.Children.Add(common);
             panel.Children.Add(more);
             panel.Children.Add(advanced);
@@ -1799,7 +1877,15 @@ namespace Roda
             add.IsDefault = true;
             add.Click += (s, e) =>
             {
-                if (service.SelectedItem == null || name.Text.Trim().Length == 0) return;
+                if (service.SelectedItem is not ComboBoxItem { Tag: string chosen } picked) return;
+                string called = name.Text.Trim();
+                if (chosen != SomeRoomModel.WhatsApp)
+                {
+                    // Each account of a service needs its own name: the kept sign-in is filed under it
+                    called = (string)picked.Content;
+                    for (int n = 2; _model.Accounts.Any(a => a.Protocol == chosen && a.Name == called); n++) called = picked.Content + " " + n;
+                }
+                if (called.Length == 0) { name.Focus(); return; }
                 var changed = new Dictionary<string, object>();
                 foreach (var (setting, box, read) in settings)
                 {
@@ -1808,7 +1894,7 @@ namespace Roda
                     var unchanged = setting.Default ?? (setting.Type == "bool" ? false : (object)"");
                     if (!value.Equals(unchanged)) changed[setting.Key] = value;
                 }
-                if (_model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim(), password.Password, changed))
+                if (_model.AddAccount(chosen, called, "", changed))
                     dialog.Close();
             };
             buttons.Children.Add(add);
@@ -1826,39 +1912,160 @@ namespace Roda
             dialog.ShowDialog();
         }
 
+        /// <summary>An account's light: a circle split in its service's two colours while signed on, grey while not, red
+        /// when something is wrong. No logo of theirs is drawn; a service without colours gets the plain dot.</summary>
+        private static FrameworkElement Light(SomeRoomModel.Account a, string state)
+        {
+            (Color one, Color two) = a.Protocol switch
+            {
+                SomeRoomModel.WhatsApp => (Color.FromRgb(0x25, 0xD3, 0x66), Colors.White),
+                SomeRoomModel.Messenger => (Color.FromRgb(0x00, 0x84, 0xFF), Color.FromRgb(0xA0, 0x33, 0xFF)),
+                SomeRoomModel.Discord => (Color.FromRgb(0x58, 0x65, 0xF2), Colors.White),
+                _ => default
+            };
+            bool on = a.Connected, wrong = !on && a.NeedsAttention;
+            if (one == default) return Dot(on ? "RodaBarProgressGood" : wrong ? "RodaBarProgressBad" : "RodaMuted", state);
+            var light = new Grid { Width = 13, Height = 13, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, ToolTip = Text(state) };
+            foreach (var (half, colour) in new[] { ("M1.9,11.1 A6.5,6.5 0 0 1 11.1,1.9 Z", one), ("M11.1,1.9 A6.5,6.5 0 0 1 1.9,11.1 Z", two) })
+            {
+                var path = new System.Windows.Shapes.Path { Data = Geometry.Parse(half), Fill = new SolidColorBrush(colour) };
+                if (wrong) path.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaBarProgressBad");
+                else if (!on)
+                {
+                    path.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaMuted");
+                    path.Opacity = colour == two ? 0.45 : 0.8;
+                }
+                light.Children.Add(path);
+            }
+            // The white half needs an edge on a light window
+            var edge = new System.Windows.Shapes.Ellipse { Width = 13, Height = 13, StrokeThickness = 0.8 };
+            edge.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarLine");
+            light.Children.Add(edge);
+            System.Windows.Automation.AutomationProperties.SetName(light, (string)light.ToolTip);
+            return light;
+        }
+
+        /// <summary>A light (signed on or not), the service, your name for the account, and what can be done as icons.</summary>
         private UIElement AccountRow(Window dialog, SomeRoomModel.Account a)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var remove = Btn("Remove...", () => RodaMessage.ShowOkCancel(dialog,
-                Text("Roda stops using this account. Your saved chats stay on this PC."),
-                Text($"Remove {a.Title}?"), RodaMessageImage.Warning, Text("Remove"), Text("Cancel"),
-                result => { if (result == true) _model.RemoveAccount(a.Id); }));
-            remove.Margin = new Thickness(6, 0, 0, 0);
-            DockPanel.SetDock(remove, Dock.Right);
-            row.Children.Add(remove);
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            foreach (var width in new[] { new GridLength(24), new GridLength(140), new GridLength(1, GridUnitType.Star), GridLength.Auto })
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            void At(int column, FrameworkElement part)
+            {
+                part.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(part, column);
+                row.Children.Add(part);
+            }
+            var light = Light(a, a.Connected ? "Signed on" : a.NeedsAttention ? "Needs attention" : "Not signed on");
+            light.HorizontalAlignment = HorizontalAlignment.Left;
+            At(0, light);
+            At(1, new TextBlock { Text = _model.ProtocolName(a.Protocol), TextTrimming = TextTrimming.CharacterEllipsis });
+            var named = new StackPanel();
+            named.Children.Add(new TextBlock { Text = a.Title, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (a.SignedOut || a.SelfName.Length > 0)
+            {
+                var under = new TextBlock { Text = a.SignedOut ? Text("Signed out") : Text($"others see you as {a.SelfName}"), FontSize = 13, TextWrapping = TextWrapping.Wrap };
+                under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+                named.Children.Add(under);
+            }
+            At(2, named);
+
+            var icons = new StackPanel { Orientation = Orientation.Horizontal };
+            void Icon(string english, string shape, Action click)
+            {
+                var button = Corner(english, shape, click);
+                button.Width = 30;
+                button.Height = 24;
+                icons.Children.Add(button);
+            }
+            Icon("Settings", "M1,2.5 H10 M1,8.5 H10 M3.5,1 V4 M7.5,7 V10", () => AccountSettings(a));
             if (_model.Extras(a.Protocol))
             {
                 // 3949A
+                // Messenger signs in on Facebook's own page; the others by a code the phone scans
                 bool facebook = a.Protocol == SomeRoomModel.Messenger;
-                Button other = null;
                 if (a.Connected)
-                    other = Btn("Sign out...", () => RodaMessage.ShowOkCancel(dialog,
+                    Icon("Sign out", "M5,1 H1 V10 H5 M4,5.5 H10.5 M8,3 L10.5,5.5 L8,8", () => RodaMessage.ShowOkCancel(dialog,
                         Text(facebook ? "This PC signs out of Facebook. Your saved chats stay on this PC. To come back, sign in again."
                             : "This PC leaves your phone's Linked devices. Your saved chats stay on this PC. To come back, scan a new code."),
                         Text($"Sign out of {a.Title}?"), RodaMessageImage.Warning, Text("Sign out"), Text("Cancel"),
                         result => { if (result == true) _model.SignOut(a.Id); }));
                 else if (a.SignedOut || a.State == 0)
-                    other = facebook ? Btn("Sign in...", () => { dialog.Close(); SignIn(a); })
-                        : Btn("Link again...", () => { dialog.Close(); LinkAgain(a); });
-                if (other != null)
-                {
-                    other.Margin = new Thickness(6, 0, 0, 0);
-                    DockPanel.SetDock(other, Dock.Right);
-                    row.Children.Add(other);
-                }
+                    Icon("Sign in", "M6,1 H10 V10 H6 M0.5,5.5 H7 M4.5,3 L7,5.5 L4.5,8", () => { dialog.Close(); if (facebook) SignIn(a); else LinkAgain(a); });
             }
-            row.Children.Add(new TextBlock { Text = _model.ProtocolName(a.Protocol) + ", " + a.Title + (a.SignedOut ? ", " + Text("Signed out") : ""), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            // The others switch off and on, keeping their sign-in
+            else if (a.Connected)
+                Icon("Sign out", "M5,1 H1 V10 H5 M4,5.5 H10.5 M8,3 L10.5,5.5 L8,8", () => _model.SignOff(a.Id));
+            else
+                Icon("Sign in", "M6,1 H10 V10 H6 M0.5,5.5 H7 M4.5,3 L7,5.5 L4.5,8", () => _model.Retry(a.Id));
+            Icon("Remove", "M0.5,2.5 H10.5 M4,2.5 V1 H7 V2.5 M2,2.5 L2.7,10.5 H8.3 L9,2.5 M4.4,4.5 V8.5 M6.6,4.5 V8.5", () => RodaMessage.ShowOkCancel(dialog,
+                Text("Roda stops using this account. Your saved chats stay on this PC."),
+                Text($"Remove {a.Title}?"), RodaMessageImage.Warning, Text("Remove"), Text("Cancel"),
+                result => { if (result == true) _model.RemoveAccount(a.Id); }));
+            At(3, icons);
             return row;
+        }
+
+        /// <summary>One account's settings: your name for it, and what its service lets you choose. The service's part comes
+        /// when the engine has said what is set now.</summary>
+        private void AccountSettings(SomeRoomModel.Account a)
+        {
+            var dialog = Dialog(Text($"Settings for {a.Title}"));
+            dialog.Width = 420;
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(new TextBlock { Text = Text("Your name for it, on this PC") });
+            var name = new TextBox { Text = a.Title, Margin = new Thickness(0, 2, 0, 10), Padding = new Thickness(4) };
+            System.Windows.Automation.AutomationProperties.SetName(name, Text("Your name for it, on this PC"));
+            panel.Children.Add(name);
+            var common = new StackPanel();
+            var advanced = new StackPanel { Visibility = Visibility.Collapsed };
+            var more = new CheckBox { Content = Text("Advanced settings"), Margin = new Thickness(0, 0, 0, 8), Visibility = Visibility.Collapsed };
+            more.SetResourceReference(ForegroundProperty, "MenuItemForeground");
+            more.Click += (s, e) => advanced.Visibility = more.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            panel.Children.Add(common);
+            panel.Children.Add(more);
+            panel.Children.Add(advanced);
+            var shown = new List<(SomeRoomModel.Setting Setting, FrameworkElement Box, Func<object> Read, object Was)>();
+            void Read(string account, Dictionary<string, object> values)
+            {
+                if (account != a.Id || shown.Count > 0) return;
+                foreach (var one in _model.SettingsFor(a.Protocol))
+                {
+                    var was = values.TryGetValue(one.Key, out var now) ? now : one.Default;
+                    var (box, read) = Input(one.Advanced ? advanced : common, one.Type, one.Label, was, one.Choices);
+                    shown.Add((one, box, read, read()));
+                }
+                more.Visibility = advanced.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            _model.SettingsRead += Read;
+            dialog.Closed += (s, e) => _model.SettingsRead -= Read;
+            _model.AskSettings(a.Id);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            var ok = Btn("OK", () =>
+            {
+                var changed = new Dictionary<string, object>();
+                foreach (var (setting, box, read, was) in shown)
+                {
+                    var value = read();
+                    if (value == null) { box.Focus(); return; }
+                    if (!value.Equals(was)) changed[setting.Key] = value;
+                }
+                if (changed.Count > 0) _model.ChangeSettings(a.Id, changed);
+                string label = name.Text.Trim();
+                if (label != a.Title) Rename(a.Id, "", label);
+                dialog.Close();
+            });
+            ok.IsDefault = true;
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = true;
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.MaxHeight = ActualHeight;
+            dialog.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            dialog.ShowDialog();
         }
 
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

@@ -205,7 +205,7 @@ Adjustments made since, each his: the paperclip inside the field instead of "Att
 one search box instead of "New chat" (3960C); chats ordered by latest activity; the window stays titled Garrio (3970B); minimise, maximise and close are three small Roda-drawn buttons at the far right,
 flat until the pointer is on them (3971C); a message's bubble, cut at 6 px (3972B), has icons in its upper right corner while the pointer
 is on it: copy, and on your own messages a bin that asks before deleting for everyone (3973B); Reply is a folded arrow in its lower right corner (22 Dec 2026, in place of the word beside it); groups are listed under their own "Groups" heading; a pencil beside a chat's name gives it your own name, kept on this PC; one settings button, an icon with no word, opens a menu with the accounts, the
-chat history and "Turn chats off" / "Turn chats on" (3970B), in place of "Accounts" (Erlend: "Yes, that seems more intuitive"). "Mute" is not built: Garrio makes no
+chat history and "Turn chats off" / "Turn chats on" (3970B), in place of "Accounts" (Erlend: "Yes, that seems more intuitive"). The bottom line credits whoever built the open chat's plugin, with Garrio's own additions by Erlbon, and the settings menu has "About Garrio" with everyone (22 Dec 2026). "Add account" offers WhatsApp, Messenger and Discord only, with a field only for WhatsApp's phone number. An account's light is a circle split in its service's two colours, grey while not signed on, red when something is wrong (3 options drawn, B picked 22 Dec 2026); no logos. Each account row is light, service, your name, and icons for settings, sign out and remove. "Mute" is not built: Garrio makes no
 sound or notification to switch off yet.
 
 ## 3. Names
