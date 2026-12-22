@@ -221,7 +221,9 @@ namespace Roda.Settings.Tests
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[2].Kind);                       // Spoke-Indago, carried inside Roda (11 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[2].Kind);                         // Spoke-Indago, a part of its own (22 Dec 2026)
+            Assert.Equal("RodaFind.exe", list[2].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Indago-0.1.0.1-win-x64.zip", list[2].Asset));
             Assert.Equal("Erlbon/Spoke-Indago", list[2].Repository);
             Assert.Equal(PartKind.BuiltIn, list[3].Kind);                       // Spoke-Otium, carried inside Roda (12 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Otium", list[3].Repository);

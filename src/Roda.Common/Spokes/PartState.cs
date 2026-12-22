@@ -93,9 +93,10 @@ namespace Roda.Common.Spokes
             StateOf(e, record, filesThere, lookup, roda, readOnly, ownSetup: false, ownVersion: null);
 
         /// <summary>As above, for a part whose place is known (2625B): <paramref name="ownSetup"/> for a Spoke its own setup
-        /// put there, with the version its record gives.</summary>
+        /// put there, with the version its record gives; <paramref name="carried"/> for the starting copy in Roda's own
+        /// folder, which is updated but not removed.</summary>
         public static PartState StateOf(PartEntry e, InstalledPart record, bool filesThere, PartLookup lookup, Version roda, bool readOnly,
-            bool ownSetup, string ownVersion)
+            bool ownSetup, string ownVersion, bool carried = false)
         {
             if (e == null) return null;
             if (!e.IsSeparate) return new PartState { Status = PartStatus.BuiltIn };
@@ -142,7 +143,7 @@ namespace Roda.Common.Spokes
                     NewerNeedsRoda = newer && !fits,
                     LookupError = error,
                     CanUpdate = newer && fits && !readOnly,
-                    CanRemove = !readOnly,
+                    CanRemove = !readOnly && !carried,
                 };
             }
 

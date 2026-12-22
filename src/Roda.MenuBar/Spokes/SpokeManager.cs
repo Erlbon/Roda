@@ -13,6 +13,7 @@
 // (PartSignature), and Roda's WineDroid as a part.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -116,9 +117,11 @@ namespace Roda.MenuBar.Spokes
 
         public string DataFolderOf(PartEntry e) => e?.Data == null ? null : SpokeList.ResolveFolder(e.Data, Places, data: true);
 
-        /// <summary>Where a part is (2625B): a Spoke by its registry record first, then by its own folder.</summary>
+        /// <summary>Where a part is (2625B): a Spoke by its registry record first, then by its own folder, then the
+        /// starting copy Roda's setup carries.</summary>
         public PartPlace PlaceOf(PartEntry e) => e == null ? new PartPlace()
-            : SpokeRecords.Locate(e, FolderOf(e), Registry, SpokeList.OldSpokeFolder(e.Folder, Places));
+            : SpokeRecords.OrCarried(e, SpokeRecords.Locate(e, FolderOf(e), Registry, SpokeList.OldSpokeFolder(e.Folder, Places)),
+                AppContext.BaseDirectory, exe => Version.TryParse(FileVersionInfo.GetVersionInfo(exe).FileVersion, out var v) ? v : new Version());
 
         public bool IsThere(PartEntry e) => e != null && e.IsSeparate && PlaceOf(e).There;
 
@@ -127,7 +130,8 @@ namespace Roda.MenuBar.Spokes
         public PartState StateOf(PartEntry e)
         {
             var place = PlaceOf(e);
-            return PartRules.StateOf(e, e == null ? null : Records.Get(e.Id), place.There, LookupOf(e), RodaVersion, ReadOnly, place.OwnSetup, place.OwnVersion);
+            var record = place.Carried != null ? new InstalledPart { Version = place.Carried.ToString(), Tag = "v" + place.Carried } : Records.Get(e?.Id);
+            return PartRules.StateOf(e, record, place.There, LookupOf(e), RodaVersion, ReadOnly, place.OwnSetup, place.OwnVersion, place.Carried != null);
         }
 
         /// <summary>The parts with a newer release ready (2624A).</summary>
@@ -144,7 +148,8 @@ namespace Roda.MenuBar.Spokes
             await _one.WaitAsync(cancel).ConfigureAwait(false);
             try
             {
-                if (rodaRelease?.Find(SpokeList.FileName) is ReleaseFile listFile)
+                // a Roda newer than the latest release (a try build) keeps its own list: the older one can call a part built in that no longer is
+                if (rodaRelease?.Find(SpokeList.FileName) is ReleaseFile listFile && !UpdateRules.IsNewer(rodaRelease.Version, RodaVersion))
                 {
                     var (text, error) = await ReleaseFetch.DownloadCheckedTextAsync(rodaRelease, listFile, DownloadFolder, cancel).ConfigureAwait(false);
                     var list = text != null ? SpokeList.Parse(text) : null;
@@ -243,7 +248,7 @@ namespace Roda.MenuBar.Spokes
             if (part == null || !part.IsSeparate) return "this part is built into Roda";
             var before = PlaceOf(part);
             if (before.OwnSetup) return "its own setup put it on this PC and updates it";
-            bool rodaPutIt = Records.Get(part.Id) != null;   // only a copy Roda put there may be taken away after a move
+            bool rodaPutIt = before.Carried == null && Records.Get(part.Id) != null;   // only a copy Roda put there may be taken away after a move
             var lookup = LookupOf(part);
             if (lookup == null || (lookup.Error != null && lookup.File == null)) lookup = await LookUpAsync(part, cancel).ConfigureAwait(false);
             if (lookup.Error != null && lookup.File == null) return lookup.Error;
@@ -395,6 +400,7 @@ namespace Roda.MenuBar.Spokes
             if (part == null || !part.IsSeparate) return "this part is built into Roda";
             var place = PlaceOf(part);
             if (place.OwnSetup) return "its own setup put it on this PC: remove it in Windows' Installed apps";
+            if (place.Carried != null) return "it came with Roda's setup";   // its folder is Roda's own
             // where it is, which for a Spoke Roda put there before 2771B is the old place
             string folder = place.There && place.Folder != null ? place.Folder : FolderOf(part);
             try

@@ -369,6 +369,7 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.MuteProgram = (pid, mute) => { Roda.MenuBarExtensions.ProgramMute.Set(pid, mute); };
             // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            Roda.Common.Indago.IndagoPrograms.Folder = () => spokes.PlaceOf(spokes.Find("indago")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
             Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
             {
                 var place = spokes.PlaceOf(spokes.Find(id));
