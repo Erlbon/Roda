@@ -664,8 +664,35 @@ namespace Roda.FeatureDesktops
         #region The library window, the menu and the bar
 
         /// <summary>Wires a new library window's console side and shows it (called from PlaceLibraries).</summary>
+        private List<SteamGame> _epicGames = new List<SteamGame>();
+        private List<SteamGame> _gogGames = new List<SteamGame>();
+
+        /// <summary>3983A: the games of Epic and GOG, read from their local files (nothing is sent); read again each time
+        /// one of their tabs is turned to.</summary>
+        private void ReadStores()
+        {
+            _epicGames = StoreLibraries.ReadEpic(StoreLibraries.EpicManifests);
+            _gogGames = StoreLibraries.ReadGog();
+            foreach (GameLibraryWindow w in _libraries.Values) ShowStores(w);
+        }
+
+        private void ShowStores(GameLibraryWindow w)
+        {
+            w.SetStoreGames(LibraryArea.Epic, SteamLibrary.Sorted(_epicGames, w.Desktop.Sort), "No games from the Epic Games Launcher are installed on this PC.");
+            w.SetStoreGames(LibraryArea.Gog, SteamLibrary.Sorted(_gogGames, w.Desktop.Sort), "No games from GOG are installed on this PC.");
+        }
+
+        /// <summary>The Epic or GOG game whose folder holds this program, or null.</summary>
+        private SteamGame StoreGameOf(string programPath)
+        {
+            if (string.IsNullOrEmpty(programPath)) return null;
+            return _epicGames.Concat(_gogGames).FirstOrDefault(g => !string.IsNullOrEmpty(g.InstallPath)
+                && programPath.StartsWith(g.InstallPath.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
+        }
+
         private void SetUpConsoles(GameLibraryWindow w)
         {
+            ReadStores();
             w.Consoles.CoverPath = CoverOf;
             w.Consoles.Starter = StarterFor;
             w.Consoles.PlayMinutes = g => PlayTimes.Minutes(g.Path);
@@ -684,6 +711,7 @@ namespace Roda.FeatureDesktops
             {
                 w.Desktop.LibraryArea = area;
                 Save();
+                if (area == LibraryArea.Epic || area == LibraryArea.Gog) ReadStores();
             };
             w.ShowArea(w.Desktop.LibraryArea ?? (_steam?.Found == true ? LibraryArea.Steam : LibraryArea.Consoles));
             w.Consoles.SetGames(_consoleGames, ConsoleLibrary.Folders, ConsoleLibrary.Covers, _consoleScanning);
@@ -837,6 +865,8 @@ namespace Roda.FeatureDesktops
         private bool IsConsoleGameProgram(string programPath) => false;
 
         private string ConsoleGameNameOnBar(string programPath) => null;
+
+        private SteamGame StoreGameOf(string programPath) => null;
 
         private void CloseConsoles() { }
     }
