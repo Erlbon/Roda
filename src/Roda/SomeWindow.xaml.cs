@@ -1,7 +1,7 @@
 // Roda addition (new file, 16 Dec 2026, cards 3240A-3247B). Licensed under the Apache License 2.0. Desktop build only.
 // The first SoMe window: a tab per service (19 Dec 2026, changing 3241A's one list), in it that service's accounts with their
 // conversations on the left, messages with send on the right, a strip when the engine is not connected (3242A) and one for a
-// closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio), which holds the rules. On WhatsApp also: files,
+// closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio), which holds the rules. On WhatsApp and Messenger also: files,
 // replies, read marks, online and typing, pictures, groups and signing out (cards 3940-3949, 21 Dec 2026).
 // "Get Spoke-Garrio..." is a line under the greyed SoMe line of the Roda menu (3251A), not in this window.
 
@@ -25,6 +25,7 @@ using Roda.Common;
 using Roda.Common.Garrio;
 using Roda.Common.Localization;
 using Roda.Common.Updates;
+using Roda.FeatureDesktops;
 using Roda.Machines;
 
 namespace Roda
@@ -73,7 +74,7 @@ namespace Roda
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
         private bool _sending;
         private bool _redrawWaits;
-        private readonly HashSet<string> _codeShown = new HashSet<string>();
+        private readonly HashSet<string> _signInShown = new HashSet<string>();
 
         public static void ShowOne()
         {
@@ -537,23 +538,27 @@ namespace Roda
             _status.Text = Text(connected == 1 ? "1 account connected" : $"{connected} accounts connected");
             _needs.Text = attention > 0 ? Text($"{attention} needs attention") : "";
             if (_model.Touches != _keptTouches) KeepActivity();
-            OpenWaitingCodes();
+            OpenWaitingSignIns();
         }
 
-        /// <summary>Nothing can be done with an account before its phone has scanned the code, so the code opens by itself.
-        /// Once: after Close it is behind "Show code...".</summary>
-        private void OpenWaitingCodes()
+        /// <summary>Nothing can be done with an account before its phone has scanned the code, or before Facebook has been
+        /// signed in to, so the code or the sign-in page opens by itself. Once: after Close it is behind "Show code..." or
+        /// "Sign in...". A sign-in Facebook refused is not opened by itself: its reason is read first.</summary>
+        private void OpenWaitingSignIns()
         {
+            bool Facebook(SomeRoomModel.Account a) => a.Protocol == SomeRoomModel.Messenger && a.NeedsPassword && !a.PasswordRejected;
             foreach (var a in _model.Accounts)
             {
-                if (a.Connected) _codeShown.Remove(a.Id);
-                else if (a.LinkQr != null && _codeShown.Add(a.Id))
+                if (a.Connected) _signInShown.Remove(a.Id);
+                else if ((a.LinkQr != null || Facebook(a)) && _signInShown.Add(a.Id))
                 {
                     var account = a;
                     // Opened after this redraw: a dialog runs its own message loop. The code may be gone by then
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
-                        if (account.LinkQr != null && _model.Accounts.Contains(account)) ShowLinkCode(account);
+                        if (!_model.Accounts.Contains(account)) return;
+                        if (account.LinkQr != null) ShowLinkCode(account);
+                        else if (Facebook(account)) SignIn(account);
                     }));
                 }
             }
@@ -637,7 +642,8 @@ namespace Roda
             }
             Chats(true);
             foreach (var g in groups) Add(a, g.Id, _model.NameOf(a.Id, g.Id, g.Name), null, g.Members > 0 ? Text($"{g.Members} members") : "", () => _model.OpenById(a.Id, g.Id));
-            if (!a.Connected || query.Length > 0 || !_model.Extras(a.Protocol)) return;
+            // Messenger has no invitation links
+            if (!a.Connected || query.Length > 0 || !_model.Extras(a.Protocol) || a.Protocol == SomeRoomModel.Messenger) return;
             var join = Btn("Join a group...", () => AskGroupLink(a));
             join.HorizontalAlignment = HorizontalAlignment.Left;
             join.Margin = new Thickness(18, 6, 0, 6);
@@ -650,11 +656,15 @@ namespace Roda
             var account = a;
             string why;
             Button fix;
+            // Messenger's password is a sign-in on Facebook's page, and the engine says in words why one was refused
+            bool facebook = a.Protocol == SomeRoomModel.Messenger;
             if (a.NeedsAttention)
             {
-                why = a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
+                why = a.NeedsPassword && facebook ? (a.PasswordRejected ? a.Error : Text("Sign in to Facebook"))
+                    : a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
                     : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : a.Error;
-                fix = a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
+                fix = a.NeedsPassword && facebook ? Btn("Sign in...", () => SignIn(account))
+                    : a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
                     : a.LinkQr != null ? Btn("Show code...", () => ShowLinkCode(account))
                     : Btn("Try again", () => _model.Retry(account.Id));
             }
@@ -662,7 +672,7 @@ namespace Roda
             else if (_model.Extras(a.Protocol) && (a.SignedOut || a.State == 0))
             {
                 why = Text(a.SignedOut ? "Signed out" : "Not connected");
-                fix = Btn("Link again...", () => LinkAgain(account));
+                fix = facebook ? Btn("Sign in...", () => SignIn(account)) : Btn("Link again...", () => LinkAgain(account));
             }
             else return;
             var line = new DockPanel { Margin = new Thickness(18, 2, 16, 0) };
@@ -1397,6 +1407,17 @@ namespace Roda
             if (_model.Retry(a.Id)) ShowLinkCode(a);
         }
 
+        /// <summary>Facebook's own sign-in page; the session it gives is this account's password.</summary>
+        private void SignIn(SomeRoomModel.Account a)
+        {
+            _signInShown.Add(a.Id);
+            // An account that asks for nothing is switched off (signed out), and has to be switched on again
+            bool off = !a.NeedsPassword;
+            var window = new FacebookSignInWindow(Text("Sign in to Facebook")) { Owner = this };
+            window.ShowDialog();
+            if (window.Session != null && _model.SetPassword(a.Id, window.Session) && off) _model.Retry(a.Id);
+        }
+
         private void AskGroupLink(SomeRoomModel.Account a)
         {
             var dialog = Dialog(Text("Join a group"));
@@ -1540,7 +1561,7 @@ namespace Roda
 
         private void ShowLinkCode(SomeRoomModel.Account a)
         {
-            _codeShown.Add(a.Id);   // "Link again..." opens this before the code is there
+            _signInShown.Add(a.Id);   // "Link again..." opens this before the code is there
             var dialog = Dialog(Text("Link to your phone"));
             var panel = new StackPanel { Margin = new Thickness(14) };
             (string Qr, int State, string Error) shown = default;
@@ -1614,10 +1635,10 @@ namespace Roda
                 var chosen = (service.SelectedItem as ComboBoxItem)?.Tag as string;
                 bool phone = chosen == SomeRoomModel.WhatsApp;
                 nameLabel.Text = Text(phone ? "Phone number, with country code" : "Name");
-                // Both sign in by a code the phone scans
-                bool code = phone || chosen == SomeRoomModel.Discord;
-                passwordLabel.Visibility = password.Visibility = code ? Visibility.Collapsed : Visibility.Visible;
-                if (code) password.Clear();
+                // WhatsApp and Discord sign in by a code the phone scans, Messenger on Facebook's own page
+                bool elsewhere = phone || chosen == SomeRoomModel.Discord || chosen == SomeRoomModel.Messenger;
+                passwordLabel.Visibility = password.Visibility = elsewhere ? Visibility.Collapsed : Visibility.Visible;
+                if (elsewhere) password.Clear();
             }
             service.SelectionChanged += (s, e) => { Labels(); Settings(); };
             Labels();
@@ -1692,14 +1713,17 @@ namespace Roda
             if (_model.Extras(a.Protocol))
             {
                 // 3949A
+                bool facebook = a.Protocol == SomeRoomModel.Messenger;
                 Button other = null;
                 if (a.Connected)
                     other = Btn("Sign out...", () => RodaMessage.ShowOkCancel(dialog,
-                        Text("This PC leaves your phone's Linked devices. Your saved chats stay on this PC. To come back, scan a new code."),
+                        Text(facebook ? "This PC signs out of Facebook. Your saved chats stay on this PC. To come back, sign in again."
+                            : "This PC leaves your phone's Linked devices. Your saved chats stay on this PC. To come back, scan a new code."),
                         Text($"Sign out of {a.Title}?"), RodaMessageImage.Warning, Text("Sign out"), Text("Cancel"),
                         result => { if (result == true) _model.SignOut(a.Id); }));
                 else if (a.SignedOut || a.State == 0)
-                    other = Btn("Link again...", () => { dialog.Close(); LinkAgain(a); });
+                    other = facebook ? Btn("Sign in...", () => { dialog.Close(); SignIn(a); })
+                        : Btn("Link again...", () => { dialog.Close(); LinkAgain(a); });
                 if (other != null)
                 {
                     other.Margin = new Thickness(6, 0, 0, 0);
