@@ -88,6 +88,8 @@
     <SolidColorBrush Color="#FF4FBF8A" x:Key="RodaAlertGreen" />
     <SolidColorBrush Color="#FFF2D14B" x:Key="RodaAlertYellow" />
     <SolidColorBrush Color="#FFE5534B" x:Key="RodaAlertRed" />
+    <!-- 4200B: the microphone and camera sign; the light themes have a darker one -->
+    <SolidColorBrush Color="#FFFF5A4F" x:Key="RodaRecording" />
     <SolidColorBrush Color="#FF4DA3FF" x:Key="RodaAlertBlue" />
     <SolidColorBrush Color="#FFE0473C" x:Key="RodaDanger" />
     <SolidColorBrush Color="#FF3FA85A" x:Key="RodaBarProgressGood" />

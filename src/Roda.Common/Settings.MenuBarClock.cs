@@ -30,6 +30,14 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraMeter, value);
         }
 
+        // 935A: the sign that the microphone or camera is in use; it shows only while one is
+        private bool _enableMenuExtraInUse = true;
+        public bool EnableMenuExtraInUse
+        {
+            get => _enableMenuExtraInUse;
+            set => Set(ref _enableMenuExtraInUse, value);
+        }
+
         // 2892A (13 Dec 2026): the speed and wheel chosen in Roda per device, given back to a device that forgot them
         // while it slept: "MX Master 3S=1600,16" (LogitechDeviceLogic in Roda.MenuBarExtensions)
         private string _logitechDeviceChoices = "";

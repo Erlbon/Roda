@@ -324,7 +324,7 @@
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets\nState: Not built\nMissing: No ConsentStore / CapabilityAccessManager reading, no Bluetooth battery code\nWaits on: Nothing written",
+      "notes": "Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets\nState: Part built (microphone and camera sign)\nMissing: location and screen capture, other brands' Bluetooth battery\nWaits on: Nothing written",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -726,13 +726,13 @@
     {
       "number": "1303",
       "title": "Mic and camera sign from Windows' privacy records",
-      "column": "Decided",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "small",
-      "notes": "Mic and camera sign from Windows' privacy records\nState: Not built\nMissing: See 935",
+      "notes": "Mic and camera sign from Windows' privacy records\nState: Built, not tried\nMissing: the audio-session second check",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1497,7 +1497,7 @@
       "approver": "",
       "link": "",
       "effort": "small",
-      "notes": "In-use sign covers microphone, camera, location, screen capture\nState: Not built\nMissing: See 935",
+      "notes": "In-use sign covers microphone, camera, location, screen capture\nState: Part built\nMissing: location and screen capture",
       "history": [
         {
           "when": "2026-12-16 14:00",

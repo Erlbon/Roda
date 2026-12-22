@@ -4690,6 +4690,9 @@
   "Busiest by CPU": "Mest CPU-bruk",
   "Busiest by memory": "Mest minnebruk",
   "CPU and RAM": "CPU og RAM",
+  "Mic and camera in use": "Mikrofon og kamera i bruk",
+  "Microphone in use by {0}": "Mikrofonen brukes av {0}",
+  "Camera in use by {0}": "Kameraet brukes av {0}",
   "CPU {0}": "CPU {0}",
   "CPU {0}   RAM {1} % ({2} of {3})": "CPU {0}   RAM {1} % ({2} av {3})",
   "Reading the programs…": "Leser programmene …",
@@ -7237,6 +7240,12 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+    "M1.5,5 L11.5,5 L11.5,13 L1.5,13 Z": "a drawn shape (path data)",
+    "M11.5,8 L16.5,5.5 L16.5,12.5 L11.5,10 Z": "a drawn shape (path data)",
+    "M3.5,8 A5.5,5.5 0 0 0 14.5,8 M9,13.5 L9,17 M6,17 L12,17": "a drawn shape (path data)",
+    "M6,4 A3,3 0 0 1 12,4 L12,8 A3,3 0 0 1 6,8 Z": "a drawn shape (path data)",
+    "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M6 11a6 6 0 0 0 12 0 M12 17v4": "a drawn shape (path data)",
+    "Roda microphone and camera watch": "a thread's name, only seen in a debugger",
     "Window events": "a thread's name, only seen in a debugger",
     "M0,0 H10 V10 H0 Z": "a drawn shape (path data)",
     "M0,3 H7 V10 H0 Z M3,3 V0 H10 V7 H7": "a drawn shape (path data)",

@@ -276,7 +276,7 @@ Detail rows: [section 3](#3-decided-yes-from-muelle-3-dec-ideas-only-our-own-c).
 |---|---|---|---|---|---|
 | 933 | Bar hides only while the active window reaches under it | medium | Not built | No such mode in `Roda.Taskbar` | "Before 933" is 867 (auto-hide) |
 | 934 | Replace a bar that has stopped responding (hung) | medium | Not built | `IsHungAppWindow` exists only for window buttons (`RodaBar.xaml.cs:414`); `Watchdog.cs` only handles a crashed process | Extends 482 (built); VM test of the watchdog |
-| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Not built | No `ConsentStore` / `CapabilityAccessManager` reading, no Bluetooth battery code | Nothing written |
+| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Part built | Built 23 Dec 2026: the microphone and camera sign on the menu bar (red, pulsing, names the program; 4200B recording red, 4201B thin line only). Not tried in a running Roda. Missing: location and screen capture (1926B), other brands' Bluetooth battery (1304) | Nothing written |
 
 ### Section 3b: From the shell survey
 
@@ -308,7 +308,7 @@ Detail rows: [section 3e](#3e-decided-yes-from-the-github-sweep-4-dec-2026).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1303 | Mic and camera sign from Windows' privacy records | small | Not built | See 935 | - |
+| 1303 | Mic and camera sign from Windows' privacy records | small | Built, not tried | `PrivacyUse.cs`, `InUseSign.cs`; the audio-session second check for the microphone is not built | - |
 | 1304 | Mouse and headset batteries (BLE 0x180F, Windows' own level); Logitech's mice and keyboards over HID++ (12 Dec 2026) | medium | Part built | Logitech: built on branch claude/mouse-keyboard-devices (2890C, 2891B, 2892A: `MouseMenu`, `LogitechDevices.cs`), not tried on a real device; other brands: no Bluetooth battery code | Logitech: a try with a real mouse and receiver (the VM needs USB passed through) |
 | 1308 | Safety journal: write down before moving or hiding another program's window | small (in each card) | Not built | No journal; the cards that need it (931, 904, 905) are Later | - |
 | 1309 | VM round: kill Roda with a maximised window; does the dead bar's space stay reserved | small | Not built | Test only | VM round |
@@ -421,7 +421,7 @@ Detail rows: [section 3t](#3t-decided-yes-what-the-menu-bar-is-for-7-dec-2026-ca
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Not built | See 935 | - |
+| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Part built | Microphone and camera built; location and screen capture not built | - |
 | 1927A | Now Playing item on the menu bar | small | Not built | `MediaSessions.cs` is used by the media desktop only (gap analysis: "`MediaSessions.cs` on the media desktop only") | - |
 | 1928A | A » button for what does not fit on the right side | small | Part built | With the status panel on, what does not fit shows on its rail until there is room, tray first (20 Dec 2026). No » button; with the panel off the right side is still cut off | - |
 
