@@ -106,6 +106,9 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>How a console's games are started on this PC.</summary>
         public Func<GameSystem, StarterState> Starter { get; set; } = s => new StarterState();
 
+        /// <summary>3981A: how many minutes Roda has seen a game run.</summary>
+        public Func<GameEntry, int> PlayMinutes { get; set; } = g => 0;
+
         /// <summary>3672A: a DOS game's music, true for MT-32; null when there are no MT-32 ROMs, and no choice is shown.</summary>
         public Func<GameEntry, bool?> DosMt32 { get; set; } = g => null;
 
@@ -269,7 +272,7 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
             var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
-            List<string> parts = FactParts(g);
+            List<string> parts = FactParts(g, PlayMinutes(g));
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i > 0) facts.Inlines.Add(new System.Windows.Documents.Run(" · "));
@@ -298,11 +301,12 @@ namespace Roda.FeatureDesktops.Games
         }
 
         /// <summary>"NES · Last played 27 Apr 2026 · 512 KB · Started with ares".</summary>
-        public static List<string> FactParts(GameEntry g)
+        public static List<string> FactParts(GameEntry g, int playedMinutes = 0)
         {
             var parts = new List<string>();
             parts.Add(g.LastPlayed == null ? "Never played"
                 : string.Format(CultureInfo.InvariantCulture, "Last played {0}", g.LastPlayed.Value.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
+            if (playedMinutes > 0) parts.Add(GameText.Playtime(playedMinutes));
             string size = Size(g.Size);
             if (size != null) parts.Add(size);
             return parts;
