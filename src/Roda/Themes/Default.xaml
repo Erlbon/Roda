@@ -3082,7 +3082,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Thumb}">
-                    <Border CornerRadius="5"
+                    <deco:DecoBorder CornerRadius="4"
                             BorderThickness="1">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -3105,7 +3105,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                    </Border>
+                    </deco:DecoBorder>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -3115,6 +3115,10 @@
         <Border Background="Transparent">
             <Track Name="PART_Track"
                    IsDirectionReversed="true">
+                <Track.Resources>
+                    <!-- The handle is never shorter than half of this: a long list had it as a dot -->
+                    <system:Double x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">64</system:Double>
+                </Track.Resources>
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Style="{StaticResource ScrollBarPageButton}"
                                   Command="ScrollBar.PageUpCommand" />
@@ -3135,6 +3139,10 @@
         <Border Background="Transparent">
             <Track Name="PART_Track"
                    IsDirectionReversed="False">
+                <Track.Resources>
+                    <!-- The handle is never shorter than half of this: a long list had it as a dot -->
+                    <system:Double x:Key="{x:Static SystemParameters.HorizontalScrollBarButtonWidthKey}">64</system:Double>
+                </Track.Resources>
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Style="{StaticResource ScrollBarPageButton}"
                                   Command="ScrollBar.PageLeftCommand" />

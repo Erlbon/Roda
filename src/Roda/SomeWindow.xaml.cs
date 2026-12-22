@@ -302,6 +302,9 @@ namespace Roda
 
             _messages.Margin = new Thickness(24, 4, 24, 12);
             _scroll.Content = _messages;
+            // Messages widen with the window: three quarters of the chat, never less than 480
+            Resources["SomeMessageWidth"] = 480.0;
+            _scroll.SizeChanged += (s, e) => Resources["SomeMessageWidth"] = Math.Max(480, e.NewSize.Width * 0.75);
             _scroll.SetResourceReference(BackgroundProperty, "SettingsTextBoxBackground");
             right.Children.Add(_scroll);
             root.Children.Add(right);
@@ -898,7 +901,8 @@ namespace Roda
             var side = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             who.HorizontalAlignment = side;
             who.Margin = new Thickness(6, 12, 6, 3);
-            var box = new StackPanel { HorizontalAlignment = side, MaxWidth = 480 };
+            var box = new StackPanel { HorizontalAlignment = side };
+            box.SetResourceReference(MaxWidthProperty, "SomeMessageWidth");
             var said = new StackPanel { Margin = new Thickness(18, 10, 18, 10) };
             box.Children.Add(who);
             var bubble = Bubble(said, l.Own);
