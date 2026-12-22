@@ -26,7 +26,7 @@
                       -Action Restore -CheckpointName 'Before tailscaled test'.
 
 .EXAMPLE
-    .\Host-RodaVm.ps1 -Action Prepare -VMName Win11-Roda -RodaFolder <publish folder>
+    .\Host-RodaVm.ps1 -Action Prepare -VMName Win11-Roda -RodaFolder <publish folder> -TestUser <the user's folder under C:\Users in the VM>
 .EXAMPLE
     .\Host-RodaVm.ps1 -Action Update -VMName Win11-Roda -RodaFolder <publish folder>
 .EXAMPLE
@@ -45,8 +45,9 @@ param(
     [string]$CheckpointName = 'Before Roda shell test',
     # Default: .\results beside this script (set below: Windows PowerShell 5.1 leaves $PSScriptRoot empty in param defaults)
     [string]$ResultsFolder,
-    # Prepare: the test user's name in the VM (its Startup folder is used), and whether to leave the VM running as it is
-    [string]$TestUser = 'rodatest',
+    # Prepare: the test user's name in the VM, as its folder under C:\Users (its Startup folder is used); required, since
+    # a wrong one puts the starter in another profile and Prepare then waits for nothing. And whether to leave the VM running as it is
+    [string]$TestUser,
     [switch]$NoRestart
 )
 
@@ -128,6 +129,7 @@ if ($vm.State -ne 'Running' -and $Action -ne 'Restore') { throw "VM '$VMName' is
 
 switch ($Action) {
     'Prepare' {
+        if (-not $TestUser) { throw "-TestUser is needed for Prepare: the test user's folder name under C:\Users in $VMName." }
         $hashes = Get-RodaHashes
         # A second Prepare keeps the first checkpoint: two of one name break Restore
         if (Get-VMSnapshot -VM $vm -Name $CheckpointName -ErrorAction SilentlyContinue) {

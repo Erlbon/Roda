@@ -521,7 +521,19 @@ Not decided, from the same talk (Claude's critique, no answer from Erlend yet):
 - Whether a hidden tray icon's alert breaks through to the global tray (a dot on the tray button), and whether the tray keeps one small button or none. 3707A built the rail's button with a dot for any change of an icon that is only in the list; telling an alert from an ordinary change is still untried. Whether Windows lets Roda tell an alert from an ordinary icon change has not been tried.
 - Which room each tray icon goes in. Only Discord and the VPN are answered; a proposed list for the rest (read from `HKCU\Control Panel\NotifyIconSettings`, which also holds old entries) was given, with no answer.
 
-### Section 3ao: Emulators in the Games room
+### Section 3bd: Games room ideas from Vela (22 Dec 2026, cards 3980-3985)
+
+Vela (https://github.com/novaprod/Vela, MIT) is in `docs/INSPIRATION.md`. Decided on the page "Roda: ideas from Vela" on 22 Dec 2026: 3980A 3981A 3982A 3983A 3984B 3985B, every one the recommendation. None is built. The state of Roda's Games code was read in `src/Roda.FeatureDesktops/Games` on `main` only.
+
+| Card | What | Effort | State | Missing |
+|---|---|---|---|---|
+| 3980A | A Roda menu over a running game, opened by a hotkey and the pad's Home button: Resume, Close game (asks nicely, then forces), Volume, Back to the Games room, Sleep. It gives the focus back (3706A) | medium | Part built | 22 Dec 2026 (PR 551, in main): Ctrl+Alt+Home with a game in front opens the menu (Resume, Close game, Volume, Back to the Games room, Sleep the PC); Close game asks, waits 8 seconds, then ends the process tree (`GameMenuWindow.cs`, `GameClose.cs`). Tests pass for Close game only; the menu was never opened in a running Roda, nor tried over exclusive full screen. Missing: the pad's Home button (Roda reads no controller yet) |
+| 3981A | Roda counts play time itself for games it starts, in every tab, and knows which processes belong to the game, so Close game works everywhere. Steam keeps Steam's own numbers; games started outside Roda are not counted and are marked | medium | Not built | Steam play time is read from Steam's files (`SteamLibrary.cs`); no tracking for ScummVM, DOS or console games |
+| 3982A | A game page with no account, opened from a row: description, requirements, reviews, players now, news, screenshots, Steam achievements. Setting "Look up game information online", on by default, sends only the game's number or title; cached; nothing runs unless the page is opened. Not checked: that Steam's public pages allow this use | large | Not built | Everything; Roda has rows only |
+| 3983A | One tab per store (Epic and GOG first), each reading that launcher's local files; a game starts through its launcher. Which stores he uses is not on record. Touches the tray-by-room cards (3700A) | large | Not built | Everything |
+| 3984B | Keep as is: desk first, no pointer mode, on-screen keyboard or controller test page | - | Decided no change | - |
+| 3985B | Keep as is: one list per tab | - | Decided no change | - |
+
 
 Detail rows: section 3ao, "Questions for Erlend".
 

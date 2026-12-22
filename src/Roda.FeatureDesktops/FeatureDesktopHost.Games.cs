@@ -11,10 +11,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -89,11 +91,14 @@ namespace Roda.FeatureDesktops
                 _gamesTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(3) };
                 _gamesTimer.Tick += (s, e) => GamesTick();
                 _gamesTimer.Start();
+                _gameMenuKey = HotKeyManager.RegisterHotKey(GameMenuKeys, _ => OpenGameMenu(), "Game menu");
             }
             else if (!want && _gamesTimer != null)
             {
                 _gamesTimer.Stop();
                 _gamesTimer = null;
+                HotKeyManager.UnregisterHotKey(_gameMenuKey);
+                _gameMenuKey = null;
             }
             PlaceLibraries();
         }
@@ -204,6 +209,8 @@ namespace Roda.FeatureDesktops
             _edgeTimer?.Stop();
             _gamesTimer?.Stop();
             _gamesTimer = null;
+            HotKeyManager.UnregisterHotKey(_gameMenuKey);
+            _gameMenuKey = null;
             CloseConsoles();
         }
 
@@ -337,6 +344,62 @@ namespace Roda.FeatureDesktops
             List<SteamGame> busy = _steam?.Games.Where(g => g.Progress != null).ToList();
             if (busy == null || busy.Count == 0) return null;
             return string.Join("   ", busy.Select(g => "↓ " + g.Name + " " + Math.Round(g.Progress.Value * 100) + "%"));
+        }
+
+        #endregion
+
+        #region The menu over a running game (3980A)
+
+        private static readonly string[] GameMenuKeys = { "Ctrl", "Alt", nameof(System.Windows.Input.Key.Home) };
+        private HotKey _gameMenuKey;
+        private GameMenuWindow _gameMenu;
+
+        [DllImport("powrprof.dll")] private static extern bool SetSuspendState(bool hibernate, bool force, bool disableWakeEvent);
+
+        /// <summary>Ctrl+Alt+Home with a game in front (a Steam game, a console game, or any program in a library tab):
+        /// Resume, Close game, Volume, Back to the Games room, Sleep the PC. Nothing opens over other programs.</summary>
+        private void OpenGameMenu()
+        {
+            IntPtr hwnd = Native.GetForegroundWindow();
+            if (_gameMenu != null || hwnd == IntPtr.Zero) return;
+            string path = Native.ProgramPath(hwnd, out uint pid);
+            GameLibraryWindow library = _libraries.Values.FirstOrDefault(w => w.Tabs.Has((int)pid));
+            if (library == null && !IsGame(path)) return;
+
+            string name = _steam?.GameOf(path)?.Name ?? ConsoleGameNameOnBar(path) ?? Path.GetFileNameWithoutExtension(path);
+            void Focus() => Tabs.TabNative.Focus(hwnd);
+            _gameMenu = new GameMenuWindow(name, Focus, () => CloseGame((int)pid), () =>
+            {
+                if (library != null) { library.Tabs.ShowHome(); library.Activate(); }
+                else ShowWin(hwnd, SW_MINIMIZE);
+            }, () => SetSuspendState(false, false, false));
+            _gameMenu.Dismissed += Focus;
+            _gameMenu.Closed += (s, e) => _gameMenu = null;
+            var box = Native.ScreenOf(hwnd).Bounds;
+            _gameMenu.Loaded += (s, e) =>
+            {
+                var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(_gameMenu);
+                int w = (int)(_gameMenu.ActualWidth * dpi.DpiScaleX), h = (int)(_gameMenu.ActualHeight * dpi.DpiScaleY);
+                Native.SetWindowPos(new WindowInteropHelper(_gameMenu).Handle, IntPtr.Zero, box.Left + (box.Width - w) / 2, box.Top + (box.Height - h) / 2, 0, 0, SWP_NOSIZE | Native.SWP_NOZORDER);
+            };
+            _gameMenu.Show();
+        }
+
+        private const int SW_MINIMIZE = 6;
+        private const uint SWP_NOSIZE = 0x1;
+
+        /// <summary>Asks the game's windows to close as their own close button does; ends the game after a short wait.</summary>
+        private static async void CloseGame(int pid)
+        {
+            await GameClose.CloseAsync(
+                () => IsRunning(pid),
+                () => { foreach (Tabs.WindowInfo w in Tabs.TabNative.WindowsOf(pid)) if (w.Visible) Native.PostMessage(w.Handle, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero); },
+                () =>
+                {
+                    try { using Process p = Process.GetProcessById(pid); p.Kill(entireProcessTree: true); }
+                    catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception) { }   // it ended meanwhile, or is not Roda's to end
+                },
+                Task.Delay);
         }
 
         #endregion

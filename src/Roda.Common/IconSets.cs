@@ -30,7 +30,8 @@ namespace Roda.Common
             PowerRail = "PowerRail",   // the power sign at the size of the rail's button: the coloured set's brass fills the box
             PowerPlan = "PowerPlan",   // the power plan item's dial and knob (PowerDial): the thin set's K1, the coloured set's K3 (3833)
             PinIn = "PinIn", PinOut = "PinOut",   // the pushpin pinned (stuck in, with its shadow) and not pinned (the whole needle)
-            Attach = "Attach";   // the paperclip in SoMe's reply field (3940B)
+            Attach = "Attach",   // the paperclip in SoMe's reply field (3940B)
+            RemoteWindow = "RemoteWindow", RemoteSignOut = "RemoteSignOut", RemoteDisconnect = "RemoteDisconnect";   // the bar, in a remote session
 
         public static string Key(string icon) => "Icon." + icon;
 
