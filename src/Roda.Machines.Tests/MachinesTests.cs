@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Roda.Machines;
 using Xunit;
 
@@ -216,6 +218,56 @@ namespace Roda.Machines.Tests
             Assert.Equal("ubuntu (3)", NewMachine.SuggestName(@"D:\x\ubuntu.iso", new[] { "Ubuntu", "ubuntu (2)" }));
             Assert.Equal("Windows", NewMachine.GuessSecureBoot(@"D:\x\Win11_25H2.iso"));
             Assert.Equal("Linux", NewMachine.GuessSecureBoot(@"D:\x\debian-13.iso"));
+        }
+    }
+
+    public sealed class ConvertDiskTests : IDisposable
+    {
+        private readonly string _dir = Directory.CreateTempSubdirectory("roda-convert-").FullName;
+
+        public void Dispose() => Directory.Delete(_dir, true);
+
+        // A batch file in qemu-img's place. cmd splits "subformat=dynamic" in two, so the disk is %8 and the output %9.
+        private (string QemuImg, string Disk) StandIn(params string[] lines)
+        {
+            string qemuImg = Path.Combine(_dir, "qemu-img.cmd");
+            File.WriteAllLines(qemuImg, lines.Prepend("@echo off"));
+            string disk = Path.Combine(_dir, "old.qcow2");
+            File.WriteAllText(disk, "disk");
+            return (qemuImg, disk);
+        }
+
+        private IEnumerable<string> Files() => Directory.GetFiles(_dir).Select(Path.GetFileName).OrderBy(n => n);
+
+        [Fact]
+        public void TheVhdxIsThereOnlyOnceItIsWhole()
+        {
+            // fails if the .vhdx name is already taken while the converting goes on
+            var (qemuImg, disk) = StandIn("echo whole>%9", "if exist \"%~dpn8.vhdx\" exit /b 1");
+            string made = NewMachine.ConvertToVhdx(qemuImg, disk);
+            Assert.Equal("whole", File.ReadAllText(made).Trim());
+            Assert.Equal(new[] { "old.qcow2", "old.vhdx", "qemu-img.cmd" }, Files());
+        }
+
+        [Fact]
+        public void AFailedConversionLeavesNoFileAndSaysWhy()
+        {
+            var (qemuImg, disk) = StandIn("echo half>%9", "echo No space left on device 1>&2", "exit /b 1");
+            var error = Assert.Throws<InvalidOperationException>(() => NewMachine.ConvertToVhdx(qemuImg, disk));
+            Assert.Contains("No space left on device", error.Message);
+            Assert.Equal(new[] { "old.qcow2", "qemu-img.cmd" }, Files());
+        }
+
+        [Fact]
+        public async Task AStoppedConversionLeavesNoFile()
+        {
+            var (qemuImg, disk) = StandIn("echo half>%9", "ping -n 60 127.0.0.1 >nul");
+            using var stop = new CancellationTokenSource();
+            var converting = Task.Run(() => NewMachine.ConvertToVhdx(qemuImg, disk, stop.Token));
+            while (Files().Count() < 3 && !converting.IsCompleted) await Task.Delay(50);   // until it has begun writing
+            stop.Cancel();
+            await Assert.ThrowsAsync<OperationCanceledException>(() => converting.WaitAsync(TimeSpan.FromSeconds(20)));
+            Assert.Equal(new[] { "old.qcow2", "qemu-img.cmd" }, Files());
         }
     }
 

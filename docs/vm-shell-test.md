@@ -131,6 +131,7 @@ channel off, and never in RodaPE.
 | `Roda.exe /ctl fault kind=pool` | The same on a thread-pool thread |
 | `Roda.exe /ctl fault kind=timer` | The same in a timer's tick on the UI thread |
 | `Roda.exe /ctl fault kind=hang seconds=N` | The UI thread does nothing for N seconds (1 to 600) |
+| `Roda.exe /ctl fault kind=wait seconds=N` | The UI thread waits for a task for N seconds (1 to 600): it handles sent messages, but no clicks or keys |
 | `Roda.exe /ctl fault kind=exit code=N` | Roda ends at once with exit code N (0 to 255), with no tidying up |
 | `Roda.exe /ctl fault kind=kill` | Roda is ended as Task Manager would end it |
 

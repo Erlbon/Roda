@@ -1,0 +1,91 @@
+// Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+// 22 Dec 2026, card 2827: how the watchdog asks whether Roda still answers. A sent message is not enough: a window
+// thread waiting in .NET (Task.GetAwaiter().GetResult(), WaitOne, Process.WaitForExit) still handles sent messages,
+// but no posted ones, so no click and no key. Roda therefore also answers a posted question, by setting an event.
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Interop;
+
+namespace Roda.Common
+{
+    public static class HangProbe
+    {
+        private static readonly uint Question = RegisterWindowMessageW("Roda.StillThere");
+        private static EventWaitHandle _answer;
+        private static HwndSource _window;
+
+        private static string AnswerName(int pid) => @"Local\Roda.StillThere." + pid;
+
+        /// <summary>Called on the window thread: from now on it answers the posted question.</summary>
+        public static void Listen()
+        {
+            _answer = NewAnswer();
+            // a window of its own, so that the loops of message boxes and menus deliver the question too; top-level
+            // and never shown, as the watchdog only finds top-level windows
+            _window = new HwndSource(new HwndSourceParameters("Roda still there") { WindowStyle = 0, Width = 0, Height = 0 });
+            _window.AddHook((IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+            {
+                if ((uint)message == Question) _answer?.Set();
+                return IntPtr.Zero;
+            });
+        }
+
+        private static EventWaitHandle NewAnswer() => new EventWaitHandle(false, EventResetMode.AutoReset, AnswerName(Environment.ProcessId));
+
+        /// <summary>For a wait the window thread must itself sit out, longer than the watchdog's limit: meanwhile only
+        /// sent messages are asked for. Everything else belongs on another thread.</summary>
+        public static void WaitOnPurpose(Action wait)
+        {
+            bool listening = _answer != null;
+            _answer?.Dispose();
+            _answer = null;
+            try { wait(); }
+            finally { if (listening) _answer = NewAnswer(); }
+        }
+
+        /// <summary>True when every top-level window of the process handles a sent message, and, when the process
+        /// listens, its window thread takes a posted one, each within the time; otherwise silent says which did not.
+        /// A process with no windows yet answers.</summary>
+        public static bool Answers(int pid, int timeoutMs, bool askPosted, out string silent)
+        {
+            EventWaitHandle answer = null;
+            if (askPosted) EventWaitHandle.TryOpenExisting(AnswerName(pid), out answer);
+            using (answer)
+            {
+                answer?.Reset();
+                string silentWindow = null;
+                EnumWindows((hWnd, _) =>
+                {
+                    GetWindowThreadProcessId(hWnd, out uint owner);
+                    if (owner != (uint)pid) return true;
+                    if (answer != null) PostMessageW(hWnd, Question, IntPtr.Zero, IntPtr.Zero);
+                    if (SendMessageTimeoutW(hWnd, WM_NULL, IntPtr.Zero, IntPtr.Zero, SMTO_BLOCK_ABORTIFHUNG, (uint)timeoutMs, out _) != IntPtr.Zero) return true;
+                    var name = new StringBuilder(256);
+                    GetClassNameW(hWnd, name, name.Capacity);
+                    silentWindow = "window class " + name;
+                    return false;
+                }, IntPtr.Zero);
+
+                if (silentWindow == null && answer != null && !answer.WaitOne(timeoutMs))
+                    silentWindow = "its window thread takes no clicks or keys";
+                silent = silentWindow;
+                return silent == null;
+            }
+        }
+
+        private const uint WM_NULL = 0;
+        private const uint SMTO_BLOCK_ABORTIFHUNG = 0x0001 | 0x0002;
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr hWnd, StringBuilder name, int max);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern uint RegisterWindowMessageW(string name);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SendMessageTimeoutW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
+    }
+}

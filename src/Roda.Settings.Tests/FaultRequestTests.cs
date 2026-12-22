@@ -42,6 +42,7 @@ namespace Roda.Settings.Tests
             Assert.Null(error);
             Assert.Equal(FaultKind.Hang, request.Kind);
             Assert.Equal(60, request.Seconds);
+            Assert.Equal(FaultKind.Wait, FaultRequest.Parse(Args("kind", "wait", "seconds", "60"), out _).Kind);
 
             foreach (string bad in new[] { null, "", "0", "-5", "601", "ten", "1.5" })
             {

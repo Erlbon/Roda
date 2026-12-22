@@ -6,6 +6,7 @@
 //   Roda.exe /ctl fault kind=pool               the same on a thread-pool thread
 //   Roda.exe /ctl fault kind=timer              the same in a timer's tick on the UI thread
 //   Roda.exe /ctl fault kind=hang seconds=N     the UI thread does nothing for N seconds (1..600)
+//   Roda.exe /ctl fault kind=wait seconds=N     the UI thread waits for a task for N seconds (1..600)
 //   Roda.exe /ctl fault kind=exit code=N        Roda ends at once with exit code N (0..255), with no tidying up
 //   Roda.exe /ctl fault kind=kill               Roda is ended as Task Manager would end it
 //
@@ -16,6 +17,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Threading;
 using Roda.Common;
 
@@ -69,6 +71,9 @@ namespace Roda
                 case FaultKind.Hang:
                     int ms = request.Seconds * 1000;
                     return () => ui.BeginInvoke(DispatcherPriority.Send, new Action(() => Thread.Sleep(ms)));
+                case FaultKind.Wait:
+                    int waitMs = request.Seconds * 1000;
+                    return () => ui.BeginInvoke(DispatcherPriority.Send, new Action(() => Task.Delay(waitMs).GetAwaiter().GetResult()));
                 case FaultKind.Exit:
                     int code = request.Code;
                     return () => Environment.Exit(code);

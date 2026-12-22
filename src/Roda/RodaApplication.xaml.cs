@@ -286,7 +286,9 @@ namespace Roda
                 var window = System.Linq.Enumerable.FirstOrDefault(System.Linq.Enumerable.OfType<Window>(Windows), w => new WindowInteropHelper(w).Handle != IntPtr.Zero);
                 if (window != null) hwnd = new WindowInteropHelper(window).Handle;
                 if (hwnd != IntPtr.Zero) blocked = ShutdownBlockReasonCreate(hwnd, Roda.Machines.MachinesText.L("Saving virtual machines before Windows signs out..."));
-                var (saved, notSaved) = service.SaveRunningQemuMachines(TimeSpan.FromMinutes(5));
+                (int saved, List<string> notSaved) = (0, null);
+                // minutes on this thread, as Windows waits for this message: the watchdog must not end Roda for it
+                HangProbe.WaitOnPurpose(() => (saved, notSaved) = service.SaveRunningQemuMachines(TimeSpan.FromMinutes(5)));
                 if (saved > 0 || notSaved.Count > 0)
                 {
                     _logger.LogInformation("Session ending: saved {Saved} QEMU machine(s); not saved: {NotSaved}", saved, string.Join(", ", notSaved));
