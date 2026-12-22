@@ -11,7 +11,8 @@ namespace Roda.Common.Ego
     public sealed record EgoMigrationSummary(int MigratedCount, int SkippedCount);
 
     /// <summary>
-    /// Automatic one-time migration from Roda's interim Windows Credential Manager secrets into Spoke-Ego (3855A).
+    /// Moves Roda's Windows Credential Manager secrets into Spoke-Ego (3855A): those from before Ego, and what was saved or
+    /// forgotten while Ego was not running. The newest change wins.
     /// Deletes each legacy Credential Manager entry only after Ego confirms the secret was written and verified.
     /// </summary>
     public static class EgoMigrator
@@ -23,6 +24,8 @@ namespace Roda.Common.Ego
         {
             if (client == null) throw new ArgumentNullException(nameof(client));
             string prefix = string.IsNullOrWhiteSpace(legacyPrefix) ? GarrioSecrets.DefaultPrefix : legacyPrefix.TrimEnd('/');
+
+            await ForgetAsync(client, prefix, ct).ConfigureAwait(false);
 
             string[] targets = WindowsCredentials.ListTargets(prefix + "/*");
             if (targets.Length == 0)
@@ -62,7 +65,53 @@ namespace Roda.Common.Ego
                     WindowsCredentials.Delete(legacyTarget);
             }
 
-            return new EgoMigrationSummary(result.Migrated.Length, result.SkippedExisting.Length);
+            int replaced = 0;
+            if (result.SkippedExisting.Length > 0)
+            {
+                Dictionary<string, DateTimeOffset> inEgo = await UpdatedTimesAsync(client, ct).ConfigureAwait(false);
+                foreach (EgoMigrateItem item in items)
+                {
+                    string target = targetBySecretId[item.SecretId];
+                    if (Array.IndexOf(result.SkippedExisting, item.SecretId) < 0 ||
+                        !(WindowsCredentials.LastWritten(target) > inEgo[item.SecretId]))
+                        continue;
+
+                    await client.SetSecretAsync(item.SecretId, item.Label, item.Value, item.OwnerCaller, ct: ct).ConfigureAwait(false);
+                    WindowsCredentials.Delete(target);
+                    replaced++;
+                }
+            }
+
+            return new EgoMigrationSummary(result.Migrated.Length + replaced, result.SkippedExisting.Length - replaced);
+        }
+
+        /// <summary>Remembers that a secret was forgotten while Ego was not running, so Ego forgets it too when it is back.</summary>
+        public static void RememberForgotten(string prefix, string legacyTarget) =>
+            WindowsCredentials.Write(prefix + ForgottenSuffix + legacyTarget.Substring(prefix.Length), "1");
+
+        private const string ForgottenSuffix = "-forgotten";
+
+        private static async Task ForgetAsync(EgoPipeClient client, string prefix, CancellationToken ct)
+        {
+            string[] markers = WindowsCredentials.ListTargets(prefix + ForgottenSuffix + "/*");
+            if (markers.Length == 0) return;
+
+            Dictionary<string, DateTimeOffset> inEgo = await UpdatedTimesAsync(client, ct).ConfigureAwait(false);
+            foreach (string marker in markers)
+            {
+                if (TryMapGarrioTarget(prefix + ForgottenSuffix, marker, out string secretId, out _) &&
+                    inEgo.TryGetValue(secretId, out DateTimeOffset updated) && WindowsCredentials.LastWritten(marker) > updated)
+                    await client.DeleteSecretAsync(secretId, ct).ConfigureAwait(false);
+                WindowsCredentials.Delete(marker);
+            }
+        }
+
+        private static async Task<Dictionary<string, DateTimeOffset>> UpdatedTimesAsync(EgoPipeClient client, CancellationToken ct)
+        {
+            var times = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+            foreach (EgoSecretMeta secret in await client.ListSecretsMetaAsync("garrio", ct).ConfigureAwait(false))
+                times[secret.SecretId] = secret.UpdatedUtc;
+            return times;
         }
 
         public static bool TryMapGarrioTarget(string prefix, string legacyTarget, out string secretId, out string label)

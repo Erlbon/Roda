@@ -540,13 +540,13 @@ Windows does not show its Win+X menu when Roda is the shell. Decided on the page
 
 | Card | What | Effort | State | Missing |
 |---|---|---|---|---|
-| 3986A | Roda's own menu in place of Windows' Win+X menu | medium | Built, not tried | Tried in a running Roda or the VM |
+| 3986A | Roda's own menu in place of Windows' Win+X menu | medium | Built, Win+X and Esc tried in the VM (22 Dec) | To try: click outside, right-click, tool lines, Admin lines, blur. Win+X needed the keyboard hook (PR 568); Esc and the foot row PR 570 |
 | 3987B | A short list (Windows' tools minus what is one click away, plus Check this PC and Startup list) | - | Replaced | By 3989B-3992A, the same day |
 | 3988A | Opened three ways: Win+X, a right-click on the Roda menu button, a "Power tools" line in the Tools box. It opens under the Roda button on the primary screen's bar | small | Built, not tried | Tried live |
 | 3989B | Command line: Terminal, Windows PowerShell and Command Prompt, each plain and as administrator | small | Built, not tried | Admin lines tried with Windows Terminal's launcher |
 | 3990B | Settings and system: Power Options, Control Panel, Apps and Features, System, Network Connections, Device Manager, Disk Management, Services, Registry Editor, Task Scheduler, Windows Firewall | small | Built, not tried | Tried live |
 | 3991B | Monitor and manage: Task Manager, Event Viewer, Computer Management, Check this PC, Startup list, Run, Resource Monitor, Performance Monitor, System Information | small | Built, not tried | Tried live |
-| 3992A | A foot row of five buttons: Lock, Sign out, Sleep, Restart, Shut down | small | Built, not tried | Tried live |
+| 3992A | A foot row of five buttons: Lock, Sign out, Sleep, Restart, Shut down | small | Built; the row at the bottom seen in the VM (22 Dec) | The buttons clicked (they do the power actions) |
 | (chat) | Icons on the lines, as the other Roda menus have | small | Not built | Erlend's word on whether they are wanted |
 
 
