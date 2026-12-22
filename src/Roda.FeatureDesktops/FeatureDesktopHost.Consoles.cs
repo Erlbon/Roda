@@ -565,17 +565,6 @@ namespace Roda.FeatureDesktops
             ArrangeSoon();
         }
 
-        private static bool IsRunning(int processId)
-        {
-            try
-            {
-                using Process p = Process.GetProcessById(processId);
-                return !p.HasExited;
-            }
-            catch (ArgumentException) { return false; }
-            catch (InvalidOperationException) { return false; }
-        }
-
         private void TellNotStarted(GameEntry g, string why)
         {
             ShellLogger.Warning("Games: " + g.Name + " did not start: " + why);
