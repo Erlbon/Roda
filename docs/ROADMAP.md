@@ -100,6 +100,16 @@ Page "Roda: SoMe and WhatsApp" (https://claude.ai/artifact/WjC5TVMSYmJtHLUKJWHcd
 | 3948B | **A "Members" button opens a column on the right**: picture, name, "admin", "Message". The window keeps its size | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
 | 3949A | **"Sign out..." beside "Remove..." in Accounts**, a question that says what it does, then "Signed out" with "Link again..." | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
 
+### Cards 3960 and 3970-3971: Garrio's window (21 and 22 Dec 2026)
+
+Pages "Roda: Garrio, finding a person" (https://claude.ai/artifact/RrmNtnsZGrCcug2paAXtnx) and "garrio-window-top-bar", outside the repo.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3960C | **One search box instead of "New chat"**: matching chats first, then other people with their numbers | - | Built | Tried in a running Roda with WhatsApp | A release |
+| 3970B | **The window is titled Garrio; the settings menu says "Turn chats off"**, then "Turn chats on" | - | Built | Tried in a running Roda | A release |
+| 3971C | **Minimise, maximise and close as three small Roda-drawn buttons** at the far right, flat until the pointer is on them | - | Built | Tried in a running Roda | A release |
+
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
 Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("User phone backups in the Phone room"). Spun off from Effigi: everyday user backups, not forensic imaging. Desktop build only (`#if !RODAPE`).

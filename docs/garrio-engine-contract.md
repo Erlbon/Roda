@@ -1,7 +1,7 @@
 # Roda and the Garrio engine: Roda's side of the contract
 
 Decision 3110B (Erlend, 15 Dec 2026): Roda starts the chat engine if it is not running and finds the running one again;
-the engine survives a Roda restart and ends at logoff or on "Stop Garrio". The engine is Spoke-Garrio, a program of its
+the engine survives a Roda restart and ends at logoff or on "Turn chats off" (3970B). The engine is Spoke-Garrio, a program of its
 own (private repository, GPL-2.0-or-later, built on libpurple 3). Roda is Apache 2.0 and talks to it over a named pipe; it
 never links, copies or includes it, and Spoke-Garrio is not a submodule of Roda. The engine's message set is its own
 `docs/INTERFACE.md`; this note is only what Roda does.
@@ -29,9 +29,10 @@ chat window is titled so; the engine is libpurple. "The engine" below is the Spo
 3. If the program exits with code 3 the pipe name is taken: another engine runs, so keep connecting to that one. Any other
    exit code, or no pipe in time: state `Failed`.
 4. No program where Roda looks and no engine running: state `Missing`.
-5. When the pipe drops (the engine ended, or "Stop Garrio"), go round again at once; after `Missing` or `Failed`, again
+5. When the pipe drops (the engine ended), go round again at once; after `Missing` or `Failed`, again
    every 10 s. Roda never starts a second engine: the engine itself refuses a second one on a name (exit 3).
-6. `Dispose` ends the client only. The engine keeps running. "Stop Garrio" is the `quit` command.
+6. `Dispose` ends the client only. The engine keeps running. "Turn chats off" disposes the client, then sends `quit`, so
+   that nothing starts it again until "Turn chats on" or SoMe is next opened.
 
 ## The Spoke rule (greying out)
 `GarrioClient.IsAvailable` is true only while connected; `Reason` is the line to show on a greyed item ("Garrio is not

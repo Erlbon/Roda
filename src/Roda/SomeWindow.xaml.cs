@@ -95,7 +95,7 @@ namespace Roda
             Title = "Garrio";   // the room is SoMe; what lives in this window is Garrio
             SetResourceReference(ForegroundProperty, "MenuItemForeground");
             _send = Btn("Send", Send);
-            _settings = Btn("Settings", ShowSettings);
+            _settings = Btn("Settings", ShowSettingsMenu);
             var mark = IconSets.Icon(IconSets.Settings);
             mark.SetBinding(ForegroundProperty, new Binding(nameof(Foreground)) { Source = _settings });
             _settings.Content = mark;
@@ -175,11 +175,13 @@ namespace Roda
         private void Build()
         {
             var title = new DockPanel();
-            foreach (var button in new[] { Btn("Close", Close), _maximise = Btn("Maximise", ToggleMaximise), _settings })
-            {
-                button.Margin = new Thickness(8, 0, 0, 0);
+            var close = Glyph("Close", ButtonLook.Cross(10, 1.1), Close);
+            _maximise = Glyph("Maximise", Mark("M0,0 H10 V10 H0 Z"), ToggleMaximise);
+            var minimise = Glyph("Minimise", Mark("M0,9 H10 M0,10 H0"), () => WindowState = WindowState.Minimized);
+            close.Margin = _maximise.Margin = new Thickness(4, 0, 0, 0);
+            minimise.Margin = new Thickness(10, 0, 0, 0);
+            foreach (var button in new[] { close, _maximise, minimise, _settings })
                 Put(button, System.Windows.Controls.Dock.Right, title);
-            }
             title.Children.Add(new TextBlock { Text = "Garrio", FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
             Put(Band(title, "RodaBarBack", new Thickness(14, 8, 14, 8), new Thickness(0, 0, 0, 1)), System.Windows.Controls.Dock.Top, root);
 
@@ -297,6 +299,28 @@ namespace Roda
             PreviewDrop += (s, e) => DragFiles(e, true);
         }
 
+        /// <summary>A button that is a picture only: flat until the pointer is on it.</summary>
+        private Button Glyph(string english, UIElement picture, Action click)
+        {
+            var b = new Button { Style = (Style)FindResource("RodaIconButton"), Content = picture, Width = 34, Height = 24 };
+            b.Click += (s, e) => click();
+            Called(b, english);
+            return b;
+        }
+
+        private static void Called(Button button, string english)
+        {
+            button.ToolTip = Text(english);
+            System.Windows.Automation.AutomationProperties.SetName(button, Text(english));
+        }
+
+        private static System.Windows.Shapes.Path Mark(string shape)
+        {
+            var mark = new System.Windows.Shapes.Path { Data = Geometry.Parse(shape), StrokeThickness = 1.1, Width = 11, Height = 11 };
+            mark.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarText");
+            return mark;
+        }
+
         private static void Put(UIElement child, System.Windows.Controls.Dock side, DockPanel into)
         {
             DockPanel.SetDock(child, side);
@@ -346,6 +370,24 @@ namespace Roda
             _find.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             if (open) _find.Focus();
             else _find.Clear();
+        }
+
+        private void ShowSettingsMenu()
+        {
+            var menu = new ContextMenu { PlacementTarget = _settings, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            void Item(string english, Action click, bool can = true)
+            {
+                var item = new MenuItem { Header = Text(english), IsEnabled = can };
+                item.Click += (s, e) => click();
+                menu.Items.Add(item);
+            }
+            Item("Accounts...", ShowAccounts, _model.Available);
+            Item("Chat history...", OpenChatHistory);
+            menu.Items.Add(new Separator());
+            // Off means off: the client goes too, or it starts the program again
+            if (SomeRoomHost.Started) Item("Turn chats off", () => _ = SomeRoomHost.StopForChangeAsync());
+            else Item("Turn chats on", SomeRoomHost.Start);
+            menu.IsOpen = true;
         }
 
         private static void OpenChatHistory() =>
@@ -398,7 +440,6 @@ namespace Roda
             _banner.Text = _model.Banner ?? "";
             _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
             bool on = _model.Available;
-            _settings.IsEnabled = on;
             var open = _model.Selected;
             if (open != _draftFor)
             {
@@ -1364,10 +1405,9 @@ namespace Roda
             dialog.ShowDialog();
         }
 
-        private void ShowSettings()
+        private void ShowAccounts()
         {
-            var dialog = Dialog(Text("Settings"));
-            dialog.Width = 500;   // room for its four buttons in one row: at the usual width "Add" was cut off
+            var dialog = Dialog(Text("Accounts"));
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
@@ -1423,7 +1463,6 @@ namespace Roda
             Rows();
             _model.Changed += Rows;
             dialog.Closed += (s, e) => _model.Changed -= Rows;
-            panel.Children.Add(new TextBlock { Text = Text("Accounts"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
             panel.Children.Add(rows);
             panel.Children.Add(new TextBlock { Text = Text("Add account"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 6) });
             panel.Children.Add(new TextBlock { Text = Text("Service") });
@@ -1452,23 +1491,14 @@ namespace Roda
                 if (_model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim(), password.Password, changed))
                     dialog.Close();
             };
-            var stop = Btn("Stop Garrio", () => { dialog.Close(); SomeRoomHost.StopEngine(); });
-            stop.IsEnabled = _model.Available;
-            var history = Btn("Chat history...", () => { dialog.Close(); OpenChatHistory(); });
-            var ends = new DockPanel();
-            Put(stop, System.Windows.Controls.Dock.Left, ends);
-            Put(history, System.Windows.Controls.Dock.Left, ends);
             buttons.Children.Add(add);
-            buttons.Children.Add(Btn("Close", dialog.Close));
+            buttons.Children.Add(Btn("Cancel", dialog.Close));
             // A service can have many settings: they scroll above the buttons, and the dialog, which grows downwards, stays
             // within this window (Windows' work area does not always leave out Roda's bars)
             buttons.Margin = new Thickness(14, 8, 14, 14);
             var root = new DockPanel();
-            ends.Margin = buttons.Margin;
-            buttons.Margin = new Thickness(0);
-            ends.Children.Add(buttons);
-            DockPanel.SetDock(ends, Dock.Bottom);
-            root.Children.Add(ends);
+            DockPanel.SetDock(buttons, Dock.Bottom);
+            root.Children.Add(buttons);
             root.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             dialog.MaxHeight = ActualHeight;
             dialog.SizeChanged += (s, e) => dialog.Top = Math.Max(Top, Math.Min(dialog.Top, Top + ActualHeight - dialog.ActualHeight));
@@ -1530,7 +1560,8 @@ namespace Roda
                 if (_restore == null) part.ClearValue(MarginProperty);
                 else part.Margin = new Thickness(0);
             }
-            _maximise.Content = Text(_restore == null ? "Maximise" : "Restore");
+            _maximise.Content = Mark(_restore == null ? "M0,0 H10 V10 H0 Z" : "M0,3 H7 V10 H0 Z M3,3 V0 H10 V7 H7");
+            Called(_maximise, _restore == null ? "Maximise" : "Restore");
         }
 
         // Windows maximises by itself when the window is dragged to the top edge
