@@ -1,0 +1,65 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using Roda.Common;
+using Xunit;
+
+namespace Roda.Settings.Tests
+{
+    public class HangProbeTests
+    {
+        [Fact]
+        public void A_window_thread_waiting_on_a_task_takes_sent_messages_but_is_not_answering()
+        {
+            var release = new TaskCompletionSource();
+            using var listening = new ManualResetEventSlim();
+            Dispatcher dispatcher = null;
+            IntPtr window = IntPtr.Zero;
+            var thread = new Thread(() =>
+            {
+                dispatcher = Dispatcher.CurrentDispatcher;
+                HangProbe.Listen();
+                window = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("waiting") { WindowStyle = 0 }).Handle;
+                listening.Set();
+                Dispatcher.Run();
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            try
+            {
+                Assert.True(listening.Wait(10_000));
+                Assert.True(Answers(out string silent), silent);
+
+                dispatcher.BeginInvoke(new Action(() => release.Task.GetAwaiter().GetResult()));
+                Thread.Sleep(500);
+
+                Assert.NotEqual(IntPtr.Zero, SendMessageTimeoutW(window, 0, IntPtr.Zero, IntPtr.Zero, 0x3, 2000, out _));   // what was asked before
+                Assert.False(Answers(out silent));
+                Assert.Equal("its window thread takes no clicks or keys", silent);
+
+                release.SetResult();
+                Assert.True(Answers(out silent), silent);
+
+                // a wait said to be on purpose (sign-out saving the machines) is left alone
+                var saved = new TaskCompletionSource();
+                dispatcher.BeginInvoke(new Action(() => HangProbe.WaitOnPurpose(() => saved.Task.GetAwaiter().GetResult())));
+                Thread.Sleep(500);
+                Assert.True(Answers(out silent), silent);
+                saved.SetResult();
+            }
+            finally
+            {
+                release.TrySetResult();
+                dispatcher?.InvokeShutdown();
+                thread.Join();
+            }
+        }
+
+        private static bool Answers(out string silent) => HangProbe.Answers(Environment.ProcessId, 2000, askPosted: true, out silent);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessageTimeoutW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
+    }
+}

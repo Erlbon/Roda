@@ -387,6 +387,9 @@ namespace Roda
             }
 #endif
             StartupMarks.Mark("channels");
+#if !RODAPE
+            HangProbe.Listen();   // 2827: the watchdog's posted question, answered only while this thread takes clicks and keys
+#endif
             int exitCode = app.Run();
 #if !RODAPE
             TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
