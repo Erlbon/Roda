@@ -324,6 +324,7 @@ namespace Roda
                 ? "{0} matches the checksum published beside it and is in place."
                 : "{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
             afterPartChanged(part);
+            if (part.Id == "indago") await Task.Run(Roda.Common.Indago.IndagoPrograms.RenewHelper);
             return true;
         }
 
@@ -351,6 +352,7 @@ namespace Roda
                 await Roda.ActionCentre.InfoScreenAgent.StopAsync(SpokeManager.Instance.FolderOf(part));
                 return true;
             }
+            if (part.Id == "indago") await Roda.Common.Indago.IndagoPrograms.CloseWindowsAsync(SpokeManager.Instance.FolderOf(part));
             string question = SpokeManager.RunningQuestion?.Invoke(part.Id);
             if (question == null) return true;
             if (!await askAsync(DisplayString.Translate(question), DisplayString.Translate("Garrio is running"), DisplayString.Translate("Stop and continue"))) return false;

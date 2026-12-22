@@ -4870,6 +4870,7 @@
   "Installed by its own setup. Its own setup updates and removes it.": "Installert av sitt eget installasjonsprogram. Det oppdaterer og fjerner den.",
   "its own setup put it on this PC and updates it": "dens eget installasjonsprogram la den på denne PC-en og oppdaterer den",
   "its own setup put it on this PC: remove it in Windows' Installed apps": "dens eget installasjonsprogram la den på denne PC-en: fjern den under Installerte apper i Windows",
+  "it came with Roda's setup": "den fulgte med Rodas oppsett",
   "its signature could not be checked": "signaturen kunne ikke kontrolleres",
   "{0} is not signed, or Windows does not trust its signature": "{0} er ikke signert, eller Windows stoler ikke på signaturen",
   "{0} is signed by {1}, not by {2}": "{0} er signert av {1}, ikke av {2}",

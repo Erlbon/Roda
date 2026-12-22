@@ -221,7 +221,9 @@ namespace Roda.Settings.Tests
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[2].Kind);                       // Spoke-Indago, carried inside Roda (11 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[2].Kind);                         // Spoke-Indago, a part of its own (22 Dec 2026)
+            Assert.Equal("RodaFind.exe", list[2].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Indago-0.1.0.1-win-x64.zip", list[2].Asset));
             Assert.Equal("Erlbon/Spoke-Indago", list[2].Repository);
             Assert.Equal(PartKind.BuiltIn, list[3].Kind);                       // Spoke-Otium, carried inside Roda (12 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Otium", list[3].Repository);
@@ -418,6 +420,7 @@ namespace Roda.Settings.Tests
         [InlineData("v11.1.93-roda1", "v11.1.93-roda2", true)]
         [InlineData("v2026-12-17-01", "v2026-12-17-02", true)]
         [InlineData("v0.1.0.1", "v0.1.0.2", true)]
+        [InlineData("v0.1.0.2", "v0.1.0.1", false)]
         [InlineData("v9.2.0", "v9.1.0-late", false)]      // an older version is never offered
         public void A_release_with_the_same_or_no_version_is_told_by_its_tag(string installed, string latest, bool update)
         {
