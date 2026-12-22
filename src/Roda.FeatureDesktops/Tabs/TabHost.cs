@@ -72,6 +72,11 @@ namespace Roda.FeatureDesktops.Tabs
 
         public int Count => _tabs.Count;
 
+        public bool Has(int processId) => _tabs.Any(t => t.ProcessId == processId);
+
+        /// <summary>Back to the home tab: no program's window shows (3980A, "Back to the Games room").</summary>
+        public void ShowHome() => Select(null, focus: false);
+
         /// <summary>Puts a running program in a new tab and shows it. Waits up to 30 seconds for the program's window.
         /// False when the program ended or never showed a window.</summary>
         public async Task<bool> AddAsync(string name, int processId)
