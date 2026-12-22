@@ -62,6 +62,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Meter: return "CPU and RAM";
                 case MenuBarItemOrder.Clipboard: return "Clipboard history";
                 case MenuBarItemOrder.Clock: return "Clock";
+                case MenuBarItemOrder.InUse: return "Mic and camera in use";
                 case MenuBarItemOrder.Search: return "Search box";
                 case MenuBarItemOrder.LightDark: return "Light/dark";       // 2553A
                 case MenuBarItemOrder.Timers: return "Timers";
@@ -122,6 +123,8 @@ namespace Roda.MenuBar
                         sw.On = s.EnableClipboardHistory; sw.Set = v => s.EnableClipboardHistory = v;
                         if (panel && s.EnableClipboardHistory) PlaceSwitch(sw, s, BarObject.Clipboard);
                         break;
+                    case MenuBarItemOrder.InUse:   // 935A
+                        sw.On = s.EnableMenuExtraInUse; sw.Set = v => s.EnableMenuExtraInUse = v; break;
                     case MenuBarItemOrder.Clock:
                         sw.On = s.EnableMenuExtraClock; sw.Set = v => s.EnableMenuExtraClock = v; break;
                     case MenuBarItemOrder.Search:
@@ -186,6 +189,7 @@ namespace Roda.MenuBar
             nameof(Settings.EnableSysTray), nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.EnableScreenGrabber),
             nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout), nameof(Settings.EnableMenuExtraMouse),
             nameof(Settings.EnableClipboardHistory), nameof(Settings.EnableMenuExtraMeter),
+            nameof(Settings.EnableMenuExtraInUse),
             nameof(Settings.MenuBarItemOrder), nameof(Settings.MenuBarScreenModes), nameof(Settings.EnableMenuBarMultiMon),
             nameof(Settings.ClockFaces), nameof(Settings.ClockCounts), nameof(Settings.WorldClocks)
         };

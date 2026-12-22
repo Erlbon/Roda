@@ -18,6 +18,7 @@ namespace Roda.Common
         public const string Bluetooth = "Bluetooth";
         public const string Brightness = "Brightness";
         public const string ActionCentre = "ActionCentre";
+        public const string InUse = "InUse";   // 935A: microphone or camera in use; the desktop build only
         public const string WiFi = "WiFi";
         public const string Keyboard = "Keyboard";
         public const string Mouse = "Mouse";   // 2891B (13 Dec 2026): Logitech mice and keyboards; the desktop build only
@@ -44,7 +45,7 @@ namespace Roda.Common
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
-            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Meter, Clipboard, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
+            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Meter, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
 #endif
         };
 
