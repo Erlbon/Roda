@@ -307,35 +307,9 @@ namespace Roda.MenuBar
             bool converted = false;
             if (!Qemu() && NewMachine.ConvertibleExtensions.Contains(System.IO.Path.GetExtension(file).ToLowerInvariant()))
             {
-                // 1948B: other formats only through a converter already on the PC; Roda brings none
-                string qemuImg = NewMachine.FindQemuImg();
-                if (qemuImg == null)
-                {
-                    Problem(L("Hyper-V cannot use this kind of disk as it is, and no converter is on this PC (qemu-img, part of QEMU). Roda brings none."));
-                    return;
-                }
-                if (MessageBox.Show(this, L("Hyper-V cannot use this disk as it is. Convert it with qemu-img to a new .vhdx file beside it? The original is not changed."),
-                        Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-                Busy(true, L("Converting..."));
-                try
-                {
-                    string source = file;
-                    file = await Task.Run(() => NewMachine.ConvertToVhdx(qemuImg, source, _closing.Token));
-                    converted = true;   // disks from other programs mostly start with BIOS: generation 1 below
-                }
-                catch (OperationCanceledException)
-                {
-                    return;   // the window was closed
-                }
-                catch (Exception ex)
-                {
-                    Problem(L("The disk could not be converted; the original is as it was. {0}", ex.Message));
-                    return;
-                }
-                finally
-                {
-                    Busy(false);
-                }
+                file = await ConvertForHyperV(file);
+                if (file == null) return;
+                converted = true;   // disks from other programs mostly start with BIOS: generation 1 below
             }
             _file.Text = file;
             _file.ToolTip = file;
@@ -352,6 +326,39 @@ namespace Roda.MenuBar
             _windows11.Text = L("Windows 11's installer asks for a TPM, which a machine made here does not have, so it may stop. You can go on.");
             _windows11.Visibility = DiskImage.LooksLikeWindows11(file) ? Visibility.Visible : Visibility.Collapsed;
             ShowRows();
+        }
+
+        /// <summary>1948B: asks, then converts a disk Hyper-V cannot use to a .vhdx beside it. Null when that was not
+        /// done: declined, the window closed, or failed (then the reason is shown).</summary>
+        private async Task<string> ConvertForHyperV(string file)
+        {
+            // the qemu-img of the QEMU Roda uses (Roda's own is not on the PATH), else one on the PC
+            string qemuImg = MachinesMenu.Service.Current.Qemu?.Img ?? NewMachine.FindQemuImg();
+            if (qemuImg == null)
+            {
+                Problem(L("Hyper-V cannot use this kind of disk as it is, and no converter is on this PC (qemu-img, part of QEMU). Roda brings none."));
+                return null;
+            }
+            if (MessageBox.Show(this, L("Hyper-V cannot use this disk as it is. Convert it with qemu-img to a new .vhdx file beside it? The original is not changed."),
+                    Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return null;
+            Busy(true, L("Converting..."));
+            try
+            {
+                return await Task.Run(() => NewMachine.ConvertToVhdx(qemuImg, file, _closing.Token));
+            }
+            catch (OperationCanceledException)
+            {
+                return null;   // the window was closed
+            }
+            catch (Exception ex)
+            {
+                Problem(L("The disk could not be converted; the original is as it was. {0}", ex.Message));
+                return null;
+            }
+            finally
+            {
+                Busy(false);
+            }
         }
 
         // 2919A, 2920A: on a network or USB disk Roda says it copies the file first; on an internal disk it asks
@@ -430,12 +437,18 @@ namespace Roda.MenuBar
             }
         }
 
-        private void MakeHyperV(string file, string name, bool copy)
+        private async void MakeHyperV(string file, string name, bool copy)
         {
+            // picked for QEMU, then "Run with" changed to Hyper-V: convert now and make the machine from that
             if (NewMachine.ConvertibleExtensions.Contains(System.IO.Path.GetExtension(file).ToLowerInvariant()))
             {
-                Problem(L("Hyper-V cannot use this disk as it is: run it with QEMU, or pick it again to convert it."));
-                return;
+                file = await ConvertForHyperV(file);
+                if (file == null) return;
+                // shown as the picked file, so Create does not convert again should Hyper-V refuse the machine
+                _file.Text = file;
+                _file.ToolTip = file;
+                _generation.SelectedIndex = 1;   // disks from other programs mostly start with BIOS
+                ShowPlace(file);
             }
             var request = new NewMachineRequest
             {
