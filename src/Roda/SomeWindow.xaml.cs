@@ -1155,6 +1155,17 @@ namespace Roda
                 text.ContextMenu = Menu(text);
                 _texts[l] = text;
                 said.Children.Add(text);
+                // A reel plays in a window of Roda's own, only when asked: nothing is fetched from Facebook before
+                if (SomeRoomModel.ReelLink(l.Text) is { } reel)
+                {
+                    var play = Corner("Play the video", "M2,1 L10,5.5 L2,10 Z", () =>
+                        new Roda.FeatureDesktops.ReelWindow(Text("Video from Facebook"), reel) { Owner = this }.Show());
+                    play.Width = 44;
+                    play.Height = 26;
+                    play.HorizontalAlignment = HorizontalAlignment.Left;
+                    play.Margin = new Thickness(0, 6, 0, 0);
+                    said.Children.Add(play);
+                }
             }
             if (l.Deleted) said.Children.Add(new TextBlock { Text = Text("You deleted this message"), FontSize = 15, FontStyle = FontStyles.Italic, Opacity = 0.7 });
             bool sent = l.Own && !l.Failed && !l.Sending;

@@ -380,6 +380,11 @@ namespace Roda.Common.Garrio
             Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.IsFile && !u.IsUnc ? u.LocalPath : null;
 
         /// <summary>The address of an attachment that may be opened in the browser, else null.</summary>
+        /// <summary>The first Facebook reel or video a message links to, else null: what can be played from its bubble.</summary>
+        public static string ReelLink(string text) =>
+            System.Text.RegularExpressions.Regex.Match(text ?? "", @"https?://(www\.|m\.)?(facebook\.com/(reel/|share/(r|v)/|watch[/?]|[^/\s]+/videos/)|fb\.watch/)\S+")
+                is { Success: true } found ? found.Value.TrimEnd('.', ',', ')') : null;
+
         public static string WebLink(string uri) =>
             Uri.TryCreate(uri, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)
                 ? u.AbsoluteUri : null;
