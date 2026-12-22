@@ -29,6 +29,15 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>A non-Steam game's program file.</summary>
         public string Exe { get; set; }
 
+        /// <summary>3983A: "Epic" or "GOG" for a game of another store, listed as a shortcut; null for Steam's own.</summary>
+        public string Store { get; set; }
+
+        /// <summary>3983A: the store launcher's link that starts the game (Epic); null when Exe starts it.</summary>
+        public string LaunchLink { get; set; }
+
+        /// <summary>3983A: the arguments Exe is started with (GOG).</summary>
+        public string LaunchArgs { get; set; }
+
         /// <summary>The library folder it is in (for "15.0 GB on C:").</summary>
         public string LibraryPath { get; set; }
 
@@ -70,6 +79,8 @@ namespace Roda.FeatureDesktops.Games
         Consoles,
         ScummVm,
         Dos,
+        Epic,
+        Gog,
     }
 
     public sealed class SteamLibrary
