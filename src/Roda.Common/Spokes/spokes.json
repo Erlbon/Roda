@@ -35,9 +35,13 @@
     {
       "id": "otium",
       "name": "Spoke-Otium",
-      "kind": "builtin",
-      "about": "Starts console games with ares, in full screen, with the keys, settings and system files each game needs.",
+      "kind": "spoke",
+      "about": "Finds your console games and starts them, each with the keys, settings and system files it needs.",
       "repository": "Erlbon/Spoke-Otium",
+      "asset": "Spoke-Otium-*-win-x64.zip",
+      "folder": "programs:Spoke-Otium",
+      "check": "otium.exe",
+      "minRoda": "0.4.1596",
       "licence": "Apache-2.0; ares, the program it starts, is ISC",
       "neededBy": "Console games in the Games room (the Consoles side of its library)"
     },
