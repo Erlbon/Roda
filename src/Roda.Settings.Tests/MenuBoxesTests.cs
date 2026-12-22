@@ -56,6 +56,16 @@ namespace Roda.Settings.Tests
         });
 
         [Fact]
+        public void A_foot_line_runs_under_the_boxes_whatever_its_place_in_the_list() => OnSta(() =>
+        {
+            Border foot = Line();
+            MenuBoxes.SetFoot(foot, true);
+            var p = Lay(2, Title("A"), Line(), Title("B"), Line(), foot);
+            Assert.Equal(2, p.Boxes.Count);
+            Assert.True(foot.TranslatePoint(new Point(0, 0), p).Y > p.Boxes.Max(b => b.Bottom));
+        });
+
+        [Fact]
         public void A_box_with_no_visible_line_is_not_drawn_and_takes_no_room() => OnSta(() =>
         {
             var p = Lay(Title("Empty"), Title("A"), Line(false), new Separator(), Title("B"), Line(), new Separator());
