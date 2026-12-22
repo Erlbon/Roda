@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -560,9 +561,40 @@ namespace Roda.FeatureDesktops
         private void Ended(int processId)
         {
             if (_consoleRun == null || _consoleRun.ProcessId != processId) return;
+            AddPlayTime(_consoleRun.Game.Path, DateTime.Now - _consoleRun.Started);
             _consoleRun = null;
             ScanConsoles();   // last played, in the library's line
             ArrangeSoon();
+        }
+
+        private static string PlayTimeFile => Path.Combine(GamesFolder, "playtime.json");
+        private PlayTime _playTime;
+
+        private PlayTime PlayTimes
+        {
+            get
+            {
+                if (_playTime != null) return _playTime;
+                try { _playTime = PlayTime.Load(PlayTimeFile); }
+                catch (Exception ex) when (ex is IOException || ex is JsonException)
+                {
+                    ShellLogger.Warning("Games: the play time file could not be read, so it starts empty: " + ex.Message);
+                    _playTime = PlayTime.Load(null);
+                }
+                return _playTime;
+            }
+        }
+
+        /// <summary>3981A: the time a game Roda started has run, added when it ends.</summary>
+        private void AddPlayTime(string gamePath, TimeSpan played)
+        {
+            PlayTimes.Add(gamePath, played);
+            try
+            {
+                Directory.CreateDirectory(GamesFolder);
+                PlayTimes.Save(PlayTimeFile);
+            }
+            catch (IOException ex) { ShellLogger.Warning("Games: saving the play time: " + ex.Message); }
         }
 
         private void TellNotStarted(GameEntry g, string why)
@@ -637,6 +669,7 @@ namespace Roda.FeatureDesktops
         {
             w.Consoles.CoverPath = CoverOf;
             w.Consoles.Starter = StarterFor;
+            w.Consoles.PlayMinutes = g => PlayTimes.Minutes(g.Path);
             w.Consoles.DosMt32 = g => Mt32RomsFound ? ConsoleLibrary.DosMt32.Contains(g.Path) : null;
             w.Consoles.ActionAsked += (g, a) => ActOnConsoleGame(w, g, a);
             w.Consoles.ConsoleNamed += NameConsole;
