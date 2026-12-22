@@ -202,6 +202,7 @@ namespace Roda.MenuBar
             setupSettingsMenu();
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A): in the middle since 10 Dec (2610C)
             setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): right of the middle since 10 Dec (2612B)
+            setupPowerTools();   // Roda addition (22 Dec 2026, 3986A)
 #if !RODAPE
             iconifyLeftSide();   // Roda addition (10 Dec 2026, 2616A)
 #endif
