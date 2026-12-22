@@ -322,7 +322,7 @@ Serilog (Apache 2.0) and System.Text.Encoding.CodePages (MIT), which land beside
 ## Spoke-Otium (Apache 2.0)
 
 Source: https://github.com/Erlbon/Spoke-Otium, in `Spokes/Spoke-Otium` (a git submodule). The console games in the Games
-room (`Otium.Engine`, 16 Dec 2026; desktop build only). Its game names come from libretro-database (CC BY-SA 4.0); its
+room (`otium.exe`, a program of its own beside `Roda.exe` since 22 Dec 2026; desktop build only). Its game names come from libretro-database (CC BY-SA 4.0); its
 notices are in `Spokes/Spoke-Otium/THIRD-PARTY-NOTICES.md`.
 
 ares (https://github.com/ares-emulator/ares, ISC), which starts the games, is not part of Roda: the Spokes page fetches it

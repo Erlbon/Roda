@@ -4806,6 +4806,8 @@
   "The PC's watchman: finds monitoring programs, ways in from outside, added certificates and low disk space. It only reads.": "PC-ens vaktmann: finner overvåkingsprogrammer, veier inn utenfra, sertifikater som er lagt til, og lite diskplass. Den bare leser.",
   "Check this PC and the Startup list (the Roda menu)": "Sjekk denne PC-en og oppstartslisten (Roda-menyen)",
   "Small items": "Små elementer",
+  "Finds your console games and starts them, each with the keys, settings and system files it needs.": "Finner konsollspillene dine og starter dem, hvert med tastene, innstillingene og systemfilene det trenger.",
+  "Console games in the Games room (the Consoles side of its library)": "Konsollspill i Spill-rommet (Consoles-siden i biblioteket)",
   "Roda's wheel pictures for the time of day: dark, bright, dawn, night and black.": "Rodas hjulbilder for tiden på døgnet: mørk, lys, morgengry, natt og svart.",
   "Apache-2.0, like Roda": "Apache-2.0, som Roda",
   "Roda's wheel as the wallpaper (Settings, Desktop)": "Rodas hjul som bakgrunnsbilde (Innstillinger, Skrivebord)",

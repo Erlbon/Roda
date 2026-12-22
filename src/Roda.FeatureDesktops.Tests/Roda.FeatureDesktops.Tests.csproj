@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.FeatureDesktops\Roda.FeatureDesktops.csproj" />
+    <!-- otium.exe itself, so a change there that Roda cannot read fails here -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Otium\src\Otium.Cli\Otium.Cli.csproj" PrivateAssets="compile" ExcludeAssets="compile" />
   </ItemGroup>
 
 </Project>
