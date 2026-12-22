@@ -145,4 +145,5 @@
     <BitmapImage x:Key="VolumeLowIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeLowIconBlack.png" />
     <BitmapImage x:Key="VolumeOffIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeOffIconBlack.png" />
     <BitmapImage x:Key="VolumeMuteIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeMuteIconBlack.png" />
+    <SolidColorBrush Color="#FFB3261E" x:Key="RodaRecording" />
 </ResourceDictionary>

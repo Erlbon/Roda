@@ -276,7 +276,7 @@ Detail rows: [section 3](#3-decided-yes-from-muelle-3-dec-ideas-only-our-own-c).
 |---|---|---|---|---|---|
 | 933 | Bar hides only while the active window reaches under it | medium | Not built | No such mode in `Roda.Taskbar` | "Before 933" is 867 (auto-hide) |
 | 934 | Replace a bar that has stopped responding (hung) | medium | Not built | `IsHungAppWindow` exists only for window buttons (`RodaBar.xaml.cs:414`); `Watchdog.cs` only handles a crashed process | Extends 482 (built); VM test of the watchdog |
-| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Not built | No `ConsentStore` / `CapabilityAccessManager` reading, no Bluetooth battery code | Nothing written |
+| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Part built | Built 23 Dec 2026: the microphone, camera, location and screen capture signs on the menu bar (red, pulsing, names the program; 4200B recording red, 4201B thin line only). Not tried in a running Roda. Missing: other brands' Bluetooth battery (1304) | Nothing written |
 
 ### Section 3b: From the shell survey
 
@@ -308,7 +308,7 @@ Detail rows: [section 3e](#3e-decided-yes-from-the-github-sweep-4-dec-2026).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1303 | Mic and camera sign from Windows' privacy records | small | Not built | See 935 | - |
+| 1303 | Mic and camera sign from Windows' privacy records | small | Built, not tried | `PrivacyUse.cs`, `InUseSign.cs`; the audio-session second check for the microphone is not built | - |
 | 1304 | Mouse and headset batteries (BLE 0x180F, Windows' own level); Logitech's mice and keyboards over HID++ (12 Dec 2026) | medium | Part built | Logitech: built on branch claude/mouse-keyboard-devices (2890C, 2891B, 2892A: `MouseMenu`, `LogitechDevices.cs`), not tried on a real device; other brands: no Bluetooth battery code | Logitech: a try with a real mouse and receiver (the VM needs USB passed through) |
 | 1308 | Safety journal: write down before moving or hiding another program's window | small (in each card) | Not built | No journal; the cards that need it (931, 904, 905) are Later | - |
 | 1309 | VM round: kill Roda with a maximised window; does the dead bar's space stay reserved | small | Not built | Test only | VM round |
@@ -421,7 +421,7 @@ Detail rows: [section 3t](#3t-decided-yes-what-the-menu-bar-is-for-7-dec-2026-ca
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Not built | See 935 | - |
+| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Built, not tried | `InUseSign.cs`; screen capture only where Windows records it, and Settings says so | - |
 | 1927A | Now Playing item on the menu bar | small | Not built | `MediaSessions.cs` is used by the media desktop only (gap analysis: "`MediaSessions.cs` on the media desktop only") | - |
 | 1928A | A » button for what does not fit on the right side | small | Part built | With the status panel on, what does not fit shows on its rail until there is room, tray first (20 Dec 2026). No » button; with the panel off the right side is still cut off | - |
 
@@ -540,13 +540,13 @@ Windows does not show its Win+X menu when Roda is the shell. Decided on the page
 
 | Card | What | Effort | State | Missing |
 |---|---|---|---|---|
-| 3986A | Roda's own menu in place of Windows' Win+X menu | medium | Built, not tried | Tried in a running Roda or the VM |
+| 3986A | Roda's own menu in place of Windows' Win+X menu | medium | Built, Win+X and Esc tried in the VM (22 Dec) | To try: click outside, right-click, tool lines, Admin lines, blur. Win+X needed the keyboard hook (PR 568); Esc and the foot row PR 570 |
 | 3987B | A short list (Windows' tools minus what is one click away, plus Check this PC and Startup list) | - | Replaced | By 3989B-3992A, the same day |
 | 3988A | Opened three ways: Win+X, a right-click on the Roda menu button, a "Power tools" line in the Tools box. It opens under the Roda button on the primary screen's bar | small | Built, not tried | Tried live |
 | 3989B | Command line: Terminal, Windows PowerShell and Command Prompt, each plain and as administrator | small | Built, not tried | Admin lines tried with Windows Terminal's launcher |
 | 3990B | Settings and system: Power Options, Control Panel, Apps and Features, System, Network Connections, Device Manager, Disk Management, Services, Registry Editor, Task Scheduler, Windows Firewall | small | Built, not tried | Tried live |
 | 3991B | Monitor and manage: Task Manager, Event Viewer, Computer Management, Check this PC, Startup list, Run, Resource Monitor, Performance Monitor, System Information | small | Built, not tried | Tried live |
-| 3992A | A foot row of five buttons: Lock, Sign out, Sleep, Restart, Shut down | small | Built, not tried | Tried live |
+| 3992A | A foot row of five buttons: Lock, Sign out, Sleep, Restart, Shut down | small | Built; the row at the bottom seen in the VM (22 Dec) | The buttons clicked (they do the power actions) |
 | (chat) | Icons on the lines, as the other Roda menus have | small | Not built | Erlend's word on whether they are wanted |
 
 

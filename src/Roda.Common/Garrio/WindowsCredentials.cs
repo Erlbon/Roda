@@ -60,20 +60,29 @@ namespace Roda.Common.Garrio
         }
 
         /// <summary>The secret stored under the target name; null when there is none.</summary>
-        public static string Read(string target) => InTurn(() =>
+        public static string Read(string target) => Read(target, credential =>
+        {
+            var bytes = new byte[credential.CredentialBlobSize];
+            if (bytes.Length > 0) Marshal.Copy(credential.CredentialBlob, bytes, 0, bytes.Length);
+            return Encoding.Unicode.GetString(bytes);
+        });
+
+        /// <summary>When the secret was last written; null when there is none.</summary>
+        public static DateTimeOffset? LastWritten(string target) => Read(target, credential =>
+            (DateTimeOffset?)DateTimeOffset.FromFileTime(
+                ((long)credential.LastWritten.dwHighDateTime << 32) | (uint)credential.LastWritten.dwLowDateTime));
+
+        private static T Read<T>(string target, Func<Credential, T> pick) => InTurn(() =>
         {
             if (!CredReadW(target, TypeGeneric, 0, out IntPtr pointer))
             {
                 int error = Marshal.GetLastWin32Error();
-                if (error == ErrorNotFound) return null;
+                if (error == ErrorNotFound) return default;
                 throw new Win32Exception(error);
             }
             try
             {
-                var credential = Marshal.PtrToStructure<Credential>(pointer);
-                var bytes = new byte[credential.CredentialBlobSize];
-                if (bytes.Length > 0) Marshal.Copy(credential.CredentialBlob, bytes, 0, bytes.Length);
-                return Encoding.Unicode.GetString(bytes);
+                return pick(Marshal.PtrToStructure<Credential>(pointer));
             }
             finally
             {

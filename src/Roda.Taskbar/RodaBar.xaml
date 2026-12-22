@@ -128,11 +128,34 @@
             </Setter>
         </Style>
 
+        <!-- The number on the icon of windows with the same title (top corner; a program's own badge is at the bottom). -->
+        <Style x:Key="RodaBarTitleNumber" TargetType="ContentControl">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Border Background="{DynamicResource RodaBarText}" CornerRadius="6" MinWidth="12" Height="12" Padding="2,0">
+                            <TextBlock Text="{Binding TitleNumber}" FontSize="9" FontWeight="Bold" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarPanel}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasTitleNumber}" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- One entry: icon, title over file name, close X. The box colour and text follow the window's state.
              Corners (and the bar buttons' above): the theme's MenuHeaderButtonCornerRadius, so one value rounds the top
              bar and the taskbar alike (Ianitor 227A, 2 Dec 2026: 8 in the Ianitor theme). -->
         <DataTemplate x:Key="RodaBarEntryTemplate" DataType="{x:Type self:RodaBarEntry}">
-            <self:AccessibleBorder x:Name="box" AutomationProperties.Name="{Binding DisplayTitle}" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
+            <self:AccessibleBorder x:Name="box" AutomationProperties.Name="{Binding SpokenName}" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     Cursor="Hand" ToolTip="{Binding ToolTipText}" ToolTipService.Placement="Top"
                     MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp" MouseUp="Entry_MouseUp"
@@ -155,6 +178,7 @@
                         <!-- 870 (16 Dec 2026): the badge a program puts on its taskbar button (unread mail, status) -->
                         <Image x:Name="badge" Source="{Binding OverlayIcon}" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                Margin="0,0,-4,-3" IsHitTestVisible="False" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <ContentControl Style="{StaticResource RodaBarTitleNumber}" Margin="0,-6,-6,0" />
                     </Grid>
                     <StackPanel x:Name="texts" Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="13.5" />
@@ -303,7 +327,7 @@
 
         <!-- One row in the window list: icon, full title, file name and state, close X. -->
         <DataTemplate x:Key="RodaBarListRowTemplate" DataType="{x:Type self:RodaBarEntry}">
-            <self:AccessibleBorder x:Name="row" AutomationProperties.Name="{Binding DisplayTitle}" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent" CornerRadius="3"
+            <self:AccessibleBorder x:Name="row" AutomationProperties.Name="{Binding SpokenName}" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent" CornerRadius="3"
                     Padding="8,5,4,5" Cursor="Hand" MouseLeftButtonUp="ListRow_MouseLeftButtonUp"
                     MouseRightButtonUp="Entry_MouseRightButtonUp">
                 <Grid>
@@ -315,6 +339,7 @@
                     <Grid Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,9,0">
                         <Image x:Name="icon" Source="{Binding Icon}" Width="16" Height="16" />
                         <Path x:Name="fallback" Data="{StaticResource IconApp}" Style="{StaticResource RodaBarGlyph}" Visibility="Collapsed" />
+                        <ContentControl Style="{StaticResource RodaBarTitleNumber}" Margin="0,-6,-6,0" />
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontSize="13.5" />
@@ -351,7 +376,7 @@
 
         <!-- One tile in the Switch overlay (question 118, Erlend 1 Dec: "a"): big icon, title, file name, state, X. -->
         <DataTemplate x:Key="RodaBarTileTemplate" DataType="{x:Type self:RodaBarEntry}">
-            <self:AccessibleBorder x:Name="tile" AutomationProperties.Name="{Binding DisplayTitle}" Width="150" Height="130" Margin="6" CornerRadius="6" Cursor="Hand"
+            <self:AccessibleBorder x:Name="tile" AutomationProperties.Name="{Binding SpokenName}" Width="150" Height="130" Margin="6" CornerRadius="6" Cursor="Hand"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     ToolTip="{Binding ToolTipText}" MouseLeftButtonUp="Tile_MouseLeftButtonUp"
                     MouseRightButtonUp="Entry_MouseRightButtonUp">
@@ -365,6 +390,7 @@
                                   Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
                                 <Path.RenderTransform><ScaleTransform ScaleX="2" ScaleY="2" /></Path.RenderTransform>
                             </Path>
+                            <ContentControl Style="{StaticResource RodaBarTitleNumber}" Margin="0,-4,-6,0" />
                         </Grid>
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    MaxHeight="34" TextAlignment="Center" Margin="0,8,0,0" FontSize="13.5" />

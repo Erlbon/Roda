@@ -47,7 +47,7 @@ namespace Roda.Taskbar
         public bool IconLoading { get; set; }
 
         private string _title = "";
-        public string Title { get => _title; set => Set(ref _title, value, nameof(Title), nameof(DisplayTitle), nameof(ToolTipText)); }
+        public string Title { get => _title; set => Set(ref _title, value, nameof(Title), nameof(DisplayTitle), nameof(SpokenName),nameof(ToolTipText)); }
 
         // Roda change (3 Dec 2026, 842B): the full path is kept; the file name comes from it.
         private string _exePath = "";
@@ -107,6 +107,14 @@ namespace Roda.Taskbar
         /// <summary>The Window list's second line: full path (when known) and state, joined without a dangling separator.</summary>
         public string ListMetaText => string.IsNullOrEmpty(_exePath) ? StateText : $"{_exePath}  ·  {StateText}";
 
+        private int _titleNumber;
+        /// <summary>The badge telling windows with the same title apart; 0 = none.</summary>
+        public int TitleNumber { get => _titleNumber; set => Set(ref _titleNumber, value, nameof(TitleNumber), nameof(HasTitleNumber), nameof(SpokenName)); }
+        public bool HasTitleNumber => _titleNumber > 0;
+
+        /// <summary>The accessible name: the title, with the badge's number for a screen reader.</summary>
+        public string SpokenName => _titleNumber > 0 ? $"{DisplayTitle} ({_titleNumber})" : DisplayTitle;
+
         private ImageSource _icon;
         public ImageSource Icon { get => _icon; set => Set(ref _icon, value, nameof(Icon), nameof(HasIcon)); }
 
@@ -121,7 +129,7 @@ namespace Roda.Taskbar
         public RodaBarState State
         {
             get => _state;
-            set => Set(ref _state, value, nameof(State), nameof(DisplayTitle), nameof(StateText), nameof(ListMetaText), nameof(ToolTipText));
+            set => Set(ref _state, value, nameof(State), nameof(DisplayTitle), nameof(SpokenName),nameof(StateText), nameof(ListMetaText), nameof(ToolTipText));
         }
 
         private bool _isTopmost;
