@@ -1632,6 +1632,28 @@ namespace Roda
             if (_restore == null) ToggleMaximise();
         }
 
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            // Added after WindowChrome's own hook, so asked first
+            System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle).AddHook(Corners);
+        }
+
+        // Each corner of the frame resizes both ways, 14 px into it: the clear margin around it lets clicks through
+        private IntPtr Corners(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (message != 0x0084) return IntPtr.Zero;   // WM_NCHITTEST
+            long at = lParam.ToInt64();
+            var p = PointFromScreen(new Point((short)at, (short)(at >> 16)));
+            const double reach = 14;
+            var clear = frame.Margin;
+            bool left = p.X < clear.Left + reach, right = p.X >= ActualWidth - clear.Right - reach;
+            bool top = p.Y < clear.Top + reach, bottom = p.Y >= ActualHeight - clear.Bottom - reach;
+            if (!(left || right) || !(top || bottom)) return IntPtr.Zero;
+            handled = true;
+            return top ? (left ? 13 : 14) : (left ? 16 : 17);   // HTTOPLEFT, HTTOPRIGHT, HTBOTTOMLEFT, HTBOTTOMRIGHT
+        }
+
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ClickCount == 2 && e.OriginalSource is Border) ToggleMaximise();

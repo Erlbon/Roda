@@ -16,9 +16,10 @@
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged">
-    <!-- The window draws its own frame, so the edges that resize it reach from the clear margin into the frame -->
+    <!-- The window draws its own frame, so the edges that resize it reach from the clear margin (12,7,12,17) 4 px into the
+         frame; the corners are bigger, see SomeWindow.Corners -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="0" ResizeBorderThickness="8" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="16,11,16,21" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Window.Resources>
         <!-- Flat until the pointer or the keyboard is on it: the paperclip inside the reply field -->
