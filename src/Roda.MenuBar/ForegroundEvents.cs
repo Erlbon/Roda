@@ -30,7 +30,8 @@ namespace Roda.MenuBar
 
         private static event Action Changed;
         private static int _users;
-        private static readonly IntPtr[] Hooks = new IntPtr[3];
+        private static readonly IntPtr[] Hooks = new IntPtr[2];
+        private static ObjectEvents _names;
         private static WinEventProc _proc;          // kept alive: Windows calls it
         private static Dispatcher _dispatcher;
         private static bool _queued;
@@ -56,7 +57,7 @@ namespace Roda.MenuBar
             // Roda's own windows count here: as the shell a closed program leaves the empty desktop, which is Roda's, in front
             Hooks[0] = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT);
             Hooks[1] = SetWinEventHook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-            Hooks[2] = SetWinEventHook(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            _names = new ObjectEvents(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, 0, skipOwnProcess: true, OnNameChange);
             if (Array.Exists(Hooks, h => h == IntPtr.Zero))
                 ManagedShell.Common.Logging.ShellLogger.Warning("Foreground events: a hook failed, the front program name may not follow");
         }
@@ -68,18 +69,27 @@ namespace Roda.MenuBar
                 if (Hooks[i] != IntPtr.Zero) UnhookWinEvent(Hooks[i]);
                 Hooks[i] = IntPtr.Zero;
             }
+            _names?.Dispose();
+            _names = null;
         }
 
         private static void OnEvent(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
             if (WakeTrace.On) WakeTrace.Count("winevent ForegroundEvents 0x" + evt.ToString("X4"));
-            if (evt == EVENT_OBJECT_NAMECHANGE)
-            {
-                // only the name of the window itself, and only of the one in front
-                if (idObject != 0 || idChild != 0 || hwnd == IntPtr.Zero) return;
-                IntPtr fg = GetForegroundWindow();
-                if (fg == IntPtr.Zero || (hwnd != fg && GetAncestor(hwnd, GA_ROOT) != GetAncestor(fg, GA_ROOT))) return;
-            }
+            QueueChanged();
+        }
+
+        private static void OnNameChange(uint evt, IntPtr hwnd)
+        {
+            if (WakeTrace.On) WakeTrace.Count("winevent ForegroundEvents 0x" + evt.ToString("X4"));
+            // only the name of the one in front
+            IntPtr fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero || (hwnd != fg && GetAncestor(hwnd, GA_ROOT) != GetAncestor(fg, GA_ROOT))) return;
+            QueueChanged();
+        }
+
+        private static void QueueChanged()
+        {
             if (_queued || _dispatcher == null) return;
             _queued = true;
             _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>

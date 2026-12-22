@@ -21,16 +21,17 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 
 namespace Roda.Taskbar
 {
     public static class TitleBarPins
     {
         private static readonly Dictionary<IntPtr, TitleBarPin> Pins = new Dictionary<IntPtr, TitleBarPin>();
-        private static readonly Dictionary<uint, IntPtr> ProcessHooks = new Dictionary<uint, IntPtr>();
+        private static readonly Dictionary<uint, ObjectEvents> ProcessHooks = new Dictionary<uint, ObjectEvents>();
         private static WinEventProc _proc;   // kept, so the delegate is not collected while Windows holds it
         private static IntPtr _systemHook = IntPtr.Zero;
-        private static IntPtr _ownHook = IntPtr.Zero;
+        private static ObjectEvents _ownHook;
         private static DispatcherTimer _timer;
 
         /// <summary>A window property Roda's own surfaces set (the action centre's panel and its toasts): a pin that would
@@ -51,8 +52,7 @@ namespace Roda.Taskbar
             _systemHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, IntPtr.Zero, _proc, 0, 0,
                                           WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
             // Roda's own windows showing, hiding and moving: the action centre rolling in over a pin hides it at once
-            _ownHook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, _proc,
-                                       (uint)Environment.ProcessId, 0, WINEVENT_OUTOFCONTEXT);
+            _ownHook = new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, (uint)Environment.ProcessId, false, OnObjectEvent);
             // a slow sweep as well, for windows that change "on top" by themselves
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += (s, e) => Update();
@@ -67,9 +67,9 @@ namespace Roda.Taskbar
             _timer?.Stop();
             if (_systemHook != IntPtr.Zero) UnhookWinEvent(_systemHook);
             _systemHook = IntPtr.Zero;
-            if (_ownHook != IntPtr.Zero) UnhookWinEvent(_ownHook);
-            _ownHook = IntPtr.Zero;
-            foreach (var h in ProcessHooks.Values) UnhookWinEvent(h);
+            _ownHook?.Dispose();
+            _ownHook = null;
+            foreach (var h in ProcessHooks.Values) h.Dispose();
             ProcessHooks.Clear();
             foreach (var pin in Pins.Values) pin.Close();
             Pins.Clear();
@@ -126,38 +126,35 @@ namespace Roda.Taskbar
             var pids = new HashSet<uint>(Pins.Keys.Select(RodaBarNative.GetProcessId).Where(p => p != 0));
             foreach (var pid in ProcessHooks.Keys.Where(p => !pids.Contains(p)).ToList())
             {
-                UnhookWinEvent(ProcessHooks[pid]);
+                ProcessHooks[pid].Dispose();
                 ProcessHooks.Remove(pid);
             }
             foreach (uint pid in pids)
             {
                 if (ProcessHooks.ContainsKey(pid)) continue;
-                IntPtr hook = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, _proc, pid, 0,
-                                              WINEVENT_OUTOFCONTEXT);
-                if (hook != IntPtr.Zero) ProcessHooks[pid] = hook;
+                ProcessHooks[pid] = new ObjectEvents(EVENT_OBJECT_DESTROY, EVENT_OBJECT_LOCATIONCHANGE, pid, false, OnObjectEvent);
             }
         }
 
         private static void OnWinEvent(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
-            if (Roda.Common.WakeTrace.On)
-                Roda.Common.WakeTrace.Count($"winevent TitleBarPins {(hook == _systemHook ? "system" : hook == _ownHook ? "own" : "process")} 0x{ev:X4} obj {idObject}");
-            if (ev >= EVENT_OBJECT_DESTROY && ev <= EVENT_OBJECT_LOCATIONCHANGE)
+            if (WakeTrace.On) WakeTrace.Count($"winevent TitleBarPins system 0x{ev:X4} obj {idObject}");
+            QueueUpdate();
+        }
+
+        private static void OnObjectEvent(uint ev, IntPtr hwnd)
+        {
+            if (WakeTrace.On) WakeTrace.Count($"winevent TitleBarPins object 0x{ev:X4}");
+            // one of Roda's covering surfaces showed, hid or moved: every pin checks whether it is now underneath
+            if (GetProp(hwnd, CoverProp) != IntPtr.Zero)
             {
-                // one of Roda's covering surfaces showed, hid or moved: every pin checks whether it is now underneath
-                if (idObject == OBJID_WINDOW && idChild == 0 && GetProp(hwnd, CoverProp) != IntPtr.Zero)
-                {
-                    if (ev != EVENT_OBJECT_LOCATIONCHANGE) CoverRects.Remove(hwnd);   // shown or hidden: measured afresh
-                    else if (!CoverMoved(hwnd)) return;
-                    QueueUpdate();
-                    return;
-                }
-                // only the window itself, never its controls or the caret
-                if (idObject != OBJID_WINDOW || idChild != 0 || !Pins.TryGetValue(hwnd, out var pin)) return;
-                if (ev == EVENT_OBJECT_LOCATIONCHANGE) pin.Follow(); else QueueUpdate();
+                if (ev != EVENT_OBJECT_LOCATIONCHANGE) CoverRects.Remove(hwnd);   // shown or hidden: measured afresh
+                else if (!CoverMoved(hwnd)) return;
+                QueueUpdate();
                 return;
             }
-            QueueUpdate();
+            if (!Pins.TryGetValue(hwnd, out var pin)) return;
+            if (ev == EVENT_OBJECT_LOCATIONCHANGE) pin.Follow(); else QueueUpdate();
         }
 
         /// <summary>Where each covering surface was when it last mattered to the pins.</summary>
@@ -206,7 +203,6 @@ namespace Roda.Taskbar
         private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_SYSTEM_MINIMIZEEND = 0x0017;
         private const uint EVENT_OBJECT_DESTROY = 0x8001, EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
         private const uint WINEVENT_OUTOFCONTEXT = 0x0, WINEVENT_SKIPOWNPROCESS = 0x2;
-        private const int OBJID_WINDOW = 0;
         #endregion
     }
 

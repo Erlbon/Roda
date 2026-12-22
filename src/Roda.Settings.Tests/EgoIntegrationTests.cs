@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using Roda.Common.Ego;
 using Roda.Common.Garrio;
 using Xunit;
@@ -218,6 +219,30 @@ namespace Roda.Settings.Tests
             Assert.Equal("AlwaysAllow", decision);
         }
 
+        [Fact]
+        public void AKeyReadOnTheWindowThreadStillLetsEgoAskItsQuestionThere()
+        {
+            string pipeName = "Roda.Ego.WindowRead." + Guid.NewGuid().ToString("N");
+            var daemon = new MockEgoPipeDaemon(pipeName) { AsksBeforeReading = true };
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, "Roda/Garrio/ego-window-" + Guid.NewGuid().ToString("N"), allowLegacyFallback: false);
+            string read = null;
+            var window = new Thread(() =>
+            {
+                Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+                // The question is shown on the thread that is waiting for the answer
+                store.ApprovalPromptHandler = req => dispatcher.InvokeAsync(() => "AllowOnce").Task;
+                store.Write("garrio/history-key", "Chat history key", "the key");
+                read = store.Read("garrio/history-key");
+            }) { IsBackground = true };
+            window.SetApartmentState(ApartmentState.STA);
+            window.Start();
+
+            Assert.True(window.Join(TimeSpan.FromSeconds(10)), "the window thread froze");
+            Assert.Equal("the key", read);
+            daemon.DisposeAsync().AsTask().Wait();
+        }
+
         /// <summary>Minimal JSON-RPC 2.0 Content-Length pipe server mimicking ego-daemon.exe for unit testing.</summary>
         private sealed class MockEgoPipeDaemon : IAsyncDisposable
         {
@@ -229,6 +254,9 @@ namespace Roda.Settings.Tests
             private Task _loop;
 
             public MockEgoPipeDaemon(string pipeName) => _pipeName = pipeName;
+
+            /// <summary>As the real one for a key it has no standing permission for: the person is asked first.</summary>
+            public bool AsksBeforeReading { get; set; }
 
             public void Start()
             {
@@ -280,6 +308,17 @@ namespace Roda.Settings.Tests
                         // Verify replay meta envelope is always sent
                         Assert.True(p.TryGetProperty("meta", out JsonElement meta));
                         Assert.Equal(32, meta.GetProperty("nonce").GetString().Length);
+
+                        if (method == "secret.get" && AsksBeforeReading)
+                        {
+                            object value = HandleGet(p);
+                            _ = Task.Run(async () =>
+                            {
+                                await SendApprovalPromptAsync("roda-shell", "garrio/history-key", "Chat history key", "Open archive").ConfigureAwait(false);
+                                await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, result = value }, ct).ConfigureAwait(false);
+                            });
+                            continue;
+                        }
 
                         object result = method switch
                         {
