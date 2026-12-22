@@ -448,6 +448,24 @@ namespace Roda.Settings.Tests
             Assert.Equal("", line.Text);
         }
 
+        [Fact]
+        public void YourNameForAPersonStaysAndANumberTitleTakesTheNameOnceItIsKnown()
+        {
+            ConnectedDemoAccount();
+            const string kai = "4740000001@s.whatsapp.net", bo = "4740000002@s.whatsapp.net";
+            foreach (var id in new[] { kai, bo })
+                Event("{\"event\":\"conversation\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"title\":\"" + id + "\"}");
+            var first = _m.Conversations.Single(c => c.Id == kai);
+            var second = _m.Conversations.Single(c => c.Id == bo);
+
+            _m.Rename("acc1", kai, " Kai at work ");
+            Event("{\"event\":\"contacts\",\"account\":\"acc1\",\"items\":[{\"id\":\"" + kai + "\",\"name\":\"Kai N\"},{\"id\":\"" + bo + "\",\"name\":\"Bo\"}]}");
+            Assert.Equal("Kai at work", first.Title);
+            Assert.Equal("Bo", second.Title);
+            _m.Rename("acc1", kai, "");
+            Assert.Equal("Kai N", first.Title);
+        }
+
         private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
             Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["

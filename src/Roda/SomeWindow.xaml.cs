@@ -68,6 +68,7 @@ namespace Roda
         private readonly Button _settings;
         private Button _maximise;
         private Rect? _restore;   // where the window was before it was maximised
+        private Button _rename;
         private readonly TextBlock _status = new TextBlock { FontSize = 13 };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
         private bool _sending;
@@ -111,6 +112,7 @@ namespace Roda
             DropPastedPictures();
             Build();
             ReadActivity();
+            ReadNames();
             _model.Changed += QueueRedraw;
             _model.FileReady += OnFileReady;
             _model.Failed += ShowFailure;
@@ -235,7 +237,12 @@ namespace Roda
             }
             Put(_face, System.Windows.Controls.Dock.Left, header);
             var named = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            named.Children.Add(_title);
+            var titled = new StackPanel { Orientation = Orientation.Horizontal };
+            titled.Children.Add(_title);
+            _rename = Corner("Rename", "M2,9.5 L2.5,7 L8,1.5 L10,3.5 L4.5,9 Z M6.8,2.7 L8.8,4.7", () => AskName(_model.Selected.AccountId, _model.Selected.Id, _model.Selected.Title));
+            _rename.Margin = new Thickness(8, 0, 0, 0);
+            titled.Children.Add(_rename);
+            named.Children.Add(titled);
             named.Children.Add(_under);
             header.Children.Add(named);
             var headerBand = Band(header, "MenuBackgroundGradient", new Thickness(20, 12, 16, 12), new Thickness(0, 0, 0, 1));
@@ -397,6 +404,58 @@ namespace Roda
 
         private static void OpenChatHistory() =>
             (Program.Services?.GetService(typeof(Roda.Application.Interfaces.ISettingsUIService)) as Roda.Application.Interfaces.ISettingsUIService)?.Show("chathistory");
+
+        private static string NamesFile => Path.Combine(Roda.Places.RodaFolder.LocalData, "garrio-names.json");
+
+        private void ReadNames()
+        {
+            if (_model.Names.Count > 0 || !File.Exists(NamesFile)) return;
+            try
+            {
+                foreach (var one in System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(NamesFile)))
+                    if (one.Key.Split('|', 2) is [var account, var id]) _model.Rename(account, id, one.Value);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ShellLogger.Warning("SoMe: cannot read your names for people: " + e.Message);
+            }
+        }
+
+        private void AskName(string account, string id, string now)
+        {
+            var dialog = Dialog(Text("Rename"));
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            var name = new TextBox { Text = now, Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(4) };
+            System.Windows.Automation.AutomationProperties.SetName(name, Text("Name"));
+            panel.Children.Add(name);
+            var note = new TextBlock { Text = Text("Only on this PC. Leave it empty to use the name the service gives."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
+            note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            panel.Children.Add(note);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = Btn("OK", () =>
+            {
+                _model.Rename(account, id, name.Text);
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(NamesFile));
+                    File.WriteAllText(NamesFile, System.Text.Json.JsonSerializer.Serialize(_model.Names));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    RodaMessage.Show(e.Message, "Garrio", RodaMessageImage.Warning);
+                }
+                dialog.Close();
+            });
+            ok.IsDefault = true;
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = true;
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            dialog.Loaded += (s, e) => { name.Focus(); name.SelectAll(); };
+            dialog.ShowDialog();
+        }
 
         private static string ActivityFile => Path.Combine(Roda.Places.RodaFolder.LocalData, "garrio-activity.json");
 
@@ -560,13 +619,24 @@ namespace Roda
             _left.Children.Add(heading);
             DrawTrouble(a);
 
-            foreach (var c in chats)
+            void Chats(bool group)
             {
-                var chat = c;
-                Add(a, c.Id, c.Title, c, "", () => _model.Select(chat));
+                foreach (var c in chats.Where(c => c.Group == group))
+                {
+                    var chat = c;
+                    Add(a, c.Id, c.Title, c, "", () => _model.Select(chat));
+                }
             }
-            foreach (var g in groups) Add(a, g.Id, g.Name, null, g.Members > 0 ? Text($"{g.Members} members") : "", () => _model.OpenById(a.Id, g.Id));
+            Chats(false);
             foreach (var (id, name) in people) Add(a, id, name, null, SomeRoomModel.Number(id), () => _model.OpenChat(a.Id, id));
+            if (groups.Count > 0 || chats.Any(c => c.Group))
+            {
+                var label = Muted(Text("Groups"), 13);
+                label.Margin = new Thickness(18, 10, 18, 4);
+                _left.Children.Add(label);
+            }
+            Chats(true);
+            foreach (var g in groups) Add(a, g.Id, _model.NameOf(a.Id, g.Id, g.Name), null, g.Members > 0 ? Text($"{g.Members} members") : "", () => _model.OpenById(a.Id, g.Id));
             if (!a.Connected || query.Length > 0 || !_model.Extras(a.Protocol)) return;
             var join = Btn("Join a group...", () => AskGroupLink(a));
             join.HorizontalAlignment = HorizontalAlignment.Left;
@@ -647,6 +717,10 @@ namespace Roda
                 name.SetResourceReference(TextBlock.ForegroundProperty, "SettingsTextBoxBackground");
             }
             row.Click += (s, e) => open();
+            var rename = new MenuItem { Header = Text("Rename") + "..." };
+            rename.Click += (s, e) => AskName(a.Id, id, title);
+            row.ContextMenu = new ContextMenu();
+            row.ContextMenu.Items.Add(rename);
             System.Windows.Automation.AutomationProperties.SetName(row, title);
             return row;
         }
@@ -708,7 +782,7 @@ namespace Roda
             _title.Text = c == null ? Text("Pick a conversation, or search for someone.") : c.Title;
             _title.TextWrapping = c == null ? TextWrapping.Wrap : TextWrapping.NoWrap;
             _face.Content = c != null ? Face(c.AccountId, c.Id, c.Title, 40) : null;
-            _face.Visibility = _info.Visibility = _findButton.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
+            _face.Visibility = _info.Visibility = _findButton.Visibility = _rename.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
 
             var under = new List<string>();
             if (c != null && _model.Accounts.FirstOrDefault(a => a.Id == c.AccountId) is { } account) under.Add(_model.ProtocolName(account.Protocol));
@@ -820,7 +894,7 @@ namespace Roda
 
         private UIElement MessageRow(SomeRoomModel.Conversation c, SomeRoomModel.Line l, string mark)
         {
-            var who = Muted(Sender(l.From) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") : l.Sending ? "  " + Text("sending...") : ""), 13);
+            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") : l.Sending ? "  " + Text("sending...") : ""), 13);
             var side = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             who.HorizontalAlignment = side;
             who.Margin = new Thickness(6, 12, 6, 3);
@@ -836,7 +910,7 @@ namespace Roda
             bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy), deletes = _model.CanDelete(c, l);
             // Room in the bubble's upper right corner for its icons, so that they cover no words
             int icons = (copies ? 1 : 0) + (deletes ? 1 : 0);
-            if (icons > 0) said.Margin = new Thickness(18, 10, 8 + 26 * icons, 10);
+            if (Math.Max(icons, answers ? 1 : 0) is var room && room > 0) said.Margin = new Thickness(18, 10, 8 + 26 * room, 10);
             ContextMenu Menu(TextBox marked = null)
             {
                 var menu = new ContextMenu();
@@ -849,6 +923,12 @@ namespace Roda
                 if (marked != null) menu.Items.Add(new MenuItem { Header = Text("Copy selection"), Command = ApplicationCommands.Copy, CommandTarget = marked });
                 if (copies) Item("Copy message", () => CopyMessage(l));
                 if (answers) Item("Reply", () => ReplyTo(l));
+                if (c.Group && !l.Own && l.SenderId.Length > 0)
+                {
+                    var rename = new MenuItem { Header = Text("Rename sender") + "..." };
+                    rename.Click += (s, e) => AskName(c.AccountId, l.SenderId, _model.NameOf(c.AccountId, l.SenderId, l.From));
+                    menu.Items.Add(rename);
+                }
                 return menu;
             }
             if (l.Text.Length > 0)
@@ -892,15 +972,16 @@ namespace Roda
             var hidden = new List<FrameworkElement>();
             if (answers)
             {
-                var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) };
-                actions.Children.Add(Small("Reply", () => ReplyTo(l)));
-                DockPanel.SetDock(actions, l.Own ? Dock.Left : Dock.Right);
-                beside.Children.Add(actions);
-                hidden.Add(actions);
+                var reply = Corner("Reply", "M5,1.5 L1.5,5 L5,8.5 M1.5,5 H7 C9,5 10,6.5 10,10", () => ReplyTo(l));
+                reply.HorizontalAlignment = HorizontalAlignment.Right;
+                reply.VerticalAlignment = VerticalAlignment.Bottom;
+                reply.Margin = new Thickness(0, 0, 4, 2);
+                bubble.Children.Add(reply);
+                hidden.Add(reply);
             }
             if (icons > 0)
             {
-                var corner = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3, 4, 0) };
+                var corner = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 4, 0) };
                 if (copies)
                 {
                     Button copy = null;
@@ -930,7 +1011,7 @@ namespace Roda
         {
             var button = Glyph(english, Mark(shape), click);
             button.Width = 24;
-            button.Height = 20;
+            button.Height = 18;
             button.Margin = new Thickness(2, 0, 0, 0);
             return button;
         }

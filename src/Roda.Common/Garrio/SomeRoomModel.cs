@@ -148,7 +148,9 @@ namespace Roda.Common.Garrio
         {
             public string Id;
             public string AccountId;
-            public string Title;
+            /// <summary>The name you gave on this PC, if any; else the service's.</summary>
+            public string Title { get => Mine ?? Given; set => Given = value; }
+            public string Mine, Given;
             public bool Group;
             public int Unread;
             public List<Line> Lines = new List<Line>();
@@ -165,6 +167,30 @@ namespace Roda.Common.Garrio
         /// <summary>When each chat was last written in, by "account/chat": what orders the list, also after a restart when
         /// no lines are loaded yet. The window keeps it in a file.</summary>
         public Dictionary<string, DateTime> Touched { get; } = new Dictionary<string, DateTime>();
+
+        /// <summary>Your own names for people and groups, kept on this PC; keyed by account and id.</summary>
+        public Dictionary<string, string> Names { get; } = new Dictionary<string, string>();
+
+        private static string NameKey(string account, string id) => account + "|" + id;
+
+        public string NameOf(string account, string id, string fallback) => Names.TryGetValue(NameKey(account, id), out var mine) ? mine : fallback;
+
+        /// <summary>An empty name goes back to the service's.</summary>
+        public void Rename(string account, string id, string name)
+        {
+            name = name?.Trim() ?? "";
+            if (name.Length > 0) Names[NameKey(account, id)] = name;
+            else Names.Remove(NameKey(account, id));
+            foreach (var c in Conversations.Where(c => c.AccountId == account && c.Id == id)) c.Mine = name.Length > 0 ? name : null;
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        // A chat first seen by its number takes a name as soon as one is known
+        private static void Learn(Conversation c, string name)
+        {
+            if (!c.Group && c.Given == Called("", c.Id) && name != null && Called(name, c.Id) is var known && known != c.Given) c.Given = known;
+        }
 
         /// <summary>Goes up when <see cref="Touched"/> changes, for the one that keeps it.</summary>
         public int Touches { get; private set; }
@@ -215,7 +241,8 @@ namespace Roda.Common.Garrio
 
         /// <summary>3960C: the people who match and have no chat yet, by name.</summary>
         public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 ? new List<(string, string)>()
-            : a.Contacts.Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
+            : a.Contacts.Select(p => (p.Id, Name: NameOf(a.Id, p.Id, p.Name)))
+                .Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         private readonly Func<string, (string Key, object Value)[], bool> _send;
@@ -815,6 +842,7 @@ namespace Roda.Common.Garrio
                 : Accounts.LastOrDefault(x => x.Connected && x.Contacts.Count == 0) ?? Accounts.LastOrDefault(x => x.Connected);
             if (a == null) return;
             a.Contacts = Items(body).Select(i => (Str(i, "id"), Str(i, "name"))).ToList();
+            foreach (var c in Conversations.Where(c => c.AccountId == a.Id)) Learn(c, a.Contacts.FirstOrDefault(p => p.Id == c.Id).Name);
         }
 
         private void PromptSeen(JsonElement body)
@@ -867,8 +895,10 @@ namespace Roda.Common.Garrio
             string title = Str(body, "title");
             var added = new Conversation
             {
-                Id = id, AccountId = account, Title = Called(title, id, Str(body, "kind") == "group"), Group = Str(body, "kind") == "group"
+                Id = id, AccountId = account, Title = Called(title, id, Str(body, "kind") == "group"), Group = Str(body, "kind") == "group",
+                Mine = NameOf(account, id, null)
             };
+            Learn(added, Accounts.FirstOrDefault(x => x.Id == account)?.Contacts.FirstOrDefault(p => p.Id == id).Name);
             Conversations.Add(added);
             if (opened) Select(added);   // the chat the user just asked for opens by itself
         }
@@ -913,6 +943,7 @@ namespace Roda.Common.Garrio
                 if (text.StartsWith("> ", StringComparison.Ordinal))
                     text = text.IndexOf('\n') is var end && end >= 0 ? text.Substring(end + 1) : "";
             }
+            if (!own) Learn(c, Str(body, "from_name"));
             var attachments = Elements(body, "attachments").Select(ReadAttachment).ToList();
             c.Typing.Remove(from);
             Revision++;
