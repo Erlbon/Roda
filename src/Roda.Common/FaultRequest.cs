@@ -17,6 +17,8 @@ namespace Roda.Common
         Timer,
         /// <summary>The UI thread does nothing for a number of seconds.</summary>
         Hang,
+        /// <summary>The UI thread waits in .NET for a number of seconds: sent messages are handled, posted ones not.</summary>
+        Wait,
         /// <summary>Roda ends at once with an exit code.</summary>
         Exit,
         /// <summary>Roda is ended from outside, as Task Manager would.</summary>
@@ -26,12 +28,12 @@ namespace Roda.Common
     public sealed class FaultRequest
     {
         public const int MaxHangSeconds = 600;
-        public const string Usage = "fault kind=ui|pool|timer|hang|exit|kill (hang: seconds=1..600; exit: code=0..255; ui|pool|timer: part=<name from /ctl parts>)";
+        public const string Usage = "fault kind=ui|pool|timer|hang|wait|exit|kill (hang|wait: seconds=1..600; exit: code=0..255; ui|pool|timer: part=<name from /ctl parts>)";
 
         public FaultKind Kind { get; private set; }
         /// <summary>For ui, pool and timer: the part the error is made inside (2830), by the name <c>/ctl parts</c> lists.</summary>
         public string Part { get; private set; }
-        /// <summary>For <see cref="FaultKind.Hang"/>.</summary>
+        /// <summary>For <see cref="FaultKind.Hang"/> and <see cref="FaultKind.Wait"/>.</summary>
         public int Seconds { get; private set; }
         /// <summary>For <see cref="FaultKind.Exit"/>.</summary>
         public int Code { get; private set; }
@@ -68,11 +70,11 @@ namespace Roda.Common
                 error = "fault part=<name> goes with kind=ui|pool|timer (the error is made inside that part)";
                 return null;
             }
-            if (parsed == FaultKind.Hang)
+            if (parsed == FaultKind.Hang || parsed == FaultKind.Wait)
             {
                 if (!int.TryParse(Value("seconds"), out int seconds) || seconds < 1 || seconds > MaxHangSeconds)
                 {
-                    error = "fault kind=hang needs seconds=1.." + MaxHangSeconds;
+                    error = "fault kind=hang|wait needs seconds=1.." + MaxHangSeconds;
                     return null;
                 }
                 request.Seconds = seconds;
