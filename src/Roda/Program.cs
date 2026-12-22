@@ -259,6 +259,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, RestartCommand>();
                     services.AddSingleton<IRodaCommand, ShowFilePropertiesCommand>();
                     services.AddSingleton<IRodaCommand, ShowRunDialogCommand>();
+                    services.AddSingleton<IRodaCommand, ShowPowerToolsCommand>();   // Roda addition (22 Dec 2026, 3986A)
                     services.AddSingleton<IRodaCommand, ShutDownCommand>();
                     services.AddSingleton<IRodaCommand, SleepCommand>();
                     services.AddSingleton<IRodaCommand, StartTaskManagerCommand>();

@@ -167,14 +167,14 @@ namespace Roda.MenuBar
         {
 #if RODAPE
             ("Roda", new[] { "OpenRodaSettings" }),
-            ("Tools", new[] { "", "ShowRunDialog", "StartTaskManager" }),
+            ("Tools", new[] { "", "ShowPowerTools", "ShowRunDialog", "StartTaskManager" }),
             ("This PC", new[] { "Restart", "ShutDown" }),
 #else
             // 3022B as changed (13 Dec 2026): under the Roda card, in two columns; Check for updates, Spokes, Windows
             // Settings and Control Panel left the menu; Check this PC came with 2503C (the card says when an update is ready, 3024A)
             ("This PC", new[] { "Lock", "Sleep", "Hibernate", "SwitchUser", "LogOff", "Restart", "ShutDown" }),
             ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "OpenChangeBoard", "ExitRoda" }),
-            ("Tools", new[] { "", "FindDuplicates", "CheckThisPc", "OpenStartupList", "OpenSoMe", "OpenQuaero", "ShowRunDialog", "StartTaskManager" }),
+            ("Tools", new[] { "", "FindDuplicates", "CheckThisPc", "OpenStartupList", "OpenSoMe", "OpenQuaero", "ShowPowerTools", "ShowRunDialog", "StartTaskManager" }),
 #endif
         };
 
@@ -310,6 +310,7 @@ namespace Roda.MenuBar
                 case "OpenRodaSettings": return "Roda settings";
                 case "ShowWhatIsWhere": return "What is where...";
                 case "CheckThisPc": return "Check this PC";
+                case "ShowPowerTools": return "Power tools";
                 case "ShowRunDialog": return "Run...";
                 case "StartTaskManager": return "Task Manager";
                 case "Sleep": return "Sleep";
