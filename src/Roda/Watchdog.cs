@@ -26,7 +26,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using Roda.Common;
 
@@ -40,17 +39,12 @@ namespace Roda
         private static readonly TimeSpan TakeOverWait = TimeSpan.FromSeconds(5);
         private const int IntentionalExitCode = ExitCodes.Intentional;
         private const uint ProbeEveryMs = 5000;
-        private const uint ProbeTimeoutMs = 2000;
-
-        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+        private const int ProbeTimeoutMs = 2000;
 
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int nIndex);
-        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
-        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr hWnd, StringBuilder name, int max);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern IntPtr SendMessageTimeoutW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
+        [DllImport("user32.dll")] private static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+        [DllImport("user32.dll")] private static extern bool CloseDesktop(IntPtr desktop);
         [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
         [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(IntPtr handle, uint ms);
         [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr handle, out uint code);
@@ -60,8 +54,7 @@ namespace Roda
         private const uint SYNCHRONIZE = 0x00100000;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint WAIT_TIMEOUT = 0x102;
-        private const uint WM_NULL = 0;
-        private const uint SMTO_BLOCK_ABORTIFHUNG = 0x0001 | 0x0002;
+        private const uint DESKTOP_READOBJECTS = 0x0001;
         private const int VK_SHIFT = 0x10;
         private const int SM_SHUTTINGDOWN = 0x2000;
 
@@ -310,14 +303,24 @@ namespace Roda
             var watch = new HangWatch(Environment.TickCount64);
             while (WaitForSingleObject(shell, ProbeEveryMs) == WAIT_TIMEOUT)
             {
-                bool answered = WindowsAnswer(pid, out string silentClass);
+                bool answered = HangProbe.Answers(pid, ProbeTimeoutMs, DesktopShown(), out string silent);
                 if (!watch.IsHung(answered, Environment.TickCount64)) continue;
-                Log($"Roda has not answered for {HangWatch.SilentLimitMs / 1000} s (window class {silentClass}): ended.");
+                Log($"Roda has not answered for {HangWatch.SilentLimitMs / 1000} s ({silent}): ended.");
                 SaveDump(pid);
                 End(pid, ExitCodes.Hung);
                 WaitForSingleObject(shell, (uint)TakeOverWait.TotalMilliseconds);
                 return;
             }
+        }
+
+        // False behind Windows' administrator prompt and the lock screen: there the window thread may rightly be
+        // waiting for the prompt's answer, and nobody can click Roda anyway
+        private static bool DesktopShown()
+        {
+            IntPtr desktop = OpenInputDesktop(0, false, DESKTOP_READOBJECTS);
+            if (desktop == IntPtr.Zero) return false;
+            CloseDesktop(desktop);
+            return true;
         }
 
         private static void SaveDump(int pid)
@@ -332,25 +335,6 @@ namespace Roda
             {
                 Log($"Could not save what it was doing: {ex.Message}");
             }
-        }
-
-        /// <summary>True when every top-level window of the process answers a do-nothing message within two seconds;
-        /// otherwise the class of the first that does not. A process with no windows yet answers.</summary>
-        private static bool WindowsAnswer(int pid, out string silentClass)
-        {
-            string silent = null;
-            EnumWindows((hWnd, _) =>
-            {
-                GetWindowThreadProcessId(hWnd, out uint owner);
-                if (owner != (uint)pid) return true;
-                if (SendMessageTimeoutW(hWnd, WM_NULL, IntPtr.Zero, IntPtr.Zero, SMTO_BLOCK_ABORTIFHUNG, ProbeTimeoutMs, out _) != IntPtr.Zero) return true;
-                var name = new StringBuilder(256);
-                GetClassNameW(hWnd, name, name.Capacity);
-                silent = name.ToString();
-                return false;
-            }, IntPtr.Zero);
-            silentClass = silent;
-            return silent == null;
         }
 
         /// <summary>

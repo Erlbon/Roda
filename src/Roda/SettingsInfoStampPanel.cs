@@ -174,10 +174,12 @@ namespace Roda
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             _txtW11ppi = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 430, VerticalAlignment = VerticalAlignment.Center };
             _btnW11ppi = new Button { Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(8, 0, 0, 0), Visibility = Visibility.Collapsed };
-            _btnW11ppi.Click += (s, e) =>
+            _btnW11ppi.Click += async (s, e) =>
             {
                 bool giveBack = _btnW11ppi.Tag as string == "on";
-                InfoStampService.SwitchW11ppiPanel(giveBack);
+                _btnW11ppi.IsEnabled = false;
+                await System.Threading.Tasks.Task.Run(() => InfoStampService.SwitchW11ppiPanel(giveBack));
+                _btnW11ppi.IsEnabled = true;
                 refreshStampW11ppi();
             };
             row.Children.Add(_txtW11ppi);
