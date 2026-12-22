@@ -514,7 +514,8 @@ namespace Roda.Taskbar
         /// <summary>The names beside the icons on the four buttons; off, the buttons are icons only (tooltips stay).</summary>
         private void ApplyButtonNames()
         {
-            bool show = (_settings?.ShowRodaBarButtonNames ?? true) && ApplyFoot();
+            ApplyFoot();
+            bool show = _settings?.ShowRodaBarButtonNames ?? true;
             var v = show ? Visibility.Visible : Visibility.Collapsed;
             nameDesktop.Visibility = v;
             nameList.Visibility = v;
@@ -525,14 +526,11 @@ namespace Roda.Taskbar
             txtCount.Margin = show ? new Thickness(5, 0, 0, 0) : new Thickness(4, 0, 0, 0);
         }
         /// <summary>Roda addition (10 Dec 2026, 2613A; the rail 12 Dec 2026, 2788B, 2789C): where the status panel's rail
-        /// runs down the right edge, the bar ends where the rail begins, and Show desktop and Window list are in the
-        /// rail's corner instead of here. Returns whether the buttons may show their words. RodaPE keeps its bar as it
-        /// was (always true).</summary>
-        private bool ApplyFoot()
+        /// runs down the right edge, the bar ends where the rail begins, without Show desktop and Window list. RodaPE keeps
+        /// its bar as it was.</summary>
+        private void ApplyFoot()
         {
-#if RODAPE
-            return true;
-#else
+#if !RODAPE
             bool belongs = StatusColumn.BelongsOn(_settings?.EnableMenuExtraActionCenter ?? false, false, false,
                 Screen == null || StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
             // pinned, the whole panel keeps its room, and the bar ends at it as the windows do (14 Dec 2026: it ran under it)
@@ -551,7 +549,6 @@ namespace Roda.Taskbar
                 ApplyPopupSide();
                 listPopup.PlacementRectangle = Rect.Empty;
             }
-            return true;
 #endif
         }
 
