@@ -5406,7 +5406,13 @@
   "Files only (no setup) — contacts, messages and app list need USB debugging.": "Bare filer (uten oppsett) — kontakter, meldinger og appliste krever USB-feilsøking.",
   "Needs USB debugging (files-only mode does not share this item).": "Krever USB-feilsøking (modus for bare filer deler ikke dette).",
   "No phone is sharing files over USB right now.": "Ingen telefon deler filer over USB akkurat nå.",
-  "Photos, videos, downloads and documents only. Contacts and messages need USB debugging.": "Bare bilder, videoer, nedlastinger og dokumenter. Kontakter og meldinger krever USB-feilsøking."
+  "Photos, videos, downloads and documents only. Contacts and messages need USB debugging.": "Bare bilder, videoer, nedlastinger og dokumenter. Kontakter og meldinger krever USB-feilsøking.",
+  "Back to the Games room": "Tilbake til spillrommet",
+  "Close game": "Lukk spillet",
+  "Game menu": "Spillmeny",
+  "Roda game menu": "Rodas spillmeny",
+  "Sleep the PC": "Sett PC-en i hvilemodus",
+  "Volume   ": "Volum   "
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
