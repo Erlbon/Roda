@@ -305,8 +305,26 @@ screenshots with keys injected by Hyper-V, nobody watching live. It answers the 
 Not tried in this re-run: Win+Z, Win+Shift+S, Win+L, Task View, Win+X, Win+., the touch keyboard, the progress strip,
 anything with a second screen.
 
-The Prepare script's default `-TestUser rodatest` is not this VM's user (`Roda-Test`): it put its starter in the wrong
+The Prepare script's old default `-TestUser rodatest` (now required, PR #546) is not this VM's user (`Roda-Test`): it put its starter in the wrong
 profile, and the build never reached the VM until the starter was made by hand in the right one.
+
+## VM test of 22 Dec, 19:42 to 19:44 (main at 72af0848)
+
+Same VM and build as the evening re-run (0.4.1550+72af0848a2, app host up, no explorer.exe: the test script's own facts
+read "Explorer running: False" at 19:43). Same limits: screenshots with keys injected by Hyper-V, nobody watching live.
+
+| Row above | In the VM | Reads against the table |
+| --- | --- | --- |
+| Snap layouts, Win+arrows | Win+Z showed Windows' Snap layouts flyout (four layouts) | Agrees: Win+Left and Win+Z both work with the app host; the maximise-button flyout not tried |
+| Win key opens the menu (Win+Shift+S captures) | Win+Shift+S started the snipping overlay ("Drag to crop ...") | Closes the "still open: Win+Shift+S" item for a normal (non-administrator) program; the capture itself was not completed |
+| Win+X power-user menu | Nothing appeared | Agrees (Missing) |
+| Emoji panel (Win+.) | Nothing appeared | Agrees (Missing) |
+| Task View (Win+Tab) | No Task View. The menu bar title changed to "Desktop 1" and the terminal's bar button dimmed; nothing was drawn | Agrees (Missing) |
+| Win+N | Nothing appeared | No row for it |
+| Progress strip and overlay badge | Not seen: 18 screenshots about 0.8 s apart over the 15 s test step showed no strip on the button, and the script's pixel probe read zero for every state. The button is Windows Terminal's (it hosts the test's console), which may not forward taskbar progress | Not confirmed (this row says Has); a run with a program that sets progress on its own window is needed. Same result on the old build on 22 Dec, 13:35 |
+
+Not tried: Win+L, anything needing the mouse (middle click, drag, right-click menus), Task View's own keys once open,
+the touch keyboard, a second screen, Z01 to Z04.
 
 ## The Explorer-hosted list
 
