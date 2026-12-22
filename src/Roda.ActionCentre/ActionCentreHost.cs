@@ -411,8 +411,8 @@ namespace Roda.ActionCentre
             if (!_panel.IsShown) { _openedByEdge = false; if (_trigger.IsOpen) _trigger.CloseManually(); }
             if (!(_panel.IsShown && !_openedByEdge))   // a panel opened by the arrow or the pin is the arrow's to close
             {
-                // 2551A: while a task is being typed the panel stays, wherever the pointer drifts
-                bool overPanel = _panel.IsShown && (_panel.OpenBounds.Contains(p) || _panel.IsTyping);
+                // 2551A: while a task is being typed, or a menu of the panel is open, the panel stays, wherever the pointer drifts
+                bool overPanel = _panel.IsShown && (_panel.OpenBounds.Contains(p) || _panel.IsTyping || _panel.MenuOpen);
                 bool suppressed = FullscreenOn(_edges.Any ? _edges.Current : null) || Control.MouseButtons != MouseButtons.None;
                 EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
                 if (a == EdgeAction.Open) { Open(); _openedByEdge = true; }
