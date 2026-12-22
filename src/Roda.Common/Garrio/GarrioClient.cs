@@ -71,10 +71,12 @@ namespace Roda.Common.Garrio
             if (_options.Secrets != null) _options.Secrets.GrantRevoked += OnGrantRevoked;
         }
 
-        // The engine has no command to close an open history, so a forgotten key is left until it restarts
         private void OnHistoryChanged(GarrioSecrets changed)
         {
-            if (_writer != null && _options.Secrets.Choice != HistoryChoice.None) OpenHistory();
+            if (_writer == null) return;
+            // Forgotten: the state follows the engine's "history_closed", so an engine without that command stays open and says so
+            if (_options.Secrets.Choice == HistoryChoice.None) Send("history_close");
+            else OpenHistory();
         }
 
         private void OnGrantRevoked(EgoGrantRevokedEvent revoked)
@@ -83,6 +85,7 @@ namespace Roda.Common.Garrio
                 (string.Equals(revoked.Scope, GarrioSecrets.EgoHistoryKeyId, StringComparison.Ordinal) ||
                  string.Equals(revoked.Scope, "garrio/*", StringComparison.Ordinal)))
             {
+                Send("history_close");
                 SetHistory(GarrioHistoryState.KeyNeeded);
             }
             GrantRevoked?.Invoke(revoked);
@@ -121,14 +124,19 @@ namespace Roda.Common.Garrio
         public event Action<GarrioHistoryState> HistoryStateChanged;
 
         /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
-        /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded. It runs
+        /// confirm for unencrypted history is recorded. With neither, history is closed and the state is KeyNeeded. It runs
         /// by itself after every "ready" (every connect), and again when the user makes or changes the key.</summary>
         public void OpenHistory()
         {
             string key = _options.Secrets.HistoryKey;
-            if (key != null) Send("history_open", ("password", key));
-            else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
-            else SetHistory(GarrioHistoryState.KeyNeeded);
+            if (key != null) Send("history_open", ("password", key), ("new_key", _options.Secrets.HistoryKeyIsNew));
+            else if (_options.Secrets.HistoryPlainConfirmed)
+                Send("history_open", ("password", ""), ("confirm_plain", true), ("new_key", _options.Secrets.HistoryKeyIsNew));
+            else
+            {
+                Send("history_close");   // the engine outlives Roda (3110B), and the key may have been forgotten since it opened
+                SetHistory(GarrioHistoryState.KeyNeeded);
+            }
         }
 
         /// <summary>Sends add_account, with the account's password (if any) in the "secret" field. A password given here is
@@ -174,7 +182,12 @@ namespace Roda.Common.Garrio
             else if (name == "history_open" && body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
             {
                 bool encrypted = body.TryGetProperty("encrypted", out var e) && e.ValueKind == JsonValueKind.True;
+                _options.Secrets.HistoryKeyOpened();
                 SetHistory(encrypted ? GarrioHistoryState.OpenEncrypted : GarrioHistoryState.OpenPlain);
+            }
+            else if (name == "history_closed")
+            {
+                SetHistory(GarrioHistoryState.KeyNeeded);
             }
             else if (name == "error" && body.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
                      && text.GetString().StartsWith("history closed", StringComparison.Ordinal))

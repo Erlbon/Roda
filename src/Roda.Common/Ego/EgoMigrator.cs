@@ -88,6 +88,12 @@ namespace Roda.Common.Ego
                 label = "Chat history unencrypted confirm";
                 return true;
             }
+            if (string.Equals(suffix, "history-key-new", StringComparison.Ordinal))
+            {
+                secretId = "garrio/history-key-new";
+                label = "Chat history key is new";
+                return true;
+            }
             if (suffix.StartsWith("account/", StringComparison.Ordinal))
             {
                 string sanitized = SanitizePath(suffix.Substring("account/".Length));

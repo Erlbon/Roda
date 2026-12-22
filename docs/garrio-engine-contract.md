@@ -70,9 +70,13 @@ if it ends first.
   `Roda/Garrio/history-key`, `Roda/Garrio/history-plain-confirmed` (the recorded confirm for unencrypted history) and
   `Roda/Garrio/account/<protocol>/<name>`.
 - After every `ready` (each connect, reconnects too) the client calls `OpenHistory()`: key stored: `history_open` with it;
-  no key but the confirm recorded: `history_open` with a blank password and `confirm_plain`; neither: nothing is sent and
-  `HistoryState` is `KeyNeeded`. The room calls `OpenHistory()` again after the user makes, changes or forgets the key.
-  A blank key never opens history without the recorded confirm.
+  no key but the confirm recorded: `history_open` with a blank password and `confirm_plain`; neither: `history_close` is
+  sent (the engine may still be open from before) and `HistoryState` is `KeyNeeded`. The client does the same after the
+  user makes or changes the key, and sends `history_close` when the key is forgotten. A blank key never opens history
+  without the recorded confirm.
+- `history_open` carries `new_key` from the moment the user makes, changes or chooses a key until a `history_open`
+  succeeds (`GarrioSecrets.HistoryKeyIsNew`, `garrio/history-key-new`). Only then may the engine set aside history that
+  the key cannot open. A key typed in "Enter the history key" is not new, so a typing mistake moves nothing.
 - `GarrioClient.HistoryState` (`HistoryStateChanged`): `Unknown` (not connected), `KeyNeeded` ("history key needed"),
   `OpenEncrypted`, `OpenPlain`, `WrongKey` ("history closed: wrong key": the engine's error "history closed, rows kept in
   memory: ...", the archive left untouched, new rows waiting in memory until the right key is sent). A connected client
@@ -102,9 +106,8 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
    Copy button); at least 10 characters, no other rule; a strength hint that never blocks; the notice that a lost key cannot
    be recovered, with a tick before "Make key" works. A link in this window leads to the blank key.
 2. Change the key (3235A): old key typed (checked against the key Roda holds, `GarrioSecrets.ChangeHistoryKey`), new key as
-   above, a warning and a tick: the engine cannot re-encrypt an archive yet, so a new key opens only new archives and the
-   old ones stay closed on disk. Not checked against the real engine: which archives count as "new" (a day's archive may
-   still be under the old key and show "wrong key" at the next message).
+   above, a warning and a tick: the engine cannot re-encrypt an archive, so it sets the old history aside
+   (`history-locked/`) and the new key starts a fresh one. Giving the old key again brings the old history back.
 3. A blank key (3236A): the warning that anyone who can open the files can read the chats, a tick, and a button named
    "Keep unencrypted"; only then `ConfirmPlainHistory()`.
 4. Forget the key (3238A): one confirm window that says nothing is deleted; `ForgetHistoryKey()`.
@@ -126,7 +129,7 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
 5. Garrio must still run when Ego is missing: with no holder there is no key, history stays closed and the room says so.
 
 **Known gaps:**
-- Changing the key needs the old key, because the engine cannot re-encrypt archives yet (an engine gap).
+- Changing the key needs the old key. The engine cannot re-encrypt archives, so the old history is set aside, not converted.
 - The WhatsApp plugin's own session file, `whatsmeow.db` in the engine's data folder, is unencrypted and is not covered by
   any of this (INTERFACE.md section 6b).
 - A wrong key is not seen at `history_open`: the engine reads an existing archive only when it has rows to add, so

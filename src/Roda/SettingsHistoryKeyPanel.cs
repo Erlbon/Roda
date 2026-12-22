@@ -83,11 +83,11 @@ namespace Roda
         };
 
         /// <summary>3238A: one confirm window that says what happens; nothing is deleted from the disk.</summary>
-        internal static void AskForgetHistoryKey(Window owner, GarrioSecrets secrets) =>
+        internal static void AskForgetHistoryKey(Window owner, GarrioSecrets secrets, System.Action kept = null) =>
             RodaMessage.ShowOkCancel(owner,
                 "Roda will forget the key. Your chats stay on this PC but will not open again unless you enter this key. Nothing is deleted.",
                 "Forget the history key?", RodaMessageImage.Warning, "Forget key", "Cancel",
-                result => { if (result == true) secrets.ForgetHistoryKey(); });
+                result => { if (result == true) secrets.ForgetHistoryKey(); else kept?.Invoke(); });
 #endif
     }
 }

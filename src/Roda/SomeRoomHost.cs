@@ -39,7 +39,8 @@ namespace Roda
         public static void OpenHistoryKeyWindow() => ShowKeyWindow(
             Model.History == GarrioHistoryState.WrongKey ? HistoryKeyMode.Enter : HistoryKeyMode.Make);
 
-        private static void ShowKeyWindow(HistoryKeyMode mode) => HistoryKeyWindow.ShowFor(null, mode, _options.Secrets);
+        private static void ShowKeyWindow(HistoryKeyMode mode, Action nothingChosen = null) =>
+            HistoryKeyWindow.ShowFor(null, mode, _options.Secrets, nothingChosen);
 
         public static void Start()
         {
@@ -56,8 +57,8 @@ namespace Roda
             };
             var center = ActionCentreHost.Instance?.Center;
             if (center != null)
-                _alerts = new GarrioHistoryAlerts(center, client, () => ShowKeyWindow(HistoryKeyMode.Make),
-                    () => ShowKeyWindow(HistoryKeyMode.Enter), () => SettingsUI.AskForgetHistoryKey(null, _options.Secrets));
+                _alerts = new GarrioHistoryAlerts(center, client, back => ShowKeyWindow(HistoryKeyMode.Make, back),
+                    back => ShowKeyWindow(HistoryKeyMode.Enter, back), back => SettingsUI.AskForgetHistoryKey(null, _options.Secrets, back));
             client.Start();
         }
 

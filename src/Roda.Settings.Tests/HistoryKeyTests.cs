@@ -102,6 +102,19 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void OnlyAKeyMadeOrChosenNowCountsAsNew_andOnlyUntilItHasOpened()
+        {
+            _secrets.SetHistoryKey("a key made just now");
+            Assert.True(_secrets.HistoryKeyIsNew);
+            _secrets.HistoryKeyOpened();
+            Assert.False(_secrets.HistoryKeyIsNew);
+            _secrets.ConfirmPlainHistory();
+            Assert.True(_secrets.HistoryKeyIsNew);
+            _secrets.EnterHistoryKey("the key the archives have");   // typed wrong, it must move nothing
+            Assert.False(_secrets.HistoryKeyIsNew);
+        }
+
+        [Fact]
         public void ChangingTheKeyNeedsTheOldOne_andAWrongOldKeyChangesNothing()
         {
             _secrets.SetHistoryKey("the old key, typed right");

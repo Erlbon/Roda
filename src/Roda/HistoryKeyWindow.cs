@@ -30,10 +30,12 @@ namespace Roda
         private readonly Button _go;
         private KeyField _old, _key, _again;
         private Button _copy;
+        private Action _nothingChosen;
 
-        public static void ShowFor(Window owner, HistoryKeyMode mode, GarrioSecrets secrets)
+        public static void ShowFor(Window owner, HistoryKeyMode mode, GarrioSecrets secrets, Action nothingChosen = null)
         {
-            var w = new HistoryKeyWindow(mode, secrets);
+            var w = new HistoryKeyWindow(mode, secrets) { _nothingChosen = nothingChosen };
+            w.Closed += (s, e) => w._nothingChosen?.Invoke();
             if (owner != null && owner.IsVisible)
             {
                 w.Owner = owner;
@@ -54,6 +56,8 @@ namespace Roda
             AllowsTransparency = true;
             WindowStyle = WindowStyle.None;
             Background = Brushes.Transparent;
+            SetResourceReference(ForegroundProperty, "MenuItemForeground");
+            SetResourceReference(FontFamilyProperty, "DialogFontFamily");
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
             UseLayoutRounding = true;
@@ -147,7 +151,14 @@ namespace Roda
                 {
                     var blank = new TextBlock();
                     var blankLink = new Hyperlink(new Run(Roda.Common.Localization.AutoTranslate.Text("Keep my history unencrypted instead...")));
-                    blankLink.Click += (s, e) => { var owner = Owner; Close(); ShowFor(owner, HistoryKeyMode.Blank, _secrets); };
+                    blankLink.Click += (s, e) =>
+                    {
+                        var owner = Owner;
+                        var nothingChosen = _nothingChosen;
+                        _nothingChosen = null;   // the next window answers for it
+                        Close();
+                        ShowFor(owner, HistoryKeyMode.Blank, _secrets, nothingChosen);
+                    };
                     blank.Inlines.Add(blankLink);
                     row.Children.Add(blank);
                 }
@@ -247,6 +258,8 @@ namespace Roda
                     _secrets.ConfirmPlainHistory();
                     break;
                 case HistoryKeyMode.Enter:
+                    _secrets.EnterHistoryKey(_key.Value);
+                    break;
                 case HistoryKeyMode.Make:
                     _secrets.SetHistoryKey(_key.Value);
                     break;
@@ -259,6 +272,7 @@ namespace Roda
                     }
                     break;
             }
+            _nothingChosen = null;
             Close();
         }
 

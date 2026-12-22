@@ -14,10 +14,12 @@ namespace Roda.ActionCentre
 
         private readonly AlertCenter _center;
         private readonly GarrioClient _client;
-        private readonly Action _makeKey, _enterKey, _forgetKey;
+        private readonly Action<Action> _makeKey, _enterKey, _forgetKey;
+        private GarrioHistoryState _state;
 
         /// <param name="client">May be null (tests): call <see cref="Apply"/> yourself.</param>
-        public GarrioHistoryAlerts(AlertCenter center, GarrioClient client, Action makeKey, Action enterKey, Action forgetKey)
+        /// <param name="makeKey">Each button's action gets what to call when its window is closed with nothing chosen.</param>
+        public GarrioHistoryAlerts(AlertCenter center, GarrioClient client, Action<Action> makeKey, Action<Action> enterKey, Action<Action> forgetKey)
         {
             _center = center;
             _client = client;
@@ -43,6 +45,7 @@ namespace Roda.ActionCentre
         /// <summary>The state changed: the old alert goes, the new state's alert (if it has one) takes its place.</summary>
         public void Apply(GarrioHistoryState state)
         {
+            _state = state;
             _center.DismissKey(AlertKey);
             HistoryAlertText text = HistoryKeyRules.AlertFor(state);
             if (text == null) return;
@@ -54,10 +57,13 @@ namespace Roda.ActionCentre
                 Message = text.Message,
                 Colour = text.Red ? AlertColour.Red : AlertColour.Yellow,
                 ActionText = text.ActionText,
-                Act = text.Red ? _enterKey : _makeKey,
+                Act = () => (text.Red ? _enterKey : _makeKey)(Restore),
                 SecondText = text.SecondText,
-                SecondAct = text.SecondForgets ? _forgetKey : null,
+                SecondAct = text.SecondForgets ? () => _forgetKey(Restore) : null,
             });
         }
+
+        // A button ends its alert; when nothing came of its window, what the alert warned about is still so
+        private void Restore() => Apply(_state);
     }
 }
