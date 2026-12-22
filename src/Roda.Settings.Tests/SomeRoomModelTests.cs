@@ -466,6 +466,15 @@ namespace Roda.Settings.Tests
             Assert.Equal("Kai N", first.Title);
         }
 
+        [Fact]
+        public void DiscordsRoomsAndFriendsAreListedWithoutASearch()
+        {
+            _m.AddAccount(SomeRoomModel.Discord, "me");
+            Event("{\"event\":\"account_added\",\"account\":\"d\",\"protocol\":\"prpl-garrio-discord\",\"name\":\"me\"}");
+            Event("{\"event\":\"contacts\",\"account\":\"d\",\"items\":[{\"id\":\"1\",\"name\":\"#general · Lounge\"},{\"id\":\"2\",\"name\":\"Mo\"}]}");
+            Assert.Equal(new[] { "#general · Lounge", "Mo" }, _m.PeopleOf(_m.Accounts.Single(), "").Select(p => p.Name));
+        }
+
         private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
             Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["

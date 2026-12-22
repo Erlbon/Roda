@@ -631,12 +631,17 @@ namespace Roda
                 }
             }
             Chats(false);
-            foreach (var (id, name) in people) Add(a, id, name, null, SomeRoomModel.Number(id), () => _model.OpenChat(a.Id, id));
+            // A server's channels sit under its name
+            var listed = people.Select(p => (p.Id, p.Name, At: a.Protocol == SomeRoomModel.Discord && p.Name.StartsWith('#') ? p.Name.IndexOf(" · ", StringComparison.Ordinal) : -1)).ToList();
+            foreach (var (id, name, _) in listed.Where(p => p.At < 0)) Add(a, id, name, null, SomeRoomModel.Number(id), () => _model.OpenChat(a.Id, id));
+            foreach (var server in listed.Where(p => p.At >= 0).GroupBy(p => p.Name.Substring(p.At + 3)))
+            {
+                SubHeading(server.Key);
+                foreach (var (id, name, at) in server) Add(a, id, name.Substring(0, at), null, "", () => _model.OpenChat(a.Id, id));
+            }
             if (groups.Count > 0 || chats.Any(c => c.Group))
             {
-                var label = Muted(Text("Groups"), 13);
-                label.Margin = new Thickness(18, 10, 18, 4);
-                _left.Children.Add(label);
+                SubHeading(Text("Groups"));
             }
             Chats(true);
             foreach (var g in groups) Add(a, g.Id, _model.NameOf(a.Id, g.Id, g.Name), null, g.Members > 0 ? Text($"{g.Members} members") : "", () => _model.OpenById(a.Id, g.Id));
@@ -682,6 +687,13 @@ namespace Roda
             fix.HorizontalAlignment = HorizontalAlignment.Left;
             fix.Margin = new Thickness(65, 4, 0, 4);
             _left.Children.Add(fix);
+        }
+
+        private void SubHeading(string words)
+        {
+            var label = Muted(words, 13);
+            label.Margin = new Thickness(18, 10, 18, 4);
+            _left.Children.Add(label);
         }
 
         private void Add(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open)

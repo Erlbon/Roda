@@ -240,7 +240,8 @@ namespace Roda.Common.Garrio
             .OrderByDescending(LastActivity).ThenBy(c => c.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         /// <summary>3960C: the people who match and have no chat yet, by name.</summary>
-        public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 ? new List<(string, string)>()
+        // Discord's contacts are its friends and servers' channels, not a phone's address book: listed without a search
+        public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 && a.Protocol != Discord ? new List<(string, string)>()
             : a.Contacts.Select(p => (p.Id, Name: NameOf(a.Id, p.Id, p.Name)))
                 .Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
