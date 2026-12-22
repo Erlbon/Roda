@@ -57,6 +57,7 @@ namespace Roda.Taskbar
         // so the windows it minimised and the one that was in front are kept once, not per bar.
         private static readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
         private static readonly List<RodaBar> Bars = new List<RodaBar>();
+        private static readonly TitleNumbers TitleNumbers = new TitleNumbers();
         private readonly DispatcherTimer _timer;
         private readonly DateTime _startedAt = DateTime.Now;
         private IntPtr _lastActive = IntPtr.Zero;
@@ -392,6 +393,9 @@ namespace Roda.Taskbar
 
                     if (entry.IsNew && DateTime.Now - entry.FirstSeen > NewRingTime) entry.IsNew = false;
                 }
+
+                int[] numbers = TitleNumbers.For(_entries.Select(x => (x.Handle, x.Title)).ToList(), RodaBarNative.IsWindow);
+                for (int i = 0; i < numbers.Length; i++) _entries[i].TitleNumber = numbers[i];
 
                 if (_hiddenByShowDesktop.Count > 0 && _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
                 {
