@@ -68,7 +68,9 @@ namespace Roda
         private readonly Button _settings;
         private Button _maximise;
         private Rect? _restore;   // where the window was before it was maximised
-        private Button _rename;
+        private Button _rename, _star;
+        private readonly StackPanel _favourites = new StackPanel();
+        private const string Star = "M5.5,0.8 L6.9,4 L10.4,4.3 L7.8,6.6 L8.6,10 L5.5,8.2 L2.4,10 L3.2,6.6 L0.6,4.3 L4.1,4 Z";
         private readonly TextBlock _status = new TextBlock { FontSize = 13 };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
         private bool _sending;
@@ -113,6 +115,7 @@ namespace Roda
             Build();
             ReadActivity();
             ReadNames();
+            ReadList();
             _model.Changed += QueueRedraw;
             _model.FileReady += OnFileReady;
             _model.Failed += ShowFailure;
@@ -242,6 +245,9 @@ namespace Roda
             _rename = Corner("Rename", "M2,9.5 L2.5,7 L8,1.5 L10,3.5 L4.5,9 Z M6.8,2.7 L8.8,4.7", () => AskName(_model.Selected.AccountId, _model.Selected.Id, _model.Selected.Title));
             _rename.Margin = new Thickness(8, 0, 0, 0);
             titled.Children.Add(_rename);
+            _star = Corner("Add to favourites", Star, () =>
+                Favourite(_model.Selected.AccountId, _model.Selected.Id, !_model.IsFavourite(_model.Selected.AccountId, _model.Selected.Id)));
+            titled.Children.Add(_star);
             named.Children.Add(titled);
             named.Children.Add(_under);
             header.Children.Add(named);
@@ -398,6 +404,7 @@ namespace Roda
             }
             Item("Accounts...", ShowAccounts, _model.Available);
             Item("Chat history...", OpenChatHistory);
+            Item("Hide older chats...", AskSince);
             menu.Items.Add(new Separator());
             // Off means off: the client goes too, or it starts the program again
             if (SomeRoomHost.Started) Item("Turn chats off", () => _ = SomeRoomHost.StopForChangeAsync());
@@ -457,6 +464,78 @@ namespace Roda
             panel.Children.Add(buttons);
             dialog.Content = panel;
             dialog.Loaded += (s, e) => { name.Focus(); name.SelectAll(); };
+            dialog.ShowDialog();
+        }
+
+        private static string ListFile => Path.Combine(Roda.Places.RodaFolder.LocalData, "garrio-list.json");
+
+        private sealed class ListChoices
+        {
+            public List<string> Favourites { get; set; } = new List<string>();
+            public DateTime? Since { get; set; }
+        }
+
+        private void ReadList()
+        {
+            if (_model.Favourites.Count > 0 || _model.Since != null || !File.Exists(ListFile)) return;
+            try
+            {
+                var kept = System.Text.Json.JsonSerializer.Deserialize<ListChoices>(File.ReadAllText(ListFile));
+                foreach (var key in kept.Favourites)
+                    if (key.Split('|', 2) is [var account, var id]) _model.SetFavourite(account, id, true);
+                _model.SetSince(kept.Since);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ShellLogger.Warning("SoMe: cannot read your favourites: " + e.Message);
+            }
+        }
+
+        private void KeepList()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(ListFile));
+                File.WriteAllText(ListFile, System.Text.Json.JsonSerializer.Serialize(new ListChoices { Favourites = _model.Favourites.ToList(), Since = _model.Since }));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                RodaMessage.Show(e.Message, "Garrio", RodaMessageImage.Warning);
+            }
+        }
+
+        private void Favourite(string account, string id, bool on)
+        {
+            _model.SetFavourite(account, id, on);
+            KeepList();
+        }
+
+        private void HideFrom(DateTime? day)
+        {
+            _model.SetSince(day);
+            KeepList();
+        }
+
+        private void AskSince()
+        {
+            var dialog = Dialog(Text("Hide older chats"));
+            dialog.Width = 420;   // three buttons, longer in Norwegian
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(new TextBlock { Text = Text("Hide chats with nothing newer than this date. A search still finds them."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            var day = new DatePicker { SelectedDate = _model.Since ?? DateTime.Today.AddMonths(-3), DisplayDateEnd = DateTime.Today, Margin = new Thickness(0, 0, 0, 10) };
+            System.Windows.Automation.AutomationProperties.SetName(day, Text("Date"));
+            panel.Children.Add(day);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var ok = Btn("OK", () => { if (day.SelectedDate != null) HideFrom(day.SelectedDate); dialog.Close(); });
+            ok.IsDefault = true;
+            var all = Btn("Show all", () => { HideFrom(null); dialog.Close(); });
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = true;
+            buttons.Children.Add(ok);
+            buttons.Children.Add(all);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
             dialog.ShowDialog();
         }
 
@@ -585,6 +664,8 @@ namespace Roda
         private void DrawLeft()
         {
             _left.Children.Clear();
+            _favourites.Children.Clear();
+            _left.Children.Add(_favourites);
             if (_model.Accounts.Count == 0)
                 _left.Children.Add(new TextBlock { Text = Text("No account yet. Add one in Settings."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 12, 18, 0) });
             // A login question names no account
@@ -600,6 +681,20 @@ namespace Roda
             _first = null;
             string query = _search.Text.Trim();
             foreach (var a in _model.Accounts) DrawAccount(a, query);
+            if (_favourites.Children.Count > 0)
+            {
+                var label = Muted(Text("Favourites"), 13);
+                label.Margin = new Thickness(18, 14, 18, 6);
+                _favourites.Children.Insert(0, label);
+            }
+            if (query.Length == 0 && _model.Accounts.Any(_model.HidesOld))
+            {
+                SubHeading(Text("Older chats are hidden."));
+                var all = Btn("Show all", () => HideFrom(null));
+                all.HorizontalAlignment = HorizontalAlignment.Left;
+                all.Margin = new Thickness(18, 0, 0, 8);
+                _left.Children.Add(all);
+            }
             if (query.Length > 0 && _first == null) _left.Children.Add(Muted(Text("No match"), 13));
         }
 
@@ -636,10 +731,11 @@ namespace Roda
             foreach (var (id, name, _) in listed.Where(p => p.At < 0)) Add(a, id, name, null, SomeRoomModel.Number(id), () => _model.OpenChat(a.Id, id));
             foreach (var server in listed.Where(p => p.At >= 0).GroupBy(p => p.Name.Substring(p.At + 3)))
             {
-                SubHeading(server.Key);
+                if (server.Any(p => query.Length > 0 || !_model.IsFavourite(a.Id, p.Id))) SubHeading(server.Key);
                 foreach (var (id, name, at) in server) Add(a, id, name.Substring(0, at), null, "", () => _model.OpenChat(a.Id, id));
             }
-            if (groups.Count > 0 || chats.Any(c => c.Group))
+            bool Stays(string id) => query.Length > 0 || !_model.IsFavourite(a.Id, id);
+            if (groups.Any(g => Stays(g.Id)) || chats.Any(c => c.Group && Stays(c.Id)))
             {
                 SubHeading(Text("Groups"));
             }
@@ -699,7 +795,9 @@ namespace Roda
         private void Add(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open)
         {
             _first ??= open;
-            _left.Children.Add(ChatRow(a, id, title, c, under, () => { open(); _search.Clear(); }));
+            // Favourites sit above every service's list; a search shows each where it belongs
+            var into = _search.Text.Trim().Length == 0 && _model.IsFavourite(a.Id, id) ? _favourites : _left;
+            into.Children.Add(ChatRow(a, id, title, c, under, () => { open(); _search.Clear(); }));
         }
 
         private UIElement ChatRow(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open)
@@ -734,7 +832,11 @@ namespace Roda
             row.Click += (s, e) => open();
             var rename = new MenuItem { Header = Text("Rename") + "..." };
             rename.Click += (s, e) => AskName(a.Id, id, title);
+            bool favourite = _model.IsFavourite(a.Id, id);
+            var pin = new MenuItem { Header = Text(favourite ? "Remove from favourites" : "Add to favourites") };
+            pin.Click += (s, e) => Favourite(a.Id, id, !favourite);
             row.ContextMenu = new ContextMenu();
+            row.ContextMenu.Items.Add(pin);
             row.ContextMenu.Items.Add(rename);
             System.Windows.Automation.AutomationProperties.SetName(row, title);
             return row;
@@ -797,7 +899,15 @@ namespace Roda
             _title.Text = c == null ? Text("Pick a conversation, or search for someone.") : c.Title;
             _title.TextWrapping = c == null ? TextWrapping.Wrap : TextWrapping.NoWrap;
             _face.Content = c != null ? Face(c.AccountId, c.Id, c.Title, 40) : null;
-            _face.Visibility = _info.Visibility = _findButton.Visibility = _rename.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
+            _face.Visibility = _info.Visibility = _findButton.Visibility = _rename.Visibility = _star.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
+            if (c != null)
+            {
+                bool pinned = _model.IsFavourite(c.AccountId, c.Id);
+                var star = Mark(Star);
+                if (pinned) star.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaAccent");
+                _star.Content = star;
+                Called(_star, pinned ? "Remove from favourites" : "Add to favourites");
+            }
 
             var under = new List<string>();
             if (c != null && _model.Accounts.FirstOrDefault(a => a.Id == c.AccountId) is { } account) under.Add(_model.ProtocolName(account.Protocol));

@@ -235,8 +235,36 @@ namespace Roda.Common.Garrio
             || query.Any(char.IsDigit) && Number(id).Replace("+", "").Replace(" ", "").Contains(query.Replace(" ", "").TrimStart('+'), StringComparison.Ordinal);
 
         /// <summary>3960C: an account's chats, the latest written in first; with a query, those that match it.</summary>
+        /// <summary>Pinned above the other chats; keyed as <see cref="Names"/> are.</summary>
+        public HashSet<string> Favourites { get; } = new HashSet<string>();
+
+        public bool IsFavourite(string account, string id) => Favourites.Contains(NameKey(account, id));
+
+        public void SetFavourite(string account, string id, bool on)
+        {
+            if (on) Favourites.Add(NameKey(account, id));
+            else Favourites.Remove(NameKey(account, id));
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Chats with nothing since this day are left out of the list; a search still finds them.</summary>
+        public DateTime? Since { get; private set; }
+
+        public void SetSince(DateTime? day)
+        {
+            Since = day?.Date;
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        private bool Recent(Conversation c) =>
+            Since == null || c == Selected || c.Unread > 0 || IsFavourite(c.AccountId, c.Id) || LastActivity(c) >= Since;
+
+        public bool HidesOld(Account a) => Conversations.Any(c => c.AccountId == a.Id && !Recent(c));
+
         public List<Conversation> ChatsOf(Account a, string query = "") => Conversations
-            .Where(c => c.AccountId == a.Id && (query.Length == 0 || Matches(query, c.Title, c.Id)))
+            .Where(c => c.AccountId == a.Id && (query.Length == 0 ? Recent(c) : Matches(query, c.Title, c.Id)))
             .OrderByDescending(LastActivity).ThenBy(c => c.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         /// <summary>3960C: the people who match and have no chat yet, by name.</summary>
