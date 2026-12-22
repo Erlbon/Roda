@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using Roda.ActionCentre;
 using Roda.Places;
-using Spoke.Vigil;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -88,8 +87,8 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal("This PC looks fine", ok.Title);
 
             var alerts = VigilRunnerBridge.ToAlerts(Report(
-                new Finding("av.none", "Virus protection", Mark.LookAtThis, "No AV", "Turn on Windows Security", null, null),
-                new Finding("disk.c", "Storage space", Mark.Suspicious, "C: is almost full", "3 GB free", "C:\\", null)));
+                new Finding("av.none", "Virus protection", Mark.LookAtThis, "No AV", "Turn on Windows Security", null),
+                new Finding("disk.c", "Storage space", Mark.Suspicious, "C: is almost full", "3 GB free", "C:\\")));
             Assert.Equal(3, alerts.Count);
             Assert.Equal(AlertColour.Red, alerts[0].Colour);
             Assert.Contains("1 suspicious", alerts[0].Title);
@@ -98,8 +97,8 @@ namespace Roda.ActionCentre.Tests
 
             // two findings of one check must both stay in the panel
             var roots = VigilRunnerBridge.ToAlerts(Report(
-                new Finding("cert.added-root", "Certificates", Mark.LookAtThis, "Root A", "why", "path\\A", null),
-                new Finding("cert.added-root", "Certificates", Mark.LookAtThis, "Root B", "why", "path\\B", null)));
+                new Finding("cert.added-root", "Certificates", Mark.LookAtThis, "Root A", "why", "path\\A"),
+                new Finding("cert.added-root", "Certificates", Mark.LookAtThis, "Root B", "why", "path\\B")));
             Assert.Equal(3, roots.Select(a => a.Key).Distinct().Count());
         }
 
@@ -109,7 +108,7 @@ namespace Roda.ActionCentre.Tests
         public void Startup_items_are_one_line_with_a_button_but_a_suspicious_one_stands_alone()
         {
             Finding Startup(string name, Mark mark) =>
-                new Finding("startup:run:" + name, "Startup", mark, name + " starts by itself", "why", "Run: x.exe", null);
+                new Finding("startup:run:" + name, "Startup", mark, name + " starts by itself", "why", "Run: x.exe");
 
             var alerts = VigilRunnerBridge.ToAlerts(Report(Startup("a", Mark.LookAtThis), Startup("b", Mark.LookAtThis), Startup("c", Mark.Suspicious)));
             var line = Assert.Single(alerts, a => a.Key == "vigil:startup");
@@ -125,8 +124,8 @@ namespace Roda.ActionCentre.Tests
         [Fact]
         public void Boot_findings_are_one_line_and_leave_the_five_places_to_the_other_checks()
         {
-            var boot = Enumerable.Range(1, 6).Select(i => new Finding("boot:slow:program:" + i, "Boot time", Mark.LookAtThis, "P" + i + " slows down starting Windows", "why", "log", null));
-            var disk = new Finding("disk.c", "Storage space", Mark.LookAtThis, "C: is almost full", "3 GB free", "C:\\", null);
+            var boot = Enumerable.Range(1, 6).Select(i => new Finding("boot:slow:program:" + i, "Boot time", Mark.LookAtThis, "P" + i + " slows down starting Windows", "why", "log"));
+            var disk = new Finding("disk.c", "Storage space", Mark.LookAtThis, "C: is almost full", "3 GB free", "C:\\");
 
             var alerts = VigilRunnerBridge.ToAlerts(Report(boot.Append(disk).ToArray()));
 
@@ -454,6 +453,24 @@ namespace Roda.ActionCentre.Tests
         }
 
         private static VigilReport Report(params Finding[] findings) =>
-            new VigilReport("live", "this PC", DateTimeOffset.Now, Array.Empty<string>(), findings);
+            new VigilReport(Array.Empty<string>(), findings);
+
+        [Fact]
+        public void The_JSON_vigil_exe_writes_is_read_with_its_marks_notes_and_turn_off_keys()
+        {
+            // written by the Vigil in Spokes/Spoke-Vigil, so a change there that Roda cannot read fails here
+            string json = Spoke.Vigil.VigilRunner.ToJson(new Spoke.Vigil.VigilReport("live", "this PC", DateTimeOffset.Now, new[] { "Not read: \u00e6" }, new[]
+            {
+                new Spoke.Vigil.Finding("startup:run:a", "Startup", Spoke.Vigil.Mark.LookAtThis, "A starts by itself", "why", "Run: a.exe", null,
+                    new Spoke.Vigil.TurnOffKey("run-value", @"HKCU\Software\X", "A")),
+                new Spoke.Vigil.Finding("av.none", "Virus protection", Spoke.Vigil.Mark.Suspicious, "No AV", "off", null, "https://example.com"),
+            }));
+
+            var report = VigilProgram.Parse(json);
+
+            Assert.Equal(new[] { "Not read: \u00e6" }, report.Notes);
+            Assert.Equal(new Finding("startup:run:a", "Startup", Mark.LookAtThis, "A starts by itself", "why", "Run: a.exe", new TurnOffKey("run-value", @"HKCU\Software\X", "A")), report.Findings[0]);
+            Assert.Equal(new Finding("av.none", "Virus protection", Mark.Suspicious, "No AV", "off", null), report.Findings[1]);
+        }
     }
 }
