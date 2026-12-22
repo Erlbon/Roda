@@ -15,7 +15,7 @@ namespace Roda.InfoStamp
         private const int History = 60;
 
         private readonly object _lock = new object();
-        private readonly double[] _cpu = new double[History];
+        private readonly double[] _cpu = new double[History], _memory = new double[History], _disk = new double[History];
         private int _users, _count, _next;
         private long _lastIdle, _lastBusy;
         private ulong _memoryTotal, _memoryUsed;
@@ -86,10 +86,35 @@ namespace Roda.InfoStamp
             return ok;
         }
 
-        private void Sample()
+        /// <summary>The last readings of the CPU's busy share (0 to 1), oldest first, up to a minute.</summary>
+        public double[] CpuHistory() => Copy(_cpu);
+
+        /// <summary>The last readings of the share of the memory in use (0 to 1), oldest first.</summary>
+        public double[] MemoryHistory() => Copy(_memory);
+
+        /// <summary>The last readings of the busiest disk's active share (0 to 1), oldest first.</summary>
+        public double[] DiskHistory() => Copy(_disk);
+
+        private double[] Copy(double[] ring)
         {
             lock (_lock)
             {
+                var copy = new double[_count];
+                for (int i = 0; i < _count; i++) copy[i] = ring[(_next + History - _count + i) % History];
+                return copy;
+            }
+        }
+
+        private void Sample()
+        {
+            double disk = DiskLoad.ActiveMax() ?? 0;
+            lock (_lock)
+            {
+                if (TryReadMemory(out ulong total, out ulong available))
+                {
+                    _memoryTotal = total;
+                    _memoryUsed = total - available;
+                }
                 if (GetSystemTimes(out long idle, out long kernel, out long user))
                 {
                     long busy = kernel + user - idle;   // kernel time includes the idle time
@@ -100,14 +125,11 @@ namespace Roda.InfoStamp
                     if (share.HasValue)
                     {
                         _cpu[_next] = share.Value;
+                        _memory[_next] = _memoryTotal == 0 ? 0 : (double)_memoryUsed / _memoryTotal;
+                        _disk[_next] = disk;
                         _next = (_next + 1) % History;
                         if (_count < History) _count++;
                     }
-                }
-                if (TryReadMemory(out ulong total, out ulong available))
-                {
-                    _memoryTotal = total;
-                    _memoryUsed = total - available;
                 }
             }
             Changed?.Invoke();

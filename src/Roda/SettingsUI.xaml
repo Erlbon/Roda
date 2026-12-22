@@ -724,8 +724,14 @@
                                       Style="{StaticResource RodaToggle}"
                                       Margin="0,0,4,4"
                                       Content="Machines" />
+                        <!-- Roda addition (21 Dec 2026): the Tasks menu; hidden in RodaPE (SettingsUI.xaml.cs) -->
+                        <ToggleButton IsChecked="{Binding Path=EnableTaskMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableTaskMenu"
+                                      Style="{StaticResource RodaToggle}"
+                                      Margin="0,0,4,4"
+                                      Content="Tasks" />
                         <!-- Roda addition (7 Dec 2026, 2040A): hidden in RodaPE (SettingsUI.xaml.cs) -->
-                        <ToggleButton IsChecked="{Binding Path=EnableSettingsMenu, UpdateSourceTrigger=PropertyChanged}"
+                        <ToggleButton IsChecked="{Binding Path=EnableSettingsMenu,UpdateSourceTrigger=PropertyChanged}"
                                       Name="chkEnableSettingsMenu"
                                       Style="{StaticResource RodaToggle}"
                                       Margin="0,0,4,4"

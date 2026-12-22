@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -218,6 +219,7 @@ namespace Roda.Taskbar
         private IntPtr _hwnd;
         private bool _shown;
         private bool? _lastOnTop;
+        private bool _closed;
 
         public TitleBarPin(IntPtr target)
         {
@@ -264,6 +266,12 @@ namespace Roda.Taskbar
             });
         }
 
+        protected override void OnClosed(EventArgs e)
+        {
+            _closed = true;
+            base.OnClosed(e);
+        }
+
         private void Toggle()
         {
             bool onTop = !RodaBarNative.IsTopmost(_target);
@@ -305,12 +313,15 @@ namespace Roda.Taskbar
             SetWindowPos(_hwnd, HWND_TOPMOST, x, y, size, size, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         }
 
-        // Where the buttons were, measured from the window's top-right corner, for the window size they were measured at.
-        // While the window only moves (dragged), the pin follows from these without asking the program again.
-        private int _cachedW = -1, _cachedH = -1, _fromRight, _fromTop, _buttonsHeight, _barLeftFromLeft;
-        // The last measurement was a guess (the program did not answer): measured again after RetryMs, not kept for the size.
-        private bool _provisional;
+        /// <summary>Where the buttons are, from the window's top-right corner. Guess: the program did not answer.</summary>
+        private readonly record struct Buttons(int FromRight, int FromTop, int Height, int BarLeft, bool Guess);
+
+        // Kept for the window size they were measured at: while the window only moves (dragged), the pin follows from
+        // these without asking the program again.
+        private Buttons? _buttons;
+        private int _measuredW = -1, _measuredH = -1;
         private long _measuredAt;
+        private bool _measuring;
         private const int RetryMs = 400;
 
         private bool TryPlace(out int x, out int y, out int size)
@@ -318,17 +329,42 @@ namespace Roda.Taskbar
             x = y = size = 0;
             if (!RodaBarNative.IsWindow(_target) || !RodaBarNative.IsWindowVisible(_target) || RodaBarNative.IsIconic(_target)) return false;
             if (!GetWindowRect(_target, out RECT wr)) return false;
-            int w = wr.Right - wr.Left, h = wr.Bottom - wr.Top;
-            if (w != _cachedW || h != _cachedH || (_provisional && Environment.TickCount64 - _measuredAt >= RetryMs))
+            // no buttons, or a guess: asked again after RetryMs, not kept for the size
+            bool again = _buttons is not { Guess: false } && Environment.TickCount64 - _measuredAt >= RetryMs;
+            if (!_measuring && (wr.Right - wr.Left != _measuredW || wr.Bottom - wr.Top != _measuredH || again)) StartMeasure();
+            if (_buttons is not Buttons b) return false;
+            size = Math.Max(14, Math.Min(b.Height - 6, 24));
+            x = wr.Right - b.FromRight - size - 6;
+            y = wr.Top + b.FromTop + (b.Height - size) / 2;
+            return x > wr.Left + b.BarLeft + 60;   // a title bar too narrow for the pin: none
+        }
+
+        /// <summary>Asks the program on a worker thread, one question at a time. 21 Dec 2026: Roda's UI thread stopped for
+        /// good three times, each time with this question the last thing it had done, from inside a window event's
+        /// callback. A question that never comes back now costs one pin, not Roda.</summary>
+        private void StartMeasure()
+        {
+            _measuring = true;
+            Task.Run(() =>
             {
-                if (!Measure(wr)) { _cachedW = -1; return false; }
-                _cachedW = w; _cachedH = h;
-            }
-            int buttonsLeft = wr.Right - _fromRight, capTop = wr.Top + _fromTop, capHeight = _buttonsHeight;
-            size = Math.Max(14, Math.Min(capHeight - 6, 24));
-            x = buttonsLeft - size - 6;
-            y = capTop + (capHeight - size) / 2;
-            return x > wr.Left + _barLeftFromLeft + 60;   // a title bar too narrow for the pin: none
+                GetWindowRect(_target, out RECT before);
+                Buttons? found = Measure(before);
+                GetWindowRect(_target, out RECT after);
+                Dispatcher.BeginInvoke(() =>
+                {
+                    _measuring = false;
+                    if (_closed) return;
+                    // moved while it was asked: the places do not belong together, so Follow asks again
+                    if (before.Equals(after))
+                    {
+                        _buttons = found;
+                        _measuredW = before.Right - before.Left;
+                        _measuredH = before.Bottom - before.Top;
+                        _measuredAt = Environment.TickCount64;
+                    }
+                    Follow();
+                });
+            });
         }
 
         /// <summary>Finds the title bar's buttons. First the title bar's own report (WM_GETTITLEBARINFOEX: every button's
@@ -336,17 +372,16 @@ namespace Roda.Taskbar
         /// where DWM's caption-button box is not). If the program does not answer, GetTitleBarInfo and the system's
         /// button width. No visible title bar (full screen, or a program that draws its own frame without one), or a
         /// title bar that reports no buttons (a program that draws its own, 1808A): no pin.</summary>
-        private bool Measure(RECT wr)
+        private Buttons? Measure(RECT wr)
         {
             var tbi = new TITLEBARINFO { cbSize = Marshal.SizeOf<TITLEBARINFO>(), rgstate = new int[6] };
-            if (!GetTitleBarInfo(_target, ref tbi)) return false;
-            if ((tbi.rgstate[0] & (STATE_SYSTEM_INVISIBLE | STATE_SYSTEM_OFFSCREEN)) != 0) return false;
-            if (tbi.rcTitleBar.Bottom - tbi.rcTitleBar.Top < 12) return false;
-            _barLeftFromLeft = tbi.rcTitleBar.Left - wr.Left;
+            if (!GetTitleBarInfo(_target, ref tbi)) return null;
+            if ((tbi.rgstate[0] & (STATE_SYSTEM_INVISIBLE | STATE_SYSTEM_OFFSCREEN)) != 0) return null;
+            if (tbi.rcTitleBar.Bottom - tbi.rcTitleBar.Top < 12) return null;
 
             var ex = new TITLEBARINFOEX { cbSize = Marshal.SizeOf<TITLEBARINFOEX>(), rgstate = new int[6], rgrect = new RECT[6] };
             int left = int.MaxValue, top = 0, bottom = 0;
-            _provisional = false;
+            bool guess = false;
             if (SendMessageTimeout(_target, WM_GETTITLEBARINFOEX, IntPtr.Zero, ref ex, SMTO_ABORTIFHUNG, 200, out _) != IntPtr.Zero)
             {
                 bool claimsButtons = false;
@@ -362,7 +397,7 @@ namespace Roda.Taskbar
                 // own (Chrome: zero-wide minimise and maximise, a close button as wide as the window or no height).
                 // The system's button width would guess wrong there (on a 125% screen it put the pin on Chrome's
                 // minimise button). No pin.
-                if (claimsButtons && left == int.MaxValue) return false;
+                if (claimsButtons && left == int.MaxValue) return null;
             }
             if (left == int.MaxValue)
             {
@@ -370,20 +405,16 @@ namespace Roda.Taskbar
                 for (int i = 2; i <= 5; i++) if ((tbi.rgstate[i] & STATE_SYSTEM_INVISIBLE) == 0) buttons++;
                 // 1808A (6 Dec 2026): a window that reports no buttons at all draws its own (Claude, Chrome, VS Code,
                 // Teams); Roda cannot know where, and the far right is its close button. No pin there.
-                if (buttons == 0) return false;
+                if (buttons == 0) return null;
                 left = tbi.rcTitleBar.Right - buttons * GuessButtonWidth();
                 top = tbi.rcTitleBar.Top;
                 bottom = tbi.rcTitleBar.Bottom;
                 // 10 Dec 2026: a guess, not a measurement: asked again soon (TryPlace), not kept for this window size.
                 // A program that is still starting does not answer the title bar's report for a moment; its guess,
                 // kept for the size, left the pin on Notepad4's minimise button until the window was resized.
-                _provisional = true;
-                _measuredAt = Environment.TickCount64;
+                guess = true;
             }
-            _fromRight = wr.Right - left;
-            _fromTop = top - wr.Top;
-            _buttonsHeight = Math.Max(12, bottom - top);
-            return true;
+            return new Buttons(wr.Right - left, top - wr.Top, Math.Max(12, bottom - top), tbi.rcTitleBar.Left - wr.Left, guess);
         }
 
         /// <summary>One button's width when the program gave none. The system's width (SM_CXSIZE, 36 at 100 %) is too

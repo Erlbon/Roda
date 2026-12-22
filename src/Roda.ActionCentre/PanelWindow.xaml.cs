@@ -231,9 +231,15 @@ namespace Roda.ActionCentre
             FollowClock(IsShown ? 1 : 0);
         }
 
-        /// <summary>The time's strip spans the open content column (3120B); over the menu bar it is only the time (3890C).</summary>
-        private void FollowClock(double open) =>
-            _corner.FollowPanel(_barLinePx == 0 ? ContentEdge(open) : OnLeft ? int.MinValue : int.MaxValue);
+        /// <summary>The time's plate spans the open content column (3120B). On the menu bar's line it spans the whole open
+        /// panel (21 Dec 2026), or on a narrow screen only the time (3890C).</summary>
+        private void FollowClock(double open)
+        {
+            int edge = _barLinePx == 0 ? ContentEdge(open)
+                : Roda.Common.StatusColumn.ClockSpansPanel ? (OnLeft ? XFor(open) + _target.Width : XFor(open))
+                : OnLeft ? int.MinValue : int.MaxValue;
+            _corner.FollowPanel(edge);
+        }
 
         private (int Offset, int Top, int Width, int Height) _clip;
 
@@ -300,8 +306,17 @@ namespace Roda.ActionCentre
             ShowAlertCount();
         }
 
-        private static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15,
-            new Duration(TimeSpan.FromSeconds(1.2))) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+        /// <summary>The slow pulse of a mark that says something is on: Presentation Mode's dot, the developer channel's icon,
+        /// the network icon's lights.</summary>
+        public static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = MakeSlowBlink();
+
+        private static System.Windows.Media.Animation.DoubleAnimation MakeSlowBlink()
+        {
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15, new Duration(TimeSpan.FromSeconds(1.2)))
+                { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(blink, 10);   // it can run all day, and the panel is a layered window
+            return blink;
+        }
 
         /// <summary>The pushpin (17 Dec 2026): stuck in with its shadow while pinned, the whole needle while not. The needle
         /// takes the text colour, or the plate's ink in a theme with plates.</summary>

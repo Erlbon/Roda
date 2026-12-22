@@ -109,10 +109,16 @@ namespace Roda.Settings.Tests
                 Assert.True(half - StatusColumn.BarEndTakes(open: true) >= fiveButtons);
                 Assert.Equal(StatusColumn.BarEndTakes(open: false), StatusColumn.BarEndTakes(open: true));
 
+                StatusColumn.SetPanelScreenWidth(2560);   // 21 Dec 2026: with room, the clock is as wide as the open panel
+                Assert.Equal(StatusColumn.PanelWidth, StatusColumn.BarEndTakes(open: true));
+                Assert.Equal(StatusColumn.CornerWidth, StatusColumn.BarEndTakes(open: false));
+                StatusColumn.SetPanelScreenWidth(1024);
+                Assert.Equal(StatusColumn.CornerWidth, StatusColumn.BarEndTakes(open: true));
+
                 StatusColumn.SetUnderBar(false);   // the bar at the bottom or hiding itself: the open panel covers its end
                 Assert.Equal(StatusColumn.PanelWidth, StatusColumn.BarEndTakes(open: true));
             }
-            finally { StatusColumn.SetUnderBar(false); }
+            finally { StatusColumn.SetUnderBar(false); StatusColumn.SetPanelScreenWidth(0); }
         }
 
         [Fact]

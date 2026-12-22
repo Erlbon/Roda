@@ -198,6 +198,7 @@ namespace Roda.MenuBar
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
 #endif
             setupMachinesMenu();
+            setupTaskMenu();
             setupSettingsMenu();
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A): in the middle since 10 Dec (2610C)
             setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): right of the middle since 10 Dec (2612B)
@@ -208,6 +209,7 @@ namespace Roda.MenuBar
 
 #if !RODAPE
         private MachinesMenu _machinesMenu;
+        private TaskMenu _taskMenu;
         private SettingsMenu _settingsMenu;
         private HotKey _settingsMenuHotKey;
 #endif
@@ -262,6 +264,29 @@ namespace Roda.MenuBar
             HotKeyStatus.Report(HotKeyStatus.SettingsMenu, _settingsMenuHotKey);
         }
 #endif
+
+        // Roda addition (21 Dec 2026): the word menu "Tasks" right after Machines (or after Places, the About menu here, while
+        // Machines is not on the bar), before Settings. Its tick is EnableTaskMenu. Not in RodaPE.
+        private void setupTaskMenu()
+        {
+#if !RODAPE
+            if (_taskMenu == null)
+            {
+                _taskMenu = new TaskMenu();
+                Roda.Common.FlatMenuButton.Apply(_taskMenu.Root);   // 2590A
+                if (AboutMenu.Parent is Menu left)
+                {
+                    int after = _machinesMenu != null && left.Items.Contains(_machinesMenu.Root)
+                        ? left.Items.IndexOf(_machinesMenu.Root)
+                        : left.Items.IndexOf(AboutMenu);
+                    left.Items.Insert(after + 1, _taskMenu.Root);
+                }
+            }
+            bool on = _settings.EnableTaskMenu && !IsFeatureBar;
+            _taskMenu.Root.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            _taskMenu.Hold(on);
+#endif
+        }
 
         // Roda addition (7 Dec 2026, 1930A): the word menu "Machines" right after Places (the About menu here), before
         // the stacks; always there while its tick is on, whatever the PC has. Not in RodaPE.
@@ -745,6 +770,7 @@ namespace Roda.MenuBar
             try { programsMenuControl?.Detach(); } catch { }
 #if !RODAPE
             if (Screen.Primary) Roda.Machines.MachinesHost.Control = null;
+            _taskMenu?.Detach();
             // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
             if (_settingsMenu != null)
             {
@@ -871,6 +897,9 @@ namespace Roda.MenuBar
                         break;
                     case nameof(_settings.EnableMachinesMenu):
                         setupMachinesMenu();
+                        break;
+                    case nameof(_settings.EnableTaskMenu):
+                        setupTaskMenu();
                         break;
                     case nameof(_settings.EnableSettingsMenu):        // Roda addition (7 Dec 2026, 2040A)
                     case nameof(_settings.EnableSettingsMenuHotKey):

@@ -271,6 +271,7 @@ namespace Roda.ActionCentre
             System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
             double scale = DpiScale > 0 ? DpiScale : 1;
             _barLinePx = BarLinePx();
+            StatusColumn.SetPanelScreenWidth(on.Bounds.Width / scale);
             double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailTop.Height = line;
             ContentTop.Height = line;
