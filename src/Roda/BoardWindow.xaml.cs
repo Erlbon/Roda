@@ -88,13 +88,12 @@ namespace Roda
 
         private void Build()
         {
+            root.SetResourceReference(TextBlock.ForegroundProperty, "DialogWindowForeground");   // every label below; lists and boxes have their own
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             var close = Btn("Close", Close);
             DockPanel.SetDock(close, Dock.Right);
             head.Children.Add(close);
-            var title = new TextBlock { Text = Text("Change board"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
-            title.SetResourceReference(TextBlock.ForegroundProperty, "DialogWindowForeground");
-            head.Children.Add(title);
+            head.Children.Add(new TextBlock { Text = Text("Change board"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
             DockPanel.SetDock(head, Dock.Top);
             root.Children.Add(head);
 
