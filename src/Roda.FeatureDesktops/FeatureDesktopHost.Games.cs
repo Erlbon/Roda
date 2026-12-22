@@ -1,6 +1,7 @@
 // Roda addition (new file, 7 Dec 2026, the games desktop 2235C-2250A). Licensed under the Apache License 2.0.
 // The games desktop: the library under everything on the games screen (2239A), Steam's own files read every few seconds
-// while a games desktop is set up (never Steam's web service), games started through steam:// links, games moved to the
+// while a games desktop is set up (never Steam's web service; a game's page, 3982A, asks Steam's public pages only when
+// it is opened and the person has not turned that off), games started through steam:// links, games moved to the
 // games screen when they open and held there while they start, but never resized or framed (2243C, 2244A), never slowed
 // (2246B), the bars stepping aside while a game is in front (2245B), and the running game and Steam's downloads on the
 // games bar (2247B).
@@ -217,6 +218,11 @@ namespace Roda.FeatureDesktops
         /// <summary>Steam does the work: Roda only opens Steam's own links (and Explorer for the folder).</summary>
         private async void Act(SteamGame g, GameAction a)
         {
+            if (a == GameAction.GamePage)
+            {
+                OpenGamePage(g);
+                return;
+            }
             try
             {
                 // 3705B: Play does not bring Steam's own window up when Steam was not running
@@ -232,6 +238,20 @@ namespace Roda.FeatureDesktops
                 Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
             }
             catch (Exception ex) { Debug.WriteLine("Games: " + a + " for " + g + ": " + ex.Message); }
+        }
+
+        /// <summary>3982A: the game's page, filled in when Steam's public pages have answered (or from the cache when
+        /// looking up is off).</summary>
+        private async void OpenGamePage(SteamGame g)
+        {
+            GameLibraryWindow library = _libraries.Values.FirstOrDefault();
+            if (library == null) return;
+            bool online = library.Desktop.LookUpGameInfo;
+            var page = new GamePageWindow(g.Name, library);
+            page.Show();
+            GameInfo info = await GameInfo.GetAsync(g.AppId, Path.Combine(GamesFolder, "Info"), online);
+            if (!page.IsVisible) return;   // closed while waiting
+            page.Fill(g.Name, info, online ? "Steam has no page for this game, or could not be reached." : "Looking up game information is off. Turn it on in the Games menu.");
         }
 
         private static void OpenSteamLink(string link)
@@ -257,6 +277,13 @@ namespace Roda.FeatureDesktops
                 sort.Items.Add(item);
             }
             menu.Items.Add(sort);
+            var lookUp = new MenuItem { Header = "Look up game information online", IsCheckable = true, IsChecked = d.LookUpGameInfo };
+            lookUp.Click += (s, e) =>
+            {
+                d.LookUpGameInfo = lookUp.IsChecked;
+                Save();
+            };
+            menu.Items.Add(lookUp);
             bool steam = _steam?.Found == true;
             var big = new MenuItem { Header = "Open Big Picture", IsEnabled = steam };
             big.Click += (s, e) => OpenSteamLink("steam://open/bigpicture");
