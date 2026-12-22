@@ -57,7 +57,7 @@ namespace Roda
         private bool _infoOpen;
         private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>();
         private readonly Dictionary<SomeRoomModel.Line, TextBox> _texts = new Dictionary<SomeRoomModel.Line, TextBox>();
-        private Action<string> _whenReady;   // what to do with the copy of a stored file the engine was asked for
+        private (string Id, Action<string> Then) _whenReady;   // what to do with the copy of a stored file the engine was asked for
         private readonly DockPanel _historyStrip = new DockPanel { Margin = new Thickness(16, 6, 16, 0) };
         private readonly TextBlock _historyText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _historyButton;
@@ -867,7 +867,11 @@ namespace Roda
             }
             if (l.Deleted) said.Children.Add(new TextBlock { Text = Text("You deleted this message"), FontSize = 15, FontStyle = FontStyles.Italic, Opacity = 0.7 });
             bool sent = l.Own && !l.Failed && !l.Sending;
-            foreach (var attachment in l.Attachments) said.Children.Add(AttachmentRow(attachment, sent));
+            foreach (var attachment in l.Attachments)
+            {
+                if (PictureOf(c, attachment) is { } shown) said.Children.Add(shown);
+                said.Children.Add(AttachmentRow(attachment, sent));
+            }
             if (mark != null)
             {
                 var word = Muted(mark);
@@ -1149,6 +1153,31 @@ namespace Roda
 
         /// <summary>Nothing a sender names is ever run: a file on this PC is shown in its folder, a web address opens in the
         /// browser.</summary>
+        private static bool IsPicture(string name) => Path.GetExtension(name).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp";
+
+        /// <summary>The picture itself, above its card; a stored one is asked for and drawn when it comes.</summary>
+        private Image PictureOf(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
+        {
+            if (!IsPicture(a.Name)) return null;
+            if (a.Copy != null && !File.Exists(a.Copy)) (a.Copy, a.Asked) = (null, false);   // the engine ended and took it
+            string file = a.Stored ? a.Copy : OnThisPc(a);
+            if (file == null)
+            {
+                if (a.Stored) _model.Preview(c, a);
+                return null;
+            }
+            string key = "shown:" + file;
+            if (!_images.TryGetValue(key, out var picture)) _images[key] = picture = ReadPicture(file, 640);
+            if (picture == null) return null;
+            var image = new Image
+            {
+                Source = picture, MaxWidth = 320, MaxHeight = 320, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly,
+                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 6)
+            };
+            System.Windows.Automation.AutomationProperties.SetName(image, a.Name);
+            return image;
+        }
+
         private UIElement AttachmentRow(SomeRoomModel.Attachment a, bool sent)
         {
             var card = new DockPanel { Margin = new Thickness(0, 2, 0, 0) };
@@ -1162,7 +1191,7 @@ namespace Roda
             var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             about.Children.Add(row);
             card.Children.Add(about);
-            bool picture = Path.GetExtension(a.Name).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp";
+            bool picture = IsPicture(a.Name);
             if (a.Stored)
             {
                 var conversation = _model.Selected;
@@ -1191,11 +1220,14 @@ namespace Roda
 
         private void WithStored(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a, Action<string> then)
         {
-            _whenReady = then;
+            _whenReady = (a.Id, then);
             _model.OpenAttachment(c, a);
         }
 
-        private void OnFileReady(string path) => _whenReady?.Invoke(path);
+        private void OnFileReady(string id, string path)
+        {
+            if (id == _whenReady.Id) _whenReady.Then?.Invoke(path);
+        }
 
         /// <summary>A copy of a received file where the user wants it; its "from the internet" mark goes with it.</summary>
         private void Save(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)

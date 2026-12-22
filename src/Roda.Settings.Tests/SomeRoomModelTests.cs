@@ -145,9 +145,41 @@ namespace Roda.Settings.Tests
             Assert.Equal("a1", Field("open_attachment", "attachment"));
 
             string ready = null;
-            _m.FileReady += path => ready = path;
+            _m.FileReady += (id, path) => ready = path;
             Event("{\"event\":\"attachment\",\"attachment\":\"a1\",\"path\":\"copy\"}");
             Assert.Equal("copy", ready);
+        }
+
+        [Fact]
+        public void APictureShownInTheChatIsAskedForOnceAndItsFailureIsNotToldWhileASavedOnesIs()
+        {
+            ConnectedDemoAccount();
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"account\":\"acc1\",\"title\":\"Otto\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"account\":\"acc1\",\"id\":\"m1\",\"text\":\"\",\"attachments\":["
+                + "{\"id\":\"a1\",\"name\":\"one.jpg\",\"stored\":true},{\"id\":\"a2\",\"name\":\"two.jpg\",\"stored\":true}]}");
+            var chat = _m.Conversations.Single();
+            var files = chat.Lines.Single().Attachments;
+            string ready = null, failed = null;
+            _m.FileReady += (id, path) => ready = id;
+            _m.Failed += (command, why) => failed = why;
+
+            _m.Preview(chat, files[0]);
+            _m.Preview(chat, files[0]);
+            _m.OpenAttachment(chat, files[1]);
+            Assert.Equal(2, _sent.Count(s => s.Cmd == "open_attachment"));
+
+            // Answered in order: the preview's picture, then the file that was to be saved
+            Event("{\"event\":\"attachment\",\"attachment\":\"a1\",\"path\":\"copy1\"}");
+            Assert.Equal("copy1", files[0].Copy);
+            Assert.Null(ready);
+            Event("{\"event\":\"error\",\"text\":\"Cannot get the file: gone\"}");
+            Assert.Equal("gone", failed);
+
+            failed = null;
+            files[0].Asked = false;
+            _m.Preview(chat, files[0]);
+            Event("{\"event\":\"error\",\"text\":\"Cannot get the file: gone\"}");
+            Assert.Null(failed);
         }
 
         [Fact]

@@ -107,6 +107,9 @@ namespace Roda.Common.Garrio
             /// <summary>file: and http(s): addresses as the engine gives them; see <see cref="LocalFile"/> and <see cref="WebLink"/>.</summary>
             public string Local;
             public string Remote;
+            /// <summary>The copy the engine gave of a stored file, and whether it was already asked for to show it.</summary>
+            public string Copy;
+            public bool Asked;
         }
 
         /// <summary>One thing that can be set when an account of a service is added (the "protocols" reply).</summary>
@@ -250,7 +253,9 @@ namespace Roda.Common.Garrio
         public event Action Changed;
 
         /// <summary>The engine has made the copy <see cref="OpenAttachment"/> asked for, at this path.</summary>
-        public event Action<string> FileReady;
+        public event Action<string, string> FileReady;   // the attachment's id, the engine's copy of it
+        // What was asked for and not yet answered; the engine answers in order
+        private readonly Queue<(Attachment File, bool ToShow)> _asked = new Queue<(Attachment, bool)>();
 
         /// <summary>The engine could not do something the person asked for: "join", "logout" or "file", and why.</summary>
         public event Action<string, string> Failed;
@@ -308,6 +313,9 @@ namespace Roda.Common.Garrio
         {
             State = state;
             EngineReason = reason;
+            // An engine that is gone answers nothing: a picture not yet here is asked for again
+            if (state != GarrioState.Connected)
+                while (_asked.Count > 0) _asked.Dequeue().File.Asked = false;
             Changed?.Invoke();
         }
 
@@ -399,8 +407,21 @@ namespace Roda.Common.Garrio
         private void AskGroups(string accountId) => _send("groups", new (string, object)[] { ("account", accountId) });
 
         /// <summary>Asks for a readable copy of a file the engine keeps.</summary>
-        public void OpenAttachment(Conversation c, Attachment a) =>
-            _send("open_attachment", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("attachment", a.Id) });
+        public void OpenAttachment(Conversation c, Attachment a) => AskFor(c, a, false);
+
+        /// <summary>Asks once for a stored picture, to draw it in the chat; if it cannot be had, nothing is said.</summary>
+        public void Preview(Conversation c, Attachment a)
+        {
+            if (a.Asked) return;
+            a.Asked = true;
+            AskFor(c, a, true);
+        }
+
+        private void AskFor(Conversation c, Attachment a, bool toShow)
+        {
+            if (_send("open_attachment", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("attachment", a.Id) }))
+                _asked.Enqueue((a, toShow));
+        }
 
         /// <summary>Whether this service's engine does files, replies, read marks, presence, pictures, groups and signing out
         /// (3940B-3949A). Only WhatsApp's newer plugin does, told by the setting it brought: an older one would drop an
@@ -666,12 +687,21 @@ namespace Roda.Common.Garrio
                 case "error":
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
+                    if (why.StartsWith("Cannot get the file: ", StringComparison.Ordinal) && _asked.Count > 0 && _asked.Dequeue().ToShow) return;
                     foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "attachment":
-                    if (Str(body, "path") is { Length: > 0 } path) FileReady?.Invoke(path);
-                    return;
+                    if (Str(body, "path") is not { Length: > 0 } path) return;
+                    var (file, toShow) = _asked.Count > 0 ? _asked.Dequeue() : default;
+                    if (file != null) file.Copy = path;
+                    if (!toShow)
+                    {
+                        FileReady?.Invoke(Str(body, "attachment"), path);
+                        return;
+                    }
+                    Revision++;
+                    break;
                 case "sent":
                     Sent(body);
                     break;
