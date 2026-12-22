@@ -44,6 +44,10 @@ namespace Roda.MenuBar.Spokes
 
         public static Func<Task> StopRunning { get; set; }
 
+        /// <summary>Ends a part's program that Roda itself keeps running, right before its files are replaced or removed;
+        /// <see cref="Changed"/> follows.</summary>
+        public static Action<string> LetGo { get; set; }
+
         /// <summary>Raised after a check, an Add, an Update or a Remove, with the part's id (null after a check).</summary>
         public event Action<string> Changed;
 
@@ -286,6 +290,7 @@ namespace Roda.MenuBar.Spokes
                 }
                 else
                 {
+                    LetGo?.Invoke(part.Id);
                     await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check, vet), cancel).ConfigureAwait(false);
                     if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: every .exe and .dll is signed by {part.Signer}");
                 }
@@ -406,6 +411,7 @@ namespace Roda.MenuBar.Spokes
             try
             {
                 if (part.Setup != null) PartFiles.RunUninstall(folder, part.Check);
+                LetGo?.Invoke(part.Id);
                 PartFiles.Remove(folder, DataFolderOf(part), alsoData);
                 Records.Set(part.Id, null);
                 string spoke = SpokeRecords.NameOf(part);

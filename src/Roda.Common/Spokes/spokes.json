@@ -13,9 +13,13 @@
     {
       "id": "fanum",
       "name": "Spoke-Fanum",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "The screen grabber: grabs an area, a window or the screen, copies or saves it, and reads the text in it.",
       "repository": "Erlbon/Spoke-Fanum",
+      "asset": "Spoke-Fanum-*-win-x64.zip",
+      "folder": "programs:Spoke-Fanum",
+      "check": "fanum.exe",
+      "minRoda": "0.4.1603",
       "licence": "Apache-2.0",
       "neededBy": "The camera on the menu bar, the Print Screen keys and Copy text (Win+Shift+T)"
     },

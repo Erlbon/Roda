@@ -371,6 +371,10 @@ namespace Roda
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
             Roda.Common.Indago.IndagoPrograms.Folder = () => spokes.PlaceOf(spokes.Find("indago")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
             Roda.ActionCentre.VigilProgram.Folder = () => spokes.PlaceOf(spokes.Find("vigil")).Folder ?? AppContext.BaseDirectory;
+            // Fanum runs as long as Roda does, so it is ended while its files change
+            Roda.Common.Fanum.FanumProgram.Folder = () => spokes.PlaceOf(spokes.Find("fanum")).Folder ?? AppContext.BaseDirectory;
+            Roda.MenuBar.Spokes.SpokeManager.LetGo = id => { if (id == "fanum") System.Windows.Application.Current.Dispatcher.Invoke(Roda.MenuBarExtensions.ScreenGrabService.StopFanum); };
+            spokes.Changed += id => { if (id == "fanum") app.Dispatch(Roda.MenuBarExtensions.ScreenGrabService.StartAgain); };
             Roda.FeatureDesktops.Games.OtiumProgram.Folder = () => spokes.PlaceOf(spokes.Find("otium")).Folder ?? AppContext.BaseDirectory;
             Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
             {
