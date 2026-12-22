@@ -5,14 +5,11 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Roda.Places;
-#if !RODAPE
-using Spoke.Vigil;
-#endif
 
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// "Check this PC" (2503C) with Spoke-Vigil, which Roda carries (2670A), and the low-disk hand-off (1769) to
+    /// "Check this PC" (2503C) with Spoke-Vigil (<see cref="VigilProgram"/>), and the low-disk hand-off (1769) to
     /// Spoke-Generalmajor and PEroxide, started from outside (ROADMAP section 5): Roda works without either installed.
     /// </summary>
     public static class VigilRunnerBridge
@@ -144,7 +141,7 @@ namespace Roda.ActionCentre
                 Colour = AlertColour.Blue,
             });
 
-            Task.Run(() => VigilRunner.Run(new LiveTarget())).ContinueWith(t =>
+            Task.Run(() => VigilProgram.Check()).ContinueWith(t =>
             {
                 var disp = System.Windows.Application.Current?.Dispatcher;
                 Action finish = () =>

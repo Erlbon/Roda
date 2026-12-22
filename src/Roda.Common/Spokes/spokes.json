@@ -44,11 +44,15 @@
     {
       "id": "vigil",
       "name": "Spoke-Vigil",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "The PC's watchman: finds monitoring programs, ways in from outside, added certificates and low disk space. It only reads.",
       "repository": "Erlbon/Spoke-Vigil",
+      "asset": "Spoke-Vigil-*-win-x64.zip",
+      "folder": "programs:Spoke-Vigil",
+      "check": "vigil.exe",
+      "minRoda": "0.4.1584",
       "licence": "Apache-2.0",
-      "neededBy": "Check this PC (the Roda menu)"
+      "neededBy": "Check this PC and the Startup list (the Roda menu)"
     },
     {
       "id": "wallpapers",
