@@ -313,8 +313,8 @@ namespace Roda
             }
         }
 
-        // False behind Windows' administrator prompt and the lock screen: there the window thread may rightly be
-        // waiting for the prompt's answer, and nobody can click Roda anyway
+        // False behind Windows' administrator prompt: there the window thread may rightly be waiting for the prompt's
+        // answer. Windows 11's lock screen leaves this true, so a hung Roda is ended behind it too.
         private static bool DesktopShown()
         {
             IntPtr desktop = OpenInputDesktop(0, false, DESKTOP_READOBJECTS);
