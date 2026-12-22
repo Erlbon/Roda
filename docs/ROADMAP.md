@@ -534,6 +534,21 @@ Vela (https://github.com/novaprod/Vela, MIT) is in `docs/INSPIRATION.md`. Decide
 | 3984B | Keep as is: desk first, no pointer mode, on-screen keyboard or controller test page | - | Decided no change | - |
 | 3985B | Keep as is: one list per tab | - | Decided no change | - |
 
+### Section 3be: The power tools menu, in place of Win+X (22 Dec 2026, cards 3986-3992)
+
+Windows does not show its Win+X menu when Roda is the shell. Decided on the pages "Roda: Win+X menu decisions" and "Roda: which tools live in the power menu" on 22 Dec 2026. 3987B (a short list) was replaced the same day by Erlend's wish for a wide, three-column menu, see-through when blur is on; 3989-3992 decide its content. Built in PR 558 (main, `0fe08f75`): `MenuBar.PowerTools.cs`, `ShowPowerToolsCommand.cs`. **Never run**: the look, Win+X (the app host may take the key first), the right-click, the Admin lines (the run-as verb on Windows Terminal's launcher) and see-through are untried.
+
+| Card | What | Effort | State | Missing |
+|---|---|---|---|---|
+| 3986A | Roda's own menu in place of Windows' Win+X menu | medium | Built, not tried | Tried in a running Roda or the VM |
+| 3987B | A short list (Windows' tools minus what is one click away, plus Check this PC and Startup list) | - | Replaced | By 3989B-3992A, the same day |
+| 3988A | Opened three ways: Win+X, a right-click on the Roda menu button, a "Power tools" line in the Tools box. It opens under the Roda button on the primary screen's bar | small | Built, not tried | Tried live |
+| 3989B | Command line: Terminal, Windows PowerShell and Command Prompt, each plain and as administrator | small | Built, not tried | Admin lines tried with Windows Terminal's launcher |
+| 3990B | Settings and system: Power Options, Control Panel, Apps and Features, System, Network Connections, Device Manager, Disk Management, Services, Registry Editor, Task Scheduler, Windows Firewall | small | Built, not tried | Tried live |
+| 3991B | Monitor and manage: Task Manager, Event Viewer, Computer Management, Check this PC, Startup list, Run, Resource Monitor, Performance Monitor, System Information | small | Built, not tried | Tried live |
+| 3992A | A foot row of five buttons: Lock, Sign out, Sleep, Restart, Shut down | small | Built, not tried | Tried live |
+| (chat) | Icons on the lines, as the other Roda menus have | small | Not built | Erlend's word on whether they are wanted |
+
 
 Detail rows: section 3ao, "Questions for Erlend".
 

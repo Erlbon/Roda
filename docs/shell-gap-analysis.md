@@ -63,7 +63,7 @@ Status words:
 | Explorer's right-click menu on entries | Missing | Later; the Programs menu has its own menu | 884 |
 | Win key opens the menu | Part | `MenuBarHotKeyService.cs`. 13 Dec: opened when Win went down, so a Win shortcut nothing else handled opened the Programs menu. 13 Dec fix (759b74cb): the menu now opens on a tap of Win (HSHELL_TASKMAN) and on Ctrl+Esc. Not seen in a VM since, nor in Win+Shift+S captures. 19 Dec, evening: with the app host up, Windows sends the lone Win key and Ctrl+Esc to the host, so a keyboard hook (`WinKeyHook.cs`, PR #473) catches both. VM: each opens the Programs menu, typing works there, and a second Win press closes it. Still open: Win+Shift+S captures; in a program run as administrator the hook does not see the key | - |
 | Win+R Run dialog | Has | `ShowRunDialogCommand.cs` (Windows' own dialog) | - |
-| Win+X power-user menu | Missing ⚠ | Explorer-hosted; not decided. The key is now held with no action (759b74cb), so it should no longer open the Programs menu; no menu is built. 19 Dec, evening: the app host takes Win+X when it starts, before Roda can hold it; what the key then does was not tried | - |
+| Win+X power-user menu | Missing ⚠ | Roda's own power tools menu is built (22 Dec 2026, PR 558, cards 3986A-3992A, ROADMAP section 3be) but never run: Win+X opens it, as do a right-click on the Roda menu button and the Tools box. Left Missing until tried. 19 Dec, evening: the app host takes Win+X when it starts, before Roda can hold it; what the key then does was not tried | - |
 | Jump lists (recent files, tasks) | Missing | Later | 930 |
 | Recommended programs to install | Has | "Install programs" window: a list of 77 programs, installed through Spoke-Capio (Chocolatey); the Programs menu itself offers it (902cec4c, 248d6972). Not tried live | - |
 
@@ -419,7 +419,7 @@ These can be put on one decision page while A and B run.
 | Row | The question |
 | --- | --- |
 | Most used on top of the Programs menu | Where does the group go? (878; the counting is built) |
-| Win+X menu | A Roda menu of its own? The app host now takes the key: see what it does first |
+| Win+X menu | Decided and built, not tried (3986A-3992A, PR 558): try the key and the right-click in the VM |
 | Emoji panel (Win+.) | Build one, or leave the key dead? |
 | Touch keyboard | Start Windows' own, build one, or go without? |
 | Battery saver, power mode | Are power plans enough? (899) |
