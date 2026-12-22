@@ -388,6 +388,17 @@ namespace Roda.FeatureDesktops
         private const int SW_MINIMIZE = 6;
         private const uint SWP_NOSIZE = 0x1;
 
+        private static bool IsRunning(int processId)
+        {
+            try
+            {
+                using Process p = Process.GetProcessById(processId);
+                return !p.HasExited;
+            }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
+        }
+
         /// <summary>Asks the game's windows to close as their own close button does; ends the game after a short wait.</summary>
         private static async void CloseGame(int pid)
         {
