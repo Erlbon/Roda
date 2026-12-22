@@ -2523,6 +2523,7 @@ Order of work once answered: (1) a process snapshot (PID, parent, start time, pa
 
 ## 4. Later (ask again when this list is planned)
 
+- Facebook reels shown inside the chat in Garrio, once the Messenger client works (Erlend, 22 Dec 2026). An idea only: no card, no number. Seen the same day: a shared reel already arrives over WhatsApp as a web link with a title line. Not checked: whether Facebook lets a reel be played inside another program, and what would play it in Garrio's window.
 - Roda's own internal chat between your machines (Erlend, 22 Dec 2026: "let Roda has its own internal IM client - to communicate and copy text, code, pictures and files between each of the machines while I am testing. We can handle it through spoke-ego or something."). An idea only: nothing is designed, no card, no number. To settle before it is a card:
   - Which Spoke carries it. Spoke-Ego was named, but it is the Spoke for secrets and credentials (`docs/spoke-ego-handover.md`), not for messages; the chat could ask Ego for the key that proves which machine is which. Not studied.
   - Erlend, 22 Dec 2026: "So Garrio also works as a 'messages to self' system". One way: your own machines appear in Garrio as chats with yourself, so the window, the bubbles and the copy icon are the same ones. Not checked against the engine: libpurple has no such service today.
