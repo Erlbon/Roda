@@ -120,6 +120,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The games already told about once that they chose another screen in exclusive full screen (2243C).</summary>
         [JsonPropertyName("toldFullScreen")] public List<uint> ToldFullScreen { get; set; } = new List<uint>();
+
+        /// <summary>3982A: the game page may ask Steam's public pages about a game (only its number is sent). On by default.</summary>
+        [JsonPropertyName("lookUpGameInfo")] public bool LookUpGameInfo { get; set; } = true;
     }
 
     /// <summary>The feature desktops, one per monitor at most.</summary>

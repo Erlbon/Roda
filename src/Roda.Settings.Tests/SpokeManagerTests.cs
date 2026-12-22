@@ -414,13 +414,24 @@ namespace Roda.Settings.Tests
             Assert.Equal(PartStatus.Installed, State(record, true, null).Status);
         }
 
+        // Spoke-Quadrum 0.1.2 -> 0.1.2.1 was never offered: the fourth number was dropped
+        [Theory]
+        [InlineData("0.1.2", "v0.1.2", "v0.1.2.1", "0.1.2", "0.1.2.1", true)]
+        [InlineData("0.1.2", "v0.1.2.1", "v0.1.2.1", "0.1.2.1", "0.1.2.1", false)]   // recorded by a Roda that dropped it
+        [InlineData("0.1.2.1", "v0.1.2.1", "v0.1.3", "0.1.2.1", "0.1.3", true)]
+        [InlineData("0.1.0.2", "v0.1.0.2", "v0.1.0.1", "0.1.0.2", "0.1.0.1", false)]
+        public void A_parts_fourth_number_is_a_release_of_its_own(string version, string tag, string latest, string shown, string newest, bool update)
+        {
+            var s = State(new InstalledPart { Version = version, Tag = tag }, true, Found(latest));
+            Assert.Equal(update, s.CanUpdate);
+            Assert.Equal((shown, newest), (s.InstalledName, s.AvailableName));
+        }
+
         [Theory]
         [InlineData("v148", "v149", true)]
         [InlineData("v148", "v148", false)]
         [InlineData("v11.1.93-roda1", "v11.1.93-roda2", true)]
         [InlineData("v2026-12-17-01", "v2026-12-17-02", true)]
-        [InlineData("v0.1.0.1", "v0.1.0.2", true)]
-        [InlineData("v0.1.0.2", "v0.1.0.1", false)]
         [InlineData("v9.2.0", "v9.1.0-late", false)]      // an older version is never offered
         public void A_release_with_the_same_or_no_version_is_told_by_its_tag(string installed, string latest, bool update)
         {

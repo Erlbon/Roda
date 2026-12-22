@@ -1,6 +1,7 @@
 // Roda addition (new file, 7 Dec 2026, the games desktop 2235C-2250A). Licensed under the Apache License 2.0.
 // The games desktop: the library under everything on the games screen (2239A), Steam's own files read every few seconds
-// while a games desktop is set up (never Steam's web service), games started through steam:// links, games moved to the
+// while a games desktop is set up (never Steam's web service; a game's page, 3982A, asks Steam's public pages only when
+// it is opened and the person has not turned that off), games started through steam:// links, games moved to the
 // games screen when they open and held there while they start, but never resized or framed (2243C, 2244A), never slowed
 // (2246B), the bars stepping aside while a game is in front (2245B), and the running game and Steam's downloads on the
 // games bar (2247B).
@@ -71,7 +72,7 @@ namespace Roda.FeatureDesktops
         /// <summary>A program that is a game (in a library folder, or a non-Steam game), not Steam's own client.</summary>
         private bool IsGame(string programPath)
         {
-            if (IsConsoleGameProgram(programPath)) return true;
+            if (IsConsoleGameProgram(programPath) || StoreGameOf(programPath) != null) return true;
             SteamLibrary lib = _steam;
             if (lib == null || string.IsNullOrEmpty(programPath) || lib.IsSteamClient(programPath)) return false;
             return lib.IsInLibraryFolder(programPath) || lib.GameOf(programPath) != null;
@@ -217,6 +218,16 @@ namespace Roda.FeatureDesktops
         /// <summary>Steam does the work: Roda only opens Steam's own links (and Explorer for the folder).</summary>
         private async void Act(SteamGame g, GameAction a)
         {
+            if (a == GameAction.GamePage)
+            {
+                OpenGamePage(g);
+                return;
+            }
+            if (g.Store != null && a == GameAction.Play)
+            {
+                StartStoreGame(g);
+                return;
+            }
             try
             {
                 // 3705B: Play does not bring Steam's own window up when Steam was not running
@@ -232,6 +243,37 @@ namespace Roda.FeatureDesktops
                 Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
             }
             catch (Exception ex) { Debug.WriteLine("Games: " + a + " for " + g + ": " + ex.Message); }
+        }
+
+        private static string GamesFolder => Path.Combine(Roda.Places.RodaFolder.Root, "Games");
+
+        /// <summary>3982A: the game's page, filled in when Steam's public pages have answered (or from the cache when
+        /// looking up is off).</summary>
+        private async void OpenGamePage(SteamGame g)
+        {
+            GameLibraryWindow library = _libraries.Values.FirstOrDefault();
+            if (library == null) return;
+            bool online = library.Desktop.LookUpGameInfo;
+            var page = new GamePageWindow(g.Name, library);
+            page.Show();
+            GameInfo info = await GameInfo.GetAsync(g.AppId, Path.Combine(GamesFolder, "Info"), online);
+            if (!page.IsVisible) return;   // closed while waiting
+            page.Fill(g.Name, info, online ? "Steam has no page for this game, or could not be reached." : "Looking up game information is off. Turn it on in the Games menu.");
+        }
+
+        /// <summary>3983A: Epic's launcher starts its games from its own link (it checks the game's licence); GOG's games
+        /// are DRM-free programs, started directly, so Galaxy need not run.</summary>
+        private static void StartStoreGame(SteamGame g)
+        {
+            try
+            {
+                if (g.LaunchLink != null) Process.Start(new ProcessStartInfo(g.LaunchLink) { UseShellExecute = true })?.Dispose();
+                else Process.Start(new ProcessStartInfo(g.Exe, g.LaunchArgs ?? "") { WorkingDirectory = g.InstallPath, UseShellExecute = false })?.Dispose();
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                Debug.WriteLine("Games: starting " + g + ": " + ex.Message);
+            }
         }
 
         private static void OpenSteamLink(string link)
@@ -257,6 +299,13 @@ namespace Roda.FeatureDesktops
                 sort.Items.Add(item);
             }
             menu.Items.Add(sort);
+            var lookUp = new MenuItem { Header = "Look up game information online", IsCheckable = true, IsChecked = d.LookUpGameInfo };
+            lookUp.Click += (s, e) =>
+            {
+                d.LookUpGameInfo = lookUp.IsChecked;
+                Save();
+            };
+            menu.Items.Add(lookUp);
             bool steam = _steam?.Found == true;
             var big = new MenuItem { Header = "Open Big Picture", IsEnabled = steam };
             big.Click += (s, e) => OpenSteamLink("steam://open/bigpicture");
@@ -326,7 +375,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The game's name and how long it has run, for the bar.</summary>
         private string GameNameOnBar(string programPath, uint pid)
         {
-            SteamGame g = _steam?.GameOf(programPath);
+            SteamGame g = _steam?.GameOf(programPath) ?? StoreGameOf(programPath);
             if (g == null) return ConsoleGameNameOnBar(programPath);
             string name = g.Name;
             try
@@ -457,7 +506,7 @@ namespace Roda.FeatureDesktops
         /// placed and stays as it is (2243C).</summary>
         private void PutSteamGameInTab(IntPtr hwnd, string programPath)
         {
-            SteamGame g = _steam?.GameOf(programPath);
+            SteamGame g = _steam?.GameOf(programPath) ?? StoreGameOf(programPath);
             GameLibraryWindow library = _libraries.Values.FirstOrDefault();
             if (g == null || library == null || ExclusiveFullScreen(hwnd)) return;
             Native.ProgramPath(hwnd, out uint pid);

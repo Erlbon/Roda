@@ -87,7 +87,7 @@ namespace Roda.Common.Updates
             int first = tag.IndexOfAny("0123456789".ToCharArray());
             if (first < 0) return null;
             string text = DateTag.Replace(tag.Substring(first), "$1.$2.$3");
-            return UpdateRules.ParseVersion(text);
+            return UpdateRules.ParsePartVersion(text);
         }
 
         /// <summary>True when a file name fits a pattern with "*" for any run of characters (case ignored).</summary>
@@ -237,7 +237,7 @@ namespace Roda.Common.Updates
         {
             Repository = repository,
             Tag = version,
-            Version = UpdateRules.ParseVersion(version),
+            Version = UpdateRules.ParsePartVersion(version),
             Pinned = true,
             Assets = new[] { new ReleaseFile { Name = Uri.UnescapeDataString(new Uri(url).Segments.Last()), Size = size, Url = url, Sha256 = sha256 } },
         };
