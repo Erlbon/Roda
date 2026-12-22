@@ -495,6 +495,32 @@ namespace Roda.Settings.Tests
             Assert.Equal(3, _m.ChatsOf(a).Count);
         }
 
+        [Fact]
+        public void AnAccountTakesYourLabelAndAWhatsAppNumberIsTheOneTheServiceSays()
+        {
+            _m.AddAccount(SomeRoomModel.WhatsApp, "40000123");
+            Event("{\"event\":\"account_added\",\"account\":\"wa\"}");
+            var a = _m.Accounts.Single();
+            Assert.Equal("40000123", a.Title);
+            Event("{\"event\":\"account_state\",\"account\":\"wa\",\"state\":2,\"self\":\"4740000123:7@s.whatsapp.net\",\"self_name\":\"Kai\"}");
+            Assert.Equal(("+47 400 00 123", "Kai"), (a.Title, a.SelfName));
+            _m.Rename("wa", "", "Work phone");
+            Assert.Equal("Work phone", a.Title);
+        }
+
+        [Fact]
+        public void AnAccountsSettingsAreReadAsTheyAreAndOnlyChangesAreSent()
+        {
+            ConnectedDemoAccount();
+            Dictionary<string, object> read = null;
+            _m.SettingsRead += (account, values) => read = values;
+            Assert.True(_m.AskSettings("acc1"));
+            Event("{\"event\":\"account_settings\",\"account\":\"acc1\",\"values\":{\"send_receipts\":false,\"proxy\":\"\",\"port\":6697}}");
+            Assert.Equal((false, "", 6697), ((bool)read["send_receipts"], (string)read["proxy"], (int)read["port"]));
+            _m.ChangeSettings("acc1", new Dictionary<string, object> { ["send_receipts"] = true });
+            Assert.Equal("acc1", Field("set_settings", "account"));
+        }
+
         private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
             Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["

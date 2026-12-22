@@ -52,9 +52,17 @@ namespace Roda.Common.Garrio
             /// <summary>3244A: a dropped account says why in the engine's own words; an account that waits for its password or its phone does too.</summary>
             public bool NeedsAttention => NeedsPassword || LinkQr != null || (State == 0 && Error.Length > 0);
 
-            /// <summary>A WhatsApp account's name is its number, written as one.</summary>
-            public string Title => string.IsNullOrEmpty(Name) ? Id
-                : Protocol == WhatsApp && Name.All(char.IsDigit) ? Number(Name + "@s.whatsapp.net") : Name;
+            /// <summary>The name others see, as the service knows it; "" while not connected.</summary>
+            public string SelfName = "";
+            /// <summary>Your own label for the account, on this PC.</summary>
+            public string Mine;
+
+            /// <summary>Your label, else the account's name; a WhatsApp account is named by its number, written in full
+            /// once the service has said it (what was typed may lack the country code).</summary>
+            public string Title => Mine ?? (string.IsNullOrEmpty(Name) ? Id
+                : Protocol != WhatsApp || !Name.All(char.IsDigit) ? Name
+                : SelfId.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) ? Number(SelfId.Split('@', ':')[0] + "@s.whatsapp.net")
+                : Name.Length > 8 ? Number(Name + "@s.whatsapp.net") : Name);
         }
 
         public sealed class Line
@@ -182,6 +190,8 @@ namespace Roda.Common.Garrio
             if (name.Length > 0) Names[NameKey(account, id)] = name;
             else Names.Remove(NameKey(account, id));
             foreach (var c in Conversations.Where(c => c.AccountId == account && c.Id == id)) c.Mine = name.Length > 0 ? name : null;
+            // No id: the account itself
+            if (id.Length == 0 && Accounts.FirstOrDefault(a => a.Id == account) is { } labelled) labelled.Mine = name.Length > 0 ? name : null;
             Revision++;
             Changed?.Invoke();
         }
@@ -310,6 +320,8 @@ namespace Roda.Common.Garrio
 
         /// <summary>The engine has made the copy <see cref="OpenAttachment"/> asked for, at this path.</summary>
         public event Action<string, string> FileReady;   // the attachment's id, the engine's copy of it
+        /// <summary>An account's settings as the engine holds them, after they were asked for.</summary>
+        public event Action<string, Dictionary<string, object>> SettingsRead;
         // What was asked for and not yet answered; the engine answers in order
         private readonly Queue<(Attachment File, bool ToShow)> _asked = new Queue<(Attachment, bool)>();
 
@@ -660,6 +672,14 @@ namespace Roda.Common.Garrio
         public bool Join(string accountId, string link) =>
             _send("join", new (string, object)[] { ("account", accountId), ("link", link) });
 
+        /// <summary>Signs a service without a linked device off; the account and its sign-in are kept.</summary>
+        public bool SignOff(string accountId) => _send("disable_account", new (string, object)[] { ("account", accountId) });
+
+        public bool AskSettings(string accountId) => _send("account_settings", new (string, object)[] { ("account", accountId) });
+
+        public bool ChangeSettings(string accountId, IReadOnlyDictionary<string, object> changed) =>
+            _send("set_settings", new (string, object)[] { ("account", accountId), ("settings", changed) });
+
         /// <summary>3949A: takes this PC off the phone's Linked devices; the account and its chats stay.</summary>
         public bool SignOut(string accountId) => _send("logout", new (string, object)[] { ("account", accountId) });
 
@@ -747,6 +767,16 @@ namespace Roda.Common.Garrio
                     foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
+                case "account_settings":
+                    if (body.TryGetProperty("values", out var values) && values.ValueKind == JsonValueKind.Object)
+                        SettingsRead?.Invoke(Str(body, "account"), values.EnumerateObject().ToDictionary(v => v.Name, v => v.Value.ValueKind switch
+                        {
+                            JsonValueKind.True => true,
+                            JsonValueKind.False => false,
+                            JsonValueKind.Number => (object)v.Value.GetInt32(),
+                            _ => v.Value.GetString() ?? ""
+                        }));
+                    return;
                 case "attachment":
                     if (Str(body, "path") is not { Length: > 0 } path) return;
                     var (file, toShow) = _asked.Count > 0 ? _asked.Dequeue() : default;
@@ -812,7 +842,7 @@ namespace Roda.Common.Garrio
             var pending = _pendingAdds.Count > 0 ? _pendingAdds.Dequeue() : (Protocol: "", Name: "");
             // Engine 0.1.0 names neither, so what was asked for is all there is; newer engines say, also for saved accounts
             string protocol = Str(body, "protocol"), name = Str(body, "name");
-            Accounts.Add(new Account { Id = id, Protocol = protocol.Length > 0 ? protocol : pending.Protocol, Name = name.Length > 0 ? name : pending.Name });
+            Accounts.Add(new Account { Id = id, Protocol = protocol.Length > 0 ? protocol : pending.Protocol, Name = name.Length > 0 ? name : pending.Name, Mine = NameOf(id, "", null) });
         }
 
         private Account AccountOf(JsonElement body) => Accounts.FirstOrDefault(x => x.Id == Str(body, "account"));
@@ -838,6 +868,7 @@ namespace Roda.Common.Garrio
             a.NeedsPassword = false;
             a.SignedOut = false;
             a.SelfId = Str(body, "self");
+            a.SelfName = Str(body, "self_name");
             _send("contacts", new (string, object)[] { ("account", a.Id) });
             if (!Extras(a.Protocol)) return;
             AskGroups(a.Id);
