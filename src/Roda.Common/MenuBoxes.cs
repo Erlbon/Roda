@@ -43,6 +43,13 @@ namespace Roda.Common
         public static bool GetLead(DependencyObject d) => (bool)d.GetValue(LeadProperty);
         public static void SetLead(DependencyObject d, bool value) => d.SetValue(LeadProperty, value);
 
+        /// <summary>On a line in a menu with columns: it runs across all columns under the boxes (the power tools' power
+        /// buttons, 22 Dec 2026). Plain lines run across the top instead.</summary>
+        public static readonly DependencyProperty FootProperty =
+            DependencyProperty.RegisterAttached("Foot", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
+        public static bool GetFoot(DependencyObject d) => (bool)d.GetValue(FootProperty);
+        public static void SetFoot(DependencyObject d, bool value) => d.SetValue(FootProperty, value);
+
         /// <summary>On the menu's top item: its boxes fill at least this many columns side by side, more when the screen's
         /// height needs them (3000, 13 Dec 2026: the Roda menu's answer of the same day, "horisontally, like the program
         /// menu"). 1: one column that scrolls as a whole. 0: one column, the boxes stacked.</summary>
@@ -477,9 +484,10 @@ namespace Roda.Common
         }
 
         /// <summary>The plain lines, the boxes with something to show, and what is drawn nowhere.</summary>
-        private (List<UIElement> plain, List<Box> boxes, List<UIElement> nowhere, List<UIElement> lead) Group()
+        private (List<UIElement> plain, List<Box> boxes, List<UIElement> nowhere, List<UIElement> lead, List<UIElement> feet) Group()
         {
             var plain = new List<UIElement>();
+            var feet = new List<UIElement>();
             var lead = new List<UIElement>();
             var boxes = new List<Box>();
             var nowhere = new List<UIElement>();
@@ -507,6 +515,11 @@ namespace Roda.Common
                     End();
                     lead.Add(child);
                 }
+                else if (MenuBoxes.GetFoot(child))
+                {
+                    End();
+                    feet.Add(child);
+                }
                 else if (MenuBoxes.GetPlain(child))
                 {
                     End();
@@ -520,7 +533,7 @@ namespace Roda.Common
                 }
             }
             End();
-            return (plain, boxes, nowhere, lead);
+            return (plain, boxes, nowhere, lead, feet);
         }
 
         private Size MeasureColumns()
@@ -546,7 +559,7 @@ namespace Roda.Common
             _boxes.Clear();
             ForgetColumns();
             _places = new List<KeyValuePair<UIElement, Rect>>();
-            var (plain, boxes, nowhere, lead) = Group();
+            var (plain, boxes, nowhere, lead, feet) = Group();
             // all the boxes cannot fit under each other: in one column their headings and lines are one list that scrolls
             if (Columns == 1 && boxes.Count > 0)
             {
@@ -563,7 +576,7 @@ namespace Roda.Common
             double leadHeight = lead.Sum(l => l.DesiredSize.Height), leadWidth = lead.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max();
             foreach (UIElement e in nowhere) _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
 
-            double top = plain.Sum(p => p.DesiredSize.Height + Gap);
+            double top = plain.Sum(p => p.DesiredSize.Height + Gap) + feet.Sum(f => f.DesiredSize.Height + Gap);
             double room = (double.IsNaN(Room) ? SystemParameters.WorkArea.Height - 80 : Room) - top - 2 * Edge;
             List<List<int>> packed;
             int most = MaxColumns > 0 ? Math.Max(Columns, MaxColumns) : int.MaxValue;
@@ -597,7 +610,7 @@ namespace Roda.Common
             var widths = packed.Select(c => c.Max(i => boxes[i].Width)).ToList();
             if (widths.Count > 0) widths[0] = Math.Max(widths[0], leadWidth + 2 * PadX);
             double natural = 2 * Side + widths.Sum() + ColumnGap * Math.Max(0, widths.Count - 1);
-            double widestPlain = plain.Count == 0 ? 0 : plain.Max(p => p.DesiredSize.Width);
+            double widestPlain = plain.Concat(feet).Select(p => p.DesiredSize.Width).DefaultIfEmpty(0).Max();
             if (double.IsNaN(width)) width = Math.Max(natural, widestPlain);
             double spare = widths.Count == 0 ? 0 : Math.Max(0, width - natural) / widths.Count;   // a wider top line widens every column alike
 
@@ -661,8 +674,14 @@ namespace Roda.Common
                 }
                 x += w + ColumnGap;
             }
+            double bottom = Math.Max(y, foot);
+            foreach (UIElement f in feet)
+            {
+                _places.Add(new KeyValuePair<UIElement, Rect>(f, new Rect(0, bottom + Gap, width, f.DesiredSize.Height)));
+                bottom += Gap + f.DesiredSize.Height;
+            }
             InvalidateVisual();   // the scroll bars follow a scrolled box
-            return new Size(width, Math.Max(y, foot) + Edge - (packed.Count == 0 ? Gap : 0));
+            return new Size(width, bottom + Edge - (packed.Count == 0 ? Gap : 0));
         }
 
         /// <summary>In columns, Up and Down run through the lines in order (on into the next box and column), and Left

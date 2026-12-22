@@ -33,6 +33,12 @@ namespace Roda.MenuBar
             MenuBoxes.SetMaxColumns(_powerTools, 3);
             _powerTools.Items.Add(new MenuItem());   // so it opens as a menu; filled on opening
             _powerTools.SubmenuOpened += (s, e) => { if (e.OriginalSource == _powerTools) fillPowerTools(); };
+            _powerTools.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Escape || !_powerTools.IsSubmenuOpen) return;
+                _powerTools.IsSubmenuOpen = false;
+                e.Handled = true;
+            };
             left.Items.Insert(left.Items.IndexOf(RodaMenu) + 1, _powerTools);
 
             RodaMenu.PreviewMouseRightButtonUp += (s, e) => { e.Handled = true; openPowerTools(false); };
@@ -55,7 +61,8 @@ namespace Roda.MenuBar
             UnAutoHideBeforeAction(() =>
             {
                 _powerTools.ApplyTemplate();
-                if (_powerTools.Template?.FindName("SubMenuPopup", _powerTools) is Popup popup)
+                var popup = _powerTools.Template?.FindName("SubMenuPopup", _powerTools) as Popup;
+                if (popup != null)
                 {
                     _powerToolsBelow ??= popup.Placement;
                     if (!centred) popup.Placement = _powerToolsBelow.Value;
@@ -73,7 +80,10 @@ namespace Roda.MenuBar
                         };
                     }
                 }
+                if (popup != null) popup.StaysOpen = false;   // a click outside closes it: opened by code, it is not in the menu mode that does that for the bar's menus
                 _powerTools.IsSubmenuOpen = true;
+                // Esc reaches the menu only when a line has the keyboard
+                Dispatcher.BeginInvoke(new Action(() => _powerTools.Items.OfType<MenuItem>().FirstOrDefault(i => i.Focusable && i.IsEnabled)?.Focus()), System.Windows.Threading.DispatcherPriority.Input);
             });
         }
 
@@ -135,7 +145,7 @@ namespace Roda.MenuBar
             }
             if (buttons.Children.Count == 0) return;
             var foot = new MenuItem { Header = buttons, StaysOpenOnClick = true, Focusable = false };
-            MenuBoxes.SetPlain(foot, true);
+            MenuBoxes.SetFoot(foot, true);
             _powerTools.Items.Add(foot);
         }
 
