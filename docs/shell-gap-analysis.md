@@ -287,6 +287,27 @@ is for Erlend after he has read it. Not run: Z01 to Z04, D01, D03 to D05, E01 to
 | Most used first, word-start matching (E06) | Alt+Space opens the search. "notep" lists Notepad; "note pad" lists no program. Enter straight after typing opened Find files (the "Fast file search is off" row), not Notepad; Down then Enter launched Notepad. Counts not re-read after the launches | Matching agrees; counting after launches not confirmed. New: Enter with no row picked goes to the Find files row |
 | Typed commands (E07) | "my ip" 172.27.132.15, "week" week 52, "date" Tuesday 22 December 2026, "restart" shows Restart the PC (asks first) | Agrees; lock, shut down, sleep, hibernate not tried |
 
+## VM re-run of 22 Dec, evening (main at 72af0848)
+
+Roda 0.4.1550+72af0848a2 as the logon shell of the same VM, 19:26 to 19:31, after a fresh sign-in with no Explorer:
+`ShellAppRuntime.exe` was running (started 19:26:57) and explorer.exe was not (checked 19:28). Same limits as above:
+screenshots with keys injected by Hyper-V, nobody watching live. It answers the five rows that read "Not comparable".
+
+| Row above | In the VM on 0.4.1550 | Reads against the table |
+| --- | --- | --- |
+| Alt+Tab | Windows' own switcher with window previews appeared | Agrees (Has) |
+| Snap layouts, Win+arrows | Win+Left snapped the terminal to the left half. Win+Z not tried | Agrees on Win+Left |
+| Virtual desktops | Win+Ctrl+D made "Desktop 2" (shown on the menu bar); Win+Ctrl+F4 closed it | Agrees (switching and New work) |
+| Settings app (ms-settings) | `ms-settings:` opened Settings; `ms-actioncenter:` opened the Notifications panel with the earlier test toast | Agrees, and `ms-actioncenter:`, not tried on 19 Dec, works |
+| Win+I | Opened "All Control Panel Items", not Settings | Open: the 19 Dec rows say Win+I does its own job; whether Control Panel is meant is not known |
+| Win+E, Win+S, Win+D | Win+E opened a This PC window (caught while loading); Win+S showed Roda's search box; Win+D showed the desktop | Agrees |
+
+Not tried in this re-run: Win+Z, Win+Shift+S, Win+L, Task View, Win+X, Win+., the touch keyboard, the progress strip,
+anything with a second screen.
+
+The Prepare script's default `-TestUser rodatest` is not this VM's user (`Roda-Test`): it put its starter in the wrong
+profile, and the build never reached the VM until the starter was made by hand in the right one.
+
 ## The Explorer-hosted list
 
 These 13 jobs, marked ⚠ in the tables, decide how much of Windows 11 still works with Roda as the shell. For each, the
