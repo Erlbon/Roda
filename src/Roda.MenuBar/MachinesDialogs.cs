@@ -92,6 +92,8 @@ namespace Roda.MenuBar
         private readonly List<FrameworkElement> _secureRow = new List<FrameworkElement>();
         private readonly List<FrameworkElement> _hyperVRows = new List<FrameworkElement>();
         private readonly List<FrameworkElement> _qemuRows = new List<FrameworkElement>();
+        private readonly Button _browse = new Button { Content = L("Browse..."), MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
+        private readonly CancellationTokenSource _closing = new CancellationTokenSource();
         private readonly bool _hyperV;
         private readonly bool _qemu;
         private ImageStorage _storage = ImageStorage.Internal;
@@ -153,11 +155,11 @@ namespace Roda.MenuBar
             foreach (var v in SecureBootValues) _secureBoot.Items.Add(L(v));
             _secureBoot.SelectedIndex = 0;
 
-            var browse = new Button { Content = L("Browse..."), MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
-            browse.Click += (s, e) => Browse();
+            _browse.Click += (s, e) => Browse();
+            Closed += (s, e) => _closing.Cancel();   // a conversion under way stops with the window
             var fileRow = new StackPanel { Orientation = Orientation.Horizontal };
             fileRow.Children.Add(_file);
-            fileRow.Children.Add(browse);
+            fileRow.Children.Add(_browse);
 
             var top = new DialogRows();
             top.Row(L("Name"), _name);
@@ -297,7 +299,7 @@ namespace Roda.MenuBar
             return dlg.ShowDialog(this) == true ? dlg.FileName : null;
         }
 
-        private void UseFile(string file)
+        private async void UseFile(string file)
         {
             Problem(null);
             // 2637A, 2914A: the file picks the engine
@@ -314,20 +316,25 @@ namespace Roda.MenuBar
                 }
                 if (MessageBox.Show(this, L("Hyper-V cannot use this disk as it is. Convert it with qemu-img to a new .vhdx file beside it? The original is not changed."),
                         Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+                Busy(true, L("Converting..."));
                 try
                 {
-                    Cursor = System.Windows.Input.Cursors.Wait;
-                    file = NewMachine.ConvertToVhdx(qemuImg, file);
+                    string source = file;
+                    file = await Task.Run(() => NewMachine.ConvertToVhdx(qemuImg, source, _closing.Token));
                     converted = true;   // disks from other programs mostly start with BIOS: generation 1 below
+                }
+                catch (OperationCanceledException)
+                {
+                    return;   // the window was closed
                 }
                 catch (Exception ex)
                 {
-                    Problem(ex.Message);
+                    Problem(L("The disk could not be converted; the original is as it was. {0}", ex.Message));
                     return;
                 }
                 finally
                 {
-                    Cursor = null;
+                    Busy(false);
                 }
             }
             _file.Text = file;
@@ -377,11 +384,12 @@ namespace Roda.MenuBar
             MakeQemu(file, name, copy);
         }
 
-        private void Busy(bool busy)
+        private void Busy(bool busy, string doing = null)
         {
             _busy = busy;
+            _browse.IsEnabled = !busy;   // another file picked now would turn Create back on
             ShowRows();
-            if (busy) { _make.Content = L("Making..."); Problem(null); }
+            if (busy) { _make.Content = doing ?? L("Making..."); Problem(null); }
         }
 
         /// <summary>2915A: one yes fetches Roda's QEMU through the Spokes page's download, then the machine is made.
