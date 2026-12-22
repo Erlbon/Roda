@@ -37,3 +37,6 @@ real gap it cannot close. Prefer a surgical slice or a small flag on an existing
 **Public repository.** No drive paths or personal details from Erlend's PCs in code, tests or docs.
 
 **Builds.** The desktop build and RodaPE (`-p:RodaPE=true`); RodaPE keeps its own bars unless a card says otherwise.
+
+Before merging a pull request that changes code: merge `origin/main` into the branch, then run the RodaPE publish and
+`dotnet test src/Roda.sln -c Release -p:Platform=x64`. No build is needed on push (21 Dec 2026).
