@@ -249,6 +249,38 @@ Not tried: lock and sleep, media keys, several screens, whether a notification s
 Limits: in a program run as administrator Windows' Start menu should still open on the Win key (from how the hook works,
 not tried); safe mode runs without the host; the host keeps further Win shortcuts for itself.
 
+## VM round of 22 Dec (main at 449058c4)
+
+Roda 0.4.1526 as the logon shell of user Roda-Test in the Hyper-V VM win11-test (Windows build 26200.10251, 1024x768),
+13:02 to 13:40. Every verdict is read from screenshots of the VM screen with keys injected by Hyper-V; nobody watched
+live. A screenshot cannot judge what lasts under about 3 s, sound, touch, a second screen or the mouse (the injected
+mouse had no visible effect on the VM). **Explorer was not running at 13:02 but was from 13:14** (a File Explorer window
+was opened on the results folder; closed at 13:31, one windowless explorer.exe stayed). Every row below except A01 to A03
+was therefore judged with explorer.exe alive. The table does not change the status words or the counts at the top: that
+is for Erlend after he has read it. Not run: Z01 to Z04, D01, D03 to D05, E01 to E03, E05, E09, B17 to B19, C03.
+
+| Row above | 22 Dec in the VM | Reads against the table |
+| --- | --- | --- |
+| Win+V | Roda's own clipboard panel opened | Agrees (Has) |
+| Cast (Win+K), project (Win+P), Quick Settings (Win+A) | Windows' own flyouts opened (Cast: "connect a cable"; Project: cannot project; Quick Settings) | Agrees (Has) |
+| Windows' own Quick Settings panel | `ms-availablenetworks:` opened Quick Settings, not the network page | Part: the link opens the panel only |
+| Settings app (ms-settings) | `ms-actioncenter:` failed with error 0x80040900 after about 40 s, no window. Win+I opened an "All Control Panel Items" Explorer window, not Settings | Disagrees with "Settings opens" (19 Dec); cause not found. Whether the app host was running was not checked |
+| Alt+Tab | No switcher drawn with Alt held 1.2 s | Disagrees with 19 Dec, evening ("Windows draws its switcher"); not checked whether the host was up |
+| Task View (Win+Tab) | Nothing appeared | Agrees (Missing) |
+| Snap layouts, Win+arrows | Win+Left did not snap; Win+Z showed nothing | Disagrees on Win+Left (19 Dec: snaps); Win+Z agrees (not working) |
+| Virtual desktops | Win+Ctrl+D: Ctrl+D reached the terminal as ^D; 0 desktops in the registry | Disagrees with 19 Dec, evening (works); not checked whether the host was up |
+| Win+X power-user menu | Nothing appeared | Agrees (Missing) |
+| Emoji panel (Win+.) | Nothing appeared | Agrees (Missing) |
+| Touch keyboard | Nothing appeared; the VM has no touch screen | Agrees, not conclusive |
+| Win+N (notification centre) | Nothing appeared | Not in the tables above |
+| Other programs' toasts on screen | A test toast gave no banner; Roda's bell went from 2 to 3 | Part: it reached the status panel, no banner seen |
+| Which Win shortcuts Windows still handles (D02) | Win+E opened This PC in Explorer; Win+I opened Control Panel; Win+S showed no flyout at 3 s; Win+D showed the desktop and a second press restored the windows. Win+L, Win+Shift+S, Win+Ctrl+Left/Right not tried | Win+E and Win+I opened Explorer windows, which needs explorer.exe running: not a clean shell-only result |
+| Recycle Bin | The icon sits on the desktop with the empty picture. Delete, full picture, menu and double-click not tried (mouse) | Part: icon seen only |
+| Progress strip and overlay badge | Not judged: the script's pixel probe read nothing for all five states and three-second screenshots showed no strip | Not confirmed; could be missing or a timing miss |
+| Win+1..9 | Win+1 on Windows Terminal (button 1) minimised it; a second press brought it back; Win+9 did nothing visible. Starting a closed program with Win+N not tried | Part: bring forward and minimise seen |
+| Most used first, word-start matching (E06) | Alt+Space opens the search. "notep" lists Notepad; "note pad" lists no program. Enter straight after typing opened Find files (the "Fast file search is off" row), not Notepad; Down then Enter launched Notepad. Counts not re-read after the launches | Matching agrees; counting after launches not confirmed. New: Enter with no row picked goes to the Find files row |
+| Typed commands (E07) | "my ip" 172.27.132.15, "week" week 52, "date" Tuesday 22 December 2026, "restart" shows Restart the PC (asks first) | Agrees; lock, shut down, sleep, hibernate not tried |
+
 ## The Explorer-hosted list
 
 These 13 jobs, marked ⚠ in the tables, decide how much of Windows 11 still works with Roda as the shell. For each, the

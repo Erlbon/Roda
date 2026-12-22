@@ -1,6 +1,8 @@
 // Roda addition (20 Dec 2026, cards 3850A-3858A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 using Roda.Common.Garrio;
 
 namespace Roda.Common.Ego
@@ -97,7 +99,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    return client.GetSecretAsync(secretId, reason).GetAwaiter().GetResult();
+                    return Answer(client.GetSecretAsync(secretId, reason));
                 }
                 catch (EgoRpcException ex) when (ex.ErrorCode == -32003 || ex.ErrorCode == -32004)
                 {
@@ -120,7 +122,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    return client.SecretExistsAsync(secretId).GetAwaiter().GetResult();
+                    return Answer(client.SecretExistsAsync(secretId));
                 }
                 catch
                 {
@@ -138,7 +140,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    client.SetSecretAsync(secretId, label, secret, ownerCaller).GetAwaiter().GetResult();
+                    Await(client.SetSecretAsync(secretId, label, secret, ownerCaller));
                     return;
                 }
                 catch (EgoRpcException)
@@ -164,7 +166,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    client.DeleteSecretAsync(secretId).GetAwaiter().GetResult();
+                    Await(client.DeleteSecretAsync(secretId));
                     return;
                 }
                 catch
@@ -175,6 +177,25 @@ namespace Roda.Common.Ego
 
             if (_allowLegacyFallback)
                 WindowsCredentials.Delete(ToLegacyTarget(secretId));
+        }
+
+        /// <summary>Waits for Ego. Ego may ask the person before it answers, and that question is shown on Roda's window
+        /// thread: waiting there keeps the thread working, or each waits for the other and Roda freezes.</summary>
+        internal static void Await(Task answer)
+        {
+            if (Dispatcher.FromThread(Thread.CurrentThread) != null && !answer.IsCompleted)
+            {
+                var frame = new DispatcherFrame();
+                answer.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+                Dispatcher.PushFrame(frame);
+            }
+            answer.GetAwaiter().GetResult();
+        }
+
+        private static T Answer<T>(Task<T> answer)
+        {
+            Await(answer);
+            return answer.Result;
         }
 
         private EgoPipeClient GetClientOrTryConnect()
