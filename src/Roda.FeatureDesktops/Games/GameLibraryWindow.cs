@@ -30,6 +30,7 @@ namespace Roda.FeatureDesktops.Games
         OpenFolder,
         StorePage,
         Properties,
+        GamePage,
     }
 
     public sealed class GameLibraryWindow : Window
@@ -344,6 +345,7 @@ namespace Roda.FeatureDesktops.Games
             buttons.Children.Add(MakeButton("Open its folder", false, g, GameAction.OpenFolder, Directory.Exists(g.InstallPath ?? "")));
             if (!g.IsShortcut)
             {
+                buttons.Children.Add(MakeButton("Game page", false, g, GameAction.GamePage, true));
                 buttons.Children.Add(MakeButton("Store page", false, g, GameAction.StorePage, true));
                 buttons.Children.Add(MakeButton("Properties in Steam", false, g, GameAction.Properties, true));
             }
@@ -463,6 +465,7 @@ namespace Roda.FeatureDesktops.Games
             Add("Open its folder", GameAction.OpenFolder, true);
             if (!g.IsShortcut)
             {
+                Add("Game page", GameAction.GamePage, true);
                 Add("Store page", GameAction.StorePage, true);
                 Add("Properties in Steam", GameAction.Properties, true);
             }
