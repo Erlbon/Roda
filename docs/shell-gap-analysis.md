@@ -249,9 +249,15 @@ Not tried: lock and sleep, media keys, several screens, whether a notification s
 Limits: in a program run as administrator Windows' Start menu should still open on the Win key (from how the hook works,
 not tried); safe mode runs without the host; the host keeps further Win shortcuts for itself.
 
-## VM round of 22 Dec (main at 449058c4)
+## VM round of 22 Dec (an old build, 0.4.1323)
 
-Roda 0.4.1526 as the logon shell of user Roda-Test in the Hyper-V VM win11-test (Windows build 26200.10251, 1024x768),
+**This round did not test main.** The VM held Roda 0.4.1323+92e248138f, files dated 17 Dec 2026, not the 0.4.1526
+(449058c4) it was meant to hold; the deploy never reached it. That build predates the Windows app host of 19 Dec
+(`WindowsAppsHost`, PR #473): neither it nor `WinKeyHook` is in its DLLs, and `ShellAppRuntime.exe` was not running
+after a fresh sign-in with no Explorer (checked 22 Dec, 18:15 to 18:21). So nothing below says anything about what the
+19 and 20 Dec rows describe; read every line as "the 17 Dec build did this". A re-run needs a current build in the VM.
+
+Roda 0.4.1323 as the logon shell of user Roda-Test in the Hyper-V VM win11-test (Windows build 26200.10251, 1024x768),
 13:02 to 13:40. Every verdict is read from screenshots of the VM screen with keys injected by Hyper-V; nobody watched
 live. A screenshot cannot judge what lasts under about 3 s, sound, touch, a second screen or the mouse (the injected
 mouse had no visible effect on the VM). **Explorer was not running at 13:02 but was from 13:14** (a File Explorer window
@@ -264,11 +270,11 @@ is for Erlend after he has read it. Not run: Z01 to Z04, D01, D03 to D05, E01 to
 | Win+V | Roda's own clipboard panel opened | Agrees (Has) |
 | Cast (Win+K), project (Win+P), Quick Settings (Win+A) | Windows' own flyouts opened (Cast: "connect a cable"; Project: cannot project; Quick Settings) | Agrees (Has) |
 | Windows' own Quick Settings panel | `ms-availablenetworks:` opened Quick Settings, not the network page | Part: the link opens the panel only |
-| Settings app (ms-settings) | `ms-actioncenter:` failed with error 0x80040900 after about 40 s, no window. Win+I opened an "All Control Panel Items" Explorer window, not Settings | Disagrees with "Settings opens" (19 Dec); cause not found. Whether the app host was running was not checked |
-| Alt+Tab | No switcher drawn with Alt held 1.2 s | Disagrees with 19 Dec, evening ("Windows draws its switcher"); not checked whether the host was up |
+| Settings app (ms-settings) | `ms-actioncenter:` failed with error 0x80040900 after about 40 s, no window. Win+I opened an "All Control Panel Items" Explorer window, not Settings | Not comparable with "Settings opens" (19 Dec): this build has no app host |
+| Alt+Tab | No switcher drawn with Alt held 1.2 s | Not comparable with 19 Dec, evening ("Windows draws its switcher"): this build has no app host |
 | Task View (Win+Tab) | Nothing appeared | Agrees (Missing) |
-| Snap layouts, Win+arrows | Win+Left did not snap; Win+Z showed nothing | Disagrees on Win+Left (19 Dec: snaps); Win+Z agrees (not working) |
-| Virtual desktops | Win+Ctrl+D: Ctrl+D reached the terminal as ^D; 0 desktops in the registry | Disagrees with 19 Dec, evening (works); not checked whether the host was up |
+| Snap layouts, Win+arrows | Win+Left did not snap; Win+Z showed nothing | Not comparable on Win+Left (19 Dec: snaps, with the app host); Win+Z agrees (not working) |
+| Virtual desktops | Win+Ctrl+D: Ctrl+D reached the terminal as ^D; 0 desktops in the registry | Not comparable with 19 Dec, evening (works with the app host): this build has no app host |
 | Win+X power-user menu | Nothing appeared | Agrees (Missing) |
 | Emoji panel (Win+.) | Nothing appeared | Agrees (Missing) |
 | Touch keyboard | Nothing appeared; the VM has no touch screen | Agrees, not conclusive |
