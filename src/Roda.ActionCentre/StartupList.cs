@@ -9,7 +9,6 @@ using System.Linq;
 using System.Text.Json;
 using Roda.Common.Localization;
 using Roda.Places;
-using Spoke.Vigil;
 
 namespace Roda.ActionCentre
 {
@@ -151,8 +150,7 @@ namespace Roda.ActionCentre
 
         public static StartupListResult Read(StartupKeepStore keep, bool newIsNotAPoint = false)
         {
-            var check = new StartupCheck(new WinTrustChecker(), includeFine: true, newIsNotAPoint: newIsNotAPoint);
-            var first = VigilRunner.Run(new LiveTarget(), new ICheck[] { check });
+            var first = VigilProgram.Startup(newIsNotAPoint);
             var known = keep?.KnownIds(first.Findings.Select(f => (f.Id, f.Where))) ?? new HashSet<string>();
             var items = first.Findings.Select(f =>
             {

@@ -1,7 +1,7 @@
 // Roda addition (16 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree. The space map in
 // "Free up space": every folder and file of a drive as a box, as big as what it takes up, folders holding their
-// contents. The layout is Spoke-Vigil's (SpaceMap); this draws it, shows a tip on the box under the mouse and says what
-// was clicked. Never in RodaPE (Spoke-Vigil is not carried there).
+// contents. The layout is SpaceMap's; this draws it, shows a tip on the box under the mouse and says what
+// was clicked. Never in RodaPE.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -13,7 +13,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using Spoke.Vigil;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -178,9 +178,10 @@ namespace Roda.ActionCentre
         private static string Label(Box b)
         {
             string size = FreeSpaceRules.Size(b.Node.Size);
-            if (b.Header > 0) return $"{b.Node.Name}  {size}";
+            string name = b.Node.Kind == SpaceKind.SmallFiles ? AutoTranslate.Text(b.Node.Name) : b.Node.Name;
+            if (b.Header > 0) return $"{name}  {size}";
             if (b.Area.Width < 64 || b.Area.Height < 18) return null;
-            return b.Area.Height >= 34 ? $"{b.Node.Name}\n{size}" : b.Node.Name;
+            return b.Area.Height >= 34 ? $"{name}\n{size}" : name;
         }
 
         private Box HitBox(Point p)
