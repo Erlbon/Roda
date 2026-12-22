@@ -88,11 +88,9 @@ namespace Roda
             await GarrioClient.QuitEngineAsync(_options, TimeSpan.FromSeconds(10));
         }
 
-        /// <summary>"Stop Garrio" (3110B): the engine ends; Roda looks for it again by itself.</summary>
-        public static void StopEngine() => _client?.Send("quit");
-
         private static bool Send(string cmd, (string Key, object Value)[] fields)
         {
+            if (_client == null) return false;   // stopped so that the Spoke Manager can change it, with the window open
             // Passwords pass through the client, which keeps them in Credential Manager
             string Field(string key) => (string)Array.Find(fields, f => f.Key == key).Value;
             if (cmd == "add_account")

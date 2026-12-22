@@ -1,13 +1,16 @@
 # Roda and the Garrio engine: Roda's side of the contract
 
 Decision 3110B (Erlend, 15 Dec 2026): Roda starts the chat engine if it is not running and finds the running one again;
-the engine survives a Roda restart and ends at logoff or on "Stop Garrio". The engine is Spoke-Garrio, a program of its
+the engine survives a Roda restart and ends at logoff or on "Turn chats off" (3970B). The engine is Spoke-Garrio, a program of its
 own (private repository, GPL-2.0-or-later, built on libpurple 3). Roda is Apache 2.0 and talks to it over a named pipe; it
 never links, copies or includes it, and Spoke-Garrio is not a submodule of Roda. The engine's message set is its own
 `docs/INTERFACE.md`; this note is only what Roda does.
 
 Built 16 Dec 2026 in `src/Roda.Common/Garrio` (`GarrioClient`, `GarrioOptions`), tests in
 `src/Roda.Settings.Tests/GarrioClientTests.cs`. The first SoMe window uses it (see "The first SoMe window" below).
+
+Names (Erlend, 21 Dec 2026): SoMe is the room, where Garrio and other utilities live; Garrio is the interface, and the
+chat window is titled so; the engine is libpurple. "The engine" below is the Spoke-Garrio program that carries it.
 
 ## The pipe
 - Name `Garrio.<SessionId>` (`GarrioOptions.DefaultPipeName`, one constant; Roda's own pipes are `<Name>.<SessionId>`; the
@@ -26,9 +29,10 @@ Built 16 Dec 2026 in `src/Roda.Common/Garrio` (`GarrioClient`, `GarrioOptions`),
 3. If the program exits with code 3 the pipe name is taken: another engine runs, so keep connecting to that one. Any other
    exit code, or no pipe in time: state `Failed`.
 4. No program where Roda looks and no engine running: state `Missing`.
-5. When the pipe drops (the engine ended, or "Stop Garrio"), go round again at once; after `Missing` or `Failed`, again
+5. When the pipe drops (the engine ended), go round again at once; after `Missing` or `Failed`, again
    every 10 s. Roda never starts a second engine: the engine itself refuses a second one on a name (exit 3).
-6. `Dispose` ends the client only. The engine keeps running. "Stop Garrio" is the `quit` command.
+6. `Dispose` ends the client only. The engine keeps running. "Turn chats off" disposes the client, then sends `quit`, so
+   that nothing starts it again until "Turn chats on" or SoMe is next opened.
 
 ## The Spoke rule (greying out)
 `GarrioClient.IsAvailable` is true only while connected; `Reason` is the line to show on a greyed item ("Garrio is not
@@ -88,8 +92,9 @@ if it ends first.
   values, or `cancel`. What is typed is sent and not stored. `prompt_closed` takes it away. No protocol in the build asks
   one; tried in the test VM with a test plugin.
 - WhatsApp linking (19 Dec 2026): the engine's `qr` (`title`, `description`, `text`, `alt`) names no account, so the room
-  gives it to the last unconnected WhatsApp account: "Waiting to be linked to your phone" with a "Show code..." window
-  that draws `text` as a QR code and `alt` as the code to type. The plugin (c24f36a) shows one code per sign-in and never a
+  gives it to the last unconnected WhatsApp account: "Waiting to be linked to your phone" with a window that draws
+  `text` as a QR code and `alt` as the code to type. It opens by itself when SoMe is open (21 Dec 2026); after Close it is
+  behind "Show code...". The plugin (c24f36a) shows one code per sign-in and never a
   fresh one, so "New code" sends `disable_account`, then `enable_account`. The account is its phone number: the Add form
   asks for it instead of a name and sends it as the setting `e164_phone_number`, without which the plugin cannot sign in.
   Run in the test VM with a stand-in engine, not with WhatsApp.
@@ -166,8 +171,15 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
 - A message carries `id`, `time` and `attachments`; history rows carry `id` and `attachments`, which is how a row already
   on screen is recognised. An attachment shows its name and size; a file on this PC's own drives gets "Show in folder", an
   http(s) address "Open link". Nothing a sender names is run or fetched by Roda, and a network share is not even looked at.
-- A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice
-  (unchecked whether the engine echoes own messages for a send from Roda). `sent` with `ok: false` marks the line "not sent".
+- A file the engine keeps itself (`stored`) gets "Show in folder" while the history is open: Roda sends `open_attachment`
+  and shows the copy the engine answers with (`attachment`).
+- A `conversation` event for a chat already listed updates its title. `conversation_removed` moves the chat's lines and
+  unread count to `replaced_by`.
+- A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice.
+  The engine answers each `send` with one `sent`, taken in order per chat; `ok: false` marks the line "not sent". Roda does not
+  send again in a chat until the answer has come.
+- A `message` with `old: true` (WhatsApp history, sent after a device is linked) is put in by its time and is neither unread
+  nor marked read.
 - Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
 - With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines;
   rows at or after the first line shown this session are dropped, because the engine may have flushed them already.
@@ -178,7 +190,11 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   Spoke-Garrio build: a Demo account survived a restart of the PC, and stayed gone after Remove).
 - Accounts has a Remove for each account (19 Dec 2026). It sends `disable_account`, then `remove_account`, which 0.1.0 does
   not know.
-- Left out because the engine cannot yet: sending files, presence, typing.
+- WhatsApp only, with an engine newer than 0.1.0.1, which Roda knows by the `send_receipts` setting in `protocols` (cards 3940B-3949A, 21 Dec 2026; checked against made-up events, not run
+  with an engine): `send` with `files` and `reply_to`; `receipt` as "Read" or "Delivered" under your newest; `mark_read` for a
+  chat opened with the window in front; `watch` and `typing` only while the window is in front with a chat open; `presence`
+  and `typing` under the chat's name; `avatar` pictures; `groups`, `members` and `join`; `logout` and "Link again...".
+  With the account's `send_receipts` off, `mark_read` tells only your own devices (Spoke-Garrio 3686c3f).
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting

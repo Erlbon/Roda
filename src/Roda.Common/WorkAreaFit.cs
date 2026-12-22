@@ -28,6 +28,14 @@ namespace Roda.Common
                 (IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) => KeepOutOfReserved(window, hwnd, msg, lParam));
         }
 
+        /// <summary>The work area of the screen a shown window is on, in the window's own units.</summary>
+        public static Rect WorkArea(this Window window)
+        {
+            System.Drawing.Rectangle work = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(window).Handle).WorkingArea;
+            Matrix toDip = PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice;
+            return new Rect(toDip.Transform(new Point(work.Left, work.Top)), toDip.Transform(new Point(work.Right, work.Bottom)));
+        }
+
         /// <summary>Pinned panels and bars take their strip out of the work area; a window being dragged is pushed back out
         /// of any such strip it reaches into (Erlend, 21 Dec 2026: "you should not be able to drag it under the rail when
         /// the rail is pinned"). A side the work area leaves free is not limited, so a window can still be dragged on to
@@ -78,9 +86,8 @@ namespace Roda.Common
             if (window.WindowState != WindowState.Normal) return;
             IntPtr handle = new WindowInteropHelper(window).Handle;
             if (!GetWindowRect(handle, out RECT at)) return;
-            System.Drawing.Rectangle work = System.Windows.Forms.Screen.FromHandle(handle).WorkingArea;
             Matrix toDip = PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice;
-            var area = new Rect(toDip.Transform(new Point(work.Left, work.Top)), toDip.Transform(new Point(work.Right, work.Bottom)));
+            var area = window.WorkArea();
             var now = new Rect(toDip.Transform(new Point(at.Left, at.Top)), toDip.Transform(new Point(at.Right, at.Bottom)));
             Rect fit = Inside(now, area);
             if (fit.Width < now.Width)

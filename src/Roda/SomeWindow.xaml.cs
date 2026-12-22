@@ -1,19 +1,25 @@
 // Roda addition (new file, 16 Dec 2026, cards 3240A-3247B). Licensed under the Apache License 2.0. Desktop build only.
 // The first SoMe window: a tab per service (19 Dec 2026, changing 3241A's one list), in it that service's accounts with their
 // conversations on the left, messages with send on the right, a strip when the engine is not connected (3242A) and one for a
-// closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio), which holds the rules. Not in this slice: sending
-// files, presence, typing.
+// closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio), which holds the rules. On WhatsApp also: files,
+// replies, read marks, online and typing, pictures, groups and signing out (cards 3940-3949, 21 Dec 2026).
 // "Get Spoke-Garrio..." is a line under the greyed SoMe line of the Roda menu (3251A), not in this window.
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
+using Microsoft.Win32;
 using Roda.ActionCentre;
 using Roda.Common;
 using Roda.Common.Garrio;
@@ -28,23 +34,45 @@ namespace Roda
         private static SomeWindow _open;
 
         private readonly SomeRoomModel _model = SomeRoomHost.Model;
-        private readonly TextBlock _banner = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
-        private readonly StackPanel _tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        private readonly TextBlock _banner = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 6, 16, 0) };
         private readonly StackPanel _left = new StackPanel();
         private readonly StackPanel _messages = new StackPanel();
         private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 16, Margin = new Thickness(0, 0, 0, 6) };
-        private readonly DockPanel _historyStrip = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 16, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _under = new TextBlock { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly ContentControl _face = new ContentControl { Focusable = false, Margin = new Thickness(0, 0, 14, 0) };
+        private readonly Button _info;
+        private readonly Button _findButton;
+        private readonly TextBox _find = new TextBox { Padding = new Thickness(9, 3, 9, 3), Visibility = Visibility.Collapsed };
+        private readonly ScrollViewer _column = new ScrollViewer { Width = 210, Padding = new Thickness(12), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly TextBlock _needs = new TextBlock { FontSize = 13, Margin = new Thickness(24, 0, 0, 0) };
+        private UIElement _drop;
+        private readonly StackPanel _waiting = new StackPanel();
+        private readonly Button _attach;
+        private readonly DispatcherTimer _typedPause = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        // What waits to be sent belongs to the chat that is open: it is dropped when another is opened
+        private readonly List<(string Path, SomeRoomModel.FileKind Kind, long Size)> _files = new List<(string, SomeRoomModel.FileKind, long)>();
+        private SomeRoomModel.Line _replyTo;
+        private SomeRoomModel.Conversation _draftFor;
+        private bool _infoOpen;
+        private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>();
+        private readonly Dictionary<SomeRoomModel.Line, TextBox> _texts = new Dictionary<SomeRoomModel.Line, TextBox>();
+        private Action<string> _whenReady;   // what to do with the copy of a stored file the engine was asked for
+        private readonly DockPanel _historyStrip = new DockPanel { Margin = new Thickness(16, 6, 16, 0) };
         private readonly TextBlock _historyText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _historyButton;
-        private readonly TextBox _input = new TextBox { Padding = new Thickness(6, 4, 6, 4), VerticalContentAlignment = VerticalAlignment.Center };
+        private readonly TextBox _input = new TextBox { Padding = new Thickness(12, 2, 12, 2), VerticalContentAlignment = VerticalAlignment.Center, FontSize = 15 };
         private readonly Button _send;
-        private readonly Button _newChat;
-        private readonly Button _accounts;
-        private readonly Button _stop;
-        private readonly TextBlock _status = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
-        private (SomeRoomModel.Conversation Conversation, int Lines, int Failed) _drawn;
+        private readonly TextBox _search = new TextBox { Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
+        private int _keptTouches;   // the model's Touches when the activity file was last written
+        private readonly Button _settings;
+        private Button _maximise;
+        private Rect? _restore;   // where the window was before it was maximised
+        private readonly TextBlock _status = new TextBlock { FontSize = 13 };
+        private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
         private bool _sending;
+        private bool _redrawWaits;
+        private readonly HashSet<string> _codeShown = new HashSet<string>();
 
         public static void ShowOne()
         {
@@ -54,7 +82,7 @@ namespace Roda
                 return;
             }
             _open = new SomeWindow();
-            _open.Closed += (s, e) => { _open._model.Changed -= _open.Redraw; _open._model.Deselect(); _open = null; };
+            _open.Closed += (s, e) => { _open.Leave(); _open = null; };
             _open.Show();
             _open.Activate();
         }
@@ -64,16 +92,61 @@ namespace Roda
             InitializeComponent();
             ButtonLook.Use(this);
             this.KeepInWorkArea();
-            Title = Text("SoMe");
+            Title = "Garrio";   // the room is SoMe; what lives in this window is Garrio
             SetResourceReference(ForegroundProperty, "MenuItemForeground");
             _send = Btn("Send", Send);
-            _newChat = Btn("New chat", ShowContacts);
-            _accounts = Btn("Accounts", ShowAccounts);
-            _stop = Btn("Stop Garrio", () => SomeRoomHost.StopEngine());
+            _settings = Btn("Settings", ShowSettingsMenu);
+            var mark = IconSets.Icon(IconSets.Settings);
+            mark.SetBinding(ForegroundProperty, new Binding(nameof(Foreground)) { Source = _settings });
+            _settings.Content = mark;
+            _settings.MinWidth = 0;
+            _settings.ToolTip = Text("Settings");
+            System.Windows.Automation.AutomationProperties.SetName(_settings, Text("Settings"));
             _historyButton = Btn("History key...", SomeRoomHost.OpenHistoryKeyWindow);
+            _info = Btn("Info", () => { _infoOpen = !_infoOpen; Redraw(); });
+            _findButton = Btn("Search", ToggleFind);
+            _attach = new Button { Style = (Style)FindResource("SomeFlat"), Content = IconSets.Icon(IconSets.Attach), ToolTip = Text("Send a file") };
+            _attach.Click += (s, e) => PickFiles();
+            System.Windows.Automation.AutomationProperties.SetName(_attach, Text("Send a file"));
+            DropPastedPictures();
             Build();
-            _model.Changed += Redraw;
+            ReadActivity();
+            _model.Changed += QueueRedraw;
+            _model.FileReady += OnFileReady;
+            _model.Failed += ShowFailure;
+            Activated += (s, e) => _model.SetFront(true);
+            // A window of SoMe's own is still SoMe: only another window taking over ends "online"
+            Deactivated += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+                _model.SetFront(IsActive || OwnedWindows.OfType<Window>().Any(w => w.IsActive))));
+            SystemEvents.SessionSwitch += OnSessionSwitch;
             Redraw();
+        }
+
+        private void Leave()
+        {
+            SystemEvents.SessionSwitch -= OnSessionSwitch;
+            _typedPause.Stop();
+            _model.Changed -= QueueRedraw;
+            _model.FileReady -= OnFileReady;
+            _model.Failed -= ShowFailure;
+            _model.SetFront(false);
+            _model.Deselect();
+            KeepActivity();
+        }
+
+        // A locked PC is not SoMe in front, though the window keeps its focus
+        private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+        {
+            if (e.Reason != SessionSwitchReason.SessionLock && e.Reason != SessionSwitchReason.SessionUnlock) return;
+            Dispatcher.BeginInvoke(new Action(() => _model.SetFront(e.Reason == SessionSwitchReason.SessionUnlock && IsActive)));
+        }
+
+        private void ShowFailure(string command, string why)
+        {
+            if (command == "delete")
+                RodaMessage.Show(Text("Could not delete this message. Try again."), "Garrio", RodaMessageImage.Warning);
+            else
+                RodaMessage.Show(why, Text(command == "join" ? "Could not join the group" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
         }
 
         private static string Text(string english) => AutoTranslate.Text(english);
@@ -85,55 +158,286 @@ namespace Roda
             return b;
         }
 
+        private Button Small(string english, Action click)
+        {
+            var b = Btn(english, click);
+            b.MinWidth = 0;
+            b.MinHeight = 0;
+            b.Margin = new Thickness(0);
+            b.Padding = new Thickness(6, 0, 6, 1);
+            b.FontSize = 11;
+            return b;
+        }
+
+        private static TextBlock Muted(string text, double size = 11)
+        {
+            var block = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
+            if (size <= Roda.Common.RodaFonts.SmallMax) block.FontFamily = Roda.Common.RodaFonts.Small;
+            block.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return block;
+        }
+
         private void Build()
         {
-            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-            var close = Btn("Close", Close);
-            DockPanel.SetDock(close, Dock.Right);
-            head.Children.Add(close);
-            DockPanel.SetDock(_stop, Dock.Right);
-            head.Children.Add(_stop);
-            var left = new StackPanel { Orientation = Orientation.Horizontal };
-            left.Children.Add(new TextBlock { Text = Text("SoMe"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) });
-            left.Children.Add(_newChat);
-            left.Children.Add(_accounts);
-            head.Children.Add(left);
-            DockPanel.SetDock(head, Dock.Top);
-            root.Children.Add(head);
+            var title = new DockPanel();
+            var close = Glyph("Close", ButtonLook.Cross(10, 1.1), Close);
+            _maximise = Glyph("Maximise", Mark("M0,0 H10 V10 H0 Z"), ToggleMaximise);
+            var minimise = Glyph("Minimise", Mark("M0,9 H10 M0,10 H0"), () => WindowState = WindowState.Minimized);
+            close.Margin = _maximise.Margin = new Thickness(4, 0, 0, 0);
+            minimise.Margin = new Thickness(10, 0, 0, 0);
+            foreach (var button in new[] { close, _maximise, minimise, _settings })
+                Put(button, System.Windows.Controls.Dock.Right, title);
+            title.Children.Add(new TextBlock { Text = "Garrio", FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+            Put(Band(title, "RodaBarBack", new Thickness(14, 8, 14, 8), new Thickness(0, 0, 0, 1)), System.Windows.Controls.Dock.Top, root);
 
             _banner.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
-            DockPanel.SetDock(_banner, Dock.Top);
-            root.Children.Add(_banner);
-            DockPanel.SetDock(_tabs, Dock.Top);
-            root.Children.Add(_tabs);
+            Put(_banner, System.Windows.Controls.Dock.Top, root);
 
-            DockPanel.SetDock(_status, Dock.Bottom);
+            var status = new DockPanel();
+            // The engine is libpurple, the interface is Garrio
+            var engine = Muted(Text("Engine: libpurple"), 13);
+            Put(engine, System.Windows.Controls.Dock.Right, status);
+            var counts = new StackPanel { Orientation = Orientation.Horizontal };
             _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            root.Children.Add(_status);
+            _needs.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            counts.Children.Add(_status);
+            counts.Children.Add(_needs);
+            status.Children.Add(counts);
+            Put(Band(status, "RodaBarBack", new Thickness(18, 5, 18, 6), new Thickness(0, 1, 0, 0)), System.Windows.Controls.Dock.Bottom, root);
 
-            var side = new ScrollViewer { Width = 240, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _left, Margin = new Thickness(0, 0, 12, 0) };
-            DockPanel.SetDock(side, Dock.Left);
-            root.Children.Add(side);
+            // Left: the search box over every account's chats
+            _search.Style = (Style)FindResource("RodaTextBox");
+            var search = Hinted(_search, "Search conversations");
+            search.Margin = new Thickness(14, 14, 14, 4);
+            _search.TextChanged += (s, e) => DrawLeft();
+            // Enter opens the first match
+            _search.KeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Enter || _search.Text.Length == 0 || _first == null) return;
+                e.Handled = true;
+                _first();
+                _search.Clear();
+                _input.Focus();
+            };
+            var side = new DockPanel { Width = 279 };
+            Put(search, System.Windows.Controls.Dock.Top, side);
+            side.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _left });
+            Put(Band(side, null, new Thickness(0), new Thickness(0, 0, 1, 0)), System.Windows.Controls.Dock.Left, root);
 
-            var compose = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-            DockPanel.SetDock(_send, Dock.Right);
-            _send.Margin = new Thickness(6, 0, 0, 0);
-            compose.Children.Add(_send);
-            _input.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Send(); } };
-            compose.Children.Add(_input);
-            DockPanel.SetDock(compose, Dock.Bottom);
-            root.Children.Add(compose);
+            // Right: who, what was said, and the line to write in
+            var right = new DockPanel();
+            var header = new DockPanel();
+            foreach (var button in new[] { _info, _findButton })
+            {
+                button.Margin = new Thickness(12, 0, 0, 0);
+                button.VerticalAlignment = VerticalAlignment.Center;
+                Put(button, System.Windows.Controls.Dock.Right, header);
+            }
+            Put(_face, System.Windows.Controls.Dock.Left, header);
+            var named = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            named.Children.Add(_title);
+            named.Children.Add(_under);
+            header.Children.Add(named);
+            var headerBand = Band(header, "MenuBackgroundGradient", new Thickness(20, 12, 16, 12), new Thickness(0, 0, 0, 1));
+            headerBand.MinHeight = 66;
+            Put(headerBand, System.Windows.Controls.Dock.Top, right);
 
-            DockPanel.SetDock(_historyButton, Dock.Right);
-            _historyStrip.Children.Add(_historyButton);
+            Put(_historyButton, System.Windows.Controls.Dock.Right, _historyStrip);
             _historyStrip.Children.Add(_historyText);
-            DockPanel.SetDock(_title, Dock.Top);
-            root.Children.Add(_title);
-            DockPanel.SetDock(_historyStrip, Dock.Top);
-            root.Children.Add(_historyStrip);
+            Put(_historyStrip, System.Windows.Controls.Dock.Top, right);
+            _find.Style = (Style)FindResource("RodaTextBox");
+            var find = Hinted(_find, "Search in this chat");
+            find.Margin = new Thickness(16, 8, 16, 4);
+            find.SetBinding(VisibilityProperty, new Binding(nameof(Visibility)) { Source = _find });
+            _find.TextChanged += (s, e) => DrawMessages();
+            Put(find, System.Windows.Controls.Dock.Top, right);
 
+            var compose = new StackPanel();
+            _drop = DropStrip();
+            compose.Children.Add(_drop);
+            compose.Children.Add(_waiting);
+            var line = new DockPanel();
+            _send.Margin = new Thickness(14, 0, 0, 0);
+            _send.Padding = new Thickness(16, 6, 16, 6);
+            Put(_send, System.Windows.Controls.Dock.Right, line);
+            _input.Style = (Style)FindResource("RodaTextBox");
+            _input.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Send(); } };
+            _input.TextChanged += (s, e) =>
+            {
+                _typedPause.Stop();
+                if (_input.Text.Length > 0) _typedPause.Start();
+                _model.Typed(_input.Text.Length > 0);
+            };
+            _typedPause.Tick += (s, e) => { _typedPause.Stop(); _model.Typed(false); };
+            CommandManager.AddPreviewCanExecuteHandler(_input, (s, e) =>
+            {
+                if (e.Command != ApplicationCommands.Paste || !_attach.IsVisible || !ClipboardHoldsFiles()) return;
+                e.CanExecute = true;
+                e.Handled = true;
+            });
+            CommandManager.AddPreviewExecutedHandler(_input, (s, e) =>
+            {
+                if (e.Command == ApplicationCommands.Paste && _attach.IsVisible && PasteFiles()) e.Handled = true;
+            });
+            // 3940B: the paperclip sits inside the field
+            _attach.HorizontalAlignment = HorizontalAlignment.Right;
+            _attach.VerticalAlignment = VerticalAlignment.Center;
+            _attach.Margin = new Thickness(0, 0, 4, 0);
+            _attach.SetBinding(ForegroundProperty, new Binding(nameof(Foreground)) { Source = _input });
+            var field = Hinted(_input, "Write a message");
+            field.Children.Add(_attach);
+            line.Children.Add(field);
+            compose.Children.Add(line);
+            Put(Band(compose, "RodaBarBack", new Thickness(20, 8, 20, 12), new Thickness(0, 1, 0, 0)), System.Windows.Controls.Dock.Bottom, right);
+
+            _column.SetResourceReference(BackgroundProperty, "MenuBackgroundGradient");
+            Put(_column, System.Windows.Controls.Dock.Right, right);
+
+            _messages.Margin = new Thickness(24, 4, 24, 12);
             _scroll.Content = _messages;
-            root.Children.Add(_scroll);
+            _scroll.SetResourceReference(BackgroundProperty, "SettingsTextBoxBackground");
+            right.Children.Add(_scroll);
+            root.Children.Add(right);
+
+            AllowDrop = true;
+            PreviewDragOver += (s, e) => DragFiles(e, false);
+            PreviewDrop += (s, e) => DragFiles(e, true);
+        }
+
+        /// <summary>A button that is a picture only: flat until the pointer is on it.</summary>
+        private Button Glyph(string english, UIElement picture, Action click)
+        {
+            var b = new Button { Style = (Style)FindResource("RodaIconButton"), Content = picture, Width = 34, Height = 24 };
+            b.Click += (s, e) => click();
+            Called(b, english);
+            return b;
+        }
+
+        private static void Called(Button button, string english)
+        {
+            button.ToolTip = Text(english);
+            System.Windows.Automation.AutomationProperties.SetName(button, Text(english));
+        }
+
+        private static System.Windows.Shapes.Path Mark(string shape)
+        {
+            var mark = new System.Windows.Shapes.Path { Data = Geometry.Parse(shape), StrokeThickness = 1.1, Width = 11, Height = 11 };
+            mark.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarText");
+            return mark;
+        }
+
+        private static void Put(UIElement child, System.Windows.Controls.Dock side, DockPanel into)
+        {
+            DockPanel.SetDock(child, side);
+            into.Children.Add(child);
+        }
+
+        /// <summary>A strip of the window: the theme's metal, with a line towards its neighbour.</summary>
+        private static Border Band(UIElement child, string background, Thickness padding, Thickness line)
+        {
+            var band = new Border { Child = child, Padding = padding, BorderThickness = line };
+            if (background != null) band.SetResourceReference(Border.BackgroundProperty, background);
+            band.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            return band;
+        }
+
+        /// <summary>A field with its purpose written in it until something is typed.</summary>
+        private static Grid Hinted(TextBox field, string english)
+        {
+            var hint = Muted(Text(english), field.FontSize);
+            hint.IsHitTestVisible = false;
+            hint.Margin = new Thickness(field.Padding.Left + 3, 0, 0, 0);
+            hint.VerticalAlignment = VerticalAlignment.Center;
+            field.TextChanged += (s, e) => hint.Visibility = field.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            System.Windows.Automation.AutomationProperties.SetName(field, Text(english));
+            var grid = new Grid();
+            grid.Children.Add(field);
+            grid.Children.Add(hint);
+            return grid;
+        }
+
+        private static UIElement DropStrip()
+        {
+            var edge = new System.Windows.Shapes.Rectangle { StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 3 } };
+            edge.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarLine");
+            var words = Muted(Text("Drop files here to attach, or paste a picture"), 13);
+            words.HorizontalAlignment = HorizontalAlignment.Center;
+            words.Margin = new Thickness(0, 9, 0, 9);
+            var strip = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            strip.Children.Add(edge);
+            strip.Children.Add(words);
+            return strip;
+        }
+
+        private void ToggleFind()
+        {
+            bool open = _find.Visibility != Visibility.Visible;
+            _find.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            if (open) _find.Focus();
+            else _find.Clear();
+        }
+
+        private void ShowSettingsMenu()
+        {
+            var menu = new ContextMenu { PlacementTarget = _settings, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            void Item(string english, Action click, bool can = true)
+            {
+                var item = new MenuItem { Header = Text(english), IsEnabled = can };
+                item.Click += (s, e) => click();
+                menu.Items.Add(item);
+            }
+            Item("Accounts...", ShowAccounts, _model.Available);
+            Item("Chat history...", OpenChatHistory);
+            menu.Items.Add(new Separator());
+            // Off means off: the client goes too, or it starts the program again
+            if (SomeRoomHost.Started) Item("Turn chats off", () => _ = SomeRoomHost.StopForChangeAsync());
+            else Item("Turn chats on", SomeRoomHost.Start);
+            menu.IsOpen = true;
+        }
+
+        private static void OpenChatHistory() =>
+            (Program.Services?.GetService(typeof(Roda.Application.Interfaces.ISettingsUIService)) as Roda.Application.Interfaces.ISettingsUIService)?.Show("chathistory");
+
+        private static string ActivityFile => Path.Combine(Roda.Places.RodaFolder.LocalData, "garrio-activity.json");
+
+        private void ReadActivity()
+        {
+            if (_model.Touched.Count > 0 || !File.Exists(ActivityFile)) return;
+            try
+            {
+                foreach (var one in System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, DateTime>>(File.ReadAllText(ActivityFile)))
+                    _model.Touched[one.Key] = one.Value;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ShellLogger.Warning("SoMe: cannot read the chats' activity: " + e.Message);
+            }
+        }
+
+        private void KeepActivity()
+        {
+            _keptTouches = _model.Touches;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(ActivityFile));
+                File.WriteAllText(ActivityFile, System.Text.Json.JsonSerializer.Serialize(_model.Touched));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                ShellLogger.Warning("SoMe: cannot keep the chats' activity: " + e.Message);
+            }
+        }
+
+        /// <summary>One redraw for all that arrived: a new link brings thousands of old lines at once.</summary>
+        private void QueueRedraw()
+        {
+            if (_redrawWaits) return;
+            _redrawWaits = true;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                _redrawWaits = false;
+                Redraw();
+            }));
         }
 
         private void Redraw()
@@ -141,11 +445,23 @@ namespace Roda
             _banner.Text = _model.Banner ?? "";
             _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
             bool on = _model.Available;
-            _newChat.IsEnabled = on;
-            _accounts.IsEnabled = on;
-            _stop.IsEnabled = on;
-            _send.IsEnabled = on && _model.Selected != null;
-            _input.IsEnabled = on && _model.Selected != null;
+            var open = _model.Selected;
+            if (open != _draftFor)
+            {
+                _draftFor = open;
+                _find.Visibility = Visibility.Collapsed;
+                _find.Clear();
+                _files.Clear();
+                _replyTo = null;
+                DrawWaiting();
+            }
+            bool whatsapp = _model.HasExtras(open);
+            _send.IsEnabled = on && open != null && !_model.Sending(open);
+            _input.IsEnabled = on && open != null;
+            _attach.Visibility = whatsapp ? Visibility.Visible : Visibility.Collapsed;
+            _attach.IsEnabled = on && whatsapp;
+            _input.Padding = new Thickness(12, 2, whatsapp ? 32 : 12, 2);
+            _drop.Visibility = whatsapp ? Visibility.Visible : Visibility.Collapsed;
 
             var strip = _model.HistoryStrip;
             _historyStrip.Visibility = strip == null || _model.Selected == null ? Visibility.Collapsed : Visibility.Visible;
@@ -153,41 +469,34 @@ namespace Roda
             _historyText.SetResourceReference(TextBlock.ForegroundProperty, _model.HistoryNeedsKey ? "RodaBarAmber" : "RodaMuted");
             _historyButton.Visibility = _model.HistoryNeedsKey ? Visibility.Visible : Visibility.Collapsed;
 
-            DrawTabs();
             DrawLeft();
+            DrawHeader();
+            DrawColumn();
             DrawMessages();
             int connected = _model.Accounts.Count(a => a.Connected),
                 attention = _model.Accounts.Count(a => a.NeedsAttention) + _model.Prompts.Count;
-            _status.Text = Text(attention > 0 ? $"{connected} connected   {attention} needs attention" : $"{connected} connected");
+            _status.Text = Text(connected == 1 ? "1 account connected" : $"{connected} accounts connected");
+            _needs.Text = attention > 0 ? Text($"{attention} needs attention") : "";
+            if (_model.Touches != _keptTouches) KeepActivity();
+            OpenWaitingCodes();
         }
 
-        /// <summary>Shown from two services up. The buttons are kept while the services are the same, so that keyboard focus stays.</summary>
-        private void DrawTabs()
+        /// <summary>Nothing can be done with an account before its phone has scanned the code, so the code opens by itself.
+        /// Once: after Close it is behind "Show code...".</summary>
+        private void OpenWaitingCodes()
         {
-            var services = _model.Tabs;
-            _tabs.Visibility = services.Count < 2 ? Visibility.Collapsed : Visibility.Visible;
-            if (!services.SequenceEqual(_tabs.Children.OfType<RadioButton>().Select(b => (string)b.Tag)))
+            foreach (var a in _model.Accounts)
             {
-                _tabs.Children.Clear();
-                foreach (var id in services)
+                if (a.Connected) _codeShown.Remove(a.Id);
+                else if (a.LinkQr != null && _codeShown.Add(a.Id))
                 {
-                    var tab = new RadioButton { Style = (Style)FindResource("SomeTab"), Tag = id };
-                    tab.Click += (s, e) => _model.ShowTab((string)tab.Tag);
-                    _tabs.Children.Add(tab);
+                    var account = a;
+                    // Opened after this redraw: a dialog runs its own message loop. The code may be gone by then
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (account.LinkQr != null && _model.Accounts.Contains(account)) ShowLinkCode(account);
+                    }));
                 }
-            }
-            foreach (var tab in _tabs.Children.OfType<RadioButton>())
-            {
-                var id = (string)tab.Tag;
-                var content = new StackPanel { Orientation = Orientation.Horizontal };
-                if (_model.AttentionIn(id)) content.Children.Add(Dot("RodaBarAmber", "Needs attention"));
-                content.Children.Add(new TextBlock { Text = _model.ProtocolName(id), FontWeight = FontWeights.SemiBold });
-                int unread = _model.UnreadIn(id);
-                if (unread > 0) content.Children.Add(Badge(unread));
-                tab.Content = content;
-                tab.IsChecked = id == _model.Tab;
-                System.Windows.Automation.AutomationProperties.SetName(tab,
-                    _model.ProtocolName(id) + (unread > 0 ? ", " + unread : "") + (_model.AttentionIn(id) ? ", " + Text("Needs attention") : ""));
             }
         }
 
@@ -199,143 +508,801 @@ namespace Roda
             return dot;
         }
 
-        private static TextBlock Badge(int unread)
+        /// <summary>Unread, as a pill; the other way round on the chosen row.</summary>
+        private static Border Badge(int unread, bool chosen)
         {
-            var badge = new TextBlock { Text = unread.ToString(), FontSize = 11, FontWeight = FontWeights.Bold, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            badge.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
-            return badge;
+            var count = new TextBlock { Text = unread.ToString(), FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center };
+            count.SetResourceReference(TextBlock.ForegroundProperty, chosen ? "RodaAccent" : "SettingsTextBoxBackground");
+            var pill = new Border { Child = count, CornerRadius = new CornerRadius(9), MinWidth = 22, Height = 18, Padding = new Thickness(5, 1, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+            pill.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsTextBoxBackground" : "RodaAccent");
+            return pill;
         }
+
+        private Action _first;   // what Enter in the search box opens
 
         private void DrawLeft()
         {
             _left.Children.Clear();
             if (_model.Accounts.Count == 0)
-                _left.Children.Add(new TextBlock { Text = Text("No account yet. Use Accounts to add one."), TextWrapping = TextWrapping.Wrap });
-            // A login question names no account, so it shows whatever the tab
+                _left.Children.Add(new TextBlock { Text = Text("No account yet. Add one in Settings."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 12, 18, 0) });
+            // A login question names no account
             foreach (var p in _model.Prompts)
             {
                 var prompt = p;
-                _left.Children.Add(new TextBlock { Text = p.Title, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange });
+                _left.Children.Add(new TextBlock { Text = p.Title, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange, Margin = new Thickness(18, 8, 18, 0) });
                 var answer = Btn("Answer...", () => AskPrompt(prompt));
                 answer.HorizontalAlignment = HorizontalAlignment.Left;
-                answer.Margin = new Thickness(0, 3, 0, 0);
+                answer.Margin = new Thickness(18, 3, 0, 0);
                 _left.Children.Add(answer);
             }
-            foreach (var a in _model.Accounts.Where(a => a.Protocol == _model.Tab))
+            _first = null;
+            string query = _search.Text.Trim();
+            foreach (var a in _model.Accounts) DrawAccount(a, query);
+            if (query.Length > 0 && _first == null) _left.Children.Add(Muted(Text("No match"), 13));
+        }
+
+        /// <summary>The approved design's list: a heading for each account, under it its chats and groups, the latest
+        /// written in first. A search adds the people without a chat (3960C).</summary>
+        private void DrawAccount(SomeRoomModel.Account a, string query)
+        {
+            var chats = _model.ChatsOf(a, query);
+            var groups = !_model.Extras(a.Protocol) ? new List<(string Id, string Name, int Members)>() : a.Groups
+                .Where(g => (query.Length == 0 || g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)) && _model.Conversations.All(c => c.AccountId != a.Id || c.Id != g.Id))
+                .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).Select(g => (g.Id, g.Name, g.Members)).ToList();
+            var people = _model.PeopleOf(a, query);
+            if (query.Length > 0 && chats.Count + groups.Count + people.Count == 0) return;
+
+            var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 14, 18, 6) };
+            heading.Children.Add(Dot(a.Connected ? "RodaBarProgressGood" : "RodaMuted",
+                a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
+            string service = _model.ProtocolName(a.Protocol).ToUpper();
+            heading.Children.Add(Muted(_model.Accounts.Count(x => x.Protocol == a.Protocol) > 1 ? service + ", " + a.Title : service, 13));
+            _left.Children.Add(heading);
+            DrawTrouble(a);
+
+            foreach (var c in chats)
             {
-                var head = new StackPanel { Margin = new Thickness(0, 8, 0, 2) };
-                var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(Dot(a.Connected ? "RodaBarProgressGood" : a.NeedsAttention ? "RodaBarAmber" : "RodaBarMuted",
-                    a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
-                row.Children.Add(new TextBlock { Text = (a.Protocol.Length > 0 ? _model.ProtocolName(a.Protocol) + ", " : "") + a.Title, FontWeight = FontWeights.SemiBold });
-                head.Children.Add(row);
-                if (a.NeedsAttention)
-                {
-                    var account = a;
-                    var why = a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
-                        : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : a.Error;
-                    head.Children.Add(new TextBlock { Text = why, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DarkOrange });
-                    var fix = a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
-                        : a.LinkQr != null ? Btn("Show code...", () => ShowLinkCode(account))
-                        : Btn("Try again", () => _model.Retry(account.Id));
-                    fix.HorizontalAlignment = HorizontalAlignment.Left;
-                    fix.Margin = new Thickness(0, 3, 0, 0);
-                    head.Children.Add(fix);
-                }
-                _left.Children.Add(head);
-                foreach (var c in _model.Conversations.Where(c => c.AccountId == a.Id))
-                {
-                    var conv = c;
-                    var line = new DockPanel { Margin = new Thickness(10, 1, 0, 1), Background = Brushes.Transparent, Cursor = Cursors.Hand };
-                    if (c.Unread > 0)
-                    {
-                        var badge = Badge(c.Unread);
-                        DockPanel.SetDock(badge, Dock.Right);
-                        line.Children.Add(badge);
-                    }
-                    var name = new TextBlock { Text = c.Title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = c == _model.Selected ? FontWeights.Bold : FontWeights.Normal };
-                    line.Children.Add(name);
-                    line.MouseLeftButtonUp += (s, e) => _model.Select(conv);
-                    line.Focusable = true;
-                    line.KeyDown += (s, e) =>
-                    {
-                        if (e.Key != Key.Enter && e.Key != Key.Space) return;
-                        e.Handled = true;
-                        _model.Select(conv);
-                    };
-                    System.Windows.Automation.AutomationProperties.SetName(line, c.Title);
-                    _left.Children.Add(line);
-                }
+                var chat = c;
+                Add(a, c.Id, c.Title, c, "", () => _model.Select(chat));
             }
+            foreach (var g in groups) Add(a, g.Id, g.Name, null, g.Members > 0 ? Text($"{g.Members} members") : "", () => _model.OpenById(a.Id, g.Id));
+            foreach (var (id, name) in people) Add(a, id, name, null, SomeRoomModel.Number(id), () => _model.OpenChat(a.Id, id));
+            if (!a.Connected || query.Length > 0 || !_model.Extras(a.Protocol)) return;
+            var join = Btn("Join a group...", () => AskGroupLink(a));
+            join.HorizontalAlignment = HorizontalAlignment.Left;
+            join.Margin = new Thickness(18, 6, 0, 6);
+            _left.Children.Add(join);
+        }
+
+        /// <summary>What an account that is not connected needs, with the way out as a button.</summary>
+        private void DrawTrouble(SomeRoomModel.Account a)
+        {
+            var account = a;
+            string why;
+            Button fix;
+            if (a.NeedsAttention)
+            {
+                why = a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
+                    : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : a.Error;
+                fix = a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
+                    : a.LinkQr != null ? Btn("Show code...", () => ShowLinkCode(account))
+                    : Btn("Try again", () => _model.Retry(account.Id));
+            }
+            // 3949A: signed out here or on the phone, also after a restart, when only "not connected" is left to see
+            else if (_model.Extras(a.Protocol) && (a.SignedOut || a.State == 0))
+            {
+                why = Text(a.SignedOut ? "Signed out" : "Not connected");
+                fix = Btn("Link again...", () => LinkAgain(account));
+            }
+            else return;
+            var line = new DockPanel { Margin = new Thickness(18, 2, 16, 0) };
+            var mark = new Grid { Width = 34, Height = 34, Margin = new Thickness(0, 0, 13, 0), VerticalAlignment = VerticalAlignment.Top };
+            var disc = new System.Windows.Shapes.Ellipse { Opacity = 0.4 };
+            disc.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaBarLine");
+            mark.Children.Add(disc);
+            mark.Children.Add(new TextBlock { Text = "!", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            Put(mark, System.Windows.Controls.Dock.Left, line);
+            var words = Muted(why, 15);
+            words.VerticalAlignment = VerticalAlignment.Center;
+            line.Children.Add(words);
+            _left.Children.Add(line);
+            fix.HorizontalAlignment = HorizontalAlignment.Left;
+            fix.Margin = new Thickness(65, 4, 0, 4);
+            _left.Children.Add(fix);
+        }
+
+        private void Add(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open)
+        {
+            _first ??= open;
+            _left.Children.Add(ChatRow(a, id, title, c, under, () => { open(); _search.Clear(); }));
+        }
+
+        private UIElement ChatRow(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open)
+        {
+            bool chosen = c != null && c == _model.Selected;
+            var line = new DockPanel { MinHeight = 34 };
+            // A channel is shown as one (the approved design)
+            bool channel = c?.Group == true && (a.Protocol.Contains("slack") || a.Protocol.Contains("discord") || a.Protocol.Contains("irc"));
+            var face = Face(a.Id, id, channel ? "#" : title, 34, chosen);
+            face.Margin = new Thickness(0, 0, 13, 0);
+            face.VerticalAlignment = VerticalAlignment.Center;
+            Put(face, System.Windows.Controls.Dock.Left, line);
+            if (c?.Unread > 0) Put(Badge(c.Unread, chosen), System.Windows.Controls.Dock.Right, line);
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var name = new TextBlock { Text = title, FontSize = 15, TextTrimming = TextTrimming.CharacterEllipsis };
+            words.Children.Add(name);
+            if (under.Length > 0) words.Children.Add(Muted(under));
+            line.Children.Add(words);
+
+            var fill = new Border { Child = line, Padding = new Thickness(18, 6, 16, 6) };
+            var row = new Button
+            {
+                Style = (Style)FindResource("RodaSegment"), Content = fill, Padding = new Thickness(0),
+                BorderThickness = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Stretch
+            };
+            if (chosen)
+            {
+                // You are here (2903A): the accent behind the row
+                fill.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+                name.SetResourceReference(TextBlock.ForegroundProperty, "SettingsTextBoxBackground");
+            }
+            row.Click += (s, e) => open();
+            System.Windows.Automation.AutomationProperties.SetName(row, title);
+            return row;
+        }
+
+        /// <summary>A person's or group's picture in a circle; their initials when there is none.</summary>
+        private FrameworkElement Face(string accountId, string id, string name, double size, bool chosen = false)
+        {
+            var tile = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Top };
+            var disc = new System.Windows.Shapes.Ellipse();
+            tile.Children.Add(disc);
+            if (LoadImage(_model.Picture(accountId, id)) is ImageSource image)
+            {
+                disc.Fill = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+                return tile;
+            }
+            disc.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, chosen ? "SettingsTextBoxBackground" : "RodaBarLine");
+            disc.Opacity = chosen ? 1 : 0.4;
+            var initials = string.Concat((name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Where(word => char.IsLetter(word[0])).Take(2).Select(word => char.ToUpper(word[0])));
+            if (name == "#") initials = "#";
+            var letters = new TextBlock { Text = initials.Length > 0 ? initials : "#", FontSize = Math.Max(11, size * 0.38), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            if (chosen) letters.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+            tile.Children.Add(letters);
+            return tile;
+        }
+
+        private ImageSource LoadImage(string path)
+        {
+            if (path == null) return null;
+            if (_images.TryGetValue(path, out var kept)) return kept;
+            return _images[path] = ReadPicture(path, 96);
+        }
+
+        private static BitmapSource ReadPicture(string path, int width = 0)
+        {
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;   // the engine empties its cache when it ends
+                bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+                bitmap.DecodePixelWidth = width;
+                bitmap.UriSource = new Uri(path);
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException)
+            {
+                ShellLogger.Warning($"SoMe: cannot read the picture {Path.GetFileName(path)}: {e.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>3945A: who is there and who types, under the chat's name.</summary>
+        private void DrawHeader()
+        {
+            var c = _model.Selected;
+            _title.Text = c == null ? Text("Pick a conversation, or search for someone.") : c.Title;
+            _title.TextWrapping = c == null ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            _face.Content = c != null ? Face(c.AccountId, c.Id, c.Title, 40) : null;
+            _face.Visibility = _info.Visibility = _findButton.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
+
+            var under = new List<string>();
+            if (c != null && _model.Accounts.FirstOrDefault(a => a.Id == c.AccountId) is { } account) under.Add(_model.ProtocolName(account.Protocol));
+            if (c != null && c.Typing.Count > 0)
+            {
+                var (name, recording) = c.Typing.Values.First();
+                under.Add(!c.Group ? Text(recording ? "recording..." : "typing...")
+                    : c.Typing.Count > 1 ? Text("Several people are typing...")
+                    : recording ? Text($"{name} is recording...") : Text($"{name} is typing..."));
+            }
+            else if (c != null && !c.Group && c.Online) under.Add(Text("online"));
+            else if (c != null && !c.Group && c.LastSeen is DateTime seen)
+            {
+                string day = seen.ToString("d"), time = seen.ToString("HH:mm");
+                under.Add(seen.Date == DateTime.Today ? Text($"last seen today {time}") : Text($"last seen {day} {time}"));
+            }
+            _under.Text = string.Join(", ", under);
+            _under.Visibility = under.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _under.SetResourceReference(TextBlock.ForegroundProperty, c?.Typing.Count > 0 ? "RodaAccent" : "RodaMuted");
+        }
+
+        /// <summary>"Info": a group's members (3948B), else who the person is.</summary>
+        private void DrawColumn()
+        {
+            var c = _model.Selected;
+            bool shown = _infoOpen && c != null;
+            _column.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            if (!shown) return;
+            var list = new StackPanel();
+            if (!c.Group)
+            {
+                var face = Face(c.AccountId, c.Id, c.Title, 72);
+                face.HorizontalAlignment = HorizontalAlignment.Center;
+                list.Children.Add(face);
+                list.Children.Add(new TextBlock { Text = c.Title, FontSize = 15, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 2) });
+                var number = Muted(SomeRoomModel.Number(c.Id), 13);
+                number.TextAlignment = TextAlignment.Center;
+                list.Children.Add(number);
+            }
+            foreach (var m in c.Group && c.Members != null ? c.Members : new List<SomeRoomModel.Member>())
+            {
+                var member = m;
+                string name = m.You ? Text("You") : m.Name;
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+                var face = Face(c.AccountId, m.Id, name, 28);
+                face.Margin = new Thickness(0, 0, 8, 0);
+                Put(face, System.Windows.Controls.Dock.Left, row);
+                var words = new StackPanel();
+                words.Children.Add(new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis });
+                if (m.Admin) words.Children.Add(Muted(Text("admin")));
+                if (!m.You)
+                {
+                    var message = Small("Message", () => _model.OpenById(c.AccountId, member.Id));
+                    message.HorizontalAlignment = HorizontalAlignment.Left;
+                    words.Children.Add(message);
+                }
+                row.Children.Add(words);
+                list.Children.Add(row);
+            }
+            _column.Content = list;
         }
 
         private void DrawMessages()
         {
             var c = _model.Selected;
-            _title.Text = c == null ? Text("Pick a conversation, or start one with New chat.") : c.Title;
-            var shown = (c, c?.Lines.Count ?? 0, c?.Lines.Count(l => l.Failed) ?? 0);
+            string find = _find.Text.Trim();
+            var shown = (c, _model.Revision, _model.HistoryOpen, find);
             if (shown == _drawn) return;
             bool atEnd = _sending || c != _drawn.Conversation || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1;
             _drawn = shown;
+            // A new message or read mark redraws the list: the words marked stay marked
+            var marked = FocusManager.GetFocusedElement(this) as TextBox;
+            bool held = marked?.IsKeyboardFocused == true;
+            _texts.Clear();
             _messages.Children.Clear();
             if (c == null) return;
-            foreach (var l in c.Lines.Skip(Math.Max(0, c.Lines.Count - 200)))
+            var marks = SomeRoomModel.Marks(c).ToDictionary(m => m.Line);
+            DateTime day = default;
+            var lines = find.Length == 0 ? c.Lines : c.Lines.Where(l => l.Text.Contains(find, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            foreach (var l in lines.Skip(Math.Max(0, lines.Count - 200)))
             {
-                var who = new TextBlock { Text = l.From + "  " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") : ""), FontSize = 11, Margin = new Thickness(2, 6, 2, 0) };
-                who.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-                var text = new TextBlock { Text = l.Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 2, 0) };
-                if (l.Failed) text.Foreground = Brushes.DarkOrange;
-                var box = new StackPanel { HorizontalAlignment = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left, MaxWidth = 520 };
-                box.Children.Add(who);
-                if (l.Text.Length > 0) box.Children.Add(text);
-                foreach (var attachment in l.Attachments) box.Children.Add(AttachmentRow(attachment));
-                _messages.Children.Add(box);
+                if (l.Time.Date != day)
+                {
+                    day = l.Time.Date;
+                    var date = Muted(day == DateTime.Today ? Text("Today") : day == DateTime.Today.AddDays(-1) ? Text("Yesterday") : day.ToString("d MMM yyyy"), 13);
+                    date.HorizontalAlignment = HorizontalAlignment.Center;
+                    date.Margin = new Thickness(0, 12, 0, 0);
+                    _messages.Children.Add(date);
+                }
+                _messages.Children.Add(MessageRow(c, l, marks.TryGetValue(l, out var mark) ? MarkText(c, mark.Receipt, mark.ReadBy) : null));
+            }
+            if (marked?.SelectionLength > 0 && marked.Tag is SomeRoomModel.Line line && _texts.TryGetValue(line, out var again))
+            {
+                again.Select(marked.SelectionStart, marked.SelectionLength);
+                if (held) again.Focus();
+                else FocusManager.SetFocusedElement(this, again);
             }
             if (atEnd) _scroll.ScrollToEnd();
         }
 
+        private static string MarkText(SomeRoomModel.Conversation c, SomeRoomModel.Receipt receipt, int readBy) => receipt switch
+        {
+            SomeRoomModel.Receipt.Played => Text("Played"),
+            SomeRoomModel.Receipt.Read => c.Group ? Text($"Read by {readBy}") : Text("Read"),
+            _ => Text("Delivered")
+        };
+
+        private static string Sender(string from) => from == "You" ? Text("You") : from;
+
+        private UIElement MessageRow(SomeRoomModel.Conversation c, SomeRoomModel.Line l, string mark)
+        {
+            var who = Muted(Sender(l.From) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") : l.Sending ? "  " + Text("sending...") : ""), 13);
+            var side = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            who.HorizontalAlignment = side;
+            who.Margin = new Thickness(6, 12, 6, 3);
+            var box = new StackPanel { HorizontalAlignment = side, MaxWidth = 480 };
+            var said = new StackPanel { Margin = new Thickness(18, 10, 18, 10) };
+            box.Children.Add(who);
+            var bubble = Bubble(said, l.Own);
+            bubble.HorizontalAlignment = side;
+            box.Children.Add(bubble);
+            if (l.ReplyTo != null) said.Children.Add(QuoteBox(Sender(l.ReplyTo.From), l.ReplyTo.Text));
+            // Status updates cannot be answered, nor can a line the engine gave no id (3941A)
+            bool whatsapp = _model.HasExtras(c), answers = whatsapp && !l.Deleted && l.Id != null && c.Id != "status@broadcast";
+            bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy), deletes = _model.CanDelete(c, l);
+            // Room in the bubble's upper right corner for its icons, so that they cover no words
+            int icons = (copies ? 1 : 0) + (deletes ? 1 : 0);
+            if (icons > 0) said.Margin = new Thickness(18, 10, 8 + 26 * icons, 10);
+            ContextMenu Menu(TextBox marked = null)
+            {
+                var menu = new ContextMenu();
+                void Item(string english, Action click)
+                {
+                    var item = new MenuItem { Header = Text(english) };
+                    item.Click += (s, e) => click();
+                    menu.Items.Add(item);
+                }
+                if (marked != null) menu.Items.Add(new MenuItem { Header = Text("Copy selection"), Command = ApplicationCommands.Copy, CommandTarget = marked });
+                if (copies) Item("Copy message", () => CopyMessage(l));
+                if (answers) Item("Reply", () => ReplyTo(l));
+                return menu;
+            }
+            if (l.Text.Length > 0)
+            {
+                // A read-only box, not a label, so that words in it can be marked and copied
+                var text = new TextBox
+                {
+                    Text = l.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Tag = l, MinHeight = 0, MinWidth = 0, FontSize = 15,
+                    Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0)
+                };
+                text.SetBinding(ForegroundProperty, new Binding(nameof(Foreground)) { Source = this });
+                if (l.Failed) text.Foreground = Brushes.DarkOrange;
+                text.ContextMenu = Menu(text);
+                _texts[l] = text;
+                said.Children.Add(text);
+            }
+            if (l.Deleted) said.Children.Add(new TextBlock { Text = Text("You deleted this message"), FontSize = 15, FontStyle = FontStyles.Italic, Opacity = 0.7 });
+            bool sent = l.Own && !l.Failed && !l.Sending;
+            foreach (var attachment in l.Attachments) said.Children.Add(AttachmentRow(attachment, sent));
+            if (mark != null)
+            {
+                var word = Muted(mark);
+                word.HorizontalAlignment = HorizontalAlignment.Right;
+                word.Margin = new Thickness(2, 0, 2, 0);
+                box.Children.Add(word);
+            }
+
+            var row = new DockPanel { Background = Brushes.Transparent };
+            if (whatsapp && c.Group && !l.Own)
+            {
+                var face = Face(c.AccountId, l.SenderId, l.From, 28);
+                face.Margin = new Thickness(0, 30, 8, 0);
+                DockPanel.SetDock(face, Dock.Left);
+                row.Children.Add(face);
+            }
+            var beside = new DockPanel { HorizontalAlignment = box.HorizontalAlignment };
+            var hidden = new List<FrameworkElement>();
+            if (answers)
+            {
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) };
+                actions.Children.Add(Small("Reply", () => ReplyTo(l)));
+                DockPanel.SetDock(actions, l.Own ? Dock.Left : Dock.Right);
+                beside.Children.Add(actions);
+                hidden.Add(actions);
+            }
+            if (icons > 0)
+            {
+                var corner = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3, 4, 0) };
+                if (copies)
+                {
+                    Button copy = null;
+                    copy = Corner("Copy message", "M3.5,3.5 H10.5 V10.5 H3.5 Z M1,8 V1 H8", () => { if (CopyMessage(l)) Tick(copy); });
+                    corner.Children.Add(copy);
+                }
+                if (deletes) corner.Children.Add(Corner("Delete for everyone", "M0.5,2.5 H10.5 M4,2.5 V1 H7 V2.5 M2,2.5 L2.7,10.5 H8.3 L9,2.5 M4.4,4.5 V8.5 M6.6,4.5 V8.5", () => AskDelete(c, l)));
+                bubble.Children.Add(corner);
+                hidden.Add(corner);
+            }
+            if (hidden.Count > 0)
+            {
+                // Not Hidden but see-through: Tab still reaches them
+                void See() => hidden.ForEach(part => part.Opacity = row.IsMouseOver || hidden.Any(p => p.IsKeyboardFocusWithin) ? 1 : 0);
+                See();
+                row.MouseEnter += (s, e) => See();
+                row.MouseLeave += (s, e) => See();
+                hidden.ForEach(part => part.IsKeyboardFocusWithinChanged += (s, e) => See());
+                row.ContextMenu = Menu();
+            }
+            beside.Children.Add(box);
+            row.Children.Add(beside);
+            return row;
+        }
+
+        private Button Corner(string english, string shape, Action click)
+        {
+            var button = Glyph(english, Mark(shape), click);
+            button.Width = 24;
+            button.Height = 20;
+            button.Margin = new Thickness(2, 0, 0, 0);
+            return button;
+        }
+
+        private static void Tick(Button copy)
+        {
+            var mark = copy.Content;
+            copy.Content = Mark("M1,6 L4,9 L10,2");
+            Called(copy, "Copied");
+            var back = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            back.Tick += (s, e) =>
+            {
+                back.Stop();
+                copy.Content = mark;
+                Called(copy, "Copy message");
+            };
+            back.Start();
+        }
+
+        private void AskDelete(SomeRoomModel.Conversation c, SomeRoomModel.Line line)
+        {
+            var dialog = Dialog(Text("Delete this message for everyone?"));
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(new TextBlock { Text = Text("It disappears from the chat for everyone in it. It cannot be brought back."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(Btn("Delete", () => { _model.Delete(c, line); dialog.Close(); }));
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = cancel.IsDefault = true;
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            dialog.Loaded += (s, e) => cancel.Focus();
+            dialog.ShowDialog();
+        }
+
+        /// <summary>A message's bubble, with Roda's cut corners (2722); your own are tinted.</summary>
+        private static Grid Bubble(UIElement content, bool own)
+        {
+            var fill = new DecoBorder { CornerRadius = new CornerRadius(6), Opacity = own ? 0.5 : 1 };
+            fill.SetResourceReference(Border.BackgroundProperty, own ? "RodaBarActive" : "RodaBarHover");
+            var edge = new DecoBorder { CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Opacity = 0.45 };
+            edge.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            var bubble = new Grid();
+            bubble.Children.Add(fill);
+            bubble.Children.Add(edge);
+            bubble.Children.Add(content);
+            return bubble;
+        }
+
+        /// <summary>3941A: the answered message, set in behind a line down its side.</summary>
+        private static UIElement QuoteBox(string from, string words)
+        {
+            var inside = new StackPanel();
+            inside.Children.Add(new TextBlock { Text = from, FontSize = 13, FontWeight = FontWeights.Bold });
+            inside.Children.Add(new TextBlock { Text = words.Length > 200 ? words.Substring(0, 200) + "…" : words, FontSize = 13, TextWrapping = TextWrapping.Wrap });
+            var bar = new Border { BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(8, 1, 4, 2), Margin = new Thickness(0, 0, 0, 5), Child = inside };
+            bar.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            return bar;
+        }
+
+        /// <summary>The short kind of a file, as the accent tag on its card.</summary>
+        private static Border Kind(string name)
+        {
+            string kind = Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
+            kind = kind is "JPG" or "JPEG" or "PNG" or "GIF" or "BMP" or "WEBP" ? "IMG" : kind.Length == 0 ? "FILE" : kind.Length > 4 ? kind.Substring(0, 4) : kind;
+            var words = new TextBlock { Text = kind, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small };
+            words.SetResourceReference(TextBlock.ForegroundProperty, "SettingsTextBoxBackground");
+            var tag = new Border { Child = words, Padding = new Thickness(6, 2, 6, 2), VerticalAlignment = VerticalAlignment.Center };
+            tag.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+            return tag;
+        }
+
+        private void ReplyTo(SomeRoomModel.Line line)
+        {
+            _replyTo = line;
+            DrawWaiting();
+            _input.Focus();
+        }
+
+        /// <summary>Above the field: the message being answered and the files that go with the next Send.</summary>
+        private void DrawWaiting()
+        {
+            _waiting.Children.Clear();
+            if (_replyTo != null)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+                var stop = Small("✕", () => { _replyTo = null; DrawWaiting(); });
+                stop.ToolTip = Text("Stop replying");
+                System.Windows.Automation.AutomationProperties.SetName(stop, Text("Stop replying"));
+                Put(stop, System.Windows.Controls.Dock.Right, row);
+                row.Children.Add(QuoteBox(Text($"Replying to {Sender(_replyTo.From)}"), SomeRoomModel.QuoteText(_replyTo)));
+                _waiting.Children.Add(row);
+            }
+            var chips = new WrapPanel();
+            foreach (var file in _files)
+            {
+                var one = file;
+                var chip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 4, 6, 4) };
+                chip.Children.Add(Kind(file.Path));
+                chip.Children.Add(new TextBlock { Text = Path.GetFileName(file.Path), FontSize = 14, Margin = new Thickness(9, 0, 0, 0), MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+                var size = Muted(UpdateRules.SizeText(file.Size), 13);
+                size.Margin = new Thickness(8, 0, 6, 0);
+                size.VerticalAlignment = VerticalAlignment.Center;
+                chip.Children.Add(size);
+                var remove = Small("✕", () => { _files.Remove(one); DrawWaiting(); });
+                remove.ToolTip = Text("Take the file out");
+                System.Windows.Automation.AutomationProperties.SetName(remove, Text("Take the file out"));
+                chip.Children.Add(remove);
+                var card = Band(chip, "SettingsTextBoxBackground", new Thickness(0), new Thickness(1));
+                card.Margin = new Thickness(0, 0, 10, 8);
+                // How it goes: as a photo, a video, a document
+                card.ToolTip = Text(file.Kind switch
+                {
+                    SomeRoomModel.FileKind.Photo => "goes as a photo",
+                    SomeRoomModel.FileKind.Video => "goes as a video",
+                    SomeRoomModel.FileKind.Voice => "goes as a voice message",
+                    SomeRoomModel.FileKind.Audio => "goes as sound",
+                    SomeRoomModel.FileKind.Sticker => "goes as a sticker",
+                    _ => "goes as a document"
+                });
+                chips.Children.Add(card);
+            }
+            if (_files.Count > 0) _waiting.Children.Add(chips);
+        }
+
+        private void PickFiles()
+        {
+            var picker = new Microsoft.Win32.OpenFileDialog { Title = Text("Send a file"), Multiselect = true };
+            if (picker.ShowDialog(this) == true) AddFiles(picker.FileNames);
+        }
+
+        private void AddFiles(IEnumerable<string> paths)
+        {
+            foreach (var path in paths)
+            {
+                if (!File.Exists(path) || _files.Any(f => f.Path == path)) continue;
+                try
+                {
+                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    var head = new byte[64];
+                    int read = stream.ReadAtLeast(head, head.Length, false);
+                    bool moving = false;
+                    if (read > 3 && head[0] == 'G' && head[1] == 'I' && head[2] == 'F')
+                    {
+                        stream.Position = 0;
+                        moving = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.None).Frames.Count > 1;
+                    }
+                    _files.Add((path, SomeRoomModel.SendsAs(Path.GetFileName(path), head.AsSpan(0, read).ToArray(), moving), stream.Length));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException)
+                {
+                    RodaMessage.Show(e.Message, Text($"Cannot read {Path.GetFileName(path)}"), RodaMessageImage.Warning);
+                }
+            }
+            DrawWaiting();
+            _input.Focus();
+        }
+
+        private void DragFiles(DragEventArgs e, bool drop)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+            bool takes = _attach.IsVisible && _attach.IsEnabled;
+            e.Effects = takes ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+            if (drop && takes) AddFiles((string[])e.Data.GetData(DataFormats.FileDrop));
+        }
+
+        private static string PastedFolder => Path.Combine(Roda.Places.RodaFolder.LocalData, "SoMe");
+
+        private static bool ClipboardHoldsFiles()
+        {
+            try
+            {
+                return System.Windows.Clipboard.ContainsFileDropList() || (System.Windows.Clipboard.ContainsImage() && !System.Windows.Clipboard.ContainsText());
+            }
+            catch (ExternalException) { return false; }   // another program holds the clipboard
+        }
+
+        /// <summary>Copied files, or a copied picture saved as one, wait like picked files.</summary>
+        private bool PasteFiles()
+        {
+            try
+            {
+                if (System.Windows.Clipboard.ContainsFileDropList())
+                {
+                    AddFiles(System.Windows.Clipboard.GetFileDropList().Cast<string>().ToList());
+                    return true;
+                }
+                if (!System.Windows.Clipboard.ContainsImage() || System.Windows.Clipboard.ContainsText() || System.Windows.Clipboard.GetImage() is not BitmapSource picture) return false;
+                Directory.CreateDirectory(PastedFolder);
+                var path = Path.Combine(PastedFolder, $"picture-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
+                using (var file = File.Create(path))
+                {
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(picture));
+                    png.Save(file);
+                }
+                AddFiles(new[] { path });
+                return true;
+            }
+            catch (Exception e) when (e is ExternalException or IOException or UnauthorizedAccessException)
+            {
+                ShellLogger.Warning("SoMe: cannot paste: " + e.Message);
+                return false;
+            }
+        }
+
+        // Pasted pictures are copies of what was on the clipboard: they do not stay past the next time SoMe opens
+        private static void DropPastedPictures()
+        {
+            try
+            {
+                if (Directory.Exists(PastedFolder)) Directory.Delete(PastedFolder, true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                ShellLogger.Warning("SoMe: cannot clear pasted pictures: " + e.Message);
+            }
+        }
+
         /// <summary>Nothing a sender names is ever run: a file on this PC is shown in its folder, a web address opens in the
         /// browser.</summary>
-        private UIElement AttachmentRow(SomeRoomModel.Attachment a)
+        private UIElement AttachmentRow(SomeRoomModel.Attachment a, bool sent)
         {
-            var row = new WrapPanel { Margin = new Thickness(2, 2, 2, 0) };
-            row.Children.Add(new TextBlock
+            var card = new DockPanel { Margin = new Thickness(0, 2, 0, 0) };
+            var tag = Kind(a.Name);
+            tag.Margin = new Thickness(0, 0, 14, 0);
+            Put(tag, System.Windows.Controls.Dock.Left, card);
+            var about = new StackPanel();
+            about.Children.Add(new TextBlock { Text = a.Name, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+            string facts = string.Join(", ", new[] { a.Size > 0 ? UpdateRules.SizeText(a.Size) : null, sent ? Text("sent") : null }.Where(f => f != null));
+            if (facts.Length > 0) about.Children.Add(Muted(facts, 13));
+            var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            about.Children.Add(row);
+            card.Children.Add(about);
+            bool picture = Path.GetExtension(a.Name).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp";
+            if (a.Stored)
             {
-                Text = Text("Attachment") + ": " + a.Name + (a.Size > 0 ? ", " + UpdateRules.SizeText(a.Size) : ""),
-                TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0)
-            });
-            if (SomeRoomModel.LocalFile(a.Local) is string file && File.Exists(file))
-                row.Children.Add(Btn("Show in folder", () => ShellHelper.StartProcess("explorer.exe", $"/select,\"{file}\"")));
+                var conversation = _model.Selected;
+                row.Children.Add(Btn("Save...", () => Save(conversation, a)));
+                if (picture) row.Children.Add(Btn("Copy picture", () => WithStored(conversation, a, path => Copy("", path))));
+            }
+            else if (OnThisPc(a) is string file)
+            {
+                row.Children.Add(Btn("Show in folder", () => ShowInFolder(file)));
+                if (picture) row.Children.Add(Btn("Copy picture", () => Copy("", file)));
+            }
             else if (SomeRoomModel.WebLink(a.Remote) is string link)
             {
                 var open = Btn("Open link", () => ShellHelper.StartProcess(link));
                 open.ToolTip = link;
                 row.Children.Add(open);
             }
-            return row;
+            return card;
         }
+
+        private static string OnThisPc(SomeRoomModel.Attachment a) =>
+            SomeRoomModel.LocalFile(a.Local) is string file && File.Exists(file) ? file : null;
+
+        private bool CanCopy(SomeRoomModel.Attachment a) =>
+            a.Stored || OnThisPc(a) != null || SomeRoomModel.WebLink(a.Remote) != null;
+
+        private void WithStored(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a, Action<string> then)
+        {
+            _whenReady = then;
+            _model.OpenAttachment(c, a);
+        }
+
+        private void OnFileReady(string path) => _whenReady?.Invoke(path);
+
+        /// <summary>A copy of a received file where the user wants it; its "from the internet" mark goes with it.</summary>
+        private void Save(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
+        {
+            var where = new Microsoft.Win32.SaveFileDialog { Title = Text("Save the file"), FileName = a.Name, DefaultExt = Path.GetExtension(a.Name) };
+            if (where.ShowDialog(this) != true) return;
+            WithStored(c, a, path =>
+            {
+                try
+                {
+                    File.Copy(path, where.FileName, true);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    RodaMessage.Show(e.Message, Text("Could not get the file"), RodaMessageImage.Warning);
+                }
+            });
+        }
+
+        /// <summary>The whole message: its words and its files, a web address for a file that is not on this PC.</summary>
+        private bool CopyMessage(SomeRoomModel.Line l)
+        {
+            var links = l.Attachments.Where(a => OnThisPc(a) == null).Select(a => SomeRoomModel.WebLink(a.Remote))
+                .Where(link => link != null && !l.Text.Contains(link));
+            var words = string.Join(Environment.NewLine, links.Prepend(l.Text).Where(part => part.Length > 0));
+            // The engine sends one file a message, so one stored copy is the whole message
+            var stored = l.Attachments.FirstOrDefault(a => a.Stored);
+            if (stored == null)
+                return Copy(words, l.Attachments.Select(OnThisPc).Where(path => path != null).ToArray());
+            WithStored(_model.Selected, stored, path => Copy(words, path));
+            return true;
+        }
+
+        // A picture goes as a picture and as a file, so it pastes into a drawing program, a chat or a folder
+        private static DataObject Clip(string words, string[] files)
+        {
+            var data = new DataObject();
+            if (words.Length > 0) data.SetText(words);
+            if (files.Length == 0) return data;
+            var list = new System.Collections.Specialized.StringCollection();
+            list.AddRange(files);
+            data.SetFileDropList(list);
+            if (ReadPicture(files[0]) is BitmapSource picture) data.SetImage(picture);
+            return data;
+        }
+
+        private static bool Copy(string words, params string[] files)
+        {
+            try
+            {
+                System.Windows.Clipboard.SetDataObject(Clip(words, files), true);
+                return true;
+            }
+            catch (ExternalException e)
+            {
+                ShellLogger.Warning("SoMe: cannot copy: " + e.Message);
+                RodaMessage.Show(Text("Could not copy: another program is using the clipboard. Try again."), "Garrio", RodaMessageImage.Warning);
+                return false;
+            }
+        }
+
+        private static void ShowInFolder(string file) => ShellHelper.StartProcess("explorer.exe", $"/select,\"{file}\"");
 
         private void Send()
         {
+            // A file moved or deleted since it was picked is taken out instead of sent
+            if (_files.RemoveAll(file => !File.Exists(file.Path)) > 0)
+            {
+                DrawWaiting();
+                return;
+            }
             _sending = true;
-            if (_model.SendText(_input.Text)) _input.Clear();
+            if (_model.SendText(_input.Text, _files.Select(file => file.Path).ToList(), _replyTo))
+            {
+                _input.Clear();
+                _files.Clear();
+                _replyTo = null;
+                DrawWaiting();
+            }
+            Redraw();   // now, while it is known to be the user's own line: the list goes to the end
             _sending = false;
         }
 
-        private void ShowContacts()
+        private void LinkAgain(SomeRoomModel.Account a)
         {
-            var menu = new ContextMenu();
-            foreach (var a in _model.Accounts.Where(a => a.Connected && a.Protocol == _model.Tab))
-                foreach (var contact in a.Contacts)
-                {
-                    var account = a;
-                    var item = new MenuItem { Header = contact.Name + "  (" + a.Title + ")" };
-                    item.Click += (s, e) => _model.OpenChat(account.Id, contact.Id);
-                    menu.Items.Add(item);
-                }
-            if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = Text("No contacts yet"), IsEnabled = false });
-            menu.PlacementTarget = _newChat;
-            menu.IsOpen = true;
+            if (_model.Retry(a.Id)) ShowLinkCode(a);
+        }
+
+        private void AskGroupLink(SomeRoomModel.Account a)
+        {
+            var dialog = Dialog(Text("Join a group"));
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(new TextBlock { Text = Text("Paste the invitation link someone sent you."), TextWrapping = TextWrapping.Wrap });
+            var link = new TextBox { Margin = new Thickness(0, 6, 0, 8), Padding = new Thickness(4) };
+            System.Windows.Automation.AutomationProperties.SetName(link, Text("Invitation link"));
+            panel.Children.Add(link);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var join = Btn("Join", () => { if (link.Text.Trim().Length > 0 && _model.Join(a.Id, link.Text.Trim())) dialog.Close(); });
+            join.IsDefault = true;
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = true;
+            buttons.Children.Add(join);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            dialog.Loaded += (s, e) => link.Focus();
+            dialog.ShowDialog();
         }
 
         private Window Dialog(string title)
@@ -343,6 +1310,7 @@ namespace Roda
             var dialog = new Window { Title = title, Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
             dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
             dialog.SetResourceReference(Window.ForegroundProperty, "MenuItemForeground");
+            Roda.Common.ButtonLook.Use(dialog);
             return dialog;
         }
 
@@ -459,6 +1427,7 @@ namespace Roda
 
         private void ShowLinkCode(SomeRoomModel.Account a)
         {
+            _codeShown.Add(a.Id);   // "Link again..." opens this before the code is there
             var dialog = Dialog(Text("Link to your phone"));
             var panel = new StackPanel { Margin = new Thickness(14) };
             (string Qr, int State, string Error) shown = default;
@@ -498,6 +1467,7 @@ namespace Roda
         private void ShowAccounts()
         {
             var dialog = Dialog(Text("Accounts"));
+            dialog.Width = 500;   // at the usual width an account's name and number are cut off beside its two buttons
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
@@ -539,7 +1509,21 @@ namespace Roda
             service.SelectionChanged += (s, e) => { Labels(); Settings(); };
             Labels();
             Settings();
-            foreach (var a in _model.Accounts) panel.Children.Add(AccountRow(dialog, panel, a));
+            // The accounts are drawn again when one signs out or comes back while the window is open
+            var rows = new StackPanel();
+            string drawn = null;
+            void Rows()
+            {
+                var now = string.Join(";", _model.Accounts.Select(a => $"{a.Id},{a.Connected},{a.SignedOut},{a.State == 0}"));
+                if (now == drawn) return;
+                drawn = now;
+                rows.Children.Clear();
+                foreach (var a in _model.Accounts) rows.Children.Add(AccountRow(dialog, a));
+            }
+            Rows();
+            _model.Changed += Rows;
+            dialog.Closed += (s, e) => _model.Changed -= Rows;
+            panel.Children.Add(rows);
             panel.Children.Add(new TextBlock { Text = Text("Add account"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 6) });
             panel.Children.Add(new TextBlock { Text = Text("Service") });
             panel.Children.Add(service);
@@ -582,18 +1566,35 @@ namespace Roda
             dialog.ShowDialog();
         }
 
-        private UIElement AccountRow(Window dialog, Panel rows, SomeRoomModel.Account a)
+        private UIElement AccountRow(Window dialog, SomeRoomModel.Account a)
         {
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var remove = Btn("Remove...", () => { });
-            remove.Margin = new Thickness(6, 0, 0, 0);
-            remove.Click += (s, e) => RodaMessage.ShowOkCancel(dialog,
+            var remove = Btn("Remove...", () => RodaMessage.ShowOkCancel(dialog,
                 Text("Roda stops using this account. Your saved chats stay on this PC."),
                 Text($"Remove {a.Title}?"), RodaMessageImage.Warning, Text("Remove"), Text("Cancel"),
-                result => { if (result == true && _model.RemoveAccount(a.Id)) rows.Children.Remove(row); });
+                result => { if (result == true) _model.RemoveAccount(a.Id); }));
+            remove.Margin = new Thickness(6, 0, 0, 0);
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
-            row.Children.Add(new TextBlock { Text = _model.ProtocolName(a.Protocol) + ", " + a.Title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (_model.Extras(a.Protocol))
+            {
+                // 3949A
+                Button other = null;
+                if (a.Connected)
+                    other = Btn("Sign out...", () => RodaMessage.ShowOkCancel(dialog,
+                        Text("This PC leaves your phone's Linked devices. Your saved chats stay on this PC. To come back, scan a new code."),
+                        Text($"Sign out of {a.Title}?"), RodaMessageImage.Warning, Text("Sign out"), Text("Cancel"),
+                        result => { if (result == true) _model.SignOut(a.Id); }));
+                else if (a.SignedOut || a.State == 0)
+                    other = Btn("Link again...", () => { dialog.Close(); LinkAgain(a); });
+                if (other != null)
+                {
+                    other.Margin = new Thickness(6, 0, 0, 0);
+                    DockPanel.SetDock(other, Dock.Right);
+                    row.Children.Add(other);
+                }
+            }
+            row.Children.Add(new TextBlock { Text = _model.ProtocolName(a.Protocol) + ", " + a.Title + (a.SignedOut ? ", " + Text("Signed out") : ""), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             return row;
         }
 
@@ -602,13 +1603,39 @@ namespace Roda
             if (e.Key == Key.Escape)
             {
                 e.Handled = true;
-                Close();
+                if (_search.Text.Length > 0) _search.Clear();
+                else if (_find.Visibility == Visibility.Visible) ToggleFind();
+                else Close();
             }
+        }
+
+        // WPF's own maximise would cover the bars, as the window draws its own frame: it takes the work area instead
+        private void ToggleMaximise()
+        {
+            Rect to = _restore ?? this.WorkArea();
+            _restore = _restore == null ? new Rect(Left, Top, Width, Height) : (Rect?)null;
+            (Left, Top, Width, Height) = (to.X, to.Y, to.Width, to.Height);
+            foreach (FrameworkElement part in new FrameworkElement[] { frame, inside })
+            {
+                if (_restore == null) part.ClearValue(MarginProperty);
+                else part.Margin = new Thickness(0);
+            }
+            _maximise.Content = Mark(_restore == null ? "M0,0 H10 V10 H0 Z" : "M0,3 H7 V10 H0 Z M3,3 V0 H10 V7 H7");
+            Called(_maximise, _restore == null ? "Maximise" : "Restore");
+        }
+
+        // Windows maximises by itself when the window is dragged to the top edge
+        private void Window_StateChanged(object sender, EventArgs e)
+        {
+            if (WindowState != WindowState.Maximized) return;
+            WindowState = WindowState.Normal;
+            if (_restore == null) ToggleMaximise();
         }
 
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is Border)
+            if (e.ClickCount == 2 && e.OriginalSource is Border) ToggleMaximise();
+            else if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is Border)
             {
                 try { DragMove(); } catch (InvalidOperationException) { }
             }

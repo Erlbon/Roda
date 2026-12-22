@@ -54,7 +54,7 @@ namespace Roda.Commands
 
         public string Identifier => "OpenSoMe";
 
-        public string Description => "Opens the SoMe room: chat with the Garrio engine.";
+        public string Description => "Opens the SoMe room: chat with Garrio.";
 
         public string Label => AutoTranslate.Text("SoMe");
 
