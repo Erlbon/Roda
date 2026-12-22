@@ -22,7 +22,7 @@ namespace Roda.MenuBar
         public MenuBarItemSwitchKind Kind { get; set; }
         /// <summary>Tick: shown. Place: in the menu bar.</summary>
         public bool On { get; set; }
-        /// <summary>False when the item does not exist in this build or setup; it is then listed greyed with Note.</summary>
+        /// <summary>False when the item does not exist in this build or setup.</summary>
         public bool Available { get; set; } = true;
         public string Note { get; set; }
         public Action<bool> Set { get; set; }
@@ -62,7 +62,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Meter: return "CPU and RAM";
                 case MenuBarItemOrder.Clipboard: return "Clipboard history";
                 case MenuBarItemOrder.Clock: return "Clock";
-                case MenuBarItemOrder.InUse: return "Mic and camera in use";
+                case MenuBarItemOrder.InUse: return "In use: mic, camera, location, screen";
                 case MenuBarItemOrder.Search: return "Search box";
                 case MenuBarItemOrder.LightDark: return "Light/dark";       // 2553A
                 case MenuBarItemOrder.Timers: return "Timers";
@@ -124,7 +124,12 @@ namespace Roda.MenuBar
                         if (panel && s.EnableClipboardHistory) PlaceSwitch(sw, s, BarObject.Clipboard);
                         break;
                     case MenuBarItemOrder.InUse:   // 935A
-                        sw.On = s.EnableMenuExtraInUse; sw.Set = v => s.EnableMenuExtraInUse = v; break;
+                        sw.On = s.EnableMenuExtraInUse; sw.Set = v => s.EnableMenuExtraInUse = v;
+                        // 1926B: say what the sign cannot show
+                        sw.Note = PrivacyUse.Records(PrivacyUse.ScreenCapture) || PrivacyUse.Records(PrivacyUse.BorderlessScreenCapture)
+                            ? "Some programs capture the screen without telling Windows; those do not show."
+                            : "This Windows does not record screen capture, so it is not shown.";
+                        break;
                     case MenuBarItemOrder.Clock:
                         sw.On = s.EnableMenuExtraClock; sw.Set = v => s.EnableMenuExtraClock = v; break;
                     case MenuBarItemOrder.Search:

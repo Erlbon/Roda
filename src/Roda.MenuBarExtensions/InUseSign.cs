@@ -1,5 +1,5 @@
 // Roda addition (22 Dec 2026, 935A, 1303). Licensed under the Apache License 2.0.
-// The sign that the microphone or the camera is in use: an icon each, shown only while some program uses it, slowly
+// The sign that the microphone, the camera or location is in use or the screen is captured (1926B): an icon each, shown only while some program uses it, slowly
 // pulsing in recording red (4200B), drawn in the bar's thin line (4201B). The tooltip names the programs; a click opens Windows' privacy page for the
 // device. The camera is drawn as a film camera, so it is not taken for the screen grabber's camera. Desktop build only.
 
@@ -30,15 +30,28 @@ namespace Roda.MenuBarExtensions
 
     sealed class InUseSign : UserControl
     {
-        private readonly Button _mic = Sign("ms-settings:privacy-microphone",
-            "M6,4 A3,3 0 0 1 12,4 L12,8 A3,3 0 0 1 6,8 Z", "M3.5,8 A5.5,5.5 0 0 0 14.5,8 M9,13.5 L9,17 M6,17 L12,17");
-        private readonly Button _camera = Sign("ms-settings:privacy-webcam",
-            "M1.5,5 L11.5,5 L11.5,13 L1.5,13 Z", "M11.5,8 L16.5,5.5 L16.5,12.5 L11.5,10 Z");
+        private readonly (Button Button, string Format, string[] Devices)[] _signs =
+        {
+            (Sign("ms-settings:privacy-microphone",
+                "M6,4 A3,3 0 0 1 12,4 L12,8 A3,3 0 0 1 6,8 Z", "M3.5,8 A5.5,5.5 0 0 0 14.5,8 M9,13.5 L9,17 M6,17 L12,17"),
+             "Microphone in use by {0}", new[] { PrivacyUse.Microphone }),
+            (Sign("ms-settings:privacy-webcam",
+                "M1.5,5 L11.5,5 L11.5,13 L1.5,13 Z", "M11.5,8 L16.5,5.5 L16.5,12.5 L11.5,10 Z"),
+             "Camera in use by {0}", new[] { PrivacyUse.Camera }),
+            (Sign("ms-settings:privacy-location",
+                "M9,17 C9,17 3.5,10.5 3.5,7 A5.5,5.5 0 0 1 14.5,7 C14.5,10.5 9,17 9,17 Z", "M7,7 A2,2 0 1 0 11,7 A2,2 0 1 0 7,7 Z"),
+             "Location in use by {0}", new[] { PrivacyUse.Location }),
+            (Sign("ms-settings:privacy-graphicscaptureprogrammatic",
+                "M1.5,3 L16.5,3 L16.5,13 L1.5,13 Z M9,13 L9,16 M6,16 L12,16", "M7,8 A2,2 0 1 0 11,8 A2,2 0 1 0 7,8 Z"),
+             "Screen captured by {0}", new[] { PrivacyUse.ScreenCapture, PrivacyUse.BorderlessScreenCapture })
+        };
         private bool _listening;
 
         public InUseSign()
         {
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { _mic, _camera } };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var sign in _signs) row.Children.Add(sign.Button);
+            Content = row;
             Visibility = Visibility.Collapsed;
             Loaded += (s, e) =>
             {
@@ -59,14 +72,14 @@ namespace Roda.MenuBarExtensions
 
         private void Update()
         {
-            bool mic = Show(_mic, AutoTranslate.Text("Microphone in use by {0}"), PrivacyUse.Microphone);
-            bool camera = Show(_camera, AutoTranslate.Text("Camera in use by {0}"), PrivacyUse.Camera);
-            Visibility = mic || camera ? Visibility.Visible : Visibility.Collapsed;
+            bool any = false;
+            foreach (var sign in _signs) any |= Show(sign.Button, AutoTranslate.Text(sign.Format), sign.Devices);
+            Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private static bool Show(Button sign, string format, string device)
+        private static bool Show(Button sign, string format, string[] devices)
         {
-            var programs = PrivacyUse.InUse(device).Select(PrivacyUse.ProgramName).ToList();
+            var programs = PrivacyUse.InUse(devices).Select(PrivacyUse.ProgramName).Distinct().ToList();
             bool used = programs.Count > 0;
             if (used)
             {
