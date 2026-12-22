@@ -489,16 +489,47 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void DiscordsRoomsAndFriendsAreListedWithoutASearch()
+        public void TheServiceSaysWhereAChatIsKeptAndWhenItWasLastWrittenIn()
+        {
+            ConnectedDemoAccount();
+            var a = _m.Accounts.Single();
+            Event("{\"event\":\"conversation\",\"conversation\":\"x\",\"account\":\"acc1\",\"title\":\"Ann\"}");
+            var c = _m.ChatsOf(a).Single();
+            // Unknown time is not old
+            Assert.False(_m.Older(c));
+            Event("{\"event\":\"conversation\",\"conversation\":\"x\",\"account\":\"acc1\",\"title\":\"Ann\",\"folder\":\"e2ee_cutover_pending\",\"last_activity\":\"2025-03-01T10:00:00Z\"}");
+            Assert.True(_m.Older(c));
+            Assert.Equal("Message requests", _m.Place(a, c).Folder);
+            Event("{\"event\":\"conversation\",\"conversation\":\"x\",\"account\":\"acc1\",\"title\":\"Ann\",\"folder\":\"e2ee_cutover\"}");
+            Assert.Equal("", _m.Place(a, c).Folder);
+        }
+
+        [Fact]
+        public void ServicesStayInTheOrderTheyWereDraggedInto()
+        {
+            foreach (var id in new[] { "a", "b", "c" })
+                _m.Accounts.Add(new SomeRoomModel.Account { Id = id });
+            _m.Move("c", "a");
+            Assert.Equal(new[] { "c", "a", "b" }, _m.Ordered.Select(x => x.Id));
+            _m.Move("c", "b");
+            Assert.Equal(new[] { "a", "b", "c" }, _m.Ordered.Select(x => x.Id));
+        }
+
+        [Fact]
+        public void DiscordsFriendsShowOnlyInASearchAndItsChannelsSitUnderTheirServer()
         {
             _m.AddAccount(SomeRoomModel.Discord, "me");
             Event("{\"event\":\"account_added\",\"account\":\"d\",\"protocol\":\"prpl-garrio-discord\",\"name\":\"me\"}");
             Event("{\"event\":\"contacts\",\"account\":\"d\",\"items\":[{\"id\":\"1\",\"name\":\"#general · Lounge\"},{\"id\":\"2\",\"name\":\"Mo\"}]}");
-            Assert.Equal(new[] { "#general · Lounge", "Mo" }, _m.PeopleOf(_m.Accounts.Single(), "").Select(p => p.Name));
+            var a = _m.Accounts.Single();
+            Assert.Empty(_m.PeopleOf(a, ""));
+            Assert.Equal("Mo", Assert.Single(_m.PeopleOf(a, "mo")).Name);
+            Event("{\"event\":\"conversation\",\"conversation\":\"1\",\"account\":\"d\",\"title\":\"#general · Lounge\",\"kind\":\"group\"}");
+            Assert.Equal(("Lounge", false, "#general"), _m.Place(a, _m.ChatsOf(a).Single()));
         }
 
         [Fact]
-        public void ChatsOlderThanTheDateAreLeftOutUnlessFavouriteAndASearchStillFindsThem()
+        public void ChatsOlderThanTheDateGoIntoOlderUnlessFavouriteOrUnread()
         {
             ConnectedDemoAccount();
             foreach (var (id, when) in new[] { ("old", "2026-01-05"), ("pinned", "2026-01-06"), ("new", "2026-12-20") })
@@ -510,11 +541,9 @@ namespace Roda.Settings.Tests
             _m.SetFavourite("acc1", "pinned", true);
             _m.SetSince(new DateTime(2026, 6, 1));
 
-            Assert.Equal(new[] { "new", "pinned" }, _m.ChatsOf(a).Select(c => c.Id));
-            Assert.Equal("old", Assert.Single(_m.ChatsOf(a, "old")).Id);
-            Assert.True(_m.HidesOld(a));
-            _m.SetSince(null);
-            Assert.Equal(3, _m.ChatsOf(a).Count);
+            Assert.Equal("old", Assert.Single(_m.ChatsOf(a), _m.Older).Id);
+            _m.ChatsOf(a, "old").Single().Unread = 1;
+            Assert.DoesNotContain(_m.ChatsOf(a), _m.Older);
         }
 
         [Fact]

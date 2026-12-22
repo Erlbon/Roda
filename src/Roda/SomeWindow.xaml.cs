@@ -72,6 +72,10 @@ namespace Roda
         private Button _rename, _star;
         private readonly TextBlock _credit = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _favourites = new StackPanel();
+        private StackPanel _into;   // the service being drawn
+        private const string OpenFold = "M0.5,3 L5,7.5 L9.5,3";
+        private const string ClosedFold = "M3,0.5 L7.5,5 L3,9.5";
+        private const string Grip = "M3,1.5 V2.5 M7,1.5 V2.5 M3,4.5 V5.5 M7,4.5 V5.5 M3,7.5 V8.5 M7,7.5 V8.5";
         private const string Star = "M5.5,0.8 L6.9,4 L10.4,4.3 L7.8,6.6 L8.6,10 L5.5,8.2 L2.4,10 L3.2,6.6 L0.6,4.3 L4.1,4 Z";
         private readonly TextBlock _status = new TextBlock { FontSize = 13 };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
@@ -473,7 +477,7 @@ namespace Roda
             }
             Item("Accounts...", ShowAccounts, _model.Available);
             Item("Chat history...", OpenChatHistory);
-            Item("Hide older chats...", AskSince);
+            Item("Older chats...", AskSince);
             Item("About Garrio...", ShowAbout);
             menu.Items.Add(new Separator());
             // Off means off: the client goes too, or it starts the program again
@@ -548,21 +552,25 @@ namespace Roda
         {
             public List<string> Favourites { get; set; } = new List<string>();
             public DateTime? Since { get; set; }
+            public Dictionary<string, bool> Folds { get; set; } = new Dictionary<string, bool>();
+            public List<string> Order { get; set; } = new List<string>();
         }
 
         private void ReadList()
         {
-            if (_model.Favourites.Count > 0 || _model.Since != null || !File.Exists(ListFile)) return;
+            if (_model.Favourites.Count + _model.Folds.Count + _model.Order.Count > 0 || _model.Since != null || !File.Exists(ListFile)) return;
             try
             {
                 var kept = System.Text.Json.JsonSerializer.Deserialize<ListChoices>(File.ReadAllText(ListFile));
                 foreach (var key in kept.Favourites)
                     if (key.Split('|', 2) is [var account, var id]) _model.SetFavourite(account, id, true);
                 _model.SetSince(kept.Since);
+                _model.Order.AddRange(kept.Order);
+                foreach (var fold in kept.Folds) _model.SetOpen(fold.Key, fold.Value);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                ShellLogger.Warning("SoMe: cannot read your favourites: " + e.Message);
+                ShellLogger.Warning("SoMe: cannot read how you keep your list: " + e.Message);
             }
         }
 
@@ -571,7 +579,7 @@ namespace Roda
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(ListFile));
-                File.WriteAllText(ListFile, System.Text.Json.JsonSerializer.Serialize(new ListChoices { Favourites = _model.Favourites.ToList(), Since = _model.Since }));
+                File.WriteAllText(ListFile, System.Text.Json.JsonSerializer.Serialize(new ListChoices { Favourites = _model.Favourites.ToList(), Since = _model.Since, Folds = _model.Folds, Order = _model.Order }));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -585,7 +593,7 @@ namespace Roda
             KeepList();
         }
 
-        private void HideFrom(DateTime? day)
+        private void OlderFrom(DateTime? day)
         {
             _model.SetSince(day);
             KeepList();
@@ -593,21 +601,21 @@ namespace Roda
 
         private void AskSince()
         {
-            var dialog = Dialog(Text("Hide older chats"));
+            var dialog = Dialog(Text("Older chats"));
             dialog.Width = 420;   // three buttons, longer in Norwegian
             var panel = new StackPanel { Margin = new Thickness(14) };
-            panel.Children.Add(new TextBlock { Text = Text("Hide chats with nothing newer than this date. A search still finds them."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
-            var day = new DatePicker { SelectedDate = _model.Since ?? DateTime.Today.AddMonths(-3), DisplayDateEnd = DateTime.Today, Margin = new Thickness(0, 0, 0, 10) };
+            panel.Children.Add(new TextBlock { Text = Text("Chats with nothing newer than this date go into Older."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            var day = new DatePicker { SelectedDate = _model.Since ?? DateTime.Today.AddDays(-30), DisplayDateEnd = DateTime.Today, Margin = new Thickness(0, 0, 0, 10) };
             System.Windows.Automation.AutomationProperties.SetName(day, Text("Date"));
             panel.Children.Add(day);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var ok = Btn("OK", () => { if (day.SelectedDate != null) HideFrom(day.SelectedDate); dialog.Close(); });
+            var ok = Btn("OK", () => { if (day.SelectedDate != null) OlderFrom(day.SelectedDate); dialog.Close(); });
             ok.IsDefault = true;
-            var all = Btn("Show all", () => { HideFrom(null); dialog.Close(); });
+            var month = Btn("Last 30 days", () => { OlderFrom(null); dialog.Close(); });
             var cancel = Btn("Cancel", dialog.Close);
             cancel.IsCancel = true;
             buttons.Children.Add(ok);
-            buttons.Children.Add(all);
+            buttons.Children.Add(month);
             buttons.Children.Add(cancel);
             panel.Children.Add(buttons);
             dialog.Content = panel;
@@ -742,6 +750,7 @@ namespace Roda
 
         private void DrawLeft()
         {
+            _into = _left;
             _left.Children.Clear();
             _favourites.Children.Clear();
             _left.Children.Add(_favourites);
@@ -759,72 +768,181 @@ namespace Roda
             }
             _first = null;
             string query = _search.Text.Trim();
-            foreach (var a in _model.Accounts) DrawAccount(a, query);
+            foreach (var a in _model.Ordered) DrawAccount(a, query);
             if (_favourites.Children.Count > 0)
             {
-                var label = Muted(Text("Favourites"), 13);
-                label.Margin = new Thickness(18, 14, 18, 6);
+                bool open = _model.IsOpen("favourites", true);
+                int unread = _model.Conversations.Where(c => _model.IsFavourite(c.AccountId, c.Id)).Sum(c => c.Unread);
+                if (!open) _favourites.Children.Clear();
+                var label = Fold("favourites", Text("Favourites"), open, Muted(Text("Favourites"), 13), !open && unread > 0 ? Badge(unread, false) : null, 10);
+                label.Margin = new Thickness(0, 8, 0, 0);
                 _favourites.Children.Insert(0, label);
-            }
-            if (query.Length == 0 && _model.Accounts.Any(_model.HidesOld))
-            {
-                SubHeading(Text("Older chats are hidden."));
-                var all = Btn("Show all", () => HideFrom(null));
-                all.HorizontalAlignment = HorizontalAlignment.Left;
-                all.Margin = new Thickness(18, 0, 0, 8);
-                _left.Children.Add(all);
             }
             if (query.Length > 0 && _first == null) _left.Children.Add(Muted(Text("No match"), 13));
         }
 
-        /// <summary>The approved design's list: a heading for each account, under it its chats and groups, the latest
-        /// written in first. A search adds the people without a chat (3960C).</summary>
+        /// <summary>A service's part of the list: its chats, the latest written in first, with groups, Discord's servers,
+        /// what Messenger keeps apart and the older chats in folders. A search shows all that matches, unfolded.</summary>
         private void DrawAccount(SomeRoomModel.Account a, string query)
         {
+            bool searching = query.Length > 0;
             var chats = _model.ChatsOf(a, query);
             var groups = !_model.Extras(a.Protocol) ? new List<(string Id, string Name, int Members)>() : a.Groups
-                .Where(g => (query.Length == 0 || g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)) && _model.Conversations.All(c => c.AccountId != a.Id || c.Id != g.Id))
+                .Where(g => (!searching || g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)) && _model.Conversations.All(c => c.AccountId != a.Id || c.Id != g.Id))
                 .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).Select(g => (g.Id, g.Name, g.Members)).ToList();
             var people = _model.PeopleOf(a, query);
-            if (query.Length > 0 && chats.Count + groups.Count + people.Count == 0) return;
+            if (searching && chats.Count + groups.Count + people.Count == 0) return;
 
-            var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 14, 18, 6) };
-            heading.Children.Add(Light(a, a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
+            void Chat(SomeRoomModel.Conversation c, string title, double indent) => Add(a, c.Id, title, c, "", () => _model.Select(c), indent);
+            void Group((string Id, string Name, int Members) g, double indent) => Add(a, g.Id, _model.NameOf(a.Id, g.Id, g.Name), null,
+                g.Members > 0 ? Text($"{g.Members} members") : "", () => _model.OpenById(a.Id, g.Id), indent);
+            void Person(string id, string name) => Add(a, id, name, null, SomeRoomModel.Number(id), () => _model.OpenChat(a.Id, id));
+
+            var section = new StackPanel { Background = Brushes.Transparent, Margin = new Thickness(0, 8, 0, 0) };
+            _into = section;
+            // Favourites stand above all services, also above a closed one
+            if (!searching)
+            {
+                bool Pinned(string id) => _model.IsFavourite(a.Id, id);
+                foreach (var c in chats.Where(c => Pinned(c.Id))) Chat(c, c.Title, 18);
+                foreach (var g in groups.Where(g => Pinned(g.Id))) Group(g, 18);
+                foreach (var p in a.Contacts.Where(p => Pinned(p.Id) && _model.Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id)))
+                    Person(p.Id, _model.NameOf(a.Id, p.Id, p.Name));
+                chats.RemoveAll(c => Pinned(c.Id));
+                groups.RemoveAll(g => Pinned(g.Id));
+            }
+
+            bool open = searching || _model.IsOpen(a.Id, true);
+            int unread = chats.Sum(c => c.Unread);
+            var words = new StackPanel { Orientation = Orientation.Horizontal };
+            words.Children.Add(Light(a, a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
             string service = _model.ProtocolName(a.Protocol).ToUpper();
-            heading.Children.Add(Muted(_model.Accounts.Count(x => x.Protocol == a.Protocol) > 1 ? service + ", " + a.Title : service, 13));
-            _left.Children.Add(heading);
+            if (_model.Accounts.Count(x => x.Protocol == a.Protocol) > 1) service += ", " + a.Title;
+            words.Children.Add(Muted(service, 13));
+            var grip = Mark(Grip);
+            grip.VerticalAlignment = VerticalAlignment.Center;
+            var heading = Fold(a.Id, service, open, words, !open && unread > 0 ? Badge(unread, false) : grip, 10);
+            // Flat at rest: the grip shows under the pointer, as the row's frame does
+            grip.Opacity = 0;
+            heading.MouseEnter += (s, e) => grip.Opacity = 1;
+            heading.MouseLeave += (s, e) => grip.Opacity = 0;
+            Draggable(heading, section, a);
+            section.Children.Add(heading);
+            _left.Children.Add(section);
             DrawTrouble(a);
+            if (!open) return;
 
-            void Chats(bool group)
+            if (searching)
             {
-                foreach (var c in chats.Where(c => c.Group == group))
-                {
-                    var chat = c;
-                    Add(a, c.Id, c.Title, c, "", () => _model.Select(chat));
-                }
+                foreach (var c in chats) Chat(c, c.Title, 18);
+                foreach (var (id, name) in people) Person(id, name);
+                foreach (var g in groups) Group(g, 18);
+                return;
             }
-            Chats(false);
-            // A server's channels sit under its name
-            var listed = people.Select(p => (p.Id, p.Name, At: a.Protocol == SomeRoomModel.Discord && p.Name.StartsWith('#') ? p.Name.IndexOf(" · ", StringComparison.Ordinal) : -1)).ToList();
-            foreach (var (id, name, _) in listed.Where(p => p.At < 0)) Add(a, id, name, null, SomeRoomModel.Number(id), () => _model.OpenChat(a.Id, id));
-            foreach (var server in listed.Where(p => p.At >= 0).GroupBy(p => p.Name.Substring(p.At + 3)))
+
+            var placed = chats.Select(c => (Chat: c, At: _model.Place(a, c))).ToList();
+            // A server's channels, and what Messenger keeps apart, stay in their folder however old they are
+            bool Apart((string Folder, bool Ours, string Title) at) => at.Folder.Length > 0 && !(at.Ours && at.Folder == "Groups");
+            var older = placed.Where(p => !Apart(p.At) && _model.Older(p.Chat)).ToList();
+            var fresh = placed.Where(p => Apart(p.At) || !_model.Older(p.Chat)).ToList();
+
+            void Folder(string key, string name, bool byDefault, List<(SomeRoomModel.Conversation Chat, (string Folder, bool Ours, string Title) At)> rows, bool full = false, int more = 0, Action rest = null)
             {
-                if (server.Any(p => query.Length > 0 || !_model.IsFavourite(a.Id, p.Id))) SubHeading(server.Key);
-                foreach (var (id, name, at) in server) Add(a, id, name.Substring(0, at), null, "", () => _model.OpenChat(a.Id, id));
+                if (rows.Count + more == 0) return;
+                bool shown = _model.IsOpen(key, byDefault);
+                int waiting = rows.Sum(p => p.Chat.Unread);
+                var count = Muted((rows.Count + more).ToString(), 13);
+                count.VerticalAlignment = VerticalAlignment.Center;
+                section.Children.Add(Fold(key, name, shown, Muted(name, 13), !shown && waiting > 0 ? Badge(waiting, false) : count, 22));
+                if (!shown) return;
+                foreach (var p in rows) Chat(p.Chat, full ? p.Chat.Title : p.At.Title, 30);
+                rest?.Invoke();
             }
-            bool Stays(string id) => query.Length > 0 || !_model.IsFavourite(a.Id, id);
-            if (groups.Any(g => Stays(g.Id)) || chats.Any(c => c.Group && Stays(c.Id)))
+
+            foreach (var p in fresh.Where(p => p.At.Folder.Length == 0)) Chat(p.Chat, p.At.Title, 18);
+            Folder(a.Id + "/Groups", Text("Groups"), true, fresh.Where(p => p.At.Ours && p.At.Folder == "Groups").ToList(), more: groups.Count,
+                rest: () => { foreach (var g in groups) Group(g, 30); });
+            // A server holds all its channels, also those nobody has written in yet
+            var quiet = a.Contacts.Where(p => !_model.IsFavourite(a.Id, p.Id) && _model.Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
+                .Select(p => (p.Id, At: SomeRoomModel.ServerChannel(a, p.Name))).Where(p => p.At != null)
+                .Select(p => (p.Id, p.At.Value.Server, p.At.Value.Channel)).ToList();
+            var rooms = fresh.Where(p => !p.At.Ours).ToList();
+            foreach (var server in rooms.Select(p => p.At.Folder).Concat(quiet.Select(p => p.Server)).Distinct().OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase))
             {
-                SubHeading(Text("Groups"));
+                var unused = quiet.Where(p => p.Server == server).OrderBy(p => p.Channel, StringComparer.CurrentCultureIgnoreCase).ToList();
+                Folder(a.Id + "/server/" + server, server, false, rooms.Where(p => p.At.Folder == server).ToList(), more: unused.Count,
+                    rest: () => { foreach (var p in unused) Add(a, p.Id, _model.NameOf(a.Id, p.Id, p.Channel), null, "", () => _model.OpenChat(a.Id, p.Id), 30); });
             }
-            Chats(true);
-            foreach (var g in groups) Add(a, g.Id, _model.NameOf(a.Id, g.Id, g.Name), null, g.Members > 0 ? Text($"{g.Members} members") : "", () => _model.OpenById(a.Id, g.Id));
+            foreach (var kept in new[] { "Message requests", "Archived", "Other", "Spam", "Stories" })
+                Folder(a.Id + "/" + kept, Text(kept), false, fresh.Where(p => p.At.Ours && p.At.Folder == kept).ToList());
+            Folder(a.Id + "/Older", Text("Older"), false, older, full: true);
+
             // Messenger has no invitation links
-            if (!a.Connected || query.Length > 0 || !_model.Extras(a.Protocol) || a.Protocol == SomeRoomModel.Messenger) return;
+            if (!a.Connected || !_model.Extras(a.Protocol) || a.Protocol == SomeRoomModel.Messenger) return;
             var join = Btn("Join a group...", () => AskGroupLink(a));
             join.HorizontalAlignment = HorizontalAlignment.Left;
             join.Margin = new Thickness(18, 6, 0, 6);
-            _left.Children.Add(join);
+            section.Children.Add(join);
+        }
+
+        /// <summary>A line that folds what is under it: flat until the pointer is on it, as the rows are.</summary>
+        private Button Fold(string key, string name, bool open, UIElement words, UIElement right, double indent)
+        {
+            var line = new DockPanel();
+            var arrow = Mark(open ? OpenFold : ClosedFold);
+            arrow.Margin = new Thickness(0, 0, 8, 0);
+            arrow.VerticalAlignment = VerticalAlignment.Center;
+            Put(arrow, System.Windows.Controls.Dock.Left, line);
+            if (right != null) Put(right, System.Windows.Controls.Dock.Right, line);
+            line.Children.Add(words);
+            var fold = new Button
+            {
+                Style = (Style)FindResource("RodaSegment"), Content = new Border { Child = line, Padding = new Thickness(indent, 4, 16, 4) },
+                Padding = new Thickness(0), BorderThickness = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Stretch
+            };
+            fold.Click += (s, e) => { _model.SetOpen(key, !open); KeepList(); };
+            System.Windows.Automation.AutomationProperties.SetName(fold, name);
+            return fold;
+        }
+
+        /// <summary>Services are dragged by their heading into the order you want; its menu does the same by keyboard.</summary>
+        private void Draggable(Button heading, StackPanel section, SomeRoomModel.Account a)
+        {
+            const string format = "GarrioService";
+            void MoveTo(string account, string to) { _model.Move(account, to); KeepList(); }
+            Point? pressed = null;
+            heading.PreviewMouseLeftButtonDown += (s, e) => pressed = e.GetPosition(heading);
+            heading.PreviewMouseLeftButtonUp += (s, e) => pressed = null;
+            heading.PreviewMouseMove += (s, e) =>
+            {
+                if (pressed is not Point from || e.LeftButton != MouseButtonState.Pressed) return;
+                var moved = e.GetPosition(heading) - from;
+                if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+                pressed = null;
+                DragDrop.DoDragDrop(heading, new DataObject(format, a.Id), DragDropEffects.Move);
+            };
+            section.AllowDrop = true;
+            section.DragOver += (s, e) =>
+            {
+                if (!e.Data.GetDataPresent(format)) return;
+                e.Effects = DragDropEffects.Move;
+                e.Handled = true;
+            };
+            section.Drop += (s, e) =>
+            {
+                if (e.Data.GetData(format) is not string account) return;
+                e.Handled = true;
+                MoveTo(account, a.Id);
+            };
+            var order = _model.Ordered;
+            int at = order.IndexOf(a);
+            var up = new MenuItem { Header = Text("Move up"), IsEnabled = at > 0 };
+            up.Click += (s, e) => MoveTo(a.Id, order[at - 1].Id);
+            var down = new MenuItem { Header = Text("Move down"), IsEnabled = at < order.Count - 1 };
+            down.Click += (s, e) => MoveTo(a.Id, order[at + 1].Id);
+            heading.ContextMenu = new ContextMenu();
+            heading.ContextMenu.Items.Add(up);
+            heading.ContextMenu.Items.Add(down);
         }
 
         /// <summary>What an account that is not connected needs, with the way out as a button.</summary>
@@ -862,33 +980,26 @@ namespace Roda
             var words = Muted(why, 15);
             words.VerticalAlignment = VerticalAlignment.Center;
             line.Children.Add(words);
-            _left.Children.Add(line);
+            _into.Children.Add(line);
             fix.HorizontalAlignment = HorizontalAlignment.Left;
             fix.Margin = new Thickness(65, 4, 0, 4);
-            _left.Children.Add(fix);
+            _into.Children.Add(fix);
         }
 
-        private void SubHeading(string words)
-        {
-            var label = Muted(words, 13);
-            label.Margin = new Thickness(18, 10, 18, 4);
-            _left.Children.Add(label);
-        }
-
-        private void Add(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open)
+        private void Add(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open, double indent = 18)
         {
             _first ??= open;
             // Favourites sit above every service's list; a search shows each where it belongs
-            var into = _search.Text.Trim().Length == 0 && _model.IsFavourite(a.Id, id) ? _favourites : _left;
-            into.Children.Add(ChatRow(a, id, title, c, under, () => { open(); _search.Clear(); }));
+            var into = _search.Text.Trim().Length == 0 && _model.IsFavourite(a.Id, id) ? _favourites : _into;
+            into.Children.Add(ChatRow(a, id, title, c, under, () => { open(); _search.Clear(); }, into == _favourites ? 18 : indent));
         }
 
-        private UIElement ChatRow(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open)
+        private UIElement ChatRow(SomeRoomModel.Account a, string id, string title, SomeRoomModel.Conversation c, string under, Action open, double indent)
         {
             bool chosen = c != null && c == _model.Selected;
             var line = new DockPanel { MinHeight = 34 };
             // A channel is shown as one (the approved design)
-            bool channel = c?.Group == true && (a.Protocol.Contains("slack") || a.Protocol.Contains("discord") || a.Protocol.Contains("irc"));
+            bool channel = (c?.Group == true || c == null && title.StartsWith('#')) && (a.Protocol.Contains("slack") || a.Protocol.Contains("discord") || a.Protocol.Contains("irc"));
             var face = Face(a.Id, id, channel ? "#" : title, 34, chosen);
             face.Margin = new Thickness(0, 0, 13, 0);
             face.VerticalAlignment = VerticalAlignment.Center;
@@ -900,7 +1011,7 @@ namespace Roda
             if (under.Length > 0) words.Children.Add(Muted(under));
             line.Children.Add(words);
 
-            var fill = new Border { Child = line, Padding = new Thickness(18, 6, 16, 6) };
+            var fill = new Border { Child = line, Padding = new Thickness(indent, 6, 16, 6) };
             var row = new Button
             {
                 Style = (Style)FindResource("RodaSegment"), Content = fill, Padding = new Thickness(0),

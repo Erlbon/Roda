@@ -161,6 +161,8 @@ namespace Roda.Common.Garrio
             public string Title { get => Mine ?? Given; set => Given = value; }
             public string Mine, Given;
             public bool Group;
+            /// <summary>Where the service keeps the chat, when that is not the ordinary inbox (Messenger).</summary>
+            public string Folder;
             public int Unread;
             public List<Line> Lines = new List<Line>();
             public readonly HashSet<string> TakenBack = new HashSet<string>();
@@ -265,7 +267,7 @@ namespace Roda.Common.Garrio
             Changed?.Invoke();
         }
 
-        /// <summary>Chats with nothing since this day are left out of the list; a search still finds them.</summary>
+        /// <summary>Chats with nothing since this day go into their service's Older folder; a month back when not set.</summary>
         public DateTime? Since { get; private set; }
 
         public void SetSince(DateTime? day)
@@ -275,18 +277,74 @@ namespace Roda.Common.Garrio
             Changed?.Invoke();
         }
 
-        private bool Recent(Conversation c) =>
-            Since == null || c == Selected || c.Unread > 0 || IsFavourite(c.AccountId, c.Id) || LastActivity(c) >= Since;
-
-        public bool HidesOld(Account a) => Conversations.Any(c => c.AccountId == a.Id && !Recent(c));
+        /// <summary>Never a favourite or an unread chat, nor one whose time nothing has told.</summary>
+        public bool Older(Conversation c)
+        {
+            var last = LastActivity(c);
+            return c.Unread == 0 && !IsFavourite(c.AccountId, c.Id) && last != default && last < (Since ?? _now().Date.AddDays(-30));
+        }
 
         public List<Conversation> ChatsOf(Account a, string query = "") => Conversations
-            .Where(c => c.AccountId == a.Id && (query.Length == 0 ? Recent(c) : Matches(query, c.Title, c.Id)))
+            .Where(c => c.AccountId == a.Id && (query.Length == 0 || Matches(query, c.Title, c.Id)))
             .OrderByDescending(LastActivity).ThenBy(c => c.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+        /// <summary>The folder a chat is listed in within its service, "" for none, and what it is called there.
+        /// Ours: the folder's name is one of Roda's words, not a server's.</summary>
+        public (string Folder, bool Ours, string Title) Place(Account a, Conversation c)
+        {
+            // Messenger's own names; "e2ee_cutover" alone is an ordinary encrypted chat
+            string kept = c.Folder?.Replace("e2ee_cutover_", "") switch
+            {
+                "pending" => "Message requests",
+                "archived" => "Archived",
+                "other" => "Other",
+                "spam" => "Spam",
+                "montage" => "Stories",
+                _ => null
+            };
+            if (kept != null) return (kept, true, c.Title);
+            if (ServerChannel(a, c.Given) is var (server, channel)) return (server, false, c.Mine ?? channel);
+            return (c.Group ? "Groups" : "", true, c.Title);
+        }
+
+        /// <summary>A Discord server's channel, which the engine writes as "#channel · Server"; else null.</summary>
+        public static (string Server, string Channel)? ServerChannel(Account a, string name) =>
+            a.Protocol == Discord && name?.StartsWith('#') == true && name.IndexOf(" · ", StringComparison.Ordinal) is var at && at > 0
+                ? (name.Substring(at + 3), name.Substring(0, at)) : null;
+
+        /// <summary>The folders you opened or closed yourself.</summary>
+        public Dictionary<string, bool> Folds { get; } = new Dictionary<string, bool>();
+
+        public bool IsOpen(string key, bool byDefault) => Folds.TryGetValue(key, out var open) ? open : byDefault;
+
+        public void SetOpen(string key, bool open)
+        {
+            Folds[key] = open;
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        /// <summary>The accounts in the order you dragged them; one not placed yet comes last.</summary>
+        public List<string> Order { get; } = new List<string>();
+
+        public List<Account> Ordered => Accounts.OrderBy(a => Order.IndexOf(a.Id) is var at && at < 0 ? int.MaxValue : at).ToList();
+
+        /// <summary>Puts one account where another is.</summary>
+        public void Move(string account, string to)
+        {
+            var ids = Ordered.Select(a => a.Id).ToList();
+            int from = ids.IndexOf(account), at = ids.IndexOf(to);
+            if (from < 0 || at < 0 || from == at) return;
+            ids.RemoveAt(from);
+            ids.Insert(at, account);
+            Order.Clear();
+            Order.AddRange(ids);
+            Revision++;
+            Changed?.Invoke();
+        }
+
         /// <summary>3960C: the people who match and have no chat yet, by name.</summary>
-        // Discord's contacts are its friends and servers' channels, not a phone's address book: listed without a search
-        public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 && a.Protocol != Discord ? new List<(string, string)>()
+        public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 ? new List<(string, string)>()
             : a.Contacts.Select(p => (p.Id, Name: NameOf(a.Id, p.Id, p.Name)))
                 .Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -956,6 +1014,7 @@ namespace Roda.Common.Garrio
             {
                 // A name learnt later comes as the same event again
                 if (Str(body, "title") is { Length: > 0 } renamed) known.Title = Called(renamed, id, known.Group);
+                Placed(known, body);
                 // open_dm for a contact that already has a chat answers with the same "conversation" event
                 if (opened) { _pendingOpens.Dequeue(); Select(known); }
                 return;
@@ -972,7 +1031,15 @@ namespace Roda.Common.Garrio
             };
             Learn(added, Accounts.FirstOrDefault(x => x.Id == account)?.Contacts.FirstOrDefault(p => p.Id == id).Name);
             Conversations.Add(added);
+            Placed(added, body);
             if (opened) Select(added);   // the chat the user just asked for opens by itself
+        }
+
+        // Both are on every "conversation" event once the service has said them
+        private void Placed(Conversation c, JsonElement body)
+        {
+            c.Folder = Str(body, "folder");
+            if (LocalTime(Str(body, "last_activity")) is DateTime last) Touch(c, last);
         }
 
         /// <summary>The engine found that two chats are one (WhatsApp knows a person by two ids): what was on screen
