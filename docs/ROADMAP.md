@@ -109,6 +109,8 @@ Pages "Roda: Garrio, finding a person" (https://claude.ai/artifact/RrmNtnsZGrCcu
 | 3960C | **One search box instead of "New chat"**: matching chats first, then other people with their numbers | - | Built | Tried in a running Roda with WhatsApp | A release |
 | 3970B | **The window is titled Garrio; the settings menu says "Turn chats off"**, then "Turn chats on" | - | Built | Tried in a running Roda | A release |
 | 3971C | **Minimise, maximise and close as three small Roda-drawn buttons** at the far right, flat until the pointer is on them | - | Built | Tried in a running Roda | A release |
+| 3972B | **Bubbles stay cut at 6 px**, as they were | - | Decided | Nothing | - |
+| 3973B | **Copy is an icon in the bubble's upper right corner**, shown under the pointer; Reply stays a word beside. With it, a bin that deletes your own message for everyone (asked for the same day) | - | Built | Tried in a running Roda; delete tried with real WhatsApp | A release, with the engine's "delete" command |
 
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 

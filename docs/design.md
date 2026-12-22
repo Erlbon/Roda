@@ -203,7 +203,8 @@ are invented.
 
 Adjustments made since, each his: the paperclip inside the field instead of "Attach" (it reads without language, 3940B);
 one search box instead of "New chat" (3960C); chats ordered by latest activity; the window stays titled Garrio (3970B); minimise, maximise and close are three small Roda-drawn buttons at the far right,
-flat until the pointer is on them (3971C); one settings button, an icon with no word, opens a menu with the accounts, the
+flat until the pointer is on them (3971C); a message's bubble, cut at 6 px (3972B), has icons in its upper right corner while the pointer
+is on it: copy, and on your own messages a bin that asks before deleting for everyone (3973B); "Reply" stays a word beside it; one settings button, an icon with no word, opens a menu with the accounts, the
 chat history and "Turn chats off" / "Turn chats on" (3970B), in place of "Accounts" (Erlend: "Yes, that seems more intuitive"). "Mute" is not built: Garrio makes no
 sound or notification to switch off yet.
 

@@ -141,8 +141,13 @@ namespace Roda
             Dispatcher.BeginInvoke(new Action(() => _model.SetFront(e.Reason == SessionSwitchReason.SessionUnlock && IsActive)));
         }
 
-        private void ShowFailure(string command, string why) => RodaMessage.Show(why,
-            Text(command == "join" ? "Could not join the group" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
+        private void ShowFailure(string command, string why)
+        {
+            if (command == "delete")
+                RodaMessage.Show(Text("Could not delete this message. Try again."), "Garrio", RodaMessageImage.Warning);
+            else
+                RodaMessage.Show(why, Text(command == "join" ? "Could not join the group" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
+        }
 
         private static string Text(string english) => AutoTranslate.Text(english);
 
@@ -827,8 +832,11 @@ namespace Roda
             box.Children.Add(bubble);
             if (l.ReplyTo != null) said.Children.Add(QuoteBox(Sender(l.ReplyTo.From), l.ReplyTo.Text));
             // Status updates cannot be answered, nor can a line the engine gave no id (3941A)
-            bool whatsapp = _model.HasExtras(c), answers = whatsapp && l.Id != null && c.Id != "status@broadcast";
-            bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy);
+            bool whatsapp = _model.HasExtras(c), answers = whatsapp && !l.Deleted && l.Id != null && c.Id != "status@broadcast";
+            bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy), deletes = _model.CanDelete(c, l);
+            // Room in the bubble's upper right corner for its icons, so that they cover no words
+            int icons = (copies ? 1 : 0) + (deletes ? 1 : 0);
+            if (icons > 0) said.Margin = new Thickness(18, 10, 8 + 26 * icons, 10);
             ContextMenu Menu(TextBox marked = null)
             {
                 var menu = new ContextMenu();
@@ -857,6 +865,7 @@ namespace Roda
                 _texts[l] = text;
                 said.Children.Add(text);
             }
+            if (l.Deleted) said.Children.Add(new TextBlock { Text = Text("You deleted this message"), FontSize = 15, FontStyle = FontStyles.Italic, Opacity = 0.7 });
             bool sent = l.Own && !l.Failed && !l.Sending;
             foreach (var attachment in l.Attachments) said.Children.Add(AttachmentRow(attachment, sent));
             if (mark != null)
@@ -876,31 +885,81 @@ namespace Roda
                 row.Children.Add(face);
             }
             var beside = new DockPanel { HorizontalAlignment = box.HorizontalAlignment };
-            if (answers || copies)
+            var hidden = new List<FrameworkElement>();
+            if (answers)
             {
                 var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 4, 0) };
-                actions.Opacity = 0;   // not Hidden: Tab still reaches them
-                Button copy = null;
-                if (answers) actions.Children.Add(Small("Reply", () => ReplyTo(l)));
-                if (copies)
-                {
-                    copy = Small("Copy", () => { if (CopyMessage(l)) copy.Content = Text("Copied"); });
-                    actions.Children.Add(copy);
-                }
+                actions.Children.Add(Small("Reply", () => ReplyTo(l)));
                 DockPanel.SetDock(actions, l.Own ? Dock.Left : Dock.Right);
                 beside.Children.Add(actions);
-                row.MouseEnter += (s, e) => actions.Opacity = 1;
-                row.MouseLeave += (s, e) =>
+                hidden.Add(actions);
+            }
+            if (icons > 0)
+            {
+                var corner = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3, 4, 0) };
+                if (copies)
                 {
-                    actions.Opacity = actions.IsKeyboardFocusWithin ? 1 : 0;
-                    if (copy != null) copy.Content = Text("Copy");
-                };
-                actions.IsKeyboardFocusWithinChanged += (s, e) => actions.Opacity = actions.IsKeyboardFocusWithin || row.IsMouseOver ? 1 : 0;
+                    Button copy = null;
+                    copy = Corner("Copy message", "M3.5,3.5 H10.5 V10.5 H3.5 Z M1,8 V1 H8", () => { if (CopyMessage(l)) Tick(copy); });
+                    corner.Children.Add(copy);
+                }
+                if (deletes) corner.Children.Add(Corner("Delete for everyone", "M0.5,2.5 H10.5 M4,2.5 V1 H7 V2.5 M2,2.5 L2.7,10.5 H8.3 L9,2.5 M4.4,4.5 V8.5 M6.6,4.5 V8.5", () => AskDelete(c, l)));
+                bubble.Children.Add(corner);
+                hidden.Add(corner);
+            }
+            if (hidden.Count > 0)
+            {
+                // Not Hidden but see-through: Tab still reaches them
+                void See() => hidden.ForEach(part => part.Opacity = row.IsMouseOver || hidden.Any(p => p.IsKeyboardFocusWithin) ? 1 : 0);
+                See();
+                row.MouseEnter += (s, e) => See();
+                row.MouseLeave += (s, e) => See();
+                hidden.ForEach(part => part.IsKeyboardFocusWithinChanged += (s, e) => See());
                 row.ContextMenu = Menu();
             }
             beside.Children.Add(box);
             row.Children.Add(beside);
             return row;
+        }
+
+        private Button Corner(string english, string shape, Action click)
+        {
+            var button = Glyph(english, Mark(shape), click);
+            button.Width = 24;
+            button.Height = 20;
+            button.Margin = new Thickness(2, 0, 0, 0);
+            return button;
+        }
+
+        private static void Tick(Button copy)
+        {
+            var mark = copy.Content;
+            copy.Content = Mark("M1,6 L4,9 L10,2");
+            Called(copy, "Copied");
+            var back = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            back.Tick += (s, e) =>
+            {
+                back.Stop();
+                copy.Content = mark;
+                Called(copy, "Copy message");
+            };
+            back.Start();
+        }
+
+        private void AskDelete(SomeRoomModel.Conversation c, SomeRoomModel.Line line)
+        {
+            var dialog = Dialog(Text("Delete this message for everyone?"));
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(new TextBlock { Text = Text("It disappears from the chat for everyone in it. It cannot be brought back."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(Btn("Delete", () => { _model.Delete(c, line); dialog.Close(); }));
+            var cancel = Btn("Cancel", dialog.Close);
+            cancel.IsCancel = cancel.IsDefault = true;
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            dialog.Loaded += (s, e) => cancel.Focus();
+            dialog.ShowDialog();
         }
 
         /// <summary>A message's bubble, with Roda's cut corners (2722); your own are tinted.</summary>

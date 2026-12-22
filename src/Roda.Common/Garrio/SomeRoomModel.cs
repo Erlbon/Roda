@@ -77,6 +77,8 @@ namespace Roda.Common.Garrio
             public HashSet<string> ReadBy = new HashSet<string>();
             /// <summary>Files on their way: the line stands until the engine says how it went.</summary>
             public bool Sending;
+            /// <summary>Your own, taken back for everyone (3973).</summary>
+            public bool Deleted;
         }
 
         public sealed class Quote
@@ -147,6 +149,7 @@ namespace Roda.Common.Garrio
             public bool Group;
             public int Unread;
             public List<Line> Lines = new List<Line>();
+            public readonly HashSet<string> TakenBack = new HashSet<string>();
             public bool HistoryRequested;
             /// <summary>3945A: only while the chat is watched; LastSeen only when WhatsApp gives it.</summary>
             public bool Online;
@@ -407,6 +410,31 @@ namespace Roda.Common.Garrio
 
         public bool HasExtras(Conversation c) => c != null && Extras(ProtocolOf(c));
 
+        /// <summary>Your own message, sent, in a chat whose service can take it back.</summary>
+        public bool CanDelete(Conversation c, Line l) =>
+            l.Own && l.Id != null && !l.Failed && !l.Sending && !l.Deleted && c != null && c.Id != "status@broadcast" && Live(c);
+
+        public void Delete(Conversation c, Line l)
+        {
+            if (CanDelete(c, l))
+                _send("delete", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id), ("message_id", l.Id) });
+        }
+
+        /// <summary>Empties your deleted messages among those loaded; false if this one is not among them.</summary>
+        private static bool TakeBack(Conversation c, string id)
+        {
+            c.TakenBack.Add(id);
+            bool found = false;
+            foreach (var line in c.Lines.Where(l => l.Own && l.Id == id))
+            {
+                line.Deleted = found = true;
+                line.Text = "";
+                line.ReplyTo = null;
+                line.Attachments.Clear();
+            }
+            return found;
+        }
+
         /// <summary>A chat with those whose account is connected: what the engine's commands for them can be sent for.</summary>
         private bool Live(Conversation c) => HasExtras(c) && Accounts.Any(a => a.Id == c.AccountId && a.Connected);
 
@@ -638,7 +666,7 @@ namespace Roda.Common.Garrio
                 case "error":
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: ") })
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "attachment":
@@ -839,6 +867,12 @@ namespace Roda.Common.Garrio
             if (c == null) return;
             string text = Str(body, "text"), id = Str(body, "id"), from = Str(body, "from");
             bool own = True(body, "own");
+            // Your own deletion empties the message it names; without that one here, the words about it show instead
+            if (own && Str(body, "deletes") is { Length: > 0 } gone && TakeBack(c, gone))
+            {
+                Revision++;
+                return;
+            }
             // From the history a new link brings: read or answered long ago
             bool old = True(body, "old");
             Quote reply = null;
@@ -1007,8 +1041,14 @@ namespace Roda.Common.Garrio
             {
                 if (row.Count < 4 || row[0] == "time" || LocalTime(row[0]) is not DateTime local) continue;
                 string id = row.Count > 4 && row[4].Length > 0 ? row[4] : null;
-                if (id != null ? live.Contains(id) : firstLive != null && local >= firstLive) continue;
                 bool own = row[2] == "1";
+                // A deletion of your own: its row names the message it took back, maybe in an older month
+                if (own && id != null && id.StartsWith("deletes:", StringComparison.Ordinal))
+                {
+                    c.TakenBack.Add(id.Substring("deletes:".Length));
+                    continue;
+                }
+                if (id != null ? live.Contains(id) : firstLive != null && local >= firstLive) continue;
                 var files = row.Count > 5 ? ReadAttachments(row[5]) : new List<Attachment>();
                 if (row[3].Length == 0 && files.Count == 0) continue;
                 // A row holds the sender's id only: in a chat with one person that is the chat's name
@@ -1020,6 +1060,7 @@ namespace Roda.Common.Garrio
                 });
             }
             c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();
+            foreach (var id in c.TakenBack.ToList()) TakeBack(c, id);
             Revision++;
         }
 

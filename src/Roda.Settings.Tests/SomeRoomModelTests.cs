@@ -367,6 +367,55 @@ namespace Roda.Settings.Tests
             Assert.Equal("You", _m.Conversations.Single().Lines.Single().From);
         }
 
+        [Fact]
+        public void OnlyYourOwnSentMessageCanBeDeletedAndOnceDeletedItStaysEmpty()
+        {
+            var kari = WhatsAppChat();
+            string start = "{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"" + kari.Id + "\",";
+            Event(start + "\"id\":\"theirs\",\"text\":\"hello\",\"time\":\"2026-01-02T10:00:00Z\"}");
+            Event(start + "\"id\":\"mine\",\"own\":true,\"text\":\"oops\",\"time\":\"2026-01-02T10:01:00Z\"}");
+            var theirs = kari.Lines.Single(l => l.Id == "theirs");
+            var mine = kari.Lines.Single(l => l.Id == "mine");
+
+            _m.Delete(kari, theirs);
+            Assert.DoesNotContain(_sent, s => s.Cmd == "delete");
+            Assert.True(_m.CanDelete(kari, mine));
+            _m.Delete(kari, mine);
+            Assert.Equal("mine", Field("delete", "message_id"));
+            Assert.Equal(kari.Id, Field("delete", "conversation"));
+
+            // A refusal is told; the message stays
+            string failed = null;
+            _m.Failed += (command, why) => failed = command;
+            Event("{\"event\":\"error\",\"text\":\"Cannot delete the message: the server refused it\"}");
+            Assert.Equal("delete", failed);
+            Assert.Equal("oops", mine.Text);
+
+            // Done: the message itself says so, with no second row quoting what was taken back
+            Event(start + "\"id\":\"r1\",\"own\":true,\"deletes\":\"mine\",\"text\":\"Deleted a message: oops\"}");
+            Assert.True(mine.Deleted);
+            Assert.Equal("", mine.Text);
+            Assert.Equal(2, kari.Lines.Count);
+            Assert.False(_m.CanDelete(kari, mine));
+
+            // Nobody else's deletion empties your message, and theirs keeps its words as before
+            Event(start + "\"id\":\"r2\",\"deletes\":\"theirs\",\"text\":\"Deleted a message: hello\"}");
+            Assert.False(theirs.Deleted);
+            Assert.Equal("hello", theirs.Text);
+        }
+
+        [Fact]
+        public void AMessageDeletedEarlierIsStillEmptyWhenHistoryBringsItBack()
+        {
+            var kari = WhatsAppChat();
+            var csv = "time,from,own,text,id,attachments\r\n2026-01-01T10:00:00Z,me,1,oops,mine,\r\n2026-01-01T10:05:00Z,me,1,Deleted a message: oops,deletes:mine,\r\n";
+            var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv });
+            _m.Handle("history", body);
+            var line = Assert.Single(kari.Lines);
+            Assert.True(line.Deleted);
+            Assert.Equal("", line.Text);
+        }
+
         private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
         {
             Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["
