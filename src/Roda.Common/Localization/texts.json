@@ -5412,7 +5412,19 @@
   "Game menu": "Spillmeny",
   "Roda game menu": "Rodas spillmeny",
   "Sleep the PC": "Sett PC-en i hvilemodus",
-  "Volume   ": "Volum   "
+  "Volume   ": "Volum   ",
+  " playing now": " spiller nå",
+  "From Steam's public pages, updated ": "Fra Steams offentlige sider, oppdatert ",
+  "Game page": "Spillside",
+  "Latest news": "Siste nytt",
+  "Look up game information online": "Hent spillinformasjon på nettet",
+  "Looking up game information is off. Turn it on in the Games menu.": "Henting av spillinformasjon er slått av. Slå den på i menyen i spillrommet.",
+  "Looking up game information...": "Henter spillinformasjon...",
+  "Needs": "Krever",
+  "From ": "Fra ",
+  "No games from the Epic Games Launcher are installed on this PC.": "Ingen spill fra Epic Games Launcher er installert på denne PC-en.",
+  "No games from GOG are installed on this PC.": "Ingen spill fra GOG er installert på denne PC-en.",
+  "Steam has no page for this game, or could not be reached.": "Steam har ingen side for dette spillet, eller Steam kunne ikke nås."
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
@@ -8152,6 +8164,9 @@
   "pm list packages -3": "adb shell command for listing user-installed Android packages",
   "Button": "style key of a Roda button in ArrangeBoard, not shown",
   "Segment": "style key of a Roda segment button in ArrangeBoard, not shown",
-  "Of": "key in the saved Placements text (group of each item), not shown"
+  "Of": "key in the saved Placements text (group of each item), not shown",
+  "Epic": "store name",
+  "Manifests": "folder name",
+  "Metacritic ": "review site name"
  }
 }
