@@ -417,7 +417,7 @@ namespace Roda.FeatureDesktops
 
             string name = _steam?.GameOf(path)?.Name ?? ConsoleGameNameOnBar(path) ?? Path.GetFileNameWithoutExtension(path);
             void Focus() => Tabs.TabNative.Focus(hwnd);
-            _gameMenu = new GameMenuWindow(name, Focus, () => CloseGame((int)pid), () =>
+            _gameMenu = new GameMenuWindow(name, Focus, () => { if (!CloseConsoleGame((int)pid)) CloseGame((int)pid); }, () =>
             {
                 if (library != null) { library.Tabs.ShowHome(); library.Activate(); }
                 else ShowWin(hwnd, SW_MINIMIZE);
