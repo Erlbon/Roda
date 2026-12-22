@@ -140,7 +140,7 @@ namespace Roda.Settings.Tests
         {
             var lookup = new PartLookup
             {
-                Release = new GitHubRelease { Tag = "v0.1.0.2", Version = new Version(0, 1, 0), Repository = "Erlbon/Spoke-Vigil" },
+                Release = new GitHubRelease { Tag = "v0.1.0.2", Version = ReleaseRules.VersionFromAnyTag("v0.1.0.2"), Repository = "Erlbon/Spoke-Vigil" },
                 File = new ReleaseFile { Name = "vigil.zip", Size = 10 },
                 Fits = true,
             };
