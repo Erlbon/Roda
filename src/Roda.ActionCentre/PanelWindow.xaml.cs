@@ -33,6 +33,9 @@ namespace Roda.ActionCentre
         /// <summary>Open: the whole panel is on screen. Closed, only the rail shows (2788B).</summary>
         public bool IsShown { get; private set; }
 
+        /// <summary>A right-click menu of something in the panel is open: an open menu holds the mouse.</summary>
+        internal bool MenuOpen => System.Windows.Input.Mouse.Captured is ContextMenu menu && menu.PlacementTarget is UIElement at && GetWindow(at) == this;
+
         /// <summary>Stepped aside for a full-screen program on its screen.</summary>
         private bool _yielded;
 

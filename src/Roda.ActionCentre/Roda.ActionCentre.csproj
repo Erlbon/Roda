@@ -12,6 +12,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Roda.ActionCentre.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- CPU temperature: Windows' thermal zone counter through WMI (MIT) -->
     <PackageReference Include="System.Management" Version="11.0.1" />
     <!-- The reserved strip at the right edge (1795A, 1796A) is an app bar, like the menu bar and RodaBar (MIT) -->
