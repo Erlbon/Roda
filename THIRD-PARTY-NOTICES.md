@@ -209,10 +209,10 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Spoke-Indago (Apache 2.0)
+## Spoke-Aliquid (Apache 2.0)
 
-Source: https://github.com/Erlbon/Spoke-Indago, in `Spokes/Spoke-Indago` (a git submodule). Provides the NTFS
-file-search engine (`Indago.Engine`), `RodaFind.exe`, and `RodaSearchHost.exe`.
+Source: https://github.com/Erlbon/Spoke-Aliquid, in `Spokes/Spoke-Aliquid` (a git submodule). Provides the NTFS
+file-search engine (`Aliquid.Engine`), `RodaFind.exe`, and `RodaSearchHost.exe`.
 
 ## Spoke-Fanum (Apache 2.0) and the libraries it brings
 

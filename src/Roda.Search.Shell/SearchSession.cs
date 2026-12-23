@@ -1,6 +1,6 @@
 using Roda.AppGrabber;
 using Roda.Common;
-using Roda.Common.Indago;
+using Roda.Common.Aliquid;
 using Roda.Common.Updates;
 using Roda.Clock;
 using ManagedShell.Common.Helpers;
@@ -665,7 +665,7 @@ namespace Roda.Search.Shell
                 // 861A: in the PE Roda starts the helper itself; until it has read the disks it does not answer. No
                 // "Turn on" (there is no logon task in the PE): start it again in case it stopped, and say so.
                 _rows.Add(SearchRow.Message("File search is starting (reading the disks)... type again in a moment"));
-                Task.Run(() => { try { IndagoPrograms.StartLocal(); } catch (Exception ex) { ShellLogger.Warning($"{_logName}: helper start: {ex.Message}"); } });
+                Task.Run(() => { try { AliquidPrograms.StartLocal(); } catch (Exception ex) { ShellLogger.Warning($"{_logName}: helper start: {ex.Message}"); } });
                 SelectFirst();
                 return;
 #endif
@@ -869,7 +869,7 @@ namespace Roda.Search.Shell
             if (_turningOn) return;
             _turningOn = true;
             RunSearch();
-            Task.Run(() => IndagoPrograms.TurnOn())
+            Task.Run(() => AliquidPrograms.TurnOn())
                 .ContinueWith(t =>
                 {
                     _turningOn = false;
@@ -884,8 +884,8 @@ namespace Roda.Search.Shell
 
         private void OpenWindow(string text)
         {
-            try { IndagoPrograms.OpenWindow(text); }
-            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not open {IndagoPrograms.WindowExeName}: {ex.Message}"); }
+            try { AliquidPrograms.OpenWindow(text); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not open {AliquidPrograms.WindowExeName}: {ex.Message}"); }
         }
 
         // ---- keys ----

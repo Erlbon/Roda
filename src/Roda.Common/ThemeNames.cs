@@ -11,8 +11,8 @@ namespace Roda.Common
     /// "Ianitor Light" is Light. Until Ianitor pins a RodaPE built after this change, Dark is written as "Default"
     /// ("Ianitor" in the PE build, the name Ianitor's own sticks carry) and Light as "Ianitor Light": Ianitor's scripts
     /// take any Theme other than "Ianitor Light" for dark. Glass and the Metal pair are written as they are.
-    /// No WPF here. RodaFind (Spoke-Indago, since 11 Dec 2026) keeps its own copy of everything from "Dark" down, in
-    /// Spokes/Spoke-Indago/src/Indago.Find/ThemeNames.cs; ThemeNamesCopyTests fails until a change here is copied there.
+    /// No WPF here. RodaFind (Spoke-Aliquid, since 11 Dec 2026) keeps its own copy of everything from "Dark" down, in
+    /// Spokes/Spoke-Aliquid/src/Aliquid.Find/ThemeNames.cs; ThemeNamesCopyTests fails until a change here is copied there.
     /// </summary>
     public static class ThemeNames
     {

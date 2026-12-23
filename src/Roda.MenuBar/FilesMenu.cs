@@ -8,7 +8,7 @@
 // much, if at all"); their files still come up in Recent. Home, Program Files and the Recycle Bin are gone (the bin
 // cannot take a drop in a menu). Nothing waits: the folders' tops are read with a time limit (as 2833 B5), the sizes
 // and Recent by a walk in the background, and the menu shows them as soon as they are in.
-using Roda.Common.Indago;
+using Roda.Common.Aliquid;
 using ManagedShell.Common.Enums;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -732,11 +732,11 @@ namespace Roda.MenuBar
         {
             try
             {
-                IndagoPrograms.OpenWindow(typed.Trim());
+                AliquidPrograms.OpenWindow(typed.Trim());
             }
             catch (Exception ex)
             {
-                ShellLogger.Warning($"MenuBar: Files: could not open {IndagoPrograms.WindowExeName}: {ex.Message}");
+                ShellLogger.Warning($"MenuBar: Files: could not open {AliquidPrograms.WindowExeName}: {ex.Message}");
             }
         }
 
