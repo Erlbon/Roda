@@ -257,6 +257,7 @@ namespace Roda.FeatureDesktops.Games
             if (_playerFor == g.Path)
             {
                 _hero.Children.Add(_player);
+                _player.ShowPlaying();   // a missing part may have come
                 return;
             }
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 24, 36, 26) };

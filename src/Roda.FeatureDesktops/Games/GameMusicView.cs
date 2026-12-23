@@ -70,7 +70,7 @@ namespace Roda.FeatureDesktops.Games
             CornerRadius = new CornerRadius(8);
             BorderThickness = new Thickness(1);
             Padding = new Thickness(14, 10, 14, 12);
-            Margin = new Thickness(24, 20, 24, 20);
+            Margin = new Thickness(24, 60, 24, 20);   // under the room's own switch, which lies over the corner
             SetResourceReference(BackgroundProperty, "RodaBarPanel");
             SetResourceReference(BorderBrushProperty, "RodaBarLine");
 
@@ -117,7 +117,7 @@ namespace Roda.FeatureDesktops.Games
             all.Children.Add(list);
             Child = all;
 
-            _tick.Tick += (s, e) => ShowTime();
+            _tick.Tick += (s, e) => { ShowTime(); if (_wedge.IsVisible) ShowVolume(); };   // with no speaker it is not asked for all the time
             // each game picked takes the player out and puts it back; Loaded can then come twice
             Loaded += (s, e) => { _source.Player.Changed -= ShowPlaying; _source.Player.Changed += ShowPlaying; _tick.Start(); ShowPlaying(); };
             Unloaded += (s, e) => { _source.Player.Changed -= ShowPlaying; _tick.Stop(); };
@@ -236,7 +236,8 @@ namespace Roda.FeatureDesktops.Games
             if (_source.Player.Sound != null) _source.Player.Step(step);
         }
 
-        private void ShowPlaying()
+        /// <summary>Shows what plays now, and what is still missing to play it.</summary>
+        public void ShowPlaying()
         {
             GameMusic player = _source.Player;
             bool here = player.Game?.Path == _game.Path;
@@ -246,6 +247,7 @@ namespace Roda.FeatureDesktops.Games
             _playIcon.Data = Geometry.Parse(player.Playing ? PauseIcon : PlayIcon);
             _play.ToolTip = player.Playing ? "Pause" : "Play";
             _now.Text = player.Sound == null ? "" : here ? NameOf(player.Sound) : player.Game.Name + ": " + NameOf(player.Game, player.Sound);
+            ShowVolume();
             ShowNote();
             ShowTime();
         }
@@ -255,6 +257,7 @@ namespace Roda.FeatureDesktops.Games
             _note.Children.Clear();
             var missing = _sounds.Any(s => s.Midi) ? _source.MissingPart() : null;
             string text = _unreadable ? "The game's files could not be read."
+                : (_source.Player.Playing || _source.Player.Failed) && SpeakerVolume.Available && _wedge.Visibility != Visibility.Visible ? "No speakers or headphones are connected, so nothing is heard."
                 : _source.Player.Failed ? "This one could not be played."
                 : missing is (_, string part) ? string.Format(CultureInfo.InvariantCulture, "This game's music is written as notes, and {0} is needed to play them. It is a separate download.", part)
                 : null;
@@ -277,7 +280,6 @@ namespace Roda.FeatureDesktops.Games
             TimeSpan at = player.Position, length = player.Length;
             _time.Text = player.Sound == null ? "" : Time(at) + " / " + Time(length);
             _progress.Value = length > TimeSpan.Zero ? Math.Min(1, at / length) : 0;
-            ShowVolume();
         }
 
         private static string Time(TimeSpan t) => string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", (int)t.TotalMinutes, t.Seconds);

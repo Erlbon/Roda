@@ -2521,6 +2521,7 @@
   "This game's music is written as notes, and {0} is needed to play them. It is a separate download.": "Musikken i dette spillet er skrevet som noter, og {0} trengs for å spille dem. Det er en egen nedlasting.",
   "The game's files could not be read.": "Spillets filer kunne ikke leses.",
   "This one could not be played.": "Denne kunne ikke spilles.",
+  "No speakers or headphones are connected, so nothing is heard.": "Ingen høyttalere eller hodetelefoner er koblet til, så ingenting høres.",
   "Store page": "Butikksiden",
   "Properties in Steam": "Egenskaper i Steam",
   "Steam is not installed on this PC.": "Steam er ikke installert på denne PC-en.",

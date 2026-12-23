@@ -41,11 +41,15 @@ namespace Roda.MenuBarExtensions
         public static (int Percent, bool Muted)? Current()
         {
             (int, bool)? result = null;
-            Use(vol =>
+            try
             {
-                vol.GetMasterVolumeLevelScalar(out float level);
-                result = (VolumeLogic.Percent(level), vol.GetMute() != 0);
-            });
+                Use(vol =>
+                {
+                    vol.GetMasterVolumeLevelScalar(out float level);
+                    result = (VolumeLogic.Percent(level), vol.GetMute() != 0);
+                });
+            }
+            catch (COMException) { }   // no speaker answers
             return result;
         }
 
