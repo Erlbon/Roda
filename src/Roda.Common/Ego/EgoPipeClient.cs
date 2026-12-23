@@ -89,6 +89,9 @@ namespace Roda.Common.Ego
         public event Action<EgoSecretChangedEvent> SecretChanged;
         public Func<EgoApprovalPromptRequest, Task<string>> ApprovalPromptHandler { get; set; }
 
+        /// <summary>Ends when the connection does, whichever side closed it.</summary>
+        public Task Closed => _readLoop;
+
         private EgoPipeClient(NamedPipeClientStream pipe)
         {
             _pipe = pipe;
