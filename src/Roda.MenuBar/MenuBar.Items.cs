@@ -220,7 +220,7 @@ namespace Roda.MenuBar
                 case "FindDuplicates": return AutoTranslate.Text("Copies, empty folders, broken files");
                 case "CheckThisPc": return AutoTranslate.Text("Run Vigil checks");
                 case "OpenStartupList": return AutoTranslate.Text("What starts by itself");
-                case "OpenSoMe": return AutoTranslate.Text("Chat with the Garrio engine");
+                case "OpenSoMe": return AutoTranslate.Text("Chat and messages");
                 case "OpenQuaero": return AutoTranslate.Text("SQL on CSV files");
                 case "ShowRunDialog": return AutoTranslate.Text("Start by name");
                 case "StartTaskManager": return AutoTranslate.Text("See what's running");
