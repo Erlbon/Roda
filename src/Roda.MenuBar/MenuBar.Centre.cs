@@ -220,7 +220,7 @@ namespace Roda.MenuBar
             BarIcons.MakeIconButton(PlacesMenu, DisplayString.sPlacesMenu, IconSets.Places, names);
             _leftButtons.Add(PlacesMenu);
             if (_machinesMenu != null) { BarIcons.MakeIconButton(_machinesMenu.Root, "Machines", IconSets.Machines, names); _leftButtons.Add(_machinesMenu.Root); }
-            if (_taskMenu != null) { BarIcons.MakeIconButton(_taskMenu.Root, "Tasks", IconSets.Tasks, names); _leftButtons.Add(_taskMenu.Root); }
+            if (_taskMenu != null) { BarIcons.MakeIconButton(_taskMenu.Root, "Tasks", new LoadBars(), names); _leftButtons.Add(_taskMenu.Root); }
             if (_settingsMenu != null) { BarIcons.MakeIconButton(_settingsMenu.Root, "Settings", IconSets.Settings, names); _leftButtons.Add(_settingsMenu.Root); }
             showUpdateMark();
         }

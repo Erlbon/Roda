@@ -1,0 +1,53 @@
+// Roda addition (23 Dec 2026, 4210). Licensed under the Apache License 2.0, like the rest of this tree. Desktop build only.
+#if !RODAPE
+using System;
+using System.Windows;
+using System.Windows.Documents;
+using System.Windows.Media;
+using Roda.InfoStamp;
+
+namespace Roda.MenuBar
+{
+    /// <summary>The Tasks button's icon: the CPU, memory and disk load as three bars, in the order of the menu's graphs, each on a
+    /// faint track so the icon keeps its shape on an idle PC. The Tasks menu holds the reader (TaskMenu.Hold).</summary>
+    internal sealed class LoadBars : FrameworkElement
+    {
+        private const double BarWidth = 5, Gap = 3;
+
+        public LoadBars()
+        {
+            Width = 3 * BarWidth + 2 * Gap;
+            Height = 19;
+            HorizontalAlignment = HorizontalAlignment.Center;
+            VerticalAlignment = VerticalAlignment.Center;
+            SnapsToDevicePixels = true;
+            Loaded += (s, e) => { SystemLoad.Instance.Changed -= Changed; SystemLoad.Instance.Changed += Changed; };
+            Unloaded += (s, e) => SystemLoad.Instance.Changed -= Changed;
+        }
+
+        private void Changed() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
+
+        internal static double[] Now()
+        {
+            var load = SystemLoad.Instance;
+            return new[] { Last(load.CpuHistory()), Last(load.MemoryHistory()), Last(load.DiskHistory()) };
+        }
+
+        private static double Last(double[] history) => history.Length == 0 ? 0 : history[history.Length - 1];
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            var ink = TextElement.GetForeground(this);
+            double[] now = Now();
+            for (int i = 0; i < now.Length; i++)
+            {
+                double x = i * (BarWidth + Gap), fill = Height * now[i];
+                dc.PushOpacity(0.25);
+                dc.DrawRectangle(ink, null, new Rect(x, 0, BarWidth, Height));
+                dc.Pop();
+                dc.DrawRectangle(ink, null, new Rect(x, Height - fill, BarWidth, fill));
+            }
+        }
+    }
+}
+#endif

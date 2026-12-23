@@ -37,7 +37,7 @@ namespace Roda.MenuBar
         {
             nameof(Settings.MenuBarItemOrder), nameof(Settings.ActionCentrePlacements), nameof(Settings.EnableSysTray),
             nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout),
-            nameof(Settings.EnableMenuExtraMouse), nameof(Settings.EnableMenuExtraMeter), nameof(Settings.EnableMenuExtraClock),
+            nameof(Settings.EnableMenuExtraMouse), nameof(Settings.EnableMenuExtraClock),
             nameof(Settings.EnableMenuExtraInUse),
             nameof(Settings.EnableMenuExtraSearch), nameof(Settings.EnableMenuExtraNetwork), nameof(Settings.EnableMenuExtraVolume)
         };

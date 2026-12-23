@@ -95,7 +95,7 @@ namespace Roda
         // 0 an update is ready, 1 on this PC, 2 can be added, 3 cannot be added now
         private static int groupOf(PartState s) =>
             s.Status == PartStatus.UpdateReady ? 0
-            : s.Status == PartStatus.Installed || s.Status == PartStatus.BuiltIn ? 1
+            : s.Status == PartStatus.Installed ? 1
             : s.Status == PartStatus.NotInstalled ? 2
             : 3;
 
@@ -174,9 +174,6 @@ namespace Roda
             string text;
             switch (s.Status)
             {
-                case PartStatus.BuiltIn:
-                    text = DisplayString.Translate("Built into Roda: it is updated with Roda.");
-                    break;
                 case PartStatus.Installed when s.OwnSetup:
                     // 2625B: a Spoke its own setup put here; its own setup updates and removes it
                     text = s.Installed != null
@@ -233,7 +230,7 @@ namespace Roda
             if (state.Size > 0) line("Size", UpdateRules.SizeText(state.Size));
             line("Licence", part.Licence == null ? null : DisplayString.Translate(part.Licence));
             if (part.NeededBy != null) line("Needed by", DisplayString.Translate(part.NeededBy));
-            if (part.IsSeparate) line("Folder", manager.PlaceOf(part).Folder);
+            line("Folder", manager.PlaceOf(part).Folder);
             if (part.Repository != null)
             {
                 var repo = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = muted };

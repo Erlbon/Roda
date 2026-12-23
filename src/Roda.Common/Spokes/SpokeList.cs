@@ -12,8 +12,7 @@
 //       { "id": "wallpapers",              short, lower case, unique; the key in the record of installed parts
 //         "name": "Roda's wallpapers",     shown on the page
 //         "about": "...",                  what it does, one line
-//         "kind": "builtin" | "roda" | "program" | "spoke",
-//                                          builtin: carried inside Roda, updated with Roda (2670A);
+//         "kind": "roda" | "program" | "spoke",
 //                                          roda: a file on Roda's own release (the wallpapers, 2672C);
 //                                          program / spoke: a file on the part's own repository's release
 //         "repository": "Erlbon/Roda",     whose releases hold it (2623B)
@@ -52,7 +51,7 @@ using Roda.Common.Updates;
 
 namespace Roda.Common.Spokes
 {
-    public enum PartKind { BuiltIn, Roda, Program, Spoke }
+    public enum PartKind { Roda, Program, Spoke }
 
     /// <summary>One line of spokes.json.</summary>
     public sealed class PartEntry
@@ -94,9 +93,6 @@ namespace Roda.Common.Spokes
 
         /// <summary>True for a part whose one fixed file and its SHA-256 are in the list itself.</summary>
         public bool IsPinned => Sha256 != null;
-
-        /// <summary>True when the manager fetches it (not built in).</summary>
-        public bool IsSeparate => Kind != PartKind.BuiltIn;
     }
 
     /// <summary>The folders a part's "folder" and "data" may name, one root per kind of place.</summary>
@@ -188,7 +184,6 @@ namespace Roda.Common.Spokes
             PartKind kind;
             switch (Str(p, "kind"))
             {
-                case "builtin": kind = PartKind.BuiltIn; break;
                 case "roda": kind = PartKind.Roda; break;
                 case "program": kind = PartKind.Program; break;
                 case "spoke": kind = PartKind.Spoke; break;
@@ -218,7 +213,6 @@ namespace Roda.Common.Spokes
                 Sha256 = Str(p, "sha256")?.Trim().ToLowerInvariant(),
                 PinnedVersion = Str(p, "version")?.Trim(),
             };
-            if (!e.IsSeparate) return e;
             // a part the manager fetches must say from where, what and to where, all within the rules
             if (e.Repository == null) return null;
             if (e.IsPinned)

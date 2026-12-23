@@ -40,7 +40,7 @@ namespace Roda.ActionCentre.Tests
             Assert.True(ErrorReport.ThreatensRoda(new TypeInitializationException("Roda.Common.Settings", new Exception("x"))));
             Assert.True(ErrorReport.ThreatensRoda(new MissingMethodException()));
             Assert.True(ErrorReport.ThreatensRoda(new System.IO.FileNotFoundException("gone", "Roda.Common, Version=0.4.0.0, Culture=neutral")));
-            Assert.True(ErrorReport.ThreatensRoda(new System.IO.FileNotFoundException("gone", "Capio.Engine.dll")));
+            Assert.True(ErrorReport.ThreatensRoda(new System.IO.FileNotFoundException("gone", "Roda.Programs.dll")));
         }
 
         [Fact]

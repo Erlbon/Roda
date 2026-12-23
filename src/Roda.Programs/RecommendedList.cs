@@ -3,10 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Capio.Engine.Managers;
-using Capio.Engine.Managers.Chocolatey;
-using Capio.Engine.Operations;
-using Capio.Engine.Packages;
 using Roda.AppGrabber;
 
 namespace Roda.Programs
@@ -21,24 +17,35 @@ namespace Roda.Programs
     }
 
     /// <summary>
-    /// Roda's recommended programs: recommended-programs.tsv, in Spoke-Capio's program-list format, grouped under the
+    /// Roda's recommended programs: recommended-programs.tsv, in Spoke-Capio's program-list format
+    /// (id, source, choco, categories, name, note, stamps) with a licence column, grouped under the
     /// Programs menu's columns in the menu's order.
     /// </summary>
     public static class RecommendedList
     {
-        public static IReadOnlyList<ProgramEntry> Read() => ProgramList.Parse(Lines());
+        public static IReadOnlyList<ProgramEntry> Read() => Rows().Select(row =>
+        {
+            string Cell(int i) => i < row.Cells.Length && row.Cells[i].Trim().Length > 0 ? row.Cells[i].Trim() : null;
+            string[] Several(int i) => (Cell(i) ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return new ProgramEntry
+            {
+                Id = Cell(0),
+                Source = Cell(1) ?? "winget",
+                Choco = Cell(2),
+                Categories = Several(3),
+                Name = Cell(4),
+                Note = Cell(5),
+                Stamps = Several(6),
+                Line = row.Line,
+            };
+        }).ToList();
 
-        /// <summary>The licence column (the eighth; Spoke-Capio's reader ignores it) by the entry's <see cref="ProgramEntry.Line"/>.</summary>
+        /// <summary>The licence column (the eighth) by the entry's <see cref="ProgramEntry.Line"/>.</summary>
         public static IReadOnlyDictionary<int, string> Licences()
         {
             var licences = new Dictionary<int, string>();
-            List<string> lines = Lines();
-            for (int i = 0; i < lines.Count; i++)
-            {
-                if (lines[i].Trim().Length == 0 || lines[i].TrimStart().StartsWith('#')) continue;
-                string[] cells = lines[i].Split('\t');
-                if (cells.Length > 7 && cells[7].Trim().Length > 0) licences[i + 1] = cells[7].Trim();
-            }
+            foreach ((int line, string[] cells) in Rows())
+                if (cells.Length > 7 && cells[7].Trim().Length > 0) licences[line] = cells[7].Trim();
             return licences;
         }
 
@@ -48,15 +55,14 @@ namespace Roda.Programs
             && !licence.Equals("freeware", StringComparison.OrdinalIgnoreCase)
             && !licence.Equals("proprietary", StringComparison.OrdinalIgnoreCase);
 
-        private static List<string> Lines()
+        private static IEnumerable<(int Line, string[] Cells)> Rows()
         {
             using Stream s = typeof(RecommendedList).Assembly.GetManifestResourceStream("Roda.Programs.recommended-programs.tsv")
                 ?? throw new InvalidOperationException("recommended-programs.tsv is missing from Roda.Programs.");
             using var reader = new StreamReader(s);
-            var lines = new List<string>();
             string line;
-            while ((line = reader.ReadLine()) != null) lines.Add(line);
-            return lines;
+            for (int number = 1; (line = reader.ReadLine()) != null; number++)
+                if (line.Trim().Length > 0 && !line.TrimStart().StartsWith('#')) yield return (number, line.Split('\t'));
         }
 
         /// <summary>By the column of each program's first category; unknown categories go under "Other" at the end.</summary>
@@ -85,17 +91,17 @@ namespace Roda.Programs
         /// The installed program that stands for this entry: its winget package, its Chocolatey package, or (when
         /// Chocolatey installed the program the winget id names) that Chocolatey package. Null when none is installed.
         /// </summary>
-        public static string InstalledAs(ProgramEntry entry, ScanResult<InstalledPackage> installed)
+        public static string InstalledAs(ProgramEntry entry, CapioAnswer installed)
         {
             if (entry == null || installed == null) return null;
-            bool Is(PackageKey key, string source, string id) =>
-                id != null && key.Source.Equals(source, StringComparison.OrdinalIgnoreCase) && key.Id.Equals(id, StringComparison.OrdinalIgnoreCase);
+            bool Is(string source, string id, string wantedSource, string wantedId) =>
+                wantedId != null && source.Equals(wantedSource, StringComparison.OrdinalIgnoreCase) && id.Equals(wantedId, StringComparison.OrdinalIgnoreCase);
 
-            InstalledPackage p = installed.Items.FirstOrDefault(i => Is(i.Key, entry.Source, entry.Id))
-                ?? installed.Items.FirstOrDefault(i => Is(i.Key, ChocolateyManager.SourceName, entry.Choco));
+            Package p = installed.Items.FirstOrDefault(i => Is(i.Source, i.Id, entry.Source, entry.Id))
+                ?? installed.Items.FirstOrDefault(i => Is(i.Source, i.Id, CapioProgram.Chocolatey, entry.Choco));
             if (p != null) return p.InstalledVersion;
-            HiddenProgram h = installed.Hidden.FirstOrDefault(x => Is(x.Key, entry.Source, entry.Id));
-            return h == null ? null : h.ClaimedBy.Source + "/" + h.ClaimedBy.Id;
+            HiddenProgram h = installed.Hidden.FirstOrDefault(x => Is(x.Source, x.Id, entry.Source, entry.Id));
+            return h == null ? null : h.ClaimedBySource + "/" + h.ClaimedById;
         }
     }
 }

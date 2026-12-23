@@ -371,10 +371,19 @@ namespace Roda
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
             Roda.Common.Indago.IndagoPrograms.Folder = () => spokes.PlaceOf(spokes.Find("indago")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
             Roda.ActionCentre.VigilProgram.Folder = () => spokes.PlaceOf(spokes.Find("vigil")).Folder ?? AppContext.BaseDirectory;
-            // Fanum runs as long as Roda does, so it is ended while its files change
+            Roda.Programs.CapioClient.Folder = () => spokes.PlaceOf(spokes.Find("capio")).Folder ?? AppContext.BaseDirectory;
+            // Fanum runs as long as Roda does, so it is ended while its files change; Capio's work is waited for
             Roda.Common.Fanum.FanumProgram.Folder = () => spokes.PlaceOf(spokes.Find("fanum")).Folder ?? AppContext.BaseDirectory;
-            Roda.MenuBar.Spokes.SpokeManager.LetGo = id => { if (id == "fanum") System.Windows.Application.Current.Dispatcher.Invoke(Roda.MenuBarExtensions.ScreenGrabService.StopFanum); };
-            spokes.Changed += id => { if (id == "fanum") app.Dispatch(Roda.MenuBarExtensions.ScreenGrabService.StartAgain); };
+            Roda.MenuBar.Spokes.SpokeManager.LetGo = id =>
+            {
+                if (id == "fanum") System.Windows.Application.Current.Dispatcher.Invoke(Roda.MenuBarExtensions.ScreenGrabService.StopFanum);
+                else if (id == "capio") Roda.Programs.ProgramsService.Instance.Pause();
+            };
+            spokes.Changed += id =>
+            {
+                if (id == "fanum") app.Dispatch(Roda.MenuBarExtensions.ScreenGrabService.StartAgain);
+                else if (id == "capio") Roda.Programs.ProgramsService.Instance.GoOn();
+            };
             Roda.FeatureDesktops.Games.OtiumProgram.Folder = () => spokes.PlaceOf(spokes.Find("otium")).Folder ?? AppContext.BaseDirectory;
             Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
             {
@@ -474,7 +483,7 @@ namespace Roda
         {
             if (_infoScreen == null) return;
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
-            int programs = Roda.Programs.ProgramsService.Instance.LastUpdates?.Items.Count(u => u.HeldBy == null) ?? 0;
+            int programs = Roda.Programs.ProgramsService.Instance.LastUpdates?.Items.Count(u => u.Hold == null) ?? 0;
             _infoScreen.SetUpdatesWaiting(programs + spokes.UpdatesReady().Count + (spokes.RodaReady != null ? 1 : 0));
         }
 

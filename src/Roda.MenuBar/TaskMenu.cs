@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ManagedShell.Common.Helpers;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.InfoStamp;
 
 namespace Roda.MenuBar
@@ -36,6 +37,12 @@ namespace Roda.MenuBar
             // Roda's own key for the window (3173B); Windows may keep Ctrl+Shift+Esc for itself, then the menu's button is the way in
             _hotKey = HotKeyManager.RegisterHotKey(new[] { "Ctrl", "Shift", nameof(System.Windows.Input.Key.Escape) }, _ => TaskWindow.ShowFor(), "Tasks");
 
+            _root.ToolTipOpening += (s, e) =>
+            {
+                double[] now = LoadBars.Now();
+                _root.ToolTip = string.Format(DisplayString.Translate("Tasks: CPU {0}, memory {1}, disk {2}"),
+                    TaskPanel.Percent(now[0]), TaskPanel.Percent(now[1]), TaskPanel.Percent(now[2]));
+            };
             _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) _panel.Open(); };
             _root.SubmenuClosed += (s, e) => { if (e.OriginalSource == _root) _panel.Close(); };
         }

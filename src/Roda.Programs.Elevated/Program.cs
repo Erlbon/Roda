@@ -5,17 +5,17 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
-using Capio.Engine;
-using Capio.Engine.Operations;
 
 namespace Roda.Programs.Elevated
 {
     /// <summary>
     /// RodaPrograms.exe &lt;result file&gt; [--accept-agreements] (install|update|uninstall &lt;source&gt; &lt;id&gt; &lt;chocolatey fallback or -&gt;)...
-    /// Runs the operations in order through Spoke-Capio (each with its after-check), so a batch of programs needs one UAC
-    /// prompt, and writes each OperationResult as one line of JSON to the result file the moment it is done. Exit code 0
-    /// when all succeeded, 1 when not, 2 for a bad command line.
+    /// Runs the operations in order through the capio.exe beside it (Spoke-Capio, each with its after-check), so a batch of
+    /// programs needs one UAC prompt. Never the newer Capio of the Spokes page: that folder is the user's to change, and an
+    /// administrator runs only what lies in the locked copy of Roda (ProtectedFolder). Writes each operation as one line
+    /// of JSON to the result file the moment it is done. Exit code 0 when all succeeded, 1 when not, 2 for a bad command line.
     /// </summary>
     internal static class Program
     {
@@ -85,49 +85,43 @@ namespace Roda.Programs.Elevated
                 || !TryValidateResultFile(resultFile, out string safeResultPath))
                 return 2;
 
-            var options = new ActionOptions { AcceptPackageAgreements = accept };
             // CreateNew guarantees the elevated helper will never overwrite an existing or pre-planted file. Roda reads
             // it while it grows, so each result shows as soon as it is done.
             using var fs = new FileStream(safeResultPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
             using var writer = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            void Write(OperationResult r)
+            void Write(object line)
             {
-                writer.Write(JsonSerializer.Serialize(r) + "\n");
+                writer.Write(JsonSerializer.Serialize(line) + "\n");
                 writer.Flush();
             }
 
             string controlPath = Path.ChangeExtension(safeResultPath, ".control");
             bool allSucceeded = true;
-            using var engine = new ProgramsEngine();
             foreach (Operation op in operations)
             {
                 if (!await MayGoOnAsync(controlPath)) return 1;
-                OperationResult result;
                 try
                 {
-                    Task<OperationResult> work = op.Verb switch
-                    {
-                        "install" when op.Source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase) =>
-                            engine.InstallAsync(new ProgramEntry { Choco = op.Id }, options),
-                        "install" => engine.InstallAsync(new ProgramEntry { Id = op.Id, Source = op.Source, Choco = op.Choco }, options),
-                        "update" => engine.UpdateAsync(op.Source, op.Id, options),
-                        _ => engine.UninstallAsync(op.Source, op.Id, options),
-                    };
                     // 2833 (E6): Roda, not elevated, cannot end this program, so it limits itself: past the limit it writes
                     // a failed result and ends, and Roda's lock for program work is free again.
-                    if (await Task.WhenAny(work, Task.Delay(Limit)) != work)
-                    {
-                        Write(Failed(op, new TimeoutException($"RodaPrograms.exe did not finish within {Limit.TotalHours:0.#} hours and was stopped.").Message));
-                        Environment.Exit(1);
-                    }
-                    result = await work;
+                    using var limit = new CancellationTokenSource(Limit);
+                    using JsonDocument answer = JsonDocument.Parse(await CapioProgram.RunAsync(AppContext.BaseDirectory,
+                        CapioProgram.Arguments(op.Verb, op.Source, op.Id, op.Choco, accept), limit.Token));
+                    if (answer.RootElement.TryGetProperty("error", out JsonElement error)) throw new InvalidOperationException(error.GetString());
+                    JsonElement done = answer.RootElement.GetProperty("operations")[0];
+                    Write(done);
+                    allSucceeded &= done.GetProperty("ok").GetBoolean();
+                }
+                catch (OperationCanceledException)
+                {
+                    Write(Failed(op, $"RodaPrograms.exe did not finish within {Limit.TotalHours:0.#} hours and was stopped."));
+                    return 1;
                 }
                 catch (Exception ex)
                 {
-                    result = Failed(op, ex.Message);
+                    Write(Failed(op, ex.Message));
+                    allSucceeded = false;
                 }
-                Write(result);
-                allSucceeded &= result.Succeeded;
             }
             return allSucceeded ? 0 : 1;
         }
@@ -154,13 +148,7 @@ namespace Roda.Programs.Elevated
         /// windows show (4 hours), so Capio normally stops a hung choco or winget first and reports it.</summary>
         internal static readonly TimeSpan Limit = TimeSpan.FromHours(4.25);
 
-        private static OperationResult Failed(Operation op, string message) => new OperationResult
-        {
-            Kind = op.Verb == "uninstall" ? OperationKind.Uninstall : op.Verb == "update" ? OperationKind.Update : OperationKind.Install,
-            Source = op.Source,
-            Id = op.Id,
-            Outcome = OperationOutcome.Failed,
-            Message = message,
-        };
+        private static object Failed(Operation op, string message) =>
+            new { kind = op.Verb, source = op.Source, id = op.Id, outcome = "failed", message };
     }
 }

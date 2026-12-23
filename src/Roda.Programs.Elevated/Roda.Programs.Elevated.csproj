@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- RodaPrograms.exe (Roda addition, 10 Dec 2026, Spoke-Capio slice 5): runs one install, update or uninstall through
-       Spoke-Capio with administrator rights, for Chocolatey's packages (choco.exe needs them). Roda starts it with a UAC
+  <!-- RodaPrograms.exe (Roda addition, 10 Dec 2026, Spoke-Capio slice 5): runs installs, updates and uninstalls through
+       the capio.exe beside it with administrator rights, for Chocolatey's packages (choco.exe needs them). Roda starts it with a UAC
        prompt ("runas") and reads the result from the file named on the command line. No window. Desktop build only. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Spokes\Spoke-Capio\src\Capio.Engine\Capio.Engine.csproj" />
+    <Compile Include="..\Roda.Programs\CapioProgram.cs" />
   </ItemGroup>
 
 </Project>

@@ -34,6 +34,7 @@ namespace Roda.InfoStamp
             {
                 string f = filter.Trim();
                 var found = tasks.Where(t => t.Name.Contains(f, StringComparison.OrdinalIgnoreCase)
+                                             || t.Title.Contains(f, StringComparison.OrdinalIgnoreCase)
                                              || t.Pid.ToString().Contains(f, StringComparison.Ordinal));
                 return Order(found.Select(Own), sort, descending).ToList();
             }
@@ -80,6 +81,16 @@ namespace Roda.InfoStamp
             return result;
         }
 
+        /// <summary>The programs that use the most of one thing, the busiest first: tasks of one program (many Chrome tasks) count together.</summary>
+        public static List<TaskRow> Busiest(IReadOnlyList<RunningTask> tasks, TaskColumn by, int count) =>
+            Order(tasks.GroupBy(t => t.Title, StringComparer.OrdinalIgnoreCase).Select(g => new TaskRow
+            {
+                Task = g.First(),
+                Cpu = g.Sum(t => t.CpuShare),
+                Memory = (ulong)g.Sum(t => (long)t.PrivateBytes),
+                Disk = g.Sum(t => t.DiskBytesPerSecond),
+            }), by, true).Take(count).ToList();
+
         /// <summary>A number is a task's parent only when that task is running and started first; Windows reuses numbers.</summary>
         private static bool IsParent(Dictionary<int, RunningTask> byPid, RunningTask child)
         {
@@ -93,7 +104,7 @@ namespace Roda.InfoStamp
         {
             Func<TaskRow, IComparable> key = sort switch
             {
-                TaskColumn.Name => r => r.Task.Name.ToLowerInvariant(),
+                TaskColumn.Name => r => r.Task.Title.ToLowerInvariant(),
                 TaskColumn.Pid => r => r.Task.Pid,
                 TaskColumn.Cpu => r => r.Cpu,
                 TaskColumn.Memory => r => r.Memory,

@@ -127,7 +127,7 @@ namespace Roda.MenuBar.Spokes
             : SpokeRecords.OrCarried(e, SpokeRecords.Locate(e, FolderOf(e), Registry, SpokeList.OldSpokeFolder(e.Folder, Places)),
                 AppContext.BaseDirectory, exe => Version.TryParse(FileVersionInfo.GetVersionInfo(exe).FileVersion, out var v) ? v : new Version());
 
-        public bool IsThere(PartEntry e) => e != null && e.IsSeparate && PlaceOf(e).There;
+        public bool IsThere(PartEntry e) => e != null && PlaceOf(e).There;
 
         public PartLookup LookupOf(PartEntry e) => e != null && _lookups.TryGetValue(e.Id, out var l) ? l : null;
 
@@ -171,7 +171,7 @@ namespace Roda.MenuBar.Spokes
 
                 var answers = new Dictionary<string, LatestAnswer>(StringComparer.OrdinalIgnoreCase);
                 if (rodaRelease != null) answers[rodaRelease.Repository ?? $"{UpdateRules.Owner}/{UpdateRules.Repo}"] = new LatestAnswer { Release = rodaRelease };
-                foreach (var part in Parts.Where(p => p.IsSeparate))
+                foreach (var part in Parts)
                 {
                     cancel.ThrowIfCancellationRequested();
                     var lookup = await LookUpAsync(part, answers, cancel).ConfigureAwait(false);
@@ -249,7 +249,6 @@ namespace Roda.MenuBar.Spokes
         public async Task<string> InstallAsync(PartEntry part, IProgress<double> progress, CancellationToken cancel = default)
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
-            if (part == null || !part.IsSeparate) return "this part is built into Roda";
             var before = PlaceOf(part);
             if (before.OwnSetup) return "its own setup put it on this PC and updates it";
             bool rodaPutIt = before.Carried == null && Records.Get(part.Id) != null;   // only a copy Roda put there may be taken away after a move
@@ -402,7 +401,6 @@ namespace Roda.MenuBar.Spokes
         public string Remove(PartEntry part, bool alsoData)
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
-            if (part == null || !part.IsSeparate) return "this part is built into Roda";
             var place = PlaceOf(part);
             if (place.OwnSetup) return "its own setup put it on this PC: remove it in Windows' Installed apps";
             if (place.Carried != null) return "it came with Roda's setup";   // its folder is Roda's own

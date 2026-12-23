@@ -103,8 +103,6 @@ namespace Roda.MenuBarExtensions
                                 new KeyboardLayoutMenuBarExtension(),
                                 // Roda addition (13 Dec 2026, 2891B): Logitech mice and keyboards, right of the keyboard layout item
                                 new MouseMenuBarExtension(),
-                                // Roda addition (16 Dec 2026, 3181A): CPU and RAM as two thin bars, off until ticked
-                                new MeterMenuBarExtension(),
                                 // Roda addition (13 Dec 2026, 1643A, 2920A): clipboard history button when moved to the menu bar
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Clipboard),
                                 // Roda change (10 Dec 2026, 2630C): no clock on the desktop build's menu bar; the status

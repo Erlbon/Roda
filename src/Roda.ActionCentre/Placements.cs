@@ -12,7 +12,7 @@ namespace Roda.ActionCentre
     // Clipboard: 1643A / 2920A (13 Dec 2026).
     // Presenting: 3055A (14 Dec 2026), a button of its own beside Do not disturb.
     // PowerPlan: 3830A (18 Dec 2026), the stepped dial for Windows' power plan; Keep awake is its flyout's top switch (3831).
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, Meter, PowerPlan }
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, PowerPlan }
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -42,7 +42,7 @@ namespace Roda.ActionCentre
         /// <summary>Every object, in the order the panel's top group shows them: the icons, then the buttons (2553A).</summary>
         public static readonly BarObject[] All =
         {
-            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Meter, BarObject.Keyboard,
+            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
             BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
             BarObject.Tray,
             BarObject.Dnd, BarObject.Presenting
@@ -53,7 +53,7 @@ namespace Roda.ActionCentre
             switch (o)
             {
                 case BarObject.WiFi: case BarObject.Volume: case BarObject.Battery: case BarObject.Bluetooth:
-                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard: case BarObject.Meter: case BarObject.PowerPlan:
+                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard: case BarObject.PowerPlan:
                     return RailGroup.Hardware;
                 case BarObject.Tray: return RailGroup.Tray;
                 case BarObject.Dnd: case BarObject.Presenting: return RailGroup.State;
@@ -212,11 +212,8 @@ namespace Roda.ActionCentre
 
         public Placements()
         {
-            foreach (BarObject o in All) _places[o] = DefaultPlace(o);
+            foreach (BarObject o in All) _places[o] = BarPlace.Panel;
         }
-
-        /// <summary>Where an object sits until it is moved: the panel, but for the CPU and RAM item, which starts in the menu bar (3181A, 16 Dec 2026).</summary>
-        public static BarPlace DefaultPlace(BarObject o) => o == BarObject.Meter ? BarPlace.MenuBar : BarPlace.Panel;
 
         public BarPlace Get(BarObject o) => _places[o];
 
@@ -313,7 +310,7 @@ namespace Roda.ActionCentre
         /// <summary>Only what differs from the default is written, so a fresh install saves an empty text.</summary>
         public override string ToString()
         {
-            var parts = All.Where(o => _places[o] != DefaultPlace(o)).Select(o => o + "=" + _places[o]).ToList();
+            var parts = All.Where(o => _places[o] != BarPlace.Panel).Select(o => o + "=" + _places[o]).ToList();
             if (!_order.SequenceEqual(All)) parts.Add(OrderKey + "=" + string.Join(",", _order));
             if (!_groups.SequenceEqual(RodaGroups)) parts.Add(GroupsKey + "=" + string.Join(",", _groups));
             if (_groupOverrides.Count > 0)

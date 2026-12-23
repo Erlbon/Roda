@@ -29,6 +29,115 @@ namespace Roda.InfoStamp.Tests
         }
 
         [Fact]
+        public void Tasks_of_one_program_count_together_and_the_busiest_comes_first()
+        {
+            var tasks = new[] { T(10, 1, "chrome", 0.10, 300), T(11, 1, "Chrome", 0.15, 200), T(20, 1, "code", 0.20, 900), T(30, 1, "idle", 0, 100) };
+            tasks[2].DiskBytesPerSecond = 5;
+            tasks[3].DiskBytesPerSecond = 7;
+
+            var byCpu = TaskTree.Busiest(tasks, TaskColumn.Cpu, 2);
+            Assert.Equal(new[] { "chrome", "code" }, byCpu.Select(p => p.Task.Name));
+            Assert.Equal(0.25, byCpu[0].Cpu, 3);
+            Assert.Equal(500UL, byCpu[0].Memory);
+            Assert.Equal("code", TaskTree.Busiest(tasks, TaskColumn.Memory, 1)[0].Task.Name);
+            Assert.Equal(new[] { "idle", "code" }, TaskTree.Busiest(tasks, TaskColumn.Disk, 2).Select(p => p.Task.Name));
+        }
+
+        [Fact]
+        public void A_task_is_found_and_counted_by_what_its_program_calls_itself()
+        {
+            var tasks = new[] { T(10, 1, "chrome", 0.1), T(11, 1, "code", 0.2) };
+            tasks[0].Title = "Google Chrome";
+            Assert.Equal(10, TaskTree.Build(tasks, true, TaskColumn.Name, false, "google", null).Single().Task.Pid);
+            Assert.Equal(10, TaskTree.Build(tasks, true, TaskColumn.Name, false, "chrome", null).Single().Task.Pid);
+            Assert.Equal(new[] { "code", "Google Chrome" }, TaskTree.Build(tasks, false, TaskColumn.Name, false, null, null).Select(r => r.Task.Title));
+        }
+
+        [Fact]
+        public void The_file_tells_whose_task_it_is()
+        {
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows), programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string Of(string file) => TaskFiles.GroupOf(file, new[] { @"Q:\Roda" });
+            Assert.Equal(TaskGroup.Roda, Of(@"Q:\Roda\Spokes\Vigil\vigil.exe"));
+            Assert.Equal(TaskGroup.Yours, Of(@"Q:\Roda games\game.exe"));
+            Assert.Equal(TaskGroup.Yours, Of(programs + @"\Google\Chrome\chrome.exe"));
+            Assert.Equal(TaskGroup.Windows, Of(programs + @"\Windows Defender\MsMpEng.exe"));
+
+            Assert.Equal(TaskGroup.Yours, Of(windows + @"\Temp\setup\setup.exe"));
+
+            // a protected task too, without administrator rights
+            string protectedTask = TaskFiles.Of(TaskList.Take().First(t => t.Name == "csrss").Pid);
+            Assert.Equal(windows + @"\system32\csrss.exe", protectedTask, ignoreCase: true);
+            Assert.Equal(TaskGroup.Windows, Of(protectedTask));
+            Assert.Equal(TaskGroup.Windows, Of(TaskFiles.Of(4)));   // the kernel has no file
+        }
+
+        [Fact]
+        public void A_program_is_in_one_group_of_ones_own_and_the_groups_survive_saving()
+        {
+            var groups = new List<OwnTaskGroup>();
+            int games = OwnTaskGroups.Add(groups, "Games").Id, work = OwnTaskGroups.Add(groups, " Work\t1 ").Id;
+            groups = OwnTaskGroups.Put(groups, "Steam", games);
+            groups = OwnTaskGroups.Put(groups, "Google Chrome", games);
+            groups = OwnTaskGroups.Put(groups, "google chrome", work);
+
+            groups = OwnTaskGroups.Read(OwnTaskGroups.ToSave(groups));
+            Assert.Equal(new[] { "Steam" }, groups[0].Programs);
+            Assert.Equal(new[] { "google chrome" }, groups[1].Programs);
+            Assert.Equal("Work 1", groups[1].Name);
+
+            groups.RemoveAt(0);
+            Assert.Equal(games, OwnTaskGroups.Add(groups, "Music").Id);   // the free number, so the colours stay apart
+            Assert.Empty(OwnTaskGroups.Read(new[] { "", "damaged" }));
+        }
+
+        [Fact]
+        public void A_program_brings_what_runs_from_its_folder_but_not_what_was_put_elsewhere()
+        {
+            RunningTask Program(string name, string file, string group = TaskGroup.Yours) => new RunningTask { Name = name, File = file, Group = group };
+            var tasks = new[]
+            {
+                Program("Steam", @"Q:\Steam\steam.exe"), Program("Steam helper", @"Q:\Steam\bin\helper.exe"), Program("Music", @"Q:\Steam\music\music.exe"),
+                Program("Steamroller", @"Q:\Steamroller\roller.exe"), Program("Notepad", @"Q:\Windows\notepad.exe", TaskGroup.Windows), Program("Service", @"Q:\Windows\service.exe", TaskGroup.Windows),
+            };
+            OwnTaskGroups.Assign(tasks, new[] { new OwnTaskGroup(0, "Games", new[] { "Steam", "Notepad" }), new OwnTaskGroup(1, "Work", new[] { "Music" }) });
+            Assert.Equal(new[] { "own0", "own0", "own1", TaskGroup.Yours, "own0", TaskGroup.Windows }, tasks.Select(t => t.Group));
+        }
+
+        [Fact]
+        public void The_history_tells_the_same_as_the_row_and_the_group()
+        {
+            var tasks = new[] { T(10, 1, "Roda", 0.1), T(11, 10, "chrome", 0.2), T(12, 10, "vigil", 0.05) };
+            tasks[0].Group = tasks[2].Group = TaskGroup.Roda;
+            var history = new TaskHistory(2);
+            for (int i = 0; i < 3; i++) history.Add(tasks);
+
+            Assert.Equal(new[] { 0.1, 0.1 }, history.OfTask(tasks[0], false, false).Cpu);
+            Assert.Equal(0.35, history.OfTask(tasks[0], true, false).Cpu[1], 3);
+            Assert.Equal(0.15, history.OfTask(tasks[0], true, true).Cpu[1], 3);
+            Assert.Equal(0.15, history.OfGroup(TaskGroup.Roda).Cpu[1], 3);
+            Assert.Equal(0.35, history.OfGroup(null).Cpu[1], 3);
+
+            history.Add(new[] { tasks[0] });
+            Assert.Null(history.OfTask(tasks[1], false, false));
+        }
+
+        [Fact]
+        public void What_a_program_writes_to_a_file_is_counted_as_its_disk_use()
+        {
+            ulong Mine() => TaskList.Take().Single(t => t.Pid == Environment.ProcessId).IoBytes;
+            const int size = 8 << 20;
+            string file = System.IO.Path.GetTempFileName();
+            try
+            {
+                ulong before = Mine();
+                System.IO.File.WriteAllBytes(file, new byte[size]);
+                Assert.InRange(Mine() - before, (ulong)size, 2UL * size);
+            }
+            finally { System.IO.File.Delete(file); }
+        }
+
+        [Fact]
         public void A_tree_is_folded_to_its_roots_with_totals_and_opens_where_it_is_expanded()
         {
             var tasks = new[] { T(10, 1, "chrome", 0.05, 100), T(11, 10, "chrome", 0.10, 200), T(12, 10, "chrome", 0.01, 50), T(20, 1, "code", 0.20, 10) };
