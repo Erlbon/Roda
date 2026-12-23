@@ -43,6 +43,8 @@ namespace Roda.Common.Garrio
         /// <summary>The stored key does not open the existing archive: history is closed, the archive untouched, and
         /// the engine keeps new rows in memory until the right key is sent.</summary>
         WrongKey,
+        /// <summary>A saved archive is damaged or in use: history is closed as with a wrong key, but no key helps.</summary>
+        Unreadable,
         OpenEncrypted,
         OpenPlain
     }
@@ -179,7 +181,9 @@ namespace Roda.Common.Garrio
             else if (name == "error" && body.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
                      && text.GetString().StartsWith("history closed", StringComparison.Ordinal))
             {
-                SetHistory(GarrioHistoryState.WrongKey);
+                // The rest of the text is libzip's: "Wrong password provided", or "No password provided" for a blank key.
+                // Engine 0.1.2 also closes history over a damaged archive; newer ones set it aside and go on
+                SetHistory(text.GetString().EndsWith("password provided", StringComparison.Ordinal) ? GarrioHistoryState.WrongKey : GarrioHistoryState.Unreadable);
             }
         }
 

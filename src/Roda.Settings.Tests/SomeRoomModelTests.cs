@@ -713,6 +713,8 @@ namespace Roda.Settings.Tests
             _m.Failed += (command, why) => failed = command;
             Event("{\"event\":\"error\",\"text\":\"Cannot remove it from history: it is locked\"}");
             Assert.Equal("wipe", failed);
+            Event("{\"event\":\"error\",\"text\":\"A saved history file could not be read (Not a zip archive). It is kept as x.damaged-1, and new messages go to a new file.\"}");
+            Assert.Equal("damaged", failed);
         }
 
         [Fact]
@@ -798,6 +800,45 @@ namespace Roda.Settings.Tests
             Assert.True(_m.SendText("", new[] { "birds.wav" }));
             Event("{\"event\":\"sent\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ok\":false}");
             Assert.True(kari.Lines.Last().Failed);
+        }
+
+        [Theory]
+        // Engine after 0.1.2: a picture is named as the .jpg it went as, and a name may hold the list's own comma
+        [InlineData("only a part was sent: a.jpg. Not sent: b, c.jpg, d.pdf. Reason: refused", "b, c.png|d.pdf", "refused")]
+        [InlineData("only a part was sent: the text, a.jpg, b, c.jpg. Not sent: d.pdf. Reason: cannot send d.pdf: refused", "d.pdf", "cannot send d.pdf: refused")]
+        [InlineData("only a part was sent: the text. Not sent: a.jpg, b, c.jpg, d.pdf. Reason: refused", "a.jpg|b, c.png|d.pdf", "refused")]
+        // Engine 0.1.2 gives only a reason
+        [InlineData("refused", "a.jpg|b, c.png|d.pdf", "refused")]
+        public void AFailedLineKeepsOnlyTheFilesThatWereNotSentAndSaysWhy(string told, string left, string reason)
+        {
+            var kari = WhatsAppChat();
+            _m.Select(kari);
+            _m.SendText("here", new[] { "a.jpg", "b, c.png", "d.pdf" });
+            Event(JsonSerializer.Serialize(new { @event = "sent", account = "wa", conversation = kari.Id, ok = false, text = told }));
+
+            var line = Assert.Single(kari.Lines);
+            Assert.True(line.Failed);
+            Assert.Equal((left, reason), (string.Join("|", line.Attachments.Select(a => a.Name)), line.Reason));
+            Assert.Equal(told.Contains("the text") ? "" : "here", line.Text);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]   // the engine may tell of the sent file after the failure
+        public void WordsThatWentWithASentFileLeaveTheFailedLine(bool messageFirst)
+        {
+            var kari = WhatsAppChat();
+            _m.Select(kari);
+            _m.SendText("here", new[] { "a.jpg", "b.pdf" });
+            var events = new[]
+            {
+                "{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"id\":\"m1\",\"own\":true,\"text\":\"here\",\"attachments\":[{\"id\":\"m1\",\"name\":\"a.jpg\"}]}",
+                "{\"event\":\"sent\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ok\":false,\"text\":\"only a part was sent: a.jpg. Not sent: b.pdf. Reason: refused\"}"
+            };
+            foreach (var e in messageFirst ? events : events.Reverse()) Event(e);
+
+            Assert.Equal(new[] { ("", "b.pdf", true), ("here", "a.jpg", false) },
+                kari.Lines.OrderByDescending(l => l.Failed).Select(l => (l.Text, l.Attachments.Single().Name, l.Failed)));
         }
 
         [Fact]

@@ -114,6 +114,10 @@ namespace Roda.Common.Garrio
             public string Text;
             public DateTime Time;
             public bool Failed;
+            /// <summary>Why it was not sent, in the engine's words; "" when it gave none.</summary>
+            public string Reason = "";
+            /// <summary>Failed after some of its files went: the line holds what did not.</summary>
+            public bool PartlySent;
             public List<Attachment> Attachments = new List<Attachment>();
             /// <summary>The emoji people put on it, as the service counts them.</summary>
             public List<Reaction> Reactions = new List<Reaction>();
@@ -679,11 +683,12 @@ namespace Roda.Common.Garrio
         {
             GarrioHistoryState.KeyNeeded => "No history key: older messages are closed, and new ones are not saved.",
             GarrioHistoryState.WrongKey => "History closed: wrong key. New messages wait in memory.",
+            GarrioHistoryState.Unreadable => "History closed: a saved file could not be read. New messages wait in memory.",
             GarrioHistoryState.OpenPlain => "History is not encrypted.",
             _ => null
         };
 
-        /// <summary>True when the strip is a problem (amber, with the button to the key screens), not the quiet line.</summary>
+        /// <summary>True when a key is what the strip asks for: it has the button to the key screens.</summary>
         public bool HistoryNeedsKey => History == GarrioHistoryState.KeyNeeded || History == GarrioHistoryState.WrongKey;
 
         public bool HistoryOpen => History == GarrioHistoryState.OpenEncrypted || History == GarrioHistoryState.OpenPlain;
@@ -1136,7 +1141,7 @@ namespace Roda.Common.Garrio
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
                     if (why.StartsWith("Cannot get the file: ", StringComparison.Ordinal) && _asked.Count > 0 && _asked.Dequeue().ToShow) return;
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: "), ("call", "Cannot call: "), ("call", "Cannot answer: ") })
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: "), ("damaged", "A saved history file could not be read "), ("call", "Cannot call: "), ("call", "Cannot answer: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "account_settings":
@@ -1410,6 +1415,8 @@ namespace Roda.Common.Garrio
                 if (id.Length > 0) shown.Id = id;
                 return;
             }
+            // Words sent with files come back with one of them, which may be told of after "sent"
+            if (own && !old && text.Length > 0 && c.Lines.LastOrDefault(l => l.Text == text && (l.Sending || l.PartlySent)) is { } waiting) waiting.Text = "";
             var line = new Line
             {
                 // Engine 0.1.0 sends no name, only the id
@@ -1450,9 +1457,34 @@ namespace Roda.Common.Garrio
             _inFlight.RemoveAt(at);
             line.Sending = false;
             Revision++;
-            if (body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.False) line.Failed = true;
+            if (body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.False)
+            {
+                line.Failed = true;
+                line.Reason = Str(body, "text");
+                KeepUnsent(line);
+            }
             // What went came back as the engine's own messages, one a file
             else if (files) c.Lines.Remove(line);
+        }
+
+        /// <summary>Files go one message each, in order. When one fails, the engine names those that went and those that did
+        /// not (INTERFACE.md, "sent"); what went is on screen as messages of its own, so the line keeps only the rest.
+        /// Engine 0.1.2 gives only a reason, and the line stays whole.</summary>
+        private static void KeepUnsent(Line line)
+        {
+            for (int left = 1; left <= line.Attachments.Count; left++)
+            {
+                // A PNG or a still GIF goes as a .jpg, and is named so
+                var names = line.Attachments.TakeLast(left).Select(a => $"(?:{Regex.Escape(a.Name)}|{Regex.Escape(Path.ChangeExtension(a.Name, ".jpg"))})");
+                var told = Regex.Match(line.Reason, @"^only a part was sent: (?<text>the text(?=, |\. Not sent: ))?.*\. Not sent: " + string.Join(", ", names) + @"\. Reason: (?<why>.*)$", RegexOptions.Singleline);
+                if (!told.Success) continue;
+                line.Attachments.RemoveRange(0, line.Attachments.Count - left);
+                if (told.Groups["text"].Success) line.Text = "";
+                line.ReplyTo = null;   // the first part carried it
+                line.Reason = told.Groups["why"].Value;
+                line.PartlySent = true;
+                return;
+            }
         }
 
         private void ReceiptSeen(JsonElement body)

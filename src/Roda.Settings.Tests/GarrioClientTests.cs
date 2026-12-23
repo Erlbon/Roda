@@ -124,6 +124,26 @@ namespace Roda.Settings.Tests
             finally { secrets.ForgetAccountSecret("prpl-ircv3", "anna"); }
         }
 
+        [Theory]
+        [InlineData("history closed, rows kept in memory: Wrong password provided", GarrioHistoryState.WrongKey)]
+        [InlineData("history closed, rows kept in memory: Not a zip archive", GarrioHistoryState.Unreadable)]   // engine 0.1.2, damaged file
+        [InlineData("A saved history file could not be read (Not a zip archive). It is kept as x, and new messages go to a new file.", GarrioHistoryState.OpenEncrypted)]
+        public void OnlyARefusedKeyIsCalledAWrongKey(string error, GarrioHistoryState state)
+        {
+            string pipe = NewPipeName();
+            using var server = new NamedPipeServerStream(pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = pipe, Secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N")) }, TimeSpan.FromMilliseconds(100));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(server.WaitForConnectionAsync().Wait(5000));
+            using var writer = new StreamWriter(server) { AutoFlush = true };
+            writer.WriteLine("{\"event\":\"history_open\",\"ok\":true,\"encrypted\":true}");
+            writer.WriteLine("{\"event\":\"error\",\"text\":\"" + error + "\"}");
+            Assert.NotNull(events.Wait("error", seconds: 5));
+            Assert.Equal(state, client.HistoryState);
+        }
+
         private sealed class Engine : IDisposable
         {
             public readonly string Pipe = NewPipeName();
@@ -371,6 +391,24 @@ namespace Roda.Settings.Tests
             client.Send("quit");
             Thread.Sleep(1500);
             Assert.Equal(before, File.ReadAllBytes(archive));
+        }
+
+        [RealEngineFact]
+        public void ADamagedArchiveIsNotCalledAWrongKey()
+        {
+            using var engine = new Engine();
+            string archive = MakeArchive(engine, "correct horse");
+            File.WriteAllText(archive, "not a zip");
+
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            var states = new ConcurrentQueue<GarrioHistoryState>();
+            client.HistoryStateChanged += states.Enqueue;
+            client.Start();
+            Chat(client, events);
+            // 0.1.2 closes history ("history closed, ..."); newer engines set the file aside and say so
+            Assert.NotNull(events.Wait("error", b => b.GetProperty("text").GetString().Contains("istory"), 30));
+            Assert.DoesNotContain(GarrioHistoryState.WrongKey, states);
         }
 
         [RealEngineFact]
