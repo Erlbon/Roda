@@ -38,7 +38,6 @@ namespace Roda.MenuBar
         private CancellationTokenSource _asked, _askedPage, _askedPictures;
 
         public event EventHandler StoreChanged;
-        public event Action<string, object> StorePicture;
 
         public StoreState Store { get { lock (_gate) return _store; } }
         public IReadOnlyList<StoreJob> StoreJobs { get { lock (_gate) return _jobs.ToList(); } }
@@ -205,11 +204,11 @@ namespace Roda.MenuBar
                             object picture = files.TryGetValue(package, out string file) ? LoadIcon(file) : null;
                             lock (_gate)
                             {
-                                if (picture == null) { _noPicture.Add(package); continue; }
-                                ChangeStoreApps(a => a.Package == package, a => a with { Icon = picture });
+                                if (picture == null) _noPicture.Add(package);
+                                else ChangeStoreApps(a => a.Package == package, a => a with { Icon = picture });
                             }
-                            StorePicture?.Invoke(package, picture);
                         }
+                        StoreHasChanged();
                     }
                 }
                 catch (OperationCanceledException) { }
@@ -234,7 +233,7 @@ namespace Roda.MenuBar
             using CancellationTokenSource stop = Begin(null, null);
             if (stop == null) return;
             FDroidResult r = await InTurnAsync(null, stop.Token, e => FetchList(e, null, stop.Token));
-            lock (_gate) if (_store != null) _store = _store with { Problem = ProblemOf(r) };
+            lock (_gate) if (_store != null) _store = _store with { ListProblem = ProblemOf(r) };
             End(null);
             if (r.Ok) ReadStore();
         }
@@ -291,6 +290,7 @@ namespace Roda.MenuBar
             {
                 if (!_stops.TryAdd(package ?? "", stop)) return null;
                 _jobs.Add(new StoreJob { Package = package, Name = name, Step = StoreStep.Waiting });
+                if (package == null && _store != null) _store = _store with { ListProblem = null };
                 ChangeStoreApps(a => a.Package == package, a => a with { Problem = null });
             }
             StoreHasChanged();
@@ -422,7 +422,7 @@ namespace Roda.MenuBar
             Icon = LoadIcon(a.Icon),
             Newer = a.Update,
             Runs = a.Blocks.Count == 0,
-            Warnings = StoreRules.Warnings(a.Warnings.Count > 0, a.GoogleServices == "possible",
+            Warnings = StoreRules.Warnings(a.Blocks.Count == 0, a.Warnings.Count > 0, a.GoogleServices == "possible",
                 a.AntiFeatures.Select(w => new StoreWarning(StoreRules.Warning(w.Id, w.Name), w.Reason))),
             Licence = a.License,
             Description = a.Description,

@@ -801,7 +801,10 @@ namespace Roda.ActionCentre
             return t;
         }
 
-        private Button BackupRaisedButton(string text, bool primary, bool enabled, Action action)
+        private Button BackupRaisedButton(string text, bool primary, bool enabled, Action action) =>
+            RaisedButton(text, primary, enabled, () => PhoneDo(text, action));
+
+        private Button RaisedButton(string text, bool primary, bool enabled, Action click)
         {
             var label = new TextBlock { Text = text, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, primary ? "MenuBackgroundGradient" : "RodaBarText");
@@ -817,7 +820,7 @@ namespace Roda.ActionCentre
                 IsEnabled = enabled,
             };
             System.Windows.Automation.AutomationProperties.SetName(b, text);
-            b.Click += (s, e) => PhoneDo(text, action);
+            b.Click += (s, e) => click();
             return b;
         }
     }

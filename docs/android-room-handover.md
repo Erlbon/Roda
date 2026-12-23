@@ -58,13 +58,29 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - with a WineDroid that cannot keep data yet, the tick is set and greyed, and the dialog says so;
   - the shortcut and any pin go.
 - **"Android storage" in Places (2655A):** shown once an app has been added. It opens `C:\Roda\Android\storage`.
+- **"Get apps from F-Droid" (2669A, 4230A-4235A),** built 23 Dec 2026 against the stand-in below. It has not met a real
+  WineDroid with the `fdroid` command. `AppBarPanel.Store.cs` draws, `AndroidRoomService.Store.cs` works, and the rules
+  are `StoreRules` in `AndroidRoom.cs`.
+  - The line at the foot (4230A) says "Needs a newer WineDroid" when it is too old, and what is being fetched while the
+    drawer is shown. A drawer with no apps, or no match, has a button to the same page.
+  - The first fetch of F-Droid's list is a press on "Get the list (about 80 MB)". The size is a fixed text: WineDroid
+    cannot say it before it has asked F-Droid.
+  - The apps are rows (4231A), the ones updated last before a search (4232A). The size stands on the row, so the press
+    on Get is the yes (411). A press on the row opens the app's page: warnings with F-Droid's reasons, the
+    description as plain text, version, size, licence and package. Screenshots, what is new, permissions and links are
+    not there.
+  - Every warning is in words on the row and the page: parts for the phone's own processor (4234A), Google's services,
+    and F-Droid's own (4235A). One that is new to Roda is shown with F-Droid's name for it.
+  - `refresh`, `get` and `images` take turns, since WineDroid answers "busy" to a second one. A Get ends a fetch of
+    pictures, which goes on afterwards. A Get of an open app waits until it is closed.
+  - An answer to an older search is dropped. What is being fetched goes on when the page or the panel closes.
+  - Each step says what it does and for how long, also when its size is not known, and can be stopped until it installs.
 
 ## Not built yet (waiting on WineDroid, see the contract below)
 
 - **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
   window" remembered per app. Needs WineDroid's borderless docked window (item 8).
-- **"Get apps" (2669A):** the F-Droid store view. Needs WineDroid's F-Droid installer (2653C, item 9). Its updates join
-  "Check for updates" (2624A).
+- **Updates of the apps from F-Droid (4233A).** An update shows in "Get apps" only.
 - **Roda's WineDroid release (2657A):** needs the first release of Erlbon/winedroid with SHA256SUMS.
 
 ## What Roda asks of WineDroid (Erlbon/winedroid)
@@ -119,7 +135,8 @@ All of them run without a window.
   - the PNG-in-ICO file, SHA256SUMS, and the `/add-apk` command line;
   - one real shortcut written to and removed from a temp folder.
 - `Roda.ActionCentre.Tests/AndroidRoomTests.cs`: the tabs, the remembered room, the drawer's order, search and
-  columns, letters and sizes.
+  columns, letters and sizes; and "Get apps": what the page shows, an app's one button, what each step says, and the
+  warnings.
 - `Roda.AppGrabber.Tests/AndroidMarkTests.cs`: the green mark's rule.
 
 ## The stand-in for WineDroid

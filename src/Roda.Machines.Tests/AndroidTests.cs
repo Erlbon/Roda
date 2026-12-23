@@ -125,7 +125,7 @@ namespace Roda.Machines.Tests
             FDroidApp a = FDroidOutput.App(Answer(
                 "{\"package\":\"p\",\"license\":\"MIT\",\"description\":\"<b>Fast</b> &amp; small.<br>Needs 1 < 2.<ul><li>One</li><li>Two</li></ul><script src='x'></script>\"," +
                 "\"anti_features\":[{\"id\":\"Ads\",\"name\":\"Ads\",\"reason\":\"A banner\"}]}"));
-            Assert.Equal("Fast & small.\nNeeds 1 < 2.\n\u2022 One\n\u2022 Two", a.Description);
+            Assert.Equal("Fast & small.\nNeeds 1 < 2.\n\u2013 One\n\u2013 Two", a.Description);
             Assert.Equal("MIT", a.License);
             Assert.Equal(new FDroidWarning("Ads", "Ads", "A banner"), Assert.Single(a.AntiFeatures));
         }

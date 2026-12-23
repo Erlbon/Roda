@@ -1521,7 +1521,7 @@ Erlend, 10 Dec 2026, on Android apps in the program panel: "I think we might hav
 
 Not choices, written down so they are not asked: a running app's button brings it forward instead of starting it again; a newer APK of an installed app updates it and keeps its data; nothing downloads without a yes (411).
 
-**"Get apps" (2669A), its details decided 23 Dec 2026, cards 4230-4235. Not built yet.**
+**"Get apps" (2669A), its details decided 23 Dec 2026, cards 4230-4235.** **Built** on Roda's side 23 Dec 2026, all but the updates (4233A), against a stand-in for WineDroid (`dev/winedroid-stand-in`). It needs WineDroid's `fdroid` command (2653C) to work.
 
 | Card | What |
 |---|---|

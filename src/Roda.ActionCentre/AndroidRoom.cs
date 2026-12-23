@@ -90,9 +90,6 @@ namespace Roda.ActionCentre
         /// download does not redraw the page several times a second.</summary>
         event EventHandler StoreChanged;
 
-        /// <summary>An app's picture came (from any thread): its package and an ImageSource.</summary>
-        event Action<string, object> StorePicture;
-
         /// <summary>Opens the page at these words, or looks again at what it can do.</summary>
         void OpenStore(string words);
         void CloseStore();
@@ -198,8 +195,11 @@ namespace Roda.ActionCentre
         /// <summary>The fetch of the apps' pictures that runs now; null when none does.</summary>
         public StoreJob Pictures { get; init; }
 
-        /// <summary>Why the last search or the last fetch of the list failed; null otherwise.</summary>
+        /// <summary>Why the last search failed; null otherwise.</summary>
         public string Problem { get; init; }
+
+        /// <summary>Why the last fetch of the list failed; null otherwise.</summary>
+        public string ListProblem { get; init; }
 
         /// <summary>The app whose own page is shown; null = the apps.</summary>
         public StoreApp Page { get; init; }
@@ -245,11 +245,21 @@ namespace Roda.ActionCentre
             app.Installed ? StoreButton.Open :
             app.Runs ? StoreButton.Get : StoreButton.None;
 
+        /// <summary>The small line under an app's name: the size of what Get fetches, both versions of an update, or that
+        /// it is here.</summary>
+        public static string Standing(StoreApp app)
+        {
+            string size = app.Size >= 0 ? AndroidDrawer.Bytes(app.Size) : "";
+            if (!app.Installed) return size;
+            return app.Update ? $"{app.InstalledVersion} \u2192 {app.Version} \u00B7 {size}" : "Installed";
+        }
+
         /// <summary>What to know before getting an app: on its row and on its page (4234A, 4235A).</summary>
-        public static IReadOnlyList<StoreWarning> Warnings(bool mayNotWork, bool google, IEnumerable<StoreWarning> fromFDroid)
+        public static IReadOnlyList<StoreWarning> Warnings(bool runs, bool mayNotWork, bool google, IEnumerable<StoreWarning> fromFDroid)
         {
             var list = new List<StoreWarning>();
-            if (mayNotWork) list.Add(new StoreWarning("This app may not work in Roda"));
+            if (!runs) list.Add(new StoreWarning("Needs another Android than Roda's"));
+            else if (mayNotWork) list.Add(new StoreWarning("This app may not work in Roda"));
             if (google) list.Add(new StoreWarning("May need Google's services, which Roda does not have"));
             list.AddRange(fromFDroid);
             return list;

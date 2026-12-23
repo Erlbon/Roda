@@ -353,7 +353,7 @@ namespace Roda.Machines
         public static string PlainText(string text)
         {
             if (text == null) return null;
-            text = Regex.Replace(text, @"<\s*li\b[^>]*>", "\n\u2022 ", RegexOptions.IgnoreCase);
+            text = Regex.Replace(text, @"<\s*li\b[^>]*>", "\n\u2013 ", RegexOptions.IgnoreCase);
             text = Regex.Replace(text, @"<\s*(br|/p|/ul|/ol|/h\d)\b[^>]*>", "\n", RegexOptions.IgnoreCase);
             text = Regex.Replace(text, @"</?[a-zA-Z][^>]*>", "");
             return Regex.Replace(WebUtility.HtmlDecode(text).Replace("\r", ""), @"\n{3,}", "\n\n").Trim();

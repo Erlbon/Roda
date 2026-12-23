@@ -32,7 +32,14 @@ namespace Roda.ActionCentre
                 _slideTimer.Stop();
                 AndroidRooms.CurrentChanged -= onAndroidCurrentChanged;
                 PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
-                if (_android != null) { _android.Changed -= OnAndroidChanged; _android = null; }
+                if (_android != null)
+                {
+                    _android.Changed -= OnAndroidChanged;
+                    _android.StoreChanged -= OnStoreChanged;
+                    _android = null;
+                }
+                _storeSecond.Stop();
+                _storeTyped.Stop();
                 if (_phone != null)
                 {
                     // AppBarHost.End closes the panel without UpdateDock, so the docked screen is put away here
@@ -44,10 +51,12 @@ namespace Roda.ActionCentre
                 }
             };
             SwapPhone();
+            SetupStore();
             AttachAndroid();
             SearchBox.TextChanged += (s, e) =>
             {
                 SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (_android?.Store != null) { _storeTyped.Stop(); _storeTyped.Start(); return; }
                 _drawerDirty = true;
                 RebuildDrawer();
             };
@@ -60,7 +69,13 @@ namespace Roda.ActionCentre
             };
             SearchBox.PreviewKeyDown += (s, e) =>
             {
-                if (e.Key == Key.Escape) { SearchBox.Text = ""; e.Handled = true; }
+                if (e.Key == Key.Escape)
+                {
+                    if (SearchBox.Text.Length == 0 && _android?.Store != null) CloseStore();
+                    SearchBox.Text = "";
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Enter && _android?.Store != null) { SearchTyped(); e.Handled = true; }
                 else if (e.Key == Key.Enter)
                 {
                     AndroidTile first = AndroidDrawer.Filter(_android?.Apps, SearchBox.Text).FirstOrDefault();
@@ -72,15 +87,15 @@ namespace Roda.ActionCentre
 
         private void AttachAndroid()
         {
-            if (_android != null) _android.Changed -= OnAndroidChanged;
+            if (_android != null) { _android.Changed -= OnAndroidChanged; _android.StoreChanged -= OnStoreChanged; }
             _android = AndroidRooms.Current;
-            if (_android != null) _android.Changed += OnAndroidChanged;
+            if (_android != null) { _android.Changed += OnAndroidChanged; _android.StoreChanged += OnStoreChanged; }
             BuildTabs();
             ShowRoom(PanelRooms.Pick(_options.Room, _android != null, _phone != null), remember: false);
         }
 
         private void OnAndroidChanged(object sender, EventArgs e) =>
-            Dispatcher.BeginInvoke(new Action(() => { _drawerDirty = true; RebuildDrawer(); }), DispatcherPriority.Background);
+            Dispatcher.BeginInvoke(new Action(() => { _drawerDirty = true; RebuildDrawer(); DrawStore(); }), DispatcherPriority.Background);
 
         // ---- Tabs (2662A) ----
 
@@ -137,6 +152,7 @@ namespace Roda.ActionCentre
             {
                 _drawerDirty = true;
                 RebuildDrawer();
+                DrawStore();
                 if (IsShown) _android?.Refresh();
             }
         }
@@ -144,7 +160,7 @@ namespace Roda.ActionCentre
         /// <summary>The panel slid in: the Android room reads its apps again.</summary>
         private void OnOpenedRooms()
         {
-            if (_room == PanelRooms.Android) _android?.Refresh();
+            if (_room == PanelRooms.Android) { _android?.Refresh(); DrawStore(); }
             if (_room == PanelRooms.Phone) OnPhoneRoomShown(true);
         }
 
@@ -162,9 +178,8 @@ namespace Roda.ActionCentre
             if (_room != PanelRooms.Android || !_drawerDirty || MenuOpen) return;
             _drawerDirty = false;
 
-            string problem = _android?.Problem;
-            AndroidProblem.Text = problem ?? "";
-            AndroidProblem.Visibility = string.IsNullOrEmpty(problem) ? Visibility.Collapsed : Visibility.Visible;
+            AndroidProblem.Text = _android?.Problem ?? "";
+            ArrangeAndroid();
 
             if (_infoFor != null)
             {
@@ -181,12 +196,32 @@ namespace Roda.ActionCentre
                 ? "No Android apps yet. Add an app, or drop one here."
                 : "No app matches the search.";
             DrawerEmpty.Visibility = apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            DrawerToStore.Children.Clear();
+            if (apps.Count == 0 && _android != null)
+                DrawerToStore.Children.Add(AndroidButton(_android.Apps.Count == 0 ? "Get apps from F-Droid" : "Look for it in F-Droid", true, () => _android.OpenStore(SearchBox.Text)));
         }
 
-        /// <summary>The app's icon, or a coloured circle with its first letter (as Android draws a missing icon).</summary>
-        private FrameworkElement IconFor(AndroidTile app, double size)
+        /// <summary>What the room shows now: the drawer, an app's info, or "Get apps" with its list or one app's page.</summary>
+        private void ArrangeAndroid()
         {
-            if (app.Icon is ImageSource source)
+            StoreState store = _infoFor == null ? _android?.Store : null;
+            bool page = store?.Page != null, drawer = _infoFor == null && store == null;
+            static Visibility If(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            DrawerScroll.Visibility = If(drawer);
+            AndroidProblem.Visibility = If(store == null && AndroidProblem.Text.Length > 0);
+            InfoScroll.Visibility = If(_infoFor != null || page);
+            StoreScroll.Visibility = StoreStatus.Visibility = If(store != null && !page);
+            StoreBack.Visibility = If(store != null);
+            SearchPill.Visibility = If(drawer || (store?.Stage == StoreStage.Ready && !page));
+            GetAppsButton.Visibility = If(store == null);
+        }
+
+        private FrameworkElement IconFor(AndroidTile app, double size) => IconFor(app.Icon, AndroidDrawer.Letter(app), size);
+
+        /// <summary>The app's icon, or a coloured circle with its first letter (as Android draws a missing icon).</summary>
+        private FrameworkElement IconFor(object icon, string first, double size)
+        {
+            if (icon is ImageSource source)
             {
                 var img = new Image { Width = size, Height = size, Source = source };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
@@ -197,7 +232,7 @@ namespace Roda.ActionCentre
             e.SetResourceReference(Shape.FillProperty, "RodaBarRise");
             e.SetResourceReference(Shape.StrokeProperty, "RodaBarLine");
             circle.Children.Add(e);
-            var letter = new TextBlock { Text = AndroidDrawer.Letter(app), FontSize = size * 0.42, FontWeight = FontWeights.SemiBold,
+            var letter = new TextBlock { Text = first, FontSize = size * 0.42, FontWeight = FontWeights.SemiBold,
                                          HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             letter.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             circle.Children.Add(letter);
@@ -281,18 +316,13 @@ namespace Roda.ActionCentre
         {
             _infoFor = app;
             if (_room != PanelRooms.Android) ShowRoom(PanelRooms.Android);
-            DrawerScroll.Visibility = Visibility.Collapsed;
-            SearchPill.Visibility = Visibility.Collapsed;
-            InfoScroll.Visibility = Visibility.Visible;
+            ArrangeAndroid();
             BuildInfo(app);
         }
 
         private void CloseInfo()
         {
             _infoFor = null;
-            InfoScroll.Visibility = Visibility.Collapsed;
-            DrawerScroll.Visibility = Visibility.Visible;
-            SearchPill.Visibility = Visibility.Visible;
             _drawerDirty = true;
             RebuildDrawer();
         }
@@ -315,12 +345,14 @@ namespace Roda.ActionCentre
             stack.Children.Add(Plain(text, 13));
             if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, 11.5));
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 1), IsEnabled = enabled };
-            b.Click += (s, e) =>
-            {
-                try { action(); }
-                catch (Exception ex) { Failed($"Android room: {text}", ex, string.Format(Text("{0} did not work"), Text(text))); }
-            };
+            b.Click += (s, e) => AndroidDo(text, action);
             return b;
+        }
+
+        private static void AndroidDo(string text, Action action)
+        {
+            try { action(); }
+            catch (Exception ex) { Failed($"Android room: {text}", ex, string.Format(Text("{0} did not work"), Text(text))); }
         }
 
         /// <summary>A line that only tells (a size), not a button.</summary>
