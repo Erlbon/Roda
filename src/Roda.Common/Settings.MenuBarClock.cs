@@ -55,7 +55,7 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraScreenGrab, value);
         }
 
-        // "Tray;Camera;Volume;...": the right side's order (MenuBarItemOrder helper). Empty = the default order.
+        // "Programs;Places;...;Tray;Camera;...": the menus' and the right side's order (MenuBarItemOrder helper). Empty = the default order.
         private string _menuBarItemOrder = "";
         public string MenuBarItemOrder
         {

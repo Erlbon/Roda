@@ -205,6 +205,7 @@ namespace Roda.MenuBar
             setupPowerTools();   // Roda addition (22 Dec 2026, 3986A)
 #if !RODAPE
             iconifyLeftSide();   // Roda addition (10 Dec 2026, 2616A)
+            orderLeftSide();
 #endif
         }
 
@@ -888,6 +889,9 @@ namespace Roda.MenuBar
                             _noRoom.Clear();   // the items may differ now: asked again once they are made
                             StopMenuBarExtensions();
                             SetupMenuBarExtensions();
+#if !RODAPE
+                            if (e.PropertyName == nameof(_settings.MenuBarItemOrder)) orderLeftSide();
+#endif
                         }
                         break;
                     case nameof(_settings.EnablePlacesMenu):
