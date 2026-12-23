@@ -2630,6 +2630,22 @@ Erlend, 21 Dec 2026: "I want a task manager in the top menu bar", styled on the 
 
 Order of work once answered: (1) a process snapshot (PID, parent, start time, path, private memory, CPU share, responding) with tests, and the fixes above; (2) the Tasks window with tree and flat list, sort and search; (3) End task, End now, End tree with the guards and the admin retry; (4) the admin prompt and Run new task; (5) hung programs, details, services, startup, network.
 
+## 3bg. Decided: a ScummVM game's music in the Games room (23 Dec 2026, cards 4224-4226, all answered)
+
+Erlend: "I want to have the option to click on a scummVM game and get the list over the music it contain, so we can play it at our leisure - a playlist, if you will", the same for sound effects, and "The trick here is not having to extract everything beforehand, just to list it." Page "Roda: a game's music" (outside the repo). Answers: **4224A, 4225A, 4226A, "add your suggestions"**.
+
+| Card | What | State |
+|---|---|---|
+| 4224A | A Music button on the game's line. It fills the big space above the game with the player; pressed again, the name is back | Built |
+| 4225A | A switch, Music and Effects. The games do not say which is which, so notes shorter than 20 seconds go under Effects, with the recorded sounds | Built |
+| 4226A | The playlist is the game's own list, top to bottom, with a tick on each track; Roda remembers the ones taken off. Own playlists across games (4226B) can come later | Built |
+
+The suggestions, also built: a track with only a number is "Track 33", and the pencil gives it a name Roda remembers; the music goes on when another game is picked or the room is left, and pauses when a game starts from the Games room; the next track follows by itself, an effect is heard once; the wedge is the PC's own volume; the button shows only on games Roda can read; nothing is written in the game's folder.
+
+Spoke-Otium reads the files (0.1.0.2). Read so far: Monkey Island 1 (CD) and 2, Fate of Atlantis, Day of the Tentacle, Sam & Max, The 7th Guest. Every sound it lists in those six, 876 in all, was made into a playable file on 23 Dec 2026. The notes are played by the FluidSynth that comes with DOSBox Staging, with the SoundFont from the settings or GeneralUser GS; the player offers the part that is missing. Monkey Island 2 and Fate of Atlantis were written for an MT-32, so they sound close, not the same.
+
+Not tried yet: the player inside a running Roda (it was drawn, and its playing tried, outside Roda). Not built: sounds a game has only for an AdLib card (about 50 short ones in Monkey Island 2); the effects in the talking versions' voice file, which are mixed with the voices; the person's own MT-32 ROMs for this player; pausing when a web game starts (3bf). Other games to read later: The Dig, Full Throttle, Curse of Monkey Island, the games before Monkey Island, and Sierra's.
+
 ## 4. Later (ask again when this list is planned)
 
 - Facebook reels played inside the chat itself (Erlend, 22 Dec 2026). Built so far: a play button on the message opens Facebook's player in a window of its own, which plays a public reel with no sign-in (tried 22 Dec 2026). Inside the bubble needs a web view that draws in Garrio's see-through window: WebView2CompositionControl, which needs a newer Windows target than Roda builds for. Not tried: a `share/r` link.
