@@ -50,7 +50,7 @@
                     <Grid Background="Transparent">
                         <Border Name="Back" />
                         <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1" Opacity="0.35" />
-                        <Border Name="Stripe" Width="4" HorizontalAlignment="Left" />
+                        <Border Name="Stripe" Width="4" HorizontalAlignment="Left" Background="{Binding OwnColour}" />
                         <GridViewRowPresenter VerticalAlignment="Stretch" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -73,7 +73,7 @@
         </Setter>
     </Style>
 
-    <!-- one group with its totals; its DataContext is the group, Tag "sel" marks the one shown -->
+    <!-- one group with its totals; its DataContext is the window's Group, Tag "sel" marks the one shown -->
     <Style x:Key="TaskGroupTile" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
         <Setter Property="Margin" Value="3,0,3,0" />
@@ -85,7 +85,7 @@
                     <deco:DecoBorder x:Name="Box" CornerRadius="4" BorderThickness="1" ClipContent="True"
                                      Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}">
                         <Grid>
-                            <Border Name="Stripe" Width="4" HorizontalAlignment="Left" />
+                            <Border Name="Stripe" Width="4" HorizontalAlignment="Left" Background="{Binding OwnColour}" />
                             <ContentPresenter Margin="13,5,9,6" />
                         </Grid>
                     </deco:DecoBorder>
@@ -100,10 +100,10 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                         </Trigger>
-                        <DataTrigger Binding="{Binding}" Value="Roda">
+                        <DataTrigger Binding="{Binding Key}" Value="Roda">
                             <Setter TargetName="Stripe" Property="Background" Value="{DynamicResource RodaAccent}" />
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding}" Value="Windows">
+                        <DataTrigger Binding="{Binding Key}" Value="Windows">
                             <Setter TargetName="Stripe" Property="Background" Value="{DynamicResource RodaMuted}" />
                             <Setter TargetName="Stripe" Property="Opacity" Value="0.55" />
                         </DataTrigger>

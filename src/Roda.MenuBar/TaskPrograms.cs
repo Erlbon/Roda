@@ -30,12 +30,13 @@ namespace Roda.MenuBar
         };
 
         private static readonly object Gate = new object();
-        private static readonly Dictionary<string, (string File, TaskGroup Group)> Tasks = new Dictionary<string, (string, TaskGroup)>();
+        private static readonly Dictionary<string, (string File, string Group)> Tasks = new Dictionary<string, (string, string)>();
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>();   // by file
         private static readonly Dictionary<string, ImageSource> Icons = new Dictionary<string, ImageSource>();   // by file
 
-        /// <summary>Gives every task its file, its group and its program's name.</summary>
-        public static void Fill(IReadOnlyList<RunningTask> tasks)
+        /// <summary>Gives every task its file, its program's name and its group: the one of <paramref name="own"/> that has the
+        /// program, or the one its file belongs to.</summary>
+        public static void Fill(IReadOnlyList<RunningTask> tasks, IReadOnlyList<OwnTaskGroup> own)
         {
             lock (Gate)
             {
@@ -49,15 +50,21 @@ namespace Roda.MenuBar
                         Tasks[key] = known = (file, TaskFiles.GroupOf(file, new[] { RodaFolder.Root, AppContext.BaseDirectory }));
                     }
                     (t.File, t.Group) = known;
-                    if (t.File == null)
+                    if (t.File != null)
                     {
-                        if (Aliases.TryGetValue(t.Name, out string alias)) t.Title = DisplayString.Translate(alias);
-                        continue;
+                        if (!Names.TryGetValue(t.File, out string name)) Names[t.File] = name = ProgramNames.OfTask(t.Pid, t.File);
+                        t.Title = name;
                     }
-                    if (!Names.TryGetValue(t.File, out string name)) Names[t.File] = name = ProgramNames.OfTask(t.Pid, t.File);
-                    t.Title = name;
+                    else if (Aliases.TryGetValue(t.Name, out string alias)) t.Title = DisplayString.Translate(alias);
                 }
+                OwnTaskGroups.Assign(tasks, own);
             }
+        }
+
+        /// <summary>The group the task's file belongs to, whatever group the person put its program in.</summary>
+        public static string UsualGroup(RunningTask task)
+        {
+            lock (Gate) return Tasks.TryGetValue(TaskTree.KeyOf(task), out var known) ? known.Group : task.Group;
         }
 
         /// <summary>The program file's icon; null when there is no file or it cannot be read.</summary>

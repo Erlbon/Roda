@@ -8,8 +8,11 @@ using System.Text;
 
 namespace Roda.InfoStamp
 {
-    /// <summary>Whose task it is.</summary>
-    public enum TaskGroup { Yours, Roda, Windows }
+    /// <summary>Whose task it is; a group the person made has a key of its own (<see cref="OwnTaskGroup"/>).</summary>
+    public static class TaskGroup
+    {
+        public const string Yours = "Yours", Roda = "Roda", Windows = "Windows";
+    }
 
     /// <summary>The program file behind a task, and whose it is by where that file lies.</summary>
     public static class TaskFiles
@@ -60,7 +63,7 @@ namespace Roda.InfoStamp
 
         /// <summary>Roda's are the programs in Roda's folders; Windows' are those in Windows' own folders and the tasks without a
         /// file; all others are the person's.</summary>
-        public static TaskGroup GroupOf(string file, IEnumerable<string> rodaFolders)
+        public static string GroupOf(string file, IEnumerable<string> rodaFolders)
         {
             if (file == null) return TaskGroup.Windows;
             bool In(string folder) => file.StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);

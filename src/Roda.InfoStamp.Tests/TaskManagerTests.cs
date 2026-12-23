@@ -57,7 +57,7 @@ namespace Roda.InfoStamp.Tests
         public void The_file_tells_whose_task_it_is()
         {
             string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows), programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-            TaskGroup Of(string file) => TaskFiles.GroupOf(file, new[] { @"Q:\Roda" });
+            string Of(string file) => TaskFiles.GroupOf(file, new[] { @"Q:\Roda" });
             Assert.Equal(TaskGroup.Roda, Of(@"Q:\Roda\Spokes\Vigil\vigil.exe"));
             Assert.Equal(TaskGroup.Yours, Of(@"Q:\Roda games\game.exe"));
             Assert.Equal(TaskGroup.Yours, Of(programs + @"\Google\Chrome\chrome.exe"));
@@ -70,6 +70,38 @@ namespace Roda.InfoStamp.Tests
             Assert.Equal(windows + @"\system32\csrss.exe", protectedTask, ignoreCase: true);
             Assert.Equal(TaskGroup.Windows, Of(protectedTask));
             Assert.Equal(TaskGroup.Windows, Of(TaskFiles.Of(4)));   // the kernel has no file
+        }
+
+        [Fact]
+        public void A_program_is_in_one_group_of_ones_own_and_the_groups_survive_saving()
+        {
+            var groups = new List<OwnTaskGroup>();
+            int games = OwnTaskGroups.Add(groups, "Games").Id, work = OwnTaskGroups.Add(groups, " Work\t1 ").Id;
+            groups = OwnTaskGroups.Put(groups, "Steam", games);
+            groups = OwnTaskGroups.Put(groups, "Google Chrome", games);
+            groups = OwnTaskGroups.Put(groups, "google chrome", work);
+
+            groups = OwnTaskGroups.Read(OwnTaskGroups.ToSave(groups));
+            Assert.Equal(new[] { "Steam" }, groups[0].Programs);
+            Assert.Equal(new[] { "google chrome" }, groups[1].Programs);
+            Assert.Equal("Work 1", groups[1].Name);
+
+            groups.RemoveAt(0);
+            Assert.Equal(games, OwnTaskGroups.Add(groups, "Music").Id);   // the free number, so the colours stay apart
+            Assert.Empty(OwnTaskGroups.Read(new[] { "", "damaged" }));
+        }
+
+        [Fact]
+        public void A_program_brings_what_runs_from_its_folder_but_not_what_was_put_elsewhere()
+        {
+            RunningTask Program(string name, string file, string group = TaskGroup.Yours) => new RunningTask { Name = name, File = file, Group = group };
+            var tasks = new[]
+            {
+                Program("Steam", @"Q:\Steam\steam.exe"), Program("Steam helper", @"Q:\Steam\bin\helper.exe"), Program("Music", @"Q:\Steam\music\music.exe"),
+                Program("Steamroller", @"Q:\Steamroller\roller.exe"), Program("Notepad", @"Q:\Windows\notepad.exe", TaskGroup.Windows), Program("Service", @"Q:\Windows\service.exe", TaskGroup.Windows),
+            };
+            OwnTaskGroups.Assign(tasks, new[] { new OwnTaskGroup(0, "Games", new[] { "Steam", "Notepad" }), new OwnTaskGroup(1, "Work", new[] { "Music" }) });
+            Assert.Equal(new[] { "own0", "own0", "own1", TaskGroup.Yours, "own0", TaskGroup.Windows }, tasks.Select(t => t.Group));
         }
 
         [Fact]

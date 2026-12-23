@@ -1,4 +1,4 @@
-// Roda addition (21 Dec 2026, cards 3960A-3968A; the look, the groups and the graphs 23 Dec 2026, 4213-4215). Licensed under the
+// Roda addition (21 Dec 2026, cards 3960A-3968A; the look, the groups and the graphs 23 Dec 2026, 4213-4216). Licensed under the
 // Apache License 2.0, like the rest of this tree. Desktop build only.
 // The task manager window: the groups with their totals, every task as a tree (tasks and the tasks they started) or a flat
 // list, sorted by a column, searched by name or number; at the foot the chosen task or group with its last five minutes, End
@@ -30,6 +30,11 @@ namespace Roda.MenuBar
     {
         private const int Readings = 150;   // five minutes, one every two seconds
         private const double BarWidth = 50;
+        private const double TileWidth = 138;   // the least a group's tile takes; past that the tiles scroll
+
+        // the person's groups by number; none is close to Roda's accent or Windows' grey in any theme
+        private static readonly Brush[] OwnColours = new[] { "#4E8A5B", "#8E5C94", "#A8693A", "#2F8C94", "#B0524A", "#8C8A3A" }
+            .Select(c => { var b = (Brush)new BrushConverter().ConvertFromString(c); b.Freeze(); return b; }).ToArray();
 
         private static TaskWindow _open;
 
@@ -41,7 +46,8 @@ namespace Roda.MenuBar
             public string Note { get; set; }
             public string File { get; set; }
             public ImageSource Icon { get; set; }
-            public TaskGroup Group { get; set; }
+            public string Group { get; set; }
+            public Brush OwnColour { get; set; }
             public Thickness Indent { get; set; }
             public bool Fold { get; set; }
             public bool Expanded { get; set; }
@@ -55,6 +61,15 @@ namespace Roda.MenuBar
             public string Running { get; set; }
             public string Started { get; set; }
             public RunningTask Task;
+        }
+
+        /// <summary>A group as the window shows it; Key null is every task.</summary>
+        private sealed class Group
+        {
+            public string Key { get; init; }
+            public string Name { get; init; }
+            public Brush OwnColour { get; init; }
+            public Tile Tile;
         }
 
         /// <summary>One group's tile: how many tasks it has and what they use together. A press shows only that group.</summary>
@@ -137,12 +152,15 @@ namespace Roda.MenuBar
         private readonly TextBlock _chosenNote = Muted();
         private readonly StackPanel _endButtons = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly Graph _cpu = new Graph(T("CPU"), 0.05, Percent), _memory = new Graph(T("Memory"), 1 << 20, Bytes), _disk = new Graph(T("Disk"), 1 << 20, Rate);
-        private readonly List<(TaskGroup? Group, string Name, Tile Tile)> _groups = new List<(TaskGroup?, string, Tile)>();
+        private readonly DockPanel _tiles = new DockPanel { Margin = new Thickness(7, 0, 7, 8) };
+        private readonly ScrollViewer _tileScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
+        private readonly List<Group> _groups = new List<Group>();
+        private List<OwnTaskGroup> _own = OwnTaskGroups.Read(Settings.Instance.TaskGroups);
         private readonly Dictionary<TaskColumn, GridViewColumn> _columns = new Dictionary<TaskColumn, GridViewColumn>();
         private readonly Dictionary<TaskColumn, string> _headers = new Dictionary<TaskColumn, string>();
         private readonly HashSet<TaskColumn> _shown = new HashSet<TaskColumn> { TaskColumn.Name, TaskColumn.Pid, TaskColumn.Cpu, TaskColumn.Memory, TaskColumn.Disk, TaskColumn.RunningFor };
         private List<RunningTask> _tasks = new List<RunningTask>();
-        private TaskGroup? _group;   // null shows every task
+        private string _group;   // null shows every task
         private TaskColumn _sort = TaskColumn.Cpu;
         private bool _descending = true;
         private bool _tree = true;
@@ -189,7 +207,9 @@ namespace Roda.MenuBar
             }
             Put(TitleBar(), Dock.Top);
             Put(Tools(), Dock.Top);
-            Put(GroupTiles(), Dock.Top);
+            Put(_tiles, Dock.Top);
+            _tiles.SizeChanged += (s, e) => SizeTiles();
+            BuildTiles();
             Put(Foot(), Dock.Bottom);
             BuildList();
             root.Children.Add(_list);
@@ -199,6 +219,11 @@ namespace Roda.MenuBar
             Content = frame;
             StateChanged += (s, e) => frame.Margin = WindowState == WindowState.Maximized ? Overhang() : new Thickness(0);
             this.KeepInWorkArea();
+            _tileScroll.PreviewMouseWheel += (s, e) =>
+            {
+                _tileScroll.ScrollToHorizontalOffset(_tileScroll.HorizontalOffset - e.Delta);
+                e.Handled = true;
+            };
 
             View(true);
             _timer.Tick += (s, e) => Refresh();
@@ -270,22 +295,118 @@ namespace Roda.MenuBar
             return new DockPanel { Margin = new Thickness(10, 8, 10, 8), Children = { actions, find } };
         }
 
-        private UIElement GroupTiles()
+        // ---- the groups (4215) and those the person makes (4216) ----
+
+        /// <summary>Every group's tile. Everything stays at the left; the others and "+" scroll sideways when there are too many.</summary>
+        private void BuildTiles()
         {
-            var tiles = new UniformGrid { Rows = 1, Margin = new Thickness(7, 0, 7, 8) };
-            foreach (var (group, name) in new (TaskGroup?, string)[] { (null, T("Everything")), (TaskGroup.Yours, T("Your programs")), (TaskGroup.Roda, "Roda"), (TaskGroup.Windows, "Windows") })
+            _groups.Clear();
+            _tiles.Children.Clear();
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            Tile Add(string key, string name, Brush colour = null)
             {
-                var tile = new Tile(name) { DataContext = group };
-                tile.Click += (s, e) =>
+                var group = new Group { Key = key, Name = name, OwnColour = colour };
+                group.Tile = new Tile(name) { DataContext = group };
+                group.Tile.Click += (s, e) =>
                 {
-                    _group = group;
+                    _group = key;
                     _list.SelectedItem = null;
                     Redraw();
                 };
-                _groups.Add((group, name, tile));
-                tiles.Children.Add(tile);
+                _groups.Add(group);
+                return group.Tile;
             }
-            return tiles;
+            Tile all = Add(null, T("Everything"));
+            all.VerticalAlignment = VerticalAlignment.Top;   // not down beside the scroll bar
+            DockPanel.SetDock(all, Dock.Left);
+            _tiles.Children.Add(all);
+            row.Children.Add(Add(TaskGroup.Yours, T("Your programs")));
+            row.Children.Add(Add(TaskGroup.Roda, "Roda"));
+            row.Children.Add(Add(TaskGroup.Windows, "Windows"));
+            foreach (OwnTaskGroup own in _own)
+            {
+                Tile tile = Add(own.Key, own.Name, OwnColours[own.Id % OwnColours.Length]);
+                var rename = new MenuItem { Header = T("Rename...") };
+                rename.Click += (s, e) => AskName(T("What should the group be called?"), T("Rename"), own.Name, name => SaveGroups(OwnTaskGroups.Renamed(_own, own.Id, name)));
+                var remove = new MenuItem { Header = T("Remove") };
+                remove.Click += (s, e) => Ask(string.Format(T("Remove the group {0}? Its programs keep running and go back to the groups they came from."), own.Name), T("Tasks"), T("Remove"), () => Remove(own));
+                tile.ContextMenu = new ContextMenu { Items = { rename, remove } };
+                row.Children.Add(tile);
+            }
+            var plus = new Button { Content = "+", FontSize = 20, Width = 34, Margin = new Thickness(3, 0, 3, 0) };
+            plus.ToolTip = T("New group");
+            plus.SetResourceReference(StyleProperty, "RodaButton");
+            AutomationProperties.SetName(plus, T("New group"));
+            plus.Click += (s, e) => NewGroup(null);
+            row.Children.Add(plus);
+            _tileScroll.Content = row;
+            _tiles.Children.Add(_tileScroll);
+            SizeTiles();
+        }
+
+        /// <summary>The tiles share the width, down to their least.</summary>
+        private void SizeTiles()
+        {
+            double each = Math.Max(TileWidth, Math.Floor((_tiles.ActualWidth - 40) / _groups.Count));
+            foreach (Group g in _groups) g.Tile.Width = each - 6;
+        }
+
+        private void SaveGroups(List<OwnTaskGroup> groups)
+        {
+            _own = groups;
+            Settings.Instance.TaskGroups = OwnTaskGroups.ToSave(groups);
+            TaskPrograms.Fill(_tasks, _own);
+            BuildTiles();
+            Redraw();
+        }
+
+        private void Remove(OwnTaskGroup group)
+        {
+            if (_group == group.Key) _group = null;
+            _history.ForgetGroup(group.Key);
+            SaveGroups(_own.Where(g => g.Id != group.Id).ToList());
+        }
+
+        /// <summary>Asks for a name and makes the group, with the program in it when one is given.</summary>
+        private void NewGroup(string program) => AskName(T("What should the group be called?"), T("New group"), "", name =>
+        {
+            var groups = _own.ToList();
+            OwnTaskGroup added = OwnTaskGroups.Add(groups, name);
+            SaveGroups(program == null ? groups : OwnTaskGroups.Put(groups, program, added.Id));
+            _tileScroll.UpdateLayout();
+            _tileScroll.ScrollToRightEnd();
+        });
+
+        private static void AskName(string question, string title, string now, Action<string> named)
+        {
+            var input = new Roda.Common.MessageControls.Input();
+            input.Initialize(now);
+            RodaMessage.ShowControl(question, title, RodaMessageImage.Information, input, null, null, answer =>
+            {
+                if (answer == true && !string.IsNullOrWhiteSpace(input.Text)) named(input.Text);
+            });
+        }
+
+        /// <summary>The groups the chosen program can be in: the one its file belongs to and the person's own.</summary>
+        private void FillPutMenu(MenuItem put)
+        {
+            put.Items.Clear();
+            put.IsEnabled = Selected != null;
+            if (Selected == null) return;
+            RunningTask task = Selected.Task;
+            void Add(string name, bool here, Action act, bool can = true)
+            {
+                var item = new MenuItem { Header = new TextBlock { Text = name }, IsChecked = here, IsEnabled = can };
+                item.Click += (s, e) => act();
+                put.Items.Add(item);
+            }
+            string usual = TaskPrograms.UsualGroup(task);
+            Add(_groups.First(g => g.Key == usual).Name, task.Group == usual, () => SaveGroups(OwnTaskGroups.Put(_own, task.Title, null)),
+                can: task.Group == usual || _own.Any(g => g.Programs.Contains(task.Title, StringComparer.OrdinalIgnoreCase)));   // one that came along with another program cannot leave it alone
+            foreach (OwnTaskGroup own in _own)
+                Add(own.Name, task.Group == own.Key, () => SaveGroups(OwnTaskGroups.Put(_own, task.Title, own.Id)));
+            put.Items.Add(new Separator());
+            Add(T("New group..."), false, () => NewGroup(task.Title));
         }
 
         /// <summary>The chosen task or group, what can be done with a task, and what it used the last five minutes.</summary>
@@ -470,6 +591,10 @@ namespace Roda.MenuBar
             Add("End task", EndTask);
             Add("End now", () => EndNow(false));
             Add("End the whole tree", () => EndNow(true));
+            var put = new MenuItem { Header = T("Put in group") };
+            menu.Items.Add(new Separator());
+            menu.Items.Add(put);
+            menu.Opened += (s, e) => FillPutMenu(put);
             return menu;
         }
 
@@ -486,17 +611,19 @@ namespace Roda.MenuBar
         {
             if (_reading) return;
             _reading = true;
+            List<OwnTaskGroup> own = _own;
             try
             {
                 _tasks = await System.Threading.Tasks.Task.Run(() =>
                 {
                     List<RunningTask> tasks = _sampler.Read();
-                    TaskPrograms.Fill(tasks);
+                    TaskPrograms.Fill(tasks, own);
                     foreach (RunningTask t in tasks) TaskPrograms.Icon(t.File);   // read here, so that drawing only looks them up
                     if (_hasRates) _history.Add(tasks);   // CPU and disk use need two readings
                     _hasRates = true;
                     return tasks;
                 });
+                if (own != _own) TaskPrograms.Fill(_tasks, _own);   // changed during the reading
                 _problem.Text = "";
                 Redraw();
             }
@@ -519,10 +646,10 @@ namespace Roda.MenuBar
             string keep = Selected?.Key;
             double offset = FindDown<ScrollViewer>(_list)?.VerticalOffset ?? 0;
             DateTime now = DateTime.Now;
-            foreach (var (group, _, tile) in _groups)
+            foreach (Group g in _groups)
             {
-                tile.Tag = group == _group ? "sel" : null;
-                tile.Show(InGroup(group));
+                g.Tile.Tag = g.Key == _group ? "sel" : null;
+                g.Tile.Show(InGroup(g.Key));
             }
 
             var rows = TaskTree.Build(InGroup(_group), _tree, _sort, _descending, _search.Text, _expanded);
@@ -537,6 +664,7 @@ namespace Roda.MenuBar
                 File = r.Task.File ?? r.Task.Name,
                 Icon = TaskPrograms.Icon(r.Task.File),
                 Group = r.Task.Group,
+                OwnColour = _groups.Find(g => g.Key == r.Task.Group)?.OwnColour,
                 Indent = new Thickness(r.Depth * 18, 0, 0, 0),
                 Fold = r.Below > 0,
                 Expanded = r.Expanded,
@@ -560,13 +688,13 @@ namespace Roda.MenuBar
             ShowChosen();
         }
 
-        private IReadOnlyList<RunningTask> InGroup(TaskGroup? group) => group == null ? _tasks : _tasks.Where(t => t.Group == group).ToList();
+        private IReadOnlyList<RunningTask> InGroup(string group) => group == null ? _tasks : _tasks.Where(t => t.Group == group).ToList();
 
         private void ShowChosen()
         {
             Line line = Selected;
             _endButtons.Visibility = line == null ? Visibility.Hidden : Visibility.Visible;
-            _chosen.Text = line == null ? _groups.First(g => g.Group == _group).Name : line.Name;
+            _chosen.Text = line == null ? _groups.First(g => g.Key == _group).Name : line.Name;
             _chosenNote.Text = line == null ? string.Format(T("{0} tasks"), InGroup(_group).Count) : $"PID {line.Pid}";
             // the same figures as the row or the tile
             TaskHistory.Use use = line == null ? _history.OfGroup(_group) : _history.OfTask(line.Task, Folding, _group != null);

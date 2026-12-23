@@ -29,12 +29,10 @@ namespace Roda.InfoStamp
             public readonly Use Alone = new Use(), Tree = new Use(), TreeInGroup = new Use();
         }
 
-        private static readonly TaskGroup[] Groups = (TaskGroup[])Enum.GetValues(typeof(TaskGroup));
-
         private readonly object _gate = new object();   // read in the background, shown by the window
         private readonly int _capacity;
         private readonly Dictionary<string, TaskUse> _tasks = new Dictionary<string, TaskUse>();
-        private readonly Dictionary<TaskGroup, Use> _groups = Groups.ToDictionary(g => g, _ => new Use());
+        private readonly Dictionary<string, Use> _groups = new Dictionary<string, Use>();
         private readonly Use _all = new Use();
 
         public TaskHistory(int capacity) => _capacity = capacity;
@@ -56,11 +54,12 @@ namespace Roda.InfoStamp
                 foreach (RunningTask t in tasks) _tasks[TaskTree.KeyOf(t)].Alone.Add(t.CpuShare, t.PrivateBytes, t.DiskBytesPerSecond, _capacity);
                 AddRows(tasks, u => u.Tree);
                 Sum(_all, tasks);
-                foreach (TaskGroup g in Groups)
+                foreach (string g in tasks.Select(t => t.Group).Distinct()) _groups.TryAdd(g, new Use());
+                foreach (var (g, use) in _groups)
                 {
                     var own = tasks.Where(t => t.Group == g).ToList();
                     AddRows(own, u => u.TreeInGroup);
-                    Sum(_groups[g], own);
+                    Sum(use, own);
                 }
             }
         }
@@ -76,7 +75,15 @@ namespace Roda.InfoStamp
                 return !_tasks.TryGetValue(TaskTree.KeyOf(task), out TaskUse use) ? null : !tree ? use.Alone : inGroup ? use.TreeInGroup : use.Tree;
         }
 
-        /// <summary>The use of a whole group, or of every task when null.</summary>
-        public Use OfGroup(TaskGroup? group) => group == null ? _all : _groups[group.Value];
+        /// <summary>The use of a whole group, or of every task when null; null for a group that has had no task yet.</summary>
+        public Use OfGroup(string group)
+        {
+            lock (_gate) return group == null ? _all : _groups.GetValueOrDefault(group);
+        }
+
+        public void ForgetGroup(string group)
+        {
+            lock (_gate) _groups.Remove(group);
+        }
     }
 }

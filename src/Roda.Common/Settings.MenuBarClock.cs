@@ -63,6 +63,14 @@ namespace Roda.Common
             set => Set(ref _menuBarItemOrder, value ?? "");
         }
 
+        // 4216: the groups made in the Tasks window, a line each (OwnTaskGroups in Roda.InfoStamp)
+        private string[] _taskGroups = new string[0];
+        public string[] TaskGroups
+        {
+            get => _taskGroups;
+            set => Set(ref _taskGroups, value ?? new string[0]);
+        }
+
         #endregion
 
         #region Roda menu (1902B)

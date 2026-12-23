@@ -99,7 +99,7 @@ namespace Roda.MenuBar
                 var tasks = await Task.Run(() =>
                 {
                     List<RunningTask> read = sampler.Read();
-                    TaskPrograms.Fill(read);
+                    TaskPrograms.Fill(read, Array.Empty<OwnTaskGroup>());
                     return read;
                 });
                 if (sampler != _sampler) return;   // closed and opened again meanwhile
