@@ -112,7 +112,7 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 
 | Question | What | Status |
 |---|---|---|
-| 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, Add not tried**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. The block is gone: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's release v2026-12-17-02 carries both `dossier-setup.exe` and `SHA256SUMS` (seen 23 Dec 2026). Left: try Add, Update and Remove |
+| 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, Add not tried**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. The block is gone: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's release v2026-12-17-02 carries both `dossier-setup.exe` and `SHA256SUMS` (seen 23 Dec 2026). Since 23 Dec 2026 a Dossier that its own setup put elsewhere shows as installed on the page (it was offered as not installed). Left: try Add, Update and Remove |
 
 ### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3329 and 3350-3356)
 
@@ -450,7 +450,7 @@ Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
 | 930, 1302 | Jump lists | - | Not built | Not found | "mockups first" (1624B) |
 | 931 | Window previews on hover | - | Not built | Not found | Later (1623B) |
 | 1766 | Sound effects on alerts | small | Not built | Not found for the panel | "Later" |
-| 875, 880, 882, 884, 886, 893, 899, 904, 905, 909, 910 | Mouse wheel on bar buttons; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; Windows' power mode (its power plans are built, 3830A); window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items | - | Not built | Not found | "Later" |
+| 875, 880, 882, 884, 886, 893, 904, 905, 909, 910 | Mouse wheel on bar buttons; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items | - | Not built | Not found | "Later" |
 | 914, 916, 917 | Unit converter; hold-Win shortcut card; Space for quick preview | - | Not built | Not found | "Later" |
 | 1307 | Hot corners | - | Not built | Not found | "Later" |
 | 1852 (tint) | Wallpaper tinted in a colour | - | Not built | Not found | "Later" |
@@ -530,6 +530,7 @@ The code is there. What is left is a try in a running Roda, a release, or what t
 | 1863B | First VM round on the logon basics | - | Done | Rounds run on 13, 18, 19 and 22 Dec 2026 (`shell-gap-analysis.md`): signing in, the ways back, start-up programs, virtual desktops and Windows' Settings. Left: the wallpaper on each screen, Shift at sign-in with a real keyboard | A VM with two screens; a real PC |
 | 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Built (16 Dec 2026) | Spoke-Vigil PRs 3, 4, 5: Run keys, startup folders, Winlogon, IFEO, AppInit, services and drivers, scheduled tasks, browsers and their policies, the proxy and the hosts file; read only, `vigil startup`. Not yet: a broken signature reads as "not signed"; the task reader has not run on real task files (needs administrator rights); not compared entry by entry with the PowerShell doctor; Roda's Startup list window shows it and turns entries off (3220A-3226A) | - |
 | 876 | Show desktop per screen | - | Built | Right-click on the Show desktop button, and the desktop menu (PR 512); no try recorded | - |
+| 899 | Windows' power mode on the power plan item | small | Built 23 Dec 2026 | Erlend, 23 Dec 2026: "why do I not have power settings in my version of Roda?", then "Add power mode too". The item was hidden on a PC with a single plan, and Keep awake and the plan editor with it. It now always shows, and with a single plan the dial steps through Windows' power mode, for the power source in use (`PowerPlans.cs`, `PowerPlanMenu.cs`). Tried in the VM, which has a single plan (23 Dec, 18:52): the item on the rail, a step clicked, a change from outside, the tooltip, Edit plans. On a laptop with one plan, plugged in, all three steps with the flyout drawn off screen. Not tried on battery or with energy saver on. A pick closes the flyout | - |
 | (chat) | Containers box: one line per project with a status light, no containers in the band on top, "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
 | (chat) | Machines menu regrouped: no cards on top, one Other computers box with the connected ones first, one bar at the bottom for each service someone uses on this PC, Tools as a button | medium | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
 
@@ -2647,6 +2648,22 @@ Page "Roda: web games in the Games room" (outside the repo; it numbered these 39
 | 3955 | The Games room's switch and tab strip take the theme's bar colour (answered in chat: "Theme's bar colour"). Their text already followed the theme, so a light theme's was unreadable on the library's dark ground | Built, seen in the test VM 21 Dec in Dark and Metal Light |
 
 A game opens in a tab inside the window (3703A), never full screen (3706A), and one click picks it (2240B). Desktop build only. The menu over a running game (3980A, Ctrl+Alt+Home) works over a web game too. Played in the test VM 23 Dec: 2048, and East Delta (plunger, flipper, score); Flood was only opened. Not tried: a gamepad, sound and muting, and Metal Light since 21 Dec. East Delta has no gamepad control of its own.
+
+## 3bg. Decided: a ScummVM game's music in the Games room (23 Dec 2026, cards 4224-4226, all answered)
+
+Erlend: "I want to have the option to click on a scummVM game and get the list over the music it contain, so we can play it at our leisure - a playlist, if you will", the same for sound effects, and "The trick here is not having to extract everything beforehand, just to list it." Page "Roda: a game's music" (outside the repo). Answers: **4224A, 4225A, 4226A, "add your suggestions"**.
+
+| Card | What | State |
+|---|---|---|
+| 4224A | A Music button on the game's line. It fills the big space above the game with the player; pressed again, the name is back | Built |
+| 4225A | A switch, Music and Effects. The games do not say which is which, so notes shorter than 20 seconds go under Effects, with the recorded sounds | Built |
+| 4226A | The playlist is the game's own list, top to bottom, with a tick on each track; Roda remembers the ones taken off. Own playlists across games (4226B) can come later | Built |
+
+The suggestions, also built: a track with only a number is "Track 33", and the pencil gives it a name Roda remembers; the music goes on when another game is picked or the room is left, and pauses when a game starts from the Games room; the next track follows by itself, an effect is heard once; the wedge is the PC's own volume; the button shows only on games Roda can read; nothing is written in the game's folder.
+
+Spoke-Otium reads the files (0.1.0.2). Read so far: Monkey Island 1 (CD) and 2, Fate of Atlantis, Day of the Tentacle, Sam & Max, The 7th Guest. Every sound it lists in those six, 876 in all, was made into a playable file on 23 Dec 2026. The notes are played by the FluidSynth that comes with DOSBox Staging, with the SoundFont from the settings or GeneralUser GS; the player offers the part that is missing. Monkey Island 2 and Fate of Atlantis were written for an MT-32, so they sound close, not the same.
+
+Tried in the test VM on 23 Dec 2026: the list, the switch, a tick and a name that are still there after a restart, Next past a track with no tick, getting DOSBox Staging from the player, and the pause when a game starts. The VM has no sound device, so playing was tried outside Roda only, on a PC with speakers. Windows plays Ogg files only with a codec pack, so Otium decodes the CD tracks of Monkey Island 1 with NVorbis (MIT; Erlend, 23 Dec 2026: "Add NVorbis"). Not built: sounds a game has only for an AdLib card (about 50 short ones in Monkey Island 2); the effects in the talking versions' voice file, which are mixed with the voices; the person's own MT-32 ROMs for this player; pausing when a web game starts (3bf). Other games to read later: The Dig, Full Throttle, Curse of Monkey Island, the games before Monkey Island, and Sierra's.
 
 ## 4. Later (ask again when this list is planned)
 

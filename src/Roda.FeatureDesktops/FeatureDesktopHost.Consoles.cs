@@ -376,6 +376,7 @@ namespace Roda.FeatureDesktops
             }
             _consoleOwner = owner;
             _startingConsole = true;
+            _music?.Pause();
             ConsoleSession session;
             try { session = await ConsoleSession.StartAsync(RunRequest(g, dosProgram)); }
             catch (Exception ex)
@@ -596,6 +597,7 @@ namespace Roda.FeatureDesktops
             w.Consoles.Starter = StarterFor;
             w.Consoles.PlayMinutes = g => PlayTimes.Minutes(g.Path);
             w.Consoles.DosMt32 = g => Mt32RomsFound ? ConsoleLibrary.DosMt32.Contains(g.Path) : null;
+            w.Consoles.Music = MusicSource;
             w.Consoles.ActionAsked += (g, a) => ActOnConsoleGame(w, g, a);
             w.Consoles.ConsoleNamed += NameConsole;
             w.Consoles.FolderAsked += () => AskForGamesFolder(w);
@@ -624,6 +626,45 @@ namespace Roda.FeatureDesktops
             if (_consoleScan.Games.Count == 0 && !_consoleScanning) ScanConsoles();
             StartPads();
         }
+
+        #region A ScummVM game's music (4224A 4225A 4226A)
+
+        private GameMusic _music;
+
+        private GameMusicSource MusicSource => new GameMusicSource
+        {
+            Player = _music ??= new GameMusic((g, id, wav) => OtiumProgram.Sound(g.Path, id, wav, FluidSynthLibrary, SoundFontNow()), IsSkipped),
+            Sounds = g => OtiumProgram.Sounds(g.Path),
+            MissingPart = () => FluidSynthLibrary == null ? (DosBoxPart, "DOSBox Staging") : SoundFontNow() == null ? (GeneralUserPartId, "GeneralUser GS") : null,
+            GetPart = id => GetPart?.Invoke(id),
+            NameOf = (g, s) => ConsoleLibrary.SoundNames.GetValueOrDefault(g.Path)?.GetValueOrDefault(s.Id),
+            Rename = RenameSound,
+            Skipped = IsSkipped,
+            Skip = SkipSound,
+        };
+
+        /// <summary>FluidSynth comes with DOSBox Staging; Otium plays a game's notes with it.</summary>
+        private static string FluidSynthLibrary => PartExe(DosBoxPart, "libfluidsynth-3.dll");
+
+        private bool IsSkipped(GameEntry g, GameSound s) => ConsoleLibrary.SoundsSkipped.GetValueOrDefault(g.Path)?.Contains(s.Id) == true;
+
+        private void RenameSound(GameEntry g, GameSound s, string name)
+        {
+            if (!ConsoleLibrary.SoundNames.TryGetValue(g.Path, out var names)) ConsoleLibrary.SoundNames[g.Path] = names = new Dictionary<string, string>();
+            if (name.Length > 0) names[s.Id] = name;
+            else names.Remove(s.Id);
+            SaveConsoleLibrary();
+        }
+
+        private void SkipSound(GameEntry g, GameSound s, bool skip)
+        {
+            if (!ConsoleLibrary.SoundsSkipped.TryGetValue(g.Path, out var skipped)) ConsoleLibrary.SoundsSkipped[g.Path] = skipped = new HashSet<string>();
+            if (skip) skipped.Add(s.Id);
+            else skipped.Remove(s.Id);
+            SaveConsoleLibrary();
+        }
+
+        #endregion
 
         #region Pads (3330A: read by Otium through SDL3, which comes with Roda, 3331A)
 
@@ -753,6 +794,7 @@ namespace Roda.FeatureDesktops
             StopWatchingConsoleFolders();
             _consoleSoon?.Stop();
             StopPads();
+            _music?.Stop();
         }
 
         #endregion

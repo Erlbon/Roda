@@ -119,6 +119,22 @@ namespace Roda.Settings.Tests
             Assert.False(state.CanAdd);
         }
 
+        [Fact]
+        public void A_program_the_person_installed_with_its_setup_counts_as_installed_until_Rodas_own_copy_is_there()
+        {
+            var dossier = new PartEntry { Id = "dossier", Name = "Dossier", Kind = PartKind.Program, Folder = "drive:Dossier", Check = "dossier.exe" };
+            string theirs = Folder("Programs-Dossier", "dossier.exe"), rodas = Path.Combine(_dir, "Dossier");
+            var place = SpokeRecords.Locate(dossier, rodas, new FakeSpokeRegistry(), setupFolder: theirs);
+            Assert.True(place.There);
+            Assert.True(place.OwnSetup);
+            Assert.Equal(theirs, place.Folder);
+
+            Folder("Dossier", "dossier.exe");
+            place = SpokeRecords.Locate(dossier, rodas, new FakeSpokeRegistry(), setupFolder: theirs);
+            Assert.False(place.OwnSetup);
+            Assert.Equal(rodas, place.Folder);
+        }
+
         [Theory]
         [InlineData(null, "0.1.0.1", true)]         // a new or offline PC
         [InlineData("0.1.0.2", "0.1.0.1", false)]   // updated from the Spokes page

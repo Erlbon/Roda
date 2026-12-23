@@ -37,6 +37,12 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>The DOS games the person switched to MT-32 music (3672A), by folder or floppy image.</summary>
         [JsonPropertyName("dosMt32")] public HashSet<string> DosMt32 { get; set; } = new HashSet<string>();
 
+        /// <summary>The person's own names for a game's music and sounds (4224A): the game's folder, then the sound's id.</summary>
+        [JsonPropertyName("soundNames")] public Dictionary<string, Dictionary<string, string>> SoundNames { get; set; } = new Dictionary<string, Dictionary<string, string>>();
+
+        /// <summary>The tracks the person took the tick off (4226A), by the game's folder.</summary>
+        [JsonPropertyName("soundsSkipped")] public Dictionary<string, HashSet<string>> SoundsSkipped { get; set; } = new Dictionary<string, HashSet<string>>();
+
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { WriteIndented = true };
 
         /// <summary>The library in this file; an empty one when the file is missing.</summary>
@@ -48,6 +54,8 @@ namespace Roda.FeatureDesktops.Games
             library.Emulators = new Dictionary<string, string>(library.Emulators, StringComparer.OrdinalIgnoreCase);
             library.LastPlayed = new Dictionary<string, DateTime>(library.LastPlayed, StringComparer.OrdinalIgnoreCase);
             library.DosPrograms = new Dictionary<string, string>(library.DosPrograms, StringComparer.OrdinalIgnoreCase);
+            library.SoundNames = new Dictionary<string, Dictionary<string, string>>(library.SoundNames, StringComparer.OrdinalIgnoreCase);
+            library.SoundsSkipped = new Dictionary<string, HashSet<string>>(library.SoundsSkipped, StringComparer.OrdinalIgnoreCase);
             library.DosMt32 = new HashSet<string>(library.DosMt32, StringComparer.OrdinalIgnoreCase);
             return library;
         }

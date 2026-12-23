@@ -31,8 +31,18 @@ namespace Roda.FeatureDesktops.Games
         public bool IsScummVm { get; init; }
         public DosGame Dos { get; init; }
 
+        /// <summary>True when Otium can list the music and sound effects in its files.</summary>
+        public bool HasSounds { get; init; }
+
         /// <summary>The game as Otium gave it, handed back when it starts.</summary>
         public JsonElement Given { get; init; }
+    }
+
+    /// <summary>One piece of music or one sound effect in a game's files. It has the game's own name or number; one that is
+    /// <see cref="Midi"/> is notes, which need FluidSynth and a SoundFont.</summary>
+    public sealed record GameSound(string Id, string Kind, double? Seconds, int? Number, string Name, bool Midi)
+    {
+        public bool Music => Kind == "music";
     }
 
     public sealed record ConsoleScan(IReadOnlyList<GameSystem> Systems, IReadOnlyList<GameEmulator> Emulators, IReadOnlyList<GameEntry> Games)
@@ -81,6 +91,7 @@ namespace Roda.FeatureDesktops.Games
                 CoverMissing = g.GetProperty("coverMissing").GetBoolean(),
                 IsScummVm = g.TryGetProperty("scummVm", out _),
                 Dos = g.TryGetProperty("dos", out JsonElement dos) ? dos.Deserialize<DosGame>(Json) : null,
+                HasSounds = g.TryGetProperty("sounds", out JsonElement sounds) && sounds.GetBoolean(),
                 Given = g.Clone(),
             }).ToList();
             return new ConsoleScan(systems, root.GetProperty("emulators").Deserialize<List<GameEmulator>>(Json), games);
@@ -96,6 +107,23 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>Whether a file is the console's own system file (2804A), by its checksum.</summary>
         public static SystemFileAnswer SystemFile(string file, string console) =>
             JsonSerializer.Deserialize<SystemFileAnswer>(Ask(null, "system-file", file, "--console", console), Json);
+
+        /// <summary>The music and sound effects in a ScummVM game's folder; nothing is unpacked.</summary>
+        public static IReadOnlyList<GameSound> Sounds(string folder)
+        {
+            using JsonDocument answer = JsonDocument.Parse(Ask(null, "sounds", "--folder", folder));
+            return answer.RootElement.GetProperty("sounds").Deserialize<List<GameSound>>(Json);
+        }
+
+        /// <summary>The file that plays this sound: <paramref name="wav"/>, or one the game keeps ready.</summary>
+        public static string Sound(string folder, string id, string wav, string fluidSynth, string soundFont)
+        {
+            var args = new List<string> { "sound", id, "--folder", folder, "--to", wav };
+            if (fluidSynth != null) args.AddRange(new[] { "--fluidsynth", fluidSynth });
+            if (soundFont != null) args.AddRange(new[] { "--soundfont", soundFont });
+            using JsonDocument answer = JsonDocument.Parse(Ask(null, args.ToArray()));
+            return answer.RootElement.GetProperty("file").GetString();
+        }
 
         internal static Process Start(params string[] args)
         {

@@ -27,10 +27,10 @@ namespace Roda.Settings.Tests
         [Fact]
         public void The_level_is_the_places_among_the_steps_this_pc_has_and_zero_for_a_makers_own_plan()
         {
-            var all = new[] { Plan(Balanced), Plan(High), Plan(Maker) };
-            Assert.Equal(1, PowerPlanLogic.Level(all, Balanced));
-            Assert.Equal(2, PowerPlanLogic.Level(all, High));
-            Assert.Equal(0, PowerPlanLogic.Level(all, Maker));
+            var all = new List<PowerPlan> { Plan(Balanced), Plan(High), Plan(Maker) };
+            Assert.Equal(1, new PowerChoice(all, Balanced, Guid.Empty).Level);
+            Assert.Equal(2, new PowerChoice(all, High, null).Level);
+            Assert.Equal(0, new PowerChoice(all, Maker, null).Level);
         }
 
         [Fact]
@@ -50,11 +50,20 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void The_item_is_shown_only_when_there_is_a_choice()
+        public void A_single_plan_puts_the_power_mode_on_the_dial_and_several_plans_keep_it_theirs()
         {
-            Assert.False(PowerPlanLogic.WorthShowing(new[] { Plan(Balanced) }));
-            Assert.True(PowerPlanLogic.WorthShowing(new[] { Plan(Balanced), Plan(Saver) }));
-            Assert.False(PowerPlanLogic.WorthShowing(new[] { Plan(Maker), Plan(new Guid("22222222-2222-3333-4444-555555555555")) }));   // nothing for the dial to show
+            Guid best = new Guid("ded574b5-45a0-4f42-8737-46345c09c238");
+            var single = new PowerChoice(new List<PowerPlan> { Plan(Balanced) }, Balanced, best);
+            Assert.True(single.IsMode);
+            Assert.Equal((3, 3), (single.Steps.Count, single.Level));
+            Assert.Equal(new[] { "Save power", "Balanced", "Top speed" }, single.Steps.Select(p => PowerPlanLogic.StepName(p.Id)));
+
+            var several = new PowerChoice(new List<PowerPlan> { Plan(Saver), Plan(Balanced) }, Balanced, best);
+            Assert.False(several.IsMode);
+            Assert.Equal(new[] { Saver, Balanced }, several.Steps.Select(p => p.Id));
+
+            var noModes = new PowerChoice(new List<PowerPlan> { Plan(High) }, High, null);
+            Assert.Empty(noModes.Steps);   // nothing to step through: the flyout keeps the rest and leaves the dial out
         }
 
         [Fact]

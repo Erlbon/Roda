@@ -1,7 +1,7 @@
 // Roda addition (18 Dec 2026, 3830A, 3831). Licensed under the Apache License 2.0.
 // The power plan item: a small half dial with a knob on the active plan (the icon set draws it, 3833), and a flyout with Keep awake as its top switch and
 // the same wedge, large, under it: press a step to pick that plan. Plans that are not one of Windows' four are listed
-// beneath. Not shown on a PC with a single plan. The desktop build only.
+// beneath. On a PC with a single plan the wedge picks Windows' power mode (899, 23 Dec 2026). The desktop build only.
 
 using Roda.ActionCentre;
 using Roda.Common;
@@ -39,7 +39,7 @@ namespace Roda.MenuBarExtensions
             _item.Items.Add(_flyout);
             PanelColumn.Follow(_item);
             _item.SubmenuOpened += async (s, e) => { if (e.OriginalSource == _item) await _flyout.ShowAsync(); };
-            _flyout.Changed += (plans, active) => Show(plans, active);
+            _flyout.Changed += Show;
             _flyout.EditRequested += () => { _item.IsSubmenuOpen = false; PowerPlanEditor.ShowWindow(); };
 
             var menu = new Menu { Items = { _item } };
@@ -65,21 +65,17 @@ namespace Roda.MenuBarExtensions
 
         private async Task RefreshAsync()
         {
-            List<PowerPlan> plans = await Task.Run(PowerPlans.Read);
-            Show(plans, await Task.Run(PowerPlans.Active));
+            PowerChoice choice = await Task.Run(PowerPlans.ReadChoice);
+            if (choice != null) Show(choice);
         }
 
-        private void Show(List<PowerPlan> plans, Guid? active)
+        private void Show(PowerChoice choice)
         {
-            if (plans.Count == 0) return;   // a failed read must not hide the item for good
-            Visibility = PowerPlanLogic.WorthShowing(plans) ? Visibility.Visible : Visibility.Collapsed;
+            Visibility = Visibility.Visible;
             _awakeDot.Visibility = KeepAwake.On ? Visibility.Visible : Visibility.Collapsed;
-            List<PowerPlan> steps = PowerPlanLogic.StepsOf(plans);
-            int level = active.HasValue ? PowerPlanLogic.Level(plans, active.Value) : 0;
-            _dial.Content = new PowerDial(steps.Count, level);
-            string name = active.HasValue ? plans.FirstOrDefault(p => p.Id == active.Value)?.Name : null;
-            string stepName = active.HasValue ? PowerPlanLogic.StepName(active.Value) : null;
-            _item.ToolTip = string.Format(AutoTranslate.Text("Power plan: {0}"), stepName != null ? AutoTranslate.Text(stepName) : name ?? "?")
+            _dial.Content = new PowerDial(choice.Steps.Count, choice.Level);
+            string stepName = choice.Active.HasValue ? PowerPlanLogic.StepName(choice.Active.Value) : null;
+            _item.ToolTip = string.Format(AutoTranslate.Text(choice.IsMode ? "Power mode: {0}" : "Power plan: {0}"), stepName != null ? AutoTranslate.Text(stepName) : choice.ActiveName ?? "?")
                             + (KeepAwake.On ? ". " + AutoTranslate.Text("Keep awake is on") : "");
         }
     }
@@ -89,8 +85,8 @@ namespace Roda.MenuBarExtensions
         private readonly StackPanel _body = new StackPanel();
         private bool _filling;
 
-        /// <summary>Raised on the UI thread with the plans read, and again after a plan was picked.</summary>
-        public event Action<List<PowerPlan>, Guid?> Changed;
+        /// <summary>Raised on the UI thread with what was read, and again after a pick.</summary>
+        public event Action<PowerChoice> Changed;
 
         /// <summary>"Edit plans…" was pressed; the item closes the flyout and opens the editor.</summary>
         public event Action EditRequested;
@@ -124,35 +120,48 @@ namespace Roda.MenuBarExtensions
 
         public async Task ShowAsync()
         {
-            List<PowerPlan> plans = await Task.Run(PowerPlans.Read);
-            Guid? active = await Task.Run(PowerPlans.Active);
-            Changed?.Invoke(plans, active);
-            Fill(plans, active);
+            PowerChoice choice = await Task.Run(PowerPlans.ReadChoice);
+            if (choice == null) return;
+            Changed?.Invoke(choice);
+            Fill(choice);
         }
 
-        private void Fill(List<PowerPlan> plans, Guid? active)
+        private void Fill(PowerChoice choice)
         {
             _body.Children.Clear();
             _body.Children.Add(KeepAwakeRow());
 
-            List<PowerPlan> steps = PowerPlanLogic.StepsOf(plans);
-            int level = active.HasValue ? PowerPlanLogic.Level(plans, active.Value) : 0;
-            var dial = StepBars.Build(steps.Select(p => AutoTranslate.Text(PowerPlanLogic.StepName(p.Id))).ToList(), steps.Select(p => p.Name).ToList(),
-                level, steps.FindIndex(p => p.Id == active), 34, 18, async i => await Pick(steps[i]));
-            dial.Margin = new Thickness(14, 12, 14, 8);
-            _body.Children.Add(dial);
-
-            List<PowerPlan> others = PowerPlanLogic.OthersOf(plans);
-            foreach (PowerPlan plan in others)
+            if (choice.IsMode) _body.Children.Add(ModeCaption());
+            if (choice.Steps.Count > 0)
             {
-                bool current = active == plan.Id;
+                var dial = StepBars.Build(choice.Steps.Select(p => AutoTranslate.Text(PowerPlanLogic.StepName(p.Id))).ToList(),
+                    choice.Steps.Select(p => choice.IsMode ? AutoTranslate.Text(p.Name) : p.Name).ToList(),
+                    choice.Level, choice.Level - 1, 34, 18, async i => await Pick(choice.Steps[i], choice.IsMode));
+                dial.Margin = new Thickness(14, 12, 14, 8);
+                _body.Children.Add(dial);
+            }
+
+            foreach (PowerPlan plan in choice.Others)
+            {
+                bool current = choice.Active == plan.Id;
                 var row = (StackPanel)FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
                 row.Cursor = Cursors.Hand;
                 row.Background = Brushes.Transparent;
                 AutomationProperties.SetName(row, plan.Name);
-                row.MouseLeftButtonUp += async (s, e) => await Pick(plan);
+                row.MouseLeftButtonUp += async (s, e) => await Pick(plan, false);
                 _body.Children.Add(row);
             }
+        }
+
+        /// <summary>Says which power source the pick is for, as Windows keeps a mode for each.</summary>
+        private static TextBlock ModeCaption()
+        {
+            bool pluggedIn = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
+            string text = !BatteryItem.HasBattery() ? "Power mode" : pluggedIn ? "Power mode while plugged in" : "Power mode on battery";
+            var caption = new TextBlock { Text = AutoTranslate.Text(text), FontSize = 12, Margin = new Thickness(14, 12, 14, 0) };
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+            caption.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
+            return caption;
         }
 
         private FrameworkElement KeepAwakeRow()
@@ -185,13 +194,13 @@ namespace Roda.MenuBarExtensions
             return row;
         }
 
-        private async Task Pick(PowerPlan plan)
+        private async Task Pick(PowerPlan picked, bool isMode)
         {
             if (_filling) return;
             _filling = true;
             try
             {
-                if (!await Task.Run(() => PowerPlans.SetActive(plan.Id))) return;
+                if (!await Task.Run(() => isMode ? PowerPlans.SetMode(picked.Id) : PowerPlans.SetActive(picked.Id))) return;
                 await ShowAsync();
             }
             finally { _filling = false; }

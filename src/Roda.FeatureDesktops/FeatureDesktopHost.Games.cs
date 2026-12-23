@@ -223,6 +223,9 @@ namespace Roda.FeatureDesktops
                 OpenGamePage(g);
                 return;
             }
+#if !RODAPE
+            if (a == GameAction.Play) _music?.Pause();
+#endif
             if (g.Store != null && a == GameAction.Play)
             {
                 StartStoreGame(g);

@@ -2,6 +2,8 @@
 // Windows' power plans through powrprof.dll: list them, read the active one, switch, and hear when it changes (no
 // polling). The calls are the documented ones, as PowerPlanHub (MIT, neonekki) and PowerSwitcher (MIT, petrroll) use them.
 // Keep awake is a power request, so Windows lists it under "powercfg /requests" and it ends when Roda does.
+// 899 (23 Dec 2026): on a PC with a single plan the dial steps through Windows' power mode instead. Microsoft does not
+// document the two calls that read and set it (the "overlay scheme" ones).
 
 using System;
 using System.Collections.Generic;
@@ -31,19 +33,46 @@ namespace Roda.Common
             (new Guid("e9a42b02-d5df-448d-aa00-03f14749eb61"), "Top speed"),
         };
 
-        public static string StepName(Guid id) => Steps.Where(s => s.Id == id).Select(s => s.Name).FirstOrDefault();
+        private static readonly (Guid Id, string Name, string WindowsName)[] ModeSteps =
+        {
+            (new Guid("961cc777-2547-4f9d-8174-7d86181b8a7a"), "Save power", "Best power efficiency"),
+            (Guid.Empty, "Balanced", "Balanced"),
+            (new Guid("ded574b5-45a0-4f42-8737-46345c09c238"), "Top speed", "Best performance"),
+        };
+
+        /// <summary>Windows' three power modes, slowest first, under the names its Settings app gives them.</summary>
+        public static readonly List<PowerPlan> Modes = ModeSteps.Select(m => new PowerPlan { Id = m.Id, Name = m.WindowsName }).ToList();
+
+        public static string StepName(Guid id) => Steps.Concat(ModeSteps.Select(m => (m.Id, m.Name))).Where(s => s.Id == id).Select(s => s.Name).FirstOrDefault();
 
         /// <summary>The plans this PC has among the four, slowest first.</summary>
         public static List<PowerPlan> StepsOf(IEnumerable<PowerPlan> all) =>
             Steps.Select(s => all.FirstOrDefault(p => p.Id == s.Id)).Where(p => p != null).ToList();
 
         public static List<PowerPlan> OthersOf(IEnumerable<PowerPlan> all) => all.Where(p => StepName(p.Id) == null).ToList();
+    }
 
-        /// <summary>The active plan's place in the steps, from 1; 0 when the active plan is not one of them.</summary>
-        public static int Level(IEnumerable<PowerPlan> all, Guid active) => StepsOf(all).FindIndex(p => p.Id == active) + 1;
+    /// <summary>What the power item steps through on this PC: its plans, or the power mode when it has a single plan (899).</summary>
+    public sealed class PowerChoice
+    {
+        public PowerChoice(List<PowerPlan> plans, Guid? activePlan, Guid? mode)
+        {
+            IsMode = plans.Count == 1 && mode.HasValue;
+            Active = IsMode ? mode : activePlan;
+            Steps = IsMode ? PowerPlanLogic.Modes : plans.Count > 1 ? PowerPlanLogic.StepsOf(plans) : new List<PowerPlan>();
+            Others = IsMode ? new List<PowerPlan>() : PowerPlanLogic.OthersOf(plans);
+            Level = Steps.FindIndex(p => p.Id == Active) + 1;
+            ActiveName = (IsMode ? Steps : plans).FirstOrDefault(p => p.Id == Active)?.Name;
+        }
 
-        /// <summary>The item is worth showing only when there is a choice (as the battery item is not shown without a battery).</summary>
-        public static bool WorthShowing(IEnumerable<PowerPlan> all) => all.Count() > 1 && StepsOf(all).Count > 0;
+        public bool IsMode { get; }
+        public Guid? Active { get; }
+        /// <summary>Slowest first; empty when there is nothing to step through.</summary>
+        public List<PowerPlan> Steps { get; }
+        public List<PowerPlan> Others { get; }
+        /// <summary>The active one's place in the steps, from 1; 0 when it is not one of them.</summary>
+        public int Level { get; }
+        public string ActiveName { get; }
     }
 
     /// <summary>One segment of the power plan dial (3833): its arc and whether the active plan has reached it.</summary>
@@ -97,6 +126,7 @@ namespace Roda.Common
     public static class PowerPlans
     {
         private const uint AccessScheme = 16, ErrorSuccess = 0, ErrorMoreData = 234;
+        private static readonly Guid Balanced = new Guid("381b4222-f694-41f0-9685-ff5bb260df2e");
 
         [DllImport("powrprof.dll")] private static extern uint PowerEnumerate(IntPtr root, IntPtr scheme, IntPtr sub, uint flags, uint index, byte[] buffer, ref uint size);
         [DllImport("powrprof.dll")] private static extern uint PowerReadFriendlyName(IntPtr root, ref Guid scheme, IntPtr sub, IntPtr setting, byte[] buffer, ref uint size);
@@ -142,7 +172,36 @@ namespace Roda.Common
             return err == ErrorSuccess;
         }
 
-        // ---- hearing that the plan changed (here, in Windows' settings or by another program) ----
+        // ---- the power mode: Windows keeps one for plugged in and one for on battery, and both calls work on the one in use now ----
+
+        [DllImport("powrprof.dll")] private static extern uint PowerGetEffectiveOverlayScheme(out Guid mode);
+        [DllImport("powrprof.dll")] private static extern uint PowerSetActiveOverlayScheme(Guid mode);
+
+        /// <summary>Null when the mode has no say: only Balanced, and plans made from it, have one, and not every Windows has the call.</summary>
+        private static Guid? Mode(Guid plan)
+        {
+            if (PowerSettings.Personality(plan) != Balanced) return null;
+            try { return PowerGetEffectiveOverlayScheme(out Guid mode) == ErrorSuccess ? mode : (Guid?)null; }
+            catch (EntryPointNotFoundException) { return null; }
+        }
+
+        /// <summary>False when Windows refused; the reason is in Roda's log.</summary>
+        public static bool SetMode(Guid mode)
+        {
+            uint err = PowerSetActiveOverlayScheme(mode);
+            if (err != ErrorSuccess) ManagedShell.Common.Logging.ShellLogger.Warning("Power plans: Windows refused power mode " + mode + " (error " + err + ")");
+            return err == ErrorSuccess;
+        }
+
+        /// <summary>Null when Windows gave no plans.</summary>
+        public static PowerChoice ReadChoice()
+        {
+            List<PowerPlan> plans = Read();
+            Guid? active = Active();
+            return plans.Count == 0 ? null : new PowerChoice(plans, active, active.HasValue ? Mode(active.Value) : null);
+        }
+
+        // ---- hearing that the plan or the mode changed (here, in Windows' settings or by another program) ----
 
         [StructLayout(LayoutKind.Sequential)]
         private struct NotifySubscribe { public IntPtr Callback; public IntPtr Context; }
@@ -158,7 +217,14 @@ namespace Roda.Common
         private static Action _changed;
         private static bool _registered;
 
-        /// <summary>Raised on an arbitrary thread when the active plan changes. The first subscriber starts the listening, which lasts as long as Roda.</summary>
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate void ModeCallback(int mode, IntPtr context);
+
+        [DllImport("powrprof.dll")] private static extern int PowerRegisterForEffectivePowerModeNotifications(uint version, ModeCallback callback, IntPtr context, out IntPtr handle);
+
+        private static readonly ModeCallback OnMode = (m, c) => _changed?.Invoke();
+
+        /// <summary>Raised on an arbitrary thread when the active plan or the power mode changes. The first subscriber starts the listening, which lasts as long as Roda.</summary>
         public static event Action Changed
         {
             add
@@ -170,6 +236,12 @@ namespace Roda.Common
                 Guid setting = ActiveSchemeSetting;
                 if (PowerSettingRegisterNotification(ref setting, NotifyAsCallback, ref sub, out _) != ErrorSuccess)
                     ManagedShell.Common.Logging.ShellLogger.Warning("Power plans: Windows would not say when the plan changes; the item updates when its flyout opens.");
+                try
+                {
+                    if (PowerRegisterForEffectivePowerModeNotifications(1, OnMode, IntPtr.Zero, out _) != 0)
+                        ManagedShell.Common.Logging.ShellLogger.Warning("Power plans: Windows would not say when the power mode changes; the item updates when its flyout opens.");
+                }
+                catch (EntryPointNotFoundException) { }   // before Windows 10 1809
             }
             remove { _changed -= value; }
         }

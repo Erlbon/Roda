@@ -127,7 +127,8 @@ namespace Roda.MenuBar.Spokes
         /// <summary>Where a part is (2625B): a Spoke by its registry record first, then by its own folder, then the
         /// starting copy Roda's setup carries.</summary>
         public PartPlace PlaceOf(PartEntry e) => e == null ? new PartPlace()
-            : SpokeRecords.OrCarried(e, SpokeRecords.Locate(e, FolderOf(e), Registry, SpokeList.OldSpokeFolder(e.Folder, Places)),
+            : SpokeRecords.OrCarried(e, SpokeRecords.Locate(e, FolderOf(e), Registry, SpokeList.OldSpokeFolder(e.Folder, Places),
+                    e.Setup != null ? PartFiles.OwnSetupFolder(e.Setup, e.Check) : null),
                 AppContext.BaseDirectory, exe => Version.TryParse(FileVersionInfo.GetVersionInfo(exe).FileVersion, out var v) ? v : new Version());
 
         public bool IsThere(PartEntry e) => e != null && PlaceOf(e).There;
