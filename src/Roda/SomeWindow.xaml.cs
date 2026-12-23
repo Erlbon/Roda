@@ -13,6 +13,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -70,7 +71,6 @@ namespace Roda
         private Button _maximise;
         private Rect? _restore;   // where the window was before it was maximised
         private Button _rename, _star;
-        private readonly TextBlock _credit = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _favourites = new StackPanel();
         private StackPanel _into;   // the service being drawn
         private const string OpenFold = "M0.5,3 L5,7.5 L9.5,3";
@@ -207,13 +207,14 @@ namespace Roda
             Put(_banner, System.Windows.Controls.Dock.Top, root);
 
             var status = new DockPanel();
-            // Whoever built the chat that is open gets the credit; everyone is in About
-            _credit.FontSize = 13;
-            _credit.TextTrimming = TextTrimming.CharacterEllipsis;
-            _credit.TextAlignment = TextAlignment.Right;
-            _credit.MaxWidth = 560;
-            _credit.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            Put(_credit, System.Windows.Controls.Dock.Right, status);
+            var credit = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontSize = 13 };
+            credit.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            var about = new Hyperlink(new Run("libpurple")) { ToolTip = Text("What Garrio is built on, and who made it") };
+            about.SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
+            about.Click += (_, _) => ShowAbout();
+            credit.Inlines.Add(Text("Powered by") + " ");
+            credit.Inlines.Add(about);
+            Put(credit, System.Windows.Controls.Dock.Right, status);
             var counts = new StackPanel { Orientation = Orientation.Horizontal };
             _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             _needs.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
@@ -405,14 +406,6 @@ namespace Roda
             else _find.Clear();
         }
 
-        private static string Credit(string protocol) => protocol switch
-        {
-            SomeRoomModel.WhatsApp => Text("WhatsApp: whatsmeow by Tulir Asokan, plugin by Hermann Höhne, with Garrio's additions by Erlbon · libpurple"),
-            SomeRoomModel.Messenger => Text("Messenger: mautrix-meta by Tulir Asokan, plugin after Herrie82, with Garrio's additions by Erlbon · libpurple"),
-            SomeRoomModel.Discord => Text("Discord: Garrio's plugin by Erlbon, after purple-discord by Eion Robb · libpurple"),
-            _ => Text("libpurple, by the Pidgin project")
-        };
-
         /// <summary>What the installed engine says it was built from; nothing for an engine that does not say.</summary>
         private static Dictionary<string, string> UsedVersions()
         {
@@ -423,7 +416,7 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                ShellLogger.Warning("SoMe: cannot read the engine's versions: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot read the engine's versions: " + e.Message);
             }
             return new Dictionary<string, string>();
         }
@@ -433,31 +426,38 @@ namespace Roda
             var dialog = Dialog(Text("About Garrio"));
             dialog.Width = 520;
             var panel = new StackPanel { Margin = new Thickness(16) };
-            panel.Children.Add(new TextBlock { Text = Text("Who did the work:"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
             var used = UsedVersions();
-            void By(string name, string what, string address, string version = null)
+            void Part(string heading) => panel.Children.Add(new TextBlock { Text = heading, FontSize = 16, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) });
+            Button Link(string english, string address)
             {
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-                var open = Btn(address.Contains("github.com") ? "GitHub" : address.Contains("codeberg.org") ? "Codeberg" : "Website", () => ShellHelper.StartProcess(address));
+                var open = Btn(english, () => ShellHelper.StartProcess(address));
                 open.ToolTip = address;
                 open.VerticalAlignment = VerticalAlignment.Center;
                 open.Margin = new Thickness(12, 0, 0, 0);
-                Put(open, System.Windows.Controls.Dock.Right, row);
+                return open;
+            }
+            void By(string name, string what, string version, params Button[] links)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+                foreach (var link in links) Put(link, System.Windows.Controls.Dock.Right, row);
                 var words = new StackPanel();
-                words.Children.Add(new TextBlock { Text = version != null && used.TryGetValue(version, out var number) ? name + "  " + number : name, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
+                words.Children.Add(new TextBlock { Text = used.TryGetValue(version, out var number) ? name + "  " + number : name, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
                 var under = new TextBlock { Text = what, TextWrapping = TextWrapping.Wrap };
                 under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 words.Children.Add(under);
                 row.Children.Add(words);
                 panel.Children.Add(row);
             }
-            By("Garrio", Text("The window, the Discord plugin and what was added to the other two, by Erlbon"), "https://github.com/Erlbon/Roda", "garrio-engine");
-            By("libpurple", Text("The engine, by the Pidgin project, with Garrio's changes"), "https://pidgin.im", "libpurple");
-            By("whatsmeow", Text("WhatsApp, by Tulir Asokan"), "https://github.com/tulir/whatsmeow", "whatsmeow");
-            By("purple3-whatsmeow", Text("The WhatsApp plugin, by Hermann Höhne, with Garrio's changes"), "https://codeberg.org/hoehermann/purple3-whatsmeow", "purple3-whatsmeow");
-            By("mautrix-meta", Text("Facebook Messenger, by Tulir Asokan and contributors"), "https://github.com/mautrix/meta", "mautrix-meta");
-            By("purple-gowhatsapp #316", Text("The Messenger plugin is adapted from Herrie82's work"), "https://github.com/hoehermann/purple-gowhatsapp/pull/316", "purple-gowhatsapp");
-            By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "https://github.com/EionRobb/purple-discord", "purple-discord");
+            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger and Discord."), "libpurple",
+                Link("Source code", "https://keep.imfreedom.org/pidgin/pidgin"), Link("Homepage", "https://pidgin.im"));
+            Part(Text("What Garrio builds on"));
+            By("whatsmeow", Text("WhatsApp, by Tulir Asokan"), "whatsmeow", Link("Source code", "https://github.com/tulir/whatsmeow"));
+            By("purple3-whatsmeow", Text("The WhatsApp plugin, by Hermann Höhne"), "purple3-whatsmeow", Link("Source code", "https://codeberg.org/hoehermann/purple3-whatsmeow"));
+            By("mautrix-meta", Text("Facebook Messenger, by Tulir Asokan and contributors"), "mautrix-meta", Link("Source code", "https://github.com/mautrix/meta"));
+            By("purple-gowhatsapp #316", Text("The Messenger plugin is adapted from Herrie82's work"), "purple-gowhatsapp", Link("Source code", "https://github.com/hoehermann/purple-gowhatsapp/pull/316"));
+            By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "purple-discord", Link("Source code", "https://github.com/EionRobb/purple-discord"));
+            Part(Text("What we did ourselves"));
+            By("Garrio", Text("The chat window, the Discord plugin, and additions to libpurple and to the WhatsApp and Messenger plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
             var close = Btn("Close", dialog.Close);
             close.IsCancel = close.IsDefault = true;
             close.HorizontalAlignment = HorizontalAlignment.Right;
@@ -501,7 +501,7 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                ShellLogger.Warning("SoMe: cannot read your names for people: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot read your names for people: " + e.Message);
             }
         }
 
@@ -570,7 +570,7 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                ShellLogger.Warning("SoMe: cannot read how you keep your list: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot read how you keep your list: " + e.Message);
             }
         }
 
@@ -634,7 +634,7 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                ShellLogger.Warning("SoMe: cannot read the chats' activity: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot read the chats' activity: " + e.Message);
             }
         }
 
@@ -648,7 +648,7 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                ShellLogger.Warning("SoMe: cannot keep the chats' activity: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot keep the chats' activity: " + e.Message);
             }
         }
 
@@ -1081,7 +1081,7 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException)
             {
-                ShellLogger.Warning($"SoMe: cannot read the picture {Path.GetFileName(path)}: {e.Message}");
+                ShellLogger.Warning($"Garrio: cannot read the picture {Path.GetFileName(path)}: {e.Message}");
                 return null;
             }
         }
@@ -1090,8 +1090,6 @@ namespace Roda
         private void DrawHeader()
         {
             var c = _model.Selected;
-            _credit.Text = Credit(_model.Accounts.FirstOrDefault(a => a.Id == c?.AccountId)?.Protocol);
-            _credit.ToolTip = _credit.Text;
             _title.Text = c == null ? Text("Pick a conversation, or search for someone.") : c.Title;
             _title.TextWrapping = c == null ? TextWrapping.Wrap : TextWrapping.NoWrap;
             _face.Content = c != null ? Face(c.AccountId, c.Id, c.Title, 40) : null;
@@ -1547,7 +1545,7 @@ namespace Roda
             }
             catch (Exception e) when (e is ExternalException or IOException or UnauthorizedAccessException)
             {
-                ShellLogger.Warning("SoMe: cannot paste: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot paste: " + e.Message);
                 return false;
             }
         }
@@ -1561,7 +1559,7 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                ShellLogger.Warning("SoMe: cannot clear pasted pictures: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot clear pasted pictures: " + e.Message);
             }
         }
 
@@ -1697,7 +1695,7 @@ namespace Roda
             }
             catch (ExternalException e)
             {
-                ShellLogger.Warning("SoMe: cannot copy: " + e.Message);
+                ShellLogger.Warning("Garrio: cannot copy: " + e.Message);
                 RodaMessage.Show(Text("Could not copy: another program is using the clipboard. Try again."), "Garrio", RodaMessageImage.Warning);
                 return false;
             }

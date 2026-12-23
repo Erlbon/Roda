@@ -71,7 +71,7 @@ namespace Roda
             if (partId != "garrio") return null;
             _options ??= GarrioOptions.Load();
             return System.IO.File.Exists(@"\\.\pipe\" + _options.PipeName)
-                ? "Garrio is running. To change it, it has to stop. Your chats go offline until you open SoMe again. Stop it and continue?"
+                ? "Garrio is running. To change it, it has to stop. Your chats go offline until you open Garrio again. Stop it and continue?"
                 : null;
         }
 
