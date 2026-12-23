@@ -413,6 +413,7 @@ Detail rows: [section 3r](#3r-decided-yes-containers-and-the-linux-desktop-in-ws
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1959C, 2100A, 2103C | A container's back end and front end, compose projects opened together | medium each | Not built | Until then a click on a container opens its shell in Windows Terminal, starting it first | Feature desktops (step 3 of 1942A) |
+| (chat) | Containers box: "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Not built | See 3r, 23 Dec 2026 | - |
 | 2101B, 2104B, 2102B | Linux desktop helper (xrdp in WSL; Xfce, KDE, MATE); WSL desktop in Roda's remote desktop window | medium / small | Not built | Not found | "after step 2 of 1942A" (Roda's own remote desktop window, 1950A) |
 
 ### Section 3t: What the menu bar is for
@@ -1069,6 +1070,16 @@ Containers join the Machines menu (3l): start, stop, logs and a shell. Each cont
 | 2101B | The Linux desktop helper, a program of its own that you run: it sets up a desktop and xrdp in a WSL distribution you have, or first makes a new distribution from Microsoft's WSL list, saying the download size before it starts. Every command is shown before it runs, in a terminal you can see, and you type the Linux password yourself | medium | - |
 | 2104B | The helper offers Xfce (the default), KDE Plasma or MATE | small | - |
 | 2102B | A WSL distribution with a desktop opens as that whole Linux desktop, in Roda's own remote desktop window (after step 2 of 1942A); one without opens as a terminal, where its Linux programs open too | small | - |
+
+**Changes to the Containers box (chat, 23 Dec 2026; not built).** Erlend wants "more a line of 'this machine has been off for ...'" than a warning: some containers are turned off on purpose, for example when one takes too much disk or network.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| (chat) | A stopped container's line says how long it has been off, for example "off for 11 days". No alert for a single container | small | - |
+| (chat) | A click never starts a stopped container: it opens the line's actions, with Start. This changes 1931A for containers; today a click starts it and opens its shell | small | 1931A |
+| (chat) | A click on a running container opens its web page, where it has one; the shell moves to the line's actions. The address comes from its ports and can be changed for each container. Until 2100A it opens in the browser | small | 2100A |
+| (chat) | One alert when a container program that was running is not running any more, and Roda did not stop it. No alert for each of its containers | small | 1936B |
+| (chat) | Roda starts no container or container program by itself, removes no container and changes no restart policy | - | - |
 
 ## 3s. Decided Yes: Roda's info stamp (6 Dec 2026, cards 2015-2025, for 2002C)
 
