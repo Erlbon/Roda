@@ -60,9 +60,18 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
   dismissing in Roda removes the toast from Windows' list and clearing in Windows removes it from the panel (3270A),
   toasts already listed after a restart come back (3275A), the Open button starts the app (3276B), the leave-out and
   urgent lists (3273A, 3272B), and the hide-banners box writes `ShowBanner=0` and switching it off removes every value
-  it wrote. **Still open:** (1) whether Windows really hides the banner (3271C): no banner shows on that VM even with
-  the option off, and Roda writes a path-style app id such as PowerShell's as nested registry subkeys, which Windows
-  may not read; try it on a PC where banners show, with a path-style app. (2) The refusal alert, which needs
+  it wrote. **Settled 23 Dec 2026 on the same VM (Roda 0.4.1647, main at ef5edfa9): (1) the hide-banners box (3271C) works.**
+  Toasts were sent as PowerShell (a path-style id), as an id with a registry entry and as an id with none, with the box off,
+  on and off again; the corner of the screen was checked from inside the VM and photographed. Box off: Windows shows a banner
+  for the first two. Box on: neither shows one, Roda has written `ShowBanner=0` under the id's key and noted it in
+  `toast-banners.json`, and the toasts still reach Windows' list and the panel. A path-style id such as PowerShell's becomes
+  nested subkeys there, and that is right: Windows keeps its own values for PowerShell in that nested key, and the banner
+  went away with `ShowBanner=0` written into it. Box off again: both banners are back, the values Roda added are gone and
+  `toast-banners.json` is `{}`. Limits found: Roda hides an app only once it has seen a toast from it in Windows' list, so
+  an app's very first banner still shows (a new registered id, box on: banner for the first toast, none for the second).
+  An id Windows has no app for gets no banner from Windows at all, box on or off, so there is nothing to hide; Roda leaves
+  it alone (PR 593) and its message shows in the panel. That is probably why no banner showed on 17 Dec (the ids used then
+  were not checked). Not tried: a packaged (Store) app. **Still open:** (2) The refusal alert, which needs
   Windows' notification access switched off. Erlend runs the VM; do not touch RodaPE
   images, and never move the laptop's running Hyper-V machines (the only Hyper-V rule: other Hyper-V and admin work
   is fine).
