@@ -279,7 +279,7 @@ namespace Roda
                 if (ready.Count == 0) return;
                 bool yes = await askAsync(
                     string.Format(DisplayString.Translate("Download {0} ({1}) from github.com/{2}?"), string.Join(", ", ready.Select(p => p.ShownName)),
-                        UpdateRules.SizeText(ready.Sum(p => manager.StateOf(p).Size)), manager.LookupOf(ready[0]).Release.Repository),
+                        UpdateRules.SizeText(ready.Sum(p => manager.StateOf(p).Size)), string.Join(", github.com/", ready.Select(p => manager.LookupOf(p).Release.Repository).Distinct())),
                     DisplayString.Translate("Add a part"), DisplayString.Translate("Download"));
                 if (!yes) return;
                 foreach (var part in ready) await installPart(part);

@@ -519,13 +519,20 @@ namespace Roda.FeatureDesktops.Games
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (UIElement tile in tiles) row.Children.Add(tile);
-            return new ScrollViewer
+            var shelf = new ScrollViewer
             {
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Content = row,
                 Focusable = false,
             };
+            // a ScrollViewer keeps the wheel even when it cannot scroll that way, so it is passed on to the library
+            shelf.PreviewMouseWheel += (s, e) =>
+            {
+                e.Handled = true;
+                ((UIElement)shelf.Parent).RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = UIElement.MouseWheelEvent });
+            };
+            return shelf;
         }
 
         /// <summary>Where a key moves the pick on these shelves (2240B). With nothing picked a key picks the first game
