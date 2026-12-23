@@ -29,7 +29,7 @@ Project `src/Roda.ActionCentre` (WPF library) with tests in `src/Roda.ActionCent
   `BarObjectUi` (right-click menu, drag, drop targets, dimmed stand-ins).
 - **Wiring in Roda:** `MenuBarExtensionsShellExtension` starts and stops the host (`#if !RODAPE`) and follows the
   "Action Center" tick (`EnableMenuExtraActionCenter`). `ActionCentreSettingsAdapter` keeps the pin, the do-not-disturb
-  switch and the places in the settings file (`ActionCentrePinned`, `ActionCentreDoNotDisturb`,
+  switch and the places in the settings file (`ActionCentrePinned`, `ActionCentrePinnedClosed`, `ActionCentreDoNotDisturb`,
   `ActionCentrePlacements`). `BarObjects`, `PlacedMenuBarExtension`, `VolumePanelItem` (+ `AudioEndpoint`, Core Audio
   interop), `BatteryItem`. `NetworkMenuBarExtension` and `VolumeMenuBarExtension` follow the place when the panel is on.
   The menu bar window accepts drops; `SettingsUI` has a "where each item sits" group.
@@ -60,9 +60,20 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
   dismissing in Roda removes the toast from Windows' list and clearing in Windows removes it from the panel (3270A),
   toasts already listed after a restart come back (3275A), the Open button starts the app (3276B), the leave-out and
   urgent lists (3273A, 3272B), and the hide-banners box writes `ShowBanner=0` and switching it off removes every value
-  it wrote. **Still open:** (1) whether Windows really hides the banner (3271C): no banner shows on that VM even with
-  the option off, and Roda writes a path-style app id such as PowerShell's as nested registry subkeys, which Windows
-  may not read; try it on a PC where banners show, with a path-style app. (2) The refusal alert, which needs
+  it wrote. **Settled 23 Dec 2026 on the same VM (Roda 0.4.1647, main at ef5edfa9): (1) the hide-banners box (3271C) works.**
+  Toasts were sent as PowerShell (a path-style id), as an id with a registry entry and as an id with none, with the box off,
+  on and off again; the corner of the screen was checked from inside the VM and photographed. Box off: Windows shows a banner
+  for the first two. Box on: neither shows one, Roda has written `ShowBanner=0` under the id's key and noted it in
+  `toast-banners.json`, and the toasts still reach Windows' list and the panel. A path-style id such as PowerShell's becomes
+  nested subkeys there, and that is right: Windows keeps its own values for PowerShell in that nested key, and the banner
+  went away with `ShowBanner=0` written into it. Box off again: both banners are back, the values Roda added are gone and
+  `toast-banners.json` is `{}`. Limits found: Roda hides an app only once it has seen a toast from it in Windows' list, so
+  an app's very first banner still shows (a new registered id, box on: banner for the first toast, none for the second).
+  An id Windows has no app for gets no banner from Windows at all, box on or off, so there is nothing to hide; Roda leaves
+  it alone (PR 593) and its message shows in the panel. Why no banner showed on 17 Dec is not known: that day's test
+  toast script sent as PowerShell's id, which does show a banner here with the box off (the 17 Dec toast used the older
+  ToastText02 layout, the 23 Dec ones ToastGeneric; not compared).
+  Not tried: a packaged (Store) app. **Still open:** (2) The refusal alert, which needs
   Windows' notification access switched off. Erlend runs the VM; do not touch RodaPE
   images, and never move the laptop's running Hyper-V machines (the only Hyper-V rule: other Hyper-V and admin work
   is fine).
@@ -2237,4 +2248,5 @@ and how often. It is off by default and costs nothing then.
 4200-4201 the microphone and camera sign (claimed 23 Dec 2026, branch claude/mic-camera-sign; page mic-camera-mockup, outside the repo; answered the same night as 4200B 4201B): 4200B recording red in every theme, 4201B the thin line only, as the rest of the bar's icons. Built.
 4210-4219 one home for the load and the busiest programs (claimed 23 Dec 2026, branch feat/tasks-live-bars; mockups drawn in the chat, no page; answered the same day): 4210 only the Tasks menu remains, its icon three live bars, 4211 busiest by disk, 4212 reordering the left side's menus (built on branch feat/reorder-left-menus, its place in the Arrange window 4217A: a row of its own), 4213-4215 the Tasks window's look, graphs and groups, 4216 groups of one's own. See ROADMAP 3bc.
 4220-4223 the Programs menu: wider columns, Edit at the lower right, the Install page, web apps by address (claimed 23 Dec 2026, branch fix/programs-menu-move-keeps-open; mockups drawn in the chat, no page; answered the same day, "Build it"). See ROADMAP 3bb.
+4224-4229 a ScummVM game's music and sound effects in the Games room, listed and played without unpacking (claimed 23 Dec 2026, branch claude/scummvm-music; page "Roda: a game's music", outside the repo): 4224 where the list opens, 4225 music and effects, 4226 playlists. Answered the same day: 4224A 4225A 4226A, "add your suggestions". See ROADMAP 3bg.
 4230-4239 "Get apps" from F-Droid in the Android room (2669A) and WineDroid's fdroid commands (2653C): the way in (4230), how search results look (4231), what shows before a search (4232), updates to the apps (4233), apps that may not work here (4234), apps F-Droid warns about (4235) (claimed 23 Dec 2026, branch claude/get-apps; page "plans-page", outside the repo; answered the same day): 4230A a line at the foot of the room (Erlend: "Either we write "Get apps from F-Droid" , or Get apps leads into a short menu with F-Droid on it, and we can add further sources later."), 4231A rows, 4232A the recently updated apps, 4233A updates by themselves once a day, with a tick to turn it off, 4234A a warning, and they can still be fetched, 4235A shown with F-Droid's warning. Not built yet.

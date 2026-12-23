@@ -1,7 +1,7 @@
 // Roda addition (22 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
-// Roda's side of Spoke-Indago, the file search: starting its two programs (RodaFind.exe, RodaSearchHost.exe) and asking
-// the helper over the pipe. Roda loads none of Indago's code, so a new Indago needs no new Roda. The messages are the
-// ones Indago's README names; the helper that answers can be older or newer than this Roda, so fields are only added.
+// Roda's side of Spoke-Aliquid, the file search: starting its two programs (RodaFind.exe, RodaSearchHost.exe) and asking
+// the helper over the pipe. Roda loads none of Aliquid's code, so a new Aliquid needs no new Roda. The messages are the
+// ones Aliquid's README names; the helper that answers can be older or newer than this Roda, so fields are only added.
 using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
@@ -15,7 +15,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Roda.Common.Indago
+namespace Roda.Common.Aliquid
 {
     /// <summary>One request line to the search helper.</summary>
     public sealed class PipeRequest
@@ -93,14 +93,14 @@ namespace Roda.Common.Indago
         public static bool HostRunning() => Ask(new PipeRequest { Op = "status" }) != null;
     }
 
-    /// <summary>Starts Indago's programs.</summary>
-    public static class IndagoPrograms
+    /// <summary>Starts Aliquid's programs.</summary>
+    public static class AliquidPrograms
     {
         public const string WindowExeName = "RodaFind.exe";
         private const string HostExeName = "RodaSearchHost.exe";
         private const int HelperIsAnotherVersion = 3; // RodaSearchHost --after-update
 
-        /// <summary>The folder Indago runs from: beside Roda.exe, where Roda's setup puts its starting copy, until
+        /// <summary>The folder Aliquid runs from: beside Roda.exe, where Roda's setup puts its starting copy, until
         /// Roda's start-up names the Spoke Manager, which knows a newer one.</summary>
         public static Func<string> Folder { get; set; } = () => AppContext.BaseDirectory;
 
@@ -178,7 +178,7 @@ namespace Roda.Common.Indago
             return false;
         }
 
-        /// <summary>After a new Indago is in place: the helper runs from a protected copy, which only an administrator can
+        /// <summary>After a new Aliquid is in place: the helper runs from a protected copy, which only an administrator can
         /// replace. Asks for that (UAC) only when fast search is on and its copy is another version. After a no the
         /// older helper goes on answering.</summary>
         public static void RenewHelper()
@@ -188,7 +188,7 @@ namespace Roda.Common.Indago
                 using var p = Process.Start(new ProcessStartInfo(HostExe, "--after-update") { UseShellExecute = false, CreateNoWindow = true });
                 if (p.WaitForExit(60000) && p.ExitCode == HelperIsAnotherVersion) TurnOn();
             }
-            catch (Win32Exception ex) { ShellLogger.Warning($"Indago: the search helper could not be renewed: {ex.Message}"); } // blocked by a virus scanner, say
+            catch (Win32Exception ex) { ShellLogger.Warning($"Aliquid: the search helper could not be renewed: {ex.Message}"); } // blocked by a virus scanner, say
         }
 
         /// <summary>Closes the search windows that run from the folder, so its files can be replaced.</summary>

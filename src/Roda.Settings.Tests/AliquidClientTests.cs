@@ -1,12 +1,12 @@
 using System;
 using System.Text.Json;
-using Roda.Common.Indago;
+using Roda.Common.Aliquid;
 using Xunit;
 
 namespace Roda.Settings.Tests
 {
     // The search helper on the PC can be another version than Roda, so the two agree only on these lines.
-    public class IndagoClientTests
+    public class AliquidClientTests
     {
         [Fact]
         public void A_search_is_sent_as_the_helper_reads_it() =>

@@ -77,6 +77,8 @@ namespace Roda.FeatureDesktops.Games
         private ConsoleScan _scan = ConsoleScan.None;
         private LibraryArea _area = LibraryArea.Consoles;
         private string _selected;
+        private GameMusicView _player;
+        private string _playerFor;   // the game whose player is open in the big space (4224A)
         private bool? _covers;
         private IReadOnlyList<string> _folders = Array.Empty<string>();
         private bool _scanning;
@@ -107,6 +109,9 @@ namespace Roda.FeatureDesktops.Games
 
         /// <summary>3672A: a DOS game's music, true for MT-32; null when there are no MT-32 ROMs, and no choice is shown.</summary>
         public Func<GameEntry, bool?> DosMt32 { get; set; } = g => null;
+
+        /// <summary>4224A: a ScummVM game's music, for the player in the big space.</summary>
+        public GameMusicSource Music { get; set; }
 
         public ConsoleLibraryView()
         {
@@ -226,7 +231,7 @@ namespace Roda.FeatureDesktops.Games
             }
             _emptyPanel.Children.Add(new TextBlock
             {
-                Text = "Games for the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and more start in ares, a separate download Roda fetches when you say yes. Games for newer consoles start in their own emulator when it is on this PC: Dolphin, PCSX2, PPSSPP, RPCS3, Cemu and others.",
+                Text = "Games for the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and more start in ares. This is a separate program that Roda downloads when you say yes. Games for newer consoles start in their own emulator when it is on this PC: Dolphin, PCSX2, PPSSPP, RPCS3, Cemu and others.",
                 Foreground = Dim,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 900,
@@ -249,6 +254,12 @@ namespace Roda.FeatureDesktops.Games
                 return;
             }
             _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
+            if (_playerFor == g.Path)
+            {
+                _hero.Children.Add(_player);
+                _player.ShowPlaying();   // a missing part may have come
+                return;
+            }
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 24, 36, 26) };
             ImageSource cover = GameLibraryWindow.LoadPicture(_images, g.Cover, 600);
             if (cover != null)
@@ -284,16 +295,25 @@ namespace Roda.FeatureDesktops.Games
                 buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), true, true, () => PartAsked?.Invoke(starter.PartId), bold: true));
             else if (!starter.Found && starter.EmulatorId != null)
                 buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Point at {0}...", starter.Name), false, true, () => EmulatorAsked?.Invoke(starter.EmulatorId)));
+            if (g.HasSounds) buttons.Children.Add(Flat("Music", _playerFor == g.Path, true, () => ToggleMusic(g)));
             buttons.Children.Add(Flat("Open its folder", false, true, () => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder)));
             foreach (var (header, action, isChecked) in DosLines(g))
                 buttons.Children.Add(Flat(isChecked == null ? header : isChecked.Value ? "Music: MT-32" : "Music: General MIDI", false, starter.Found, () => ActionAsked?.Invoke(g, action)));
             _line.Children.Add(buttons);
 
             string note = g.System == null ? "Roda cannot tell which console this game is for. Say which, and Roda remembers it."
-                : !starter.Found && starter.PartId != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, a separate download. Get it, and Roda fetches it from its makers' releases.", g.System.Name, starter.Name)
+                : !starter.Found && starter.PartId != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, a separate program. Get it, and Roda downloads it from its makers' releases.", g.System.Name, starter.Name)
                 : !starter.Found && starter.Name != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, which is not on this PC. Install it, or point at it if it is somewhere Roda did not look.", g.System.Name, starter.Name)
                 : null;
             if (note != null) _line.Children.Add(new TextBlock { Text = note, Foreground = Warn, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
+        }
+
+        private void ToggleMusic(GameEntry g)
+        {
+            bool open = _playerFor != g.Path;
+            _playerFor = open ? g.Path : null;
+            _player = open ? new GameMusicView(Music, g) : null;
+            Redraw();
         }
 
         /// <summary>"NES · Last played 27 Apr 2026 · 512 KB · Started with ares".</summary>
@@ -390,12 +410,12 @@ namespace Roda.FeatureDesktops.Games
             var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 8, 0, 4) };
             panel.Children.Add(new TextBlock
             {
-                Text = "Covers: Roda can fetch each game's box picture from libretro's collection on the internet.",
+                Text = "Covers: Roda can download each game's box picture from libretro's collection on the internet.",
                 Foreground = Text,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 14, 0),
             });
-            panel.Children.Add(Flat("Fetch covers", true, true, () => CoversAnswered?.Invoke(true), bold: true));
+            panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true), bold: true));
             panel.Children.Add(Flat("Not now", false, true, () => CoversAnswered?.Invoke(false)));
             return new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
         }
@@ -477,6 +497,7 @@ namespace Roda.FeatureDesktops.Games
 
         private void OnKey(object sender, KeyEventArgs e)
         {
+            if (_hero.IsKeyboardFocusWithin) return;   // the player's own keys, and a track's new name
             if (HandleKey(e.Key)) e.Handled = true;
         }
 

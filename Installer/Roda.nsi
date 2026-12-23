@@ -313,7 +313,7 @@ Function FolderPageLeave
   ClearErrors
   CreateDirectory "$0\.roda-setup-check"
   ${If} ${Errors}
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Roda may not make folders in $0."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Roda is not allowed to make folders in $0."
     Abort
   ${EndIf}
   RMDir "$0\.roda-setup-check"

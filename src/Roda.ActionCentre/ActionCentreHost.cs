@@ -324,6 +324,7 @@ namespace Roda.ActionCentre
         // For the control channel (1804A): drive the panel without the pointer, and read its state.
         public bool PanelShown => _panel != null && _panel.IsShown;
         public bool Pinned => _options.Pinned;
+        public bool PinnedClosed => _options.PinnedClosed;
         public IReadOnlyList<System.Drawing.Rectangle> FullscreenWindows => _fullscreenWindows;
         public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
 
@@ -353,9 +354,13 @@ namespace Roda.ActionCentre
             if (_panel != null && !_panel.IsShown) Open();
         }
 
+        /// <summary>Closes the panel, and its pin with it: the pin keeps the open panel's room on the screen, so left on
+        /// it holds the windows short of a panel that is not there.</summary>
         public void ClosePanel()
         {
-            if (_panel != null && _panel.IsShown) Close();
+            if (_panel == null || !_panel.IsShown) return;
+            if (_options.Pinned) _panel.SetPinned(false);
+            Close();
         }
 
         /// <summary>Pinning opens the panel; unpinning leaves it open until the pointer has been away a moment (3201: with
@@ -371,14 +376,22 @@ namespace Roda.ActionCentre
             StartEdgeCheck();
         }
 
+        /// <summary>The rail's pin (13 Dec 2026; closed too, 23 Dec 2026) holds the panel as it is. Open, it stays open with
+        /// its room on the screen; closed, the pointer at the edge no longer opens it. A second click lets go.</summary>
+        public void TogglePin()
+        {
+            if (_panel == null) return;
+            if (_panel.IsShown || _options.Pinned) SetPinned(!_options.Pinned);
+            else _panel.SetPinnedClosed(!_options.PinnedClosed);
+        }
+
         /// <summary>The status panel's hot key and the bell: opens the panel, or closes it. Open, it stays until closed; a
         /// pinned panel is unpinned by closing it.</summary>
         public void Toggle()
         {
             if (_panel == null) return;
-            if (!_panel.IsShown) { Open(); return; }
-            if (_options.Pinned) _panel.SetPinned(false);
-            Close();
+            if (_panel.IsShown) ClosePanel();
+            else Open();
         }
 
         // 3054A: opening and closing both clear the arrow's mark, so an alert that came while the panel was open leaves none
@@ -413,7 +426,7 @@ namespace Roda.ActionCentre
             {
                 // 2551A: while a task is being typed, or a menu of the panel is open, the panel stays, wherever the pointer drifts
                 bool overPanel = _panel.IsShown && (_panel.OpenBounds.Contains(p) || _panel.IsTyping || _panel.MenuOpen);
-                bool suppressed = FullscreenOn(_edges.Any ? _edges.Current : null) || Control.MouseButtons != MouseButtons.None;
+                bool suppressed = _options.PinnedClosed || FullscreenOn(_edges.Any ? _edges.Current : null) || Control.MouseButtons != MouseButtons.None;
                 EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
                 if (a == EdgeAction.Open) { Open(); _openedByEdge = true; }
                 else if (a == EdgeAction.Close) Close();

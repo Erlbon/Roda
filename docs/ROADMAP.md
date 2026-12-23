@@ -112,7 +112,7 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 
 | Question | What | Status |
 |---|---|---|
-| 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, Add not tried**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. The block is gone: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's release v2026-12-17-02 carries both `dossier-setup.exe` and `SHA256SUMS` (seen 23 Dec 2026). Left: try Add, Update and Remove |
+| 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, Add not tried**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. The block is gone: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's release v2026-12-17-02 carries both `dossier-setup.exe` and `SHA256SUMS` (seen 23 Dec 2026). Since 23 Dec 2026 a Dossier that its own setup put elsewhere shows as installed on the page (it was offered as not installed). Left: try Add, Update and Remove |
 
 ### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3329 and 3350-3356)
 
@@ -450,7 +450,7 @@ Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
 | 930, 1302 | Jump lists | - | Not built | Not found | "mockups first" (1624B) |
 | 931 | Window previews on hover | - | Not built | Not found | Later (1623B) |
 | 1766 | Sound effects on alerts | small | Not built | Not found for the panel | "Later" |
-| 875, 880, 882, 884, 886, 893, 899, 904, 905, 909, 910 | Mouse wheel on bar buttons; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; Windows' power mode (its power plans are built, 3830A); window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items | - | Not built | Not found | "Later" |
+| 875, 880, 882, 884, 886, 893, 904, 905, 909, 910 | Mouse wheel on bar buttons; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items | - | Not built | Not found | "Later" |
 | 914, 916, 917 | Unit converter; hold-Win shortcut card; Space for quick preview | - | Not built | Not found | "Later" |
 | 1307 | Hot corners | - | Not built | Not found | "Later" |
 | 1852 (tint) | Wallpaper tinted in a colour | - | Not built | Not found | "Later" |
@@ -530,6 +530,7 @@ The code is there. What is left is a try in a running Roda, a release, or what t
 | 1863B | First VM round on the logon basics | - | Done | Rounds run on 13, 18, 19 and 22 Dec 2026 (`shell-gap-analysis.md`): signing in, the ways back, start-up programs, virtual desktops and Windows' Settings. Left: the wallpaper on each screen, Shift at sign-in with a real keyboard | A VM with two screens; a real PC |
 | 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Built (16 Dec 2026) | Spoke-Vigil PRs 3, 4, 5: Run keys, startup folders, Winlogon, IFEO, AppInit, services and drivers, scheduled tasks, browsers and their policies, the proxy and the hosts file; read only, `vigil startup`. Not yet: a broken signature reads as "not signed"; the task reader has not run on real task files (needs administrator rights); not compared entry by entry with the PowerShell doctor; Roda's Startup list window shows it and turns entries off (3220A-3226A) | - |
 | 876 | Show desktop per screen | - | Built | Right-click on the Show desktop button, and the desktop menu (PR 512); no try recorded | - |
+| 899 | Windows' power mode on the power plan item | small | Built 23 Dec 2026 | Erlend, 23 Dec 2026: "why do I not have power settings in my version of Roda?", then "Add power mode too". The item was hidden on a PC with a single plan, and Keep awake and the plan editor with it. It now always shows, and with a single plan the dial steps through Windows' power mode, for the power source in use (`PowerPlans.cs`, `PowerPlanMenu.cs`). Tried in the VM, which has a single plan (23 Dec, 18:52): the item on the rail, a step clicked, a change from outside, the tooltip, Edit plans. On a laptop with one plan, plugged in, all three steps with the flyout drawn off screen. Not tried on battery or with energy saver on. A pick closes the flyout | - |
 | (chat) | Containers box: one line per project with a status light, no containers in the band on top, "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
 | (chat) | Machines menu regrouped: no cards on top, one Other computers box with the connected ones first, one bar at the bottom for each service someone uses on this PC, Tools as a button | medium | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
 
@@ -1681,7 +1682,12 @@ Erlend, 11 Dec 2026: "Turn fanum into a spoke". The screen grabber (3d) moves ou
 | Notices | Captura's and PowerToys' MIT notices are in Spoke-Fanum's `THIRD-PARTY-NOTICES.md`; Roda's notices keep them, with the new paths, since Roda ships the code |
 | Still open | Use of `fanum.exe` without Roda, and the name check before its first release (2540B). Screen recording (section 4) goes into Spoke-Fanum when it comes |
 
-## 3aj. Built: the file search as Spoke-Indago (11 Dec 2026)
+## 3aj. Built: the file search as Spoke-Indago, now Spoke-Aliquid (11 Dec 2026)
+
+**Renamed to Spoke-Aliquid on 23 Dec 2026** (Erlend: "aliquid it is", "fits as a rip-off of everything"): the name check
+(2540B) found INDAGO as another company's trademark in software. Aliquid is Latin for "something". Code, folders, the
+submodule (`Spokes/Spoke-Aliquid`) and the repository carry the new name; what is below and in older sections says Indago.
+The names on the PC did not change.
 
 Erlend, 11 Dec 2026: "yes, turn indago into a spoke", keeping the programs' names for now. The file search (4c) moves
 out of Roda into Spoke-Indago (`github.com/Erlbon/Spoke-Indago`, Apache 2.0, in `Spokes/Spoke-Indago` as a git
@@ -1697,7 +1703,7 @@ submodule), the name section 5 gave it. What the search does is unchanged.
 | RodaPE | As before: `-p:RodaPE=true` (or `-p:IndagoPE=true`) sets Spoke-Indago's own `INDAGO_PE`, in place of `RODAPE`, so RodaFind runs the engine in its window, shows deleted files and copies to the stick |
 | Roda's look | RodaFind still reads Roda's theme from Roda's settings.json and theme files. It has its own copy of Roda's theme-name rules (`ThemeNames.cs`), which it used to compile in from Roda.Common; Roda's ThemeNamesCopyTests fails when the two differ |
 | Spokes page | A row "Spoke-Indago" with its version and Update. Remove takes a newer Indago away, and the starting copy is used again |
-| Still open | Names of its own on the PC (Indago in place of RodaFind and RodaSearchHost), which need the setup and the update to move the logon task over; its first GitHub release (`pack.ps1` makes the files), with the name check before it (2540B). The plans in section 5 (a smarter search field, search by picture; Alt+Space is built in Roda, 3ak) go into Spoke-Indago |
+| Still open | Names of its own on the PC (Indago in place of RodaFind and RodaSearchHost), which need the setup and the update to move the logon task over. The plans in section 5 (a smarter search field, search by picture; Alt+Space is built in Roda, 3ak) go into Spoke-Indago |
 
 ## 3ak. Built: the search in the centre of the screen on Alt+Space (11 Dec 2026)
 
@@ -2635,6 +2641,22 @@ Erlend, 21 Dec 2026: "I want a task manager in the top menu bar", styled on the 
 
 Order of work once answered: (1) a process snapshot (PID, parent, start time, path, private memory, CPU share, responding) with tests, and the fixes above; (2) the Tasks window with tree and flat list, sort and search; (3) End task, End now, End tree with the guards and the admin retry; (4) the admin prompt and Run new task; (5) hung programs, details, services, startup, network.
 
+## 3bg. Decided: a ScummVM game's music in the Games room (23 Dec 2026, cards 4224-4226, all answered)
+
+Erlend: "I want to have the option to click on a scummVM game and get the list over the music it contain, so we can play it at our leisure - a playlist, if you will", the same for sound effects, and "The trick here is not having to extract everything beforehand, just to list it." Page "Roda: a game's music" (outside the repo). Answers: **4224A, 4225A, 4226A, "add your suggestions"**.
+
+| Card | What | State |
+|---|---|---|
+| 4224A | A Music button on the game's line. It fills the big space above the game with the player; pressed again, the name is back | Built |
+| 4225A | A switch, Music and Effects. The games do not say which is which, so notes shorter than 20 seconds go under Effects, with the recorded sounds | Built |
+| 4226A | The playlist is the game's own list, top to bottom, with a tick on each track; Roda remembers the ones taken off. Own playlists across games (4226B) can come later | Built |
+
+The suggestions, also built: a track with only a number is "Track 33", and the pencil gives it a name Roda remembers; the music goes on when another game is picked or the room is left, and pauses when a game starts from the Games room; the next track follows by itself, an effect is heard once; the wedge is the PC's own volume; the button shows only on games Roda can read; nothing is written in the game's folder.
+
+Spoke-Otium reads the files (0.1.0.2). Read so far: Monkey Island 1 (CD) and 2, Fate of Atlantis, Day of the Tentacle, Sam & Max, The 7th Guest. Every sound it lists in those six, 876 in all, was made into a playable file on 23 Dec 2026. The notes are played by the FluidSynth that comes with DOSBox Staging, with the SoundFont from the settings or GeneralUser GS; the player offers the part that is missing. Monkey Island 2 and Fate of Atlantis were written for an MT-32, so they sound close, not the same.
+
+Tried in the test VM on 23 Dec 2026: the list, the switch, a tick and a name that are still there after a restart, Next past a track with no tick, getting DOSBox Staging from the player, and the pause when a game starts. The VM has no sound device, so playing was tried outside Roda only, on a PC with speakers. Windows plays Ogg files only with a codec pack, so Otium decodes the CD tracks of Monkey Island 1 with NVorbis (MIT; Erlend, 23 Dec 2026: "Add NVorbis"). Not built: sounds a game has only for an AdLib card (about 50 short ones in Monkey Island 2); the effects in the talking versions' voice file, which are mixed with the voices; the person's own MT-32 ROMs for this player; pausing when a web game starts (3bf). Other games to read later: The Dig, Full Throttle, Curse of Monkey Island, the games before Monkey Island, and Sierra's.
+
 ## 4. Later (ask again when this list is planned)
 
 - Facebook reels played inside the chat itself (Erlend, 22 Dec 2026). Built so far: a play button on the message opens Facebook's player in a window of its own, which plays a public reel with no sign-in (tried 22 Dec 2026). Inside the bubble needs a web view that draws in Garrio's see-through window: WebView2CompositionControl, which needs a newer Windows target than Roda builds for. Not tried: a `share/r` link.
@@ -2908,7 +2930,7 @@ decision page first.
   - Spoke-Sincere (Erlend, 8 Dec 2026: "Spoke-Sincere for hardware"): the hardware desktop's readings and the sensor helper with administrator rights (1967B, 1968A, 1770), carrying LibreHardwareMonitorLib (MPL-2.0); small USB sensor panels later (1973C).
   - Spoke-Fanum: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke"). Named Percipio until 9 Dec 2026, when Erlend renamed it (2541, section 6): "Profanum?", then "In front of the shrine", then "We can ditch Pro, and call it Fanum instead". Fanum is Latin for "shrine"; the message still comes across: "we offer up our grabs to the shrine". Percipio clashed with Skillsoft's learning platform, and "Percy" with BrowserStack's screenshot-testing tool. Its own repository since 11 Dec 2026, built into Roda as a submodule (3ai).
   - Spoke-Fingo: creative work, image and video editing (Erlend, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
-  - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out". Its own repository since 11 Dec 2026, built into Roda as a submodule (3aj).
+  - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out". Spoke-Aliquid since 23 Dec 2026 (3aj). Its own repository since 11 Dec 2026, built into Roda as a submodule (3aj).
     Wanted for it (Erlend, 9 Dec 2026, no card yet): Alt+Space zooms the search toward the user: it takes the centre of the screen with a dropdown, for the more serious queries (the box in the status panel and menu bar stays for quick ones). "We also need to add a lot of logic to that search field" ("Det skal få kjørt seg"). First piece, decided 2558A: commands start with a space and the verb turns bold (see `docs/action-centre-handover.md`). Check before building: the launcher already answers Alt+Space (the "What is where" card 2012 names it), and Alt+Space is Windows' own window menu; one of them has to give way or the two share the key. Built 11 Dec 2026 (3ak): Roda's search has Alt+Space; the window menu stays on a right-click on a title bar.
     - Search by picture (Erlend, 9 Dec 2026: "add the dhash to roda roadmap for the seeker"): find the pictures that look like a given one, wherever they are on the PC's disks, also when they were resized, re-saved in another format or downloaded twice under another name. "Where else do I have this picture?", and near-copies of the same picture side by side. Not decided: where it shows (RodaFind, a right-click item on a picture), and which disks are indexed by default.
       - The fingerprint is a dHash: a 64-bit difference hash of a 9x8 greyscale thumbnail, each bit saying whether a pixel is brighter than its right-hand neighbour; two pictures are the same when at most 8 bits differ (unrelated pictures differ by about 32). Near-blank pictures (greyscale standard deviation under 10) are never matched, since they all hash alike. Exactly as in cbzredactor (`core/credit_pages.py`, `dhash`, `is_plain`, MATCH_DISTANCE 8), so Indago's fingerprints and cbzredactor's comic-cover stamps can be compared. cbzredactor is GPL-3.0: Indago writes its own C# for it (the algorithm is a few lines and widely published), or Erlend relicenses that part of his own code.

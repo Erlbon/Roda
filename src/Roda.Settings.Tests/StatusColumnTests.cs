@@ -56,6 +56,16 @@ namespace Roda.Settings.Tests
             Assert.Equal(keepsOpen, StatusColumn.BellKeepsOpen(open, pinned));
         }
 
+        [Theory]
+        [InlineData(false, false, false, false)]   // closed, not pinned
+        [InlineData(false, false, true, true)]     // pinned closed
+        [InlineData(true, false, true, false)]     // pinned closed, then opened by the bell: the pin does not hold it open
+        [InlineData(true, true, false, true)]      // pinned open
+        public void The_pin_is_in_only_when_it_holds_the_panel_as_it_is(bool open, bool pinned, bool pinnedClosed, bool isIn)
+        {
+            Assert.Equal(isIn, StatusColumn.PinIsIn(open, pinned, pinnedClosed));
+        }
+
         [Fact]
         public void A_menu_from_the_rail_opens_on_its_left_level_with_the_item() // 3063
         {

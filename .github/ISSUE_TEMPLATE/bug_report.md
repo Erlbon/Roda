@@ -1,28 +1,31 @@
 ---
 name: Bug report
-about: Report issues with Cairo here.
+about: Tell us about something in Roda that does not work.
+labels: bug
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+<!-- This page is public. Do not write passwords, names or other private information.
+     For a security problem, do not use this form. Write to erlbon@proton.me. -->
 
-**Steps to reproduce**
-1. 
-2. 
-3. 
+**What went wrong?**
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
 
-**System information:**
- - Windows version: 
- - Cairo version: 
- - 32-bit or 64-bit: 
- - In Cairo Settings > Advanced, is Cairo set as shell?: 
+**What did you do before it happened?**
+1.
+2.
+3.
 
-**Additional context**
-Add any other context about the problem here.
+**What did you expect to happen?**
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+
+**Your PC**
+- Roda version (open the Roda menu: the number is after the name "Roda"):
+- Windows version (press Win+R, type `winver`, press Enter):
+- How Roda starts (Roda settings > Starting Roda): Windows only / Roda beside Windows / Roda as your desktop
+
+**Pictures and log (optional)**
+<!-- Add a picture of the problem if you can.
+     The log is in Roda settings > Roda and its parts > Advanced > Open the log folder.
+     Read it before you add it here, and remove private information. -->
+

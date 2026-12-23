@@ -541,7 +541,7 @@ namespace Roda.MenuBar
 
         public void ClearData(AndroidTile app)
         {
-            if (MessageBox.Show(L("Clear the data of {0}? Its settings, accounts and files inside the app are deleted.", app.Name), L("Android apps"),
+            if (MessageBox.Show(L("Clear the data of {0}? Its settings, accounts and files inside the app are deleted. This cannot be undone.", app.Name), L("Android apps"),
                     MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             RunAndRefresh(app, e => e.ClearData(app.Package), L("The data of {0} could not be cleared: {1}"));
         }

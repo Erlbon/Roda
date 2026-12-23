@@ -124,9 +124,11 @@ namespace Roda.Common.Spokes
 
         /// <summary>
         /// 2625B: finds a part. A Spoke is looked for in the folder its record names first, then in its own folder; its
-        /// record says whether Roda or its own setup put it there. Other parts are in their folder or not at all.
+        /// record says whether Roda or its own setup put it there. A part that Roda installs with its own setup (Dossier) can also
+        /// be where the person ran that setup themself (<paramref name="setupFolder"/>). Other parts are in their folder or not at all.
         /// </summary>
-        public static PartPlace Locate(PartEntry e, string ownFolder, ISpokeRegistry registry, string oldFolder = null)
+        public static PartPlace Locate(PartEntry e, string ownFolder, ISpokeRegistry registry, string oldFolder = null,
+            string setupFolder = null)
         {
             if (e == null) return new PartPlace();
             string name = NameOf(e);
@@ -138,6 +140,7 @@ namespace Roda.Common.Spokes
             bool there = PartFiles.IsThere(ownFolder, e.Check);
             if (!there && !string.IsNullOrEmpty(oldFolder) && PartFiles.IsThere(oldFolder, e.Check))
                 return new PartPlace { Folder = oldFolder, There = true, OwnSetup = ownSetup, OwnVersion = ownSetup ? record.Version : null };
+            if (!there && setupFolder != null) return new PartPlace { Folder = setupFolder, There = true, OwnSetup = true };
             return new PartPlace { Folder = ownFolder, There = there, OwnSetup = there && ownSetup, OwnVersion = there && ownSetup ? record.Version : null };
         }
 

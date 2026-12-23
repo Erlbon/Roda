@@ -369,7 +369,7 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.MuteProgram = (pid, mute) => { Roda.MenuBarExtensions.ProgramMute.Set(pid, mute); };
             // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
-            Roda.Common.Indago.IndagoPrograms.Folder = () => spokes.PlaceOf(spokes.Find("indago")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
+            Roda.Common.Aliquid.AliquidPrograms.Folder = () => spokes.PlaceOf(spokes.Find("aliquid")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
             Roda.ActionCentre.VigilProgram.Folder = () => spokes.PlaceOf(spokes.Find("vigil")).Folder ?? AppContext.BaseDirectory;
             Roda.Programs.CapioClient.Folder = () => spokes.PlaceOf(spokes.Find("capio")).Folder ?? AppContext.BaseDirectory;
             // Fanum runs as long as Roda does, so it is ended while its files change; Capio's work is waited for

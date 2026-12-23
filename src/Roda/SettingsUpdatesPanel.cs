@@ -53,7 +53,7 @@ namespace Roda
             left.Children.Add(_txtUpdateNewest);
             _txtUpdateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
             if (!installed)
-                _txtUpdateStatus.Text = DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
+                _txtUpdateStatus.Text = DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself. Download the new zip from the release page.");
             left.Children.Add(_txtUpdateStatus);
             grid.Children.Add(left);
 
@@ -66,7 +66,7 @@ namespace Roda
             else
             {
                 _btnUpdate = new Button { Content = "Open the release page", Padding = new Thickness(10, 2, 10, 2),
-                    ToolTip = "This Roda was unzipped into a folder of your own, so the new zip is fetched by hand." };
+                    ToolTip = "You unzipped this Roda into a folder of your own, so you download the new zip yourself." };
                 _btnUpdate.Click += (s, e) => ShellHelper.StartProcess(UpdateLook.Found?.PageUrl ?? UpdateRules.ReleasesPage);
             }
             _btnUpdate.VerticalAlignment = VerticalAlignment.Top;
@@ -207,7 +207,7 @@ namespace Roda
             else
             {
                 showNewest(release);
-                _txtUpdateStatus.Text = RodaUpdater.InstalledWithSetup ? "" : DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
+                _txtUpdateStatus.Text = RodaUpdater.InstalledWithSetup ? "" : DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself. Download the new zip from the release page.");
             }
             showUpdateState();
             showSpokes();

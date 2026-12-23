@@ -23,6 +23,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.ActionCentre;
 using Roda.Common;
@@ -42,8 +43,7 @@ namespace Roda.MenuBar.FreeSpace
 
         private readonly TextBlock _free = new TextBlock { FontSize = 18, Margin = new Thickness(0, 0, 0, 14) };
 
-        private readonly TextBlock _cleanStatus = Line();
-        private readonly RodaWheel _cleanBar = Wheel();
+        private readonly WaitLine _cleanLine = new WaitLine();
         private readonly Button _cleanStop = new Button { Content = "Stop", MinWidth = 70, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
         private readonly StackPanel _items = new StackPanel();
         private readonly Button _clean = new Button { MinWidth = 200, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
@@ -53,8 +53,7 @@ namespace Roda.MenuBar.FreeSpace
         private CancellationTokenSource _getting;
         private (string python, string script)? _peroxide;
 
-        private readonly TextBlock _folderStatus = Line();
-        private readonly RodaWheel _folderBar = Wheel();
+        private readonly WaitLine _folderLine = new WaitLine();
         private readonly Button _folderStop = new Button { Content = "Stop", MinWidth = 70, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
         private readonly TextBlock _path = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(8, 0, 8, 0) };
         private readonly Button _up = new Button { Content = "Up", MinWidth = 60, IsEnabled = false };
@@ -141,35 +140,84 @@ namespace Roda.MenuBar.FreeSpace
                     // button asked for first
                     if (foldersFirst)
                     {
-                        Busy(_cleanStatus, _cleanBar, "Starts when the folders are added up.", false);
+                        _cleanLine.Begin("Waiting. Starts when the folders are added up.");
                         await CountFoldersAsync();
                         await LookAsync();
                     }
                     else
                     {
-                        Busy(_folderStatus, _folderBar, "Starts when the look for things to clean is done.", false);
+                        _folderLine.Begin("Waiting. Starts when the look for things to clean is done.");
                         await LookAsync();
                         await CountFoldersAsync();
                     }
                 }
-                catch (OperationCanceledException) { }   // the window was closed
+                catch (OperationCanceledException)
+                {
+                    // the window was closed
+                    _cleanLine.End("");
+                    _folderLine.End("");
+                }
             };
         }
 
         // ---- the window's parts ---------------------------------------------------------------------------------------
 
-        private static TextBlock Line() => new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-
-        private static RodaWheel Wheel() => new RodaWheel { Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
-
-        /// <summary>The wheel, then the text: Roda's way of saying something is being waited for.</summary>
-        private static UIElement StatusLine(RodaWheel wheel, TextBlock text)
+        /// <summary>One side's status. While something is waited for, the wheel rolls beside the elapsed time in large type,
+        /// with a percent when the work can say one; what is being done stands on a line of its own below (Erlend, 23 Dec
+        /// 2026: a time in the middle of a sentence is hard to read).</summary>
+        private sealed class WaitLine : StackPanel
         {
-            var line = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            DockPanel.SetDock(wheel, Dock.Left);
-            line.Children.Add(wheel);
-            line.Children.Add(text);
-            return line;
+            private readonly StackPanel _clock = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed };
+            private readonly TextBlock _time = new TextBlock { FontSize = 22, VerticalAlignment = VerticalAlignment.Center };
+            private readonly TextBlock _percent = new TextBlock { FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0) };
+            // as wide as its text, not as the side: AutoTranslate sees a new text by its change of size
+            private readonly TextBlock _text = new TextBlock { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left };
+            // a timer of one second can tick just before the second is full, and the clock would stand still for two
+            private readonly DispatcherTimer _tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            private DateTime _started;
+            private Func<string> _readPercent;
+
+            public WaitLine()
+            {
+                Margin = new Thickness(0, 0, 0, 6);
+                _clock.Children.Add(new RodaWheel { Width = 28, Height = 28, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+                _clock.Children.Add(_time);
+                _clock.Children.Add(_percent);
+                Children.Add(_clock);
+                Children.Add(_text);
+                _tick.Tick += (s, e) => ShowClock();
+            }
+
+            public string Percent { set => _percent.Text = value; }
+
+            /// <summary>Starts the clock from 0:00; <paramref name="readPercent"/> is asked at each tick.</summary>
+            public void Begin(string text, Func<string> readPercent = null)
+            {
+                _started = DateTime.UtcNow;
+                _readPercent = readPercent;
+                _percent.Text = "";
+                _text.Text = text;
+                ShowClock();
+                _clock.Visibility = Visibility.Visible;
+                _tick.Start();
+            }
+
+            /// <summary>The next step of the same wait: the clock goes on.</summary>
+            public void Step(string text) => _text.Text = text;
+
+            public void End(string text)
+            {
+                _tick.Stop();
+                _clock.Visibility = Visibility.Collapsed;
+                _text.Text = text;
+            }
+
+            private void ShowClock()
+            {
+                var elapsed = DateTime.UtcNow - _started;
+                _time.Text = elapsed.ToString(elapsed.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss");
+                if (_readPercent?.Invoke() is string percent) _percent.Text = percent;
+            }
         }
 
         /// <summary>A heading over a thin double line (2723).</summary>
@@ -213,7 +261,7 @@ namespace Roda.MenuBar.FreeSpace
             AutomationProperties.SetName(_clean, "Clean the ticked items");
             var top = new StackPanel();
             top.Children.Add(Heading("Can be cleaned"));
-            top.Children.Add(StatusLine(_cleanBar, _cleanStatus));
+            top.Children.Add(_cleanLine);
             top.Children.Add(_cleanStop);
             var side = new DockPanel();
             DockPanel.SetDock(top, Dock.Top);
@@ -235,7 +283,7 @@ namespace Roda.MenuBar.FreeSpace
             _nav.Children.Add(_path);
             var top = new StackPanel();
             top.Children.Add(Heading("What takes up the space"));
-            top.Children.Add(StatusLine(_folderBar, _folderStatus));
+            top.Children.Add(_folderLine);
             top.Children.Add(_folderStop);
             top.Children.Add(_nav);
             var side = new DockPanel();
@@ -261,84 +309,58 @@ namespace Roda.MenuBar.FreeSpace
             _free.Text = $"{_drive.Substring(0, 2)} has {FreeSpaceRules.Size(free)} free of {FreeSpaceRules.Size(total)} ({free * 100.0 / total:0.#} %).";
         }
 
-        private static void Busy(TextBlock status, RodaWheel wheel, string text, bool busy)
-        {
-            status.Text = text;
-            wheel.Progress = double.NaN;
-            wheel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        /// <summary>Waits for <paramref name="work"/> while the status line shows how long it has run, once a second: a long
-        /// step must never look frozen.</summary>
-        private async Task<T> WithElapsedAsync<T>(Task<T> work, TextBlock status, RodaWheel wheel, Func<string, string> text, bool pollProgress = false)
-        {
-            var started = DateTime.UtcNow;
-            Busy(status, wheel, text("0:00"), true);
-            while (!work.IsCompleted)
-            {
-                await Task.WhenAny(work, Task.Delay(1000, _closing.Token));
-                if (work.IsCompleted) break;
-                string elapsed = $"{DateTime.UtcNow - started:m\\:ss}";
-                var p = pollProgress ? ReadProgress() : null;
-                if (p == null) { Busy(status, wheel, text(elapsed), true); continue; }
-                // item n has started, so n-1 are done
-                double done = (p.Value.N - 1.0) / p.Value.Of;
-                Busy(status, wheel, text($"{elapsed}, {done * 100:0} %, now kind {p.Value.N} of {p.Value.Of}"), true);
-                wheel.Progress = done;
-            }
-            return await work;
-        }
-
         private string ProgressFile => Path.Combine(_work, "progress.jsonl");
 
-        private (int N, int Of, string Id)? ReadProgress()
+        /// <summary>How far PEroxide is, "40 % (13/30)"; null while it has not said.</summary>
+        private string ReadPercent()
         {
             try
             {
                 using var f = new FileStream(ProgressFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                return FreeSpaceRules.ReadProgress(new StreamReader(f).ReadToEnd());
+                // item n has started, so n-1 are done
+                return FreeSpaceRules.ReadProgress(new StreamReader(f).ReadToEnd()) is var (n, of, _) ? $"{(n - 1) * 100 / of} % ({n}/{of})" : null;
             }
-            catch (IOException) { return null; }   // not written yet, or being written
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return null; }   // not written yet, or being written
         }
 
         // ---- fetching what is missing (3072A) ---------------------------------------------------------------------------
 
         /// <summary>The part's folder, fetched first when it is not on this PC; null (with the reason shown and logged)
         /// when it cannot be had.</summary>
-        private async Task<string> PartFolderAsync(string id, string what, TextBlock status, RodaWheel bar, Button stop)
+        private async Task<string> PartFolderAsync(string id, string what, WaitLine line, Button stop)
         {
             var manager = SpokeManager.Instance;
             var part = manager.Find(id);
             if (part == null)
             {
                 ShellLogger.Warning($"Free up space: {id} is not on this PC, and Roda's list of parts has no {id}");
-                Busy(status, bar, $"{what} is not on this PC, and Roda cannot get it: it is not on Roda's list of parts.", false);
+                line.End($"{what} is not on this PC, and Roda cannot get it: it is not on Roda's list of parts.");
                 return null;
             }
             string folder = manager.FolderOf(part);
             if (manager.IsThere(part)) return folder;
 
             ShellLogger.Info($"Free up space: {part.Name} is not in {folder}; getting it");
-            Busy(status, bar, $"{what} is not on this PC. Getting it...", true);
+            line.Begin($"{what} is not on this PC. Getting it...");
             _getting = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
             stop.Visibility = Visibility.Visible;
             try
             {
                 var lookup = await manager.LookUpAsync(part, _getting.Token);
                 string size = lookup.File != null ? $" ({FreeSpaceRules.Size(lookup.File.Size)})" : "";
-                status.Text = $"{what} is not on this PC. Getting it{size}...";
-                var progress = new Progress<double>(p => bar.Progress = p);
+                line.Step($"{what} is not on this PC. Getting it{size}...");
+                var progress = new Progress<double>(p => line.Percent = $"{p * 100:0} %");
                 string why = await manager.InstallAsync(part, progress, _getting.Token);
                 if (why == null) return folder;
                 ShellLogger.Warning($"Free up space: {part.Name} could not be fetched: {why}");
-                Busy(status, bar, why == "cancelled"
+                line.End(why == "cancelled"
                     ? $"{what} is not on this PC. Getting it was stopped."
-                    : $"{what} is not on this PC, and Roda could not get it: {why}.", false);
+                    : $"{what} is not on this PC, and Roda could not get it: {why}.");
                 return null;
             }
             catch (OperationCanceledException)
             {
-                Busy(status, bar, $"{what} is not on this PC. Getting it was stopped.", false);
+                line.End($"{what} is not on this PC. Getting it was stopped.");
                 return null;
             }
             finally
@@ -355,31 +377,30 @@ namespace Roda.MenuBar.FreeSpace
         {
             if (_peroxide == null)
             {
-                string folder = await PartFolderAsync("peroxide", "PEroxide, the cleaner,", _cleanStatus, _cleanBar, _cleanStop);
+                string folder = await PartFolderAsync("peroxide", "PEroxide, the cleaner,", _cleanLine, _cleanStop);
                 if (folder == null) return -1;
                 _peroxide = (Path.Combine(folder, "python.exe"), Path.Combine(folder, "app", "peroxide.py"));
             }
             var (python, script) = _peroxide.Value;
-            Busy(_cleanStatus, _cleanBar, $"Looking for things to clean on {_drive.Substring(0, 2)}... Nothing is deleted.", true);
             _clean.IsEnabled = false;
             try
             {
                 Directory.CreateDirectory(_work);
-                var (listCode, listJson, listErr) = await WithElapsedAsync(RunAsync(python, $"-I \"{script}\" list"), _cleanStatus, _cleanBar,
-                    t => $"Looking for things to clean on {_drive.Substring(0, 2)}... {t}. Step 1 of 2: reading PEroxide's list. Nothing is deleted.");
+                File.Delete(ProgressFile);
+                _cleanLine.Begin($"Looking for things to clean on {_drive.Substring(0, 2)}. Step 1 of 2: reading PEroxide's list. Nothing is deleted.", ReadPercent);
+                var (listCode, listJson, listErr) = await RunAsync(python, $"-I \"{script}\" list");
                 var items = FreeSpaceRules.ReadItems(listJson);
                 if (listCode != 0 || items.Count == 0) return Failed("its list of items could not be read", listErr);
                 string outJson = Path.Combine(_work, "look.json");
                 File.Delete(outJson);
-                File.Delete(ProgressFile);
-                var (code, _, err) = await WithElapsedAsync(RunAsync(python, FreeSpaceRules.PeroxideArgs(script, "preview", items.Select(i => i.Id), _drive, _work, outJson)), _cleanStatus, _cleanBar,
-                    t => $"Looking for things to clean on {_drive.Substring(0, 2)}... {t}. Step 2 of 2: measuring {items.Count} kinds. This can take a few minutes. Nothing is deleted.", pollProgress: true);
+                _cleanLine.Step($"Looking for things to clean on {_drive.Substring(0, 2)}. Step 2 of 2: measuring {items.Count} kinds. This can take a few minutes. Nothing is deleted.");
+                var (code, _, err) = await RunAsync(python, FreeSpaceRules.PeroxideArgs(script, "preview", items.Select(i => i.Id), _drive, _work, outJson));
                 var result = File.Exists(outJson) ? FreeSpaceRules.ReadResult(File.ReadAllText(outJson)) : null;
                 if (code != 0 || result == null) return Failed("its look did not finish", err);
                 foreach (var i in items) i.Bytes = result.Bytes.TryGetValue(i.Id, out long b) ? b : 0;
                 _found = items;
                 ShowItems();
-                Busy(_cleanStatus, _cleanBar, $"{FreeSpaceRules.Size(result.TotalBytes)} can be cleaned. Nothing is deleted until you press Clean.", false);
+                _cleanLine.End($"{FreeSpaceRules.Size(result.TotalBytes)} can be cleaned. Clean deletes the ticked items. This cannot be undone.");
                 ShellLogger.Info($"Free up space: PEroxide's look of {_drive} found {result.TotalBytes} bytes ({result.Errors} errors)");
                 return result.TotalBytes;
             }
@@ -391,7 +412,7 @@ namespace Roda.MenuBar.FreeSpace
             long Failed(string why, string detail)
             {
                 ShellLogger.Warning($"Free up space: PEroxide ({python}): {why}: {detail}");
-                Busy(_cleanStatus, _cleanBar, $"PEroxide could not look at {_drive.Substring(0, 2)}: {why}. Roda's log has the details.", false);
+                _cleanLine.End($"PEroxide could not look at {_drive.Substring(0, 2)}: {why}. Roda's log has the details.");
                 return -1;
             }
         }
@@ -459,19 +480,19 @@ namespace Roda.MenuBar.FreeSpace
             {
                 // 3402: an administrator runs only a copy in %ProgramFiles%\Roda that only administrators can change
                 string tag = SpokeManager.Instance.Records.Get("peroxide")?.Tag;
-                Busy(_cleanStatus, _cleanBar, "Checking PEroxide's protected copy...", true);
+                _cleanLine.Begin("Checking PEroxide's protected copy...");
                 var copy = await ProtectedFolder.EnsureAsync("peroxide", tag,
-                    () => Dispatcher.Invoke(() => Busy(_cleanStatus, _cleanBar, "Clean runs PEroxide as an administrator, from a protected copy in Program Files. Windows asks once to make that copy...", true)), _closing.Token);
+                    () => Dispatcher.Invoke(() => _cleanLine.Step("Clean runs PEroxide as an administrator, from a protected copy in Program Files. Windows asks once to make that copy...")), _closing.Token);
                 if (copy.Cancelled)
                 {
-                    Busy(_cleanStatus, _cleanBar, "Nothing was cleaned: Windows' question about an administrator was answered No.", false);
+                    _cleanLine.End("Nothing was cleaned: Roda did not get administrator rights.");
                     ShowCleanButton();
                     return;
                 }
                 if (copy.Problem != null)
                 {
                     ShellLogger.Warning($"Free up space: no protected copy of PEroxide: {copy.Problem}");
-                    Busy(_cleanStatus, _cleanBar, $"Nothing was cleaned: Roda could not make the protected copy of PEroxide: {copy.Problem}.", false);
+                    _cleanLine.End($"Nothing was cleaned: Roda could not make the protected copy of PEroxide: {copy.Problem}.");
                     ShowCleanButton();
                     return;
                 }
@@ -481,7 +502,7 @@ namespace Roda.MenuBar.FreeSpace
                     script = ProtectedFolder.PathOf("peroxide", "app", "peroxide.py");
                     if (!ProtectedFolder.IsProtected(python) || !ProtectedFolder.IsProtected(script))
                     {
-                        Busy(_cleanStatus, _cleanBar, "Nothing was cleaned: the protected copy of PEroxide did not pass Roda's check.", false);
+                        _cleanLine.End("Nothing was cleaned: the protected copy of PEroxide did not pass Roda's check.");
                         ShowCleanButton();
                         return;
                     }
@@ -491,9 +512,6 @@ namespace Roda.MenuBar.FreeSpace
                     ShellLogger.Warning("Free up space: PEroxide has no release on GitHub to check a protected copy against; it runs from its own folder");
                     unprotected = true;
                 }
-                Busy(_cleanStatus, _cleanBar, unprotected
-                    ? "Cleaning... Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected."
-                    : "Cleaning... Files in use are left alone.", true);
                 ShellLogger.Info($"Free up space: cleaning {string.Join(",", ticked.Select(i => i.Id))} on {_drive}");
                 // The elevated run writes clean.json and progress.jsonl as an administrator, and a file made that way
                 // inherits only the folder's administrator rights: Roda, not elevated, was then refused its own result
@@ -513,60 +531,61 @@ namespace Roda.MenuBar.FreeSpace
                     WindowStyle = ProcessWindowStyle.Hidden,
                     WorkingDirectory = _work,
                 });
-                var exited = p.WaitForExitAsync(_closing.Token);
-                await WithElapsedAsync(exited.ContinueWith(_ => 0), _cleanStatus, _cleanBar, unprotected
-                    ? t => $"Cleaning... {t}. Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected."
-                    : t => $"Cleaning... {t}. Files in use are left alone.", pollProgress: true);
-                await exited;
+                _cleanLine.Begin(unprotected
+                    ? "Cleaning... Files in use are left alone. PEroxide has no release on GitHub to check against, so it runs from its own folder, which is not protected."
+                    : "Cleaning... Files in use are left alone.", ReadPercent);
+                await p.WaitForExitAsync(_closing.Token);
                 var result = File.Exists(outJson) ? FreeSpaceRules.ReadResult(File.ReadAllText(outJson)) : null;
                 ShowFree();
                 if (p.ExitCode != 0 || result == null)
                 {
                     ShellLogger.Warning($"Free up space: PEroxide's clean of {_drive} ended with {p.ExitCode}; see {_work}");
-                    Busy(_cleanStatus, _cleanBar, "The clean did not finish. Roda's log has the details.", false);
+                    _cleanLine.End("The clean did not finish. Roda's log has the details.");
                     return;
                 }
                 ShellLogger.Info($"Free up space: PEroxide cleaned {result.TotalBytes} bytes on {_drive} ({result.Errors} errors)");
                 long left = await LookAsync();
                 if (left >= 0)
-                    Busy(_cleanStatus, _cleanBar, $"Cleaned {FreeSpaceRules.Size(result.TotalBytes)}. {FreeSpaceRules.Size(left)} more can be cleaned (files in use, or items not ticked).", false);
+                    _cleanLine.End($"Cleaned {FreeSpaceRules.Size(result.TotalBytes)}. {FreeSpaceRules.Size(left)} more can be cleaned (files in use, or items not ticked).");
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 // ERROR_CANCELLED: Windows' question was answered No
-                Busy(_cleanStatus, _cleanBar, "Nothing was cleaned: Windows' question about an administrator was answered No.", false);
+                _cleanLine.End("Nothing was cleaned: Roda did not get administrator rights.");
                 ShowCleanButton();
             }
             catch (Win32Exception ex)
             {
                 ShellLogger.Warning($"Free up space: PEroxide's clean could not be started: {ex.Message}");
-                Busy(_cleanStatus, _cleanBar, "The clean could not be started. Roda's log has the details.", false);
+                _cleanLine.End("The clean could not be started. Roda's log has the details.");
                 ShowCleanButton();
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 ShellLogger.Warning($"Free up space: the clean's files in {_work} could not be used: {ex}");
                 ShowFree();
-                Busy(_cleanStatus, _cleanBar, "The clean may have run, but Roda could not read what it did. Roda's log has the details.", false);
+                _cleanLine.End("The clean may have run, but Roda could not read what it did. Roda's log has the details.");
                 ShowCleanButton();
             }
-            catch (OperationCanceledException) { }   // the window was closed; the clean itself runs to its end
+            catch (OperationCanceledException) { _cleanLine.End(""); }   // the window was closed; the clean itself runs to its end
         }
 
         // ---- gdu: the biggest folders (3071B) ---------------------------------------------------------------------------
 
         private async Task CountFoldersAsync()
         {
-            string folder = await PartFolderAsync("gdu", "gdu, which adds up the folders,", _folderStatus, _folderBar, _folderStop);
+            string folder = await PartFolderAsync("gdu", "gdu, which adds up the folders,", _folderLine, _folderStop);
             if (folder == null) return;
-            Busy(_folderStatus, _folderBar, $"Adding up the folders on {_drive.Substring(0, 2)}... This can take a minute or two. It only reads.", true);
+            _folderLine.Begin($"Adding up the folders on {_drive.Substring(0, 2)}. This can take a few minutes. It only reads.");
             string outJson = Path.Combine(_work, "folders.json");
             try
             {
                 Directory.CreateDirectory(_work);
                 File.Delete(outJson);
-                var (code, _, err) = await WithElapsedAsync(RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson)), _folderStatus, _folderBar,
-                    t => $"Adding up the folders on {_drive.Substring(0, 2)}... {t}. This can take a minute or two. It only reads.");
+                var d = new DriveInfo(_drive);
+                long used = d.TotalSize - d.TotalFreeSpace;
+                var (code, _, err) = await RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson),
+                    line => { if (FreeSpaceRules.FolderPercent(line, used) is string percent) _folderLine.Percent = percent; });
                 double aspect = _map.Aspect;
                 var (root, map) = code == 0 && File.Exists(outJson)
                     ? await Task.Run(() => { string text = File.ReadAllText(outJson); return (FreeSpaceRules.ReadGdu(text), SpaceMapView.Prepare(text, aspect)); })
@@ -574,10 +593,10 @@ namespace Roda.MenuBar.FreeSpace
                 if (root == null || map == null)
                 {
                     ShellLogger.Warning($"Free up space: gdu on {_drive} ended with {code}: {err}");
-                    Busy(_folderStatus, _folderBar, "The folders could not be added up. Roda's log has the details.", false);
+                    _folderLine.End("The folders could not be added up. Roda's log has the details.");
                     return;
                 }
-                Busy(_folderStatus, _folderBar, "Click a box to go into it. Nothing is deleted from here.", false);
+                _folderLine.End("Click a box to go into it. Nothing is deleted from here.");
                 _driveRoot = root;
                 _map.Load(map);
                 ShowFolder(root);
@@ -585,7 +604,7 @@ namespace Roda.MenuBar.FreeSpace
             catch (Exception ex) when (ex is Win32Exception || ex is IOException || ex is UnauthorizedAccessException)
             {
                 ShellLogger.Warning($"Free up space: gdu could not be started: {ex.Message}");
-                Busy(_folderStatus, _folderBar, "The folders could not be added up. Roda's log has the details.", false);
+                _folderLine.End("The folders could not be added up. Roda's log has the details.");
             }
         }
 
@@ -651,7 +670,15 @@ namespace Roda.MenuBar.FreeSpace
 
         // ---- running a program without a window -------------------------------------------------------------------------
 
-        private async Task<(int code, string output, string error)> RunAsync(string exe, string args)
+        private static async Task<string> ReadLinesAsync(StreamReader from, Action<string> onLine)
+        {
+            while (await from.ReadLineAsync() is string line) onLine(line);
+            return "";
+        }
+
+        /// <summary>Runs it to its end; with <paramref name="onLine"/> each line of its output goes there as it comes, and
+        /// the output returned is empty.</summary>
+        private async Task<(int code, string output, string error)> RunAsync(string exe, string args, Action<string> onLine = null)
         {
             var psi = new ProcessStartInfo(exe, args)
             {
@@ -662,7 +689,7 @@ namespace Roda.MenuBar.FreeSpace
                 WorkingDirectory = _work,
             };
             using var p = Process.Start(psi);
-            var output = p.StandardOutput.ReadToEndAsync();
+            var output = onLine == null ? p.StandardOutput.ReadToEndAsync() : ReadLinesAsync(p.StandardOutput, onLine);
             var error = p.StandardError.ReadToEndAsync();
             try
             {

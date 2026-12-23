@@ -9,7 +9,7 @@
 // path or a hash from a folder the user can write to; it only says which part and which release tag. Before Roda elevates
 // a program it asks IsProtected, which reads the folder's owner and ACL again.
 //
-// Why not HelperPlace (Spoke-Indago): it lives in a Spoke repository, and Roda.Common cannot depend on that. The rule
+// Why not HelperPlace (Spoke-Aliquid): it lives in a Spoke repository, and Roda.Common cannot depend on that. The rule
 // for who may write is the same (AccessProblem is a copy of its rule).
 using ManagedShell.Common.Logging;
 using Roda.Common.Updates;
@@ -225,7 +225,7 @@ namespace Roda.Common
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)   // ERROR_CANCELLED: no at the UAC prompt
             {
-                return (false, "Windows' question about an administrator was answered No", true);
+                return (false, "Roda did not get administrator rights", true);
             }
             catch (Win32Exception ex)
             {

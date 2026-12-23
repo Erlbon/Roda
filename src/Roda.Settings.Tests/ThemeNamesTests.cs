@@ -130,19 +130,19 @@ namespace Roda.Settings.Tests
         }
     }
 
-    // 11 Dec 2026: RodaFind moved to Spoke-Indago and keeps its own copy of the theme-name rules (it used to compile
+    // 11 Dec 2026: RodaFind moved to Spoke-Aliquid and keeps its own copy of the theme-name rules (it used to compile
     // Roda's file in as a link). Everything from "public const string Dark" to the end must stay the same in both.
     public class ThemeNamesCopyTests
     {
         private const string From = "        public const string Dark = \"Dark\";";
 
         [Fact]
-        public void Spoke_Indago_has_the_same_theme_name_rules_as_Roda()
+        public void Spoke_Aliquid_has_the_same_theme_name_rules_as_Roda()
         {
             string src = SourceFolder();
             string roda = Rules(Path.Combine(src, "Roda.Common", "ThemeNames.cs"));
-            string copy = Rules(Path.Combine(src, "..", "Spokes", "Spoke-Indago", "src", "Indago.Find", "ThemeNames.cs"));
-            Assert.True(roda == copy, "Spokes/Spoke-Indago/src/Indago.Find/ThemeNames.cs differs from Roda.Common/ThemeNames.cs " +
+            string copy = Rules(Path.Combine(src, "..", "Spokes", "Spoke-Aliquid", "src", "Aliquid.Find", "ThemeNames.cs"));
+            Assert.True(roda == copy, "Spokes/Spoke-Aliquid/src/Aliquid.Find/ThemeNames.cs differs from Roda.Common/ThemeNames.cs " +
                 "from \"public const string Dark\" down: copy Roda's text there (RodaFind reads Roda's saved theme names)");
         }
 

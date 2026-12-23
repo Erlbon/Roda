@@ -104,7 +104,7 @@ namespace Roda.Places
                     return new MoveProblem("Roda's folder holds {0}, and {1} has {2} free.", SizeText(measure.Bytes), root, SizeText(free));
             }
             if (!MayWrite(to))
-                return new MoveProblem("Roda may not make folders in {0}.", NearestFolder(to));
+                return new MoveProblem("Roda is not allowed to make folders in {0}.", NearestFolder(to));
             return null;
         }
 
