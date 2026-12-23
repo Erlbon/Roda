@@ -4,9 +4,13 @@
     {
       "id": "capio",
       "name": "Spoke-Capio",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "Gets other people's programs from Pinget, winget and Chocolatey.",
       "repository": "Erlbon/Spoke-Capio",
+      "asset": "Spoke-Capio-*-win-x64.zip",
+      "folder": "programs:Spoke-Capio",
+      "check": "capio.exe",
+      "minRoda": "0.4.1619",
       "licence": "Apache-2.0",
       "neededBy": "The Programs menu: install and remove programs"
     },

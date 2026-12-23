@@ -14,8 +14,6 @@ namespace Roda.Common.Spokes
 {
     public enum PartStatus
     {
-        /// <summary>Carried inside Roda, updated with Roda; no Add or Remove (2670A).</summary>
-        BuiltIn,
         /// <summary>On this PC and as new as Roda knows (or never looked up).</summary>
         Installed,
         /// <summary>On this PC, and a newer release that fits this Roda is out.</summary>
@@ -99,7 +97,6 @@ namespace Roda.Common.Spokes
             bool ownSetup, string ownVersion, bool carried = false)
         {
             if (e == null) return null;
-            if (!e.IsSeparate) return new PartState { Status = PartStatus.BuiltIn };
 
             bool releaseOk = lookup?.Release != null && lookup.File != null;
             Version available = releaseOk ? lookup.Release.Version : null;

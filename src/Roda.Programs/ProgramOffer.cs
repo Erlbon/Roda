@@ -5,9 +5,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Capio.Engine.Managers;
-using Capio.Engine.Operations;
-using Capio.Engine.Packages;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
@@ -117,7 +114,7 @@ namespace Roda.Programs
         /// engine's warnings, one per line.</summary>
         public static async Task<string> MarkInstalledAsync(IEnumerable<ProgramOffer> offers)
         {
-            ScanResult<InstalledPackage> installed = await ProgramsService.Instance.ListInstalledAsync();
+            CapioAnswer installed = await ProgramsService.Instance.ListInstalledAsync();
             foreach (ProgramOffer offer in offers)
             {
                 if (RecommendedList.InstalledAs(offer.Entry, installed) != null) offer.SetInstalled();

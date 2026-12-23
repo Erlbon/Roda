@@ -183,6 +183,9 @@
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <ProjectReference Include="..\Roda.Programs\Roda.Programs.csproj" />
     <ProjectReference Include="..\Roda.Programs.Elevated\Roda.Programs.Elevated.csproj" />
+    <!-- 23 Dec 2026: capio.exe is Roda's starting copy of Spoke-Capio. Roda loads none of its code, and runs a newer Capio
+         from the Spokes page when there is one (CapioClient); RodaPrograms.exe runs only the one beside it. -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Capio\src\Capio.Cli\Capio.Cli.csproj" PrivateAssets="compile" />
   </ItemGroup>
 
   <!-- Roda addition (22 Dec 2026): vigil.exe beside Roda.exe is Roda's starting copy of Spoke-Vigil. Roda loads none of its
@@ -223,13 +226,15 @@
     </ItemGroup>
   </Target>
 
-  <!-- the same for RodaPrograms.exe, vigil.exe and otium.exe (desktop build only) -->
+  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe and otium.exe (desktop build only) -->
   <Target Name="RodaPublishProgramsDepsJson" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RodaPE)'!='true'">
     <Error Condition="!Exists('$(OutDir)RodaPrograms.deps.json')" Text="RodaPrograms.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)capio.deps.json')" Text="capio.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)vigil.deps.json')" Text="vigil.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)otium.deps.json')" Text="otium.deps.json is missing in $(OutDir)" />
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json'" />
+      <ResolvedFileToPublish Include="$(OutDir)capio.deps.json" RelativePath="capio.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)vigil.deps.json" RelativePath="vigil.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)otium.deps.json" RelativePath="otium.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)RodaPrograms.deps.json" RelativePath="RodaPrograms.deps.json" CopyToPublishDirectory="PreserveNewest" />
