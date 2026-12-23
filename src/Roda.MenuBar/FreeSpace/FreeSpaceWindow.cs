@@ -582,7 +582,10 @@ namespace Roda.MenuBar.FreeSpace
             {
                 Directory.CreateDirectory(_work);
                 File.Delete(outJson);
-                var (code, _, err) = await RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson));
+                var d = new DriveInfo(_drive);
+                long used = d.TotalSize - d.TotalFreeSpace;
+                var (code, _, err) = await RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson),
+                    line => { if (FreeSpaceRules.FolderPercent(line, used) is string percent) _folderLine.Percent = percent; });
                 double aspect = _map.Aspect;
                 var (root, map) = code == 0 && File.Exists(outJson)
                     ? await Task.Run(() => { string text = File.ReadAllText(outJson); return (FreeSpaceRules.ReadGdu(text), SpaceMapView.Prepare(text, aspect)); })
@@ -667,7 +670,15 @@ namespace Roda.MenuBar.FreeSpace
 
         // ---- running a program without a window -------------------------------------------------------------------------
 
-        private async Task<(int code, string output, string error)> RunAsync(string exe, string args)
+        private static async Task<string> ReadLinesAsync(StreamReader from, Action<string> onLine)
+        {
+            while (await from.ReadLineAsync() is string line) onLine(line);
+            return "";
+        }
+
+        /// <summary>Runs it to its end; with <paramref name="onLine"/> each line of its output goes there as it comes, and
+        /// the output returned is empty.</summary>
+        private async Task<(int code, string output, string error)> RunAsync(string exe, string args, Action<string> onLine = null)
         {
             var psi = new ProcessStartInfo(exe, args)
             {
@@ -678,7 +689,7 @@ namespace Roda.MenuBar.FreeSpace
                 WorkingDirectory = _work,
             };
             using var p = Process.Start(psi);
-            var output = p.StandardOutput.ReadToEndAsync();
+            var output = onLine == null ? p.StandardOutput.ReadToEndAsync() : ReadLinesAsync(p.StandardOutput, onLine);
             var error = p.StandardError.ReadToEndAsync();
             try
             {
