@@ -203,7 +203,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "east-delta" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -544,6 +544,20 @@ namespace Roda.Settings.Tests
             Assert.False(File.Exists(Path.Combine(target, "old.jpg")));
             Assert.Empty(Directory.GetDirectories(target));
             Assert.True(PartFiles.IsThere(target, "wallpapers.json"));
+        }
+
+        [Fact]
+        public void UnpackInto_waits_for_a_file_another_program_is_still_reading()
+        {
+            string target = Path.Combine(_dir, "Puzzles"), fonts = Path.Combine(target, "fonts");
+            Directory.CreateDirectory(fonts);
+            File.WriteAllText(Path.Combine(fonts, "old.ttf"), "old");
+            var reader = File.OpenRead(Path.Combine(fonts, "old.ttf"));
+            var done = System.Threading.Tasks.Task.Delay(700).ContinueWith(_ => reader.Dispose());
+            PartFiles.UnpackInto(Zip("p.zip", ("games.json", "[]")), target, "games.json");
+            done.Wait();
+            Assert.True(File.Exists(Path.Combine(target, "games.json")));
+            Assert.False(Directory.Exists(fonts));
         }
 
         [Fact]

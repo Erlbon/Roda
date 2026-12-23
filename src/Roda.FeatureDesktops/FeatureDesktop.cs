@@ -112,7 +112,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The games desktop's order (2238C), kept; last played first by default.</summary>
         [JsonPropertyName("sort")] public Games.GameSort Sort { get; set; } = Games.GameSort.LastPlayed;
 
-        /// <summary>The games library's tab (2805C, 3704A): Steam, Consoles, ScummVM or DOS. Null until the person turns
+        /// <summary>The games library's tab (2805C, 3704A): Steam, Consoles, ScummVM, DOS or another. Null until the person turns
         /// it: then Steam's while Steam is on the PC, else the console games.</summary>
         [JsonPropertyName("area")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

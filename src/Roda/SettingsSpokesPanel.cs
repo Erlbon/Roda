@@ -262,6 +262,37 @@ namespace Roda
             if (part != null && !_spokeBusy) await addOrUpdatePart(part);
         }
 
+        /// <summary>3954A: adds the parts not on this PC yet, after one question that gives their size together (411).</summary>
+        public async Task AddSpokes(string[] ids)
+        {
+            var manager = SpokeManager.Instance;
+            var parts = ids.Select(manager.Find).Where(p => p != null && !manager.IsThere(p)).ToList();
+            if (parts.Count == 0 || _spokeBusy) return;
+            setSpokeBusy(true);
+            try
+            {
+                foreach (var part in parts)
+                {
+                    showSpokeProgress(part.Id, DisplayString.Translate("Asking GitHub..."));
+                    if (manager.LookupOf(part) is not { Error: null }) await manager.LookUpAsync(part);
+                    showSpokeProgress(part.Id, null);
+                }
+                // a part with no release, or a failed look-up, says so on its own row
+                var ready = parts.Where(p => manager.StateOf(p).CanAdd && manager.LookupOf(p)?.File != null).ToList();
+                if (ready.Count == 0) return;
+                bool yes = await askAsync(
+                    string.Format(DisplayString.Translate("Download {0} ({1}) from github.com/{2}?"), string.Join(", ", ready.Select(p => p.ShownName)),
+                        UpdateRules.SizeText(ready.Sum(p => manager.StateOf(p).Size)), string.Join(", github.com/", ready.Select(p => manager.LookupOf(p).Release.Repository).Distinct())),
+                    DisplayString.Translate("Add a part"), DisplayString.Translate("Download"));
+                if (!yes) return;
+                foreach (var part in ready) await installPart(part);
+            }
+            finally
+            {
+                setSpokeBusy(false);
+            }
+        }
+
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
         private async Task<bool> addOrUpdatePart(PartEntry part)
         {

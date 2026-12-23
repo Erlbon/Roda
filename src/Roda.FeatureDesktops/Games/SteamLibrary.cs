@@ -81,6 +81,7 @@ namespace Roda.FeatureDesktops.Games
         Dos,
         Epic,
         Gog,
+        WebGames,
     }
 
     public sealed class SteamLibrary

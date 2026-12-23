@@ -1,7 +1,8 @@
 // Roda addition (17 Dec 2026, card 3708A). Licensed under the Apache License 2.0, like the rest of this tree.
 // A strip of tabs with a program's own window in each: the host window owns the program's window, which has its frame
 // taken off and is put on the tab area (owned windows, not SetParent, as tried on 17 Dec 2026 with Character Map and
-// ScummVM). Only the active tab's window is shown. It knows nothing about games: a tab is a name and a process.
+// ScummVM). Only the active tab's window is shown. A tab may instead hold a control of Roda's own, with a button beside
+// it that closes it. It knows nothing about games: a tab is a name and a process or a control.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -25,6 +26,9 @@ namespace Roda.FeatureDesktops.Tabs
             public IntPtr Window;
             public Button Button;
             public ProcessPriorityClass? Priority;   // what the program ran at before it went to the background
+            public FrameworkElement Content;          // a tab of Roda's own, with no program
+            public Action<bool> Background;
+            public Button Closer;
         }
 
         private readonly StackPanel _strip = new StackPanel { Orientation = Orientation.Horizontal };
@@ -61,6 +65,9 @@ namespace Roda.FeatureDesktops.Tabs
                 _strip.Children.Add(_home);
             }
             _strip.Visibility = Visibility.Collapsed;
+            // only as wide as its tabs, so the home content's own controls beside it stay in sight
+            _strip.HorizontalAlignment = HorizontalAlignment.Left;
+            _strip.SetResourceReference(BackgroundProperty, "RodaBarBack");
             Children.Add(_strip);
             Children.Add(_area);
             LayoutUpdated += (s, e) => Place();
@@ -71,6 +78,59 @@ namespace Roda.FeatureDesktops.Tabs
         }
 
         public int Count => _tabs.Count;
+
+        /// <summary>Puts a control of Roda's own in a new tab and shows it. <paramref name="background"/> is told when
+        /// another tab is in front (3709A); closing the tab disposes the control.</summary>
+        public void Add(string name, FrameworkElement content, Action<bool> background)
+        {
+            Window owner = Window.GetWindow(this);
+            if (owner == null) return;
+            Hook(owner);
+            var tab = new Tab { Name = name, Content = content, Background = background };
+            tab.Button = SegmentButton(name, () => Select(tab, focus: true));
+            tab.Closer = SegmentButton("\u2715", () => Remove(tab));
+            tab.Closer.ToolTip = "Close";
+            _strip.Children.Add(tab.Button);
+            _strip.Children.Add(tab.Closer);
+            SetRow(content, 1);
+            Children.Add(content);
+            _tabs.Add(tab);
+            _strip.Visibility = Visibility.Visible;
+            _keepMuted.Start();
+            Select(tab, focus: true);
+        }
+
+        /// <summary>Shows the tab holding the control with this Tag; false when there is none.</summary>
+        public bool Show(object tag)
+        {
+            Tab tab = _tabs.FirstOrDefault(t => t.Content != null && Equals(t.Content.Tag, tag));
+            if (tab == null) return false;
+            Select(tab, focus: true);
+            return true;
+        }
+
+        /// <summary>True while a tab holding a control of Roda's own is in front.</summary>
+        public bool ShowsContent => _active?.Content != null;
+
+        /// <summary>The name on the tab in front; null for the home tab.</summary>
+        public string ShownName => _active?.Name;
+
+        /// <summary>Gives the tab in front the keyboard again, after a window over it has closed.</summary>
+        public void FocusShown() => Select(_active, focus: true);
+
+        /// <summary>Closes the control's tab in front, when there is one.</summary>
+        public void CloseShown()
+        {
+            if (ShowsContent) Remove(_active);
+        }
+
+        private static Button SegmentButton(string text, Action click)
+        {
+            var b = new Button { Content = text, Padding = new Thickness(14, 6, 14, 6) };
+            b.SetResourceReference(StyleProperty, "RodaSegment");
+            b.Click += (s, e) => click();
+            return b;
+        }
 
         public bool Has(int processId) => _tabs.Any(t => t.ProcessId == processId);
 
@@ -93,9 +153,7 @@ namespace Roda.FeatureDesktops.Tabs
 
             TabNative.Own(window, new WindowInteropHelper(owner).Handle);
             var tab = new Tab { Name = name, ProcessId = processId, Window = window };
-            tab.Button = new Button { Content = name, Padding = new Thickness(14, 6, 14, 6) };
-            tab.Button.SetResourceReference(StyleProperty, "RodaSegment");
-            tab.Button.Click += (s, e) => Select(tab, focus: true);
+            tab.Button = SegmentButton(name, () => Select(tab, focus: true));
             _strip.Children.Add(tab.Button);
             _tabs.Add(tab);
             _strip.Visibility = Visibility.Visible;
@@ -115,12 +173,21 @@ namespace Roda.FeatureDesktops.Tabs
         private void Select(Tab tab, bool focus)
         {
             _active = tab;
+            // behind the strip too, or a slice of the home content shows between it and the tab
+            if (tab == null) ClearValue(BackgroundProperty);
+            else SetResourceReference(BackgroundProperty, "RodaBarBack");
             Mark(_home, tab == null);
-            foreach (Tab t in _tabs) Mark(t.Button, t == tab);
+            foreach (Tab t in _tabs)
+            {
+                Mark(t.Button, t == tab);
+                if (t.Content != null) t.Content.Visibility = t == tab ? Visibility.Visible : Visibility.Collapsed;
+            }
             _placed = Rect.Empty;
             Place();
             ApplyBackground(priority: true);
-            if (focus && tab != null) TabNative.Focus(tab.Window);
+            if (!focus || tab == null) return;
+            if (tab.Content != null) tab.Content.Focus();
+            else TabNative.Focus(tab.Window);
         }
 
         /// <summary>3709A: a program in a background tab (any tab but the active one, all of them while the home tab shows)
@@ -131,6 +198,11 @@ namespace Roda.FeatureDesktops.Tabs
             foreach (Tab t in _tabs)
             {
                 bool background = t != _active;
+                if (t.Content != null)
+                {
+                    t.Background(background);
+                    continue;
+                }
                 if (priority) SetPriority(t, background);
                 MuteProgram?.Invoke(t.ProcessId, background);
             }
@@ -164,7 +236,13 @@ namespace Roda.FeatureDesktops.Tabs
             owner.SizeChanged += (s, e) => Place();
             owner.StateChanged += (s, e) => { _placed = Rect.Empty; Place(); };
             _guard = new FocusGuard(() => Showing && _active != null ? (_active.Window, _active.ProcessId) : (IntPtr.Zero, 0));
-            owner.Closed += (s, e) => { _tabs.Clear(); _keepMuted.Stop(); _guard.Dispose(); };
+            owner.Closed += (s, e) =>
+            {
+                foreach (Tab t in _tabs) (t.Content as IDisposable)?.Dispose();
+                _tabs.Clear();
+                _keepMuted.Stop();
+                _guard.Dispose();
+            };
         }
 
         private bool Showing => _owner != null && IsVisible && _owner.WindowState != WindowState.Minimized && _area.ActualWidth > 0;
@@ -185,6 +263,7 @@ namespace Roda.FeatureDesktops.Tabs
             _placed = area;
             foreach (Tab t in _tabs)
             {
+                if (t.Content != null) continue;
                 if (showing && t == _active) TabNative.Show(t.Window, area);
                 else TabNative.Hide(t.Window);
             }
@@ -206,6 +285,12 @@ namespace Roda.FeatureDesktops.Tabs
         {
             if (!_tabs.Remove(tab)) return;
             _strip.Children.Remove(tab.Button);
+            if (tab.Content != null)
+            {
+                _strip.Children.Remove(tab.Closer);
+                Children.Remove(tab.Content);
+                (tab.Content as IDisposable)?.Dispose();
+            }
             if (_tabs.Count == 0) { _strip.Visibility = Visibility.Collapsed; _keepMuted.Stop(); }
             if (_active == tab) Select(_tabs.Count > 0 ? _tabs[_tabs.Count - 1] : null, focus: false);
             TabEnded?.Invoke(tab.Name);

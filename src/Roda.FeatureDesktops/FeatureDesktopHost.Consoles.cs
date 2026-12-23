@@ -620,6 +620,7 @@ namespace Roda.FeatureDesktops
                 Save();
                 if (area == LibraryArea.Epic || area == LibraryArea.Gog) ReadStores();
             };
+            SetUpWebGames(w);
             w.ShowArea(w.Desktop.LibraryArea ?? (_steam?.Found == true ? LibraryArea.Steam : LibraryArea.Consoles));
             w.Consoles.SetGames(_consoleScan, ConsoleLibrary.Folders, ConsoleLibrary.Covers, _consoleScanning);
             if (_consoleScan.Games.Count == 0 && !_consoleScanning) ScanConsoles();
@@ -716,7 +717,7 @@ namespace Roda.FeatureDesktops
             }
             GameLibraryWindow w = _libraries.Values.FirstOrDefault(l => new System.Windows.Interop.WindowInteropHelper(l).Handle == foreground)
                 ?? _libraries.Values.FirstOrDefault(l => l.IsVisible);
-            if (w == null) return;
+            if (w == null || w.Tabs.ShowsContent) return;   // a web game reads the pad itself
             if (action == PadAction.Back)
             {
                 w.PadSwitchSide();
