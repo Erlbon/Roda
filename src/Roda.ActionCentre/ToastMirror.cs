@@ -12,7 +12,8 @@ namespace Roda.ActionCentre
     public sealed class ToastInfo
     {
         public uint Id { get; set; }
-        /// <summary>The sending app's AppUserModelId (what Windows' per-app settings are keyed by, and what opens the app).</summary>
+        /// <summary>The sending app's AppUserModelId (what Windows' per-app settings are keyed by, and what opens the app);
+        /// null when Windows does not say which app sent it.</summary>
         public string AppId { get; set; }
         /// <summary>The sending app's name, as Windows shows it.</summary>
         public string App { get; set; }
@@ -75,13 +76,13 @@ namespace Roda.ActionCentre
                 {
                     Key = KeyPrefix + t.Id,
                     Source = t.App,
-                    Group = t.App,
+                    Group = appId == null ? null : t.App,   // two unknown senders need not be the same program
                     Title = string.IsNullOrWhiteSpace(t.Title) ? t.App : t.Title,
                     Message = t.Body,
                     Colour = AlertColour.Blue,
                     Urgency = Listed(_urgent(), t) ? AlertUrgency.Urgent : AlertUrgency.Normal,
                     ActionText = "Open",
-                    Act = () => _openApp(appId),
+                    Act = appId == null ? null : () => _openApp(appId),
                     NeverToast = _first,
                 });
                 _alertOf[t.Id] = alert.Id;

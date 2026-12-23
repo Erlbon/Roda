@@ -94,6 +94,21 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void ToastsFromUnknownPrograms_areShownOneByOne_withNothingToOpen()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1), new ToastInfo { Id = 2, App = "Unknown program", Title = "Backup" }, new ToastInfo { Id = 3, App = "Unknown program", Title = "Update" } });
+
+            List<Alert> unknown = _center.Active.Where(a => a.Source == "Unknown program").ToList();
+            Assert.Equal(3, _center.Active.Count);
+            Assert.Equal(new[] { "Backup", "Update" }, unknown.Select(a => a.Title).OrderBy(t => t).ToArray());
+            Assert.All(unknown, a => Assert.Null(a.Act));
+
+            _center.DismissBundle(unknown[0].Id);
+            Assert.Single(_removed);
+        }
+
+        [Fact]
         public void ClaudeToasts_areOneAlert_otherAppsStayIndividual()
         {
             ToastMirror m = Make();
