@@ -32,6 +32,9 @@ namespace Roda.Machines
 
         public List<string> CliPrefix { get; set; } = new List<string>();
 
+        /// <summary>For an engine of its own in a WSL distribution: the distribution's name.</summary>
+        public string Distribution { get; set; }
+
         /// <summary>wslc puts "container" before start, stop and logs.</summary>
         public bool Wslc { get; set; }
 
@@ -57,6 +60,12 @@ namespace Roda.Machines
 
         /// <summary>The compose project it belongs to (1955C), or null.</summary>
         public string Project { get; set; }
+
+        /// <summary>The program's own words for its state: "Up 3 hours", "Exited (0) 11 days ago" (<see cref="OffTime"/>).</summary>
+        public string Status { get; set; }
+
+        /// <summary>The TCP ports this PC answers on for it.</summary>
+        public List<ContainerPort> Ports { get; set; } = new List<ContainerPort>();
 
         public ContainerProgram Program { get; set; }
     }
@@ -120,9 +129,37 @@ namespace Roda.Machines
                 InternalName = name,
                 State = State(Text(c, "State")),
                 Engine = program.Name,
-                Container = new ContainerInfo { Id = id, Image = Text(c, "Image"), Project = Label(c, ComposeProject), Program = program },
+                Container = new ContainerInfo { Id = id, Image = Text(c, "Image"), Project = Label(c, ComposeProject), Status = Text(c, "Status"), Ports = Ports(c), Program = program },
             };
         }
+
+        // the API writes [{"IP":"0.0.0.0","PrivatePort":80,"PublicPort":8080,"Type":"tcp"}]; the command lines
+        // "0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 6379/tcp", neighbours joined as "0.0.0.0:6080-6081->6080-6081/tcp"
+        private static List<ContainerPort> Ports(JsonElement c)
+        {
+            var list = new List<ContainerPort>();
+            var ports = Prop(c, "Ports");
+            if (ports?.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var p in ports.Value.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object))
+                    if (Number(p, "PublicPort") is int open && open > 0 && Text(p, "Type") != "udp") list.Add(new ContainerPort(Text(p, "IP"), open, Number(p, "PrivatePort")));
+            }
+            else if (ports?.ValueKind == JsonValueKind.String)
+            {
+                foreach (System.Text.RegularExpressions.Match m in PortText.Matches(ports.Value.GetString()))
+                {
+                    int Part(string name, int otherwise) => m.Groups[name].Success ? int.Parse(m.Groups[name].Value) : otherwise;
+                    int from = Part("from", 0), to = Part("to", from), inside = Part("inside", 0);
+                    for (int i = 0; i <= to - from && i < 100; i++) list.Add(new ContainerPort(m.Groups["ip"].Value.Trim('[', ']'), from + i, inside + i));
+                }
+            }
+            return list;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex PortText = new System.Text.RegularExpressions.Regex(
+            @"(?<ip>\[[^\]]*\]|[\d.]+|::):(?<from>\d{1,5})(?:-(?<to>\d{1,5}))?->(?<inside>\d{1,5})(?:-\d{1,5})?/tcp");
+
+        private static int Number(JsonElement c, string name) => Prop(c, name) is JsonElement v && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int n) ? n : 0;
 
         private static string Label(JsonElement c, string key)
         {
@@ -142,6 +179,13 @@ namespace Roda.Machines
 
     public static class Containers
     {
+        /// <summary>The running containers that stop when this WSL distribution is stopped: those of the engine in it, and for
+        /// Docker Desktop's own distribution all of Docker Desktop's.</summary>
+        public static List<Machine> RunningIn(Machine distribution, IEnumerable<Machine> containers) =>
+            containers.Where(c => c.State == MachineState.Running && c.Container?.Program is ContainerProgram p &&
+                (string.Equals(p.Distribution, distribution.InternalName, StringComparison.OrdinalIgnoreCase)
+                    || (p.Name == "Docker Desktop" && string.Equals(distribution.InternalName, "docker-desktop", StringComparison.OrdinalIgnoreCase)))).ToList();
+
         private static string ProgramFiles => Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         private static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
@@ -235,7 +279,7 @@ namespace Roda.Machines
 
             foreach (var distro in wsl.Where(d => d.State == MachineState.Running && !d.Hidden && d.WslVersion == 2))
             {
-                var p = new ContainerProgram { Name = "Docker (" + distro.InternalName + ")", Running = true, Cli = Wsl.WslPath, CliPrefix = { "-d", distro.InternalName, "-e", "docker" } };
+                var p = new ContainerProgram { Name = "Docker (" + distro.InternalName + ")", Distribution = distro.InternalName, Running = true, Cli = Wsl.WslPath, CliPrefix = { "-d", distro.InternalName, "-e", "docker" } };
                 string text = Terminal.Capture(Wsl.WslPath, new[] { "-d", distro.InternalName, "-e", "sh", "-c", "docker info --format '{{.OperatingSystem}}' && docker ps -a --no-trunc --format '{{json .}}'" }, Encoding.UTF8);
                 int before = containers.Count;
                 Add(() => WslEngine(text, p) ?? new List<Machine>());
@@ -256,7 +300,15 @@ namespace Roda.Machines
             return ContainerParse.FromCli(end < 0 ? "" : text.Substring(end + 1), program);
         }
 
-        private static List<string> PipeNames()
+        /// <summary>Whether a program that ran still does, from its open pipe, or for an engine in a WSL distribution from the
+        /// distributions that run now; null when that cannot be told here. Starts neither a program nor a distribution.</summary>
+        public static bool? StillRuns(ContainerProgram p, ICollection<string> pipes, ICollection<string> runningDistributions)
+        {
+            if (p.Pipe != null) return pipes == null || pipes.Count == 0 ? null : pipes.Contains(p.Pipe);
+            return p.Distribution == null || runningDistributions == null ? null : runningDistributions.Contains(p.Distribution);
+        }
+
+        internal static List<string> PipeNames()
         {
             const string prefix = @"\\.\pipe\";
             try

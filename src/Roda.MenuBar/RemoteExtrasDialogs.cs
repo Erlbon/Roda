@@ -440,7 +440,8 @@ namespace Roda.MenuBar
         private static IncomingConnectionsWindow _open;
 
         private readonly StackPanel _activePanel = new StackPanel { Margin = new Thickness(0, 4, 0, 10) };
-        private readonly ListView _historyList = new ListView { Height = 260, Margin = new Thickness(0, 4, 0, 6) };
+        private readonly StackPanel _openPanel = new StackPanel { Margin = new Thickness(0, 4, 0, 10) };
+        private readonly ListView _historyList = new ListView { Height = 200, Margin = new Thickness(0, 4, 0, 6) };
         private readonly TextBlock _historyNote = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.78, Margin = new Thickness(0, 0, 0, 8) };
         private readonly Button _refreshBtn = new Button { Content = L("Refresh"), MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
 
@@ -475,6 +476,14 @@ namespace Roda.MenuBar
             panel.Children.Add(new TextBlock { Text = L("Connected now"), FontWeight = FontWeights.SemiBold });
             panel.Children.Add(_activePanel);
 
+            panel.Children.Add(new TextBlock { Text = L("Open to others"), FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(new TextBlock
+            {
+                Text = L("What answers other computers on this PC. A firewall or a router may still stop them."),
+                TextWrapping = TextWrapping.Wrap, Opacity = 0.78, Margin = new Thickness(0, 2, 0, 0),
+            });
+            panel.Children.Add(_openPanel);
+
             panel.Children.Add(new TextBlock { Text = L("Last 30 days (read-only, from Windows' event log)"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
             panel.Children.Add(_historyList);
             panel.Children.Add(_historyNote);
@@ -483,10 +492,18 @@ namespace Roda.MenuBar
             var close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80 };
             close.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var setup = new Button { Content = L("Remote Desktop setup..."), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 8, 0) };
+            setup.Click += (s, e) => { Close(); RemoteDesktopSetupWindow.ShowFor(MachinesMenu.Service.Store); };   // 2934B
+            buttons.Children.Add(setup);
             buttons.Children.Add(_refreshBtn);
             buttons.Children.Add(close);
-            panel.Children.Add(buttons);
-            Content = panel;
+            var foot = new Border { Child = buttons, Padding = new Thickness(14, 0, 14, 14) };
+            var all = new DockPanel();
+            DockPanel.SetDock(foot, Dock.Bottom);
+            all.Children.Add(foot);
+            all.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            MaxHeight = SystemParameters.WorkArea.Height - 40;
+            Content = all;
 
             Loaded += (s, e) => Reload();
         }
@@ -495,26 +512,32 @@ namespace Roda.MenuBar
         {
             _refreshBtn.IsEnabled = false;
             _historyNote.Text = L("Reading Windows' event log...");
-            var peers = MachinesMenu.Service.Current.TailscalePeers;
+            var snap = MachinesMenu.Service.Current;
+            var peers = snap.TailscalePeers;
 
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 var active = IncomingSessions.ReadActive(peers);
+                var reading = Incoming.ReadNow(snap, Incoming.Shares());
                 var history = IncomingSessions.ReadHistory(30, peers);
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (!IsLoaded) return;
                     _refreshBtn.IsEnabled = true;
-                    RenderActive(active);
+                    RenderActive(active, reading);
+                    RenderOpen(reading);
                     RenderHistory(history);
                 }));
             });
         }
 
-        private void RenderActive(List<IncomingSession> sessions)
+        private const int MostNamed = 8;   // a sharing network has a hundred strangers: a number says enough
+
+        private void RenderActive(List<IncomingSession> sessions, IncomingReading reading)
         {
             _activePanel.Children.Clear();
-            if (sessions.Count == 0)
+            var uses = reading.Uses.Where(u => u.Kind != IncomingKind.RemoteDesktop).ToList();
+            if (sessions.Count == 0 && uses.Count == 0)
             {
                 _activePanel.Children.Add(new TextBlock { Text = L("Nobody is connected remotely right now."), Opacity = 0.75 });
                 return;
@@ -548,6 +571,35 @@ namespace Roda.MenuBar
                 row.Children.Add(new TextBlock { Text = detail, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
                 _activePanel.Children.Add(row);
             }
+            foreach (var use in uses)
+            {
+                static string Device(IncomingDevice d) => (d.Name == null ? d.Address : $"{d.Name} ({d.Address})") + (d.FromInternet ? ", " + L("from the internet") : "");
+                string who = use.Devices.Count > MostNamed ? L("{0} devices", use.Devices.Count) : string.Join("; ", use.Devices.Select(Device));
+                _activePanel.Children.Add(Pair(use.Part == null ? Incoming.TitleOf(use.Kind) : use.Part, who));
+            }
+        }
+
+        private void RenderOpen(IncomingReading reading)
+        {
+            _openPanel.Children.Clear();
+            foreach (var g in reading.Open.GroupBy(d => d.Kind))
+            {
+                _openPanel.Children.Add(Pair(Incoming.TitleOf(g.Key), string.Join(", ", g.Select(d =>
+                    d.Ports.Count == 0 ? d.Part
+                    : d.Part == null ? L("port {0}", string.Join(", ", d.Ports))
+                    : d.Part + " (" + (d.Ports.Count > 4 ? L("{0} ports", d.Ports.Count) : string.Join(", ", d.Ports)) + ")"))));
+            }
+            if (reading.Open.Count == 0) _openPanel.Children.Add(new TextBlock { Text = L("Nothing"), Opacity = 0.75 });
+        }
+
+        private static UIElement Pair(string name, string text)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            var title = new TextBlock { Text = name, Width = 130, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = name, Margin = new Thickness(0, 0, 10, 0) };
+            DockPanel.SetDock(title, Dock.Left);
+            row.Children.Add(title);
+            row.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+            return row;
         }
 
         private void RenderHistory(IncomingHistoryResult history)

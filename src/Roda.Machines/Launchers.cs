@@ -128,6 +128,10 @@ namespace Roda.Machines
     {
         public static string WslPath => Path.Combine(Environment.SystemDirectory, "wsl.exe");
 
+        /// <summary>The distributions that run now, or null when WSL does not answer; the question starts none.</summary>
+        public static List<string> RunningNames() =>
+            Terminal.Capture(WslPath, "--list --running --quiet", Encoding.Unicode) is string text ? WslParse.Names(text) : null;
+
         /// <summary>The distributions, from the registry (no process starts, nothing wakes up), with their state from
         /// "wsl --list --running --quiet". Reading only.</summary>
         public static List<Machine> ReadMachines()
@@ -343,6 +347,55 @@ namespace Roda.Machines
                 if (hit.pid == 0) continue;
                 m.ConnectionProcessId = hit.pid;
                 m.State = MachineState.Running;
+            }
+        }
+
+        /// <summary>The same for the computers on the tailnet that are not saved by hand (23 Dec 2026): a window that no saved
+        /// computer has, told by the address on its command line or in the .rdp file it was given.</summary>
+        public static void MarkOpenPeers(IReadOnlyList<TailscalePeer> peers, IEnumerable<Machine> saved)
+        {
+            if (peers == null) return;
+            foreach (var p in peers) p.OpenConnection = null;
+            if (peers.Count == 0) return;
+            var taken = saved.Where(m => m.IsConnected).Select(m => m.ConnectionProcessId).ToHashSet();
+            void Mark(string process, MachineKind kind, Func<string, string> addressOf)
+            {
+                foreach (var (pid, commandLine) in Running(process).Where(p => !taken.Contains(p.pid)))
+                {
+                    string address = addressOf(commandLine);
+                    var peer = address == null ? null : peers.FirstOrDefault(p => p.OpenConnection == null && p.Matches(address));
+                    if (peer == null) continue;
+                    peer.OpenConnection = new Machine
+                    {
+                        Id = "peer:" + peer.HostName, Kind = kind, InternalName = peer.HostName, State = MachineState.Running, ConnectionProcessId = pid,
+                        Remote = new RemoteComputer { Protocol = kind == MachineKind.Rdp ? "rdp" : "ssh", Name = peer.HostName, Address = peer.Address },
+                    };
+                }
+            }
+            Mark("mstsc", MachineKind.Rdp, c => RemoteParse.RdpAddress(c, ReadRdp));
+            Mark("ssh", MachineKind.Ssh, RemoteParse.SshHost);
+        }
+
+        private static string ReadRdp(string file)
+        {
+            try { return new FileInfo(file).Length < 1 << 20 ? File.ReadAllText(file) : null; }
+            catch { return null; }
+        }
+
+        /// <summary>When the windows of the open connections were opened.</summary>
+        public static void NoteSince(IEnumerable<Machine> connected)
+        {
+            foreach (var m in connected.Where(m => m != null && m.ConnectionProcessId != 0))
+            {
+                try
+                {
+                    using var p = Process.GetProcessById(m.ConnectionProcessId);
+                    m.ConnectedSince = p.StartTime;
+                }
+                catch
+                {
+                    m.ConnectedSince = null;   // it has just ended, or Windows does not tell
+                }
             }
         }
 

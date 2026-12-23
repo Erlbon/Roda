@@ -30,6 +30,7 @@ namespace Roda.MenuBar
                 var svc = MachinesHost.Start(RodaPaths.DataFolder, PostAlert);
                 svc.QuadrumTheme ??= () => Settings.Instance.Theme;
                 svc.ConfirmSignOutIncoming ??= ConfirmSignOutIncoming;
+                svc.ShowIncoming ??= () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(IncomingConnectionsWindow.ShowFor));
                 return svc;
             }
         }

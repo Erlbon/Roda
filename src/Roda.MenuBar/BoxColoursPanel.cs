@@ -15,8 +15,7 @@ namespace Roda.MenuBar
     {
         private static readonly PanelBoxKind[] Boxes =
         {
-            PanelBoxKind.VirtualMachines, PanelBoxKind.Containers, PanelBoxKind.Outgoing, PanelBoxKind.FileServers,
-            PanelBoxKind.Tailscale, PanelBoxKind.Incoming, PanelBoxKind.Tools,
+            PanelBoxKind.VirtualMachines, PanelBoxKind.Containers, PanelBoxKind.Outgoing,
         };
 
         public static UIElement Create()
