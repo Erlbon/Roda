@@ -1,5 +1,5 @@
 // Roda addition (new file, 16 Dec 2026). Licensed under the Apache License 2.0.
-// The Programs menu's install mode ("Install programs"): the menu keeps its own columns and categories, and shows Roda's
+// The Programs menu's Install page ("Install programs"): the menu keeps its own columns and categories, and shows Roda's
 // recommended programs in them with a tick box on each row, instead of a window of its own. Desktop build only.
 
 using Roda.AppGrabber;
@@ -45,7 +45,7 @@ namespace Roda.MenuBar
                 if (element is System.Windows.Controls.Button key) key.Click += (s, e) => { e.Handled = true; action(); };
             }
 
-            OnPress(btnInstallDone, EndInstalling);
+            OnPress(btnInstallBack, EndInstalling);
             OnPress(btnInstallRun, () => _ = InstallTickedAsync());
             OnPress(tglOpenOnly, () => Flip(tglOpenOnly));
             OnPress(tglClassic, () => TickTier("classic"));
@@ -69,11 +69,9 @@ namespace Roda.MenuBar
             _installing = true;
             _installBusy = false;
             _scanning = false;
-            editToggle.IsEnabled = false;
-            viewSwitch.Visibility = Visibility.Collapsed;
+            ShowPage();
             SetInstalling(programsScroller, true);
             topList.ItemTemplate = (DataTemplate)FindResource("OfferTileTemplate");
-            installBar.Visibility = Visibility.Visible;
             tglOpenOnly.IsChecked = false;
             _installStatus = "";
             txtSearch.Text = "";
@@ -86,7 +84,8 @@ namespace Roda.MenuBar
                 _offers = Array.Empty<ProgramOffer>();
                 _installStatus = ProgramsText.F("Could not read the programs: {0}", ex.Message);
             }
-            foreach (ProgramOffer web in _offers.Where(o => o.IsWeb && Roda.Machines.WebAppShortcuts.Find(o.WebAddress) != null)) web.SetInstalled();   // 3912B
+            _webLine = new WebAddressLine();
+            MarkWebAppsInstalled();
             RebuildGroups();
             if (_offers.Count > 0) _ = MarkInstalledAsync(_offers);
         }
@@ -100,13 +99,85 @@ namespace Roda.MenuBar
             topList.ItemsSource = null;
             topList.ItemTemplate = (DataTemplate)FindResource("TopTileTemplate");
             _tiles = new List<ProgramsMenuTile>();
-            installBar.Visibility = Visibility.Collapsed;
-            editToggle.IsEnabled = true;
-            viewSwitch.Visibility = Visibility.Visible;
+            ShowPage();
             txtSearch.Text = "";
             _builtFrom = null;
             RebuildGroups();
         }
+
+        /// <summary>4221, 4222: what belongs to the page on show, the programs or Install.</summary>
+        private void ShowPage()
+        {
+            Visibility install = _installing ? Visibility.Visible : Visibility.Collapsed;
+            Visibility programs = _installing ? Visibility.Collapsed : Visibility.Visible;
+            installHead.Visibility = installBar.Visibility = installFoot.Visibility = install;
+            viewSwitch.Visibility = btnAddPrograms.Visibility = editFoot.Visibility = programs;
+            programsScroller.ScrollToTop();
+        }
+
+        #region Web apps by address (4223)
+        private WebAddressLine _webLine;
+
+        /// <summary>The address line of the Web apps box.</summary>
+        public sealed class WebAddressLine : System.ComponentModel.INotifyPropertyChanged
+        {
+            public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+            private string _address = "", _message = "";
+            public string Address { get => _address; set { _address = value; Changed(nameof(Address)); } }
+            public string Message { get => _message; set { _message = value; Changed(nameof(Message)); } }
+            public bool IsBusy { get; set; }
+            private void Changed(string name) => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+        }
+
+        private void webAdd_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            _ = AddWebAddressAsync();
+        }
+
+        private void webAddress_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                e.Handled = true;
+                _ = AddWebAddressAsync();
+            }
+            else if (e.Key == System.Windows.Input.Key.Escape && _webLine.Address.Length > 0)
+            {
+                e.Handled = true;
+                _webLine.Address = "";
+            }
+        }
+
+        private async Task AddWebAddressAsync()
+        {
+            WebAddressLine line = _webLine;
+            if (line.IsBusy || string.IsNullOrWhiteSpace(line.Address)) return;
+            line.IsBusy = true;
+            line.Message = AutoTranslate.Text("Looking at the site...");
+            try
+            {
+                (bool added, string message) = await AddWebApp(line.Address);
+                line.Message = message;
+                if (added)
+                {
+                    line.Address = "";
+                    ForgetMissingWebApps();   // the same site under a new name replaces its old shortcut
+                    MarkWebAppsInstalled();
+                }
+            }
+            catch (Exception ex)
+            {
+                line.Message = ex.Message;
+            }
+            line.IsBusy = false;
+        }
+
+        private void MarkWebAppsInstalled()
+        {
+            foreach (ProgramOffer web in _offers.Where(o => o.IsWeb && Roda.Machines.WebAppShortcuts.Find(o.WebAddress) != null)) web.SetInstalled();   // 3912B
+        }
+        #endregion
 
         /// <summary>The list shows at once; reading the PC's programs takes several seconds, and only the "installed"
         /// marks wait for it.</summary>
@@ -127,7 +198,7 @@ namespace Roda.MenuBar
             if (!ReferenceEquals(offers, _offers)) return;   // the mode ended, or began again, meanwhile
             _scanning = false;
             _installStatus = status;
-            RebuildGroups();
+            UpdateInstallBar();   // the rows mark themselves, where they are (4222)
         }
 
         private async Task InstallTickedAsync()
@@ -145,7 +216,7 @@ namespace Roda.MenuBar
                 int webDone = 0;
                 foreach (ProgramOffer web in picked.Where(o => o.IsWeb))
                 {
-                    await Roda.Machines.WebAppShortcuts.AddAsync(web.Name, web.WebAddress, false, 0);
+                    await Roda.Machines.WebAppShortcuts.AddAsync(web.Name, web.WebAddress);
                     web.SetInstalled();
                     webDone++;
                 }
@@ -162,7 +233,7 @@ namespace Roda.MenuBar
             _installBusy = false;
             if (!_installing) return;
             if (!IsVisible) EndInstalling();   // closed meanwhile: the progress window has said how it went
-            else RebuildGroups();
+            else UpdateInstallBar();
         }
 
         /// <summary>A click on a row ticks or unticks it; the menu stays open.</summary>
@@ -214,9 +285,9 @@ namespace Roda.MenuBar
                 button.IsEnabled = rows.Count > 0;
                 button.IsChecked = rows.Count > 0 && rows.All(o => o.IsTicked);
             }
-            txtInstallHint.Text = _installStatus.Length > 0
-                ? _installStatus
-                : AutoTranslate.Text("Tick the programs to install, or click a heading to tick all of it.") + " "
+            txtInstallStatus.Text = _installStatus.ReplaceLineEndings(" ");
+            txtInstallStatus.ToolTip = _installStatus.Length > 0 ? _installStatus : null;
+            txtInstallHint.Text = AutoTranslate.Text("Tick the programs to install, or click a heading to tick all of it.") + " "
                   + AutoTranslate.Text("They come from winget's catalogue, or from Chocolatey when winget has no way to install them. Installing accepts each program's licence terms.") + " "
                   + AutoTranslate.Text("A web app is only added to the menu: nothing is downloaded.");
         }
@@ -227,8 +298,7 @@ namespace Roda.MenuBar
         {
             string[] words = (txtSearch.Text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
             bool openOnly = tglOpenOnly.IsChecked == true;
-            // a program already on the PC is not on offer
-            _shown = _offers.Where(o => !o.IsInstalled && (!openOnly || RecommendedList.IsOpenSource(o.Licence))
+            _shown = _offers.Where(o => (!openOnly || RecommendedList.IsOpenSource(o.Licence))
                 && words.All(w => string.Join(" ", o.Name, o.Note, o.Licence, o.Entry.Id, o.Entry.Choco).Contains(w, StringComparison.CurrentCultureIgnoreCase)))
                 .ToList();
 
@@ -251,6 +321,7 @@ namespace Roda.MenuBar
 
             topPanel.Visibility = best.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             topPanel.Width = TopWidthFor(guess) - 8;
+            installFoot.MaxWidth = TopWidthFor(guess);   // a long status is cut short, not the menu made wider
             txtTopHint.Visibility = Visibility.Visible;
             txtTopHint.Text = AutoTranslate.Text("The very best of the list. Click a program to tick it.");
             topList.ItemsSource = best;
@@ -284,6 +355,7 @@ namespace Roda.MenuBar
                     Heading = cat?.DisplayName ?? inColumn[0].Heading,
                     Key = column.Key.Length == 0 ? "Other" : column.Key,
                     Icon = IconFor(column.Key),
+                    WebLine = inColumn[0].IsWeb ? _webLine : null,
                 };
 
                 if (inColumn.Count <= FinerGroupsAbove)
@@ -318,6 +390,8 @@ namespace Roda.MenuBar
 #else
         private void WireInstallBar() { }
         private void offerRow_Click(object sender, RoutedEventArgs e) => e.Handled = true;
+        private void webAdd_Click(object sender, RoutedEventArgs e) => e.Handled = true;
+        private void webAddress_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e) { }
         private bool TickOffers(ProgramsMenuHeading heading) => false;
         private bool RebuildOffers() => false;
 #endif

@@ -182,6 +182,11 @@ namespace Roda.AppGrabber.Tests
             // 3000: a menu that asks for two columns gets two, even when one would fit
             Assert.Equal(2, ColumnPacker.Pack(heights, 2000, 5, minColumns: 2).Count);
             Assert.Single(ColumnPacker.Pack(new double[] { 100 }, 2000, 5, minColumns: 2));
+
+            // 4220: wider before taller: a new column at half the height, or at the tallest block
+            Assert.Equal(500, ColumnPacker.WideRoom(heights, 1000));
+            Assert.Equal(300, ColumnPacker.WideRoom(heights, 400));
+            Assert.Equal(250, ColumnPacker.WideRoom(heights, 250));
         }
     }
 }
