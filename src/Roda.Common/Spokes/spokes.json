@@ -295,7 +295,7 @@
       "folder": "drive:LittleJS",
       "check": "games.json",
       "licence": "MIT (LittleJS Arcade); its emoji font is Twemoji, CC BY 4.0",
-      "neededBy": "The LittleJS tab in the Games room"
+      "neededBy": "The Web Games tab in the Games room"
     },
     {
       "id": "puzzles",
@@ -307,7 +307,19 @@
       "folder": "drive:Puzzles",
       "check": "games.json",
       "licence": "MIT (Simon Tatham's Portable Puzzle Collection)",
-      "neededBy": "The Puzzles tab in the Games room"
+      "neededBy": "The Web Games tab in the Games room"
+    },
+    {
+      "id": "east-delta",
+      "name": "East Delta",
+      "kind": "program",
+      "about": "The Africa Airship: a pinball table, played inside the Games room.",
+      "repository": "Erlbon/East-Delta",
+      "asset": "East-Delta.zip",
+      "folder": "drive:East-Delta",
+      "check": "games.json",
+      "licence": "Erlbon's own game",
+      "neededBy": "The Web Games tab in the Games room"
     }
   ]
 }

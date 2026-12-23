@@ -1,12 +1,11 @@
 // Roda addition (new file, 21 Dec 2026, cards 3950-3954). Licensed under the Apache License 2.0.
-// The web games in the Games room: each package's library shows what its part put on the PC, and a game opens in a tab
+// The web games in the Games room: the library shows what each package's part put on the PC, and a game opens in a tab
 // of the library's window (3703A).
 
 #if !RODAPE   // as the console games: a desktop-build part of the Games room
 using System;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -18,17 +17,9 @@ namespace Roda.FeatureDesktops
 
         private void SetUpWebGames(GameLibraryWindow w)
         {
-            string[] parts = w.WebGames.Values.Select(v => v.PartId).ToArray();
-            foreach (WebGamesView view in w.WebGames.Values)
-            {
-                view.PlayAsked += g => PlayWebGame(w, view.PartId, view.Folder, g.Name, g.Page);
-                view.GetAsked += () => GetParts?.Invoke(parts);
-            }
-            Action load = () =>
-            {
-                foreach (WebGamesView view in w.WebGames.Values)
-                    view.Load(Path.GetDirectoryName(PartProgram?.Invoke(view.PartId, "games.json")));
-            };
+            w.WebGames.PlayAsked += g => PlayWebGame(w, g.PartId, g.Folder, g.Name, g.Page);
+            w.WebGames.GetAsked += parts => GetParts?.Invoke(parts);
+            Action load = () => w.WebGames.Load(part => Path.GetDirectoryName(PartExe(part, "games.json")));
             load();
             Action reload = () => _dispatcher.BeginInvoke(load);
             PartsChanged += reload;

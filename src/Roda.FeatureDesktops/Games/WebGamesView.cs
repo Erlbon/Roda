@@ -1,7 +1,7 @@
 // Roda addition (new file, 21 Dec 2026, cards 3950-3954). Licensed under the Apache License 2.0.
-// The library of one package of web games (Roda-Games' LittleJS or Puzzles) on its own tab of the Games room: shelves by
-// kind, each game a card with the picture the package holds (3952B). One click picks, Play, a double click or Enter
-// starts (2240B). With the package not on the PC, one button adds the games (3954A).
+// The web games' library on its tab of the Games room: every package's games together, on shelves by kind, each game a
+// card with the picture its package holds (3952B). One click picks, Play, a double click or Enter starts (2240B). One
+// button adds the packages that are not on the PC (3954A).
 
 #if !RODAPE
 using System;
@@ -19,8 +19,8 @@ using static Roda.FeatureDesktops.Games.ConsoleLibraryView;
 
 namespace Roda.FeatureDesktops.Games
 {
-    /// <summary>One line of a package's games.json: its page is a path inside the package.</summary>
-    public sealed record WebGame(string Name, string Page, string Kind);
+    /// <summary>One line of a package's games.json: its page is a path inside the package's folder.</summary>
+    public sealed record WebGame(string Name, string Page, string Kind, string PartId, string Folder);
 
     public sealed class WebGamesView : Grid
     {
@@ -41,20 +41,21 @@ namespace Roda.FeatureDesktops.Games
         private WebGame _clicked;   // the pick moves the cards, so a double click's second press is not on the card (2240B)
         private int _perRow;
 
-        /// <summary>The part (spokes.json) whose games these are.</summary>
-        public string PartId { get; }
+        /// <summary>The packages (parts in spokes.json) and whom their games are from, in the shelves' order.</summary>
+        private static readonly (string PartId, string From)[] Packages =
+        {
+            ("east-delta", "Erlbon"), ("littlejs", "LittleJS Arcade"), ("puzzles", "Simon Tatham"),
+        };
 
-        /// <summary>Where the package is; null when it is not on the PC.</summary>
-        public string Folder { get; private set; }
+        private string[] _missing = Array.Empty<string>();
 
         public event Action<WebGame> PlayAsked;
 
-        /// <summary>The person asked for the games to be added.</summary>
-        public event Action GetAsked;
+        /// <summary>The person asked for these parts, the ones not on the PC, to be added.</summary>
+        public event Action<string[]> GetAsked;
 
-        public WebGamesView(string partId)
+        public WebGamesView()
         {
-            PartId = partId;
             Background = Back;
             _content.RowDefinitions.Add(new RowDefinition());
             _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -77,7 +78,7 @@ namespace Roda.FeatureDesktops.Games
             FeaturePoster.Band(_poster, FeatureKinds.Games);
             var empty = new StackPanel();
             empty.Children.Add(new TextBlock { Text = "Puzzles and small games that play without the internet once they are on this PC.", Foreground = ConsoleLibraryView.Text, FontSize = 16, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
-            var add = Flat("Add the games", true, true, () => GetAsked?.Invoke(), bold: true);
+            var add = Flat("Add the games", true, true, () => GetAsked?.Invoke(_missing), bold: true);
             add.HorizontalAlignment = HorizontalAlignment.Left;
             add.Margin = new Thickness(0, 14, 0, 0);
             empty.Children.Add(add);
@@ -101,7 +102,7 @@ namespace Roda.FeatureDesktops.Games
 
         /// <summary>The games of the package in this folder, in the package's order. The file comes from outside Roda, so a
         /// line without a name, a kind or a page inside the package is left out.</summary>
-        public static List<WebGame> ReadCatalogue(string folder)
+        public static List<WebGame> ReadCatalogue(string partId, string folder)
         {
             var games = new List<WebGame>();
             try
@@ -115,7 +116,7 @@ namespace Roda.FeatureDesktops.Games
                     string name = Str("name"), page = Str("page"), kind = Str("kind");
                     if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(kind) || string.IsNullOrWhiteSpace(page)) continue;
                     if (page.Contains("..") || page.Contains(':') || page.StartsWith('/') || page.StartsWith('\\')) continue;
-                    games.Add(new WebGame(name, page, kind));
+                    games.Add(new WebGame(name, page, kind, partId, folder));
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -125,11 +126,13 @@ namespace Roda.FeatureDesktops.Games
             return games;
         }
 
-        /// <summary>Reads the package again; the pick stays on the same game where it can.</summary>
-        public void Load(string folder)
+        /// <summary>Reads the packages again (part id to its folder, null when it is not on the PC); the pick stays on the
+        /// same game where it can.</summary>
+        public void Load(Func<string, string> folderOf)
         {
-            Folder = folder;
-            _games = folder == null ? new List<WebGame>() : ReadCatalogue(folder);
+            var found = Packages.Select(p => (p.PartId, Folder: folderOf(p.PartId))).ToList();
+            _missing = found.Where(p => p.Folder == null).Select(p => p.PartId).ToArray();
+            _games = found.Where(p => p.Folder != null).SelectMany(p => ReadCatalogue(p.PartId, p.Folder)).ToList();
             _images.Clear();
             if (!_games.Contains(_selected)) _selected = null;
             _emptyPoster.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -170,7 +173,7 @@ namespace Roda.FeatureDesktops.Games
         }
 
         private ImageSource Picture(WebGame g) =>
-            GameLibraryWindow.LoadPicture(_images, Path.Combine(Folder, "cards", Path.GetFileNameWithoutExtension(g.Page) + ".jpg"), 480);
+            GameLibraryWindow.LoadPicture(_images, Path.Combine(g.Folder, "cards", Path.GetFileNameWithoutExtension(g.Page) + ".jpg"), 480);
 
         private void Redraw()
         {
@@ -192,6 +195,13 @@ namespace Roda.FeatureDesktops.Games
             {
                 if (kinds.Count > 1) _shelves.Children.Add(Shelves.Heading(row[0].Kind, row.Count));
                 _shelves.Children.Add(Shelves.Row(row.Select(g => Tile(g, g == sel))));
+            }
+            if (_missing.Length > 0)
+            {
+                var add = Flat("Add more games", true, true, () => GetAsked?.Invoke(_missing));
+                add.HorizontalAlignment = HorizontalAlignment.Left;
+                add.Margin = new Thickness(4, 14, 0, 0);
+                _shelves.Children.Add(add);
             }
         }
 
@@ -220,7 +230,8 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = ConsoleLibraryView.Text, Margin = new Thickness(0, 0, 0, 8) });
+            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = ConsoleLibraryView.Text });
+            _line.Children.Add(new TextBlock { Text = "From " + Packages.First(p => p.PartId == g.PartId).From, Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             buttons.Children.Add(Flat("Play", true, true, () => PlayAsked?.Invoke(g), bold: true));
             _line.Children.Add(buttons);

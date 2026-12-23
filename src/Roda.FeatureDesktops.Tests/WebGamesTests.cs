@@ -27,9 +27,9 @@ namespace Roda.FeatureDesktops.Tests
                     ]
                     """);
 
-                Assert.Equal(new[] { "Chess", "Net" }, WebGamesView.ReadCatalogue(folder).Select(g => g.Name).ToArray());
+                Assert.Equal(new[] { "Chess", "Net" }, WebGamesView.ReadCatalogue("littlejs", folder).Select(g => g.Name).ToArray());
                 File.WriteAllText(Path.Combine(folder, "games.json"), "not json");
-                Assert.Empty(WebGamesView.ReadCatalogue(folder));
+                Assert.Empty(WebGamesView.ReadCatalogue("littlejs", folder));
             }
             finally { Directory.Delete(folder, true); }
         }
