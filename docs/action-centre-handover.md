@@ -70,8 +70,10 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
   `toast-banners.json` is `{}`. Limits found: Roda hides an app only once it has seen a toast from it in Windows' list, so
   an app's very first banner still shows (a new registered id, box on: banner for the first toast, none for the second).
   An id Windows has no app for gets no banner from Windows at all, box on or off, so there is nothing to hide; Roda leaves
-  it alone (PR 593) and its message shows in the panel. That is probably why no banner showed on 17 Dec (the ids used then
-  were not checked). Not tried: a packaged (Store) app. **Still open:** (2) The refusal alert, which needs
+  it alone (PR 593) and its message shows in the panel. Why no banner showed on 17 Dec is not known: that day's test
+  toast script sent as PowerShell's id, which does show a banner here with the box off (the 17 Dec toast used the older
+  ToastText02 layout, the 23 Dec ones ToastGeneric; not compared).
+  Not tried: a packaged (Store) app. **Still open:** (2) The refusal alert, which needs
   Windows' notification access switched off. Erlend runs the VM; do not touch RodaPE
   images, and never move the laptop's running Hyper-V machines (the only Hyper-V rule: other Hyper-V and admin work
   is fine).
