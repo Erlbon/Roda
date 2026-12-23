@@ -39,6 +39,9 @@ namespace Roda.ActionCentre
         private UserNotificationListener _listener;
         private ToastMirror _mirror;
         private bool _busy, _bannersHidden;
+        // Already logged: the list is read every 2 seconds, and the same fault would fill the log
+        private readonly HashSet<uint> _unreadable = new HashSet<uint>();
+        private string _pollFault;
 
         public WindowsToastAlerts(AlertCenter center, IActionCentreOptions options)
         {
@@ -113,7 +116,7 @@ namespace Roda.ActionCentre
                     _mirror.Sync(toasts);
                     if (_options.ToastHideBanners)
                     {
-                        foreach (string appId in toasts.Select(t => t.AppId).Distinct()) _banners.Hide(appId);
+                        foreach (string appId in toasts.Select(t => t.AppId).Where(id => id != null).Distinct()) _banners.Hide(appId);
                         _bannersHidden = true;
                     }
                 }
@@ -122,32 +125,39 @@ namespace Roda.ActionCentre
                     _banners.RestoreAll();
                     _bannersHidden = false;
                 }
+                _pollFault = null;
             }
             catch (Exception ex)   // the timer's async handler: anything thrown here would reach the crash handler (card 3450); the type only, a toast's text is private
             {
-                ShellLogger.Warning("Reading Windows' notifications failed: " + ex.GetType().Name);
+                string fault = ex.GetType().Name;
+                if (fault != _pollFault) ShellLogger.Warning("Reading Windows' notifications failed: " + fault);
+                _pollFault = fault;
             }
             finally { _busy = false; }
         }
 
-        private static ToastInfo ReadOrNull(UserNotification n)
+        private ToastInfo ReadOrNull(UserNotification n)
         {
             try { return Read(n); }
-            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException || ex is NullReferenceException)
+            catch (Exception ex)   // any type: Windows' error codes arrive as different .NET exceptions, and one notification must not stop the others
             {
-                ShellLogger.Warning("A Windows notification could not be read: " + ex.GetType().Name);
+                if (_unreadable.Add(n.Id)) ShellLogger.Warning("A Windows notification could not be read: " + ex.GetType().Name);
                 return null;
             }
         }
 
         private static ToastInfo Read(UserNotification n)
         {
+            Windows.ApplicationModel.AppInfo app = null;
+            try { app = n.AppInfo; }
+            catch (NotImplementedException) { }   // the sender's id is not one Windows has an app for (PowerToys, 23 Dec 2026); the text can still be read
+
             List<string> texts = n.Notification.Visual.Bindings.FirstOrDefault()?.GetTextElements().Select(t => t.Text).ToList() ?? new List<string>();
             return new ToastInfo
             {
                 Id = n.Id,
-                AppId = n.AppInfo.AppUserModelId,
-                App = n.AppInfo.DisplayInfo.DisplayName,
+                AppId = app?.AppUserModelId,
+                App = app?.DisplayInfo.DisplayName ?? Roda.Common.Localization.AutoTranslate.Text("Unknown program"),
                 Title = texts.FirstOrDefault() ?? "",
                 Body = string.Join("\n", texts.Skip(1)),
             };
