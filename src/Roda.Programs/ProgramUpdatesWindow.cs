@@ -58,6 +58,7 @@ namespace Roda.Programs
 
             _updateAll.Click += async (s, e) => await UpdateAllAsync();
             _checkAgain.Click += async (s, e) => await LoadAsync();
+            _close.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
             buttons.Children.Add(_updateAll);
             buttons.Children.Add(_checkAgain);
