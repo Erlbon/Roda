@@ -496,10 +496,10 @@ namespace Roda.Machines
     /// then PATH. Pure apart from the file checks it is given.</summary>
     public static class WineDroidFinder
     {
-        public const string ExeName = "winedroid.exe";
+        public const string ExeName = "aesopfenestra.exe";
 
         /// <summary>The windowless twin for shortcuts (no console window beside the app).</summary>
-        public const string WindowlessExeName = "winedroidw.exe";
+        public const string WindowlessExeName = "aesopfenestraw.exe";
 
         public static IEnumerable<string> Candidates(string chosen, string rodaFolder, string pathVariable)
         {
@@ -623,7 +623,7 @@ namespace Roda.Machines
                 WorkingDirectory = Path.GetDirectoryName(Exe) ?? "",
             };
             foreach (string a in args) psi.ArgumentList.Add(a);
-            psi.Environment["WINEDROID_PREFIX"] = Prefix;
+            psi.Environment["AESOP_FENESTRA_PREFIX"] = Prefix;
             return psi;
         }
 

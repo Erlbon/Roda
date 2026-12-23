@@ -203,7 +203,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "east-delta" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "east-delta" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -243,9 +243,9 @@ namespace Roda.Settings.Tests
             Assert.Equal("drive:QEMU", list[6].Folder);                         // 2671A, 2642B
             Assert.Equal("qemu-system-x86_64.exe", list[6].Check);
             Assert.Equal(PartKind.Program, list[7].Kind);                       // 2677A: WineDroid is a part
-            Assert.Equal("Erlbon/winedroid", list[7].Repository);
-            Assert.Equal("drive:WineDroid", list[7].Folder);
-            Assert.Equal("winedroid.exe", list[7].Check);
+            Assert.Equal("Erlbon/aesop-fenestra", list[7].Repository);
+            Assert.Equal("drive:AesopFenestra", list[7].Folder);
+            Assert.Equal("aesopfenestra.exe", list[7].Check);
             Assert.Equal(PartKind.Spoke, list[9].Kind);                         // the first Spoke of its own
             Assert.Equal("Erlbon/Spoke-Generalmajor", list[9].Repository);
             Assert.Equal("programs:Spoke-Generalmajor", list[9].Folder);        // where its own setup puts it too

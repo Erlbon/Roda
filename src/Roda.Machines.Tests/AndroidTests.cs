@@ -1,5 +1,5 @@
 // Tests for the Android room's engine side (10 Dec 2026, ROADMAP 3ad): reading WineDroid's answers, the command lines
-// Roda gives it, finding winedroid.exe, and the Start menu shortcuts' names, icons and arguments. No WineDroid is
+// Roda gives it, finding aesopfenestra.exe, and the Start menu shortcuts' names, icons and arguments. No WineDroid is
 // started (a .cmd stands in for it) and no window is shown; the one real shortcut is written in the test's own temp folder.
 using System;
 using System.Collections.Generic;
@@ -184,7 +184,7 @@ namespace Roda.Machines.Tests
         }
     }
 
-    /// <summary>The runner against a small .cmd in place of winedroid.exe.</summary>
+    /// <summary>The runner against a small .cmd in place of aesopfenestra.exe.</summary>
     public class FDroidRunTests : IDisposable
     {
         private readonly TempFolder _temp = new TempFolder();
@@ -301,11 +301,11 @@ namespace Roda.Machines.Tests
         [Fact]
         public void ARunningAppIsKnownByItsCommandLine()
         {
-            Assert.True(WineDroidArgs.Launches("\"C:\\w\\winedroidw.exe\" --prefix C:\\Roda\\Android launch org.example.calc", "org.example.calc"));
-            Assert.True(WineDroidArgs.Launches("winedroid.exe launch --size tablet org.example.calc ", "org.example.calc"));
-            Assert.False(WineDroidArgs.Launches("winedroid.exe launch org.example.calc.pro", "org.example.calc"));
-            Assert.False(WineDroidArgs.Launches("winedroid.exe launch my.org.example.calc", "org.example.calc"));
-            Assert.False(WineDroidArgs.Launches("winedroid.exe fdroid get org.example.calc", "org.example.calc"));
+            Assert.True(WineDroidArgs.Launches("\"C:\\w\\aesopfenestraw.exe\" --prefix C:\\Roda\\Android launch org.example.calc", "org.example.calc"));
+            Assert.True(WineDroidArgs.Launches("aesopfenestra.exe launch --size tablet org.example.calc ", "org.example.calc"));
+            Assert.False(WineDroidArgs.Launches("aesopfenestra.exe launch org.example.calc.pro", "org.example.calc"));
+            Assert.False(WineDroidArgs.Launches("aesopfenestra.exe launch my.org.example.calc", "org.example.calc"));
+            Assert.False(WineDroidArgs.Launches("aesopfenestra.exe fdroid get org.example.calc", "org.example.calc"));
             Assert.False(WineDroidArgs.Launches(null, "org.example.calc"));
         }
 
@@ -342,23 +342,23 @@ namespace Roda.Machines.Tests
         [Fact]
         public void TheChosenOneComesFirstThenRodasFolderThenPath()
         {
-            var c = WineDroidFinder.Candidates(@"D:\x\winedroid.exe", @"C:\Roda\WineDroid", @"C:\a;;""C:\b c"";").ToList();
-            Assert.Equal(new[] { @"D:\x\winedroid.exe", @"C:\Roda\WineDroid\winedroid.exe", @"C:\a\winedroid.exe", @"C:\b c\winedroid.exe" }, c);
+            var c = WineDroidFinder.Candidates(@"D:\x\aesopfenestra.exe", @"C:\Roda\AesopFenestra", @"C:\a;;""C:\b c"";").ToList();
+            Assert.Equal(new[] { @"D:\x\aesopfenestra.exe", @"C:\Roda\AesopFenestra\aesopfenestra.exe", @"C:\a\aesopfenestra.exe", @"C:\b c\aesopfenestra.exe" }, c);
         }
 
         [Fact]
         public void FindTakesTheFirstThatExists()
         {
             string rodas = Path.Combine(RodaDrive.WineDroid, WineDroidFinder.ExeName);
-            Assert.Equal(rodas, WineDroidFinder.Find(@"D:\gone\winedroid.exe", p => p == rodas));
+            Assert.Equal(rodas, WineDroidFinder.Find(@"D:\gone\aesopfenestra.exe", p => p == rodas));
             Assert.Null(WineDroidFinder.Find(null, p => false));
         }
 
         [Fact]
         public void ShortcutsUseTheWindowlessTwinWhenItIsThere()
         {
-            Assert.Equal(@"C:\w\winedroidw.exe", WineDroidFinder.ForShortcut(@"C:\w\winedroid.exe", p => p == @"C:\w\winedroidw.exe"));
-            Assert.Equal(@"C:\w\winedroid.exe", WineDroidFinder.ForShortcut(@"C:\w\winedroid.exe", p => false));
+            Assert.Equal(@"C:\w\aesopfenestraw.exe", WineDroidFinder.ForShortcut(@"C:\w\aesopfenestra.exe", p => p == @"C:\w\aesopfenestraw.exe"));
+            Assert.Equal(@"C:\w\aesopfenestra.exe", WineDroidFinder.ForShortcut(@"C:\w\aesopfenestra.exe", p => false));
         }
 
         // TheDownloadIsCheckedAgainstSha256Sums and TheSumsFileIsFoundInTheRelease moved with QemuRelease (10 Dec 2026,
@@ -368,7 +368,7 @@ namespace Roda.Machines.Tests
         public void RodasFoldersAreAtTheRoot()
         {
             Assert.Equal(Path.Combine(RodaDrive.Root, "Android"), RodaDrive.Android);
-            Assert.Equal(Path.Combine(RodaDrive.Root, "WineDroid"), RodaDrive.WineDroid);
+            Assert.Equal(Path.Combine(RodaDrive.Root, "AesopFenestra"), RodaDrive.WineDroid);
         }
     }
 
@@ -434,7 +434,7 @@ namespace Roda.Machines.Tests
         {
             using var temp = new TempFolder();
             var app = new AndroidApp { Package = "org.example.calc", Label = "OpenCalc" };
-            string exe = Path.Combine(temp.Path, "winedroid.exe");
+            string exe = Path.Combine(temp.Path, "aesopfenestra.exe");
             File.WriteAllBytes(exe, Array.Empty<byte>());
             string path = AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", null, temp.Path);
             Assert.Equal(Path.Combine(temp.Path, "OpenCalc.lnk"), path);

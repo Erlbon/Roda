@@ -222,7 +222,7 @@ namespace Roda.Settings.Tests
         [Theory]
         [InlineData("https://github.com/Genymobile/scrcpy/releases/tag/v5.1", "v5.1", false)]
         [InlineData("https://github.com/o/r/releases/tag/a%2Bb", "a+b", false)]
-        [InlineData("https://github.com/Erlbon/winedroid/releases", null, true)]
+        [InlineData("https://github.com/Erlbon/aesop-fenestra/releases", null, true)]
         [InlineData("https://github.com/new/name/releases/latest", null, false)]
         [InlineData("https://example.com/o/r/releases/tag/v9", null, false)]
         public void TagFromLink_reads_the_tag_or_that_there_is_none(string link, string tag, bool none) =>

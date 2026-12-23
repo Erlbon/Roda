@@ -480,7 +480,7 @@ namespace Roda.MenuBar
 
         // ---- The engine ----
 
-        public void ShowEnginePart() => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke("winedroid");
+        public void ShowEnginePart() => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke("aesopfenestra");
 
         public void UseRodasEngine() => _settings.WineDroidPath = "";
 

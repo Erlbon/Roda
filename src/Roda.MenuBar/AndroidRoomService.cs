@@ -26,7 +26,7 @@ namespace Roda.MenuBar
 {
     public sealed partial class AndroidRoomService : IAndroidRoom
     {
-        public const string Repository = "Erlbon/winedroid";
+        public const string Repository = "Erlbon/aesop-fenestra";
         private const int IconPixels = 192;
 
         private static AndroidRoomService _instance;
@@ -79,7 +79,7 @@ namespace Roda.MenuBar
             // 2677A: Roda's WineDroid is a part; the room reads it again when the Spokes page adds, updates or removes it
             Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id =>
             {
-                if (id == "winedroid") EngineChanged();
+                if (id == "aesopfenestra") EngineChanged();
             };
         }
 
@@ -306,7 +306,7 @@ namespace Roda.MenuBar
         // ---- Running apps ----
 
         private static List<Process> WineDroidProcesses() =>
-            Process.GetProcessesByName("winedroid").Concat(Process.GetProcessesByName("winedroidw")).ToList();
+            Process.GetProcessesByName("aesopfenestra").Concat(Process.GetProcessesByName("aesopfenestraw")).ToList();
 
         /// <summary>The app's window: WineDroid's title is "package - activity" today, and the app's name in ours (2658A).</summary>
         private static IntPtr FindWindow(IEnumerable<Process> processes, AndroidApp app) =>
@@ -685,7 +685,7 @@ namespace Roda.MenuBar
 
         private void Pick()
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("A WineDroid on this PC"), Filter = "winedroid.exe|winedroid.exe" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("A WineDroid on this PC"), Filter = "aesopfenestra.exe|aesopfenestra.exe" };
             if (dlg.ShowDialog(this) != true) return;
             _settings.WineDroidPath = dlg.FileName;
             DialogResult = true;
@@ -699,7 +699,7 @@ namespace Roda.MenuBar
         {
             if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) { Status(L("Roda and its parts could not be opened.")); return; }
             Status(null);
-            Roda.MenuBar.Spokes.SpokeManager.ShowPage("winedroid");
+            Roda.MenuBar.Spokes.SpokeManager.ShowPage("aesopfenestra");
             DialogResult = false;
         }
     }

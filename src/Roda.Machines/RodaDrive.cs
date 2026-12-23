@@ -25,7 +25,7 @@ namespace Roda.Machines
         public static string Android => Path.Combine(Root, "Android");
 
         /// <summary>C:\Roda\WineDroid: "Get Roda's WineDroid" puts the engine here (2657A).</summary>
-        public static string WineDroid => Path.Combine(Root, "WineDroid");
+        public static string WineDroid => Path.Combine(Root, "AesopFenestra");
 
         /// <summary>C:\Roda\scrcpy: the scrcpy part, with the adb that comes with it (Milestone A, your phone in Roda).</summary>
         public static string Scrcpy => Path.Combine(Root, "scrcpy");
