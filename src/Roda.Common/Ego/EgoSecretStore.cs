@@ -205,25 +205,6 @@ namespace Roda.Common.Ego
             return answer.Result;
         }
 
-        /// <summary>Waits for Ego. Ego may ask the person before it answers, and that question is shown on Roda's window
-        /// thread: waiting there keeps the thread working, or each waits for the other and Roda freezes.</summary>
-        internal static void Await(Task answer)
-        {
-            if (Dispatcher.FromThread(Thread.CurrentThread) != null && !answer.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                answer.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-            }
-            answer.GetAwaiter().GetResult();
-        }
-
-        private static T Answer<T>(Task<T> answer)
-        {
-            Await(answer);
-            return answer.Result;
-        }
-
         private EgoPipeClient GetClientOrTryConnect()
         {
             lock (_lock)
