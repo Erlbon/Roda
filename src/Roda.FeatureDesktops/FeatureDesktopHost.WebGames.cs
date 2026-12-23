@@ -17,7 +17,11 @@ namespace Roda.FeatureDesktops
 
         private void SetUpWebGames(GameLibraryWindow w)
         {
-            w.WebGames.PlayAsked += g => PlayWebGame(w, g.PartId, g.Folder, g.Name, g.Page);
+            w.WebGames.PlayAsked += g =>
+            {
+                _music?.Pause();
+                PlayWebGame(w, g.PartId, g.Folder, g.Name, g.Page);
+            };
             w.WebGames.GetAsked += parts => GetParts?.Invoke(parts);
             Action load = () => w.WebGames.Load(part => Path.GetDirectoryName(PartExe(part, "games.json")));
             load();
