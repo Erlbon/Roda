@@ -873,7 +873,7 @@ namespace Roda
             var manager = Roda.MenuBar.Spokes.SpokeManager.Instance;
             var part = manager.Find("dossier");
             var places = new List<string>();
-            if (part != null && manager.IsThere(part)) places.Add(Path.Combine(manager.FolderOf(part), "dossier.exe"));
+            if (part != null && manager.IsThere(part)) places.Add(Path.Combine(manager.PlaceOf(part).Folder, "dossier.exe"));
             places.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Dossier", "dossier.exe"));
             places.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Dossier", "dossier.exe"));
             return places.FirstOrDefault(File.Exists);
