@@ -43,6 +43,9 @@ namespace Roda.ActionCentre
 
         private void GetApps_Click(object sender, RoutedEventArgs e) => AndroidDo("Get apps from F-Droid", () => _android.OpenStore(SearchBox.Text));
 
+        private void StoreByItself_Click(object sender, RoutedEventArgs e) =>
+            AndroidDo("Update the apps by itself", () => _android.UpdatesByItself = StoreByItself.IsChecked == true);
+
         private void CloseStore()
         {
             _android.CloseStore();
@@ -75,7 +78,8 @@ namespace Roda.ActionCentre
             SearchHint.Text = Text(find);
             AutomationProperties.SetName(SearchBox, Text(find));
             DrawGetAppsLine();
-            if (store != null && _infoFor == null)
+            if (_infoFor != null) BuildInfo(_infoFor);
+            else if (store != null)
             {
                 StoreBack.Children.Clear();
                 if (store.Page != null)

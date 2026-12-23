@@ -34,6 +34,10 @@ namespace Roda.MenuBar
         private readonly Dictionary<string, CancellationTokenSource> _stops = new Dictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
         private readonly HashSet<string> _noPicture = new HashSet<string>(StringComparer.Ordinal);
 
+        private List<StoreApp> _updates = new List<StoreApp>();
+        private string _updatesProblem;
+        private bool _looked;
+
         // the newest question of each kind; an answer to an older one is dropped
         private CancellationTokenSource _asked, _askedPage, _askedPictures;
 
@@ -45,7 +49,11 @@ namespace Roda.MenuBar
 
         private string Locale => _settings.Language.Replace('_', '-');
 
-        private void StoreHasChanged() => StoreChanged?.Invoke(this, EventArgs.Empty);
+        private void StoreHasChanged()
+        {
+            StoreChanged?.Invoke(this, EventArgs.Empty);
+            Roda.MenuBar.Spokes.SpokeManager.Instance.AppsReady = UpdatesReady.Count;
+        }
 
         // ---- The page ----
 
@@ -233,9 +241,15 @@ namespace Roda.MenuBar
             using CancellationTokenSource stop = Begin(null, null);
             if (stop == null) return;
             FDroidResult r = await InTurnAsync(null, stop.Token, e => FetchList(e, null, stop.Token));
-            lock (_gate) if (_store != null) _store = _store with { ListProblem = ProblemOf(r) };
+            lock (_gate)
+            {
+                _updatesProblem = ProblemOf(r);
+                if (_store != null) _store = _store with { ListProblem = _updatesProblem };
+            }
             End(null);
-            if (r.Ok) ReadStore();
+            if (!r.Ok) return;
+            ReadStore();
+            await ReadUpdatesAsync();
         }
 
         private FDroidResult FetchList(WineDroid engine, string forPackage, CancellationToken stop)
@@ -245,11 +259,11 @@ namespace Roda.MenuBar
             return r;
         }
 
-        public void Get(StoreApp app) => _ = GetAsync(app);
+        public void Get(StoreApp app) => _ = GetAsync(app, byItself: false);
 
-        private async Task GetAsync(StoreApp app)
+        private async Task GetAsync(StoreApp app, bool byItself)
         {
-            using CancellationTokenSource stop = Begin(app.Package, app.Name);
+            using CancellationTokenSource stop = Begin(app.Package, app.Name, byItself);
             if (stop == null) return;
             FDroidResult r = await InTurnAsync(app.Package, stop.Token, e =>
             {
@@ -269,9 +283,13 @@ namespace Roda.MenuBar
             });
             if (!r.Ok && r.Code != FDroidResult.Stopped) ShellLogger.Warning($"Android room: getting {app.Package}: {r.Code}: {r.Message}");
             lock (_gate)
+            {
+                bool later = byItself && r.Code == "offline";
+                if (later) _looked = false;   // tried again within the hour
                 ChangeStoreApps(a => a.Package == app.Package, a => r.Ok
                     ? a with { Installed = true, InstalledVersion = FDroidOutput.App(r.Answer)?.VersionName ?? a.Version, Problem = null }
-                    : a with { Problem = ProblemOf(r) });
+                    : a with { Problem = later ? null : ProblemOf(r) });
+            }
             End(app.Package);
             if (r.Ok) Refresh();
             FetchPictures();   // the Get went before them
@@ -283,13 +301,13 @@ namespace Roda.MenuBar
         }
 
         /// <summary>A new job, with what stops it; null when the same one runs already.</summary>
-        private CancellationTokenSource Begin(string package, string name)
+        private CancellationTokenSource Begin(string package, string name, bool byItself = false)
         {
             var stop = new CancellationTokenSource();
             lock (_gate)
             {
                 if (!_stops.TryAdd(package ?? "", stop)) return null;
-                _jobs.Add(new StoreJob { Package = package, Name = name, Step = StoreStep.Waiting });
+                _jobs.Add(new StoreJob { Package = package, Name = name, Step = StoreStep.Waiting, ByItself = byItself });
                 if (package == null && _store != null) _store = _store with { ListProblem = null };
                 ChangeStoreApps(a => a.Package == package, a => a with { Problem = null });
             }
@@ -386,6 +404,74 @@ namespace Roda.MenuBar
         private FDroidResult RunFDroid(Func<WineDroid, FDroidResult> run) =>
             Engine() is WineDroid engine ? run(engine) : new FDroidResult { Message = L("Android apps are not set up yet. \"Add app...\" offers to set them up.") };
 
+        // ---- Updates (4233A) ----
+
+        public IReadOnlyList<StoreApp> AppUpdates { get { lock (_gate) return _updates.Where(a => a.Update).ToList(); } }
+
+        /// <summary>The updates that are not under way: what waits for a press.</summary>
+        public IReadOnlyList<StoreApp> UpdatesReady
+        {
+            get { lock (_gate) return _updates.Where(a => a.Update && _jobs.All(j => j.Package != a.Package)).ToList(); }
+        }
+
+        /// <summary>Why the last look for newer versions failed; null otherwise.</summary>
+        public string UpdatesProblem { get { lock (_gate) return _updatesProblem; } }
+
+        public bool UpdatesByItself
+        {
+            get => _settings.AndroidUpdatesByItself;
+            set
+            {
+                _settings.AndroidUpdatesByItself = value;
+                if (value)
+                {
+                    lock (_gate) _looked = false;
+                    LookForUpdates(asked: false);
+                }
+                else
+                {
+                    foreach (StoreJob job in StoreJobs.Where(j => j.ByItself)) Stop(job);
+                }
+            }
+        }
+
+        /// <summary>Once an hour from Roda's own look for updates, and from "Check now" (<paramref name="asked"/>). Returns at
+        /// once.</summary>
+        public void LookForUpdates(bool asked)
+        {
+            StoreLook look;
+            lock (_gate)
+            {
+                if (!HasApps || _storeNeedsNewer) return;
+                look = StoreRules.Look(asked, UpdatesByItself, _settings.AndroidListFetchedAt, _looked, DateTime.Now);
+                _looked |= look != StoreLook.None;
+            }
+            if (look == StoreLook.Fetch) _ = FetchListAsync();
+            else if (look == StoreLook.OnThisPC) _ = ReadUpdatesAsync();
+        }
+
+        /// <summary>Reads what has a newer version from the list on this PC, and with the tick on gets it. An app whose
+        /// signature is another than F-Droid's is not among them (item 7 of the contract).</summary>
+        private async Task ReadUpdatesAsync()
+        {
+            FDroidResult r = await Task.Run(() => RunFDroid(e => e.RunFDroid(WineDroidArgs.FDroidUpdates(Locale))));
+            lock (_gate)
+            {
+                _updatesProblem = ProblemOf(r);
+                if (r.Ok) _updates = FDroidOutput.Updates(r.Answer).Select(a => Installed(ToStore(a) with { Newer = true })).ToList();
+            }
+            StoreHasChanged();
+            if (!UpdatesByItself) return;
+            foreach (StoreApp app in AppUpdates) _ = GetAsync(app, byItself: true);
+        }
+
+        /// <summary>"Update all": ends when every app is done, or waits for its user to close it.</summary>
+        public async Task UpdateAllAsync()
+        {
+            foreach (StoreApp app in UpdatesReady) Get(app);
+            while (StoreJobs.Any(j => j.Package != null && j.Step != StoreStep.WaitingUntilClosed)) await Task.Delay(500);
+        }
+
         // ---- The engine ----
 
         public void ShowEnginePart() => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke("winedroid");
@@ -394,9 +480,11 @@ namespace Roda.MenuBar
 
         // ---- From WineDroid's words to the page's ----
 
-        /// <summary>Changes apps on the page, in the list and on the app's own page. Call it under the lock.</summary>
+        /// <summary>Changes apps among the updates, and on the page: in the list and on the app's own. Call it under the
+        /// lock.</summary>
         private void ChangeStoreApps(Func<StoreApp, bool> which, Func<StoreApp, StoreApp> change)
         {
+            _updates = _updates.Select(a => which(a) ? change(a) : a).ToList();
             if (_store == null) return;
             _store = _store with
             {

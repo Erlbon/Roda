@@ -119,6 +119,22 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void RodaLooksOnceADayButNeverBeforeTheFirstPress()
+        {
+            var now = new System.DateTime(2026, 12, 23, 12, 0, 0);
+            StoreLook Look(System.DateTime? fetched, bool asked = false, bool byItself = true, bool looked = true) => StoreRules.Look(asked, byItself, fetched, looked, now);
+
+            Assert.Equal(StoreLook.None, Look(null, asked: true, looked: false));   // the first fetch is asked for on its own page
+            Assert.Equal(StoreLook.Fetch, Look(now.AddDays(-1)));
+            Assert.Equal(StoreLook.None, Look(now.AddHours(-23)));
+            Assert.Equal(StoreLook.OnThisPC, Look(now.AddHours(-23), looked: false));
+
+            Assert.Equal(StoreLook.None, Look(now.AddDays(-9), byItself: false));
+            Assert.Equal(StoreLook.OnThisPC, Look(now.AddDays(-9), byItself: false, looked: false));
+            Assert.Equal(StoreLook.Fetch, Look(now, asked: true, byItself: false));
+        }
+
+        [Fact]
         public void AFetchCanBeStoppedUntilItInstalls()
         {
             foreach (StoreStep step in System.Enum.GetValues<StoreStep>())

@@ -80,7 +80,15 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 
 - **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
   window" remembered per app. Needs WineDroid's borderless docked window (item 8).
-- **Updates of the apps from F-Droid (4233A).** An update shows in "Get apps" only.
+- **Updates of the apps from F-Droid (4233A): in the code, not finished.** Its look has not been seen. What is there:
+  - With the tick "Update the apps by itself" at the foot of "Get apps" (on from the start), Roda looks once a day
+    (`UpdateLook.cs`, `StoreRules.Look`) and updates the apps. An open app waits until it is closed. Taking the tick away
+    stops what Roda began by itself.
+  - Without the tick nothing is fetched unless asked. What has an update is still read from the list on this PC after a
+    start, and counts for the mark on the Roda button and the Roda menu's line.
+  - Nothing is looked for before F-Droid's list was fetched once by a press.
+  - "Check now" looks at F-Droid too. "Roda and its parts" shows the apps with an update (`SettingsAndroidPanel.cs`), and
+    "Update all" takes them after the parts and before Roda. An app's info page has "Update to ...".
 - **Roda's WineDroid release (2657A):** needs the first release of Erlbon/winedroid with SHA256SUMS.
 
 ## What Roda asks of WineDroid (Erlbon/winedroid)
@@ -106,7 +114,7 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
      `icon` (a file on this PC, or null), `version_name`, `download_size`, `license`, `anti_features` (ids), `blocks`
      (why it cannot run here), `warnings` (`native_code`), `google_services` (`none_found` or `possible`) and `update`.
      `info`: the same for one app, with `description`, and each anti-feature as `{"id","name","reason"}`. `updates`:
-     `{"updates":[...]}`, the same fields and `installed_version_name`. `get`: `{"package","version_name"}`. `images`:
+     `{"updates":[...]}`, each with `package`, `label`, `installed_version_name`, `version_name` and `download_size`. `get`: `{"package","version_name"}`. `images`:
      `{"images":[{"package","kind":"icon","path"}]}`. `refresh`: any object. What Roda does not know, it skips; what is
      missing counts as not known.
    - `timestamp` is in milliseconds since 1970. `installed_version_name` in `search` and `info` is not used: Roda has it

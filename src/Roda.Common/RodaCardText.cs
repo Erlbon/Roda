@@ -29,10 +29,14 @@ namespace Roda.Common
             return string.Format(AutoTranslate.Text("On this PC since {0}"), date) + "\n" + how;
         }
 
-        /// <summary>The ready line: Roda's own update first, else the parts' (3024A); null when nothing is ready.</summary>
-        public static string Ready(Version roda, int partsReady)
+        /// <summary>The ready line: Roda's own update first, else the parts' (3024A) and the Android apps' (4233A); null when
+        /// nothing is ready.</summary>
+        public static string Ready(Version roda, int partsReady, int appsReady)
         {
             if (roda != null) return string.Format(AutoTranslate.Text("Roda {0} is ready"), roda);
+            if (partsReady > 0 && appsReady > 0) return string.Format(AutoTranslate.Text("Updates for {0} parts and Android apps are ready"), partsReady + appsReady);
+            if (appsReady == 1) return AutoTranslate.Text("An update for an Android app is ready");
+            if (appsReady > 1) return string.Format(AutoTranslate.Text("Updates for {0} Android apps are ready"), appsReady);
             if (partsReady == 1) return AutoTranslate.Text("An update for a part is ready");
             if (partsReady > 1) return string.Format(AutoTranslate.Text("Updates for {0} parts are ready"), partsReady);
             return null;

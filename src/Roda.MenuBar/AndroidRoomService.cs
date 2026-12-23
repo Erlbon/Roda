@@ -218,6 +218,7 @@ namespace Roda.MenuBar
                 ChangeStoreApps(a => true, Installed);
             }
             Changed?.Invoke(this, EventArgs.Empty);
+            StoreHasChanged();
         }
 
         private static IEnumerable<string> SafePackages()

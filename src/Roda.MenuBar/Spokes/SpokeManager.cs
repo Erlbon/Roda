@@ -72,6 +72,17 @@ namespace Roda.MenuBar.Spokes
         /// <summary>The newer Roda the last check found (3024A: the Roda menu says so), or null.</summary>
         public Version RodaReady { get; set; }
 
+        /// <summary>How many Android apps have an update that waits for a press (4233A); the Android room sets it.</summary>
+        public int AppsReady
+        {
+            get => _appsReady;
+            set
+            {
+                if (Interlocked.Exchange(ref _appsReady, value) != value) Changed?.Invoke(null);
+            }
+        }
+        private int _appsReady;
+
         /// <summary>Where the list came from: null for the one built into Roda, else the release's tag.</summary>
         public string ListFrom { get; private set; }
 

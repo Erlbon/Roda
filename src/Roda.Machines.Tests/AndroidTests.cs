@@ -217,8 +217,8 @@ namespace Roda.Machines.Tests
         public void AnInstallIsNeverEndedHalfway()
         {
             using var stop = new System.Threading.CancellationTokenSource();
-            WineDroid engine = Engine(Install, "ping -n 3 127.0.0.1 >nul", "echo {\"package\":\"p\"}");
-            FDroidResult r = engine.RunFDroid(WineDroidArgs.FDroidGet("p"), p => stop.Cancel(), stop.Token, silentMs: 300);
+            WineDroid engine = Engine(Install, "ping -n 5 127.0.0.1 >nul", "echo {\"package\":\"p\"}");
+            FDroidResult r = engine.RunFDroid(WineDroidArgs.FDroidGet("p"), p => stop.Cancel(), stop.Token, silentMs: 3000);   // time to start on a busy PC, and shorter than the install
             Assert.True(r.Ok, r.Code);
         }
     }

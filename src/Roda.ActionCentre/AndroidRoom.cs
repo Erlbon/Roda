@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Roda.Common.Updates;
 
 namespace Roda.ActionCentre
 {
@@ -107,6 +108,12 @@ namespace Roda.ActionCentre
         /// <summary>Gets an app, or its update. The size stands beside the button, so the press is the yes.</summary>
         void Get(StoreApp app);
         void Stop(StoreJob job);
+
+        /// <summary>The apps on this PC with a newer version in F-Droid, as the last look found them.</summary>
+        IReadOnlyList<StoreApp> AppUpdates { get; }
+
+        /// <summary>4233A: Roda looks once a day and updates the apps. Turned off, what it began by itself is stopped.</summary>
+        bool UpdatesByItself { get; set; }
 
         /// <summary>The offer to get the engine, or to pick one (2666A).</summary>
         void OfferWineDroid();
@@ -223,7 +230,13 @@ namespace Roda.ActionCentre
 
         /// <summary>When something last came from it.</summary>
         public DateTime Heard { get; init; } = DateTime.UtcNow;
+
+        /// <summary>An update Roda began without a press (4233A).</summary>
+        public bool ByItself { get; init; }
     }
+
+    /// <summary>A look for newer versions: none now, in the list on this PC, or in a newer list from F-Droid.</summary>
+    public enum StoreLook { None, OnThisPC, Fetch }
 
     public enum StoreButton { Get, Update, Open, Stop, None }
 
@@ -237,6 +250,15 @@ namespace Roda.ActionCentre
             !engine ? StoreStage.NoEngine :
             !canGet ? picked ? StoreStage.PickedTooOld : StoreStage.TooOld :
             !folder || code == "no_index" ? StoreStage.NoList : StoreStage.Ready;
+
+        /// <summary>What Roda does when it could look for newer versions, once an hour (4233A). Never before the first press on
+        /// "Get the list". The list on this PC is read once after a start, also without the tick, since a restarted Roda does
+        /// not know what the last one found.</summary>
+        /// <param name="asked">"Check now" was pressed.</param>
+        public static StoreLook Look(bool asked, bool byItself, DateTime? fetchedAt, bool looked, DateTime now) =>
+            fetchedAt == null ? StoreLook.None :
+            asked || (byItself && UpdateRules.LookIsDue(true, fetchedAt, now)) ? StoreLook.Fetch :
+            looked ? StoreLook.None : StoreLook.OnThisPC;
 
         /// <summary>The one button beside an app; None = nothing can be done with it now.</summary>
         public static StoreButton Button(StoreApp app, StoreJob job) =>

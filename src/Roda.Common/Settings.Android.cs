@@ -41,6 +41,14 @@ namespace Roda.Common
             set => Set(ref _androidListFetchedAt, value);
         }
 
+        // 4233A: the apps from F-Droid are looked up once a day and updated, as on the phone.
+        private bool _androidUpdatesByItself = true;
+        public bool AndroidUpdatesByItself
+        {
+            get => _androidUpdatesByItself;
+            set => Set(ref _androidUpdatesByItself, value);
+        }
+
         #endregion
     }
 }

@@ -185,7 +185,7 @@ namespace Roda.ActionCentre
             {
                 AndroidTile now = _android?.Apps.FirstOrDefault(a => a.Package == _infoFor.Package);
                 if (now == null) CloseInfo();
-                else { _infoFor = now; BuildInfo(now); return; }
+                else { _infoFor = now; DrawStore(); return; }
             }
 
             Drawer.Children.Clear();
@@ -214,6 +214,8 @@ namespace Roda.ActionCentre
             StoreBack.Visibility = If(store != null);
             SearchPill.Visibility = If(drawer || (store?.Stage == StoreStage.Ready && !page));
             GetAppsButton.Visibility = If(store == null);
+            StoreByItself.Visibility = If(store?.Stage is StoreStage.NoList or StoreStage.Ready);
+            StoreByItself.IsChecked = _android?.UpdatesByItself;
         }
 
         private FrameworkElement IconFor(AndroidTile app, double size) => IconFor(app.Icon, AndroidDrawer.Letter(app), size);
@@ -316,8 +318,7 @@ namespace Roda.ActionCentre
         {
             _infoFor = app;
             if (_room != PanelRooms.Android) ShowRoom(PanelRooms.Android);
-            ArrangeAndroid();
-            BuildInfo(app);
+            DrawStore();
         }
 
         private void CloseInfo()
@@ -405,6 +406,11 @@ namespace Roda.ActionCentre
             actions.Add(RoundAction("Remove", true, () => _android.Remove(app)));
             actions.Add(RoundAction("Stop", app.IsRunning, () => _android.Stop(app)));
             InfoPage.Children.Add(actions.Grid);
+
+            if (JobOf(app.Package) is StoreJob job)
+                InfoPage.Children.Add(JobLine(null, () => JobOf(app.Package), StoreRules.Button(null, job) == StoreButton.Stop ? () => _android.Stop(job) : null));
+            else if (_android.AppUpdates.FirstOrDefault(a => a.Package == app.Package) is StoreApp update)
+                InfoPage.Children.Add(InfoLine($"Update to {update.Version}", update.Problem ?? AndroidDrawer.Bytes(update.Size), true, () => _android.Get(update)));
 
             InfoPage.Children.Add(Heading("Storage and cache"));
             InfoPage.Children.Add(InfoFact("App", AndroidDrawer.Bytes(app.AppSize)));
