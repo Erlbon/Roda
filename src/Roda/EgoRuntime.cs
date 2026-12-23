@@ -119,6 +119,15 @@ namespace Roda
             });
         }
 
+        /// <summary>Before Ego's files are replaced or removed: a running Ego would keep the old version until the person
+        /// signs out. It is started again when the part has changed.</summary>
+        public static void StopDaemon()
+        {
+            string exe = ResolveDaemonPath();
+            if (exe != null)
+                Task.Run(() => InfoScreenAgent.StopAsync(Path.GetDirectoryName(exe), "ego-daemon")).Wait();
+        }
+
         private static void StartDaemon()
         {
             try
