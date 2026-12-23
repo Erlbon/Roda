@@ -1,17 +1,20 @@
 ---
-name: Feature request
-about: Suggest an idea to improve Cairo here.
+name: Idea
+about: Suggest something new or better for Roda.
+labels: enhancement
 
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+<!-- This page is public. Do not write private information. -->
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+**What do you want to do?**
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
 
-**Additional context**
-Add any other context or screenshots about the feature request here.
+**What makes it difficult now?**
+
+
+**How could Roda help?**
+
+
+**Do you know another program that does this well? (optional)**
+

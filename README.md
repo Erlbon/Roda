@@ -2,9 +2,82 @@
 
 # Roda
 
-Roda is a desktop shell for Windows: It aims to be both a little bit simpler (just a menu bar on top with a window bar below) and a little smarter (file finder, a better wifi selector, window pinner and other tools built in).
+Roda is a desktop for Windows. It gives you a menu bar at the top of the screen and a window bar, RodaBar, at the bottom.
+File search, a Wi-Fi menu, a screen grabber and other tools are built in.
 
-**Status: early releases available.** Pre-release builds are published on [GitHub Releases](https://github.com/Erlbon/Roda/releases), or build it yourself below.
+You can use Roda beside the normal Windows desktop, or in place of it. Roda is in early development, and new versions come
+often.
+
+## Install Roda
+
+You need 64-bit Windows. You do not need administrator rights.
+
+1. Open the [releases page](https://github.com/Erlbon/Roda/releases).
+2. Find the newest release with a name that starts with `roda-`. The `rodape-` releases are for a rescue stick, not for
+   your PC.
+3. Download `RodaSetup-<version>-x64.exe` and run it.
+4. Choose the folder where Roda keeps everything. The default is `C:\Roda`.
+5. Press **Install**. Roda starts when the installation is done.
+
+Roda now starts each time you sign in, beside the Windows desktop. To change this, open **Roda settings** from the Roda
+menu and select **Starting Roda**:
+
+| Choice | What happens |
+|---|---|
+| **Windows only** | Roda starts when you open it |
+| **Roda beside Windows** | Roda starts when you sign in. The Windows taskbar and Explorer stay |
+| **Roda as your desktop** | Roda replaces the Windows desktop from the next time you sign in |
+
+**To update Roda,** open **Roda settings**, select **Roda and its parts**, and press **Update** when a new version is ready.
+Your settings stay.
+
+**To remove Roda,** uninstall it in Windows' list of installed apps. The uninstaller asks which of your files to remove
+too. What you do not tick stays.
+
+## If Roda does not start
+
+This is for **Roda as your desktop**:
+
+- If Roda stops because of an error, it starts again by itself.
+- If it stops again within five minutes, it starts in safe mode, with its extra parts off.
+- If safe mode also stops within five minutes, a rescue panel opens. If you do nothing, the Windows desktop starts after
+  half a minute.
+- To start the Windows desktop yourself, hold Shift while you sign in.
+- To go back to the Windows desktop permanently, use **Go back to Explorer** in the Start menu.
+
+## What you get
+
+- **RodaBar:** a button for each open window. Each screen has its own bar, with the windows on that screen.
+- **The Programs menu:** your programs in groups. Type to find one.
+- **File search:** a search box in the menu bar and a **Find files** window. It reads the list of files on NTFS drives
+  directly, so it does not need Windows' search index.
+- **Menu bar tools:** Wi-Fi and network, volume, clock and keyboard layout.
+- **The screen grabber:** grab an area, a window or the screen. Then copy it or save it.
+- **Keep on top:** a pin on a window's title bar keeps that window in front of the others.
+- **Themes:** light and dark.
+
+Some parts are separate programs, called Spokes. Each Spoke can be updated without a new Roda:
+
+| Spoke | What it does |
+|---|---|
+| Spoke-Aliquid | Finds files |
+| Spoke-Capio | Installs and removes programs |
+| Spoke-Fanum | Grabs the screen |
+| Spoke-Otium | Finds and starts your console games |
+| Spoke-Struo | Runs the jobs in the Code room |
+| Spoke-Vigil | Checks this PC for monitoring programs, ways in from outside and low disk space |
+
+Roda can download more Spokes when you need them.
+
+## Where Roda keeps your files
+
+Everything is in the folder you chose:
+
+| Folder | What is in it |
+|---|---|
+| `System` | Roda itself |
+| `Home\<account>` | Your settings, logs, Programs menu and stacks |
+| Other folders | Virtual machines, Android apps and Spokes |
 
 ## Why Roda
 
@@ -14,57 +87,19 @@ Windows 11 is, to be charitable, a mixed bag. It builds on almost forty years of
 
 Roda aims to take one step back to a simpler shell design, and from there take two steps forward. We have skimmed across many other open-source shell projects and tried to bring in the best ideas, while fully acknowledging the originators.
 
-## What it is
+## For developers
 
-Roda replaces the Windows taskbar and Start menu with a menu bar at the top of the screen and a window bar, RodaBar,
-at the bottom. It can run beside Explorer or be the logon shell itself. It is written in C# (.NET 10, WPF) on top of
-ManagedShell.
+How to build Roda, the RodaPE build, and where the code comes from are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
-- **RodaBar**: a button for each open window, a bar on every screen with that screen's own windows, and buttons to
-  switch windows, list them all or show the desktop.
-- **The Programs menu** in sections, kept up to date, with type-to-find.
-- **A file finder**: a search box in the menu bar and the RodaFind window, which read the NTFS file table directly, so
-  a whole disk is searched without Windows' index service.
-- **Menu-bar items** for Wi-Fi and network (with repairs and details), volume, the clock, the keyboard layout (a
-  searchable list) and a **screen grabber** (crop a region or a window, copy it, save it as JPG or PNG).
-- **A watchdog** when Roda is the logon shell: it restarts Roda after a crash, falls back to Explorer after a second
-  crash within a minute, and holding Shift at sign-in starts Explorer instead.
-- Win+D shows the desktop and Win+E opens a file window; a keep-on-top pin on window title bars; light and dark
-  themes; its own installer.
+## Credits
 
-**RodaPE** is the Roda build that runs as the desktop of Ianitor, a WinPE rescue stick (not public yet). It keeps its
-settings on the stick and leaves out what a rescue system has no use for. Build it with `-p:RodaPE=true`.
+Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell). Credit for the desktop it is
+built on goes to Cairo's development team and community contributors.
 
-The program is `Roda.exe`. Everything Roda keeps is in one folder you choose (`C:\Roda` by default): Roda itself in
-`System`, your settings, logs, Programs menu and stacks in `Home\<account>`, and machines, QEMU, Android apps and Spokes
-beside them. A Roda run from elsewhere (a build being tested) uses `%LOCALAPPDATA%\Roda` and `%APPDATA%\Roda` until an
-installed Roda has moved them. RodaPE keeps those two places on the stick. Cairo's old places (`%LOCALAPPDATA%\Cairo
-Desktop`, `CairoAppConfig.xml`, `CairoStacksConfig.xml`) are read once if the new ones are missing.
-
-What is planned next is in [docs/ROADMAP.md](docs/ROADMAP.md); RodaPE notes are in
-[docs/rodape-taskbar.md](docs/rodape-taskbar.md) and [docs/rodape-keyboard.md](docs/rodape-keyboard.md).
-
-## Build it yourself
-
-Windows, with the .NET 10 SDK or later. From the `src` folder:
-
-```
-dotnet publish "Roda\Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -o publish-x64
-```
-
-Add `-p:RodaPE=true` for the RodaPE build. Run `publish-x64\Roda.exe`. Every changed file says so in a "RodaPE
-change" comment, every new file in a "RodaPE addition" header.
-
-## Where it comes from
-
-Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell) v0.4.434. Credit for the
-shell it is built on goes to Cairo's development team and community contributors; Cairo's own README is kept in
-[docs/cairo-readme.md](docs/cairo-readme.md). Roda also stands on
-[ManagedShell](https://github.com/cairoshell/ManagedShell), the Roda Spokes (`Spoke-Aliquid`, `Spoke-Fanum`,
-`Spoke-Capio`), and code/libraries from [PowerToys](https://github.com/microsoft/PowerToys),
-[Captura](https://github.com/MathewSachin/Captura), [WSA-Next](https://github.com/wesmar/wsa-next),
-[QRCoder](https://github.com/Shane32/QRCoder), and the Jost & Atkinson Hyperlegible Next fonts; their notices are in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Roda also uses [ManagedShell](https://github.com/cairoshell/ManagedShell), and code or libraries from
+[PowerToys](https://github.com/microsoft/PowerToys), [Captura](https://github.com/MathewSachin/Captura),
+[WSA-Next](https://github.com/wesmar/wsa-next) and [QRCoder](https://github.com/Shane32/QRCoder). Its fonts are Jost and
+Atkinson Hyperlegible Next. All notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Licence
 
