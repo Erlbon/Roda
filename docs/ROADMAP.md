@@ -415,7 +415,7 @@ Detail rows: [section 3r](#3r-decided-yes-containers-and-the-linux-desktop-in-ws
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1959C, 2100A, 2103C | A container's back end and front end, compose projects opened together | medium each | Not built | Until then a click on a container opens its shell in Windows Terminal, starting it first | Feature desktops (step 3 of 1942A) |
-| (chat) | Containers box: one line per project with a status light, no containers in the band on top, "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Not built | See 3r, 23 Dec 2026 | - |
+| (chat) | Containers box: one line per project with a status light, no containers in the band on top, "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
 | 2101B, 2104B, 2102B | Linux desktop helper (xrdp in WSL; Xfce, KDE, MATE); WSL desktop in Roda's remote desktop window | medium / small | Not built | Not found | "after step 2 of 1942A" (Roda's own remote desktop window, 1950A) |
 
 ### Section 3t: What the menu bar is for
@@ -1073,7 +1073,7 @@ Containers join the Machines menu (3l): start, stop, logs and a shell. Each cont
 | 2104B | The helper offers Xfce (the default), KDE Plasma or MATE | small | - |
 | 2102B | A WSL distribution with a desktop opens as that whole Linux desktop, in Roda's own remote desktop window (after step 2 of 1942A); one without opens as a terminal, where its Linux programs open too | small | - |
 
-**Changes to the Containers box (chat, 23 Dec 2026; not built).** Erlend wants "more a line of 'this machine has been off for ...'" than a warning: some containers are turned off on purpose, for example when one takes too much disk or network.
+**Changes to the Containers box (chat, 23 Dec 2026; built the same day on branch `claude/containers-first-step`, drawn off the screen from a real reading, not yet used in a running Roda).** How it works: `ContainerLine.cs` and `MachinesPanelModel.ContainerLines`. How long one has been off is the container program's own words, so it is in whole hours, days, weeks or months. The web page is the likeliest port that answers when it is clicked; Edit sets another address. The alert waits a minute, so an update or a restart gives none; for an engine in a WSL distribution it only sees that the distribution stopped, not that the engine inside it did. The launcher says "Start ..." for a stopped container and starts it. An all-stopped project is one line behind "Show stopped ones". Erlend wants "more a line of 'this machine has been off for ...'" than a warning: some containers are turned off on purpose, for example when one takes too much disk or network.
 
 | Card | What | Size | Source |
 |---|---|---|---|

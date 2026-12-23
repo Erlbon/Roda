@@ -41,7 +41,8 @@ namespace Roda.MenuBar
         private bool _atoZ;
         private bool _editing;   // 2970B: Edit mode; ends when the panel opens again
         private string _editId;   // the line whose editor is open (one at a time)
-        private TextBox _editName, _editTags;
+        private TextBox _editName, _editTags, _editWeb;
+        private readonly HashSet<string> _openProjects = new HashSet<string>();   // the projects whose containers show; closed again when the panel opens
         private CheckBox _editPin;
         private string _tag;
         private string _signature;
@@ -166,6 +167,7 @@ namespace Roda.MenuBar
                     if (first != null)
                     {
                         e.Handled = true;
+                        if (first.Kind == MachineKind.Container) { OpenContainer(first, _search); break; }
                         _close();
                         _service.Connect(first);
                     }
@@ -266,10 +268,10 @@ namespace Roda.MenuBar
         {
             if (_editId == null) return;
             var m = _view?.Boxes.SelectMany(b => b.Lines).Select(l => l.Machine).FirstOrDefault(x => x != null && x.Id == _editId);
-            string name = _editName?.Text, tags = _editTags?.Text;
+            string name = _editName?.Text, tags = _editTags?.Text, web = _editWeb?.Text;
             bool pinned = _editPin?.IsChecked == true;
             _editId = null;
-            if (m != null) MachineActions.SaveEdit(m, name, tags, pinned);
+            if (m != null) MachineActions.SaveEdit(m, name, tags, pinned, web);
         }
 
         private void OpenEditor(Machine m)
@@ -285,7 +287,10 @@ namespace Roda.MenuBar
             _editName = new TextBox { Text = m.DisplayName, MinWidth = 220, Margin = new Thickness(0, 2, 0, 2) };
             _editTags = new TextBox { Text = string.Join(", ", m.Tags), MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
             _editPin = new CheckBox { Content = L("Pin to the band"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
-            foreach (var box in new[] { _editName, _editTags })
+            // a container is never in the band; it has the address of its web page to set instead (3r, 23 Dec 2026)
+            _editWeb = m.Kind != MachineKind.Container ? null
+                : new TextBox { Text = m.WebAddress ?? "", MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
+            foreach (var box in new[] { _editName, _editTags, _editWeb }.Where(b => b != null))
             {
                 box.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");
                 box.SetResourceReference(TextBox.CaretBrushProperty, "RodaBarText");
@@ -309,7 +314,7 @@ namespace Roda.MenuBar
             }
             Row(0, L("Name"), _editName);
             Row(1, L("Tags"), _editTags);
-            Row(2, "", _editPin);
+            if (_editWeb != null) Row(2, L("Web page"), _editWeb); else Row(2, "", _editPin);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             if (MachineActions.CanRemoveFromList(m))
             {
@@ -337,6 +342,7 @@ namespace Roda.MenuBar
             SetTag(null, false);
             _editing = false;   // Edit mode ends when the panel closes, as the Programs menu's does
             _editId = null;
+            _openProjects.Clear();
             ShowEdit();
             _scroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 120);
             Refresh(true);
@@ -376,6 +382,7 @@ namespace Roda.MenuBar
                 AtoZ = _atoZ,
                 ShowHidden = svc.Store.Data.ShowHidden,
                 ShowStoppedContainers = svc.Store.Data.ShowStoppedContainers,
+                OpenProjects = _openProjects,
                 HyperVManagerPresent = System.IO.File.Exists(HyperV.ManagerPath),
                 SpiceViewerFound = svc.Current.QemuMachines.Any(m => m.SpicePort > 0) && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null,
                 ProgramsFound = _programsFound,
@@ -388,7 +395,7 @@ namespace Roda.MenuBar
 
         /// <summary>The words on screen, for the developer tools.</summary>
         internal string[] TextLines() => _view == null ? Array.Empty<string>()
-            : _view.Boxes.SelectMany(b => new[] { b.Heading }.Concat(b.Lines.Select(l => l.Machine != null ? l.Machine.DisplayName : l.Text))).ToArray();
+            : _view.Boxes.SelectMany(b => new[] { b.Heading }.Concat(b.Lines.Select(l => l.Text ?? l.Machine?.DisplayName))).ToArray();
 
         private void SetTag(string tag, bool refresh)
         {
@@ -522,16 +529,65 @@ namespace Roda.MenuBar
             if (l.Machine != null) return MachineLine(l);
             if (l.Peer != null) return PeerLine(l);
             if (l.Incoming) return IncomingLine(l);
-            if (l.IsGroup) return GroupLine(l);
+            if (l.Project != null) return ProjectLine(l);
             return ToolLine(l, dark);
         }
 
-        /// <summary>A compose project's name over its containers (1955C).</summary>
-        private static UIElement GroupLine(PanelLine l)
+        /// <summary>A compose project of several containers (3r, 23 Dec 2026): one light and the name; a click opens its parts
+        /// under it.</summary>
+        private UIElement ProjectLine(PanelLine l)
         {
-            var text = new TextBlock { Text = l.Text, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0) };
-            text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            return Row(text, false);
+            var grid = new Grid();
+            for (int i = 0; i < 4; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 2 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            Put(grid, Dot(DotBrush(l.Project.Light), true), 0);
+            Put(grid, new TextBlock { Text = l.Text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 170 }, 1);
+            var arrow = new TextBlock { Text = l.IsOpen ? "▾" : "▸", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            arrow.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            Put(grid, arrow, 2);
+            if (l.Note != null) Put(grid, Note(l.Note), 3);
+
+            var row = Row(grid, true);
+            row.Cursor = Cursors.Hand;
+            row.ToolTip = string.Join(", ", new[] { l.Project.Engine, L("{0} of {1} running", l.Project.Running, l.Project.Containers.Count) });
+            AutomationProperties.SetName(row, l.Note == null ? l.Text : l.Text + ", " + l.Note);
+            Click(row, () =>
+            {
+                if (!_openProjects.Remove(l.Project.Key)) _openProjects.Add(l.Project.Key);
+                Refresh(true);
+            });
+            OnMenu(row, () => ShowMenu(MachineActions.MenuFor(l.Project, _close), row));
+            return row;
+        }
+
+        /// <summary>A click on a container: its web page where it has one that can answer, else what can be done with it. A
+        /// stopped one is never started by a click.</summary>
+        private void OpenContainer(Machine m, UIElement anchor)
+        {
+            if (m.State == MachineState.Running && ContainerWeb.Candidates(m).Count > 0)
+            {
+                _close();
+                _service.Connect(m);
+            }
+            else ShowMachineMenu(m, anchor);
+        }
+
+        private static TextBlock Note(string text)
+        {
+            var note = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+            note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return note;
+        }
+
+        /// <summary>The right button, and on the keyboard the menu key or Shift+F10: a line without "..." has its menu here.</summary>
+        private static void OnMenu(FrameworkElement row, Action show)
+        {
+            row.PreviewMouseRightButtonUp += (s, e) => { e.Handled = true; show(); };
+            row.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Apps && !(e.SystemKey == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)) return;
+                e.Handled = true;
+                show();
+            };
         }
 
         /// <summary>A line of a box; one that can be pressed is lit under the pointer.</summary>
@@ -557,7 +613,8 @@ namespace Roda.MenuBar
 
             // a remote computer has a dot only while a Remote Desktop or SSH window to it is open (10 Dec 2026)
             Put(grid, Dot(l.On is bool online ? DotBrush(online ? MachineState.Running : MachineState.Off) : DotBrush(m.State), l.HasDot), 0);
-            Put(grid, new TextBlock { Text = m.DisplayName, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, 1);
+            Put(grid, new TextBlock { Text = l.Text ?? m.DisplayName, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, 1);
+            bool container = m.Kind == MachineKind.Container;
 
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var mark in l.Marks) chips.Children.Add(Chip(mark));
@@ -576,8 +633,9 @@ namespace Roda.MenuBar
                 var word = new TextBlock { Text = state, Opacity = 0.6, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 Put(grid, word, 3);
             }
+            else if (l.Note != null) Put(grid, Note(l.Note), 3);
 
-            if (!_editing)
+            if (!_editing && !container)
             {
                 // 2974A, 2975A: the ways in that Roda can vouch for, as small bordered words
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal };
@@ -593,7 +651,8 @@ namespace Roda.MenuBar
 
             var row = Row(grid, true);
             row.ToolTip = Tip(m);
-            AutomationProperties.SetName(row, m.DisplayName);
+            if (l.IsPart) row.Margin = new Thickness(18, 0, 0, 0);
+            AutomationProperties.SetName(row, l.Note == null ? m.DisplayName : m.DisplayName + ", " + l.Note);
             if (_editing)
             {
                 // 2970B: in Edit mode a click opens the line's editor instead of connecting
@@ -603,6 +662,13 @@ namespace Roda.MenuBar
                 open.Children.Add(row);
                 open.Children.Add(Editor(m));
                 return open;
+            }
+            if (container)
+            {
+                row.Cursor = Cursors.Hand;
+                Click(row, () => OpenContainer(m, row));
+                OnMenu(row, () => ShowMachineMenu(m, row));
+                return row;
             }
             // a plain click on the line connects (1931A); the chips and the buttons above are their own
             row.MouseLeftButtonUp += (s, e) => { e.Handled = true; _close(); _service.Connect(m); };
@@ -643,9 +709,10 @@ namespace Roda.MenuBar
             grid.Children.Add(element);
         }
 
-        private void ShowMachineMenu(Machine m, UIElement anchor)
+        private void ShowMachineMenu(Machine m, UIElement anchor) => ShowMenu(MachineActions.MenuFor(m, _close), anchor);
+
+        private void ShowMenu(ContextMenu menu, UIElement anchor)
         {
-            var menu = MachineActions.MenuFor(m, _close);
             menu.PlacementTarget = anchor;
             menu.Placement = PlacementMode.Bottom;
             _menuOpen = true;
@@ -790,7 +857,7 @@ namespace Roda.MenuBar
             var show = Pill(L("Show"), () => { _close(); _service.Connect(m); });
             show.Padding = new Thickness(10, 1, 10, 1);
             buttons.Children.Add(show);
-            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : m.Kind == MachineKind.QemuOutside ? L("End it") : L("Shut down");
+            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox ? L("Stop") : m.Kind == MachineKind.QemuOutside ? L("End it") : L("Shut down");
             var stop = Pill(stopWord, () =>
             {
                 _close();
@@ -832,7 +899,8 @@ namespace Roda.MenuBar
             if (m.IsConnected) return tip + Environment.NewLine + L("Connected: click to open another SSH session");
             if (m.IsRemote) return tip;
             if (m.Kind == MachineKind.Container)
-                return $"{tip}, {m.Container.Image}" + Environment.NewLine + (m.State == MachineState.Running ? L("Click to open a shell in it") : L("Click to open a shell in it (starts it first)"));
+                return $"{tip}, {m.Container.Image}" + Environment.NewLine + (m.State == MachineState.Running && ContainerWeb.Candidates(m).Count > 0
+                    ? L("Click to open its web page, right-click for more") : L("Click for what can be done with it"));
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
 

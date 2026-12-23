@@ -1172,31 +1172,187 @@ namespace Roda.Machines.Tests
             return snap;
         }
 
-        [Fact]
-        public void RunningContainersShowWithStoppedOnesBehindALineAndComposeProjectsUnderTheirName()
-        {
-            var lines = MachinesPanelModel.Build(Snapshot(), new MachinesData(), null).Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines;
-            Assert.Equal(new[] { "scratch", "shop", "shop-web-1", "Show stopped ones (1)" }, lines.Select(l => l.Machine?.InternalName ?? l.Text));
-            Assert.True(lines[1].IsGroup);
-            Assert.Empty(lines[0].Marks);   // one container program on the PC: no tag
+        private static List<PanelLine> Lines(MachinesSnapshot snap, PanelQuery q = null) =>
+            MachinesPanelModel.Build(snap, new MachinesData(), q).Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines;
 
-            var all = MachinesPanelModel.Build(Snapshot(), new MachinesData(), new PanelQuery { ShowStoppedContainers = true }).Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines;
-            Assert.Equal(new[] { "scratch", "shop", "shop-db-1", "shop-web-1", "Hide stopped ones" }, all.Select(l => l.Machine?.InternalName ?? l.Text));
+        private static Machine Container(string name, MachineState state, string project = null, string status = null, ContainerProgram program = null, params ContainerPort[] ports) => new Machine
+        {
+            Id = "container:" + (program ?? Kiri).Name.ToLowerInvariant() + ":" + name, Kind = MachineKind.Container, InternalName = name, State = state, Engine = (program ?? Kiri).Name,
+            Container = new ContainerInfo { Id = name, Project = project, Status = status, Program = program ?? Kiri, Ports = ports.ToList() },
+        };
+
+        private static MachinesSnapshot Of(params Machine[] containers) => new MachinesSnapshot { ContainerPrograms = { Kiri }, Containers = containers.ToList() };
+
+        [Fact]
+        public void AProjectIsOneLineThatSaysHowMuchOfItRunsAndOpensItsParts()
+        {
+            var shut = Lines(Snapshot());
+            Assert.Equal(new[] { "scratch", "shop" }, shut.Select(l => l.Text ?? l.Machine.DisplayName));
+            Assert.Equal("1 of 2 running", shut[1].Note);
+            Assert.Equal(MachineState.Starting, shut[1].Project.Light);   // amber
+            Assert.Null(shut[0].Note);
+
+            var open = Lines(Snapshot(), new PanelQuery { OpenProjects = new HashSet<string> { shut[1].Project.Key } });
+            Assert.Equal(new[] { "scratch", "shop", "db", "web" }, open.Select(l => l.Text ?? l.Machine.DisplayName));   // the stopped part too: it is what is missing
+            Assert.All(open.Skip(2), l => Assert.True(l.IsPart));
+            Assert.Equal(2, new PanelBox { Lines = open }.Count);   // the heading counts the lines, not the parts
         }
 
         [Fact]
-        public void WithTwoProgramsEachLineIsTaggedAndAStoppedProgramOffersStart()
+        public void AProjectOfOneIsAPlainLineAndAllOfItRunningSaysNothing()
+        {
+            var lines = Lines(Of(Container("web_server", MachineState.Running, "site"), Container("a-1", MachineState.Running, "a"), Container("a-2", MachineState.Running, "a")));
+            Assert.Equal(new[] { "a", "web_server" }, lines.Select(l => l.Text ?? l.Machine.DisplayName));
+            Assert.Null(lines[0].Note);
+            Assert.Equal(MachineState.Running, lines[0].Project.Light);
+            Assert.Null(lines[1].Project);
+        }
+
+        [Fact]
+        public void WhatIsAllOffIsBehindALineAndSaysForHowLong()
+        {
+            var snap = Of(Container("on", MachineState.Running), Container("old", MachineState.Off, "x", "Exited (0) 11 days ago"),
+                Container("p-db-1", MachineState.Off, "p", "Exited (0) 6 months ago"), Container("p-web-1", MachineState.Off, "p", "Exited (1) 3 hours ago"));
+            Assert.Equal(new[] { "on", "Show stopped ones (2)" }, Lines(snap).Select(l => l.Text ?? l.Machine.DisplayName));   // two lines, three containers
+            var all = Lines(snap, new PanelQuery { ShowStoppedContainers = true });
+            Assert.Equal(new[] { "old", "on", "p", "Hide stopped ones" }, all.Select(l => l.Text ?? l.Machine.DisplayName));
+            Assert.Equal("off for 11 days", all[0].Note);
+            Assert.Equal("off for 3 hours", all[2].Note);   // since the last of it stopped
+            Assert.Equal(MachineState.Off, all[2].Project.Light);
+        }
+
+        [Fact]
+        public void ASearchOpensTheProjectAndShowsWhatItFound()
+        {
+            Assert.Equal(new[] { "shop", "web" }, Lines(Snapshot(), new PanelQuery { Search = "web" }).Select(l => l.Text));
+            Assert.Equal(new[] { "shop", "db", "web" }, Lines(Snapshot(), new PanelQuery { Search = "shop" }).Select(l => l.Text));
+        }
+
+        [Fact]
+        public void AToZHasTheSameLinesWithTheOpenPartsUnderTheirProject()
+        {
+            string key = Lines(Snapshot()).Single(l => l.Project != null).Project.Key;
+            var lines = MachinesPanelModel.Build(Snapshot(), new MachinesData(), new PanelQuery { AtoZ = true, OpenProjects = new HashSet<string> { key } }).Boxes.Single(b => b.Kind == PanelBoxKind.All).Lines;
+            Assert.Equal(new[] { "scratch", "shop", "db", "web" }, lines.Select(l => l.Text ?? l.Machine.DisplayName));
+        }
+
+        [Fact]
+        public void TwoProgramsWithTheSameNameSayWhichIsWhichAndOnlyThey()
+        {
+            var docker = new ContainerProgram { Name = "Docker Desktop", Running = true };
+            var lines = Lines(Of(Container("web", MachineState.Running), Container("web", MachineState.Running, program: docker), Container("other", MachineState.Running, program: docker)));
+            Assert.Equal(new[] { "other", "web (Docker Desktop)", "web (Kiri)" }, lines.Select(l => l.Text ?? l.Machine.DisplayName).OrderBy(t => t));
+            Assert.All(lines, l => Assert.Empty(l.Marks));
+        }
+
+        [Fact]
+        public void AStoppedProgramOffersStartAndNoContainerIsInTheBandNotEvenAPinnedOne()
         {
             var podman = new ContainerProgram { Name = "Podman", StartExe = "podman.exe" };
-            var view = MachinesPanelModel.Build(Snapshot(podman), new MachinesData(), null);
+            var data = new MachinesData { Pinned = { "container:kiri:scratch" } };
+            var view = MachinesPanelModel.Build(Snapshot(podman), data, null);
             var lines = view.Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines;
-            Assert.Equal("Kiri", lines.First(l => l.Machine != null).Marks.Single());
             var start = lines.Single(l => l.Tool == PanelTool.StartContainerProgram);
             Assert.Equal("Start Podman", start.Text);
             Assert.Equal("Podman", start.ProgramId);
             Assert.Contains(lines, l => l.Text == "Podman: stopped");
-            // running containers are in the band, as running machines are (Erlend, 16 Dec 2026); the stopped one is not
-            Assert.Equal(new[] { "shop-web-1", "scratch" }, view.Band.Select(m => m.InternalName));
+            Assert.Empty(view.Band);   // Erlend, 23 Dec 2026: "they will fill it"
+        }
+
+        [Theory]
+        [InlineData("shop", "shop-web-1", "web")]
+        [InlineData("shop", "shop-web-2", "web-2")]
+        [InlineData("shop", "SHOP_db", "db")]
+        [InlineData("shop", "cache", "cache")]
+        [InlineData("shop", "shop-1", "1")]
+        [InlineData("my.app", "my-app-web-1", "my-app-web-1")]
+        public void APartIsNamedWithoutItsProject(string project, string name, string part) =>
+            Assert.Equal(part, new ContainerProject { Name = project }.PartName(new Machine { InternalName = name }));
+
+        [Theory]
+        [InlineData("Exited (0) Less than a second ago", "off for less than a minute")]
+        [InlineData("Exited (0) 45 seconds ago", "off for less than a minute")]
+        [InlineData("Exited (137) About a minute ago", "off for 1 minute")]
+        [InlineData("Exited (0) About an hour ago", "off for 1 hour")]
+        [InlineData("Exited (143) 2 weeks ago", "off for 2 weeks")]
+        [InlineData("Exited (143) 2 months ago", "off for 2 months")]
+        [InlineData("Created", "never started")]
+        [InlineData(null, "off")]
+        public void TheProgramsWordsGiveHowLongItHasBeenOff(string status, string text) => Assert.Equal(text, OffTime.Text(status));
+
+        [Fact]
+        public void PortsAreReadFromTheApiAndFromTheCommandLine()
+        {
+            var api = ContainerParse.FromEngineApi(@"[{""Id"":""a"",""Names"":[""/a""],""State"":""running"",""Status"":""Up 3 hours"",""Ports"":[
+                {""IP"":""0.0.0.0"",""PrivatePort"":80,""PublicPort"":8080,""Type"":""tcp""},{""PrivatePort"":6379,""Type"":""tcp""},{""IP"":""0.0.0.0"",""PrivatePort"":53,""PublicPort"":53,""Type"":""udp""}]}]", Kiri).Single();
+            Assert.Equal(new[] { new ContainerPort("0.0.0.0", 8080, 80) }, api.Container.Ports);
+            Assert.Equal("Up 3 hours", api.Container.Status);
+
+            var cli = ContainerParse.FromCli("{\"ID\":\"b\",\"Names\":\"b\",\"State\":\"running\",\"Ports\":\"192.0.2.7:8101->8101/tcp, [::]:8100->8080/tcp, 0.0.0.0:6080-6081->6080-6081/tcp, 5432/tcp, 0.0.0.0:3483->3483/udp\"}", Kiri).Single();
+            Assert.Equal(new[] { new ContainerPort("192.0.2.7", 8101, 8101), new ContainerPort("::", 8100, 8080), new ContainerPort("0.0.0.0", 6080, 6080), new ContainerPort("0.0.0.0", 6081, 6081) }, cli.Container.Ports);
+        }
+
+        [Fact]
+        public void TheWebPageIsTheLikeliestPortThatAnswersOrTheAddressHeSet()
+        {
+            var m = Container("m", MachineState.Running, ports: new[] { new ContainerPort("0.0.0.0", 3483, 3483), new ContainerPort("192.0.2.7", 9000, 9000), new ContainerPort("::", 80, 80), new ContainerPort("0.0.0.0", 80, 80), new ContainerPort("0.0.0.0", 5432, 5432), new ContainerPort("0.0.0.0", 9443, 443) });
+            Assert.Equal(new[] { "http://localhost/", "https://localhost:9443/", "http://192.0.2.7:9000/", "http://localhost:3483/" }, ContainerWeb.Candidates(m));
+            Assert.Equal("http://192.0.2.7:9000/", ContainerWeb.Find(m, a => a.Contains("9000") || a.Contains("3483")));
+            Assert.Null(ContainerWeb.Find(m, a => false));
+            m.WebAddress = "http://media.example/";
+            Assert.Equal("http://media.example/", ContainerWeb.Find(m, a => false));
+            Assert.Empty(ContainerWeb.Candidates(Container("db", MachineState.Running, ports: new ContainerPort("0.0.0.0", 5432, 5432))));
+        }
+
+        [Theory]
+        [InlineData("localhost:8080", "http://localhost:8080/")]
+        [InlineData(" https://box.example/app ", "https://box.example/app")]
+        [InlineData("file:///c:/x.exe", null)]
+        [InlineData("", null)]
+        public void OnlyAWebAddressIsKept(string typed, string kept) => Assert.Equal(kept, ContainerWeb.Clean(typed));
+
+        [Fact]
+        public void AProgramThatGoesAwayGivesOneAlertAfterAMinuteAndItGoesWhenTheProgramIsBack()
+        {
+            var rule = new ContainerProgramRule();
+            var t = new DateTime(2026, 12, 23, 12, 0, 0);
+            Assert.Null(rule.Note("Kiri", false, t));   // never seen running: nothing went away
+            Assert.Null(rule.Note("Kiri", true, t));
+            Assert.Null(rule.Note("Kiri", false, t.AddSeconds(10)));
+            Assert.Null(rule.Note("Kiri", true, t.AddSeconds(30)));   // a restart
+            Assert.Null(rule.Note("Kiri", false, t.AddSeconds(40)));
+            Assert.Null(rule.Note("Kiri", false, t.AddSeconds(90)));
+            var alert = rule.Note("Kiri", false, t.AddSeconds(100));
+            Assert.Equal("Kiri is not running any more", alert.Title);
+            Assert.Null(rule.Note("Kiri", false, t.AddSeconds(200)));   // one alert
+            Assert.True(rule.Note("Kiri", true, t.AddSeconds(300)).Dismiss);
+
+            rule.NoteStop("Kiri");   // Roda stops it: no alert this time, but the next time
+            Assert.Null(rule.Note("Kiri", true, t.AddSeconds(310)));
+            Assert.Null(rule.Note("Kiri", false, t.AddSeconds(320)));
+            Assert.Null(rule.Note("Kiri", false, t.AddSeconds(500)));
+            Assert.Null(rule.Note("Kiri", true, t.AddSeconds(600)));
+            Assert.Null(rule.Note("Kiri", false, t.AddSeconds(610)));
+            Assert.NotNull(rule.Note("Kiri", false, t.AddSeconds(700)));
+        }
+
+        [Fact]
+        public void WhetherAProgramStillRunsIsUnknownRatherThanNoWhenItCannotBeSeen()
+        {
+            var engine = new ContainerProgram { Name = "Docker (Ubuntu)", Distribution = "Ubuntu" };
+            Assert.True(Containers.StillRuns(Kiri, new[] { "kiri" }, null));
+            Assert.False(Containers.StillRuns(Kiri, new[] { "other" }, null));
+            Assert.Null(Containers.StillRuns(Kiri, new string[0], null));   // the pipes could not be listed
+            Assert.Null(Containers.StillRuns(engine, new[] { "kiri" }, null));
+            Assert.False(Containers.StillRuns(engine, new[] { "kiri" }, new string[0]));
+            Assert.True(Containers.StillRuns(engine, new[] { "kiri" }, new[] { "Ubuntu" }));
+        }
+
+        [Fact]
+        public void TheLauncherSaysStartForAStoppedContainer()
+        {
+            Assert.Equal("Open web (Kiri)", MachineSearch.Label(Container("web", MachineState.Running)));
+            Assert.Equal("Start web (Kiri)", MachineSearch.Label(Container("web", MachineState.Off)));
         }
     }
 }

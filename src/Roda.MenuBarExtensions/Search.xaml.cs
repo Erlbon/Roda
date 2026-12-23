@@ -125,7 +125,7 @@ namespace Roda.MenuBarExtensions
         private void ConnectMachine(Roda.Machines.Machine m)
         {
             RodaSearchMenu.IsSubmenuOpen = false;
-            Roda.Machines.MachinesHost.Service?.Connect(m);
+            Roda.Machines.MachineSearch.Run(Roda.Machines.MachinesHost.Service, m);
         }
 #endif
 

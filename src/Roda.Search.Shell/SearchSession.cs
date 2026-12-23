@@ -539,7 +539,7 @@ namespace Roda.Search.Shell
         private void ConnectMachine(Roda.Machines.Machine m)
         {
             _close();
-            Roda.Machines.MachinesHost.Service?.Connect(m);
+            Roda.Machines.MachineSearch.Run(Roda.Machines.MachinesHost.Service, m);
         }
 
         private void RunClockRequest(ClockRequest request)

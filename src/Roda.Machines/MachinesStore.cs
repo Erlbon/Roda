@@ -25,6 +25,9 @@ namespace Roda.Machines
         /// <summary>Machine id to Roda name.</summary>
         public Dictionary<string, string> RodaNames { get; set; } = new Dictionary<string, string>();
 
+        /// <summary>Container id to the address of its web page, where he set one.</summary>
+        public Dictionary<string, string> WebAddresses { get; set; } = new Dictionary<string, string>();
+
         public bool ShowHidden { get; set; }
 
         /// <summary>1955C: stopped containers show too ("Show stopped ones").</summary>
@@ -115,6 +118,7 @@ namespace Roda.Machines
             data.Computers ??= new List<RemoteComputer>();
             data.Tags ??= new Dictionary<string, List<string>>();
             data.RodaNames ??= new Dictionary<string, string>();
+            data.WebAddresses ??= new Dictionary<string, string>();
             data.QemuFolders ??= new List<string>();
             data.Gateways ??= new List<RemoteGateway>();
             data.DefaultPrograms ??= new Dictionary<string, string>();
@@ -177,6 +181,7 @@ namespace Roda.Machines
                     // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
                     m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
                     m.Tags = Data.Tags.TryGetValue(m.Id, out var tags) ? new List<string>(tags) : new List<string>();
+                    if (m.Kind == MachineKind.Container) m.WebAddress = Data.WebAddresses.TryGetValue(m.Id, out var web) ? web : null;
                 }
             }
         }

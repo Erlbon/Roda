@@ -128,6 +128,10 @@ namespace Roda.Machines
     {
         public static string WslPath => Path.Combine(Environment.SystemDirectory, "wsl.exe");
 
+        /// <summary>The distributions that run now, or null when WSL does not answer; the question starts none.</summary>
+        public static List<string> RunningNames() =>
+            Terminal.Capture(WslPath, "--list --running --quiet", Encoding.Unicode) is string text ? WslParse.Names(text) : null;
+
         /// <summary>The distributions, from the registry (no process starts, nothing wakes up), with their state from
         /// "wsl --list --running --quiet". Reading only.</summary>
         public static List<Machine> ReadMachines()

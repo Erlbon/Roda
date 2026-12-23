@@ -55,6 +55,9 @@ namespace Roda.Machines
         /// <summary>For a container (1953B): its id, image, compose project and the program that runs it.</summary>
         public ContainerInfo Container { get; set; }
 
+        /// <summary>For a container: the address of its web page, set in Edit mode; null when Roda finds it from the ports.</summary>
+        public string WebAddress { get; set; }
+
         /// <summary>For QEMU machines (10 Dec 2026): the machine's folder (2631A).</summary>
         public string QemuFolder { get; set; }
 

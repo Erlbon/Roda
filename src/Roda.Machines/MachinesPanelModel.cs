@@ -28,8 +28,17 @@ namespace Roda.Machines
         /// <summary>What a click on a tool line does; null on a note; on the Incoming Remote Desktop line it opens the setup window.</summary>
         public PanelTool? Tool { get; set; }
 
-        /// <summary>A compose project's name over its containers (1955C).</summary>
-        public bool IsGroup { get; set; }
+        /// <summary>A compose project of several containers (3r, 23 Dec 2026): one line with one light; a click opens its parts.</summary>
+        public ContainerProject Project { get; set; }
+
+        /// <summary>The project's parts show under it.</summary>
+        public bool IsOpen { get; set; }
+
+        /// <summary>A container under its project's line; <see cref="Text"/> is its name without the project's.</summary>
+        public bool IsPart { get; set; }
+
+        /// <summary>The quiet words at the end of a container's or a project's line: "3 of 4 running", "off for 11 days".</summary>
+        public string Note { get; set; }
 
         /// <summary>For <see cref="PanelTool.Program"/>: the <see cref="ClientProgram.Id"/> it starts; for
         /// <see cref="PanelTool.StartContainerProgram"/>: the container program's name.</summary>
@@ -66,8 +75,8 @@ namespace Roda.Machines
 
         public List<PanelLine> Lines { get; set; } = new List<PanelLine>();
 
-        /// <summary>Lines that are machines (the heading's count); a note or a fix does not count.</summary>
-        public int Count => Lines.Count(l => l.Machine != null || l.Incoming || l.Peer != null);
+        /// <summary>Lines that are machines (the heading's count); a note, a fix or a part of a project does not count.</summary>
+        public int Count => Lines.Count(l => (l.Machine != null && !l.IsPart) || l.Project != null || l.Incoming || l.Peer != null);
 
         /// <summary>Folded by the user: only the heading and the count show.</summary>
         public bool Folded { get; set; }
@@ -77,7 +86,7 @@ namespace Roda.Machines
     {
         public List<PanelBox> Boxes { get; set; } = new List<PanelBox>();
 
-        /// <summary>The running machines and the pinned ones, on top with their buttons (2924C, 2972B).</summary>
+        /// <summary>The running machines and the pinned ones, on top with their buttons (2924C, 2972B); never a container.</summary>
         public List<Machine> Band { get; set; } = new List<Machine>();
 
         /// <summary>WSL distributions of other programs that are left out (1949A).</summary>
@@ -107,6 +116,9 @@ namespace Roda.Machines
         /// <summary>1955C: stopped containers show too.</summary>
         public bool ShowStoppedContainers { get; set; }
 
+        /// <summary>The <see cref="ContainerProject.Key"/>s of the projects whose parts show.</summary>
+        public ISet<string> OpenProjects { get; set; } = new HashSet<string>();
+
         /// <summary>A SPICE viewer is on this PC (a file check, so the caller makes it).</summary>
         public bool SpiceViewerFound { get; set; }
 
@@ -135,16 +147,15 @@ namespace Roda.Machines
 
             bool Matches(Machine m) =>
                 (tag == null || m.Tags.Any(t => t.Equals(tag, StringComparison.CurrentCultureIgnoreCase))) &&
-                (search.Length == 0 || new[] { m.DisplayName, m.InternalName, MarkOf(m) }.Concat(m.Tags)
+                (search.Length == 0 || new[] { m.DisplayName, m.InternalName, MarkOf(m), m.Container?.Project }.Concat(m.Tags)
                     .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0));
 
             var tailnet = snap.TailscalePeers;
             TailscalePeer PeerOf(Machine m) => m.IsRemoteComputer && tailnet != null ? tailnet.FirstOrDefault(p => p.Matches(m.Remote?.Address)) : null;
-            // 1954A: a container's line names its program only when there is more than one on the PC
-            bool tagPrograms = snap.ContainerPrograms.Count > 1;
             PanelLine Line(Machine m)
             {
-                string markOf = m.Kind == MachineKind.Container && !tagPrograms ? null : MarkOf(m);
+                // 23 Dec 2026: the program that runs a container is in its menu, not on its line (this changes 1954A)
+                string markOf = m.Kind == MachineKind.Container ? null : MarkOf(m);
                 var line = new PanelLine
                 {
                     Machine = m,
@@ -175,10 +186,7 @@ namespace Roda.Machines
             }
 
             var vms = shown.Where(m => !m.IsRemote && !IsContainer(m) && Matches(m)).ToList();
-            var containers = shown.Where(m => IsContainer(m) && Matches(m)).OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
-            // 1955C: running containers, the stopped ones behind "Show stopped ones (n)"
-            int stopped = containers.Count(m => m.Kind == MachineKind.Container && !IsUp(m));
-            if (!q.ShowStoppedContainers) containers = containers.Where(m => m.Kind != MachineKind.Container || IsUp(m)).ToList();
+            var (containers, stopped) = ContainerLines(shown.Where(IsContainer).ToList(), Matches, Line, q, narrowed);
             var outgoing = shown.Where(m => m.IsRemote && m.Kind != MachineKind.FileServer && Matches(m)).ToList();
             var fileServers = shown.Where(m => m.Kind == MachineKind.FileServer && Matches(m)).ToList();
 
@@ -191,14 +199,15 @@ namespace Roda.Machines
 
             if (q.AtoZ)
             {
-                var every = vms.Concat(containers).Concat(outgoing).Concat(fileServers).Select(Line).Concat(peerLines)
-                    .OrderBy(l => l.Machine?.DisplayName ?? l.Text, StringComparer.CurrentCultureIgnoreCase).ToList();
+                var every = vms.Concat(outgoing).Concat(fileServers).Select(Line).Concat(containers.Where(l => !l.IsPart)).Concat(peerLines)
+                    .OrderBy(l => l.Text ?? l.Machine?.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+                    .SelectMany(l => l.IsOpen ? new[] { l }.Concat(containers.Where(c => c.IsPart && c.Project == null && l.Project.Containers.Contains(c.Machine))) : new[] { l }).ToList();
                 if (every.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.All, Heading = L("A to Z"), Lines = every });
             }
             else
             {
                 if (vms.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.VirtualMachines, Heading = HeadingOf(PanelBoxKind.VirtualMachines), Lines = vms.Select(Line).ToList() });
-                var containerLines = ContainerLines(containers, Line, snap.ContainerPrograms, narrowed, stopped, q.ShowStoppedContainers);
+                var containerLines = containers.Concat(narrowed ? new List<PanelLine>() : ContainerFoot(snap.ContainerPrograms, stopped, q.ShowStoppedContainers)).ToList();
                 if (containerLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Containers, Heading = HeadingOf(PanelBoxKind.Containers), Lines = containerLines });
                 if (outgoing.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = HeadingOf(PanelBoxKind.Outgoing), Lines = outgoing.Select(Line).ToList() });
                 if (fileServers.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.FileServers, Heading = HeadingOf(PanelBoxKind.FileServers), Lines = fileServers.Select(Line).ToList() });
@@ -213,7 +222,8 @@ namespace Roda.Machines
             if (!narrowed)
             {
                 // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be pinned)
-                view.Band = shown.Where(m => !m.IsRemote && (IsUp(m) || data.Pinned.Contains(m.Id))).ToList();
+                // no container, running or pinned: "they will fill it" (23 Dec 2026)
+                view.Band = shown.Where(m => !m.IsRemote && m.Kind != MachineKind.Container && (IsUp(m) || data.Pinned.Contains(m.Id))).ToList();
                 var tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
                 if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = tools });
             }
@@ -221,23 +231,70 @@ namespace Roda.Machines
             foreach (var box in view.Boxes) box.Folded = data.FoldedBoxes.Contains(box.Kind.ToString());
 
             view.Signature = string.Join("|", view.Boxes.SelectMany(b => b.Lines).Select(l =>
-                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{string.Join(",", l.Machine.Tags)}"
-                                  : $"{l.Text}/{l.On}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
+                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{l.Text}/{l.Note}/{string.Join(",", l.Machine.Tags)}"
+                                  : $"{l.Text}/{l.On}/{l.Note}/{l.IsOpen}/{l.Project?.Light}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
                 $"||{string.Join(",", view.Band.Select(m => m.Id + m.State))}||{view.HiddenCount}/{q.ShowHidden}";
             return view;
         }
 
-        /// <summary>The Containers box (1954A-1956A): WSL 1 distributions and containers on their own, then each compose
-        /// project's containers under its name; a program that is not running, with Start; "Show stopped ones" last.</summary>
-        private static List<PanelLine> ContainerLines(List<Machine> containers, Func<Machine, PanelLine> line, List<ContainerProgram> programs, bool narrowed, int stopped, bool showStopped)
+        /// <summary>The Containers box (3r, 23 Dec 2026): one line for each compose project of several containers, its parts
+        /// under it when it is open; a project of one container, a container on its own and a WSL 1 distribution are a line
+        /// each. What is all off is left out until "Show stopped ones", and counted. A search or a tag opens the projects it
+        /// finds something in and shows only that.</summary>
+        private static (List<PanelLine> lines, int stopped) ContainerLines(List<Machine> all, Func<Machine, bool> matches, Func<Machine, PanelLine> line, PanelQuery q, bool narrowed)
         {
-            var lines = containers.Where(m => m.Container?.Project == null).Select(line).ToList();
-            foreach (var project in containers.Where(m => m.Container?.Project != null).GroupBy(m => m.Container.Project).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+            int stopped = 0;
+            var groups = new List<(string name, List<PanelLine> lines)>();
+            PanelLine ContainerLine(Machine m)
             {
-                lines.Add(new PanelLine { Text = project.Key, IsGroup = true });
-                lines.AddRange(project.Select(line));
+                var l = line(m);
+                if (m.Kind == MachineKind.Container && m.State == MachineState.Off) l.Note = OffTime.Text(m.Container.Status);
+                return l;
             }
-            if (narrowed) return lines;
+
+            foreach (var g in all.GroupBy(m => m.Container?.Project is string p ? m.Engine + "\n" + p : m.Id))
+            {
+                var members = g.OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
+                var found = members.Where(matches).ToList();
+                if (found.Count == 0) continue;
+                if (members[0].Kind == MachineKind.Container && !members.Any(IsUp))
+                {
+                    stopped++;
+                    if (!q.ShowStoppedContainers) continue;
+                }
+                if (members.Count == 1)
+                {
+                    groups.Add((members[0].DisplayName, new List<PanelLine> { ContainerLine(members[0]) }));
+                    continue;
+                }
+                var project = new ContainerProject { Key = g.Key, Name = members[0].Container.Project, Containers = members };
+                var head = new PanelLine { Project = project, Text = project.Name, Note = project.Note, HasDot = true, IsOpen = narrowed || q.OpenProjects.Contains(g.Key) };
+                var lines = new List<PanelLine> { head };
+                if (head.IsOpen)
+                {
+                    foreach (var m in found)
+                    {
+                        var part = ContainerLine(m);
+                        part.IsPart = true;
+                        part.Text = project.PartName(m);
+                        lines.Add(part);
+                    }
+                    var parts = lines.Skip(1).OrderBy(l => l.Text, StringComparer.CurrentCultureIgnoreCase).ToList();
+                    lines = parts.Prepend(head).ToList();
+                }
+                groups.Add((project.Name, lines));
+            }
+            // two container programs can each have one of the same name: then the program is said
+            foreach (var same in groups.GroupBy(g => g.name, StringComparer.CurrentCultureIgnoreCase).Where(s => s.Count() > 1))
+                foreach (var (name, lines) in same)
+                    lines[0].Text = $"{name} ({lines[0].Project?.Engine ?? lines[0].Machine.Engine ?? MarkOf(lines[0].Machine)})";
+            return (groups.OrderBy(g => g.name, StringComparer.CurrentCultureIgnoreCase).SelectMany(g => g.lines).ToList(), stopped);
+        }
+
+        /// <summary>Under the containers: a program that is not running, with Start (1956A), and "Show stopped ones" last (1955C).</summary>
+        private static List<PanelLine> ContainerFoot(List<ContainerProgram> programs, int stopped, bool showStopped)
+        {
+            var lines = new List<PanelLine>();
             foreach (var p in programs.Where(p => !p.Running && p.StartExe != null))
             {
                 lines.Add(new PanelLine { Text = L("{0}: stopped", p.Name) });

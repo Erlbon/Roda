@@ -59,6 +59,7 @@ namespace Roda.Machines
     public sealed class MachinesService : IDisposable
     {
         private readonly MachineAlertRule _alertRule = new MachineAlertRule();
+        private readonly ContainerProgramRule _programRule = new ContainerProgramRule();
         private readonly Dictionary<string, (MachineState state, DateTime until)> _pending = new Dictionary<string, (MachineState, DateTime)>();
         private readonly Dictionary<int, (string Signature, DateTime FirstSeen)> _activeIncoming = new Dictionary<int, (string, DateTime)>();
         private readonly object _lock = new object();
@@ -98,6 +99,7 @@ namespace Roda.Machines
             {
                 if (_fullDone)
                 {
+                    Task.Run(CheckContainerPrograms);
                     if (Current.HyperV == HyperVAvailability.Ready || Current.QemuMachines.Count > 0)
                         Task.Run(() => RefreshNow(false));
                     else
@@ -141,6 +143,7 @@ namespace Roda.Machines
                     (snap.RemoteDesktopOn, snap.RemoteDesktopPort) = WindowsRemoteDesktop.Read();
                     try { snap.TailscalePeers = Tailscale.Read(); } catch { }
                     try { (snap.ContainerPrograms, snap.Containers) = Containers.Read(snap.Wsl); } catch { }
+                    foreach (var p in snap.ContainerPrograms.Where(p => p.Running && !p.Wslc)) NoteProgram(p.Name, true, p);
                     NoteDockerDesktop(snap.ContainerPrograms);
                     _fullDone = true;
                 }
@@ -383,9 +386,8 @@ namespace Roda.Machines
                         ClientPrograms.OpenIca(m.Remote);
                         break;
                     case MachineKind.Container:
-                        // until feature desktops (1959C) a container's way in is its shell, started first if stopped (1931A)
-                        if (m.State != MachineState.Running && !StartContainer(m)) return;
-                        Containers.OpenShell(m);
+                        // 23 Dec 2026: its web page, until feature desktops (2100A); a stopped one is never started by a click
+                        if (m.State == MachineState.Running) OpenWebPage(m);
                         break;
                     default:
                         if (m.IsRemote) MaybeWakeAndLearnMac(m);
@@ -453,6 +455,7 @@ namespace Roda.Machines
                     break;
                 case MachineKind.Wsl:
                     lock (_lock) _pending.Remove(m.Id);
+                    NoteDistributionStop(m);
                     Wsl.Stop(m);
                     break;
                 case MachineKind.Sandbox:
@@ -480,6 +483,7 @@ namespace Roda.Machines
                     Report(m, "Could not shut down {0}", HyperV.ShutDown(m, reason => Report(m, "Could not shut down {0}", reason)));
                     break;
                 case MachineKind.Wsl:
+                    NoteDistributionStop(m);
                     Wsl.Stop(m);
                     break;
                 case MachineKind.Sandbox:
@@ -525,6 +529,76 @@ namespace Roda.Machines
             try { Containers.OpenLogs(m); }
             catch (Exception ex) { Report(m, "Could not show the logs of {0}", ex.Message); }
         });
+
+        public void OpenContainerShell(Machine m) => Task.Run(() =>
+        {
+            try { Containers.OpenShell(m); }
+            catch (Exception ex) { Report(m, "Could not open a shell in {0}", ex.Message); }
+        });
+
+        // the page may not answer yet just after a start, or be on a port Roda takes for something else
+        private void OpenWebPage(Machine m)
+        {
+            string address = ContainerWeb.Find(m);
+            if (address != null) ContainerWeb.Open(address);
+            else Post(new MachineAlert
+            {
+                Key = "machine:" + m.Id,
+                Title = MachinesText.L("Found no web page for {0}", m.DisplayName),
+                Message = MachinesText.L("None of its ports answered as a web page. If it has just started, try again in a moment; its address can be set under Edit in the Machines menu."),
+            });
+        }
+
+        // ---- the alert when a container program is gone (3r, 23 Dec 2026) ----
+
+        private readonly Dictionary<string, ContainerProgram> _programs = new Dictionary<string, ContainerProgram>();
+        private DateTime _wslChecked;
+
+        private void NoteProgram(string name, bool running, ContainerProgram program = null)
+        {
+            if (program != null) lock (_programs) _programs[name] = program;
+            var alert = _programRule.Note(name, running, DateTime.Now);
+            if (alert == null) return;
+            ContainerProgram known;
+            lock (_programs) _programs.TryGetValue(name, out known);
+            if (!alert.Dismiss && known?.StartExe != null)
+            {
+                alert.ActionText = MachinesText.L("Start {0}", name);
+                alert.Action = () => StartContainerProgram(name);
+            }
+            Post(alert);
+        }
+
+        /// <summary>Looks whether the container programs that ran still do. Every few seconds only at the open pipes; the WSL
+        /// distributions once a minute, and only when one of them has an engine (listing them starts none).</summary>
+        private void CheckContainerPrograms()
+        {
+            try
+            {
+                List<ContainerProgram> known;
+                lock (_programs) known = _programs.Values.ToList();
+                if (known.Count == 0) return;
+                var pipes = Containers.PipeNames();
+                List<string> running = null;
+                if (known.Any(p => p.Distribution != null) && DateTime.Now - _wslChecked >= TimeSpan.FromMinutes(1))
+                {
+                    _wslChecked = DateTime.Now;
+                    running = Wsl.RunningNames();
+                }
+                foreach (var p in known)
+                    if (Containers.StillRuns(p, pipes, running) is bool runs) NoteProgram(p.Name, runs);
+            }
+            catch
+            {
+            }
+        }
+
+        // a WSL distribution Roda stops takes its container program with it: that is no surprise to tell of
+        private void NoteDistributionStop(Machine m)
+        {
+            foreach (string name in _programRule.Known)
+                if (name == "Docker (" + m.InternalName + ")" || m.InternalName.Replace('-', ' ').StartsWith(name, StringComparison.OrdinalIgnoreCase)) _programRule.NoteStop(name);
+        }
 
         /// <summary>1956A: "Start Docker Desktop", "Start Podman", "Start Kiri".</summary>
         public void StartContainerProgram(string name) => Task.Run(() =>

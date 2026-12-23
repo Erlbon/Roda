@@ -64,16 +64,21 @@ namespace Roda.MenuBar
                     Add("Open", () => Svc.Connect(m));
                     break;
                 case MachineKind.Container:
-                    // 3r: start, stop, logs and a shell; the shell and the logs in Windows Terminal (1811B)
-                    Add("Open a shell", () => Svc.Connect(m));
-                    Add("Show the logs", () => Svc.OpenContainerLogs(m));
+                    // 3r: start, stop, logs and a shell; the shell and the logs in Windows Terminal (1811B). The program that
+                    // runs it is said here, not on the line (23 Dec 2026)
+                    menu.Items.Add(new MenuItem { Header = L("Runs in {0}", m.Engine), IsEnabled = false });
                     menu.Items.Add(new Separator());
+                    bool runs = m.State == MachineState.Running;
+                    if (!MachinesPanelModel.IsUp(m)) Add("Start", () => Svc.StartOnly(m));
+                    if (runs && ContainerWeb.Candidates(m).Count > 0) Add("Open its web page", () => Svc.Connect(m));
+                    if (runs) Add("Open a shell", () => Svc.OpenContainerShell(m));
+                    Add("Show the logs", () => Svc.OpenContainerLogs(m));
                     if (MachinesPanelModel.IsUp(m))
                     {
-                        Add("Restart", () => Svc.RestartContainer(m), m.State == MachineState.Running);
+                        menu.Items.Add(new Separator());
+                        Add("Restart", () => Svc.RestartContainer(m), runs);
                         Add("Stop", () => Svc.ShutDown(m));
                     }
-                    else Add("Start", () => Svc.StartOnly(m));
                     break;
                 case MachineKind.Database:
                 case MachineKind.FileServer:
@@ -109,8 +114,24 @@ namespace Roda.MenuBar
             return menu;
         }
 
+        /// <summary>The menu of a compose project's line: its web page, and the program that runs it. Its containers are started
+        /// and stopped on their own lines (starting a project as a group is not in this step, 3r).</summary>
+        internal static ContextMenu MenuFor(ContainerProject project, Action close)
+        {
+            var menu = new ContextMenu();
+            menu.Items.Add(new MenuItem { Header = L("Runs in {0}", project.Engine), IsEnabled = false });
+            if (project.Front is Machine front)
+            {
+                menu.Items.Add(new Separator());
+                var open = new MenuItem { Header = L("Open its web page") };
+                open.Click += (s, e) => { e.Handled = true; close(); Svc.Connect(front); };
+                menu.Items.Add(open);
+            }
+            return menu;
+        }
+
         /// <summary>Edit mode's Done (2970B): the name (empty = the engine's own), the tags and the pin of a line, kept together.</summary>
-        internal static void SaveEdit(Machine m, string name, string tags, bool pinned)
+        internal static void SaveEdit(Machine m, string name, string tags, bool pinned, string web = null)
         {
             var parsed = PanelTags.Parse(tags);
             Svc.Store.Update(d =>
@@ -124,6 +145,13 @@ namespace Roda.MenuBar
                 else d.RodaNames[m.Id] = name.Trim();
                 d.Tags[m.Id] = parsed;
                 if (m.IsRemote) return;
+                if (m.Kind == MachineKind.Container)
+                {
+                    // empty: Roda finds the page from the ports again; words that are no address change nothing
+                    if (string.IsNullOrWhiteSpace(web)) d.WebAddresses.Remove(m.Id);
+                    else if (ContainerWeb.Clean(web) is string address) d.WebAddresses[m.Id] = address;
+                    return;   // a container is never in the band
+                }
                 if (pinned && !d.Pinned.Contains(m.Id)) d.Pinned.Add(m.Id);
                 else if (!pinned) d.Pinned.Remove(m.Id);
             });
