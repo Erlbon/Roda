@@ -52,7 +52,7 @@ namespace Roda.Common
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
-            Programs, Places, Machines, Tasks, SettingsMenu,
+            Programs, Places, Machines, SettingsMenu, Tasks,
             Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
 #endif
         };

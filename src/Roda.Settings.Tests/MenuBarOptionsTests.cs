@@ -8,7 +8,7 @@ namespace Roda.Settings.Tests
     {
         // 2553A (10 Dec 2026): the status panel's three buttons start just left of the panel's own button
         // 1643A (13 Dec 2026): Clipboard sits after Mouse in the desktop build
-        private const string Def = "Programs;Places;Machines;Tasks;Settings;Tray;Camera;Volume;Battery;PowerPlan;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;Search;LightDark;Timers;Dnd;Presenting;InUse;ActionCentre";   // 2630C (10 Dec 2026): no Clock in the desktop build
+        private const string Def = "Programs;Places;Machines;Settings;Tasks;Tray;Camera;Volume;Battery;PowerPlan;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;Search;LightDark;Timers;Dnd;Presenting;InUse;ActionCentre";   // 2630C (10 Dec 2026): no Clock in the desktop build
 
         [Fact]
         public void Empty_order_is_the_default()
@@ -22,7 +22,7 @@ namespace Roda.Settings.Tests
             var order = MenuBarItemOrder.Parse("Search;Bogus;Clock;Tray");
             // Search, then the panel's three buttons and the status panel's button (last by default) follow Search;
             // Camera..Keyboard follow Tray. A saved "Clock" is dropped like any unknown id (2630C, 10 Dec 2026).
-            Assert.Equal("Programs;Places;Machines;Tasks;Settings;Search;LightDark;Timers;Dnd;Presenting;InUse;ActionCentre;Tray;Camera;Volume;Battery;PowerPlan;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard",
+            Assert.Equal("Programs;Places;Machines;Settings;Tasks;Search;LightDark;Timers;Dnd;Presenting;InUse;ActionCentre;Tray;Camera;Volume;Battery;PowerPlan;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard",
                 MenuBarItemOrder.Format(order));
         }
 
@@ -31,7 +31,7 @@ namespace Roda.Settings.Tests
         {
             // a saved order with the status panel's button moved left of the search box (as 1901C allows)
             var order = MenuBarItemOrder.Parse("Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Clock;ActionCentre;Search");
-            Assert.Equal("Programs;Places;Machines;Tasks;Settings;Tray;Camera;Volume;Battery;PowerPlan;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;ActionCentre;Search;LightDark;Timers;Dnd;Presenting;InUse",
+            Assert.Equal("Programs;Places;Machines;Settings;Tasks;Tray;Camera;Volume;Battery;PowerPlan;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;ActionCentre;Search;LightDark;Timers;Dnd;Presenting;InUse",
                 MenuBarItemOrder.Format(order));
         }
 
