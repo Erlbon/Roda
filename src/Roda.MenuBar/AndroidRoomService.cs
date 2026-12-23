@@ -24,7 +24,7 @@ using static Roda.Machines.MachinesText;
 
 namespace Roda.MenuBar
 {
-    public sealed class AndroidRoomService : IAndroidRoom
+    public sealed partial class AndroidRoomService : IAndroidRoom
     {
         public const string Repository = "Erlbon/winedroid";
         private const int IconPixels = 192;
@@ -74,15 +74,20 @@ namespace Roda.MenuBar
             _appGrabber = appGrabber;
             _settings.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(Settings.WineDroidPath)) { lock (_gate) _engine = null; Refresh(); }
+                if (e.PropertyName == nameof(Settings.WineDroidPath)) EngineChanged();
             };
             // 2677A: Roda's WineDroid is a part; the room reads it again when the Spokes page adds, updates or removes it
             Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id =>
             {
-                if (id != "winedroid") return;
-                lock (_gate) _engine = null;
-                Refresh();
+                if (id == "winedroid") EngineChanged();
             };
+        }
+
+        private void EngineChanged()
+        {
+            lock (_gate) _engine = null;
+            Refresh();
+            if (Store is StoreState store) OpenStore(store.Words);
         }
 
         public IReadOnlyList<AndroidTile> Apps { get { lock (_gate) return _apps.ToList(); } }
@@ -174,7 +179,8 @@ namespace Roda.MenuBar
                 }
                 else
                 {
-                    _ = engine.Features;   // asked once, off the UI thread
+                    bool canGet = engine.Can(WineDroidFeature.FDroid);   // asks for the features once, off the UI thread
+                    lock (_gate) _storeNeedsNewer = !canGet;
                     Dictionary<string, int> sizes = Sizes();
                     HashSet<string> withShortcut = new HashSet<string>(SafePackages());
                     List<Process> running = WineDroidProcesses();
@@ -209,6 +215,7 @@ namespace Roda.MenuBar
             {
                 _apps = tiles.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
                 _problem = problem;
+                ChangeStoreApps(a => true, Installed);
             }
             Changed?.Invoke(this, EventArgs.Empty);
         }
@@ -247,6 +254,7 @@ namespace Roda.MenuBar
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;   // the file is not kept open
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;   // an updated app's new picture has the old one's path
                 bmp.DecodePixelWidth = 96;
                 bmp.UriSource = new Uri(png);
                 bmp.EndInit();
@@ -338,6 +346,11 @@ namespace Roda.MenuBar
 
         public void Open(AndroidTile app)
         {
+            if (IsBeingChanged(app.Package))
+            {
+                RodaMessage.Show(L("{0} is being updated. Open it again in a moment.", app.Name), L("Android apps"), RodaMessageImage.Information);
+                return;
+            }
             using (Process p = FindProcess(app))
             {
                 if (p != null)
@@ -461,16 +474,7 @@ namespace Roda.MenuBar
             };
             if (ask && !Ui(() => MessageBox.Show(question, L("Android apps"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes))
                 return;
-            if (!Ui(() => RodaFolderQuestion.EnsureChosen(null))) return;   // 2773: the apps go in the Roda folder
-            try
-            {
-                RodaDrive.EnsurePrivateFolder(RodaDrive.Android);   // 2654B
-            }
-            catch (Exception ex)
-            {
-                Ui(() => RodaMessage.Show(L("{0} could not be made: {1}", RodaDrive.Android, ex.Message), L("Android apps"), RodaMessageImage.Error));
-                return;
-            }
+            if (!EnsureAndroidFolder()) return;
             WineDroidResult r = engine.Install(apk);
             if (!r.Ok)
             {
@@ -481,6 +485,27 @@ namespace Roda.MenuBar
                 Ui(() => RodaMessage.Show(L("{0} could not be added: {1}", name, why), L("Android apps"), RodaMessageImage.Error));
                 return;
             }
+            AddShortcut(engine, package);
+        }
+
+        /// <summary>The folder for the apps, asked for once (2773) and private to the account (2654B); false when it is not there.</summary>
+        private static bool EnsureAndroidFolder()
+        {
+            if (!Ui(() => RodaFolderQuestion.EnsureChosen(null))) return false;
+            try
+            {
+                RodaDrive.EnsurePrivateFolder(RodaDrive.Android);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Ui(() => RodaMessage.Show(L("{0} could not be made: {1}", RodaDrive.Android, ex.Message), L("Android apps"), RodaMessageImage.Error));
+                return false;
+            }
+        }
+
+        private static void AddShortcut(WineDroid engine, string package)
+        {
             try
             {
                 AndroidApp added = engine.List().FirstOrDefault(a => package == null || a.Package == package);

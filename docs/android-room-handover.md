@@ -81,7 +81,27 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 6. Window title = the app's label; window icon = the app's icon; AppUserModelID `Roda.Android.<package>`.
 7. Refuse an update from another signer, with a message naming the signature.
 8. Later: a docked, borderless window at the place and size Roda gives, movable while it runs.
-9. Later: `fdroid search|info|get` with JSON answers and progress lines.
+9. `fdroid`, for "Get apps" (2669A). Only `refresh`, `get` and `images` may use the network.
+   - The commands: `fdroid refresh`, `fdroid search [<words>] [--locale nb-NO] [--limit 50]`, `fdroid info <package>
+     [--locale nb-NO]`, `fdroid updates [--locale nb-NO]`, `fdroid get <package>` and `fdroid images <package>...
+     [--locale nb-NO]`. The words are one argument. No words = the most recently updated apps (4232A).
+   - The first line on stdout is the whole answer, one JSON object. Roda does not read what comes after it.
+   - `search`: `{"index":{"timestamp","stale"},"total","apps":[...]}`, each app with `package`, `label`, `summary`,
+     `icon` (a file on this PC, or null), `version_name`, `download_size`, `license`, `anti_features` (ids), `blocks`
+     (why it cannot run here), `warnings` (`native_code`), `google_services` (`none_found` or `possible`) and `update`.
+     `info`: the same for one app, with `description`, and each anti-feature as `{"id","name","reason"}`. `updates`:
+     `{"updates":[...]}`, the same fields and `installed_version_name`. `get`: `{"package","version_name"}`. `images`:
+     `{"images":[{"package","kind":"icon","path"}]}`. `refresh`: any object. What Roda does not know, it skips; what is
+     missing counts as not known.
+   - `timestamp` is in milliseconds since 1970. `installed_version_name` in `search` and `info` is not used: Roda has it
+     from `list`.
+   - Progress is JSON lines on stderr: `{"progress":"download","done":1,"total":9}`. The steps are `download` (in
+     bytes), `check`, `store` and `install`. Roda ends a run that has been silent for a minute (ten minutes in `check`
+     and `store`). It stops a run by ending the process, never after the `install` line.
+   - Exit code 0 or 1. A failure answers `{"error":{"code","message"}}`. Roda has its own words for `offline`, `server`,
+     `gone`, `truncated`, `index_signature`, `index_rollback`, `index_format`, `index_stale`, `hash_mismatch`,
+     `apk_mismatch`, `signer_mismatch`, `not_found`, `incompatible`, `downgrade`, `no_launcher`, `busy` and `disk`, takes
+     `no_index` as "the list has never been fetched", and shows the message for any other.
 10. `version --json`: `{"version","features":[...]}`. The words are prefix, list-json, inspect-json, icon, keep-data,
     size, app-identity, signer-check, clear-data, clear-cache, docked and fdroid.
 11. `clear-data <package>` and `clear-cache <package>`.
@@ -92,7 +112,8 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 All of them run without a window.
 
 - `Roda.Machines.Tests/AndroidTests.cs`:
-  - WineDroid's answers, both JSON and text;
+  - WineDroid's answers, both JSON and text, and those of its `fdroid` commands;
+  - an `fdroid` run against a small .cmd: progress while it runs, a silent one, Stop, and never during an install;
   - the command lines and quoting;
   - finding the exe, the shortcut names and paths;
   - the PNG-in-ICO file, SHA256SUMS, and the `/add-apk` command line;
@@ -100,6 +121,12 @@ All of them run without a window.
 - `Roda.ActionCentre.Tests/AndroidRoomTests.cs`: the tabs, the remembered room, the drawer's order, search and
   columns, letters and sizes.
 - `Roda.AppGrabber.Tests/AndroidMarkTests.cs`: the green mark's rule.
+
+## The stand-in for WineDroid
+
+`dev/winedroid-stand-in` builds a winedroid.exe that answers as the contract says, from made-up apps, with no network.
+Pick it with "Use one I have..." to work on "Get apps" before WineDroid has its `fdroid` command. The top of its
+Program.cs says how to see each case. It is not in Roda's solution and is never shipped.
 
 ## Open points (not decided; ask when they come up)
 

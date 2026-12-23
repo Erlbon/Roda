@@ -1,3 +1,5 @@
+using System;
+
 namespace Roda.Common
 {
     // Roda addition (10 Dec 2026, ROADMAP 3ad, 2650-2669): the program panel's rooms and the Android room. Desktop build
@@ -29,6 +31,14 @@ namespace Roda.Common
         {
             get => _androidSizes;
             set => Set(ref _androidSizes, value ?? "");
+        }
+
+        // 2669A, 4233A: when F-Droid's list was last fetched; null = never, so the first fetch still has to be asked for.
+        private DateTime? _androidListFetchedAt;
+        public DateTime? AndroidListFetchedAt
+        {
+            get => _androidListFetchedAt;
+            set => Set(ref _androidListFetchedAt, value);
         }
 
         #endregion

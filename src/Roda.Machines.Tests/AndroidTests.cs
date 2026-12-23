@@ -1,6 +1,6 @@
 // Tests for the Android room's engine side (10 Dec 2026, ROADMAP 3ad): reading WineDroid's answers, the command lines
 // Roda gives it, finding winedroid.exe, and the Start menu shortcuts' names, icons and arguments. No WineDroid is
-// started and no window is shown; the one real shortcut is written in the test's own temp folder.
+// started (a .cmd stands in for it) and no window is shown; the one real shortcut is written in the test's own temp folder.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -81,6 +81,148 @@ namespace Roda.Machines.Tests
         }
     }
 
+    public class FDroidOutputTests
+    {
+        private static System.Text.Json.Nodes.JsonObject Answer(string line)
+        {
+            FDroidResult r = FDroidOutput.Result(0, line, "");
+            Assert.True(r.Ok, r.Message);
+            return r.Answer;
+        }
+
+        [Fact]
+        public void ASearchIsReadAndWhatIsMissingIsUnknown()
+        {
+            FDroidList list = FDroidOutput.List(Answer(
+                "{\"index\":{\"timestamp\":1766448000000,\"stale\":true},\"total\":37,\"apps\":[" +
+                "{\"package\":\"org.example.calc\",\"label\":\"OpenCalc\",\"summary\":\"A calculator\",\"icon\":null,\"version_name\":\"3.2.0\",\"download_size\":4200000," +
+                "\"anti_features\":[\"NonFreeNet\"],\"blocks\":[\"min_sdk\"],\"warnings\":[\"native_code\"],\"google_services\":\"possible\",\"update\":true}," +
+                "{\"label\":\"no package\"},null,7,{\"package\":\"p\",\"blocks\":\"not a list\"}]}"));
+            Assert.Equal(37, list.Total);
+            Assert.True(list.Stale);
+            Assert.Equal(new DateTime(2025, 12, 23, 0, 0, 0, DateTimeKind.Utc), list.Made.Value.ToUniversalTime());
+            Assert.Equal(2, list.Apps.Count);
+            FDroidApp calc = list.Apps[0];
+            Assert.Equal("OpenCalc", calc.DisplayName);
+            Assert.Equal("A calculator", calc.Summary);
+            Assert.Equal(4200000, calc.DownloadSize);
+            Assert.Equal("NonFreeNet", Assert.Single(calc.AntiFeatures).Id);
+            Assert.Equal(new[] { "min_sdk" }, calc.Blocks);
+            Assert.Equal(new[] { "native_code" }, calc.Warnings);
+            Assert.Equal("possible", calc.GoogleServices);
+            Assert.True(calc.Update);
+            FDroidApp bare = list.Apps[1];
+            Assert.Equal("p", bare.DisplayName);
+            Assert.Equal(-1, bare.DownloadSize);
+            Assert.Null(bare.GoogleServices);
+            Assert.False(bare.Update);
+            Assert.Empty(bare.Blocks);
+        }
+
+        [Fact]
+        public void AnAppsPageIsPlainText()
+        {
+            FDroidApp a = FDroidOutput.App(Answer(
+                "{\"package\":\"p\",\"license\":\"MIT\",\"description\":\"<b>Fast</b> &amp; small.<br>Needs 1 < 2.<ul><li>One</li><li>Two</li></ul><script src='x'></script>\"," +
+                "\"anti_features\":[{\"id\":\"Ads\",\"name\":\"Ads\",\"reason\":\"A banner\"}]}"));
+            Assert.Equal("Fast & small.\nNeeds 1 < 2.\n\u2022 One\n\u2022 Two", a.Description);
+            Assert.Equal("MIT", a.License);
+            Assert.Equal(new FDroidWarning("Ads", "Ads", "A banner"), Assert.Single(a.AntiFeatures));
+        }
+
+        [Fact]
+        public void UpdatesAndPicturesAreRead()
+        {
+            FDroidApp u = Assert.Single(FDroidOutput.Updates(Answer(
+                "{\"index\":{},\"updates\":[{\"package\":\"p\",\"label\":\"P\",\"installed_version_name\":\"1.0\",\"version_name\":\"1.1\",\"download_size\":9}]}")));
+            Assert.Equal("1.0", u.InstalledVersionName);
+            Assert.Equal("1.1", u.VersionName);
+            Dictionary<string, string> files = FDroidOutput.Pictures(Answer(
+                "{\"images\":[{\"package\":\"p\",\"kind\":\"icon\",\"id\":\"a\",\"path\":\"C:\\\\x\\\\p.png\"},{\"package\":\"p\",\"kind\":\"screenshot\",\"path\":\"C:\\\\x\\\\s.png\"},{\"package\":\"q\",\"kind\":\"icon\"}],\"failed\":[]}"));
+            Assert.Equal(@"C:\x\p.png", Assert.Single(files).Value);
+        }
+
+        [Fact]
+        public void ProgressIsToldFromOtherLines()
+        {
+            Assert.Equal(new FDroidProgress("download", 3, 9), FDroidOutput.Progress("{\"progress\":\"download\",\"done\":3,\"total\":9}"));
+            Assert.Equal(new FDroidProgress("install", 0, 0), FDroidOutput.Progress("{\"progress\":\"install\"}"));
+            Assert.Null(FDroidOutput.Progress("error: no connection"));
+            Assert.Null(FDroidOutput.Progress("{\"progress\":"));
+        }
+
+        [Fact]
+        public void AFailedRunSaysWhy()
+        {
+            FDroidResult r = FDroidOutput.Result(1, "{\"error\":{\"code\":\"offline\",\"message\":\"no connection\"}}", "error: no connection\n");
+            Assert.False(r.Ok);
+            Assert.Equal("offline", r.Code);
+            Assert.Equal("no connection", r.Message);
+            // it ended before it could answer: the last line on stderr is all there is
+            FDroidResult crashed = FDroidOutput.Result(1, null, "warning: x\nerror: out of memory\n");
+            Assert.Null(crashed.Code);
+            Assert.Equal("error: out of memory", crashed.Message);
+            // an answer that is no answer is a failure too, whatever the exit code says
+            Assert.False(FDroidOutput.Result(0, "Fetching...", "").Ok);
+            Assert.False(FDroidOutput.Result(0, null, "").Ok);
+            Assert.False(FDroidOutput.Result(0, "{\"error\":{\"code\":\"busy\"}}", "").Ok);
+        }
+    }
+
+    /// <summary>The runner against a small .cmd in place of winedroid.exe.</summary>
+    public class FDroidRunTests : IDisposable
+    {
+        private readonly TempFolder _temp = new TempFolder();
+
+        public void Dispose() => _temp.Dispose();
+
+        private string File_(string name) => Path.Combine(_temp.Path, name);
+
+        private WineDroid Engine(params string[] lines)
+        {
+            File.WriteAllLines(File_("wd.cmd"), new[] { "@echo off" }.Concat(lines));
+            return new WineDroid(File_("wd.cmd"), _temp.Path);
+        }
+
+        private const string Download = "echo {\"progress\":\"download\",\"done\":1,\"total\":9} 1>&2";
+        private const string Install = "echo {\"progress\":\"install\"} 1>&2";
+        private const string Forever = ":again\r\nping -n 2 127.0.0.1 >nul\r\ngoto again";
+        private const string UntilTold = ":wait\r\nif not exist \"%~dp0go\" (ping -n 2 127.0.0.1 >nul & goto wait)";
+
+        [Fact]
+        public void ProgressComesWhileItRunsAndTheFirstLineIsTheAnswer()
+        {
+            // the run ends only after its progress has been heard
+            WineDroid engine = Engine(Download, UntilTold, "echo {\"timestamp\":5}", "echo {\"timestamp\":6}");
+            var heard = new List<FDroidProgress>();
+            FDroidResult r = engine.RunFDroid(WineDroidArgs.FDroidRefresh(), p => { heard.Add(p); File.WriteAllText(File_("go"), ""); }, silentMs: 20000);
+            Assert.Equal(new FDroidProgress("download", 1, 9), Assert.Single(heard));
+            Assert.True(r.Ok, r.Message);
+            Assert.Equal("5", r.Answer["timestamp"].ToString());
+        }
+
+        [Fact]
+        public void ASilentRunIsEnded() =>
+            Assert.Equal(FDroidResult.Silent, Engine(Forever).RunFDroid(WineDroidArgs.FDroidRefresh(), silentMs: 500).Code);
+
+        [Fact]
+        public void StopEndsARun()
+        {
+            using var stop = new System.Threading.CancellationTokenSource();
+            FDroidResult r = Engine(Download, Forever).RunFDroid(WineDroidArgs.FDroidGet("p"), p => stop.Cancel(), stop.Token, silentMs: 20000);
+            Assert.Equal(FDroidResult.Stopped, r.Code);
+        }
+
+        [Fact]
+        public void AnInstallIsNeverEndedHalfway()
+        {
+            using var stop = new System.Threading.CancellationTokenSource();
+            WineDroid engine = Engine(Install, "ping -n 3 127.0.0.1 >nul", "echo {\"package\":\"p\"}");
+            FDroidResult r = engine.RunFDroid(WineDroidArgs.FDroidGet("p"), p => stop.Cancel(), stop.Token, silentMs: 300);
+            Assert.True(r.Ok, r.Code);
+        }
+    }
+
     public class WineDroidArgsTests
     {
         [Fact]
@@ -104,6 +246,25 @@ namespace Roda.Machines.Tests
         {
             Assert.Equal(new[] { "list", "--json" }, WineDroidArgs.List(true));
             Assert.Equal(new[] { "list" }, WineDroidArgs.List(false));
+        }
+
+        [Fact]
+        public void SearchWordsStayOneArgumentAndAreNeverASwitch()
+        {
+            Assert.Equal(new[] { "fdroid", "search", "note \"pad\" & co", "--locale", "nb-NO", "--limit", "50" }, WineDroidArgs.FDroidSearch(" note \"pad\" & co ", "nb-NO", 50));
+            Assert.Equal("limit 1", WineDroidArgs.FDroidSearch("--limit 1", "en-US", 50)[2]);
+            Assert.Equal(new[] { "fdroid", "search", "--locale", "en-US", "--limit", "50" }, WineDroidArgs.FDroidSearch(" - ", "en-US", 50));   // 4232A
+        }
+
+        [Fact]
+        public void ARunningAppIsKnownByItsCommandLine()
+        {
+            Assert.True(WineDroidArgs.Launches("\"C:\\w\\winedroidw.exe\" --prefix C:\\Roda\\Android launch org.example.calc", "org.example.calc"));
+            Assert.True(WineDroidArgs.Launches("winedroid.exe launch --size tablet org.example.calc ", "org.example.calc"));
+            Assert.False(WineDroidArgs.Launches("winedroid.exe launch org.example.calc.pro", "org.example.calc"));
+            Assert.False(WineDroidArgs.Launches("winedroid.exe launch my.org.example.calc", "org.example.calc"));
+            Assert.False(WineDroidArgs.Launches("winedroid.exe fdroid get org.example.calc", "org.example.calc"));
+            Assert.False(WineDroidArgs.Launches(null, "org.example.calc"));
         }
 
         [Fact]
