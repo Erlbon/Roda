@@ -15,7 +15,7 @@ namespace Roda.ActionCentre.Tests
         private const string PickerRunningStack =
             "   at Roda.RodaApplication.Application_DispatcherUnhandledException(Object sender, DispatcherUnhandledExceptionEventArgs e)\r\n" +
             "   at System.Windows.Window.ShowDialog()\r\n" +
-            "   at Fanum.Engine.ScreenGrabber.Grab()\r\n" +
+            "   at Roda.MenuBarExtensions.ScreenGrabService.Grab()\r\n" +
             "   at Roda.Program.Main(String[] args)";
 
         [Fact]
@@ -40,7 +40,7 @@ namespace Roda.ActionCentre.Tests
             Assert.True(ErrorReport.ThreatensRoda(new TypeInitializationException("Roda.Common.Settings", new Exception("x"))));
             Assert.True(ErrorReport.ThreatensRoda(new MissingMethodException()));
             Assert.True(ErrorReport.ThreatensRoda(new System.IO.FileNotFoundException("gone", "Roda.Common, Version=0.4.0.0, Culture=neutral")));
-            Assert.True(ErrorReport.ThreatensRoda(new System.IO.FileNotFoundException("gone", "Fanum.Engine.dll")));
+            Assert.True(ErrorReport.ThreatensRoda(new System.IO.FileNotFoundException("gone", "Capio.Engine.dll")));
         }
 
         [Fact]

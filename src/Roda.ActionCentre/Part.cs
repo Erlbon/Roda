@@ -154,7 +154,7 @@ namespace Roda.ActionCentre
             foreach (Part part in _parts)
                 foreach (string ns in part.Namespaces)
                 {
-                    int at = stack.IndexOf(" " + ns, StringComparison.Ordinal);   // " at Fanum.Engine...": not inside another name
+                    int at = stack.IndexOf(" " + ns, StringComparison.Ordinal);   // " at Roda.Search...": not inside another name
                     if (at >= 0 && at < best) { best = at; found = part; }
                 }
             return found;
@@ -173,7 +173,7 @@ namespace Roda.ActionCentre
         public static PartList WithKnownParts(Func<DateTime> clock)
         {
             var list = new PartList(clock);
-            list.Add("grabber", new[] { "Fanum.Engine", "Roda.ScreenGrab", "Roda.MenuBarExtensions.ScreenGrab" }, "The screen grabber had an error",
+            list.Add("grabber", new[] { "Roda.Common.Fanum", "Roda.MenuBarExtensions.ScreenGrab" }, "The screen grabber had an error",
                 "The screen grabber stopped and is ready again.", "The screen grabber keeps stopping, so Roda has switched it off.");
             list.Add("search", new[] { "Roda.Search" }, "Search had an error");
             list.Add("machines", new[] { "Roda.Machines" }, "Machines had an error");

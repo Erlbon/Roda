@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
+    <!-- fanum.exe itself, so a change there that Roda cannot read fails here -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Fanum\src\Fanum.Cli\Fanum.Cli.csproj" PrivateAssets="compile" ExcludeAssets="compile" />
     <ProjectReference Include="..\Roda.DynamicDesktop\Roda.DynamicDesktop.csproj" />
   </ItemGroup>
 
