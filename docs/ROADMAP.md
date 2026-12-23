@@ -75,43 +75,9 @@ insides.
 
 ## Decided, not built
 
-Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
+Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is decided, its row is added here. When it is built, its row moves to ["Built, still to try"](#built-still-to-try) further down if something is left to try, and otherwise leaves; its detailed row (in the section linked above each table) is marked built. A card with no detailed row is moved, never deleted, since its row is the only record of the decision. Detailed rows are never deleted.
 
-First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 102 not built, 28 part built (2752B became part built when quota limits on jobs were built on 12 Dec 2026; 2751A became part built when the quota strip was built on 12 Dec 2026; 2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 2810A to 2817A were added on 12 Dec 2026 when decided (section 3ap). The Machines panel rows (section 3aq, cards 2911A to 2937B) were added on 13 Dec 2026 when decided; slice 1 of them was built the same day: 2896A left the list, and five rows became part built. 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
-
-Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
-
-Audited again on 21 Dec 2026 against main f6c2a891 (Roda 0.4.1481), by reading the code, not by running it: 388 decided rows, 224 built, 54 partly built, 86 not built, 29 cannot be told. The full list, with the evidence for each row, is the file `decided-not-built-0.4.1481.md` attached to the Roda 0.4.1481 release. This table was brought in line with it: 118 rows the audit found built were removed (5 tables left empty say so), the 4 rows the audit found missing are in "Added by the audit of 21 Dec 2026" at the end, and the states of 1812C and 2362A were corrected. The detailed rows further down were marked built the same way (a "Built" note in the last column, with no per-row evidence kept; rows that are answers to questions, or that already said what is built, were left alone), and 7 rows whose built state I did not confirm (122A, 2750A to 2755A) stay as they were. Rows that say "(none)" or "(chat)" were not matched by number and were left alone.
-
-### Cards 3940-3949: SoMe's screens for WhatsApp (21 Dec 2026)
-
-Page "Roda: SoMe and WhatsApp" (https://claude.ai/artifact/WjC5TVMSYmJtHLUKJWHcdY), answered 21 Dec 2026. WhatsApp only: no such button on a tab whose service cannot do it. The engine part (Spoke-Garrio roadmap stage 6) is tested against a stand-in only, not with WhatsApp. Desktop build only. All ten are built (21 Dec 2026), checked with made-up events and a drawing of the window off screen; not tried in a running Roda or with an engine. Added the same day on Erlend's word, without a card: the window resizes and maximises to the work area, words in a message can be marked, and a message has "Copy" (a picture also "Copy picture").
-
-| Card | What | Effort | State | Missing | Waits on |
-|---|---|---|---|---|---|
-| 3940B | **A paperclip inside the reply field** adds files; the picked files wait above the field, each with what it goes as (photo, document and so on), and nothing leaves until Send; dragging a file in or pasting a picture does the same. The paperclip is a new icon: Erlend sees it before it goes in | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3941A | **"Reply" appears beside the message under the pointer** (keyboard focus and right click too); the answered message shows as a set-in quote, with "Replying to ..." and a way out above the field | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3942A | **One word under your newest**: "Read" under the newest read message, "Delivered" under a newer unread one; "Read by 2" in a group, "Played" for voice | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3943A | **The others see "read" when you open the chat**, the window in front | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3944A | **Online and typing while SoMe is in front with a chat open**, off when another window takes over. Accepted with it: you show as online and the phone holds back its notifications meanwhile | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3945A | **"online", "last seen ..." and "typing..." under the chat's name**; a group names who is typing or recording | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3946B | **Profile pictures in the chat list, above the chat and beside each message that arrives**, cut corners, initials where there is none | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3947C | **A "Groups" heading in the chat list** with your groups and "Join a group..." at its foot (the invitation-link box as drawn on the page); "New chat" stays as it is | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3948B | **A "Members" button opens a column on the right**: picture, name, "admin", "Message". The window keeps its size | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-| 3949A | **"Sign out..." beside "Remove..." in Accounts**, a question that says what it does, then "Signed out" with "Link again..." | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
-
-### Cards 3960 and 3970-3971: Garrio's window (21 and 22 Dec 2026)
-
-Pages "Roda: Garrio, finding a person" (https://claude.ai/artifact/RrmNtnsZGrCcug2paAXtnx) and "garrio-window-top-bar", outside the repo.
-
-| Card | What | Effort | State | Missing | Waits on |
-|---|---|---|---|---|---|
-| 3960C | **One search box instead of "New chat"**: matching chats first, then other people with their numbers | - | Built | Tried in a running Roda with WhatsApp | A release |
-| 3970B | **The window is titled Garrio; the settings menu says "Turn chats off"**, then "Turn chats on" | - | Built | Tried in a running Roda | A release |
-| 3971C | **Minimise, maximise and close as three small Roda-drawn buttons** at the far right, flat until the pointer is on them | - | Built | Tried in a running Roda | A release |
-| 3972B | **Bubbles stay cut at 6 px**, as they were | - | Decided | Nothing | - |
-| 3973B | **Copy is an icon in the bubble's upper right corner**, shown under the pointer; Reply was a word beside, and on 22 Dec 2026 became a folded arrow in the lower right corner. With it, a bin that deletes your own message for everyone (asked for the same day) | - | Built | Tried in a running Roda; delete tried with real WhatsApp | A release, with the engine's "delete" command |
-| - | **Deleting your own message also wipes its words, photos and files from history on this PC** (Erlend, 22 Dec 2026: "wipe on your own deletes", then "Wipe them too"). Deletions by others are not wiped (not decided) | - | Built | Tried with real WhatsApp and a real history file | A release with the engine that wipes |
+Tidied on 23 Dec 2026 against main 6f317b5e, by reading the code, the merged PRs and the VM rounds in `shell-gap-analysis.md`; Roda was not run for it. 126 rows are left: 66 not built, 55 part built and 5 started or built with named work left. "Status not checked" at the end is not counted. A row can hold several cards. "Not found" means no hit in the code for those words. "Waits on" is what the roadmap's own row says. The effort word is the roadmap's own; a dash means the row gives none. How the list was checked before is under ["Earlier checks of the list"](#earlier-checks-of-the-list).
 
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
@@ -119,7 +85,6 @@ Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("U
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 3870A, 3871A, 3872A, 3873A, 3875A, 3876A, 3877A | Android ADB user backup in the Phone room (`Screen · Apps · Backup`, 440 DIP): `IPhoneBackupProvider` seam, incremental/resumable `.part` copy reusing `scrcpy`'s `adb.exe`, dated NTFS hard-linked snapshots (exFAT/FAT32 mirror fallback), SHA-256 manifest + "Check backup", private folder in `C:\Roda\Backups\Phones\<phone>`, contacts/SMS/MMS/call history/app list with honest partial status, plain-English `summary.html` + upfront limits note, `UsbWatch` plug-in offer (> 7 days old), English + Norwegian strings | large | Slices 1–3 built; Android 16 ADB engine verified on real phone (20 Dec 2026) | Smoke-tested end-to-end on real Android 16 (SDK 36): storage (`find`/`stat` + pull), contacts `.vcf`/CSV, SMS/MMS HTML/CSV, call history CSV, installed app list CSV (`scrcpy --list-apps`), NTFS hard-linked incremental Run 2 (`0` re-copied, `16/16` linked), SHA-256 `VerifyAsync` (`22/22` OK, `16/16` OK), `summary.html`. Still to check: visual check in live Roda UI, `DCIM`/multi-GB run, and OEM-blocked providers (e.g. Samsung) | Visual check in live Roda UI |
 | 3877A (future iOS) | iPhone / iPad backup provider via `libimobiledevice` (`idevicebackup2` encrypted backup + optional DCIM copy) as an optional LGPL-separated part/Spoke in `spokes.json` | medium | Not built | Optional part + provider implementation | Candidate A7 (iPhone/iPad in the Phone room) |
 
 ### A desktop for each screen (16 Dec 2026, cards 2340A-2355C of 7-8 Dec)
@@ -137,14 +102,6 @@ PC's screens and everyday programs, a program running as administrator, RodaPE r
 | 2343A | Any screen picks any desktop | Part built: a screen other than the main one brings any screen's desktop to itself. Windows' desktops show on the main screen only (2344A), so picking one elsewhere switches the main screen; picking a screen's desktop from the main screen switches that screen |
 | 2341C | Screens numbered by place, kept by the monitor's id | Part built: changing the numbers on a drawing in Settings is not |
 | 2345C | Cloaking; on an unknown Windows build, minimising with a line in Settings | Part built: on an unknown build the screens simply share one desktop |
-| 3930A, 3932D, 3934C, tooltip | The desktop list tidied: the other screen's shown desktop is marked "shown there" instead of greyed, the screen you are on is named; rename and close are a pencil and a cross on each desktop's row (shown on hover; the three text rows are gone); the picture beside the list goes on the right when the left has no room, and Windows' desktops get one at the PC too; the window title no longer lies over the open list | Built, not run on a screen (tests of the picture's place and of closing a desktop that is not shown only) |
-| 3931 | Where the tick "A desktop for each screen" and the room choices go | Erlend, 21 Dec 2026: the room choice is a small button on each screen's header line, shown on hover like the pencil and the cross, opening the room choices the bottom "Screens and rooms" list held, which goes; the tick is a Roda settings option. **Built, not run on a screen**: the room button is in the same right-hand column as the other buttons and opens the choices at the pointer, "A desktop for each screen" is a tick in Settings > Menu bar items, and the menu no longer has it. With the tick off the screens still get their lines under the list. Also Erlend, 21 Dec 2026: under a screen's line only the desktop it displays is a row; the physical screens are listed first, then the other desktops inline under a "Virtual Desktops" line (Windows' own, so a second desktop does not look like it is on screen 1) and a "Screen N - Virtual Desktops" line for each other screen; the plus and the room glyph (not on the main screen, 2165A) are on those Virtual Desktops lines, and the plus replaces the "New desktop" row, which stays only with one list for all screens. Each screen line has a Show desktop button for that screen (hover; always visible as "Restore desktop" while that screen's windows are hidden); the Show desktop line next to Task View stays |
-| 3935 | How a new user finds the program panel | Erlend, 21 Dec 2026, answer A: a handle on the left borderline, a thin amber tab about 8 by 36 px in the middle of the strip, always there. A click on it opens the panel; the strip still opens it on hover. **Decided, not built** |
-| 3936 | The logon-shell test list and new surfaces | Erlend, 21 Dec 2026, answer B: finish the VM list, no freeze. New surfaces may go on; a VM round runs before each release, and each release report says what the last round did not cover. **Decided; a way of working, nothing to build** |
-| 3937 | Roda's own switcher and Alt+Tab | Erlend, 21 Dec 2026, answer A: Alt+Tab stays Windows'. Roda's switcher, when built, gets its own key and the Switch button. What each tile shows, and whether it spans every screen and desktop, stay open. **Decided; nothing built now** |
-| 3938 | The height of a room's top | Erlend, 21 Dec 2026, answer K (Keep as is): the menu bar (29 px) and the room bar (30 px) stay, always there (2142A) |
-| 3960A-3968A | The task manager window (section 3bc) | Erlend, 21 Dec 2026: 3960A a window of its own from the Tasks menu's button and Ctrl+Shift+Esc, the menu stays the glance; 3961A one list, tree by default, Tree / Flat switch; 3962A (PID added 23 Dec 2026, 3962D) columns Name, PID, CPU, Memory, Disk, Running for, the rest on the header's right-click, sorted by CPU; 3963A two buttons End task (gentle) and End now (force), "End the whole tree" on right-click; 3964A a question only for system tasks, other users' tasks and Roda itself, core Windows tasks cannot be ended; 3965A "Try as administrator" per task; 3966C an Admin prompt button and Run new task with an "as administrator" tick; 3967A PowerShell 7 if installed, else 5.1, no cmd; 3968A the Windows Task Manager button stays in the menu. **Decided; the menu, the window, ending, guards, administrator retry and prompt built 21 Dec 2026, uncommitted, not run in the real bar or on LiberNT** |
-| 4210-4212 | One home for the load and the busiest programs (section 3bc) | Erlend, 23 Dec 2026: 4210 only the Tasks menu remains, the CPU and RAM item (3180A-3182A) goes; its button's icon is three live bars (CPU, memory, disk); 4211 the menu lists the busiest programs by disk too; 4212 the left side's menus can be reordered by dragging in the Arrange window, as a change of its own afterwards. 4213-4215 the Tasks window in Roda's own look, the last five minutes of the chosen task, and groups with totals; 4216 groups of one's own. **4210, 4211 and 4213-4216 merged as #580 on 23 Dec 2026 and tried in a Hyper-V VM, not released; 4212 built on branch feat/reorder-left-menus and tried in a Hyper-V VM, not merged** |
 | 2352A, 2353A, 2354C | Rooms and machines as desktops in a screen's row | Not built: a room still takes a whole screen, and its button steps through Windows' desktops |
 
 ### Dossier as Roda's file manager (16 Dec 2026, Dossier's questions 121B, 122A, 123A)
@@ -155,25 +112,7 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 
 | Question | What | Status |
 |---|---|---|
-| 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
-
-### Section 3bb: Elevated programs run only from a protected place (17 Dec 2026, review cards 3402 and 3404)
-
-Both cards were answered Yes in the code review of 17 Dec 2026 (`docs/code-review-2026-12-17.md`). Building them as the cards
-word them gives no protection, found 17 Dec 2026: the hash of `python.exe` and `peroxide.py` would be kept where the signed-in
-user, and any program running as that user, can write, so a program that swaps the script swaps the hash; and a "protected
-copy" of `Roda.exe` or `RodaPrograms.exe` made by a setup that runs as the user needs one elevation from the user-writable
-file, which is the hole itself. Roda's own programs are not signed. The search helper's copy in `%ProgramFiles%\Roda\SearchHost`
-(2825) works only because an older elevated task already existed to make it. Erlend, 17 Dec 2026: "A is a requisite, put it
-into the roadmap", then "we do B and batch 4": until A is built the gap is accepted and the two cards stay unbuilt.
-
-Nothing is left here: every row of this table was found built (audit of 21 Dec 2026, main f6c2a891).
-
-### Section 3ba: The info room on an old Android phone (17 Dec 2026)
-
-Detail rows: [section 3ba](#3ba-planned-the-info-room-on-an-old-android-phone-by-feeding-phoneboxs-agent-17-dec-2026-questions-3660-3669).
-
-Nothing is left here: every row of this table was found built (audit of 21 Dec 2026, main f6c2a891).
+| 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, Add not tried**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. The block is gone: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's release v2026-12-17-02 carries both `dossier-setup.exe` and `SHA256SUMS` (seen 23 Dec 2026). Left: try Add, Update and Remove |
 
 ### Section 3az: The CSV/SQL client, Spoke-Quaero (16-17 Dec 2026, cards 3320-3329 and 3350-3356)
 
@@ -182,15 +121,6 @@ Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 3322A | A window from the Roda menu's Tools box; the Data room (3322B) later | small | Part built | A run in a live Roda; a line under programs | The next Roda release |
-| 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero | A look at the window by eye; a Spoke-Quaero release with the decimal rule (v0.1.0 has not) | - |
-| 3328A, 3329A, 3350A-3356A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), released as Spoke-Quaero v0.1.2 (17 Dec 2026) | Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye; whether Roda's Spokes page picks up v0.1.2 without a new Roda release: not checked | - |
-| 3328A (the "then" part), 3360A-3369B | Snowflake and Databricks (through their ODBC drivers), .xlsx in (one table per sheet), Microsoft Entra ID sign-in for SQL Server, Roda's look on the windows (slice 3) | large | Built in Spoke-Quaero (PR 4, merged 17 Dec 2026), released as Spoke-Quaero v0.1.3 (17 Dec 2026, zip and SHA256SUMS, hash checked by downloading back) | No Snowflake, Databricks or Azure account on the build PC, so none of the three was tried; the dialog not looked at by eye; Databricks' 2.x driver and `EnableTokenCache=0` not checked; whether Roda's Spokes page picks up v0.1.3 without a new Roda release: not checked | - |
-
-### Cards 3840-3845: the Files menu's own folders (18 Dec 2026)
-
-Erlend, 18 Dec 2026: "We need to be able to reorganize this panels, add/remove new folders we want to have watched etc". Decision page (outside the repo): https://claude.ai/artifact/JHhHJdu2wWkpfTfKeb4YwH. Answered "3840A 3841B 3842C 3843B 3844A 3845A", every recommendation.
-
-Nothing is left here: every row of this table was found built (audit of 21 Dec 2026, main f6c2a891).
 
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
 
@@ -223,42 +153,13 @@ Detail rows: [section 3am](#3am-decided-no-folder-buttons-on-the-menu-bar-drive-
 
 ### Section 3aq: The Machines panel (13 Dec 2026, cards 2910-2937)
 
-Detail rows: [section 3aq](#3aq-decided-yes-the-machines-panel-13-dec-2026-cards-2910-2937). Added on 13 Dec 2026 when decided. Slice 1 was built the same day (the panel itself, tags, the Virtual machines, Outgoing connections, Incoming connections and Tools boxes, the band, search, Groups / A to Z, one Add button): its rows are marked Part built, and 2932A left this list. **Slice 2 was built on 13 Dec 2026** (the New machine window, Delete, the Windows 11 notice, copy or play as it is, Files on SSH lines, Open with, the Add menu's providers, the Remote Desktop setup window and the Tools lines for it and for mRemoteNG, MobaXterm and WinSCP); checked by unit tests and a Release build, no live Roda run, no Windows setting changed. **Slice 3 was built on 13 Dec 2026** (Containers, the Tailscale box and 2926A, running time and memory, folding boxes), checked by unit tests and a Release build. **Slice 4 was built on 13 Dec 2026** (cards 2970B-2981A, Erlend's answers to the page `roda-machines-slice4`: Edit mode, pins in the band, the small buttons, database and file-server entries with their programs, the File transfer box, and the box colours on the Machines side and in the Settings window); checked by unit tests and a Release build, no live Roda run. Open: "Stop" on what Roda serves, uniTerm, and running time and memory for WSL and Windows Sandbox. The Programs menu's boxes took the colour setting on branch `claude/programs-box-colours` (2979B, not in main until merged). Card numbers: the Machines cards were first claimed as 2874-2901; main's see-through menus (2880-2889), mouse and keyboard (2890-2899) and cohesion pass (2900-2909) took the same numbers, so on 13 Dec 2026 (Erlend: "a") these cards moved to 2910-2937, each old number plus 36, letters kept. The mapping is in section 3aq; his earlier answers (for example "2875A") are now 2911A. Effort words are the writer's estimate.
+Detail rows: [section 3aq](#3aq-decided-yes-the-machines-panel-13-dec-2026-cards-2910-2937). Added on 13 Dec 2026 when decided. Slice 1 was built the same day (the panel itself, tags, the Virtual machines, Outgoing connections, Incoming connections and Tools boxes, the band, search, Groups / A to Z, one Add button): its rows are marked Part built, and 2932A left this list. **Slice 2 was built on 13 Dec 2026** (the New machine window, Delete, the Windows 11 notice, copy or play as it is, Files on SSH lines, Open with, the Add menu's providers, the Remote Desktop setup window and the Tools lines for it and for mRemoteNG, MobaXterm and WinSCP); checked by unit tests and a Release build, no live Roda run, no Windows setting changed. **Slice 3 was built on 13 Dec 2026** (Containers, the Tailscale box and 2926A, running time and memory, folding boxes), checked by unit tests and a Release build. **Slice 4 was built on 13 Dec 2026** (cards 2970B-2981A, Erlend's answers to the page `roda-machines-slice4`: Edit mode, pins in the band, the small buttons, database and file-server entries with their programs, the File transfer box, and the box colours on the Machines side and in the Settings window); checked by unit tests and a Release build, no live Roda run. Open: "Stop" on what Roda serves, uniTerm, and running time and memory for WSL and Windows Sandbox. The Programs menu's boxes took the colour setting on branch `claude/programs-box-colours` (2979B, in main). Card numbers: the Machines cards were first claimed as 2874-2901; main's see-through menus (2880-2889), mouse and keyboard (2890-2899) and cohesion pass (2900-2909) took the same numbers, so on 13 Dec 2026 (Erlend: "a") these cards moved to 2910-2937, each old number plus 36, letters kept. The mapping is in section 3aq; his earlier answers (for example "2875A") are now 2911A. Effort words are the writer's estimate.
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| (chat) | The Machines menu becomes a panel in the Programs menu's form: boxes in columns, search, Groups / A to Z, one Add button, Edit, a band of running machines on top, tags on the lines | large | Built, slices 1 to 4 | Built in slice 1: `MachinesPanel.cs` in `MachinesMenu.cs`, search, Groups / A to Z, one Add button (the providers of 2931A came in slice 2: New machine, Add a remote desktop, Add an SSH computer), the band, columns of boxes. Built in slice 3: boxes fold to their heading and count (a click on the heading; remembered). Built in slice 4 (2970B-2973A): the Edit button and mode (name, tags, pin, remove from the list in a small editor under the line). Not run live. No dragging or ordering, by his decision (2973A) | - |
-| (chat) | The boxes: Virtual machines (every engine, told apart by a mark), Containers (WSL 1 with them, 2928A), Outgoing connections (RDP, VNC, ICA, SSH, databases), Incoming connections, Tailscale, Tools (2929D); File transfer later (2922B) | large | Part built | Built in slice 1: Virtual machines (Hyper-V, QEMU, Windows Sandbox and every WSL distribution, one list with a mark), Outgoing connections (RDP and SSH marks), Incoming connections (Windows' Remote Desktop and a running machine's SPICE port, read only), Tools. Built in slice 3: Containers (WSL 1, read from the registry's WSL version, 2928A) and the Tailscale box (peers from `tailscale status --json`, shown only when Tailscale is installed, running and signed in). VNC and Quadrum computers (added by the Quadrum work) now carry a mark. Built in slice 4: database lines (SQL Server, PostgreSQL; 2976A, 2977A) in Outgoing connections and the File transfer box (FTP, FTPS, SFTP, WebDAV, SMB; 2981A). Built after slice 4, on branch `claude/machines-panel-ica`: Citrix (ICA) lines (2935D). Missing: nothing of the boxes | - |
-| (chat) | Colour for the boxes chosen in a settings window, from a fixed set tuned for readability, in the Machines panel and the Programs menu alike | medium | Built, slices 4 and after (branch `claude/programs-box-colours` for the Programs menu) | Built in slice 4 (2979B, 2980A): the Machines panel's boxes take their colour from a "Box colours" group in the Settings window's Menu Bar tab (eight choices, light and dark, stored by box name in machines.json). Built after slice 4 (2979B, branch `claude/programs-box-colours`): one colour for all of the Programs menu's category boxes, a "Programs menu" row in the same Settings group, read from the same key ("Programs") in machines.json; Default keeps the theme's own ground. Not run live. The Settings menu (section 3ar, 3086A) has one row of its own, key "SettingsMenu", read the same way, on branch `claude/settings-menu-blocks-07de59`. Missing: a colour per category, if wanted | - |
 | 2923A-2926A, 2930A | One outgoing box with a mark per protocol; the running band shows name, marks, Show and Shut down (running time and memory for every kind later, 2924C); a running machine stays in its box (2925B); a saved Tailscale peer is one line (2926A); ways in as the first button plus small buttons Roda can vouch for | medium | Part built | Built in slice 1: one Outgoing box with an RDP or SSH mark per line; the band (name, mark, Show, Shut down or Stop); a running machine stays in its box and shows in the band (2925B). Built in slice 3: a saved computer that is also a Tailscale peer takes the peer's online dot and a "Tailscale" mark, and the Tailscale box lists only the other peers (2926A); a peer's line opens a menu (Remote Desktop, SSH, add to Outgoing connections, copy address) because Roda cannot tell which the peer has on; running time (QEMU, Hyper-V) and memory (QEMU) on the band's cards (2924C). Not run live: Hyper-V's `OnTimeInMilliseconds` was not read on a PC with Hyper-V. Built in slice 4 (2972B, 2974A, 2975A): a pinned machine stays in the band (dimmed with "Start" when off); small buttons Files (WSL, SSH), Screen and Quadrum (running QEMU). Missing: running time and memory for WSL and Windows Sandbox, other protocols | The panel |
 | 2927A, 2934B | Incoming connections: a switch and setup window for Windows' own Remote Desktop (accounts, port, networks, who is connected) and outbound defaults (user, domain, display, sharing); Roda starts no server of its own for remote access; a list of what Roda itself serves, with Stop | medium | Part built | Built in slice 1: the Incoming box shows whether Windows' Remote Desktop is on and its port, and a running QEMU machine's SPICE port, read only. Built in slice 2 (2934B, written and unit tested, never run against Windows): the Incoming Remote Desktop line opens the setup window (on or off, port, accounts, networks, tailnet only, who is connected) and the outbound defaults (user, domain, full screen, monitors, clipboard, drives, printers; applied only to the .rdp files Roda writes). Windows Home is told plainly. Changes go through one elevated PowerShell (one UAC prompt per Apply). Missing: "Stop" on what Roda serves; the firewall and port edits are not tried live | Erlend trying it on a PC where changing it is fine |
 | 2929D, 2933A, 2936A | A Tools box (engine doors, Hyper-V Manager, multi-protocol programs such as uniTerm); a default program per protocol with "Open with"; imports only from the sources read today | medium | Part built | Built in slice 1 (2929D): the Tools box with the fix lines (Hypervisor Platform, Hyper-V access), "Roda's QEMU" (opens the Spokes page), "QEMU settings..." (until "use another QEMU" moves to the Spokes page), Hyper-V Manager, and "Get Roda's QEMU..." with no engine. Built in slice 2: the "Remote Desktop setup..." line; mRemoteNG, MobaXterm and WinSCP as lines when found on the PC (2933A); "Open with" on a remote line's "..." menu with "Use X for every Y computer" as the default per protocol (RDP and SSH only). Built in slice 4 (2978A): SSMS and DBeaver for database lines, WinSCP, FileZilla and File Explorer for file servers, with "Open with" and a default per kind. Missing: uniTerm (its exe name is not known), VNC and ICA viewers | The panel |
-
-### Section 3as: Roda settings, the setup and the Roda menu, cleared up (13 Dec 2026, cards 3010-3013, 3020-3024)
-
-Detail rows: [section 3as](#3as-decided-roda-settings-the-setup-and-the-roda-menu-cleared-up-13-dec-2026-cards-3010-3013-3020-3024). Added on 13 Dec 2026 when decided.
-
-| Card | What | Effort | State | Missing | Waits on |
-|---|---|---|---|---|---|
-| 3010A | Each part's settings on its own right-click; Roda settings keeps five pages: Look, Keys, Starting Roda, Roda and its parts, AI | large | Built | Run in the VM on 13 Dec 2026: the five pages, search finding a part page, the cards from the menu bar, the window bar, the desktop and the clock. Also seen: the info stamp's card. Not seen: rooms (one screen). No "... settings" line yet on the notification area, the screen grabber, clipboard history and the Roda menu | - |
-| 3011A | One page, Roda and its parts: Roda first, then every part, one Update all, one "last looked" | medium | Built | Run in the VM on 13 Dec 2026: Roda's row, the parts, Check now and the looked line. Also seen: Update and Update all (1) with its question, answered Cancel. Not seen: a download and install | - |
-| 3012A | "When you sign in": Windows only, Roda beside Windows, Roda as your desktop, in three cards; Roda's folder under it; one switch in place of the tick and both shell switches | medium | Built | Run in the VM on 13 Dec 2026: the cards, a pick and its sign-out question (answered No). Also seen: "Roda as your desktop" in force after signing out and in | - |
-| 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Built | - | - |
-| (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Built | Run in the VM on 13 Dec 2026: a taken key and its "use Win+M", the Space key. RodaPE built, not run | - |
-
-### Section 3ar: The Settings menu in blocks (14 Dec 2026, cards 3002, 3080-3086)
-
-Detail rows: [section 3ar](#3ar-decided-the-files-menu-in-blocks-side-by-side-13-dec-2026-questions-3000-3003), under "The Settings menu". Decided on 14 Dec 2026 and built the same day (branch `claude/settings-menu-blocks-07de59`; not in main until its pull request is merged).
-
-Nothing is left here: every row of this table was found built (audit of 21 Dec 2026, main f6c2a891).
-
-### Section 3at: A Wi-Fi scanner (13 Dec 2026, cards 3032-3037)
-
-Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3037). Added on 13 Dec 2026 when decided.
-
-| Card | What | Effort | State | Missing | Waits on |
-|---|---|---|---|---|---|
-| (rule: never ship broken, handled in code) | The suggestion line no longer contradicts the graph's count, and a 2.4 GHz shape on channel 1, 13 or 14 is drawn whole | small | Built (branch `claude/wifi-scanner`, not in main) | Checked only drawn off screen | - |
 
 ### Section 2: Decided Yes, depends on the VM test first
 
@@ -266,8 +167,7 @@ Detail rows: [section 2](#2-decided-yes-depends-on-the-vm-test-first).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 484 | Windows Settings, Task View and the notification centre when Roda is the shell | - | Part built | `TaskViewCommand` calls Windows' own Task View, and the Settings menu greys Windows Settings' categories with the reason while Roda is the shell (2049A, `SettingsMenu.cs`). The notification centre part and anything the VM shows broken: not found | "depends on the VM test first" |
-| 488 | Windows-key shortcuts: which ones Windows still handles | - | Not built | Only a VM test item; no code | "depends on the VM test first" |
+| 484 | Windows Settings, Task View and the notification centre when Roda is the shell | - | Part built | With Windows' app host (PR 473) Settings and the notification panel open as the shell (VM, 19 and 22 Dec). Task View (Win+Tab) still draws nothing (VM, 22 Dec); an overview of Roda's own is suggested in `shell-gap-analysis.md`, stage B | Its look is Erlend's choice |
 | 498 | Speed on a real desktop, measured | - | Part built | Idle wake-up numbers measured on a laptop (3af, `WakeTrace.cs`); gap analysis says start-up "not measured on a real desktop" | "depends on the VM test first" |
 
 ### Section 3: From Muelle
@@ -277,8 +177,7 @@ Detail rows: [section 3](#3-decided-yes-from-muelle-3-dec-ideas-only-our-own-c).
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 933 | Bar hides only while the active window reaches under it | medium | Not built | No such mode in `Roda.Taskbar` | "Before 933" is 867 (auto-hide) |
-| 934 | Replace a bar that has stopped responding (hung) | medium | Not built | `IsHungAppWindow` exists only for window buttons (`RodaBar.xaml.cs:414`); `Watchdog.cs` only handles a crashed process | Extends 482 (built); VM test of the watchdog |
-| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Part built | Built 23 Dec 2026: the microphone, camera, location and screen capture signs on the menu bar (red, pulsing, names the program; 4200B recording red, 4201B thin line only). Not tried in a running Roda. Missing: other brands' Bluetooth battery (1304) | Nothing written |
+| 934 | Replace a bar that has stopped responding (hung) | medium | Part built | `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, then starts it again (14 Dec, not tried live). It does not replace one bar alone | VM: `fault kind=hang` |
 
 ### Section 3b: From the shell survey
 
@@ -292,8 +191,8 @@ Detail rows: [section 3b](#3b-decided-yes-from-the-shell-survey-4-dec-2026).
 | 877 | After Explorer restarts: re-initialise window list, re-read shell flag | small | Not built; tried live 17 Dec (D05, Roda beside Explorer): Explorer ended and started twice, bars and window buttons stayed right, Windows' taskbar stayed hidden, so nothing needs building for that case; Roda as the logon shell with Explorer coming back not tried | **Looked at 16 Dec 2026, not built: it is not small, and the code cannot show what breaks.** ManagedShell already covers part: its `TasksService` sets the taskbar-list window again on `TaskbarCreated` (read in the source clone, 0.0.381), `ExplorerHelper`'s `taskbarMonitor` hides Explorer's taskbar again when it returns (field present in 0.0.374), and Roda reopens its bars on `TaskbarCreated` (`AppBarWindowService`). Left: the window list is not re-read (RodaBar's own once-a-second sweep may cover it) and `EnvironmentHelper.IsAppRunningAsShell` is set once at start (`RodaApplicationInitializationService.InitializationRoutines.cs:49`); re-reading it would change the work area, the Win keys and more while Roda runs, which needs a decision. Test row D05 (`dev/vm-shell-test`) ends Explorer under Roda and shows what, if anything, is lost | VM round (D05) |
 | 878 | Programs menu: often-used first, "Most used" on top | medium | Part built; counts tried live 17 Dec (count file right) | **Counting and ranking built 16 Dec 2026** (`LaunchCounts.cs`): Roda counts each start where it starts a program (`AppGrabberService.LaunchProgram`, `LaunchProgramVerb`; file `programs-used.txt` in the data folder), adds Windows' own UserAssist count (the largest of the shortcut's, the program file's and the Store app's id), and ranks the search results by it after "starts with the text": the Programs menu search, and the box and Alt+Space search (which had no ranking before). On this PC Windows' lists hold one nonzero program count (checked 16 Dec), so Roda's own count is what grows. **Not built: the "Most used" group on top.** The card put it "above Recently installed", which the menu no longer has: the empty menu is now the icon strip (taskbar pins, desktop, own picks) and the category sections. Whether the group is a row of icons beside the pins or a first section is Erlend's choice | - |
 | 883 | Resolve MSI-advertised and shell-item shortcuts | small | Part built, not tried live | **MSI part built 16 Dec 2026** (`AppGrabberService.ResolveAdvertisedShortcut`): when a shortcut names no program file (empty, missing or not a program), `MsiGetShortcutTarget` and `MsiGetComponentPath` give the installed program. Shell-item shortcuts (no file path at all: Store apps, Control Panel items) are not resolved; they stay listed and start through the shortcut | - |
-| 890 | Test tool: do Windows' own network, volume, battery, clock and Quick Settings panels open from Roda | medium | Part built | The VM test script exists (`dev/vm-shell-test`); the round has not been run, and no "use what works" code | VM round |
-| 902 | VM round also checks Win+K, Win+P, safely-remove, dead tray icons, Win+V, and more | small | Not built | Test only; rows exist in the VM script | VM round |
+| 890 | Test tool: do Windows' own network, volume, battery, clock and Quick Settings panels open from Roda | medium | Part built | The VM script has been run: Quick Settings (Win+A, `ms-availablenetworks:`) and the notification panel (`ms-actioncenter:`, with the app host) open as the shell (22 Dec). No result recorded for the volume, battery and clock panels; no "use what works" code | A VM round |
+| 902 | VM round also checks Win+K, Win+P, safely-remove, dead tray icons, Win+V, and more | small | Part done | Answered: Win+K, Win+P, Win+V, Win+arrows, Win+Z and reading notifications work (VM, 13 to 22 Dec). Left: safely remove hardware, dead tray icons, the volume pop-up | A VM round; a real PC for the USB stick and sound |
 
 ### Section 3c: From PowerToys
 
@@ -310,11 +209,9 @@ Detail rows: [section 3e](#3e-decided-yes-from-the-github-sweep-4-dec-2026).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1303 | Mic and camera sign from Windows' privacy records | small | Built, not tried | `PrivacyUse.cs`, `InUseSign.cs`; the audio-session second check for the microphone is not built | - |
-| 1304 | Mouse and headset batteries (BLE 0x180F, Windows' own level); Logitech's mice and keyboards over HID++ (12 Dec 2026) | medium | Part built | Logitech: built on branch claude/mouse-keyboard-devices (2890C, 2891B, 2892A: `MouseMenu`, `LogitechDevices.cs`), not tried on a real device; other brands: no Bluetooth battery code | Logitech: a try with a real mouse and receiver (the VM needs USB passed through) |
+| 1304 | Mouse and headset batteries (BLE 0x180F, Windows' own level); Logitech's mice and keyboards over HID++ (12 Dec 2026) | medium | Part built | 935 asks for the same. Logitech: built, in main (2890C, 2891B, 2892A: `MouseMenu`, `LogitechDevices.cs`), not tried on a real device; other brands: no Bluetooth battery code | Logitech: a try with a real mouse and receiver (the VM needs USB passed through) |
 | 1308 | Safety journal: write down before moving or hiding another program's window | small (in each card) | Not built | No journal; the cards that need it (931, 904, 905) are Later | - |
 | 1309 | VM round: kill Roda with a maximised window; does the dead bar's space stay reserved | small | Not built | Test only | VM round |
-| 1306 (part) | Link to Windows' own notification settings from the do-not-disturb switch | small | Part built | The rule that holds back only what Roda shows is built (`DndPolicy.cs`); no 'Windows notification settings' link found in `src` | - |
 
 ### Section 3f: Action centre (now status panel)
 
@@ -323,7 +220,7 @@ Detail rows: [section 3f](#3f-decided-yes-rodas-action-centre-5-dec-2026-cards-1
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1768 (part) | Do not disturb also on in screen sharing | small | Part built | The rule exists (`AlertCenter.SetScreenSharing`), but no caller detects screen sharing | Handover: "urgent alerts during screen sharing were never confirmed" |
-| - | History kept across restarts | - | Not built | History is in memory only (`AlertCenter.cs`); no save found | Handover "Not built" list |
+| - | History kept across restarts | - | Part built | Kept: Roda's error alerts (`AlertCenter.PersistErrorAlerts`) and Windows' notifications (3274B, `ToastHistoryFile.cs`). Roda's other alerts: no save found | Handover "Not built" list |
 | - | Settings page for the per-alert "may toast over a fullscreen app" rule and for thresholds | - | Not built | Fixed in code; not found in settings | Handover "Not built" list |
 
 ### Section 3g: Feature go-through
@@ -334,7 +231,6 @@ Detail rows: [section 3g](#3g-from-the-feature-go-through-5-dec-2026-cards-1611-
 |---|---|---|---|---|---|
 | 1629B | Menu-bar search box becomes the launcher: programs, files, sums, commands; Alt+Space grows it | large | Part built | Alt+Space opens the search in the centre of the screen, and sums are worked out (3ak). Missing: learning what you pick (Launchy's feel), and saying which program holds Alt+Space when another one does | - |
 | 1653A | Screen readers and keyboard-only use | medium | Part built | Some work exists (`AccessibleNames.cs`, `AccessibleBorder.cs`, names on controls); no full pass | "before a release that is called finished" |
-| 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | Not built | Test only | VM round |
 
 ### Section 3h: Accipio and virtual machines
 
@@ -372,7 +268,6 @@ Detail rows: [section 3k](#3k-decided-yes-wallpaper-and-signing-in-6-dec-2026-ca
 | 1859A | "Start Explorer for this session"; uninstaller resets every user | small | Not built | `Welcome.xaml.cs:182` says in so many words: 1859A's "Start Explorer for this session" is not built. Not found in the system menu | - |
 | 1860C | "Keep Roda as your shell?" on first sign-in | small | Not built | Not found | - |
 | 1861B | As shell, start Store apps' tasks and run Active Setup, checked against the "not wanted" list | medium | Not built | Only a survey in the VM script | VM survey first |
-| 1863B | First VM round on the logon basics | - | Not built | Test only | VM round |
 | 1864A | Start-up screen from sign-in until bars are ready | small | Not built | Not found | "After the VM test" |
 
 ### Section 3l: Machines menu and feature desktops
@@ -382,7 +277,6 @@ Detail rows: [section 3l](#3l-decided-yes-the-machines-menu-and-feature-desktops
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1937C-1941B | Feature desktops (rooms) of every kind | large | Part built | Media, Web page, AI and Games rooms exist (`FeatureDesktopHost.*.cs`). The Machine room shows "The machine list... (later)" (`FeatureDesktopHost.cs:447`); a Hardware kind constant exists with no page | Still to come: site apps, changing the lists, and the Machine and Hardware kinds (3m; the AI kind is built, 3n) |
-| 1944D | VirtualBox, then VMware, after containers | small each | Not built | See 1791, 1792 | "after the containers (1958B)" |
 | 1950A | Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first | large | Not built | No `MsRdpEx` / AxMsTsc code | - |
 
 ### Section 3m: Feature desktops (rooms)
@@ -415,8 +309,6 @@ Detail rows: [section 3r](#3r-decided-yes-containers-and-the-linux-desktop-in-ws
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1959C, 2100A, 2103C | A container's back end and front end, compose projects opened together | medium each | Not built | Until then a click on a container opens its shell in Windows Terminal, starting it first | Feature desktops (step 3 of 1942A) |
-| (chat) | Containers box: one line per project with a status light, no containers in the band on top, "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
-| (chat) | Machines menu regrouped: no cards on top, one Other computers box with the connected ones first, one bar at the bottom for each service someone uses on this PC, Tools as a button | medium | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
 | 2101B, 2104B, 2102B | Linux desktop helper (xrdp in WSL; Xfce, KDE, MATE); WSL desktop in Roda's remote desktop window | medium / small | Not built | Not found | "after step 2 of 1942A" (Roda's own remote desktop window, 1950A) |
 
 ### Section 3t: What the menu bar is for
@@ -425,7 +317,6 @@ Detail rows: [section 3t](#3t-decided-yes-what-the-menu-bar-is-for-7-dec-2026-ca
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Built, not tried | `InUseSign.cs`; screen capture only where Windows records it, and Settings says so | - |
 | 1927A | Now Playing item on the menu bar | small | Not built | `MediaSessions.cs` is used by the media desktop only (gap analysis: "`MediaSessions.cs` on the media desktop only") | - |
 | 1928A | A » button for what does not fit on the right side | small | Part built | With the status panel on, what does not fit shows on its rail until there is room, tray first (20 Dec 2026). No » button; with the panel off the right side is still cut off | - |
 
@@ -435,14 +326,8 @@ Detail rows: [section 3v](#3v-decided-yes-the-action-centre-and-the-menu-bars-po
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 2361A | Windows' pop-up banners off while the panel is open; second half: Windows' notifications as cards in the panel | small | Part built | First half tried 7 Dec and taken out (Windows ignores the setting); "Open: another way is needed". Second half not built | Package identity from the installer, Notification access allowed once |
+| 2361A | Windows' pop-up banners off while the panel is open; second half: Windows' notifications as cards in the panel | small | Part built | Second half built (3270A-3277B, `WindowsToastAlerts.cs`; it needs no package identity). First half: tried 7 Dec and taken out (Windows ignores the setting); since then a tick hides Windows' banner for chosen apps always, marked experimental, not only while the panel is open | - |
 | 2362A | Bluetooth on/off and paired devices; brightness per screen (DDC/CI) | - | Part built: Bluetooth on/off (`Radios.cs`) and per-screen brightness (`QuickSettings.cs`, `ScreenMonitors.cs`) are built; the paired-devices list is not (audit of 21 Dec 2026) | No Bluetooth radio or brightness code in the panel (slots exist as dimmed stand-ins) | "Until then neither icon is shown" |
-
-### Section 3w and 3x: Spyware checks and Spoke-Vigil (Roda side only)
-
-Detail rows: [section 3w](#3w-decided-yes-spyware-checks-shared-with-ianitor-9-dec-2026-cards-2500-2505) and [section 3x](#3x-decided-yes-spoke-vigil-9-dec-2026-cards-2506-2515).
-
-Nothing is left here: every row of this table was found built (audit of 21 Dec 2026, main f6c2a891).
 
 ### Section 3y: Tailscale, calendars, providers, tasks (no cards yet)
 
@@ -460,7 +345,7 @@ Detail rows: [section 3z](#3z-decided-yes-the-identity-store-and-approvals-spoke
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 3850A-3865A | Spoke-Ego v1: local encrypted vault (AES-256-GCM + DPAPI + Windows Hello), named-pipe grants & PID/path/SHA-256 caller check (`callers.json`), live `approval.prompt` UI (`EgoApprovalWindow`), hash-chained audit log, automatic one-time migration from interim Credential Manager, `spokes.json` entry, and 320 DIP You panel UI (with KeePassXC/Bitwarden Option 1 link); OAuth, SSH agent, TPM sealing, backup and non-account approvals deferred | large | Built, not run live | Live smoke test on Windows (Windows Hello, `You` panel, migration), GitHub release for `Erlbon/Spoke-Ego`, Spoke-Garrio/Quaero client wiring, release code signing (`WinVerifyTrust`), `SharpFuzz` and outside review | Live VM/PC run & `Erlbon/Spoke-Ego` release |
+| 3850A-3865A | Spoke-Ego v1: local encrypted vault (AES-256-GCM + DPAPI + Windows Hello), named-pipe grants & PID/path/SHA-256 caller check (`callers.json`), live `approval.prompt` UI (`EgoApprovalWindow`), hash-chained audit log, automatic one-time migration from interim Credential Manager, `spokes.json` entry, and 320 DIP You panel UI (with KeePassXC/Bitwarden Option 1 link); OAuth, SSH agent, TPM sealing, backup and non-account approvals deferred | large | Built and released (Spoke-Ego v0.1.1, 23 Dec 2026) | Live smoke test on Windows (Windows Hello, `You` panel, migration), Spoke-Garrio/Quaero client wiring, release code signing (`WinVerifyTrust`), `SharpFuzz` and outside review | - |
 
 ### Section 3aa: Remote desktop both ways
 
@@ -468,8 +353,6 @@ Detail rows: [section 3aa](#3aa-decided-yes-remote-desktop-out-of-this-pc-and-in
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 2563A-2566A | Screens per computer; Windows keys only when full screen; quiet reconnect; certificate trust | small to medium | Built | Multi-screen picker drawing (`2563A`, `.rdp` `use multimon`/`selectedmonitors` + `Quadrum.exe` span & `OnDpiChanged` DPI tracking), fullscreen `Ctrl+Alt+Home` / top borderline reveal (`2564A`), 2-min quiet reconnect over dimmed last picture (`2565A`, `2915A`), and first-time + red changed-certificate trust dialog & NLA (`2566A`) built across Roda & `Spoke-Quadrum` (13 Dec 2026) | Roda's own remote desktop window (1950A) |
-| 2568A | Reachability dot (port knock on menu open) | small | Skipped (overtaken by 3aq) | Overtaken by 3aq (13 Dec 2026): Roda never probes remote computers; a dot appears only where Roda knows (an open window or Tailscale peer online state) | - |
 | 2575D (updated by 2911A) | A way in where Windows has none: OpenUU Session-0 (MIT) vs FreeRDP shadow server probe (replaces AGPL RustDesk in the probe) | medium (probe) | Not built | Probe not run yet | A Windows Home VM |
 | 2577B | RodaPE connects out through Roda's own FreeRDP client | small | Not built | Not found | "once it is built" (Roda's own client) |
 | 2870A, 2871A, 2873A | The PC's screens in an incoming session: each missing screen becomes a desktop with the next free number, the main one shown, the others through the desktop button's list, with a live picture on hover | large | Partly built (13-14 Dec 2026; the desktops tried in a test VM with a remote session 14 Dec, the live picture seen there in a remote session 16 Dec) | Built: the note of each window's screen, and the desktops made and undone (`FeatureDesktopHost.SessionScreens.cs`); the live picture beside the desktop list (2871A, `DesktopPreview.cs`). Not built: a room on its own desktop (1972A) | A test with several screens in a VM; 1812C; 1972A |
@@ -496,9 +379,6 @@ Detail rows: [section 3ah](#3ah-decided-yes-the-code-rooms-job-dispatcher-and-qu
 | 2753A | Claude Code gets the first adapter; other agents run as plain commands until asked | - | Part built | Built in Spoke-Struo (12 Dec 2026), tested with a stand-in for claude and run once with a real prompt (a Haiku "ok", Erlend's yes). Not yet seen: the status-line script in a live terminal, and a job started from Task Scheduler | - |
 | 2754B | An agent prompt job waits for your OK in the Code room; scripts start on their own | - | Part built | The dispatcher skips a Claude Code job until `allow-job.ps1` has set Allow (Spoke-Struo, 12 Dec 2026). The Jobs button on the Code room's bar (his pick "A, Jobs button", 12 Dec 2026) lists the queue with Allow and Cancel, and Spoke-Struo has `cancel-job.ps1`. A real Claude job ran through Task Scheduler on 12 Dec 2026 (queued, held for Allow, allowed, started by the tick, answer "ok"). Missing: seeing the list in a running Roda, and the dispatcher proper (the test task runs the script from a scratch checkout) | - |
 | 2755A | The scheduled task runs only while the user is logged on | - | Part built | The prototype's `install.ps1` registers it that way; the dispatcher stays PowerShell (Erlend, 13 Dec 2026: keep it and finish it, no program; cards 2982B-2986C) | - |
-| 3007A | Built against the real agy 1.5.30 (Erlend installed it and signed in); one real job ran through the scripts in a scratch folder | small | Done 13 Dec 2026 | Not run through Task Scheduler (only the scripts in a shell) | - |
-| 3010B | The window has a header (name, tool and model, when it ran and for how long) and the prompt folded under it, then the answer | small | Built 13 Dec 2026 | Not seen in a running Roda | - |
-| 3011A | Done jobs only: a failed or lost job keeps its one-line note and hover tip | - | Decided 13 Dec 2026; nothing to build | A failed job's whole note and log tail can follow if wanted | - |
 
 ### Section 3al: Roda's folder, anywhere you choose (12 Dec 2026, cards 2770-2774)
 
@@ -535,30 +415,14 @@ Vela (https://github.com/novaprod/Vela, MIT) is in `docs/INSPIRATION.md`. Decide
 | 3981A | Roda counts play time itself for games it starts, in every tab, and knows which processes belong to the game, so Close game works everywhere. Steam keeps Steam's own numbers; games started outside Roda are not counted and are marked | medium | Part built | 22 Dec 2026: Roda adds the time between a console, ScummVM or DOS game's start and end to `Games/playtime.json` and shows it in the game's line (`PlayTime.cs`); Steam games keep Steam's numbers. Close game already works for every tab through 3980A. Tests pass for the store and the line; never seen in a running Roda. Not built: a "not counted" mark (Roda lists only games it starts, so none can be outside), and time is lost if Roda quits while a game runs |
 | 3982A | A game page with no account, opened from a row: description, requirements, reviews, players now, news, screenshots, Steam achievements. Setting "Look up game information online", on by default, sends only the game's number or title; cached; nothing runs unless the page is opened. Not checked: that Steam's public pages allow this use | large | Part built | 22 Dec 2026: a "Game page" button and menu line on Steam games opens a window with description, developer, release, genres, players now, recommendations, Metacritic, minimum requirements, three screenshots and the latest news from Steam's public pages (`GameInfo.cs`, `GamePageWindow.cs`); cached an hour, old text kept when a refresh fails; the Games menu has "Look up game information online" (on by default, off shows only the cache). Only the game's number is sent. Tests pass for reading the answers and the cache; never opened in a running Roda. Missing: review verdict and quotes (Steam's reviews address returned its front page, not data, on 22 Dec 2026), the player's achievements, the trailer, the player's language (English only), and pages for non-Steam games |
 | 3983A | One tab per store (Epic and GOG first), each reading that launcher's local files; a game starts through its launcher. Which stores he uses is not on record. Touches the tray-by-room cards (3700A) | large | Part built | 22 Dec 2026: Epic and GOG tabs beside Steam's, each its own list (`StoreLibraries.cs`, `GameLibraryWindow.cs`). Epic is read from `ProgramData\Epic\EpicGamesLauncher\Data\Manifests`, GOG from `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games`; both read again when the tab is turned to; nothing is sent. Play: Epic through the launcher's own link, GOG by starting the game's program directly (Galaxy need not run). A running store game is held on the games screen, gets a library tab and is closable from the 3980A menu like Steam's. Tests pass for reading the files; the file formats are written from what the launchers are known to leave, and no Epic or GOG game was on the PC this was built on, so none of it has run on real data or been seen in Roda. Missing: Xbox, EA, Ubisoft, Battle.net and Riot tabs; pictures (a gradient and the name stand in); play time and last played; a game installed while the tab is showing appears only on the next turn to it; the tray-by-room question (3700A) for the launchers' tray icons |
-| 3984B | Keep as is: desk first, no pointer mode, on-screen keyboard or controller test page | - | Decided no change | - |
-| 3985B | Keep as is: one list per tab | - | Decided no change | - |
 
 ### Section 3be: The power tools menu, in place of Win+X (22 Dec 2026, cards 3986-3992)
 
-Windows does not show its Win+X menu when Roda is the shell. Decided on the pages "Roda: Win+X menu decisions" and "Roda: which tools live in the power menu" on 22 Dec 2026. 3987B (a short list) was replaced the same day by Erlend's wish for a wide, three-column menu, see-through when blur is on; 3989-3992 decide its content. Built in PR 558 (main, `0fe08f75`): `MenuBar.PowerTools.cs`, `ShowPowerToolsCommand.cs`. **Never run**: the look, Win+X (the app host may take the key first), the right-click, the Admin lines (the run-as verb on Windows Terminal's launcher) and see-through are untried.
+The menu is built (see "Built, still to try" below); this is what is left.
 
 | Card | What | Effort | State | Missing |
 |---|---|---|---|---|
-| 3986A | Roda's own menu in place of Windows' Win+X menu | medium | Built, Win+X and Esc tried in the VM (22 Dec) | To try: click outside, right-click, tool lines, Admin lines, blur. Win+X needed the keyboard hook (PR 568); Esc and the foot row PR 570 |
-| 3987B | A short list (Windows' tools minus what is one click away, plus Check this PC and Startup list) | - | Replaced | By 3989B-3992A, the same day |
-| 3988A | Opened three ways: Win+X, a right-click on the Roda menu button, a "Power tools" line in the Tools box. It opens under the Roda button on the primary screen's bar | small | Built, not tried | Tried live |
-| 3989B | Command line: Terminal, Windows PowerShell and Command Prompt, each plain and as administrator | small | Built, not tried | Admin lines tried with Windows Terminal's launcher |
-| 3990B | Settings and system: Power Options, Control Panel, Apps and Features, System, Network Connections, Device Manager, Disk Management, Services, Registry Editor, Task Scheduler, Windows Firewall | small | Built, not tried | Tried live |
-| 3991B | Monitor and manage: Task Manager, Event Viewer, Computer Management, Check this PC, Startup list, Run, Resource Monitor, Performance Monitor, System Information | small | Built, not tried | Tried live |
-| 3992A | A foot row of five buttons: Lock, Sign out, Sleep, Restart, Shut down | small | Built; the row at the bottom seen in the VM (22 Dec) | The buttons clicked (they do the power actions) |
 | (chat) | Icons on the lines, as the other Roda menus have | small | Not built | Erlend's word on whether they are wanted |
-
-
-Detail rows: section 3ao, "Questions for Erlend".
-
-| Card | What | Effort | State | Missing | Waits on |
-|---|---|---|---|---|---|
-| 3384A | Old Windows games that play MIDI through Windows: watch Windows MIDI Services; when Windows lets a person pick the synth for such games, Roda offers FluidSynth with the same SoundFont there. Nothing built now (17 Dec 2026) | - | Watch item, nothing to build yet | - | Microsoft |
 
 ### Section 3ap: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2817)
 
@@ -574,9 +438,7 @@ Detail rows: [section 3av](#3av-decided-cpu-and-ram-on-the-menu-bar-16-dec-2026-
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 3182A | The CPU and RAM item's hover list follows the one flyout template of cards 3150-3159 | small | Built with its own look | Move to the template | Cards 3150-3159 |
-| 3183B | The CPU and RAM bars turn red when Vigil says usage stayed high | medium | Not built | Vigil has no usage check; the bars keep one colour | A usage check in Spoke-Vigil |
-| 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Reading built (16 Dec 2026) | Spoke-Vigil PRs 3, 4, 5: Run keys, startup folders, Winlogon, IFEO, AppInit, services and drivers, scheduled tasks, browsers and their policies, the proxy and the hosts file; read only, `vigil startup`. Not yet: a broken signature reads as "not signed"; the task reader has not run on real task files (needs administrator rights); not compared entry by entry with the PowerShell doctor; Roda does not call it yet. Turn off stays in Ianitor (2514A) | - |
+| 3183B | The CPU and RAM bars turn red when Vigil says usage stayed high | medium | Not built | Vigil has no usage check; the bars keep one colour. Since 4210 the bars are the Tasks button's icon | A usage check in Spoke-Vigil |
 | 3170A-3179B | Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam | large | Not built | Backburner on Erlend's word, 16 Dec 2026 | Erlend |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
@@ -588,7 +450,7 @@ Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
 | 930, 1302 | Jump lists | - | Not built | Not found | "mockups first" (1624B) |
 | 931 | Window previews on hover | - | Not built | Not found | Later (1623B) |
 | 1766 | Sound effects on alerts | small | Not built | Not found for the panel | "Later" |
-| 875, 876, 880, 882, 884, 886, 893, 895, 899, 904, 905, 909, 910 | Mouse wheel on bar buttons; Show desktop per screen; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; keep awake; power mode; window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items | - | Not built | Not found | "Later" |
+| 875, 880, 882, 884, 886, 893, 899, 904, 905, 909, 910 | Mouse wheel on bar buttons; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; Windows' power mode (its power plans are built, 3830A); window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items | - | Not built | Not found | "Later" |
 | 914, 916, 917 | Unit converter; hold-Win shortcut card; Space for quick preview | - | Not built | Not found | "Later" |
 | 1307 | Hot corners | - | Not built | Not found | "Later" |
 | 1852 (tint) | Wallpaper tinted in a colour | - | Not built | Not found | "Later" |
@@ -597,10 +459,10 @@ Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
 | 1971B | Sound device per feature desktop | - | Not built | Not found | "Until then, Windows' own setting" |
 | 2158C | Local music and video player | - | Not built | Not found | "comes later, tried first with the Pluteus player" |
 | (none) | Screen recording; sound recording | - | Not built | Not found | "Later" |
-| (none) | SoMe room (named in 2530A) | - | Not built | Not found | "Ask again when this list is planned" |
+| (none) | SoMe room (named in 2530A) | - | Not built | SoMe is a window (3240A, `OpenSomeRoomCommand.cs`), not a room | "Ask again when this list is planned" |
 | 2530A (part) | Code room: the AI room renamed and widened to programming tools | - | Part built | The name Code is built (the posters PR, 11 Dec 2026); the programming tools: not found | Which programming tools come ready-made |
 | (none) | Roda's own task switcher | - | Not built | Not found | Asked for "later"; its details are settled when planned |
-| (none) | Greyscale program icons | - | Not built | Not found | Its details are settled when planned |
+| (none) | Greyscale program icons | - | Part built | Built for the notification area's icons (`GreyIcon.cs`, setting `GreyTrayIcons`); not for programs' icons elsewhere | Its details are settled when planned |
 | 2578A | Reaching this PC from a browser; game-grade streaming | - | Not built | Not found | "Ask again when this list is planned" |
 
 Only ideas, not decided, so not counted above: RustDesk support, Roda on Linux.
@@ -614,10 +476,6 @@ Detail rows: [section 6](#6-names-9-dec-2026-cards-2530-2545). Added on 11 Dec 2
 | 2531A, 2532A | A room in a window; on a PC with one screen that comes first | medium | Not built | Not found | - |
 | 2538A | Roda's own settings window is always "Roda settings", with the wheel icon | small | Part built | The name is built (11 Dec 2026); the wheel icon on the window was not checked | - |
 | 2596A | The program panel as a launcher only: favourites, all programs A to Z with a search box, folders; open programs leave it | large | Not built | The panel still lists the open programs (`AppBarLines.cs`); only the Android room has an A to Z list | - |
-
-### Found built on 11 Dec 2026
-
-The check also found rows that this roadmap still showed as open although the code has them. Each is marked **Built** in its own row: 898, 894, 1306 (all but a link), 1782B (all but one part), 1811B, 1813B, 1925A, the Places menu, 2041C-2051A, the task list in the clock, 494, 2630A-2641A (QEMU as a machine kind), 2580B (QEMU part), 2650A-2668A (the Android room, all but three parts), 2690A-2693A, "Add recommended programs", 1998B, 1991B and 2013.
 
 ### Status not checked
 
@@ -644,6 +502,153 @@ Decided rows that were in the detailed sections but not in this table. Evidence 
 | 2179A | The mark beside the clock is filled while a timer runs and hollow while it is paused | - | Part built | The filled dot shows; the hollow paused state is never used in the bar (`ClockTimers.AnyPaused` appears only in tests) | - |
 | 3090A-3094A | Install programs button, boxes with tiers, rows, list, the Program updates window | - | Part built | The program's icon in the updates window; the licences and stamps of the list are a first proposal for Erlend to read (not checked) | Erlend reading the list |
 | 2698A | A limit for an idle Roda, checked with the wake-up counter before each release | - | Part built | An automated check against the limit (the counter and the written limits exist) | - |
+
+## Built or settled, moved out of "Decided, not built"
+
+Moved on 23 Dec 2026, so that the list above holds open work only. The rows are as they were, except where a state was out of date.
+
+### Built, still to try
+
+The code is there. What is left is a try in a running Roda, a release, or what the row names.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3870A, 3871A, 3872A, 3873A, 3875A, 3876A, 3877A | Android ADB user backup in the Phone room (`Screen · Apps · Backup`, 440 DIP): `IPhoneBackupProvider` seam, incremental/resumable `.part` copy reusing `scrcpy`'s `adb.exe`, dated NTFS hard-linked snapshots (exFAT/FAT32 mirror fallback), SHA-256 manifest + "Check backup", private folder in `C:\Roda\Backups\Phones\<phone>`, contacts/SMS/MMS/call history/app list with honest partial status, plain-English `summary.html` + upfront limits note, `UsbWatch` plug-in offer (> 7 days old), English + Norwegian strings | large | Slices 1–3 built; Android 16 ADB engine verified on real phone (20 Dec 2026) | Smoke-tested end-to-end on real Android 16 (SDK 36): storage (`find`/`stat` + pull), contacts `.vcf`/CSV, SMS/MMS HTML/CSV, call history CSV, installed app list CSV (`scrcpy --list-apps`), NTFS hard-linked incremental Run 2 (`0` re-copied, `16/16` linked), SHA-256 `VerifyAsync` (`22/22` OK, `16/16` OK), `summary.html`. Still to check: visual check in live Roda UI, `DCIM`/multi-GB run, and OEM-blocked providers (e.g. Samsung) | Visual check in live Roda UI |
+| 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero | A look at the window by eye; a Spoke-Quaero release with the decimal rule (v0.1.0 has not) | - |
+| 3328A, 3329A, 3350A-3356A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), released as Spoke-Quaero v0.1.2 (17 Dec 2026) | Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye; whether Roda's Spokes page picks up v0.1.2 without a new Roda release: not checked | - |
+| 3328A (the "then" part), 3360A-3369B | Snowflake and Databricks (through their ODBC drivers), .xlsx in (one table per sheet), Microsoft Entra ID sign-in for SQL Server, Roda's look on the windows (slice 3) | large | Built in Spoke-Quaero (PR 4, merged 17 Dec 2026), released as Spoke-Quaero v0.1.3 (17 Dec 2026, zip and SHA256SUMS, hash checked by downloading back) | No Snowflake, Databricks or Azure account on the build PC, so none of the three was tried; the dialog not looked at by eye; Databricks' 2.x driver and `EnableTokenCache=0` not checked; whether Roda's Spokes page picks up v0.1.3 without a new Roda release: not checked | - |
+| (chat) | The Machines menu becomes a panel in the Programs menu's form: boxes in columns, search, Groups / A to Z, one Add button, Edit, a band of running machines on top, tags on the lines | large | Built, slices 1 to 4 | Built in slice 1: `MachinesPanel.cs` in `MachinesMenu.cs`, search, Groups / A to Z, one Add button (the providers of 2931A came in slice 2: New machine, Add a remote desktop, Add an SSH computer), the band, columns of boxes. Built in slice 3: boxes fold to their heading and count (a click on the heading; remembered). Built in slice 4 (2970B-2973A): the Edit button and mode (name, tags, pin, remove from the list in a small editor under the line). Not run live. No dragging or ordering, by his decision (2973A) | - |
+| (chat) | The boxes: Virtual machines (every engine, told apart by a mark), Containers (WSL 1 with them, 2928A), Outgoing connections (RDP, VNC, ICA, SSH, databases), Incoming connections, Tailscale, Tools (2929D); File transfer later (2922B) | large | Built | Built in slice 1: Virtual machines (Hyper-V, QEMU, Windows Sandbox and every WSL distribution, one list with a mark), Outgoing connections (RDP and SSH marks), Incoming connections (Windows' Remote Desktop and a running machine's SPICE port, read only), Tools. Built in slice 3: Containers (WSL 1, read from the registry's WSL version, 2928A) and the Tailscale box (peers from `tailscale status --json`, shown only when Tailscale is installed, running and signed in). VNC and Quadrum computers (added by the Quadrum work) now carry a mark. Built in slice 4: database lines (SQL Server, PostgreSQL; 2976A, 2977A) in Outgoing connections and the File transfer box (FTP, FTPS, SFTP, WebDAV, SMB; 2981A). Built after slice 4, on branch `claude/machines-panel-ica`: Citrix (ICA) lines (2935D). Missing: nothing of the boxes | - |
+| (chat) | Colour for the boxes chosen in a settings window, from a fixed set tuned for readability, in the Machines panel and the Programs menu alike | medium | Built, slices 4 and after (branch `claude/programs-box-colours` for the Programs menu) | Built in slice 4 (2979B, 2980A): the Machines panel's boxes take their colour from a "Box colours" group in the Settings window's Menu Bar tab (eight choices, light and dark, stored by box name in machines.json). Built after slice 4 (2979B, branch `claude/programs-box-colours`): one colour for all of the Programs menu's category boxes, a "Programs menu" row in the same Settings group, read from the same key ("Programs") in machines.json; Default keeps the theme's own ground. Not run live. The Settings menu (section 3ar, 3086A) has one row of its own, key "SettingsMenu", read the same way, on branch `claude/settings-menu-blocks-07de59`. Missing: a colour per category, if wanted | - |
+| (rule: never ship broken, handled in code) | The suggestion line no longer contradicts the graph's count, and a 2.4 GHz shape on channel 1, 13 or 14 is drawn whole | small | Built, in main (PR 234) | Checked only drawn off screen | - |
+| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Signs built | Built 23 Dec 2026: the microphone, camera, location and screen capture signs on the menu bar (red, pulsing, names the program; 4200B recording red, 4201B thin line only). Not tried in a running Roda. The battery part is 1304, still in the list | Nothing written |
+| 1303 | Mic and camera sign from Windows' privacy records | small | Built, not tried | `PrivacyUse.cs`, `InUseSign.cs`; the audio-session second check for the microphone is not built | - |
+| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Built, not tried | `InUseSign.cs`; screen capture only where Windows records it, and Settings says so | - |
+| 1306 (part) | Link to Windows' own notification settings | small | Built | "Windows' notification settings" on Roda settings' Status panel page (`SettingsWindowsToastsPanel.cs`), not at the do-not-disturb switch; no try recorded | - |
+| 2563A-2566A | Screens per computer; Windows keys only when full screen; quiet reconnect; certificate trust | small to medium | Built | Multi-screen picker drawing (`2563A`, `.rdp` `use multimon`/`selectedmonitors` + `Quadrum.exe` span & `OnDpiChanged` DPI tracking), fullscreen `Ctrl+Alt+Home` / top borderline reveal (`2564A`), 2-min quiet reconnect over dimmed last picture (`2565A`, `2915A`), and first-time + red changed-certificate trust dialog & NLA (`2566A`) built across Roda & `Spoke-Quadrum` (13 Dec 2026) | Roda's own remote desktop window (1950A) |
+| 3010B (Code room) | The window has a header (name, tool and model, when it ran and for how long) and the prompt folded under it, then the answer | small | Built 13 Dec 2026 | Not seen in a running Roda | - |
+| 1863B | First VM round on the logon basics | - | Done | Rounds run on 13, 18, 19 and 22 Dec 2026 (`shell-gap-analysis.md`): signing in, the ways back, start-up programs, virtual desktops and Windows' Settings. Left: the wallpaper on each screen, Shift at sign-in with a real keyboard | A VM with two screens; a real PC |
+| 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Built (16 Dec 2026) | Spoke-Vigil PRs 3, 4, 5: Run keys, startup folders, Winlogon, IFEO, AppInit, services and drivers, scheduled tasks, browsers and their policies, the proxy and the hosts file; read only, `vigil startup`. Not yet: a broken signature reads as "not signed"; the task reader has not run on real task files (needs administrator rights); not compared entry by entry with the PowerShell doctor; Roda's Startup list window shows it and turns entries off (3220A-3226A) | - |
+| 876 | Show desktop per screen | - | Built | Right-click on the Show desktop button, and the desktop menu (PR 512); no try recorded | - |
+| (chat) | Containers box: one line per project with a status light, no containers in the band on top, "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
+| (chat) | Machines menu regrouped: no cards on top, one Other computers box with the connected ones first, one bar at the bottom for each service someone uses on this PC, Tools as a button | medium | Built 23 Dec 2026, not yet used in a running Roda | See 3r, 23 Dec 2026 | - |
+
+Desktops, the task manager and the Tasks menu:
+
+| Cards | What | Status |
+|---|---|---|
+| 3930A, 3932D, 3934C, tooltip | The desktop list tidied: the other screen's shown desktop is marked "shown there" instead of greyed, the screen you are on is named; rename and close are a pencil and a cross on each desktop's row (shown on hover; the three text rows are gone); the picture beside the list goes on the right when the left has no room, and Windows' desktops get one at the PC too; the window title no longer lies over the open list | Built, not run on a screen (tests of the picture's place and of closing a desktop that is not shown only) |
+| 3931 | Where the tick "A desktop for each screen" and the room choices go | Erlend, 21 Dec 2026: the room choice is a small button on each screen's header line, shown on hover like the pencil and the cross, opening the room choices the bottom "Screens and rooms" list held, which goes; the tick is a Roda settings option. **Built, not run on a screen**: the room button is in the same right-hand column as the other buttons and opens the choices at the pointer, "A desktop for each screen" is a tick in Settings > Menu bar items, and the menu no longer has it. With the tick off the screens still get their lines under the list. Also Erlend, 21 Dec 2026: under a screen's line only the desktop it displays is a row; the physical screens are listed first, then the other desktops inline under a "Virtual Desktops" line (Windows' own, so a second desktop does not look like it is on screen 1) and a "Screen N - Virtual Desktops" line for each other screen; the plus and the room glyph (not on the main screen, 2165A) are on those Virtual Desktops lines, and the plus replaces the "New desktop" row, which stays only with one list for all screens. Each screen line has a Show desktop button for that screen (hover; always visible as "Restore desktop" while that screen's windows are hidden); the Show desktop line next to Task View stays |
+| 3935 | How a new user finds the program panel | Erlend, 21 Dec 2026, answer A: a handle on the left borderline, a thin amber tab about 8 by 36 px in the middle of the strip, always there. A click on it opens the panel; the strip still opens it on hover. **Built** 21 Dec 2026 (PR 524, `EdgeStrip.ShowHandle`); no try on a screen is recorded |
+| 3960A-3968A | The task manager window (section 3bc) | Erlend, 21 Dec 2026: 3960A a window of its own from the Tasks menu's button and Ctrl+Shift+Esc, the menu stays the glance; 3961A one list, tree by default, Tree / Flat switch; 3962A (PID added 23 Dec 2026, 3962D) columns Name, PID, CPU, Memory, Disk, Running for, the rest on the header's right-click, sorted by CPU; 3963A two buttons End task (gentle) and End now (force), "End the whole tree" on right-click; 3964A a question only for system tasks, other users' tasks and Roda itself, core Windows tasks cannot be ended; 3965A "Try as administrator" per task; 3966C an Admin prompt button and Run new task with an "as administrator" tick; 3967A PowerShell 7 if installed, else 5.1, no cmd; 3968A the Windows Task Manager button stays in the menu. **Decided; the menu, the window, ending, guards, administrator retry and prompt built 21 Dec 2026, in main (PR 529); the window was redrawn in PR 580 and tried in a VM on 23 Dec. Not run on LiberNT** |
+| 4210-4212 | One home for the load and the busiest programs (section 3bc) | Erlend, 23 Dec 2026: 4210 only the Tasks menu remains, the CPU and RAM item (3180A-3182A) goes; its button's icon is three live bars (CPU, memory, disk); 4211 the menu lists the busiest programs by disk too; 4212 the left side's menus can be reordered by dragging in the Arrange window, as a change of its own afterwards. 4213-4215 the Tasks window in Roda's own look, the last five minutes of the chosen task, and groups with totals; 4216 groups of one's own. **4210, 4211 and 4213-4216 merged as #580 on 23 Dec 2026 and tried in a Hyper-V VM, not released; 4212 merged as #583 on 23 Dec 2026 and tried in a Hyper-V VM, not released** |
+
+### Cards 3940-3949: SoMe's screens for WhatsApp (21 Dec 2026)
+
+Page "Roda: SoMe and WhatsApp" (https://claude.ai/artifact/WjC5TVMSYmJtHLUKJWHcdY), answered 21 Dec 2026. WhatsApp only: no such button on a tab whose service cannot do it. The engine part (Spoke-Garrio roadmap stage 6) is tested against a stand-in only, not with WhatsApp. Desktop build only. All ten are built (21 Dec 2026), checked with made-up events and a drawing of the window off screen; not tried in a running Roda or with an engine. Added the same day on Erlend's word, without a card: the window resizes and maximises to the work area, words in a message can be marked, and a message has "Copy" (a picture also "Copy picture").
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3940B | **A paperclip inside the reply field** adds files; the picked files wait above the field, each with what it goes as (photo, document and so on), and nothing leaves until Send; dragging a file in or pasting a picture does the same. The paperclip is a new icon: Erlend sees it before it goes in | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3941A | **"Reply" appears beside the message under the pointer** (keyboard focus and right click too); the answered message shows as a set-in quote, with "Replying to ..." and a way out above the field | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3942A | **One word under your newest**: "Read" under the newest read message, "Delivered" under a newer unread one; "Read by 2" in a group, "Played" for voice | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3943A | **The others see "read" when you open the chat**, the window in front | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3944A | **Online and typing while SoMe is in front with a chat open**, off when another window takes over. Accepted with it: you show as online and the phone holds back its notifications meanwhile | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3945A | **"online", "last seen ..." and "typing..." under the chat's name**; a group names who is typing or recording | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3946B | **Profile pictures in the chat list, above the chat and beside each message that arrives**, cut corners, initials where there is none | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3947C | **A "Groups" heading in the chat list** with your groups and "Join a group..." at its foot (the invitation-link box as drawn on the page); "New chat" stays as it is | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3948B | **A "Members" button opens a column on the right**: picture, name, "admin", "Message". The window keeps its size | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+| 3949A | **"Sign out..." beside "Remove..." in Accounts**, a question that says what it does, then "Signed out" with "Link again..." | - | Built | Tried in a running Roda with WhatsApp | Garrio stage 6 released |
+
+### Cards 3960 and 3970-3971: Garrio's window (21 and 22 Dec 2026)
+
+Pages "Roda: Garrio, finding a person" (https://claude.ai/artifact/RrmNtnsZGrCcug2paAXtnx) and "garrio-window-top-bar", outside the repo.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3960C | **One search box instead of "New chat"**: matching chats first, then other people with their numbers | - | Built | Tried in a running Roda with WhatsApp | A release |
+| 3970B | **The window is titled Garrio; the settings menu says "Turn chats off"**, then "Turn chats on" | - | Built | Tried in a running Roda | A release |
+| 3971C | **Minimise, maximise and close as three small Roda-drawn buttons** at the far right, flat until the pointer is on them | - | Built | Tried in a running Roda | A release |
+| 3972B | **Bubbles stay cut at 6 px**, as they were | - | Decided | Nothing | - |
+| 3973B | **Copy is an icon in the bubble's upper right corner**, shown under the pointer; Reply was a word beside, and on 22 Dec 2026 became a folded arrow in the lower right corner. With it, a bin that deletes your own message for everyone (asked for the same day) | - | Built | Tried in a running Roda; delete tried with real WhatsApp | A release, with the engine's "delete" command |
+| - | **Deleting your own message also wipes its words, photos and files from history on this PC** (Erlend, 22 Dec 2026: "wipe on your own deletes", then "Wipe them too"). Deletions by others are not wiped (not decided) | - | Built | Tried with real WhatsApp and a real history file | A release with the engine that wipes |
+
+### Section 3as: Roda settings, the setup and the Roda menu, cleared up (13 Dec 2026, cards 3010-3013, 3020-3024)
+
+Detail rows: [section 3as](#3as-decided-roda-settings-the-setup-and-the-roda-menu-cleared-up-13-dec-2026-cards-3010-3013-3020-3024). Added on 13 Dec 2026 when decided.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3010A | Each part's settings on its own right-click; Roda settings keeps five pages: Look, Keys, Starting Roda, Roda and its parts, AI | large | Built | Run in the VM on 13 Dec 2026: the five pages, search finding a part page, the cards from the menu bar, the window bar, the desktop and the clock. Also seen: the info stamp's card. Not seen: rooms (one screen). No "... settings" line yet on the notification area, the screen grabber, clipboard history and the Roda menu | - |
+| 3011A | One page, Roda and its parts: Roda first, then every part, one Update all, one "last looked" | medium | Built | Run in the VM on 13 Dec 2026: Roda's row, the parts, Check now and the looked line. Also seen: Update and Update all (1) with its question, answered Cancel. Not seen: a download and install | - |
+| 3012A | "When you sign in": Windows only, Roda beside Windows, Roda as your desktop, in three cards; Roda's folder under it; one switch in place of the tick and both shell switches | medium | Built | Run in the VM on 13 Dec 2026: the cards, a pick and its sign-out question (answered No). Also seen: "Roda as your desktop" in force after signing out and in | - |
+| 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Built | - | - |
+| (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Built | Run in the VM on 13 Dec 2026: a taken key and its "use Win+M", the Space key. RodaPE built, not run | - |
+
+### Section 3be: The power tools menu, in place of Win+X (22 Dec 2026, cards 3986-3992)
+
+Windows does not show its Win+X menu when Roda is the shell. Decided on the pages "Roda: Win+X menu decisions" and "Roda: which tools live in the power menu" on 22 Dec 2026. 3987B (a short list) was replaced the same day by Erlend's wish for a wide, three-column menu, see-through when blur is on; 3989-3992 decide its content. Built in PR 558 (main, `0fe08f75`): `MenuBar.PowerTools.cs`, `ShowPowerToolsCommand.cs`. Win+X, Esc and the foot row were tried in the VM on 22 Dec; the rest is in the table.
+
+| Card | What | Effort | State | Missing |
+|---|---|---|---|---|
+| 3986A | Roda's own menu in place of Windows' Win+X menu | medium | Built, Win+X and Esc tried in the VM (22 Dec) | To try: click outside, right-click, tool lines, Admin lines, blur. Win+X needed the keyboard hook (PR 568); Esc and the foot row PR 570 |
+| 3987B | A short list (Windows' tools minus what is one click away, plus Check this PC and Startup list) | - | Replaced | By 3989B-3992A, the same day |
+| 3988A | Opened three ways: Win+X, a right-click on the Roda menu button, a "Power tools" line in the Tools box. It opens under the Roda button on the primary screen's bar | small | Built, not tried | Tried live |
+| 3989B | Command line: Terminal, Windows PowerShell and Command Prompt, each plain and as administrator | small | Built, not tried | Admin lines tried with Windows Terminal's launcher |
+| 3990B | Settings and system: Power Options, Control Panel, Apps and Features, System, Network Connections, Device Manager, Disk Management, Services, Registry Editor, Task Scheduler, Windows Firewall | small | Built, not tried | Tried live |
+| 3991B | Monitor and manage: Task Manager, Event Viewer, Computer Management, Check this PC, Startup list, Run, Resource Monitor, Performance Monitor, System Information | small | Built, not tried | Tried live |
+| 3992A | A foot row of five buttons: Lock, Sign out, Sleep, Restart, Shut down | small | Built; the row at the bottom seen in the VM (22 Dec) | The buttons clicked (they do the power actions) |
+
+### Settled, nothing to build
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 488 | Windows-key shortcuts: which ones Windows still handles | - | Answered | Tried in VM rounds, 13 to 22 Dec 2026: `shell-gap-analysis.md`, section 10 | - |
+| 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | Answered | Windows' own switcher with previews appears (VM, 22 Dec 2026, Roda 0.4.1550). Alt+Tab stays Windows' (3937) | - |
+| 895 | Keep awake | - | Built | The power plan dial's flyout (3831, `PowerPlans.cs`), tried in the VM 18 Dec 2026 | - |
+| 2568A | Reachability dot (port knock on menu open) | small | Skipped (overtaken by 3aq) | Overtaken by 3aq (13 Dec 2026): Roda never probes remote computers; a dot appears only where Roda knows (an open window or Tailscale peer online state) | - |
+| 3007A | Built against the real agy 1.5.30 (Erlend installed it and signed in); one real job ran through the scripts in a scratch folder | small | Done 13 Dec 2026 | Not run through Task Scheduler (only the scripts in a shell) | - |
+| 3011A (Code room) | Done jobs only: a failed or lost job keeps its one-line note and hover tip | - | Decided 13 Dec 2026; nothing to build | A failed job's whole note and log tail can follow if wanted | - |
+| 3182A | The CPU and RAM item's hover list follows the one flyout template of cards 3150-3159 | small | Overtaken | The CPU and RAM item was removed on 23 Dec 2026 (4210) | Cards 3150-3159 |
+| 3384A | Old Windows games that play MIDI through Windows: watch Windows MIDI Services; when Windows lets a person pick the synth for such games, Roda offers FluidSynth with the same SoundFont there. Nothing built now (17 Dec 2026) | - | Watch item, nothing to build yet | - | Microsoft |
+| 3984B | Keep as is: desk first, no pointer mode, on-screen keyboard or controller test page | - | Decided no change | - | - |
+| 3985B | Keep as is: one list per tab | - | Decided no change | - | - |
+
+| Cards | What | Status |
+|---|---|---|
+| 3936 | The logon-shell test list and new surfaces | Erlend, 21 Dec 2026, answer B: finish the VM list, no freeze. New surfaces may go on; a VM round runs before each release, and each release report says what the last round did not cover. **Decided; a way of working, nothing to build** |
+| 3937 | Roda's own switcher and Alt+Tab | Erlend, 21 Dec 2026, answer A: Alt+Tab stays Windows'. Roda's switcher, when built, gets its own key and the Switch button. What each tile shows, and whether it spans every screen and desktop, stay open. **Decided; nothing built now** |
+| 3938 | The height of a room's top | Erlend, 21 Dec 2026, answer K (Keep as is): the menu bar (29 px) and the room bar (30 px) stay, always there (2142A) |
+
+### Sections with nothing left in the list
+
+**Section 3bb: Elevated programs run only from a protected place (17 Dec 2026, review cards 3402 and 3404).** Both cards were answered Yes in the code review of 17 Dec 2026 (`docs/code-review-2026-12-17.md`). Building them as the cards
+word them gives no protection, found 17 Dec 2026: the hash of `python.exe` and `peroxide.py` would be kept where the signed-in
+user, and any program running as that user, can write, so a program that swaps the script swaps the hash; and a "protected
+copy" of `Roda.exe` or `RodaPrograms.exe` made by a setup that runs as the user needs one elevation from the user-writable
+file, which is the hole itself. Roda's own programs are not signed. The search helper's copy in `%ProgramFiles%\Roda\SearchHost`
+(2825) works only because an older elevated task already existed to make it. Erlend, 17 Dec 2026: "A is a requisite, put it
+into the roadmap", then "we do B and batch 4": until A was built the gap was accepted. A was built after that (`ProtectedFolder.cs`, PRs 416 and 421).
+
+**Section 3ba: The info room on an old Android phone (17 Dec 2026).** Detail rows: [section 3ba](#3ba-planned-the-info-room-on-an-old-android-phone-by-feeding-phoneboxs-agent-17-dec-2026-questions-3660-3669).
+
+**Cards 3840-3845: the Files menu's own folders (18 Dec 2026).** Erlend, 18 Dec 2026: "We need to be able to reorganize this panels, add/remove new folders we want to have watched etc". Decision page (outside the repo): https://claude.ai/artifact/JHhHJdu2wWkpfTfKeb4YwH. Answered "3840A 3841B 3842C 3843B 3844A 3845A", every recommendation.
+
+**Section 3ar: The Settings menu in blocks (14 Dec 2026, cards 3002, 3080-3086).** Detail rows: [section 3ar](#3ar-decided-the-files-menu-in-blocks-side-by-side-13-dec-2026-questions-3000-3003), under "The Settings menu". Decided on 14 Dec 2026 and built the same day (branch `claude/settings-menu-blocks-07de59`; not in main until its pull request is merged).
+
+**Section 3w and 3x: Spyware checks and Spoke-Vigil (Roda side only).** Detail rows: [section 3w](#3w-decided-yes-spyware-checks-shared-with-ianitor-9-dec-2026-cards-2500-2505) and [section 3x](#3x-decided-yes-spoke-vigil-9-dec-2026-cards-2506-2515).
+
+### Earlier checks of the list
+
+Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
+
+First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 102 not built, 28 part built (2752B became part built when quota limits on jobs were built on 12 Dec 2026; 2751A became part built when the quota strip was built on 12 Dec 2026; 2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 2810A to 2817A were added on 12 Dec 2026 when decided (section 3ap). The Machines panel rows (section 3aq, cards 2911A to 2937B) were added on 13 Dec 2026 when decided; slice 1 of them was built the same day: 2896A left the list, and five rows became part built. 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
+
+Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
+
+Audited again on 21 Dec 2026 against main f6c2a891 (Roda 0.4.1481), by reading the code, not by running it: 388 decided rows, 224 built, 54 partly built, 86 not built, 29 cannot be told. The full list, with the evidence for each row, is the file `decided-not-built-0.4.1481.md` attached to the Roda 0.4.1481 release. This table was brought in line with it: 118 rows the audit found built were removed (5 tables left empty say so), the 4 rows the audit found missing are in "Added by the audit of 21 Dec 2026" at the end, and the states of 1812C and 2362A were corrected. The detailed rows further down were marked built the same way (a "Built" note in the last column, with no per-row evidence kept; rows that are answers to questions, or that already said what is built, were left alone), and 7 rows whose built state I did not confirm (122A, 2750A to 2755A) stay as they were. Rows that say "(none)" or "(chat)" were not matched by number and were left alone.
+
+The check also found rows that this roadmap still showed as open although the code has them. Each is marked **Built** in its own row: 898, 894, 1306 (all but a link), 1782B (all but one part), 1811B, 1813B, 1925A, the Places menu, 2041C-2051A, the task list in the clock, 494, 2630A-2641A (QEMU as a machine kind), 2580B (QEMU part), 2650A-2668A (the Android room, all but three parts), 2690A-2693A, "Add recommended programs", 1998B, 1991B and 2013.
 
 ## 1. Built, waiting for a test with Roda as the logon shell (Windows 11 VM)
 
@@ -754,10 +759,10 @@ A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools (abou
 | Card | What | Effort | Source |
 |---|---|---|---|
 | 1302 | 930's jump lists are read with Eric Zimmerman's JumpList library (NuGet, netstandard2.0) instead of a port of Muelle's Rust reader; one program's list is read on right-click. Erlend: "see if we can do something about that memory usage" (the library is heavy on big file sets: measure, and read only the one file needed). Pin and unpin from the menu, if wanted, from AppSwitcherBar's `JumpListService2.cs` | medium | EricZimmerman/JumpList (MIT); adamecr/AppSwitcherBar (MIT) |
-| 1303 | 935's mic and camera sign reads Windows' privacy records (`CapabilityAccessManager\ConsentStore`, "in use" = start time with no later stop) and watches the key; audio sessions as a second check for the mic | small | PearUI `src/PearUI/Core/PrivacyUsage.cs` (MIT); silence `src/main_parts/audio.rs` (Apache-2.0) |
+| 1303 | 935's mic and camera sign reads Windows' privacy records (`CapabilityAccessManager\ConsentStore`, "in use" = start time with no later stop) and watches the key; audio sessions as a second check for the mic | small | PearUI `src/PearUI/Core/PrivacyUsage.cs` (MIT); silence `src/main_parts/audio.rs` (Apache-2.0) **Built**, see "Built, still to try". |
 | 1304 | 935's mouse and headset batteries: only the standard routes (Bluetooth battery level 0x180F/0x2A19, and the level Windows itself knows); no vendor protocols, except Logitech's HID++ for its mice and keyboards (Erlend, 12 Dec 2026, on OpenLogi.net: "We can probably add this next to the language chooser"; read through OpenLogi.net, MIT, `ThirdParty/openlogi-net`; questions 2890-2892, answered 13 Dec 2026: 2890C, 2891B, 2892A). A time limit on the scan; every few minutes, not constantly (Logitech: when Windows reports a device coming or going, when the pop-up opens, and every 15 minutes while the screen is on). Erlend: "Do not scan while the windows screen is off" | medium | battery-hub `src/main/batteries/BleBatteries.cs`, `SystemBatteries.cs` (MIT) |
 | 1305 | 487's notifications come from Windows' documented notification listener (`UserNotificationListener`), not from Windows' notification database file | medium | Atrium Desktop `native/core/shell/notification_listener.cpp` (MIT); GyroShell `NotificationManager.cs` (BSD-3); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
-| 1306 | 894's do not disturb holds back only what Roda shows; Windows' master switch is left alone (a "Windows notification settings" link instead) | small | **Built** (found in the code, 11 Dec 2026), except the 'Windows notification settings' link, which is not in the code (listed under Decided, not built): `DndPolicy.cs`, `src/Roda.MenuBarExtensions/ActionCentreSettingsAdapter.cs` |
+| 1306 | 894's do not disturb holds back only what Roda shows; Windows' master switch is left alone (a "Windows notification settings" link instead) | small | **Built** (found in the code, 11 Dec 2026), the 'Windows notification settings' link is on Roda settings' Status panel page: `DndPolicy.cs`, `src/Roda.MenuBarExtensions/ActionCentreSettingsAdapter.cs` |
 | 1308 | A safety journal: before Roda moves or hides another program's window (931's peek, 904, 905), it writes it down; the restarted Roda (482) puts the windows back | small (in each card) | StageManager `StageManager.Core/WindowParker.cs`, `OffScreenRescue.cs` (MIT) |
 | 1309 | VM round: kill Roda and look at a maximised window; if the dead bar's space stays reserved, the watchdog resets the work area before it restarts anything | small | DevShell `Interop/AppBarDock.cs` (MIT, the note) |
 
@@ -817,7 +822,7 @@ Erlend went through every feature against the Windows 11 shell. Changes from his
 | 1637 | Bluetooth (891) and brightness (892) are Planned, in the action centre (1761); media keys (893) stays Later | - | - |
 | 1652A | Follow the Windows light/dark setting (496's first part) | small | Done 6 Dec (1875B, section 3o) |
 | 1653A | Screen readers and keyboard-only use (497), before a release that is called finished | medium | - |
-| 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | VM round |
+| 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | VM round **Answered** 22 Dec 2026, see "Settled, nothing to build". |
 | 1620 | Switch and Window list both stay until Alt+Tab is decided (1611) | - | - |
 | 1622 | A bar on every screen: keep; test in the VM round | - | - |
 | 1649A | Cairo's video wallpaper removed | small | **Done 5 Dec** (this commit) |
@@ -880,7 +885,7 @@ Roda is the logon shell only for a Windows user who chooses it; it is never swit
 | 1860C | The first sign-in with Roda as the shell asks "Keep Roda as your shell?"; with no answer within a minute, Explorer comes back. An action-centre alert says how to get back later | small | - |
 | 1861B | As the shell, Roda also starts the Store apps you have set to start at sign-in, and runs Windows' Active Setup as Explorer would, but only after each entry has been checked against what Roda does not want (ads, suggested apps, programs putting themselves back) | medium | - |
 | 1862C | Windows' virtual desktops are part of Explorer. As the shell, Roda first works without them (virtual machines open as windows on the one desktop); Roda's own virtual desktops for the shell come later | small, then large | - |
-| 1863B | The first VM test with Roda as the shell checks the basics first: switching on, signing in, the ways back, what starts at sign-in, the wallpaper on each screen, and whether virtual desktops and Windows' own Settings pages work. The rest of section 1 and 2 follows | - | - |
+| 1863B | The first VM test with Roda as the shell checks the basics first: switching on, signing in, the ways back, what starts at sign-in, the wallpaper on each screen, and whether virtual desktops and Windows' own Settings pages work. The rest of section 1 and 2 follows | - | - **Done**, see "Built, still to try". |
 | 1864A | As the shell, a Roda start-up screen from sign-in until the bars and the desktop are ready. After the VM test | small | - |
 
 ## 3l. Decided Yes: the Machines menu and feature desktops (6 Dec 2026, cards 1930-1951)
@@ -1140,7 +1145,7 @@ The menu bar's job (1924A): go somewhere, and see the state of things. The left 
 |---|---|---|---|
 | - | The desktop build gets its Places menu back. The rename (22c0213) carried RodaPE's About menu into both builds in its place; 1930A, 1980C and 2012 assume Places. RodaPE keeps About | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.MenuBar/MenuBar.Centre.cs` (`PlacesMenu`), `MenuBar.Items.cs` (`setupPlacesMenu`) |
 | 1925A | The front program's name in bold after the left side, on the screen where that window is. A click opens a window menu: minimise, maximise, move to another screen or desktop, close. A tick in the menu bar items list (1900B), on by default | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.MenuBar/FrontProgramMenu.cs` |
-| 1926B | The in-use sign (935A) covers the microphone, the camera, location and, where Windows records it, screen capture. Where Windows does not record it, that line is left out and Roda's settings say so | small | - |
+| 1926B | The in-use sign (935A) covers the microphone, the camera, location and, where Windows records it, screen capture. Where Windows does not record it, that line is left out and Roda's settings say so | small | - **Built**, see "Built, still to try". |
 | 1927A | A Now Playing item from Windows' media controls, shown only while something plays or is paused: a note sign and the title (or the title on hover only, a tick); a click gives previous, play-pause, next and the player's name. A sixth movable item, on the bar or in the action centre (1761). Brings the now-playing part of 893 forward. It shows only on the menu bar of the screen where the playing program's window is; a minimised window counts for the screen it comes back on. A player with no window counts for the media desktop's screen, or the main screen when there is none. On the media desktop's screen it shows only on that desktop's secondary bar, not on the short menu bar there | small | MediaFlyout (MIT) |
 | 1928A | When the right side does not fit, a » button holds what does not, starting from the far left of the right side's order (the tray first). The clock, the in-use sign and the action-centre button never go behind it; the left side and the stacks keep their room first | small | - |
 
@@ -1342,12 +1347,12 @@ Out of this PC:
 | 2560A | Each session runs in its own process: a small program of Spoke-Quadrum (`quadrum.exe`, its own repository) that draws the session in a window that looks and behaves like Roda's, placed by the room. A session that crashes closes alone; Roda says the session ended and offers Reconnect. The Machines menu stays in Roda until Quadrum's first build, and is asked about again then | medium | **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 2561A | Roda's window holds Windows' own remote desktop control through Devolutions' MsRdpEx package, for the control only, without its hooking into mstsc | small | MsRdpEx (MIT, C#, net10.0-windows); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 2562A | What travels with a session is chosen for each computer in "Edit remote computer": the clipboard (also files) and sound played here are on; the microphone, the camera, drives (picked one by one), printers, smart cards and USB devices are off. Written into Roda's .rdp file, so it works in step 1 too; Roda's own window reads the same choices | small | **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
-| 2563A | Screens, for each computer: this screen (the default), all screens, or screens picked on a drawing of the screens. The picture follows the window's or room's size and the screen's scaling, also after a move to another screen | medium | - |
+| 2563A | Screens, for each computer: this screen (the default), all screens, or screens picked on a drawing of the screens. The picture follows the window's or room's size and the screen's scaling, also after a move to another screen | medium | - **Built**, see "Built, still to try". |
 | 2564A | Windows keys (the Windows key, Alt+Tab, Win+D) go to the remote computer only while the session fills its screen or room. Ctrl+Alt+Home, or the pointer resting at a borderline, gives Roda back its keys and bars | small | - |
 | 2565A | After a drop, Roda tries again quietly for two minutes over the last picture, with a strip "Reconnecting to (name)... try n" and Stop. Then one status panel alert with Reconnect (1936B); the room keeps the picture until it is closed | small | - |
 | 2566A | Certificates: the first time, the certificate's name, issuer and fingerprint with "Trust this computer", remembered for that computer. A changed certificate stops the connection with a red screen that says what changed; only "Trust the new one" goes on. Network level authentication always; never the older sign-in | small | - |
 | 2567A | Gateways are saved once and picked for each computer: an RD Gateway or an SSH jump host. SSH computers pass the jump host to ssh; for an RDP computer behind a jump host, Roda opens the tunnel with Windows' own ssh and connects through it. RD Gateway lines go into Roda's .rdp file, so step 1 has them too | medium | FreeRDP's gateway code (Apache-2.0) for Roda's own client; **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
-| 2568A | Remote computers get a dot: when the Machines menu opens, Roda knocks once on each one's port (3389, 22 or its own); green if it answers, grey if not. Nothing runs in the background | small | - |
+| 2568A | Remote computers get a dot: when the Machines menu opens, Roda knocks once on each one's port (3389, 22 or its own); green if it answers, grey if not. Nothing runs in the background | small | - **Not built, overtaken by 3aq.** |
 | 2569A | "Wake" in a remote computer's submenu (Wake-on-LAN). Roda learns the network card's address when it sees the computer on the local network, or it is typed in. Away from that network, Roda asks a computer you pick there (over SSH, for example one on the tailnet) to send the packet. A tick lets Connect wake the computer first | small | **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 2570A | "Look on this network" in the "Add a remote computer" window lists the names computers announce on the local network (mDNS, NetBIOS), only when it is clicked. No port scan | small | Zeroconf (MIT, C#) or net-mdns (MIT, C#); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 2571A | "Save as .rdp file..." on a computer's right-click menu, never with a password; an .rdp file dropped on the Machines menu or opened in the Add window becomes a computer. Windows' own program keeps opening .rdp files from Explorer | small | **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
