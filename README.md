@@ -110,7 +110,7 @@ Apache License 2.0, like Cairo (see [LICENSE](LICENSE)).
 <!-- erlbon-contact:start block -->
 **Questions, ideas and bug reports**
 
-Write to [erlbon@proton.me](mailto:erlbon@proton.me). Say which version you have (Help > About) and what you did; a debug log helps, where the app has one.
+Write to [erlbon@proton.me](mailto:erlbon@proton.me). Say which version you have (it is at the top of the Roda menu) and what you did; a debug log helps, where the app has one.
 Have a GitHub account? You can also open an issue at [github.com/Erlbon/Roda/issues](https://github.com/Erlbon/Roda/issues).
 
 **Security problems**
