@@ -413,7 +413,7 @@ Detail rows: [section 3r](#3r-decided-yes-containers-and-the-linux-desktop-in-ws
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1959C, 2100A, 2103C | A container's back end and front end, compose projects opened together | medium each | Not built | Until then a click on a container opens its shell in Windows Terminal, starting it first | Feature desktops (step 3 of 1942A) |
-| (chat) | Containers box: "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Not built | See 3r, 23 Dec 2026 | - |
+| (chat) | Containers box: one line per project with a status light, no containers in the band on top, "off for ..." on stopped ones, a click opens the web page and never starts a stopped one, one alert when the container program goes down | small | Not built | See 3r, 23 Dec 2026 | - |
 | 2101B, 2104B, 2102B | Linux desktop helper (xrdp in WSL; Xfce, KDE, MATE); WSL desktop in Roda's remote desktop window | medium / small | Not built | Not found | "after step 2 of 1942A" (Roda's own remote desktop window, 1950A) |
 
 ### Section 3t: What the menu bar is for
@@ -1079,6 +1079,9 @@ Containers join the Machines menu (3l): start, stop, logs and a shell. Each cont
 | (chat) | A click never starts a stopped container: it opens the line's actions, with Start. This changes 1931A for containers; today a click starts it and opens its shell | small | 1931A |
 | (chat) | A click on a running container opens its web page, where it has one; the shell moves to the line's actions. The address comes from its ports and can be changed for each container. Until 2100A it opens in the browser | small | 2100A |
 | (chat) | One alert when a container program that was running is not running any more, and Roda did not stop it. No alert for each of its containers | small | 1936B |
+| (chat) | No container in the band of running machines on top, pinned or not: "they will fill it". This changes 2924C and 2972B for containers; the band keeps the virtual machines and the WSL distributions | small | 2924C, 2972B |
+| (chat) | The Containers box is one column with one line per compose project: a status light and the name. Green: all of it runs. Amber: part of it runs, with "3 of 4 running". Grey: off, with how long. A project with one container has no heading of its own. This changes 1955C; "Show stopped ones" stays | small | 1955C |
+| (chat) | A click on a project with several containers opens its parts in place, each with its own light and without the project's name in front. The tag for the container program (1954A) and the "..." button leave the line; the right-click menu has Start, Stop, Restart, Logs, the shell and the program's name | small | 1954A |
 | (chat) | Roda starts no container or container program by itself, removes no container and changes no restart policy | - | - |
 
 **Open: containers on another PC (chat, 23 Dec 2026; no card, not designed).** Erlend: "We should also allow for remote health monitoring for docker containers - ie. showing the state on a Roda that is not directly running the containers". The recommendation so far:
