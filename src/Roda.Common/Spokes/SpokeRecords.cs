@@ -128,7 +128,7 @@ namespace Roda.Common.Spokes
         /// </summary>
         public static PartPlace Locate(PartEntry e, string ownFolder, ISpokeRegistry registry, string oldFolder = null)
         {
-            if (e == null || !e.IsSeparate) return new PartPlace();
+            if (e == null) return new PartPlace();
             string name = NameOf(e);
             SpokeRecord record = name != null ? registry?.Read(name) : null;
             bool ownSetup = record != null && !record.ByRoda;
