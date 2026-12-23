@@ -1081,6 +1081,18 @@ Containers join the Machines menu (3l): start, stop, logs and a shell. Each cont
 | (chat) | One alert when a container program that was running is not running any more, and Roda did not stop it. No alert for each of its containers | small | 1936B |
 | (chat) | Roda starts no container or container program by itself, removes no container and changes no restart policy | - | - |
 
+**Open: containers on another PC (chat, 23 Dec 2026; no card, not designed).** Erlend: "We should also allow for remote health monitoring for docker containers - ie. showing the state on a Roda that is not directly running the containers". The recommendation so far:
+
+- The Roda on the PC that runs the containers shares their state: name, project, running or not, health, and how long it has been off. Another Roda shows it in the Containers box, marked with that PC's name.
+- Read only at first: no Start, Stop, logs or shell from the other PC. Docker's own interface is never opened to the network, because access to it is close to administrator access.
+
+To settle before it is a card:
+
+- The channel. The same one as Roda's own chat between your machines (section 4) and Quadrum's Roda-to-Roda connection, or one of its own. How a PC is allowed to read another is the same question as there: pair once with a code, or trust the machines on the same Tailscale login.
+- A PC that cannot be reached. Its last known state with its age ("server not reached for 12 minutes"), never shown as running.
+- Nobody signed in on that PC. Roda does not run there then, so its containers' state is unknown even while they run.
+- Whether the other Roda gives an alert when that PC or its container program goes down.
+
 ## 3s. Decided Yes: Roda's info stamp (6 Dec 2026, cards 2015-2025, for 2002C)
 
 Roda draws its own stamp of facts about the PC on the desktop, and W11PPI's info panel steps aside where Roda does (2002C, section 3p). All eleven answers were the recommendation. Decision page: `roda-info-stamp` (outside the repo). Built on branch `claude/info-stamp-e765fa` (575c6ed); W11PPI's side is W11PPI commit 6f7d6de, installed on the test PC on 6 Dec.
