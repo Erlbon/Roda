@@ -2050,7 +2050,7 @@
       ]
     },
     {
-      "number": "875, 876, 880, 882, 884, 886, 893, 895, 899, 904, 905, 909, 910",
+      "number": "875, 876, 880, 882, 884, 886, 893, 895, 904, 905, 909, 910",
       "title": "Mouse wheel on bar buttons",
       "column": "Decided",
       "owner": "",
@@ -2058,7 +2058,7 @@
       "approver": "",
       "link": "",
       "effort": "",
-      "notes": "Mouse wheel on bar buttons; Show desktop per screen; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; keep awake; power mode; window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items\nState: Not built\nMissing: Not found\nWaits on: \"Later\"",
+      "notes": "Mouse wheel on bar buttons; Show desktop per screen; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; keep awake; window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items\nState: Not built\nMissing: Not found\nWaits on: \"Later\"",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -2878,11 +2878,15 @@
       "approver": "",
       "link": "",
       "effort": "",
-      "notes": "Gap analysis status: Missing. Not decided\nFrom docs/shell-gap-analysis.md, section 6.",
+      "notes": "Gap analysis status: Part. Power mode is built (899, ROADMAP \"Built, still to try\"); battery saver is not decided\nFrom docs/shell-gap-analysis.md, section 6.",
       "history": [
         {
           "when": "2026-12-16 13:52",
           "text": "Added from the shell gap analysis as Idea"
+        },
+        {
+          "when": "2026-12-23 18:48",
+          "text": "Power mode built on the power plan item (899) and tried in the VM; battery saver still an idea"
         }
       ]
     },

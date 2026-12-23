@@ -145,12 +145,14 @@ namespace Roda.ActionCentre
                 menu.IsOpen = true;
                 e.Handled = true;
             };
-            MouseButtonEventHandler leftDown = (s, e) => start = e.GetPosition(null);
+            // relative to the element, not null: with a menu open the press arrives through the menu's window, so null measures
+            // the press and the move from two windows, and a plain click became a drag (which holds the mouse)
+            MouseButtonEventHandler leftDown = (s, e) => start = e.GetPosition(element);
             MouseButtonEventHandler leftUp = (s, e) => start = null;
             MouseEventHandler mouseMove = (s, e) =>
             {
                 if (start == null || e.LeftButton != MouseButtonState.Pressed) return;
-                Vector d = e.GetPosition(null) - start.Value;
+                Vector d = e.GetPosition(element) - start.Value;
                 if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance * 2 &&
                     Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance * 2) return;
                 start = null;
