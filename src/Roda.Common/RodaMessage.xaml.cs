@@ -128,6 +128,7 @@ namespace Roda.Common
             };
 
             msgDialog.Show();
+            msgDialog.Activate();   // a question put by a program that was started from outside (a double-click on a file) came up behind the window in front
         }
 
         /// <summary>
