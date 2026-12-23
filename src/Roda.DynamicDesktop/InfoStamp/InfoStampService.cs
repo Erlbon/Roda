@@ -243,8 +243,8 @@ namespace Roda.DynamicDesktop.InfoStamp
                 string drewAt = newest.Value.ToString("HH:mm");
                 Alert("stamp:w11ppi-drawing", "W11PPI's info panel is on the wallpaper, so Roda's stamp has stepped back",
                     $"W11PPI's panel drew over the wallpaper at {drewAt} although Roda's stamp is on.{why}" +
-                    " So the two are not shown together, the stamp waits until the panel stops. Switching W11PPI's panel off is for every user on this PC and asks for administrator rights; " +
-                    "the stamp then comes back. \"Give the panel back to W11PPI\" in Roda's desktop settings undoes it.",
+                    " Roda's stamp stays hidden until the panel stops, so that the two do not show together. You can switch W11PPI's panel off for every user on this PC. Windows then asks for administrator rights, " +
+                    "and the stamp comes back. To undo it, use \"Give the panel back to W11PPI\" in Roda's desktop settings.",
                     false, "Switch W11PPI's panel off", SwitchOffAndComeBack);
             }
             else if (_steppedBack && W11ppiHandover.PanelGone(newest, DateTime.Now, CurrentWallpaper(), _w11ppiCache))

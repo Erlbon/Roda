@@ -24,7 +24,7 @@ namespace Roda.Commands
     {
         public string Identifier => "Restart";
 
-        public string Description => "Opens a dialog prompting to restart the system.";
+        public string Description => "Asks if you want to restart the PC.";
 
         public string Label => DisplayString.sRodaMenu_Restart;
 

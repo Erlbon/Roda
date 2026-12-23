@@ -632,6 +632,14 @@ namespace Roda.Common
             set => Set(ref _actionCentrePinned, value);
         }
 
+        // 23 Dec 2026: the same pin, put in while the panel was closed
+        private bool _actionCentrePinnedClosed;
+        public bool ActionCentrePinnedClosed
+        {
+            get => _actionCentrePinnedClosed;
+            set => Set(ref _actionCentrePinnedClosed, value);
+        }
+
         // Roda change (5 Dec 2026, 1761, 1765, 1775): where Wi-Fi, volume, battery, Bluetooth and brightness sit,
         // "WiFi=MenuBar;Battery=MenuBar". Empty = all five in the action centre (a fresh install).
         private string _actionCentrePlacements = "";

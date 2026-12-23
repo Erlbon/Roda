@@ -400,7 +400,7 @@ namespace Roda.MenuBar.FreeSpace
                 foreach (var i in items) i.Bytes = result.Bytes.TryGetValue(i.Id, out long b) ? b : 0;
                 _found = items;
                 ShowItems();
-                _cleanLine.End($"{FreeSpaceRules.Size(result.TotalBytes)} can be cleaned. Nothing is deleted until you press Clean.");
+                _cleanLine.End($"{FreeSpaceRules.Size(result.TotalBytes)} can be cleaned. Clean deletes the ticked items. This cannot be undone.");
                 ShellLogger.Info($"Free up space: PEroxide's look of {_drive} found {result.TotalBytes} bytes ({result.Errors} errors)");
                 return result.TotalBytes;
             }
@@ -485,7 +485,7 @@ namespace Roda.MenuBar.FreeSpace
                     () => Dispatcher.Invoke(() => _cleanLine.Step("Clean runs PEroxide as an administrator, from a protected copy in Program Files. Windows asks once to make that copy...")), _closing.Token);
                 if (copy.Cancelled)
                 {
-                    _cleanLine.End("Nothing was cleaned: Windows' question about an administrator was answered No.");
+                    _cleanLine.End("Nothing was cleaned: Roda did not get administrator rights.");
                     ShowCleanButton();
                     return;
                 }
@@ -551,7 +551,7 @@ namespace Roda.MenuBar.FreeSpace
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 // ERROR_CANCELLED: Windows' question was answered No
-                _cleanLine.End("Nothing was cleaned: Windows' question about an administrator was answered No.");
+                _cleanLine.End("Nothing was cleaned: Roda did not get administrator rights.");
                 ShowCleanButton();
             }
             catch (Win32Exception ex)
@@ -582,7 +582,10 @@ namespace Roda.MenuBar.FreeSpace
             {
                 Directory.CreateDirectory(_work);
                 File.Delete(outJson);
-                var (code, _, err) = await RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson));
+                var d = new DriveInfo(_drive);
+                long used = d.TotalSize - d.TotalFreeSpace;
+                var (code, _, err) = await RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson),
+                    line => { if (FreeSpaceRules.FolderPercent(line, used) is string percent) _folderLine.Percent = percent; });
                 double aspect = _map.Aspect;
                 var (root, map) = code == 0 && File.Exists(outJson)
                     ? await Task.Run(() => { string text = File.ReadAllText(outJson); return (FreeSpaceRules.ReadGdu(text), SpaceMapView.Prepare(text, aspect)); })
@@ -667,7 +670,15 @@ namespace Roda.MenuBar.FreeSpace
 
         // ---- running a program without a window -------------------------------------------------------------------------
 
-        private async Task<(int code, string output, string error)> RunAsync(string exe, string args)
+        private static async Task<string> ReadLinesAsync(StreamReader from, Action<string> onLine)
+        {
+            while (await from.ReadLineAsync() is string line) onLine(line);
+            return "";
+        }
+
+        /// <summary>Runs it to its end; with <paramref name="onLine"/> each line of its output goes there as it comes, and
+        /// the output returned is empty.</summary>
+        private async Task<(int code, string output, string error)> RunAsync(string exe, string args, Action<string> onLine = null)
         {
             var psi = new ProcessStartInfo(exe, args)
             {
@@ -678,7 +689,7 @@ namespace Roda.MenuBar.FreeSpace
                 WorkingDirectory = _work,
             };
             using var p = Process.Start(psi);
-            var output = p.StandardOutput.ReadToEndAsync();
+            var output = onLine == null ? p.StandardOutput.ReadToEndAsync() : ReadLinesAsync(p.StandardOutput, onLine);
             var error = p.StandardError.ReadToEndAsync();
             try
             {

@@ -251,7 +251,7 @@ namespace Roda.MenuBar
             _engineLine.Text = L("Runs with {0}", qemu ? "QEMU" : "Hyper-V");
             bool missing = qemu && QemuIsMissing();
             _qemuMissing.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
-            if (missing) _qemuMissing.Text = L("QEMU is not on this PC yet. Create asks once, then fetches Roda's QEMU and makes the machine.");
+            if (missing) _qemuMissing.Text = L("QEMU is not on this PC yet. Create asks once, then downloads Roda's QEMU and makes the machine.");
             if (!_busy) _make.Content = missing ? L("Get it and create") : L("Create");
             _make.IsEnabled = hasFile && !_busy;
 
@@ -414,7 +414,7 @@ namespace Roda.MenuBar
                 var state = part == null ? null : manager.StateOf(part);
                 if (part == null || state == null || !state.CanAdd && !state.CanUpdate || lookup?.File == null || lookup.Release == null)
                 {
-                    Problem(lookup?.Error != null ? L("Roda's QEMU cannot be fetched now: {0}", L(lookup.Error)) : L("Roda's QEMU cannot be fetched now."));
+                    Problem(lookup?.Error != null ? L("Roda cannot download its QEMU now: {0}", L(lookup.Error)) : L("Roda cannot download its QEMU now."));
                     AddGetIt(_problem, "qemu");
                     return false;
                 }
@@ -919,7 +919,7 @@ namespace Roda.MenuBar
                         if (_found.Count > before) added++;
                     }
                     _scanStatus.Text = added > 0
-                        ? L("Found {0} computer(s) on this network.", added)
+                        ? added == 1 ? L("Found 1 computer on this network.") : L("Found {0} computers on this network.", added)
                         : L("No other computers announced themselves on this network.");
                     _scanStatus.Visibility = Visibility.Visible;
                 }));

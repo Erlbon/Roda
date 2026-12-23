@@ -302,7 +302,7 @@ namespace Roda
                 case "state": break;
                 default: throw new ControlException("panel: open, close, pin, unpin or state.");
             }
-            return new { panelShown = h.PanelShown, pinned = h.Pinned, note = action == "open" || action == "close" ? "the panel slides for about 0.2 seconds" : null };
+            return new { panelShown = h.PanelShown, pinned = h.Pinned, pinnedClosed = h.PinnedClosed, note = action == "open" || action == "close" ? "the panel slides for about 0.2 seconds" : null };
         }
 
         // The action centre's timers (7 Dec 2026, 2170A-2184A): open [tab=timer|stopwatch|alarms|counts] [egg=true], close,

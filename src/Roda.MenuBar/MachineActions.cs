@@ -407,18 +407,18 @@ namespace Roda.MenuBar
                 result => { if (result == true) Svc.QemuAction(m, MachineState.Starting, "Could not go back to a snapshot of {0}", install => Qemu.GoBack(m, install, s)); });
 
         internal static void ConfirmDeleteSnapshot(Machine m, QemuSnapshot s) =>
-            RodaMessage.ShowOkCancel(L("Delete the snapshot \"{0}\" of {1}? The machine as it is now is not changed.", s.Name, m.DisplayName),
+            RodaMessage.ShowOkCancel(L("Delete the snapshot \"{0}\" of {1}? The machine as it is now is not changed. This cannot be undone.", s.Name, m.DisplayName),
                 L("Snapshots"), RodaMessageImage.Warning, L("Delete"), null,
                 result => { if (result == true) Svc.QemuAction(m, m.State, "Could not delete a snapshot of {0}", install => Qemu.DeleteSnapshot(m, install, s)); });
 
         // 2635A: a saved state that does not come back is kept until he says to start without it
         internal static void ConfirmStartFresh(Machine m) =>
-            RodaMessage.ShowOkCancel(L("Start {0} fresh? Its saved state is thrown away: it starts as after a power cut, and anything not saved inside it is lost.", m.DisplayName),
+            RodaMessage.ShowOkCancel(L("Start {0} fresh? Roda deletes its saved state, and anything not saved inside it is lost. This cannot be undone.", m.DisplayName),
                 L("Start fresh"), RodaMessageImage.Warning, L("Start fresh"), null, result => { if (result == true) Svc.StartFresh(m); });
 
         // 1933A: Turn off asks first (unsaved work inside is lost)
         internal static void ConfirmTurnOff(Machine m) =>
-            RodaMessage.ShowOkCancel(L("Turn off {0}? This is like pulling the plug: anything not saved inside the machine is lost. Shut down lets it close properly.", m.DisplayName),
+            RodaMessage.ShowOkCancel(L("Turn off {0}? Anything not saved inside the machine is lost. Shut down lets it close properly.", m.DisplayName),
                 L("Turn off"), RodaMessageImage.Warning, L("Turn off"), null, result => { if (result == true) Svc.TurnOff(m); });
 
         // a QEMU that Roda did not start cannot be closed properly from here, so this asks too

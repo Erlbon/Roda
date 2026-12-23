@@ -428,7 +428,15 @@ namespace Roda.ActionCentre.Tests
                 @"D:\", @"E:\work", @"E:\work\clean.json");
             Assert.Contains(@" --target D:\ --mode clean --opts system.tmp,firefox.cache --work ""E:\work""", clean);
             Assert.StartsWith(@"-I ""E:\Roda\PEroxide\app\peroxide.py"" run --live ", clean);
-            Assert.Equal(@"-n -p --ianitor -o ""E:\work\folders.json"" C:\", FreeSpaceRules.GduArgs(@"C:\", @"E:\work\folders.json"));
+            Assert.Equal(@"-n --ianitor -o ""E:\work\folders.json"" C:\", FreeSpaceRules.GduArgs(@"C:\", @"E:\work\folders.json"));
+        }
+
+        [Fact]
+        public void FreeSpace_folder_percent_is_what_gdu_counted_of_the_used_space_and_never_100()
+        {
+            Assert.Equal("43 %", FreeSpaceRules.FolderPercent(@"{""counted"":430000000000}", 1000000000000));
+            Assert.Equal("99 %", FreeSpaceRules.FolderPercent(@"{""counted"":1100000000000}", 1000000000000));   // hard links count more than once
+            Assert.Null(FreeSpaceRules.FolderPercent("Scanning...", 1000000000000));
         }
 
         [Fact]

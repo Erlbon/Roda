@@ -24,7 +24,7 @@ namespace Roda.Commands
     {
         public string Identifier => "LogOff";
 
-        public string Description => "Opens a dialog prompting the user to log off.";
+        public string Description => "Asks if you want to sign out.";
 
         public string Label => DisplayString.sRodaMenu_LogOff;
 

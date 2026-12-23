@@ -16,7 +16,7 @@
                 <TextBlock x:Name="ownerText" Margin="0,2,6,6" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource RodaBarText}" FontFamily="{DynamicResource GlobalFontFamily}" />
                 <Button x:Name="takeOverButton" Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left"
-                        Content="Let Roda look after them" Click="TakeOver_Click" />
+                        Content="Let Roda control them" Click="TakeOver_Click" />
             </StackPanel>
         </deco:FlyoutFrame.Foot>
         <deco:FlyoutFrame.Credit>
