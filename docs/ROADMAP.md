@@ -1521,6 +1521,17 @@ Erlend, 10 Dec 2026, on Android apps in the program panel: "I think we might hav
 
 Not choices, written down so they are not asked: a running app's button brings it forward instead of starting it again; a newer APK of an installed app updates it and keeps its data; nothing downloads without a yes (411).
 
+**"Get apps" (2669A), its details decided 23 Dec 2026, cards 4230-4235. Not built yet.**
+
+| Card | What |
+|---|---|
+| 4230A | The way in is a line at the foot of the Android room, above "Add app...". Erlend: "Either we write "Get apps from F-Droid" , or Get apps leads into a short menu with F-Droid on it, and we can add further sources later." |
+| 4231A | Search results are rows: the icon, the name, one line about the app, and Get, Open or Update on the row |
+| 4232A | Before a search the page shows the most recently updated apps |
+| 4233A | Updates as on the phone: Roda looks once a day and updates the apps by itself. A tick box turns that off. An app that is open is left alone until it is closed. The very first fetch of F-Droid's list asks once |
+| 4234A | Apps with parts written for the phone's own processor show a plain warning and can still be fetched |
+| 4235A | Apps F-Droid warns about are all shown, with the warning in plain words on the row and on the app's page |
+
 **As on the phone** (Erlend, 11 Dec 2026: "We need to keep the android experience the same as on the phone. Msjw"; the
 rule is in `docs/design.md`, section 1). What it asks of the room, against what is decided or built. Not yet cards:
 
