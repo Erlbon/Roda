@@ -269,6 +269,7 @@ namespace Roda.MenuBar
             // the open menu, and a menu that loses the mouse closes, with every place to drop in it.
             _dragging = _dragApp;
             _dragApp = null;
+            Mouse.Capture(this, CaptureMode.SubTree);   // else a button let go outside the menu is the menu's own, and closes it
             Mouse.OverrideCursor = Cursors.SizeAll;
         }
 
@@ -311,6 +312,7 @@ namespace Roda.MenuBar
         {
             _dragging = null;
             Mouse.OverrideCursor = null;
+            if (IsMouseCaptured) ReleaseMouseCapture();
         }
         #endregion
 
@@ -1319,6 +1321,7 @@ namespace Roda.MenuBar
 
         private void miProgramsChangeCategory_SubmenuOpened(object sender, RoutedEventArgs e)
         {
+            if (e.OriginalSource != sender) return;   // a category's own submenu opening bubbles up here: filled anew, the list went from under the pointer
             MenuItem mi = sender as MenuItem;
             ApplicationInfo ai = mi.DataContext as ApplicationInfo;
             mi.Items.Clear();
