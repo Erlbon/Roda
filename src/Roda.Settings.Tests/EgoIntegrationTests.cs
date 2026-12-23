@@ -119,6 +119,36 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public async Task EgoStartedLateOrRestarted_CanStillAskItsQuestions()
+        {
+            string pipeName = "Roda.Ego.Reconnect." + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            store.ApprovalPromptHandler = req => Task.FromResult("AllowOnce");
+            _ = store.StayConnectedAsync(TimeSpan.FromMilliseconds(50));
+            await Task.Delay(200);
+            Assert.False(store.IsEgoConnected);
+
+            for (int start = 0; start < 2; start++)
+            {
+                await using (var daemon = new MockEgoPipeDaemon(pipeName))
+                {
+                    daemon.Start();
+                    await Until(() => store.IsEgoConnected);
+                    // Answered once, so the daemon has the connection as well
+                    Assert.False(store.Exists("garrio/history-key"));
+                    Assert.Equal("AllowOnce", await daemon.SendApprovalPromptAsync("spoke-garrio", "garrio/history-key", "Chat history key", "Open archive"));
+                }
+                await Until(() => !store.IsEgoConnected);
+            }
+        }
+
+        private static async Task Until(Func<bool> condition)
+        {
+            for (int i = 0; i < 200 && !condition(); i++) await Task.Delay(25);
+            Assert.True(condition());
+        }
+
+        [Fact]
         public async Task Revoke_TakesBackRodasOwnPermissionToo()
         {
             string pipeName = "Roda.Ego.Revoke." + Guid.NewGuid().ToString("N");

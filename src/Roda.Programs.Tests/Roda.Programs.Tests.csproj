@@ -18,6 +18,15 @@
   <ItemGroup>
     <ProjectReference Include="..\Roda.Programs\Roda.Programs.csproj" />
     <ProjectReference Include="..\Roda.Programs.Elevated\Roda.Programs.Elevated.csproj" />
+    <!-- capio.exe itself, so a change there that Roda cannot read fails here. It brings its own .NET, which this folder
+         does not have, so it runs from its own output folder. -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Capio\src\Capio.Cli\Capio.Cli.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="CapioProgram" />
   </ItemGroup>
+
+  <Target Name="NameCapioFolder" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="CapioFolder" Value="@(CapioProgram->'%(RootDir)%(Directory)')" />
+    </ItemGroup>
+  </Target>
 
 </Project>

@@ -218,7 +218,10 @@ namespace Roda.Settings.Tests
             var dosBox = list[21];                                              // 3383A: the Windows x64 zip of DOSBox Staging 0.83.1's release
             Assert.True(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1.zip", dosBox.Asset));
             Assert.False(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1-setup.exe", dosBox.Asset));
-            Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
+            Assert.Equal(PartKind.Spoke, list[0].Kind);                         // Spoke-Capio, a part of its own (23 Dec 2026)
+            Assert.Equal("capio.exe", list[0].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Capio-0.1.0.1-win-x64.zip", list[0].Asset));
+            Assert.Equal("Erlbon/Spoke-Capio", list[0].Repository);
             Assert.Equal(PartKind.Spoke, list[1].Kind);                         // Spoke-Fanum, a part of its own (22 Dec 2026)
             Assert.Equal("fanum.exe", list[1].Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Fanum-0.1.0.1-win-x64.zip", list[1].Asset));
@@ -271,7 +274,7 @@ namespace Roda.Settings.Tests
             var list = SpokeList.Parse(List(string.Join(",",
                 Wallpapers,
                 Wallpapers,                                                                     // the same id twice
-                "{\"id\":\"Bad Id\",\"name\":\"x\",\"kind\":\"builtin\"}",
+                "{\"id\":\"Bad Id\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-B\",\"asset\":\"*.zip\",\"folder\":\"programs:Spoke-B\",\"check\":\"a.exe\"}",
                 "{\"id\":\"nokind\",\"name\":\"x\"}",
                 "{\"id\":\"far\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-Far\",\"asset\":\"*.zip\",\"folder\":\"roda:..\\\\..\\\\Windows\",\"check\":\"a.exe\"}",
                 "{\"id\":\"path\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-P\",\"asset\":\"*.zip\",\"folder\":\"C:\\\\Windows\",\"check\":\"a.exe\"}",
@@ -354,14 +357,6 @@ namespace Roda.Settings.Tests
 
         private static PartState State(InstalledPart record, bool there, PartLookup lookup, bool readOnly = false) =>
             PartRules.StateOf(Qemu, record, there, lookup, Roda, readOnly);
-
-        [Fact]
-        public void Built_in_parts_have_no_Add_or_Remove_2670A()
-        {
-            var s = PartRules.StateOf(Capio, null, false, null, Roda, false);
-            Assert.Equal(PartStatus.BuiltIn, s.Status);
-            Assert.False(s.CanAdd || s.CanUpdate || s.CanRemove);
-        }
 
         [Fact]
         public void Not_there_before_a_check_can_still_be_added()
