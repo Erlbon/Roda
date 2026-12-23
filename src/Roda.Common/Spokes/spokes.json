@@ -318,7 +318,7 @@
       "asset": "East-Delta.zip",
       "folder": "drive:East-Delta",
       "check": "games.json",
-      "licence": "Erlbon's own game",
+      "licence": "Apache-2.0, like Roda; its font is Jost, SIL Open Font License 1.1",
       "neededBy": "The Web Games tab in the Games room"
     }
   ]
