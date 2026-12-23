@@ -195,6 +195,12 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   chat opened with the window in front; `watch` and `typing` only while the window is in front with a chat open; `presence`
   and `typing` under the chat's name; `avatar` pictures; `groups`, `members` and `join`; `logout` and "Link again...".
   With the account's `send_receipts` off, `mark_read` tells only your own devices (Spoke-Garrio 3686c3f).
+- Discord (23 Dec 2026; checked against made-up events, not run with an engine): `message_changed` puts an edit, a link's
+  preview or new reaction counts on the message already shown, and is never a new message. `refresh` is sent when a Discord
+  chat is opened or its account connects, after the saved lines are read; an engine that does not know it answers an error
+  that is not shown. An opened chat's id is `garrio-dm-` and the contact's id, which is how a room is known in both lists.
+  A room ticked under "Choose rooms..." is opened with `open_dm` without being shown, so that its messages arrive. The
+  ticks are kept in `garrio-list.json`; an unticked room's messages still arrive and are saved, but are not counted.
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting
