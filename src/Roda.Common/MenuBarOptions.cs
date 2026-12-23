@@ -5,7 +5,8 @@ using System.Linq;
 namespace Roda.Common
 {
     /// <summary>
-    /// Roda addition (6 Dec 2026, 1901C): the order of the menu bar's right side, saved as one string of item ids.
+    /// Roda addition (6 Dec 2026, 1901C): the order of the menu bar's items, saved as one string of item ids: the left side's
+    /// menus (4212, 23 Dec 2026), then the right side.
     /// Unknown ids are dropped; ids missing from the saved string are put back where the default order has them
     /// (after the item they follow there), so a new item turns up in a sensible place.
     /// </summary>
@@ -33,6 +34,13 @@ namespace Roda.Common
         public const string Presenting = "Presenting";   // 3055A (14 Dec 2026), beside Dnd
         public const string PowerPlan = "PowerPlan";   // 3830A (18 Dec 2026), after the battery
 
+        // 4212 (23 Dec 2026): the left side's menus. The Roda menu is always first, so it has no id.
+        public const string Programs = "Programs";
+        public const string Places = "Places";
+        public const string Machines = "Machines";
+        public const string Tasks = "Tasks";
+        public const string SettingsMenu = "Settings";
+
         public static readonly IReadOnlyList<string> Default = new[]
         {
             // 9 Dec 2026 (Erlend: the button "might be better ... all the way to the right, where the panel starts"):
@@ -44,6 +52,7 @@ namespace Roda.Common
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
+            Programs, Places, Machines, Tasks, SettingsMenu,
             Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
 #endif
         };

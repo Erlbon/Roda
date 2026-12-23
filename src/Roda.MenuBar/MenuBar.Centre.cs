@@ -225,6 +225,27 @@ namespace Roda.MenuBar
             showUpdateMark();
         }
 
+        /// <summary>4212: the menus in the saved order, right after the Roda menu.</summary>
+        private void orderLeftSide()
+        {
+            var menus = new Dictionary<string, MenuItem>
+            {
+                [MenuBarItemOrder.Programs] = ProgramsMenu, [MenuBarItemOrder.Places] = PlacesMenu, [MenuBarItemOrder.Machines] = _machinesMenu.Root,
+                [MenuBarItemOrder.Tasks] = _taskMenu.Root, [MenuBarItemOrder.SettingsMenu] = _settingsMenu.Root
+            };
+            ItemCollection left = ((Menu)RodaMenu.Parent).Items;
+            int at = left.IndexOf(_powerTools) + 1;   // the invisible item after the Roda menu
+            foreach (string id in MenuBarItemOrder.Parse(_settings.MenuBarItemOrder).Where(menus.ContainsKey))
+            {
+                if (left.IndexOf(menus[id]) != at)
+                {
+                    left.Remove(menus[id]);
+                    left.Insert(at, menus[id]);
+                }
+                at++;
+            }
+        }
+
         private readonly System.Collections.Generic.List<MenuItem> _leftButtons = new System.Collections.Generic.List<MenuItem>();
 
         /// <summary>2680A: the five buttons take or lose their names at once.</summary>
