@@ -504,7 +504,7 @@ namespace Roda.MenuBarExtensions
                 _makersFetched = r.Fetched;
                 ApplyMakers();
                 ShowList();
-                ShowStatus(string.Format(AutoTranslate.Text("Maker names from IEEE's list, fetched {0}."), r.Fetched.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                ShowStatus(string.Format(AutoTranslate.Text("Maker names from IEEE's list, downloaded {0}."), r.Fetched.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
             }
             catch (Exception ex)
             {
@@ -522,9 +522,9 @@ namespace Roda.MenuBarExtensions
         private void ShowMakersButton()
         {
             btnMakers.Content = AutoTranslate.Text(_makers == null ? "Get maker names" : "Update maker names");
-            string why = AutoTranslate.Text("Fetches IEEE's public list of makers (about 4 MB) to this PC. Only the file is asked for: no Wi-Fi addresses leave this PC.");
+            string why = AutoTranslate.Text("Downloads IEEE's public list of makers (about 4 MB) to this PC. Roda asks only for the file: no Wi-Fi addresses leave this PC.");
             btnMakers.ToolTip = _makers == null ? why
-                : string.Format(AutoTranslate.Text("IEEE's list was fetched {0}."), _makersFetched.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + " " + why;
+                : string.Format(AutoTranslate.Text("IEEE's list was downloaded {0}."), _makersFetched.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + " " + why;
         }
 
         private void ApplyMakers()

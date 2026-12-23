@@ -630,11 +630,15 @@ namespace Roda.MenuBar
             }
             else if (!history.SecurityLogReadable)
             {
-                _historyNote.Text = L("Showing {0} connection(s). Failed sign-in attempts from the Security log require administrator rights to view.", history.Entries.Count);
+                _historyNote.Text = history.Entries.Count == 1
+                    ? L("Showing 1 connection. Failed sign-in attempts need administrator rights to view.")
+                    : L("Showing {0} connections. Failed sign-in attempts need administrator rights to view.", history.Entries.Count);
             }
             else
             {
-                _historyNote.Text = L("Showing {0} event(s) from the last 30 days.", history.Entries.Count);
+                _historyNote.Text = history.Entries.Count == 1
+                    ? L("Showing 1 event from the last 30 days.")
+                    : L("Showing {0} events from the last 30 days.", history.Entries.Count);
             }
         }
     }

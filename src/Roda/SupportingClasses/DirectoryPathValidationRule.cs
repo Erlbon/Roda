@@ -30,7 +30,7 @@ namespace Roda.SupportingClasses
                     // Check for Invalid Path Chars.
                     if (CheckInvalidPathChars && stringValue.Any(Path.GetInvalidPathChars().Contains))
                     {
-                        return new ValidationResult(false, "Invalid Path Chars.");
+                        return new ValidationResult(false, "The path has characters that Windows does not allow.");
                     }
 
                     if (CheckPathLength)
@@ -48,7 +48,7 @@ namespace Roda.SupportingClasses
 
                     if (RequireDirectoryExists && !Directory.Exists(stringValue))
                     {
-                        return new ValidationResult(false, "Directory doesn't exist.");
+                        return new ValidationResult(false, "This folder does not exist.");
                     }
 
                     return new ValidationResult(true, null);

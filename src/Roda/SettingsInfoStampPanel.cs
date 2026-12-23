@@ -201,7 +201,7 @@ namespace Roda
                     _txtW11ppi.Text = "W11PPI's info panel: not on this PC.";
                     break;
                 case PanelState.StepsAside:
-                    _txtW11ppi.Text = "W11PPI's info panel steps aside by itself while the stamp is on, for your account only, and comes back when it is off or Roda is gone.";
+                    _txtW11ppi.Text = "W11PPI's info panel is hidden while the stamp is on, for your account only. It comes back when the stamp is off or Roda is not running.";
                     break;
                 case PanelState.RunsOld:
                     _txtW11ppi.Text = "W11PPI's info panel on this PC does not know the stamp yet and will draw over the wallpaper. Switching it off is for every user on this PC (administrator).";

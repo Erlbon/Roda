@@ -548,7 +548,7 @@ namespace Roda.MenuBarExtensions
         }
 
         /// <summary>The rule behind the suggestions, in one line for the window and the saved file.</summary>
-        public const string AdviceRule = "Roda only advises: the channel is changed in the router's own settings. 2.4 GHz compares channels 1, 6 and 11 and counts every access point less than 25 MHz away; 5 and 6 GHz compare the 80 MHz blocks the region allows. Your own network's access points are not counted.";
+        public const string AdviceRule = "Roda only gives advice: you change the channel in the router's own settings. On 2.4 GHz, Roda compares channels 1, 6 and 11, and counts every access point less than 25 MHz away. On 5 and 6 GHz, it compares the 80 MHz blocks the region allows. It does not count your own network's access points.";
 
         // 3040A: the Maker column only once the makers are known (IEEE's list fetched), so the files hold no empty column
         private static string[] ListHeaders(bool makers, Func<string, string> tr) =>

@@ -225,7 +225,7 @@ namespace Roda.Common
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)   // ERROR_CANCELLED: no at the UAC prompt
             {
-                return (false, "Windows' question about an administrator was answered No", true);
+                return (false, "Roda did not get administrator rights", true);
             }
             catch (Win32Exception ex)
             {

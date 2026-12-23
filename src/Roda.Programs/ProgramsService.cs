@@ -254,7 +254,7 @@ namespace Roda.Programs
             if (!await batch.WaitToGoAsync().ConfigureAwait(false)) { Rest(Stopped); return; }
             // 3404: an administrator runs only the copy in %ProgramFiles%\Roda that only administrators can change
             var copy = await Roda.Common.ProtectedFolder.EnsureAsync("roda", Roda.Common.ProtectedFolder.RunningTag, batch.OnAskingForRights).ConfigureAwait(false);
-            if (copy.Cancelled) { Rest(op => Result(op, OperationOutcome.Refused, L("Not done: this needs administrator rights, and the prompt was answered no."))); return; }
+            if (copy.Cancelled) { Rest(op => Result(op, OperationOutcome.Refused, L("Not done: Roda did not get administrator rights."))); return; }
             if (copy.Problem != null)
             {
                 ShellLogger.Warning($"Programs: no protected copy of Roda for the helper: {copy.Problem}");
@@ -305,7 +305,7 @@ namespace Roda.Programs
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)   // ERROR_CANCELLED: no at the UAC prompt
             {
-                Rest(op => Result(op, OperationOutcome.Refused, L("Not done: this needs administrator rights, and the prompt was answered no.")));
+                Rest(op => Result(op, OperationOutcome.Refused, L("Not done: Roda did not get administrator rights.")));
             }
             catch (Exception ex) when (ex is Win32Exception or IOException or JsonException or TimeoutException)
             {

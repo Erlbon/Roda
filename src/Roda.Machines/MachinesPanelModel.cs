@@ -374,7 +374,7 @@ namespace Roda.Machines
                     }
                     else
                     {
-                        lines.Add(new PanelLine { Text = L("Your account may not use Hyper-V"), IsFix = true });
+                        lines.Add(new PanelLine { Text = L("Your account is not allowed to use Hyper-V"), IsFix = true });
                         lines.Add(new PanelLine { Text = L("Allow my account to use Hyper-V..."), Tool = PanelTool.AllowHyperV, IsFix = true });
                     }
                 }

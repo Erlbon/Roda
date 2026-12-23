@@ -231,7 +231,7 @@ namespace Roda.FeatureDesktops.Games
             }
             _emptyPanel.Children.Add(new TextBlock
             {
-                Text = "Games for the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and more start in ares, a separate download Roda fetches when you say yes. Games for newer consoles start in their own emulator when it is on this PC: Dolphin, PCSX2, PPSSPP, RPCS3, Cemu and others.",
+                Text = "Games for the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and more start in ares. This is a separate program that Roda downloads when you say yes. Games for newer consoles start in their own emulator when it is on this PC: Dolphin, PCSX2, PPSSPP, RPCS3, Cemu and others.",
                 Foreground = Dim,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 900,
@@ -302,7 +302,7 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Add(buttons);
 
             string note = g.System == null ? "Roda cannot tell which console this game is for. Say which, and Roda remembers it."
-                : !starter.Found && starter.PartId != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, a separate download. Get it, and Roda fetches it from its makers' releases.", g.System.Name, starter.Name)
+                : !starter.Found && starter.PartId != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, a separate program. Get it, and Roda downloads it from its makers' releases.", g.System.Name, starter.Name)
                 : !starter.Found && starter.Name != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, which is not on this PC. Install it, or point at it if it is somewhere Roda did not look.", g.System.Name, starter.Name)
                 : null;
             if (note != null) _line.Children.Add(new TextBlock { Text = note, Foreground = Warn, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
@@ -410,12 +410,12 @@ namespace Roda.FeatureDesktops.Games
             var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 8, 0, 4) };
             panel.Children.Add(new TextBlock
             {
-                Text = "Covers: Roda can fetch each game's box picture from libretro's collection on the internet.",
+                Text = "Covers: Roda can download each game's box picture from libretro's collection on the internet.",
                 Foreground = Text,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 14, 0),
             });
-            panel.Children.Add(Flat("Fetch covers", true, true, () => CoversAnswered?.Invoke(true), bold: true));
+            panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true), bold: true));
             panel.Children.Add(Flat("Not now", false, true, () => CoversAnswered?.Invoke(false)));
             return new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
         }
