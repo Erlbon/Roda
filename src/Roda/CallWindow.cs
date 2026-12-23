@@ -41,7 +41,7 @@ namespace Roda
         private List<string> _cameras = new List<string>();
         private int _which;
         private DateTime? _since;
-        private bool _muted, _askedVideo;
+        private bool _muted, _askedVideo, _cameraShows;
         private volatile bool _sendPicture;
         private string _note;   // something that went wrong or was refused, shown beside the time
 
@@ -81,8 +81,8 @@ namespace Roda
 
             _answerCamera = Button("Answer with camera", () => Answer(true));
             _answer = Button("Answer", () => Answer(false));
-            _sound = Button("Microphone off", () => Mute(!_muted));
-            _cameraButton = Button("Camera on", ToggleCamera);
+            _sound = Button("Mute", () => Mute(!_muted));
+            _cameraButton = Button("Turn camera on", ToggleCamera);
             _otherCamera = Button("Other camera", () => { _which++; StopCamera(); StartCamera(); });
             _end = Button("Hang up", _model.HangUp);
 
@@ -133,7 +133,7 @@ namespace Roda
 
             _tick.Tick += (s, e) => Say();
             string ring = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Ring01.wav");
-            if (call.Incoming && File.Exists(ring))
+            if (call.Incoming && !_model.Rests(call.AccountId) && File.Exists(ring))
             {
                 _ring = new SoundPlayer(ring);
                 _ring.PlayLooping();
@@ -212,11 +212,17 @@ namespace Roda
             _note = null;
             var picture = new WriteableBitmap(Camera.Width, Camera.Height, 96, 96, PixelFormats.Bgr32, null);
             _mine.Source = picture;
-            _mineFrame.Visibility = Visibility.Visible;
             var media = _media;
             Camera camera = null;
             camera = new Camera(_cameras[_which % _cameras.Count],
-                pixels => Dispatcher.Invoke(() => picture.WritePixels(new Int32Rect(0, 0, Camera.Width, Camera.Height), pixels, Camera.Width * 4, 0)),
+                pixels => Dispatcher.Invoke(() =>
+                {
+                    picture.WritePixels(new Int32Rect(0, 0, Camera.Width, Camera.Height), pixels, Camera.Width * 4, 0);
+                    if (_cameraShows || _camera != camera) return;
+                    _cameraShows = true;
+                    _mineFrame.Visibility = Visibility.Visible;
+                    Say();
+                }),
                 unit => { if (_sendPicture) media.Send('V', unit); },
                 () => Dispatcher.BeginInvoke(() =>
                 {
@@ -233,13 +239,14 @@ namespace Roda
         {
             _camera?.Dispose();
             _camera = null;
+            _cameraShows = false;
             _mineFrame.Visibility = Visibility.Collapsed;
         }
 
         // The rows come bottom first
         private void ShowTheirs(int wide, int high, byte[] pixels)
         {
-            if (_call.State == "ended") return;
+            if (_call.State == "ended" || !_call.TheirCamera) return;
             if (_theirs.Source is not WriteableBitmap picture || picture.PixelWidth != wide || picture.PixelHeight != high)
                 _theirs.Source = picture = new WriteableBitmap(wide, high, 96, 96, PixelFormats.Bgr32, null);
             picture.Lock();
@@ -265,6 +272,7 @@ namespace Roda
             }
             _askedVideo = call.IAskVideo;
             _sendPicture = call.State == "active" && call.MyCamera;
+            if (!call.TheirCamera) _theirs.Source = null;   // else its last picture stands still when they turn it on again
             _theirs.LayoutTransform = new RotateTransform(90 * call.TheirTurn);
             if (call.State == "ended") Over();
             Say();
@@ -307,7 +315,11 @@ namespace Roda
                 }
             };
             string said = state == null ? VideoView.Clock((DateTime.UtcNow - _since.Value).TotalSeconds) : Text(state);
-            string more = over ? null : _call.TheyAskVideo && _camera == null ? "They want to turn on video." : _call.IAskVideo ? "Asking them for video..." : _note ?? (talks && _microphone == null ? "They cannot hear you: Windows gives no microphone." : null);
+            string more = over ? null : _call.TheyAskVideo && _camera == null ? "They want to turn on video." : _call.IAskVideo ? "Asking them for video..." : _note ?? (!talks ? null
+                : _microphone == null ? "They cannot hear you: Windows gives no microphone."
+                : _camera != null && !_cameraShows ? "Your camera is starting..."
+                : _muted ? "They cannot hear you: you are muted."
+                : _call.Video && _camera == null ? "Your camera is off." : null);
             _words.Text = more == null ? said : said + "   " + Text(more);
             _words.ToolTip = _words.Text;
 
@@ -318,8 +330,8 @@ namespace Roda
             Show(_cameraButton, talks && _cameras.Count > 0);
             Show(_otherCamera, talks && _camera != null && _cameras.Count > 1);
             Show(_end, !over);
-            _sound.Content = Text(_muted ? "Microphone on" : "Microphone off");
-            _cameraButton.Content = Text(_camera == null ? "Camera on" : "Camera off");
+            _sound.Content = Text(_muted ? "Unmute" : "Mute");
+            _cameraButton.Content = Text(_camera == null ? "Turn camera on" : "Turn camera off");
             _end.Content = Text(rings ? "Decline" : "Hang up");
             bool seen = _call.TheirCamera && !over;
             Show(_theirs, seen);

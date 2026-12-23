@@ -849,6 +849,8 @@ namespace Roda
             By("mautrix-meta", Text("Facebook Messenger, by Tulir Asokan and contributors"), "mautrix-meta", Link("Source code", "https://github.com/mautrix/meta"));
             By("purple-gowhatsapp #316", Text("The Messenger plugin is adapted from Herrie82's work"), "purple-gowhatsapp", Link("Source code", "https://github.com/hoehermann/purple-gowhatsapp/pull/316"));
             By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "purple-discord", Link("Source code", "https://github.com/EionRobb/purple-discord"));
+            By("AstraCalls, whatsmeow-voip", Text("WhatsApp calls are built on their code"), "", Link("Source code", "https://github.com/AstraOnlineWeb/AstraCalls"), Link("Voice codec", "https://github.com/fenleon/whatsmeow-voip"));
+            By("ffmpeg", Text("Plays videos, and handles the picture in calls"), "ffmpeg", Link("Source code", "https://github.com/FFmpeg/FFmpeg"), Link("Homepage", "https://ffmpeg.org"));
             Part(Text("What we did ourselves"));
             By("Garrio", Text("The chat window, the Discord plugin, and additions to libpurple and to the WhatsApp and Messenger plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
             var close = Btn("Close", dialog.Close);

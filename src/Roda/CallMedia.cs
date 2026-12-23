@@ -263,7 +263,7 @@ namespace Roda
                     if (!_stopped) show(pixels);
                 if (!_stopped) failed();
             });
-            CallMedia.Work("camera-out", () => Cut(_process.StandardError.BaseStream, send));
+            CallMedia.Work("camera-out", () => Cut(_process.StandardError.BaseStream, unit => { if (!_stopped) send(unit); }));
         }
 
         internal static void Cut(Stream stream, Action<byte[]> send)
