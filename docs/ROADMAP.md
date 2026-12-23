@@ -110,7 +110,8 @@ Pages "Roda: Garrio, finding a person" (https://claude.ai/artifact/RrmNtnsZGrCcu
 | 3970B | **The window is titled Garrio; the settings menu says "Turn chats off"**, then "Turn chats on" | - | Built | Tried in a running Roda | A release |
 | 3971C | **Minimise, maximise and close as three small Roda-drawn buttons** at the far right, flat until the pointer is on them | - | Built | Tried in a running Roda | A release |
 | 3972B | **Bubbles stay cut at 6 px**, as they were | - | Decided | Nothing | - |
-| 3973B | **Copy is an icon in the bubble's upper right corner**, shown under the pointer; Reply stays a word beside. With it, a bin that deletes your own message for everyone (asked for the same day) | - | Built | Tried in a running Roda; delete tried with real WhatsApp | A release, with the engine's "delete" command |
+| 3973B | **Copy is an icon in the bubble's upper right corner**, shown under the pointer; Reply was a word beside, and on 22 Dec 2026 became a folded arrow in the lower right corner. With it, a bin that deletes your own message for everyone (asked for the same day) | - | Built | Tried in a running Roda; delete tried with real WhatsApp | A release, with the engine's "delete" command |
+| - | **Deleting your own message also wipes its words, photos and files from history on this PC** (Erlend, 22 Dec 2026: "wipe on your own deletes", then "Wipe them too"). Deletions by others are not wiped (not decided) | - | Built | Tried with real WhatsApp and a real history file | A release with the engine that wipes |
 
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
@@ -2554,6 +2555,7 @@ Order of work once answered: (1) a process snapshot (PID, parent, start time, pa
 
 ## 4. Later (ask again when this list is planned)
 
+- Facebook reels played inside the chat itself (Erlend, 22 Dec 2026). Built so far: a play button on the message opens Facebook's player in a window of its own, which plays a public reel with no sign-in (tried 22 Dec 2026). Inside the bubble needs a web view that draws in Garrio's see-through window: WebView2CompositionControl, which needs a newer Windows target than Roda builds for. Not tried: a `share/r` link.
 - Roda's own internal chat between your machines (Erlend, 22 Dec 2026: "let Roda has its own internal IM client - to communicate and copy text, code, pictures and files between each of the machines while I am testing. We can handle it through spoke-ego or something."). An idea only: nothing is designed, no card, no number. To settle before it is a card:
   - Which Spoke carries it. Spoke-Ego was named, but it is the Spoke for secrets and credentials (`docs/spoke-ego-handover.md`), not for messages; the chat could ask Ego for the key that proves which machine is which. Not studied.
   - Erlend, 22 Dec 2026: "So Garrio also works as a 'messages to self' system". One way: your own machines appear in Garrio as chats with yourself, so the window, the bubbles and the copy icon are the same ones. Not checked against the engine: libpurple has no such service today.

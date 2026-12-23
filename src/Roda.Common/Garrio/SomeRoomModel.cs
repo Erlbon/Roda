@@ -17,6 +17,7 @@ namespace Roda.Common.Garrio
     {
         public const string WhatsApp = "prpl-hehoe-whatsmeow";
         public const string Discord = "prpl-garrio-discord";
+        public const string Messenger = "prpl-garrio-messenger";
 
         /// <summary>How far a message of one's own has got (3942A), in the order it gets there.</summary>
         public enum Receipt { None, Delivered, Read, Played }
@@ -52,9 +53,17 @@ namespace Roda.Common.Garrio
             /// <summary>3244A: a dropped account says why in the engine's own words; an account that waits for its password or its phone does too.</summary>
             public bool NeedsAttention => NeedsPassword || LinkQr != null || (State == 0 && Error.Length > 0);
 
-            /// <summary>A WhatsApp account's name is its number, written as one.</summary>
-            public string Title => string.IsNullOrEmpty(Name) ? Id
-                : Protocol == WhatsApp && Name.All(char.IsDigit) ? Number(Name + "@s.whatsapp.net") : Name;
+            /// <summary>The name others see, as the service knows it; "" while not connected.</summary>
+            public string SelfName = "";
+            /// <summary>Your own label for the account, on this PC.</summary>
+            public string Mine;
+
+            /// <summary>Your label, else the account's name; a WhatsApp account is named by its number, written in full
+            /// once the service has said it (what was typed may lack the country code).</summary>
+            public string Title => Mine ?? (string.IsNullOrEmpty(Name) ? Id
+                : Protocol != WhatsApp || !Name.All(char.IsDigit) ? Name
+                : SelfId.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) ? Number(SelfId.Split('@', ':')[0] + "@s.whatsapp.net")
+                : Name.Length > 8 ? Number(Name + "@s.whatsapp.net") : Name);
         }
 
         public sealed class Line
@@ -107,6 +116,9 @@ namespace Roda.Common.Garrio
             /// <summary>file: and http(s): addresses as the engine gives them; see <see cref="LocalFile"/> and <see cref="WebLink"/>.</summary>
             public string Local;
             public string Remote;
+            /// <summary>The copy the engine gave of a stored file, and whether it was already asked for to show it.</summary>
+            public string Copy;
+            public bool Asked;
         }
 
         /// <summary>One thing that can be set when an account of a service is added (the "protocols" reply).</summary>
@@ -145,8 +157,12 @@ namespace Roda.Common.Garrio
         {
             public string Id;
             public string AccountId;
-            public string Title;
+            /// <summary>The name you gave on this PC, if any; else the service's.</summary>
+            public string Title { get => Mine ?? Given; set => Given = value; }
+            public string Mine, Given;
             public bool Group;
+            /// <summary>Where the service keeps the chat, when that is not the ordinary inbox (Messenger).</summary>
+            public string Folder;
             public int Unread;
             public List<Line> Lines = new List<Line>();
             public readonly HashSet<string> TakenBack = new HashSet<string>();
@@ -162,6 +178,32 @@ namespace Roda.Common.Garrio
         /// <summary>When each chat was last written in, by "account/chat": what orders the list, also after a restart when
         /// no lines are loaded yet. The window keeps it in a file.</summary>
         public Dictionary<string, DateTime> Touched { get; } = new Dictionary<string, DateTime>();
+
+        /// <summary>Your own names for people and groups, kept on this PC; keyed by account and id.</summary>
+        public Dictionary<string, string> Names { get; } = new Dictionary<string, string>();
+
+        private static string NameKey(string account, string id) => account + "|" + id;
+
+        public string NameOf(string account, string id, string fallback) => Names.TryGetValue(NameKey(account, id), out var mine) ? mine : fallback;
+
+        /// <summary>An empty name goes back to the service's.</summary>
+        public void Rename(string account, string id, string name)
+        {
+            name = name?.Trim() ?? "";
+            if (name.Length > 0) Names[NameKey(account, id)] = name;
+            else Names.Remove(NameKey(account, id));
+            foreach (var c in Conversations.Where(c => c.AccountId == account && c.Id == id)) c.Mine = name.Length > 0 ? name : null;
+            // No id: the account itself
+            if (id.Length == 0 && Accounts.FirstOrDefault(a => a.Id == account) is { } labelled) labelled.Mine = name.Length > 0 ? name : null;
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        // A chat first seen by its number takes a name as soon as one is known
+        private static void Learn(Conversation c, string name)
+        {
+            if (!c.Group && c.Given == Called("", c.Id) && name != null && Called(name, c.Id) is var known && known != c.Given) c.Given = known;
+        }
 
         /// <summary>Goes up when <see cref="Touched"/> changes, for the one that keeps it.</summary>
         public int Touches { get; private set; }
@@ -189,16 +231,22 @@ namespace Roda.Common.Garrio
                 ? $"+47 {digits.Substring(2, 3)} {digits.Substring(5, 2)} {digits.Substring(7)}" : "+" + digits;
         }
 
-        /// <summary>What a person or chat is called on screen, never a WhatsApp id: without a name, the number, else
-        /// plain words. Other services' ids are names already.</summary>
+        /// <summary>What a person or chat is called on screen, never a raw id: without a name, the WhatsApp number, else
+        /// plain words. Messenger's and Discord's ids are bare numbers; other services' ids are names already.</summary>
         public static string Called(string name, string id, bool group = false)
         {
             bool Jid(string s) => s.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) || s.EndsWith("@lid", StringComparison.Ordinal)
                 || s.EndsWith("@g.us", StringComparison.Ordinal);
-            if (!Jid(id)) return name.Length > 0 ? name : id;
+            string plain = group ? "Unnamed group" : "Unknown person";
+            if (!Jid(id))
+            {
+                // The engine falls back to the id when it knows no name
+                if (name.Length > 0 && name != id) return name;
+                return id.Length > 0 && id.All(char.IsAsciiDigit) ? plain : id;
+            }
             // The engine falls back to the digits of an id when it knows no name
             if (name.Length > 0 && !Jid(name) && !name.TrimStart('+').All(char.IsDigit)) return name;
-            return Number(id) is { Length: > 0 } number ? number : group ? "Unnamed group" : "Unknown person";
+            return Number(id) is { Length: > 0 } number ? number : plain;
         }
 
         private static bool Matches(string query, string name, string id) =>
@@ -206,13 +254,99 @@ namespace Roda.Common.Garrio
             || query.Any(char.IsDigit) && Number(id).Replace("+", "").Replace(" ", "").Contains(query.Replace(" ", "").TrimStart('+'), StringComparison.Ordinal);
 
         /// <summary>3960C: an account's chats, the latest written in first; with a query, those that match it.</summary>
+        /// <summary>Pinned above the other chats; keyed as <see cref="Names"/> are.</summary>
+        public HashSet<string> Favourites { get; } = new HashSet<string>();
+
+        public bool IsFavourite(string account, string id) => Favourites.Contains(NameKey(account, id));
+
+        public void SetFavourite(string account, string id, bool on)
+        {
+            if (on) Favourites.Add(NameKey(account, id));
+            else Favourites.Remove(NameKey(account, id));
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Chats with nothing since this day go into their service's Older folder; a month back when not set.</summary>
+        public DateTime? Since { get; private set; }
+
+        public void SetSince(DateTime? day)
+        {
+            Since = day?.Date;
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Never a favourite or an unread chat, nor one whose time nothing has told.</summary>
+        public bool Older(Conversation c)
+        {
+            var last = LastActivity(c);
+            return c.Unread == 0 && !IsFavourite(c.AccountId, c.Id) && last != default && last < (Since ?? _now().Date.AddDays(-30));
+        }
+
         public List<Conversation> ChatsOf(Account a, string query = "") => Conversations
             .Where(c => c.AccountId == a.Id && (query.Length == 0 || Matches(query, c.Title, c.Id)))
             .OrderByDescending(LastActivity).ThenBy(c => c.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+        /// <summary>The folder a chat is listed in within its service, "" for none, and what it is called there.
+        /// Ours: the folder's name is one of Roda's words, not a server's.</summary>
+        public (string Folder, bool Ours, string Title) Place(Account a, Conversation c)
+        {
+            // Messenger's own names; "e2ee_cutover" alone is an ordinary encrypted chat
+            string kept = c.Folder?.Replace("e2ee_cutover_", "") switch
+            {
+                "pending" => "Message requests",
+                "archived" => "Archived",
+                "other" => "Other",
+                "spam" => "Spam",
+                "montage" => "Stories",
+                _ => null
+            };
+            if (kept != null) return (kept, true, c.Title);
+            if (ServerChannel(a, c.Given) is var (server, channel)) return (server, false, c.Mine ?? channel);
+            return (c.Group ? "Groups" : "", true, c.Title);
+        }
+
+        /// <summary>A Discord server's channel, which the engine writes as "#channel · Server"; else null.</summary>
+        public static (string Server, string Channel)? ServerChannel(Account a, string name) =>
+            a.Protocol == Discord && name?.StartsWith('#') == true && name.IndexOf(" · ", StringComparison.Ordinal) is var at && at > 0
+                ? (name.Substring(at + 3), name.Substring(0, at)) : null;
+
+        /// <summary>The folders you opened or closed yourself.</summary>
+        public Dictionary<string, bool> Folds { get; } = new Dictionary<string, bool>();
+
+        public bool IsOpen(string key, bool byDefault) => Folds.TryGetValue(key, out var open) ? open : byDefault;
+
+        public void SetOpen(string key, bool open)
+        {
+            Folds[key] = open;
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        /// <summary>The accounts in the order you dragged them; one not placed yet comes last.</summary>
+        public List<string> Order { get; } = new List<string>();
+
+        public List<Account> Ordered => Accounts.OrderBy(a => Order.IndexOf(a.Id) is var at && at < 0 ? int.MaxValue : at).ToList();
+
+        /// <summary>Puts one account where another is.</summary>
+        public void Move(string account, string to)
+        {
+            var ids = Ordered.Select(a => a.Id).ToList();
+            int from = ids.IndexOf(account), at = ids.IndexOf(to);
+            if (from < 0 || at < 0 || from == at) return;
+            ids.RemoveAt(from);
+            ids.Insert(at, account);
+            Order.Clear();
+            Order.AddRange(ids);
+            Revision++;
+            Changed?.Invoke();
+        }
+
         /// <summary>3960C: the people who match and have no chat yet, by name.</summary>
         public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 ? new List<(string, string)>()
-            : a.Contacts.Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
+            : a.Contacts.Select(p => (p.Id, Name: NameOf(a.Id, p.Id, p.Name)))
+                .Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         private readonly Func<string, (string Key, object Value)[], bool> _send;
@@ -250,7 +384,11 @@ namespace Roda.Common.Garrio
         public event Action Changed;
 
         /// <summary>The engine has made the copy <see cref="OpenAttachment"/> asked for, at this path.</summary>
-        public event Action<string> FileReady;
+        public event Action<string, string> FileReady;   // the attachment's id, the engine's copy of it
+        /// <summary>An account's settings as the engine holds them, after they were asked for.</summary>
+        public event Action<string, Dictionary<string, object>> SettingsRead;
+        // What was asked for and not yet answered; the engine answers in order
+        private readonly Queue<(Attachment File, bool ToShow)> _asked = new Queue<(Attachment, bool)>();
 
         /// <summary>The engine could not do something the person asked for: "join", "logout" or "file", and why.</summary>
         public event Action<string, string> Failed;
@@ -300,6 +438,11 @@ namespace Roda.Common.Garrio
             Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.IsFile && !u.IsUnc ? u.LocalPath : null;
 
         /// <summary>The address of an attachment that may be opened in the browser, else null.</summary>
+        /// <summary>The first Facebook reel or video a message links to, else null: what can be played from its bubble.</summary>
+        public static string ReelLink(string text) =>
+            System.Text.RegularExpressions.Regex.Match(text ?? "", @"https?://(www\.|m\.)?(facebook\.com/(reel/|share/(r|v)/|watch[/?]|[^/\s]+/videos/)|fb\.watch/)\S+")
+                is { Success: true } found ? found.Value.TrimEnd('.', ',', ')') : null;
+
         public static string WebLink(string uri) =>
             Uri.TryCreate(uri, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)
                 ? u.AbsoluteUri : null;
@@ -308,6 +451,9 @@ namespace Roda.Common.Garrio
         {
             State = state;
             EngineReason = reason;
+            // An engine that is gone answers nothing: a picture not yet here is asked for again
+            if (state != GarrioState.Connected)
+                while (_asked.Count > 0) _asked.Dequeue().File.Asked = false;
             Changed?.Invoke();
         }
 
@@ -399,14 +545,27 @@ namespace Roda.Common.Garrio
         private void AskGroups(string accountId) => _send("groups", new (string, object)[] { ("account", accountId) });
 
         /// <summary>Asks for a readable copy of a file the engine keeps.</summary>
-        public void OpenAttachment(Conversation c, Attachment a) =>
-            _send("open_attachment", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("attachment", a.Id) });
+        public void OpenAttachment(Conversation c, Attachment a) => AskFor(c, a, false);
+
+        /// <summary>Asks once for a stored picture, to draw it in the chat; if it cannot be had, nothing is said.</summary>
+        public void Preview(Conversation c, Attachment a)
+        {
+            if (a.Asked) return;
+            a.Asked = true;
+            AskFor(c, a, true);
+        }
+
+        private void AskFor(Conversation c, Attachment a, bool toShow)
+        {
+            if (_send("open_attachment", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("attachment", a.Id) }))
+                _asked.Enqueue((a, toShow));
+        }
 
         /// <summary>Whether this service's engine does files, replies, read marks, presence, pictures, groups and signing out
-        /// (3940B-3949A). Only WhatsApp's newer plugin does, told by the setting it brought: an older one would drop an
-        /// attached file without a word.</summary>
+        /// (3940B-3949A). WhatsApp's newer plugin and Messenger do, told by the setting they bring: an older WhatsApp one
+        /// would drop an attached file without a word.</summary>
         public bool Extras(string protocol) =>
-            protocol == WhatsApp && _settings.TryGetValue(protocol, out var all) && all.Any(s => s.Key == "send_receipts");
+            (protocol == WhatsApp || protocol == Messenger) && _settings.TryGetValue(protocol, out var all) && all.Any(s => s.Key == "send_receipts");
 
         public bool HasExtras(Conversation c) => c != null && Extras(ProtocolOf(c));
 
@@ -583,6 +742,14 @@ namespace Roda.Common.Garrio
         public bool Join(string accountId, string link) =>
             _send("join", new (string, object)[] { ("account", accountId), ("link", link) });
 
+        /// <summary>Signs a service without a linked device off; the account and its sign-in are kept.</summary>
+        public bool SignOff(string accountId) => _send("disable_account", new (string, object)[] { ("account", accountId) });
+
+        public bool AskSettings(string accountId) => _send("account_settings", new (string, object)[] { ("account", accountId) });
+
+        public bool ChangeSettings(string accountId, IReadOnlyDictionary<string, object> changed) =>
+            _send("set_settings", new (string, object)[] { ("account", accountId), ("settings", changed) });
+
         /// <summary>3949A: takes this PC off the phone's Linked devices; the account and its chats stay.</summary>
         public bool SignOut(string accountId) => _send("logout", new (string, object)[] { ("account", accountId) });
 
@@ -666,12 +833,31 @@ namespace Roda.Common.Garrio
                 case "error":
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: ") })
+                    if (why.StartsWith("Cannot get the file: ", StringComparison.Ordinal) && _asked.Count > 0 && _asked.Dequeue().ToShow) return;
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
-                case "attachment":
-                    if (Str(body, "path") is { Length: > 0 } path) FileReady?.Invoke(path);
+                case "account_settings":
+                    if (body.TryGetProperty("values", out var values) && values.ValueKind == JsonValueKind.Object)
+                        SettingsRead?.Invoke(Str(body, "account"), values.EnumerateObject().ToDictionary(v => v.Name, v => v.Value.ValueKind switch
+                        {
+                            JsonValueKind.True => true,
+                            JsonValueKind.False => false,
+                            JsonValueKind.Number => (object)v.Value.GetInt32(),
+                            _ => v.Value.GetString() ?? ""
+                        }));
                     return;
+                case "attachment":
+                    if (Str(body, "path") is not { Length: > 0 } path) return;
+                    var (file, toShow) = _asked.Count > 0 ? _asked.Dequeue() : default;
+                    if (file != null) file.Copy = path;
+                    if (!toShow)
+                    {
+                        FileReady?.Invoke(Str(body, "attachment"), path);
+                        return;
+                    }
+                    Revision++;
+                    break;
                 case "sent":
                     Sent(body);
                     break;
@@ -686,7 +872,7 @@ namespace Roda.Common.Garrio
                     break;
                 case "groups":
                     if (AccountOf(body) is { } owner)
-                        owner.Groups = Items(body).Select(g => (Str(g, "id"), Str(g, "name"),
+                        owner.Groups = Items(body).Select(g => (Str(g, "id"), Called(Str(g, "name"), Str(g, "id"), true),
                             g.TryGetProperty("members", out var n) && n.TryGetInt32(out var members) ? members : 0)).ToList();
                     break;
                 case "members":
@@ -726,7 +912,7 @@ namespace Roda.Common.Garrio
             var pending = _pendingAdds.Count > 0 ? _pendingAdds.Dequeue() : (Protocol: "", Name: "");
             // Engine 0.1.0 names neither, so what was asked for is all there is; newer engines say, also for saved accounts
             string protocol = Str(body, "protocol"), name = Str(body, "name");
-            Accounts.Add(new Account { Id = id, Protocol = protocol.Length > 0 ? protocol : pending.Protocol, Name = name.Length > 0 ? name : pending.Name });
+            Accounts.Add(new Account { Id = id, Protocol = protocol.Length > 0 ? protocol : pending.Protocol, Name = name.Length > 0 ? name : pending.Name, Mine = NameOf(id, "", null) });
         }
 
         private Account AccountOf(JsonElement body) => Accounts.FirstOrDefault(x => x.Id == Str(body, "account"));
@@ -752,6 +938,7 @@ namespace Roda.Common.Garrio
             a.NeedsPassword = false;
             a.SignedOut = false;
             a.SelfId = Str(body, "self");
+            a.SelfName = Str(body, "self_name");
             _send("contacts", new (string, object)[] { ("account", a.Id) });
             if (!Extras(a.Protocol)) return;
             AskGroups(a.Id);
@@ -785,6 +972,7 @@ namespace Roda.Common.Garrio
                 : Accounts.LastOrDefault(x => x.Connected && x.Contacts.Count == 0) ?? Accounts.LastOrDefault(x => x.Connected);
             if (a == null) return;
             a.Contacts = Items(body).Select(i => (Str(i, "id"), Str(i, "name"))).ToList();
+            foreach (var c in Conversations.Where(c => c.AccountId == a.Id)) Learn(c, a.Contacts.FirstOrDefault(p => p.Id == c.Id).Name);
         }
 
         private void PromptSeen(JsonElement body)
@@ -826,6 +1014,7 @@ namespace Roda.Common.Garrio
             {
                 // A name learnt later comes as the same event again
                 if (Str(body, "title") is { Length: > 0 } renamed) known.Title = Called(renamed, id, known.Group);
+                Placed(known, body);
                 // open_dm for a contact that already has a chat answers with the same "conversation" event
                 if (opened) { _pendingOpens.Dequeue(); Select(known); }
                 return;
@@ -837,10 +1026,20 @@ namespace Roda.Common.Garrio
             string title = Str(body, "title");
             var added = new Conversation
             {
-                Id = id, AccountId = account, Title = Called(title, id, Str(body, "kind") == "group"), Group = Str(body, "kind") == "group"
+                Id = id, AccountId = account, Title = Called(title, id, Str(body, "kind") == "group"), Group = Str(body, "kind") == "group",
+                Mine = NameOf(account, id, null)
             };
+            Learn(added, Accounts.FirstOrDefault(x => x.Id == account)?.Contacts.FirstOrDefault(p => p.Id == id).Name);
             Conversations.Add(added);
+            Placed(added, body);
             if (opened) Select(added);   // the chat the user just asked for opens by itself
+        }
+
+        // Both are on every "conversation" event once the service has said them
+        private void Placed(Conversation c, JsonElement body)
+        {
+            c.Folder = Str(body, "folder");
+            if (LocalTime(Str(body, "last_activity")) is DateTime last) Touch(c, last);
         }
 
         /// <summary>The engine found that two chats are one (WhatsApp knows a person by two ids): what was on screen
@@ -883,6 +1082,7 @@ namespace Roda.Common.Garrio
                 if (text.StartsWith("> ", StringComparison.Ordinal))
                     text = text.IndexOf('\n') is var end && end >= 0 ? text.Substring(end + 1) : "";
             }
+            if (!own) Learn(c, Str(body, "from_name"));
             var attachments = Elements(body, "attachments").Select(ReadAttachment).ToList();
             c.Typing.Remove(from);
             Revision++;
@@ -1050,7 +1250,9 @@ namespace Roda.Common.Garrio
                 }
                 if (id != null ? live.Contains(id) : firstLive != null && local >= firstLive) continue;
                 var files = row.Count > 5 ? ReadAttachments(row[5]) : new List<Attachment>();
-                if (row[3].Length == 0 && files.Count == 0) continue;
+                // A deleted message of your own: its words were taken out of history, the row is kept
+                bool deleted = own && row.Count > 6 && row[6] == "deleted";
+                if (!deleted && row[3].Length == 0 && files.Count == 0) continue;
                 // A row holds the sender's id only: in a chat with one person that is the chat's name
                 var book = Accounts.FirstOrDefault(a => a.Id == c.AccountId)?.Contacts.FirstOrDefault(p => p.Id == row[1]).Name;
                 old.Add(new Line
@@ -1058,6 +1260,7 @@ namespace Roda.Common.Garrio
                     Id = id, From = own ? "You" : !c.Group && row[1] == c.Id ? c.Title : Called(book ?? "", row[1]), SenderId = row[1], Own = own,
                     Text = row[3], Time = local, Attachments = files
                 });
+                if (deleted && id != null) c.TakenBack.Add(id);
             }
             c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();
             foreach (var id in c.TakenBack.ToList()) TakeBack(c, id);
