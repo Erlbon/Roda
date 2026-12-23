@@ -368,7 +368,14 @@ namespace Roda.MenuBar
             {
                 try
                 {
-                    using Process started = engine.Launch(app.Package, (AndroidSize)(int)app.Size);
+                    string errorFile = engine.Can(WineDroidFeature.ErrorFile) ? Path.Combine(Path.GetTempPath(), "roda-launch-" + Guid.NewGuid().ToString("N") + ".txt") : null;
+                    Process started = engine.Launch(app.Package, (AndroidSize)(int)app.Size, errorFile);
+                    if (errorFile == null) started.Dispose();
+                    else
+                    {
+                        started.EnableRaisingEvents = true;
+                        started.Exited += (s, e) => { started.Dispose(); SayWhyItClosed(app, errorFile); };
+                    }
                     System.Threading.Thread.Sleep(2500);
                     Refresh();   // the running mark
                 }
@@ -377,6 +384,22 @@ namespace Roda.MenuBar
                     Ui(() => RodaMessage.Show(L("{0} could not be started: {1}", app.Name, ex.Message), L("Android apps"), RodaMessageImage.Error));
                 }
             });
+        }
+
+        /// <summary>F1: the engine writes why an app could not start, or stopped on an error, to the file it was given.</summary>
+        private static void SayWhyItClosed(AndroidTile app, string errorFile)
+        {
+            try
+            {
+                if (!File.Exists(errorFile)) return;
+                string text = File.ReadAllText(errorFile);
+                File.Delete(errorFile);
+                string why = WineDroidOutput.LaunchError(text);
+                if (why == null) return;
+                ShellLogger.Warning($"Android room: {app.Package} closed with an error: {text.Trim()}");
+                Ui(() => RodaMessage.Show(L("{0} closed because of an error: {1}", app.Name, why), L("Android apps"), RodaMessageImage.Error));
+            }
+            catch (Exception ex) { ShellLogger.Warning($"Android room: the error file of {app.Package}: {ex.Message}"); }
         }
 
         public void Stop(AndroidTile app)
@@ -423,17 +446,21 @@ namespace Roda.MenuBar
                     foreach (string apk in list)
                     {
                         try { Install(engine, apk, ask); }
-                        catch (Exception ex)
-                        {
-                            ShellLogger.Warning("Android room: adding " + apk + ": " + ex.Message);
-                            Ui(() => RodaMessage.Show(L("{0} could not be added: {1}", Path.GetFileName(apk), ex.Message), L("Android apps"), RodaMessageImage.Error));
-                        }
+                        catch (Exception ex) { AddFailed(apk, ex); }
                     }
                 }
                 finally { Refresh(); }
             });
         }
 
+        private static void AddFailed(string apk, Exception ex)
+        {
+            ShellLogger.Warning("Android room: adding " + apk + ": " + ex.Message);
+            Ui(() => RodaMessage.Show(L("{0} could not be added: {1}", Path.GetFileName(apk), ex.Message), L("Android apps"), RodaMessageImage.Error));
+        }
+
+        /// <summary>Up to the question. With <paramref name="ask"/> the question is Roda's own message, which does not wait
+        /// for the answer, so what follows a yes is <see cref="Add"/>, started by the answer.</summary>
         private void Install(WineDroid engine, string apk, bool ask)
         {
             // The file itself names the app (ApkFile, ported from WSA-Next), with no WineDroid needed; WineDroid's
@@ -473,8 +500,22 @@ namespace Roda.MenuBar
                 ApkVersionStanding.Same => L("{0} is already added. Add it again?", name),
                 _ => L("Add {0} to Roda?", name),
             };
-            if (ask && !Ui(() => MessageBox.Show(question, L("Android apps"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes))
-                return;
+            if (!ask) { Add(engine, apk, name, package); return; }
+            Ui(() => RodaMessage.Show(question, L("Android apps"), MessageBoxButton.YesNo, RodaMessageImage.Information, yes =>
+            {
+                if (yes != true) return;
+                Task.Run(() =>
+                {
+                    try { Add(engine, apk, name, package); }
+                    catch (Exception ex) { AddFailed(apk, ex); }
+                    finally { Refresh(); }
+                });
+            }));
+        }
+
+        /// <summary>What follows a yes: the folder, the install and the shortcut.</summary>
+        private void Add(WineDroid engine, string apk, string name, string package)
+        {
             if (!EnsureAndroidFolder()) return;
             WineDroidResult r = engine.Install(apk);
             if (!r.Ok)

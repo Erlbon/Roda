@@ -201,6 +201,32 @@ namespace Roda.Machines.Tests
             Assert.Equal("5", r.Answer["timestamp"].ToString());
         }
 
+        private WineDroid LaunchEngine(string features) => Engine(
+            "if \"%1\"==\"version\" goto version",
+            "echo %*> \"%~dp0args.txt\"",
+            "if \"%2\"==\"--error-file\" echo it stopped: no such method> \"%~3\"",
+            "exit /b 1",
+            ":version",
+            "echo {\"features\":[" + features + "]}");
+
+        [Fact]
+        public void AnAppThatCannotStartLeavesItsReasonInTheErrorFile()
+        {
+            WineDroid engine = LaunchEngine("\"error-file\"");
+            using (System.Diagnostics.Process p = engine.Launch("p", AndroidSize.Phone, File_("why.txt"))) p.WaitForExit();
+            Assert.Contains("--error-file", File.ReadAllText(File_("args.txt")));
+            Assert.Equal("it stopped: no such method", WineDroidOutput.LaunchError(File.ReadAllText(File_("why.txt"))));
+        }
+
+        [Fact]
+        public void AnEngineWithoutTheWordIsNotAskedForAnErrorFile()
+        {
+            WineDroid engine = LaunchEngine("");
+            using (System.Diagnostics.Process p = engine.Launch("p", AndroidSize.Phone, File_("why.txt"))) p.WaitForExit();
+            Assert.DoesNotContain("--error-file", File.ReadAllText(File_("args.txt")));
+            Assert.False(File.Exists(File_("why.txt")));
+        }
+
         [Fact]
         public void ASilentRunIsEnded() =>
             Assert.Equal(FDroidResult.Silent, Engine(Forever).RunFDroid(WineDroidArgs.FDroidRefresh(), silentMs: 500).Code);
@@ -230,6 +256,7 @@ namespace Roda.Machines.Tests
         {
             Assert.Equal(new[] { "launch", "p" }, WineDroidArgs.Launch("p", null));
             Assert.Equal(new[] { "launch", "--size", "tablet", "p" }, WineDroidArgs.Launch("p", AndroidSize.Tablet));
+            Assert.Equal(new[] { "launch", "--error-file", "f.txt", "p" }, WineDroidArgs.Launch("p", null, "f.txt"));
             Assert.Equal("large", WineDroidArgs.SizeWord(AndroidSize.LargePhone));
             Assert.Equal("phone", WineDroidArgs.SizeWord(AndroidSize.Phone));
         }

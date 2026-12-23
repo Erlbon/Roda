@@ -5,6 +5,7 @@
 //   - an old version, to see an update: winedroid fdroid get org.example.notes --version-code 1
 //   - a failed fetch of the list: write WineDroid's word for it ("offline") in <prefix>\fail.txt
 //   - an app that is open: "launch" shows nothing and ends by itself after 30 seconds
+//   - an app that cannot start: "launch --error-file <file> org.example.crash" writes why to the file and ends
 //   - an older search that answers after a newer one: search for "slow", then for something else
 using System;
 using System.Collections.Generic;
@@ -79,17 +80,26 @@ namespace Roda.WineDroidStandIn
             string command = args.FirstOrDefault();
             if (command == "fdroid") return FDroid(args.Skip(1).ToList());
             string size = Take(args, "--size");
+            string errorFile = Take(args, "--error-file");
             string package = args.Skip(1).FirstOrDefault(a => !a.StartsWith('-'));
             State state = Read();
             switch (command)
             {
-                case "version": return new { version = "0.0.0-stand-in", features = new[] { "prefix", "list-json", "icon", "keep-data", "size", "clear-data", "clear-cache", "fdroid" } };
+                case "version": return new { version = "0.0.0-stand-in", features = new[] { "prefix", "list-json", "icon", "keep-data", "size", "clear-data", "clear-cache", "fdroid", "error-file" } };
                 case "list":
                     return state.Installed.Select(i => (App: Find(i.Key), Code: i.Value))
                         .Select(i => new { package = i.App.Package, label = i.App.Label, version_name = Version(i.Code), version_code = i.Code, source_size = i.App.Size, data_size = 120_000 });
                 case "icon": Draw(Find(package), args[2], int.Parse(size)); return null;
                 case "uninstall": state.Installed.Remove(package); Write(state); return null;
-                case "launch": Thread.Sleep(30000); return null;
+                case "launch":
+                    if (package == "org.example.crash")
+                    {
+                        const string why = "the app stopped: a method of Android is not there yet";
+                        if (errorFile != null) File.WriteAllText(errorFile, why + "\nmore lines after the first\n");
+                        throw new Failure("crash", why);
+                    }
+                    Thread.Sleep(30000);
+                    return null;
                 case "clear-data" or "clear-cache": return null;
                 default: throw new Failure("usage", "the stand-in does not know \"" + command + "\"");
             }

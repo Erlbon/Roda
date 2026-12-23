@@ -2188,6 +2188,7 @@
   "Update the apps by itself": "Oppdater appene automatisk",
   "Once a day Roda looks for newer versions of the apps you have from F-Droid, and updates them. An app that is open is left alone until you close it.": "Én gang om dagen ser Roda etter nyere versjoner av appene du har fra F-Droid, og oppdaterer dem. En app som er åpen, får være i fred til du lukker den.",
   "Update to {0}": "Oppdater til {0}",
+  "{0} closed because of an error: {1}": "{0} ble lukket på grunn av en feil: {1}",
   "An update for an Android app is ready": "En oppdatering for en Android-app er klar",
   "Updates for {0} Android apps are ready": "Oppdateringer for {0} Android-apper er klare",
   "Updates for {0} parts and Android apps are ready": "Oppdateringer for {0} deler og Android-apper er klare",

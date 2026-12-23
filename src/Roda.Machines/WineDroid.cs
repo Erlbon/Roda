@@ -138,6 +138,7 @@ namespace Roda.Machines
         public const string ClearCache = "clear-cache";
         public const string Docked = "docked";
         public const string FDroid = "fdroid";
+        public const string ErrorFile = "error-file";
     }
 
     /// <summary>The answer of one winedroid.exe run.</summary>
@@ -266,6 +267,10 @@ namespace Roda.Machines
             catch { }
             return set;
         }
+
+        /// <summary>What an error file says to the user: its first line. Null when it holds nothing.</summary>
+        public static string LaunchError(string text) =>
+            (text ?? "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0);
 
         /// <summary>"version --json"'s version; null when not given.</summary>
         public static string ParseVersion(string text)
@@ -406,11 +411,13 @@ namespace Roda.Machines
         public static List<string> Uninstall(string package, bool keepData) =>
             keepData ? new List<string> { "uninstall", "--keep-data", package } : new List<string> { "uninstall", package };
 
-        /// <summary>Starts an installed app; the size only when this WineDroid takes one (2661B).</summary>
-        public static List<string> Launch(string package, AndroidSize? size)
+        /// <summary>Starts an installed app; the size only when this WineDroid takes one (2661B), and the file for the
+        /// reason when the app cannot start only when it can write one.</summary>
+        public static List<string> Launch(string package, AndroidSize? size, string errorFile = null)
         {
             var args = new List<string> { "launch" };
             if (size != null) { args.Add("--size"); args.Add(SizeWord(size.Value)); }
+            if (errorFile != null) { args.Add("--error-file"); args.Add(errorFile); }
             args.Add(package);
             return args;
         }
@@ -584,10 +591,13 @@ namespace Roda.Machines
             return r.Ok && File.Exists(pngPath);
         }
 
-        /// <summary>Starts an app in its own window and returns at once.</summary>
-        public Process Launch(string package, AndroidSize size)
+        /// <summary>Starts an app in its own window and returns at once. With an error file, a WineDroid that can writes
+        /// the reason there when the app cannot start or stops on an error (a file, since a pipe whose reader has gone
+        /// stops the program writing to it).</summary>
+        public Process Launch(string package, AndroidSize size, string errorFile = null)
         {
-            var psi = Start(WineDroidArgs.Launch(package, Can(WineDroidFeature.Size) ? size : (AndroidSize?)null));
+            var psi = Start(WineDroidArgs.Launch(package, Can(WineDroidFeature.Size) ? size : (AndroidSize?)null,
+                errorFile != null && Can(WineDroidFeature.ErrorFile) ? errorFile : null));
             psi.RedirectStandardOutput = false;
             psi.RedirectStandardError = false;
             return Process.Start(psi);
