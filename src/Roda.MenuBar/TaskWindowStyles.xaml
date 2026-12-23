@@ -1,0 +1,152 @@
+<!-- Roda addition (23 Dec 2026, 4213). Licensed under the Apache License 2.0, like the rest of this tree.
+     The Tasks window's list: headers over Roda's double line, flat rows with a thin line between them and a stripe in their
+     group's colour, the program's icon and name; and the group tiles. Theme brushes only. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common">
+    <Style x:Key="TaskHeader" TargetType="GridViewColumnHeader">
+        <Setter Property="Foreground" Value="{DynamicResource RodaMuted}" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridViewColumnHeader">
+                    <Grid>
+                        <deco:DecoBorder Background="Transparent" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1"
+                                         Rule="{DynamicResource RodaBarLine}" RuleEdge="Bottom" Padding="6,0,6,3">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </deco:DecoBorder>
+                        <Thumb Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="8" Margin="0,0,-4,0" Cursor="SizeWE">
+                            <Thumb.Template>
+                                <ControlTemplate TargetType="Thumb">
+                                    <Border Background="Transparent" />
+                                </ControlTemplate>
+                            </Thumb.Template>
+                        </Thumb>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="TaskHeaderRight" TargetType="GridViewColumnHeader" BasedOn="{StaticResource TaskHeader}">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+
+    <Style x:Key="TaskLine" TargetType="ListViewItem">
+        <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <Grid Background="Transparent">
+                        <Border Name="Back" />
+                        <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1" Opacity="0.35" />
+                        <Border Name="Stripe" Width="4" HorizontalAlignment="Left" Background="{Binding OwnColour}" />
+                        <GridViewRowPresenter VerticalAlignment="Stretch" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding Group}" Value="Roda">
+                            <Setter TargetName="Stripe" Property="Background" Value="{DynamicResource RodaAccent}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Group}" Value="Windows">
+                            <Setter TargetName="Stripe" Property="Background" Value="{DynamicResource RodaMuted}" />
+                            <Setter TargetName="Stripe" Property="Opacity" Value="0.55" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- one group with its totals; its DataContext is the window's Group, Tag "sel" marks the one shown -->
+    <Style x:Key="TaskGroupTile" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
+        <Setter Property="Margin" Value="3,0,3,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <deco:DecoBorder x:Name="Box" CornerRadius="4" BorderThickness="1" ClipContent="True"
+                                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}">
+                        <Grid>
+                            <Border Name="Stripe" Width="4" HorizontalAlignment="Left" Background="{Binding OwnColour}" />
+                            <ContentPresenter Margin="13,5,9,6" />
+                        </Grid>
+                    </deco:DecoBorder>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="sel">
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding Key}" Value="Roda">
+                            <Setter TargetName="Stripe" Property="Background" Value="{DynamicResource RodaAccent}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Key}" Value="Windows">
+                            <Setter TargetName="Stripe" Property="Background" Value="{DynamicResource RodaMuted}" />
+                            <Setter TargetName="Stripe" Property="Opacity" Value="0.55" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="TaskName">
+        <DockPanel HorizontalAlignment="Left" Margin="{Binding Indent}" ToolTip="{Binding File}">
+            <Button Name="Fold" Width="18" Height="24" Focusable="False" Visibility="Hidden" Cursor="Hand"
+                    AutomationProperties.Name="Show or hide the tasks under it">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <Path Name="Arrow" Data="M0,0 L4,4 L0,8" Stroke="{DynamicResource RodaBarText}" StrokeThickness="1.1"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Expanded}" Value="True">
+                                <Setter TargetName="Arrow" Property="RenderTransform">
+                                    <Setter.Value><RotateTransform Angle="90" /></Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+            <Grid Width="18" Height="18" Margin="2,0,8,0">
+                <deco:DecoBorder Name="NoIcon" Margin="2" CornerRadius="3" BorderThickness="1" BorderBrush="{DynamicResource RodaMuted}" Visibility="Collapsed" />
+                <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality" />
+            </Grid>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Note}" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        </DockPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Fold}" Value="True">
+                <Setter TargetName="Fold" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                <Setter TargetName="NoIcon" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>

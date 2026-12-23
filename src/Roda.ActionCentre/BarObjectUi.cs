@@ -26,7 +26,6 @@ namespace Roda.ActionCentre
                 case BarObject.Bluetooth: return "Bluetooth";
                 case BarObject.Keyboard: return "Keyboard layout";
                 case BarObject.Mouse: return "Mouse and keyboard";
-                case BarObject.Meter: return "CPU and RAM";
                 case BarObject.PowerPlan: return "Power plan";
                 case BarObject.Clipboard: return "Clipboard history";
                 case BarObject.LightDark: return "Light/dark";
@@ -51,8 +50,6 @@ namespace Roda.ActionCentre
                 case BarObject.Bluetooth: return "M7 8l10 8-5 4V4l5 4-10 8";
                 // 2891B (13 Dec 2026): the mouse of the bar item (MouseMenu.xaml), without its charge; the wheel drawn in line
                 case BarObject.Mouse: return "M12,3.5 C15.6,3.5 18,6 18,9.6 V14.4 C18,18 15.6,20.5 12,20.5 C8.4,20.5 6,18 6,14.4 V9.6 C6,6 8.4,3.5 12,3.5 Z M12,3.5 V11 M12,5.3 C12.6,5.3 13.1,5.8 13.1,6.4 V7.8 C13.1,8.4 12.6,8.9 12,8.9 C11.4,8.9 10.9,8.4 10.9,7.8 V6.4 C10.9,5.8 11.4,5.3 12,5.3 Z";
-                // 3181A (16 Dec 2026): two bars, the placeholder of the CPU and RAM item while its switch is off
-                case BarObject.Meter: return "M8 20V11 M16 20V5";
                 // 3833 (18 Dec 2026): the half dial of the power plan item with its knob on Balanced, for the lists and the placeholder
                 case BarObject.PowerPlan: return "M2.51 17.50 A9.5 9.5 0 0 1 4.94 11.64 M5.64 10.94 A9.5 9.5 0 0 1 11.50 8.51 M12.50 8.51 A9.5 9.5 0 0 1 18.36 10.94 M19.06 11.64 A9.5 9.5 0 0 1 21.49 17.50 M17.2 18 A5.2 5.2 0 1 0 6.8 18 A5.2 5.2 0 1 0 17.2 18 M12 18 L10.39 14.12";
                 // 1643A, 2920A (13 Dec 2026): clipboard outline icon on a 24 grid

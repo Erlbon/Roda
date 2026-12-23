@@ -15,6 +15,12 @@ namespace Roda.InfoStamp
         public int Pid;
         public int ParentPid;
         public string Name = "";
+        private string _title;
+        /// <summary>What the program calls itself ("Google Chrome"); the task's name until someone has looked it up.</summary>
+        public string Title { get => _title ?? Name; set => _title = value; }
+        /// <summary>The program file; null when the task has none.</summary>
+        public string File;
+        public string Group = TaskGroup.Yours;
         /// <summary>When the task started (local time); null when Windows gives none.</summary>
         public DateTime? Started;
         public long CpuTicks;
@@ -22,8 +28,9 @@ namespace Roda.InfoStamp
         public ulong PrivateBytes;
         public int Threads;
         public int SessionId;
-        /// <summary>Bytes read and written so far (files, network and devices, as Windows counts them); null when it may not be read.</summary>
-        public ulong? IoBytes;
+        /// <summary>Bytes read and written so far. Windows counts reads from its file cache and from pipes here too, so it is close to
+        /// the disk use, not exactly it; its "other" bytes (network, device control) are left out.</summary>
+        public ulong IoBytes;
         /// <summary>The share of the whole machine's CPU used since the last reading (0 to 1).</summary>
         public double CpuShare;
         public double DiskBytesPerSecond;
@@ -48,12 +55,10 @@ namespace Roda.InfoStamp
             {
                 t.HasWindow = windows.WithWindow.Contains(t.Pid);
                 t.NotResponding = windows.NotResponding.Contains(t.Pid);
-                t.IoBytes = TaskList.ReadIo(t.Pid);
                 if (_before.TryGetValue(t.Pid, out RunningTask then) && then.Started == t.Started && seconds > 0 && seconds < 30)
                 {
                     t.CpuShare = Math.Min(1, Math.Max(0, (double)(t.CpuTicks - then.CpuTicks) / machineTicks));
-                    if (t.IoBytes.HasValue && then.IoBytes.HasValue && t.IoBytes >= then.IoBytes)
-                        t.DiskBytesPerSecond = (t.IoBytes.Value - then.IoBytes.Value) / seconds;
+                    if (t.IoBytes >= then.IoBytes) t.DiskBytesPerSecond = (t.IoBytes - then.IoBytes) / seconds;
                 }
             }
             _before = new Dictionary<int, RunningTask>();
@@ -70,23 +75,6 @@ namespace Roda.InfoStamp
 
         [DllImport("ntdll.dll")]
         private static extern int NtQuerySystemInformation(int infoClass, IntPtr buffer, int length, out int returnLength);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool GetProcessIoCounters(IntPtr process, out IoCounters counters);
-
-        [DllImport("kernel32.dll")]
-        private static extern bool CloseHandle(IntPtr handle);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct IoCounters
-        {
-            public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount;
-        }
-
-        private const uint QueryLimitedInformation = 0x1000;
 
         /// <summary>Every task Windows reports, the idle process left out. A task's CPU and disk rates are not filled in here.</summary>
         public static List<RunningTask> Take()
@@ -113,7 +101,7 @@ namespace Roda.InfoStamp
 
         // SYSTEM_PROCESS_INFORMATION on x64 (offsets in bytes): 0 NextEntryOffset, 4 NumberOfThreads, 8 WorkingSetPrivateSize,
         // 32 CreateTime, 40 UserTime, 48 KernelTime, 56 ImageName (Length; the buffer pointer at 64), 80 UniqueProcessId,
-        // 88 InheritedFromUniqueProcessId, 100 SessionId.
+        // 88 InheritedFromUniqueProcessId, 100 SessionId, 232 ReadTransferCount, 240 WriteTransferCount.
         private static List<RunningTask> Parse(IntPtr buffer)
         {
             var list = new List<RunningTask>();
@@ -139,6 +127,7 @@ namespace Roda.InfoStamp
                         PrivateBytes = (ulong)Marshal.ReadInt64(entry, 8),
                         Threads = Marshal.ReadInt32(entry, 4),
                         SessionId = Marshal.ReadInt32(entry, 100),
+                        IoBytes = (ulong)Marshal.ReadInt64(entry, 232) + (ulong)Marshal.ReadInt64(entry, 240),
                     });
                 }
                 int next = Marshal.ReadInt32(entry, 0);
@@ -146,21 +135,6 @@ namespace Roda.InfoStamp
                 offset += next;
             }
             return list;
-        }
-
-        /// <summary>The bytes the task has read and written so far, or null when Windows does not let us ask.</summary>
-        public static ulong? ReadIo(int pid)
-        {
-            IntPtr handle = OpenProcess(QueryLimitedInformation, false, pid);
-            if (handle == IntPtr.Zero) return null;
-            try
-            {
-                return GetProcessIoCounters(handle, out IoCounters c) ? c.ReadTransferCount + c.WriteTransferCount + c.OtherTransferCount : (ulong?)null;
-            }
-            finally
-            {
-                CloseHandle(handle);
-            }
         }
     }
 
