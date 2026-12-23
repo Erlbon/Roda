@@ -1,5 +1,5 @@
 // Roda addition (16 Dec 2026, 3184B). Licensed under the Apache License 2.0.
-// One reader of the CPU's load and the memory, shared by the info stamp and the menu bar's CPU and RAM item: once a second
+// One reader of the CPU's, the memory's and the disk's load, shared by the info stamp and the Tasks menu: once a second
 // while either asks for it (Acquire/Release), so the same two Windows calls are made in one place.
 
 using System;

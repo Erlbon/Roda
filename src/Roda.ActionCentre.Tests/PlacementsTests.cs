@@ -6,12 +6,11 @@ namespace Roda.ActionCentre.Tests
     public class PlacementsTests
     {
         [Fact]
-        public void FreshInstall_everyObjectAtItsDefaultPlace_andSavesEmptyText()
+        public void FreshInstall_everyObjectInThePanel_andSavesEmptyText()
         {
             var p = new Placements();
-            foreach (BarObject o in Placements.All) Assert.Equal(Placements.DefaultPlace(o), p.Get(o));
+            foreach (BarObject o in Placements.All) Assert.True(p.IsInPanel(o));
             Assert.Equal("", p.ToString());
-            Assert.Equal(new[] { BarObject.Meter }, p.In(BarPlace.MenuBar));   // only the CPU and RAM item starts there (3181A)
         }
 
         [Fact]
@@ -51,7 +50,7 @@ namespace Roda.ActionCentre.Tests
         public void BadText_givesDefaults(string text)
         {
             var p = Placements.Parse(text);
-            foreach (BarObject o in Placements.All) Assert.Equal(Placements.DefaultPlace(o), p.Get(o));
+            foreach (BarObject o in Placements.All) Assert.True(p.IsInPanel(o));
         }
 
         // ---- 2553A (10 Dec 2026): the panel's three buttons move like the icons ----
@@ -61,7 +60,7 @@ namespace Roda.ActionCentre.Tests
         {
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Meter, BarObject.Keyboard,
+                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
                 BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
@@ -165,19 +164,18 @@ namespace Roda.ActionCentre.Tests
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, p.In(BarPlace.Panel));
-            Assert.Equal(new[] { BarObject.Volume, BarObject.Meter, BarObject.LightDark }, p.In(BarPlace.MenuBar));   // the CPU and RAM item starts in the menu bar (3181A)
+            Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark }, p.In(BarPlace.MenuBar));
         }
 
         [Fact]
-        public void CpuAndRam_startsInTheMenuBar_andSavesOnlyWhenMovedToThePanel()
+        public void ALayoutThatStillNamesTheRemovedCpuAndRamItem_keepsEverythingElse()
         {
-            Assert.Equal(BarPlace.MenuBar, new Placements().Get(BarObject.Meter));
-            Assert.Equal("", new Placements().ToString());
-
-            var moved = Placements.Parse("Meter=Panel");
-            Assert.True(moved.IsInPanel(BarObject.Meter));
-            Assert.Equal("Meter=Panel", moved.ToString());
-            Assert.Equal(RailGroup.Hardware, Placements.GroupOf(BarObject.Meter));
+            var p = Placements.Parse("Volume=MenuBar;Meter=Panel;Order=Volume,Meter,WiFi;Groups=Tray,+Mine,Hardware,Windows,State;Of=Meter:+Mine,Camera:+Mine");
+            Assert.True(p.IsInMenuBar(BarObject.Volume));
+            Assert.Equal("+Mine", p.Group(BarObject.Camera));
+            Assert.Equal(new[] { "Tray", "+Mine", "Hardware", "Windows", "State" }, p.Groups);
+            Assert.StartsWith("Volume=MenuBar;Order=Volume,WiFi,", p.ToString());
+            Assert.DoesNotContain("Meter", p.ToString());
         }
 
         [Fact]
@@ -197,7 +195,7 @@ namespace Roda.ActionCentre.Tests
             Assert.False(p.IsInMenuBar(BarObject.Volume));
             // nor numbers as objects (2553A: "7" would have been Timers), nor a place given as a number ("1" = MenuBar)
             var q = Placements.Parse("7=MenuBar;Dnd=1");
-            foreach (BarObject o in Placements.All) Assert.Equal(Placements.DefaultPlace(o), q.Get(o));
+            foreach (BarObject o in Placements.All) Assert.True(q.IsInPanel(o));
         }
 
         [Fact]
@@ -238,8 +236,8 @@ namespace Roda.ActionCentre.Tests
             var order = p.In(BarPlace.Panel).ToList();
             Assert.True(order.IndexOf(BarObject.Camera) >= 0 && order.IndexOf(BarObject.Dnd) > order.IndexOf(BarObject.Camera));   // each in its own group
             Assert.Equal(BarObject.Camera, order.First(o => Placements.GroupOf(o) == RailGroup.Windows));
-            Assert.Equal(Placements.All.Length - 1, order.Distinct().Count());   // all but the CPU and RAM item, which starts in the menu bar
-            Assert.Equal(order.Count, Placements.All.Length - 1);
+            Assert.Equal(Placements.All.Length, order.Distinct().Count());
+            Assert.Equal(order.Count, Placements.All.Length);
         }
 
         // 3950A-3952A (21 Dec 2026): own groups

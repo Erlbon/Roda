@@ -43,7 +43,7 @@ namespace Roda.MenuBar
         private readonly Button _flatTree = Flat(T("Flat list"));
         private readonly TextBlock _status = new TextBlock { Margin = new Thickness(10, 4, 10, 6) };
         private readonly Dictionary<TaskColumn, GridViewColumn> _columns = new Dictionary<TaskColumn, GridViewColumn>();
-        private readonly HashSet<TaskColumn> _shown = new HashSet<TaskColumn> { TaskColumn.Name, TaskColumn.Cpu, TaskColumn.Memory, TaskColumn.Disk, TaskColumn.RunningFor };
+        private readonly HashSet<TaskColumn> _shown = new HashSet<TaskColumn> { TaskColumn.Name, TaskColumn.Pid, TaskColumn.Cpu, TaskColumn.Memory, TaskColumn.Disk, TaskColumn.RunningFor };
         private List<RunningTask> _tasks = new List<RunningTask>();
         private TaskColumn _sort = TaskColumn.Cpu;
         private bool _descending = true;
@@ -130,7 +130,7 @@ namespace Roda.MenuBar
             return b;
         }
 
-        // ---- columns: Name, CPU, Memory, Disk, Running for; the rest on the header's right-click (3962A) ----
+        // ---- columns: Name, PID, CPU, Memory, Disk, Running for; PID and Started are ticks on the header's right-click (3962D) ----
 
         private void BuildColumns()
         {
@@ -266,7 +266,7 @@ namespace Roda.MenuBar
                 Pid = r.Task.Pid.ToString(),
                 Cpu = (r.Cpu * 100).ToString("0.0") + " %",
                 Memory = Bytes(r.Memory),
-                Disk = r.Task.IoBytes.HasValue || r.Below > 0 ? Bytes((ulong)r.Disk) + "/s" : "-",
+                Disk = Bytes((ulong)r.Disk) + "/s",
                 Running = r.Task.Started.HasValue ? Span(now - r.Task.Started.Value) : "-",
                 Started = r.Task.Started.HasValue ? r.Task.Started.Value.ToString("d MMM HH:mm") : "-",
                 Task = r.Task,

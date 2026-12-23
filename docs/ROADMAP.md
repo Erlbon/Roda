@@ -142,7 +142,8 @@ PC's screens and everyday programs, a program running as administrator, RodaPE r
 | 3936 | The logon-shell test list and new surfaces | Erlend, 21 Dec 2026, answer B: finish the VM list, no freeze. New surfaces may go on; a VM round runs before each release, and each release report says what the last round did not cover. **Decided; a way of working, nothing to build** |
 | 3937 | Roda's own switcher and Alt+Tab | Erlend, 21 Dec 2026, answer A: Alt+Tab stays Windows'. Roda's switcher, when built, gets its own key and the Switch button. What each tile shows, and whether it spans every screen and desktop, stay open. **Decided; nothing built now** |
 | 3938 | The height of a room's top | Erlend, 21 Dec 2026, answer K (Keep as is): the menu bar (29 px) and the room bar (30 px) stay, always there (2142A) |
-| 3960A-3968A | The task manager window (section 3bc) | Erlend, 21 Dec 2026: 3960A a window of its own from the Tasks menu's button and Ctrl+Shift+Esc, the menu stays the glance; 3961A one list, tree by default, Tree / Flat switch; 3962A columns Name, CPU, Memory, Disk, Running for, the rest on the header's right-click, sorted by CPU; 3963A two buttons End task (gentle) and End now (force), "End the whole tree" on right-click; 3964A a question only for system tasks, other users' tasks and Roda itself, core Windows tasks cannot be ended; 3965A "Try as administrator" per task; 3966C an Admin prompt button and Run new task with an "as administrator" tick; 3967A PowerShell 7 if installed, else 5.1, no cmd; 3968A the Windows Task Manager button stays in the menu. **Decided; the menu, the window, ending, guards, administrator retry and prompt built 21 Dec 2026, uncommitted, not run in the real bar or on LiberNT** |
+| 3960A-3968A | The task manager window (section 3bc) | Erlend, 21 Dec 2026: 3960A a window of its own from the Tasks menu's button and Ctrl+Shift+Esc, the menu stays the glance; 3961A one list, tree by default, Tree / Flat switch; 3962A (PID added 23 Dec 2026, 3962D) columns Name, PID, CPU, Memory, Disk, Running for, the rest on the header's right-click, sorted by CPU; 3963A two buttons End task (gentle) and End now (force), "End the whole tree" on right-click; 3964A a question only for system tasks, other users' tasks and Roda itself, core Windows tasks cannot be ended; 3965A "Try as administrator" per task; 3966C an Admin prompt button and Run new task with an "as administrator" tick; 3967A PowerShell 7 if installed, else 5.1, no cmd; 3968A the Windows Task Manager button stays in the menu. **Decided; the menu, the window, ending, guards, administrator retry and prompt built 21 Dec 2026, uncommitted, not run in the real bar or on LiberNT** |
+| 4210-4212 | One home for the load and the busiest programs (section 3bc) | Erlend, 23 Dec 2026: 4210 only the Tasks menu remains, the CPU and RAM item (3180A-3182A) goes; its button's icon is three live bars (CPU, memory, disk); 4211 the menu lists the busiest programs by disk too; 4212 the left side's menus can be reordered by dragging in the Arrange window, as a change of its own afterwards. **4210 and 4211 built on branch feat/tasks-live-bars, not merged, not run in the real bar; 4212 decided, not built** |
 | 2352A, 2353A, 2354C | Rooms and machines as desktops in a screen's row | Not built: a room still takes a whole screen, and its button steps through Windows' desktops |
 
 ### Dossier as Roda's file manager (16 Dec 2026, Dossier's questions 121B, 122A, 123A)
@@ -2287,6 +2288,8 @@ picker to change the options" beside it, "OS X pretty, not linux crontab". Agree
 
 ## 3av. Decided: CPU and RAM on the menu bar (16 Dec 2026, cards 3180-3185, all answered)
 
+**Replaced 23 Dec 2026 (4210, section 3bc):** the item is removed; the Tasks button shows the load. 3184B (one shared reader) stands. 3183B (red when Vigil says usage stayed high) is still not built and would now belong to the Tasks button.
+
 Erlend, 16 Dec 2026: "The small cpu and ram usage form would be nice to have, probably on the top menu bar." Page `topbar-meter` (outside the repo). Answers 3180A 3181A 3182A 3183B 3184B 3185A, every one the recommendation.
 
 | Card | What | State |
@@ -2526,7 +2529,7 @@ A web app is a shortcut in the user's Start menu folder "Web apps", as an Androi
 
 ## 3bc. Decided: the task manager, a Tasks menu and window (21 Dec 2026, questions 3960-3968, all answered)
 
-Answers, 21 Dec 2026: **3960A 3961A 3962A 3963A 3964A 3965A 3966C 3967A 3968A**, every one the recommendation except 3962, where the page's later recommendation was D (PID shown from the start); Erlend's answer was A, so PID is on the header's right-click until he says otherwise.
+Answers, 21 Dec 2026: **3960A 3961A 3962A 3963A 3964A 3965A 3966C 3967A 3968A**, every one the recommendation except 3962, where the page's later recommendation was D (PID shown from the start); Erlend's answer was A. **Changed 23 Dec 2026 to D** (Erlend: "the task window is not showing pid", "that was a mistake"): PID shows from the start.
 
 Erlend, 21 Dec 2026: "I want a task manager in the top menu bar", styled on the Machines and Programs menus with "a small graphic of CPU, RAM, disk etc." at the top; then: "We need to sort by start time/running time, be able to kill tasks gracefully/by force, and list tasks and subtasks. I would also think it is nice to have a start admin prompt from this window." Roda is a shell: it needs a task manager of its own (cards 3170-3179, 3173B: Roda's own Ctrl+Shift+Esc key). The target is LiberNT amd64 ("We will be building this on LiberNT").
 
@@ -2535,9 +2538,9 @@ Erlend, 21 Dec 2026: "I want a task manager in the top menu bar", styled on the 
 | Job of a task manager | State (21 Dec 2026) |
 |---|---|
 | Load graphs: CPU, memory, disk, last minute | **Built** (first slice, `src/Roda.MenuBar/TaskMenu.cs`, `TaskPanel.cs`, `src/Roda.InfoStamp/SystemLoad.cs`, `DiskLoad.cs`); uncommitted on branch `claude/task-manager-menu`. Disk is only the busiest disk's active time; no GPU, no network. Seen as a picture from a test program, not in the running bar |
-| The busiest programs by CPU and by memory | **Built**, six rows each, grouped by program name. Memory is the working set, not the private working set Windows shows: to fix (rule, no card) |
+| The busiest programs by CPU, by memory and by disk | **Built**, six rows each, grouped by program name, from the same readings as the Tasks window (23 Dec 2026, 4211). Memory is now the private working set. Disk is the bytes each program reads and writes; Windows counts reads from its file cache and from pipes there too, so it is close to the disk use, not exactly it. Programs under 0.1 MB/s are left out |
 | List of all tasks, with subtasks (tree) | **Built 21 Dec 2026, uncommitted** (3960A, 3961A): `src/Roda.MenuBar/TaskWindow.cs`, readings in `src/Roda.InfoStamp/TaskList.cs` (own `NtQuerySystemInformation` reader: parent, start time, private memory), tree in `TaskTree.cs`. Opens from the menu's "Open all tasks" button and Ctrl+Shift+Esc (Windows may keep that key for itself: not tried). Seen as a picture from a test program (491 tasks), not in the running bar |
-| Sort and search, start time and running time | **Built** (3962A): click a header; search by name or number; PID and Started on the header's right-click. Sort arrows on the header are not drawn |
+| Sort and search, start time and running time | **Built** (3962A): click a header; search by name or number; PID shows from the start (3962D, 23 Dec 2026), Started is on the header's right-click. Sort arrows on the header are not drawn |
 | End a task gently or by force, end a tree | **Built, ending not tried on a real window** (3963A): End task asks the windows to close (a task without one says so), End now stops it, "End the whole tree" on right-click, Delete key. Tested with real child processes |
 | Guard against ending the wrong task, Roda itself included | **Built** (3964A): core Windows tasks refused, Roda, services and system tasks asked first; the start time is checked, so a reused number is never ended |
 | Rights: end other users' or system tasks | **Built, not tried** (3965A): on "access denied" it offers "Try as administrator" through one elevated PowerShell. Whether UAC exists on LiberNT: to test |
@@ -2549,6 +2552,14 @@ Erlend, 21 Dec 2026: "I want a task manager in the top menu bar", styled on the 
 | Open Windows' own Task Manager | **Built** (button); its fate is 3968 |
 
 **On LiberNT (read from the notes of the 21 Dec 2026 runs, not re-measured here):** Roda runs as a program and as the Winlogon shell; WPF works (software rendering only); a click in Roda's menu started LiberNT's own `taskmgr.exe`; WMI and Bluetooth are "not implemented", so a WMI-based reading (as NABIZ's GPU counters) cannot be relied on. **Not tested on LiberNT:** the pdh.dll disk counter (`DiskLoad`), `Process.GetProcesses` with start times, `NtQuerySystemInformation` class 5, graceful close, UAC and elevation, PowerShell 5.1 and 7, `cmd.exe`. A reading that is not available shows a dash, never a false zero (today `SystemLoad` writes 0 when the disk counter gives nothing: to fix).
+
+**One home for the load (23 Dec 2026, 4210-4212).** Erlend, on the CPU and RAM item beside the Tasks menu: "I feel these two overlap", then "Keeping one as a gauge is a half-assed decision. Only one of these will remain".
+
+| Card | What | State |
+|---|---|---|
+| 4210 | The CPU and RAM item is removed. The Tasks button's icon is three live bars, CPU, memory and disk, each on a faint track, in one colour, instead of the still line graph; the tooltip gives the three numbers. Answer: "Three bars" | **Built** 23 Dec 2026: `src/Roda.MenuBar/LoadBars.cs`. A saved bar layout that still names the item keeps everything else (tested) |
+| 4211 | "Busiest by disk" as a third list in the Tasks menu, under the disk graph; "Nothing is using the disk" when quiet | **Built** 23 Dec 2026: `TaskPanel.cs`, `TaskTree.Busiest` |
+| 4212 | The menus on the bar's left side can be reordered among themselves by dragging in the Arrange window. Proposed with it: the Roda wheel stays first; the menus do not cross to the right side or the status panel | Decided, **not built**: a change of its own after 4210 |
 
 Order of work once answered: (1) a process snapshot (PID, parent, start time, path, private memory, CPU share, responding) with tests, and the fixes above; (2) the Tasks window with tree and flat list, sort and search; (3) End task, End now, End tree with the guards and the admin retry; (4) the admin prompt and Run new task; (5) hung programs, details, services, startup, network.
 

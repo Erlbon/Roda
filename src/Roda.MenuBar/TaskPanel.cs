@@ -1,7 +1,7 @@
 // Roda addition (21 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 // The Tasks menu's content, in the Programs and Machines menus' form: three small graphs on top (CPU, memory, disk, the last
-// minute) and under them the busiest programs by CPU and by memory. The numbers come from Roda.InfoStamp (SystemLoad,
-// BusiestPrograms, DiskLoad, the last ported from NABIZ, MIT: THIRD-PARTY-NOTICES.md). Built in code. Desktop build only.
+// minute) and under each the busiest programs. The numbers come from Roda.InfoStamp (SystemLoad, TaskSampler, and DiskLoad,
+// ported from NABIZ, MIT: THIRD-PARTY-NOTICES.md). Built in code. Desktop build only.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -22,23 +22,23 @@ namespace Roda.MenuBar
     internal sealed class TaskPanel : UserControl
     {
         private const int Rows = 6;
+        private const double QuietDisk = 100_000;   // bytes a second; every program writes a little all the time
 
         private readonly Action _openWindowsTaskManager;
         private readonly Action _openTasks;
         private readonly Sparkline _cpu = new Sparkline(), _memory = new Sparkline(), _disk = new Sparkline();
         private readonly TextBlock _cpuValue = Value(), _memoryValue = Value(), _diskValue = Value();
-        private readonly StackPanel _byCpu = new StackPanel(), _byMemory = new StackPanel();
+        private readonly StackPanel _byCpu = new StackPanel(), _byMemory = new StackPanel(), _byDisk = new StackPanel();
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        private List<ProcessSample> _before;
-        private DateTime _beforeAt;
-        private bool _reading;
+        private TaskSampler _sampler;
+        private bool _reading, _hasRates;
 
         internal TaskPanel(Action openWindowsTaskManager, Action openTasks)
         {
             _openWindowsTaskManager = openWindowsTaskManager;
             _openTasks = openTasks;
             ButtonLook.Use(this);
-            MinWidth = 640;
+            Width = 640;   // fixed: a long program name is cut short, it does not widen the menu
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             SetResourceReference(FontSizeProperty, "MediumFontSize");
             SetResourceReference(ForegroundProperty, "MenuItemForeground");
@@ -49,9 +49,10 @@ namespace Roda.MenuBar
             tiles.Children.Add(Tile(T("Memory"), _memoryValue, _memory));
             tiles.Children.Add(Tile(T("Disk"), _diskValue, _disk));
 
-            var lists = new UniformGrid { Columns = 2, Margin = new Thickness(6, 4, 6, 2) };
+            var lists = new UniformGrid { Columns = 3, Margin = new Thickness(6, 4, 6, 2) };
             lists.Children.Add(ListTile(T("Busiest by CPU"), _byCpu));
             lists.Children.Add(ListTile(T("Busiest by memory"), _byMemory));
+            lists.Children.Add(ListTile(T("Busiest by disk"), _byDisk));
 
             Button Footer(string text, Action act)
             {
@@ -77,14 +78,15 @@ namespace Roda.MenuBar
         /// <summary>The menu opened: draw what the reader holds now, and keep the picture moving once a second.</summary>
         internal void Open()
         {
-            _before = null;
+            _sampler = new TaskSampler();
+            _hasRates = false;
             Refresh();
             _timer.Start();
         }
 
         internal void Close() => _timer.Stop();
 
-        private void Refresh()
+        private async void Refresh()
         {
             var load = SystemLoad.Instance;
             Show(_cpu, _cpuValue, load.CpuHistory());
@@ -92,25 +94,28 @@ namespace Roda.MenuBar
             Show(_disk, _diskValue, load.DiskHistory());
             if (_reading) return;
             _reading = true;
-            var before = _before;
-            var beforeAt = _beforeAt;
-            Task.Run(() =>
+            TaskSampler sampler = _sampler;
+            try
             {
-                var now = BusiestPrograms.Take();
-                var at = DateTime.UtcNow;
-                (List<ProgramUse> ByCpu, List<ProgramUse> ByMemory)? top = before == null
-                    ? null
-                    : BusiestPrograms.Top(before, now, at - beforeAt, Environment.ProcessorCount, Rows);
-                Dispatcher.BeginInvoke(new Action(() =>
+                var tasks = await Task.Run(sampler.Read);
+                if (sampler != _sampler) return;   // closed and opened again meanwhile
+                Fill(_byMemory, TaskTree.Busiest(tasks, TaskColumn.Memory, Rows).Select(p => (p.Task.Name, Size(p.Memory))));
+                if (_hasRates)   // CPU and disk use need two readings
                 {
-                    _reading = false;
-                    _before = now;
-                    _beforeAt = at;
-                    if (top == null) return;
-                    Fill(_byCpu, top.Value.ByCpu.Select(p => (p.Name, Percent(p.Cpu))));
-                    Fill(_byMemory, top.Value.ByMemory.Select(p => (p.Name, Size(p.Bytes))));
-                }));
-            });
+                    Fill(_byCpu, TaskTree.Busiest(tasks, TaskColumn.Cpu, Rows).Where(p => p.Cpu > 0).Select(p => (p.Task.Name, Percent(p.Cpu))));
+                    Fill(_byDisk, TaskTree.Busiest(tasks, TaskColumn.Disk, Rows).Where(p => p.Disk >= QuietDisk).Select(p => (p.Task.Name, Rate(p.Disk))));
+                    if (_byDisk.Children.Count == 0) _byDisk.Children.Add(Muted(T("Nothing is using the disk")));
+                }
+                _hasRates = true;
+            }
+            catch (InvalidOperationException)
+            {
+                // Windows gives no task list: the graphs still show
+            }
+            finally
+            {
+                _reading = false;
+            }
         }
 
         private static void Show(Sparkline graph, TextBlock value, double[] history)
@@ -137,6 +142,12 @@ namespace Roda.MenuBar
             }
         }
 
+        private static string Rate(double bytesPerSecond)
+        {
+            double mb = bytesPerSecond / (1 << 20);
+            return (mb < 10 ? $"{mb:0.0}" : $"{mb:0}") + " MB/s";
+        }
+
         internal static string Percent(double share) => share > 0 && share < 0.01 ? "<1 %" : $"{Math.Round(share * 100):0} %";
 
         internal static string Size(ulong bytes) =>
@@ -148,6 +159,13 @@ namespace Roda.MenuBar
         {
             var v = new TextBlock { FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right };
             return v;
+        }
+
+        private static TextBlock Muted(string text)
+        {
+            var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
+            t.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return t;
         }
 
         private static DecoBorder Frame(UIElement child)

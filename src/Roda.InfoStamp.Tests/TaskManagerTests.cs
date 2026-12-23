@@ -29,6 +29,36 @@ namespace Roda.InfoStamp.Tests
         }
 
         [Fact]
+        public void Tasks_of_one_program_count_together_and_the_busiest_comes_first()
+        {
+            var tasks = new[] { T(10, 1, "chrome", 0.10, 300), T(11, 1, "Chrome", 0.15, 200), T(20, 1, "code", 0.20, 900), T(30, 1, "idle", 0, 100) };
+            tasks[2].DiskBytesPerSecond = 5;
+            tasks[3].DiskBytesPerSecond = 7;
+
+            var byCpu = TaskTree.Busiest(tasks, TaskColumn.Cpu, 2);
+            Assert.Equal(new[] { "chrome", "code" }, byCpu.Select(p => p.Task.Name));
+            Assert.Equal(0.25, byCpu[0].Cpu, 3);
+            Assert.Equal(500UL, byCpu[0].Memory);
+            Assert.Equal("code", TaskTree.Busiest(tasks, TaskColumn.Memory, 1)[0].Task.Name);
+            Assert.Equal(new[] { "idle", "code" }, TaskTree.Busiest(tasks, TaskColumn.Disk, 2).Select(p => p.Task.Name));
+        }
+
+        [Fact]
+        public void What_a_program_writes_to_a_file_is_counted_as_its_disk_use()
+        {
+            ulong Mine() => TaskList.Take().Single(t => t.Pid == Environment.ProcessId).IoBytes;
+            const int size = 8 << 20;
+            string file = System.IO.Path.GetTempFileName();
+            try
+            {
+                ulong before = Mine();
+                System.IO.File.WriteAllBytes(file, new byte[size]);
+                Assert.InRange(Mine() - before, (ulong)size, 2UL * size);
+            }
+            finally { System.IO.File.Delete(file); }
+        }
+
+        [Fact]
         public void A_tree_is_folded_to_its_roots_with_totals_and_opens_where_it_is_expanded()
         {
             var tasks = new[] { T(10, 1, "chrome", 0.05, 100), T(11, 10, "chrome", 0.10, 200), T(12, 10, "chrome", 0.01, 50), T(20, 1, "code", 0.20, 10) };

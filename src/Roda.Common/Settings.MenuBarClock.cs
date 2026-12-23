@@ -22,14 +22,6 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraMouse, value);
         }
 
-        // 3181A (16 Dec 2026): the CPU and RAM item, off until it is ticked in the menu bar items list
-        private bool _enableMenuExtraMeter;
-        public bool EnableMenuExtraMeter
-        {
-            get => _enableMenuExtraMeter;
-            set => Set(ref _enableMenuExtraMeter, value);
-        }
-
         // 935A: the sign that the microphone or camera is in use; it shows only while one is
         private bool _enableMenuExtraInUse = true;
         public bool EnableMenuExtraInUse

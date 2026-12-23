@@ -80,6 +80,16 @@ namespace Roda.InfoStamp
             return result;
         }
 
+        /// <summary>The programs that use the most of one thing, the busiest first: tasks of one name (many Chrome tasks) count together.</summary>
+        public static List<TaskRow> Busiest(IReadOnlyList<RunningTask> tasks, TaskColumn by, int count) =>
+            Order(tasks.GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Select(g => new TaskRow
+            {
+                Task = g.First(),
+                Cpu = g.Sum(t => t.CpuShare),
+                Memory = (ulong)g.Sum(t => (long)t.PrivateBytes),
+                Disk = g.Sum(t => t.DiskBytesPerSecond),
+            }), by, true).Take(count).ToList();
+
         /// <summary>A number is a task's parent only when that task is running and started first; Windows reuses numbers.</summary>
         private static bool IsParent(Dictionary<int, RunningTask> byPid, RunningTask child)
         {
