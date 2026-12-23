@@ -1,6 +1,8 @@
 // Roda addition (22 Dec 2026): Roda and the fanum.exe in Spokes/Spoke-Fanum understand each other. No screen is taken.
 using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Windows.Threading;
 using Roda.Common.Fanum;
@@ -14,6 +16,9 @@ namespace Roda.Settings.Tests
     {
         // A one-pixel PNG
         private static readonly byte[] Picture = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+
+        public FanumClientTests() =>
+            FanumProgram.Folder = () => typeof(FanumClientTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "FanumFolder").Value;
 
         [Fact]
         public void A_grab_Roda_kept_is_saved_and_Fanums_texts_have_Norwegian()

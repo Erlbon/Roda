@@ -70,7 +70,16 @@ namespace Roda.Machines
         }
 
         /// <summary>How a match reads in the list: "Connect to Work PC (Remote Desktop)".</summary>
-        public static string Label(Machine m) => MachinesText.L("Connect to {0} ({1})", m.DisplayName, KindWord(m));
+        public static string Label(Machine m) => m.Kind != MachineKind.Container ? MachinesText.L("Connect to {0} ({1})", m.DisplayName, KindWord(m))
+            : MachinesPanelModel.IsUp(m) ? MachinesText.L("Open {0} ({1})", m.DisplayName, KindWord(m))
+            : MachinesText.L("Start {0} ({1})", m.DisplayName, KindWord(m));
+
+        /// <summary>Does what <see cref="Label"/> says: a stopped container is started, as the words say, and not opened.</summary>
+        public static void Run(MachinesService service, Machine m)
+        {
+            if (m.Kind == MachineKind.Container && !MachinesPanelModel.IsUp(m)) service?.StartOnly(m);
+            else service?.Connect(m);
+        }
 
         public static string KindWord(Machine m) => m.Kind switch
         {
@@ -82,6 +91,7 @@ namespace Roda.Machines
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
+            MachineKind.Container => m.Engine,
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => MachinesText.L("Remote Desktop"),
         };

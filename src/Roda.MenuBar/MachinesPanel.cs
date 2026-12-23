@@ -1,7 +1,7 @@
 // Roda addition (13 Dec 2026, roadmap 3aq, slice 1). Licensed under the Apache License 2.0, like the rest of this tree.
-// The Machines menu's content in the Programs menu's form (Erlend, 13 Dec 2026): a search box, Groups / A to Z, Add, a
-// band of the running machines, and columns of boxes, each box a kind of thing (Virtual machines, Outgoing connections,
-// Incoming connections, Tools). What is shown is worked out in Roda.Machines (MachinesPanelModel); this draws it.
+// The Machines menu's content in the Programs menu's form (Erlend, 13 Dec 2026): a search box, Groups / A to Z, Tools,
+// Edit, Add, and columns of boxes: what runs here (Virtual machines, Containers) and where he can go (Other computers).
+// At the bottom, outside what scrolls, one bar for each service that someone uses on this PC (23 Dec 2026). What is shown is worked out in Roda.Machines (MachinesPanelModel); this draws it.
 // Built in code, not XAML: the lines are made from the model each time it changes. Desktop build only.
 #if !RODAPE
 using System;
@@ -34,6 +34,10 @@ namespace Roda.MenuBar
         private readonly Button _atoZButton = new Button { Content = L("A to Z") };
         private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         private readonly StackPanel _content = new StackPanel();
+        private readonly StackPanel _incoming = new StackPanel { Margin = new Thickness(8, 2, 8, 6) };
+        private readonly IncomingBarList _bars = new IncomingBarList();
+        private string _barsSignature;
+        private readonly Ellipse _toolsMark = new Ellipse { Width = 7, Height = 7, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
 
         private readonly ToggleButton _editToggle = new ToggleButton { Content = L("Edit"), Padding = new Thickness(13, 3, 13, 3), Margin = new Thickness(0, 0, 8, 0) };
         private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
@@ -41,7 +45,8 @@ namespace Roda.MenuBar
         private bool _atoZ;
         private bool _editing;   // 2970B: Edit mode; ends when the panel opens again
         private string _editId;   // the line whose editor is open (one at a time)
-        private TextBox _editName, _editTags;
+        private TextBox _editName, _editTags, _editWeb;
+        private readonly HashSet<string> _openProjects = new HashSet<string>();   // the projects whose containers show; closed again when the panel opens
         private CheckBox _editPin;
         private string _tag;
         private string _signature;
@@ -72,6 +77,16 @@ namespace Roda.MenuBar
             DockPanel.SetDock(_editToggle, Dock.Right);
             top.Children.Add(_editToggle);
 
+            var tools = Pill(L("Tools"), null);
+            var toolsWord = new StackPanel { Orientation = Orientation.Horizontal };
+            toolsWord.Children.Add(new TextBlock { Text = L("Tools"), VerticalAlignment = VerticalAlignment.Center });
+            toolsWord.Children.Add(_toolsMark);   // something here needs mending
+            tools.Content = toolsWord;
+            tools.Margin = new Thickness(0, 0, 8, 0);
+            Press(tools, () => ShowToolsMenu(tools));
+            DockPanel.SetDock(tools, Dock.Right);
+            top.Children.Add(tools);
+
             var mode = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 10, 0), Child = _modeButtons };
             mode.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             mode.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
@@ -89,6 +104,7 @@ namespace Roda.MenuBar
             _editHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             root.Children.Add(_editHint);
             root.Children.Add(_scroll);
+            root.Children.Add(_incoming);
             Content = root;
             AllowDrop = true;
             DragOver += OnRdpDragOver;
@@ -166,6 +182,7 @@ namespace Roda.MenuBar
                     if (first != null)
                     {
                         e.Handled = true;
+                        if (first.Kind == MachineKind.Container) { OpenContainer(first, _search); break; }
                         _close();
                         _service.Connect(first);
                     }
@@ -245,6 +262,20 @@ namespace Roda.MenuBar
             menu.IsOpen = true;
         }
 
+        /// <summary>What was the Tools box: the programs behind the machines, and what needs mending first.</summary>
+        private void ShowToolsMenu(UIElement anchor)
+        {
+            var menu = new ContextMenu();
+            foreach (var l in _view?.Tools ?? new List<PanelLine>())
+            {
+                var line = l;
+                var mi = new MenuItem { Header = l.Text, IsEnabled = l.Tool != null };
+                mi.Click += (s, e) => { e.Handled = true; _close(); RunTool(line.Tool.Value, line.ProgramId); };
+                menu.Items.Add(mi);
+            }
+            ShowMenu(menu, anchor);
+        }
+
         // ---- Edit mode (2970B): a click on a line opens its editor under it, one line at a time ----
 
         private void ToggleEdit()
@@ -266,10 +297,10 @@ namespace Roda.MenuBar
         {
             if (_editId == null) return;
             var m = _view?.Boxes.SelectMany(b => b.Lines).Select(l => l.Machine).FirstOrDefault(x => x != null && x.Id == _editId);
-            string name = _editName?.Text, tags = _editTags?.Text;
+            string name = _editName?.Text, tags = _editTags?.Text, web = _editWeb?.Text;
             bool pinned = _editPin?.IsChecked == true;
             _editId = null;
-            if (m != null) MachineActions.SaveEdit(m, name, tags, pinned);
+            if (m != null) MachineActions.SaveEdit(m, name, tags, pinned, web);
         }
 
         private void OpenEditor(Machine m)
@@ -284,8 +315,11 @@ namespace Roda.MenuBar
         {
             _editName = new TextBox { Text = m.DisplayName, MinWidth = 220, Margin = new Thickness(0, 2, 0, 2) };
             _editTags = new TextBox { Text = string.Join(", ", m.Tags), MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
-            _editPin = new CheckBox { Content = L("Pin to the band"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
-            foreach (var box in new[] { _editName, _editTags })
+            _editPin = new CheckBox { Content = L("Pin to the top of its box"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
+            // a container is not pinned; it has the address of its web page to set instead (3r, 23 Dec 2026)
+            _editWeb = m.Kind != MachineKind.Container ? null
+                : new TextBox { Text = m.WebAddress ?? "", MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
+            foreach (var box in new[] { _editName, _editTags, _editWeb }.Where(b => b != null))
             {
                 box.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");
                 box.SetResourceReference(TextBox.CaretBrushProperty, "RodaBarText");
@@ -309,7 +343,7 @@ namespace Roda.MenuBar
             }
             Row(0, L("Name"), _editName);
             Row(1, L("Tags"), _editTags);
-            Row(2, "", _editPin);
+            if (_editWeb != null) Row(2, L("Web page"), _editWeb); else Row(2, "", _editPin);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             if (MachineActions.CanRemoveFromList(m))
             {
@@ -337,8 +371,9 @@ namespace Roda.MenuBar
             SetTag(null, false);
             _editing = false;   // Edit mode ends when the panel closes, as the Programs menu's does
             _editId = null;
+            _openProjects.Clear();
             ShowEdit();
-            _scroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 120);
+            _bars.Clear();
             Refresh(true);
             FindProgramsInBackground();
             // after the menu has taken the keyboard, so typing right after opening lands in the box
@@ -369,6 +404,7 @@ namespace Roda.MenuBar
         {
             if ((_menuOpen || _editId != null) && !force) return;   // an open editor is not redrawn under the typing
             var svc = _service;
+            DrawIncoming(force);
             var view = MachinesPanelModel.Build(svc.Current, svc.Store.Data, new PanelQuery
             {
                 Search = _search.Text,
@@ -376,6 +412,8 @@ namespace Roda.MenuBar
                 AtoZ = _atoZ,
                 ShowHidden = svc.Store.Data.ShowHidden,
                 ShowStoppedContainers = svc.Store.Data.ShowStoppedContainers,
+                ShowOffline = svc.Store.Data.ShowOffline,
+                OpenProjects = _openProjects,
                 HyperVManagerPresent = System.IO.File.Exists(HyperV.ManagerPath),
                 SpiceViewerFound = svc.Current.QemuMachines.Any(m => m.SpicePort > 0) && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null,
                 ProgramsFound = _programsFound,
@@ -388,7 +426,8 @@ namespace Roda.MenuBar
 
         /// <summary>The words on screen, for the developer tools.</summary>
         internal string[] TextLines() => _view == null ? Array.Empty<string>()
-            : _view.Boxes.SelectMany(b => new[] { b.Heading }.Concat(b.Lines.Select(l => l.Machine != null ? l.Machine.DisplayName : l.Text))).ToArray();
+            : _view.Boxes.SelectMany(b => new[] { b.Heading }.Concat(b.Lines.Select(l => l.Text ?? l.Machine?.DisplayName)))
+                .Concat(Incoming.Bars(_service.Current.Incoming).Select(b => b.Title + ": " + b.Text)).ToArray();
 
         private void SetTag(string tag, bool refresh)
         {
@@ -410,15 +449,9 @@ namespace Roda.MenuBar
             _content.Children.Clear();
             bool dark = IsDark();
 
-            if (view.Band.Count > 0)
-            {
-                var tiles = new WrapPanel();
-                foreach (var m in view.Band) tiles.Children.Add(Tile(m));
-                var band = new DecoBorder { Child = tiles, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(8, 4, 8, 4), HorizontalAlignment = HorizontalAlignment.Left };
-                band.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
-                band.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-                _content.Children.Add(band);
-            }
+            bool mend = view.Tools.Any(l => l.IsFix);
+            _toolsMark.Visibility = mend ? Visibility.Visible : Visibility.Collapsed;
+            _toolsMark.Fill = Amber;
 
             if (view.Boxes.Count == 0 && view.Narrowed)
             {
@@ -451,15 +484,85 @@ namespace Roda.MenuBar
             }
         }
 
+        /// <summary>Told by the text, which is one plain colour in every theme; the ground is a picture or a gradient in some
+        /// (Metal, Wood), and those read as light before 23 Dec 2026.</summary>
         internal static bool IsDark()
         {
-            if (System.Windows.Application.Current?.TryFindResource("RodaBarRise") is SolidColorBrush b)
+            if (System.Windows.Application.Current?.TryFindResource("RodaBarText") is SolidColorBrush b)
             {
                 var c = b.Color;
-                return (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255 < 0.5;
+                return (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255 > 0.5;
             }
             return false;
         }
+
+        private static Brush Amber => Brush(IsDark() ? "#F0C36A" : "#B26A00");
+
+        // ---- who is connected to this PC: one bar for each service, at the bottom (23 Dec 2026) ----
+
+        /// <summary>Draws the bars, when what they say has changed. They are under the part that scrolls, so a long list of
+        /// containers does not push them out of sight, and the menu hangs from the top, so a new bar moves nothing above it.</summary>
+        private void DrawIncoming(bool force)
+        {
+            var bars = _bars.Update(Incoming.Bars(_service.Current.Incoming));
+            string signature = string.Join("|", bars);
+            if (!force && signature == _barsSignature) return;
+            _barsSignature = signature;
+            _incoming.Children.Clear();
+            foreach (var bar in bars.Take(IncomingBarList.Most)) _incoming.Children.Add(IncomingRow(bar));
+            int more = bars.Count - IncomingBarList.Most;
+            if (more > 0) _incoming.Children.Add(IncomingRow(null, more == 1 ? L("and 1 more service") : L("and {0} more services", more)));
+            if (bars.Count == 0) _incoming.Children.Add(IncomingRow(null, L("Nobody is connected to this PC")));
+            _scroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 126 - _incoming.Children.Count * 31);
+        }
+
+        private UIElement IncomingRow(IncomingBar bar, string words = null)
+        {
+            var grid = new Grid();
+            foreach (var width in new[] { new GridLength(24), GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            grid.ColumnDefinitions[1].MinWidth = bar == null ? 0 : 130;
+
+            var icon = new Path
+            {
+                Data = Geometry.Parse(IconOf(bar?.Kind)), StrokeThickness = 1.4, Width = 16, Height = 16, Stretch = Stretch.None,
+                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            if (bar != null && bar.IsControl && !bar.Ended) icon.Stroke = Amber;
+            else icon.SetResourceReference(Shape.StrokeProperty, "RodaMuted");
+            Put(grid, icon, 0);
+
+            if (bar != null) Put(grid, new TextBlock { Text = bar.Title, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) }, 1);
+            // the panel is as wide as its boxes; a long text ends in "..." and never makes it wider
+            var text = new TextBlock { Text = bar == null ? words : bar.Ended ? L("{0} (ended)", bar.Text) : bar.Text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Width = 0, HorizontalAlignment = HorizontalAlignment.Left };
+            if (bar == null || !bar.IsControl || bar.Ended) text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            text.ToolTip = text.Text;
+            var room = new Border { Child = text, Background = Brushes.Transparent };
+            room.SizeChanged += (s, e) => text.Width = e.NewSize.Width;
+            Put(grid, room, 2);
+
+            var button = bar?.SessionId > 0
+                ? SmallButton(L("Disconnect"), L("Ends the connection; the programs in the session keep running"), () => _service.DisconnectIncoming(bar.SessionId))
+                : SmallButton(L("Details"), L("Who is connected, what is open to others, and the last 30 days"), IncomingConnectionsWindow.ShowFor);
+            AutomationProperties.SetName(button, bar == null ? L("Details") : bar.Title + ": " + (bar.SessionId > 0 ? L("Disconnect") : L("Details")));
+            Put(grid, button, 3);
+
+            var row = new DecoBorder { Child = grid, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(6, 3, 4, 3), MinHeight = 30 };
+            row.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            if (bar != null) AutomationProperties.SetName(row, bar.Title + ": " + text.Text);
+            return row;
+        }
+
+        private static string IconOf(IncomingKind? kind) => kind switch
+        {
+            IncomingKind.RemoteDesktop or IncomingKind.Vnc or IncomingKind.TailRemote => "M1.5,2.5 H14.5 V11 H1.5 Z M5.5,14 H10.5 M8,11 V14",
+            IncomingKind.Ssh or IncomingKind.RemotePowerShell => "M1.5,2.5 H14.5 V13.5 H1.5 Z M4,6 L6.5,8 L4,10 M8,10.5 H11.5",
+            IncomingKind.SharedFolders => "M1.5,3.5 H6 L7.5,5.5 H14.5 V13 H1.5 Z",
+            IncomingKind.Ftp => "M5,13.5 V2.5 M2,5.5 L5,2.5 L8,5.5 M11,2.5 V13.5 M8,10.5 L11,13.5 L14,10.5",
+            IncomingKind.Containers => "M8,1.5 L14,4.5 V11.5 L8,14.5 L2,11.5 V4.5 Z M2,4.5 L8,7.5 L14,4.5 M8,7.5 V14.5",
+            IncomingKind.Programs => "M1.5,2.5 H14.5 V13.5 H1.5 Z M1.5,5.5 H14.5",
+            _ => "M7,2.5 H13.5 V13.5 H7 M1.5,8 H9.5 M6.5,5 L9.5,8 L6.5,11",
+        };
 
         private UIElement Box(PanelBox box, bool dark)
         {
@@ -497,9 +600,8 @@ namespace Roda.MenuBar
             Refresh(true);
         }
 
-        /// <summary>The box's colour (2980A: the one chosen in Settings, else its default: Outgoing green, Incoming purple,
-        /// Tools neutral, File transfer blue); the heading is always words as well. The tints sit on the theme's own ground,
-        /// so they hold in light and dark.</summary>
+        /// <summary>The box's colour (2980A: the one chosen in Settings, else the theme's own ground); the heading is always words
+        /// as well. The tints sit on the theme's own ground, so they hold in light and dark.</summary>
         private static void Paint(BoxColour colour, DecoBorder frame, TextBlock heading, bool dark)
         {
             if (colour != null)
@@ -521,17 +623,97 @@ namespace Roda.MenuBar
         {
             if (l.Machine != null) return MachineLine(l);
             if (l.Peer != null) return PeerLine(l);
-            if (l.Incoming) return IncomingLine(l);
-            if (l.IsGroup) return GroupLine(l);
+            if (l.IsCaption) return Caption(l.Text);
+            if (l.Project != null) return ProjectLine(l);
             return ToolLine(l, dark);
         }
 
-        /// <summary>A compose project's name over its containers (1955C).</summary>
-        private static UIElement GroupLine(PanelLine l)
+        /// <summary>A compose project of several containers (3r, 23 Dec 2026): one light and the name; a click opens its parts
+        /// under it.</summary>
+        private UIElement ProjectLine(PanelLine l)
         {
-            var text = new TextBlock { Text = l.Text, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0) };
-            text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            return Row(text, false);
+            var grid = new Grid();
+            for (int i = 0; i < 4; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 2 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            Put(grid, Dot(DotBrush(l.Project.Light), true), 0);
+            Put(grid, new TextBlock { Text = l.Text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 170 }, 1);
+            var arrow = new TextBlock { Text = l.IsOpen ? "▾" : "▸", Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            arrow.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            Put(grid, arrow, 2);
+            if (l.Note != null) Put(grid, Note(l.Note), 3);
+
+            var row = Row(grid, true);
+            row.Cursor = Cursors.Hand;
+            row.ToolTip = string.Join(", ", new[] { l.Project.Engine, L("{0} of {1} running", l.Project.Running, l.Project.Containers.Count) });
+            AutomationProperties.SetName(row, l.Note == null ? l.Text : l.Text + ", " + l.Note);
+            Click(row, () =>
+            {
+                if (!_openProjects.Remove(l.Project.Key)) _openProjects.Add(l.Project.Key);
+                Refresh(true);
+            });
+            OnMenu(row, () => ShowMenu(MachineActions.MenuFor(l.Project, _close), row));
+            return row;
+        }
+
+        /// <summary>A click on a container: its web page where it has one that can answer, else what can be done with it. A
+        /// stopped one is never started by a click.</summary>
+        private void OpenContainer(Machine m, UIElement anchor)
+        {
+            if (m.State == MachineState.Running && ContainerWeb.Candidates(m).Count > 0)
+            {
+                _close();
+                _service.Connect(m);
+            }
+            else ShowMachineMenu(m, anchor);
+        }
+
+        private static TextBlock Note(string text)
+        {
+            var note = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+            note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return note;
+        }
+
+        /// <summary>The right button, and on the keyboard the menu key or Shift+F10: a line without "..." has its menu here.</summary>
+        private static void OnMenu(FrameworkElement row, Action show)
+        {
+            row.PreviewMouseRightButtonUp += (s, e) => { e.Handled = true; show(); };
+            row.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Apps && !(e.SystemKey == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)) return;
+                e.Handled = true;
+                show();
+            };
+        }
+
+        private static UIElement Caption(string text)
+        {
+            var caption = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(4, 5, 4, 1) };
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return caption;
+        }
+
+        /// <summary>The name, and under it the quiet line of what runs or is connected.</summary>
+        private static UIElement NameAndLive(string name, string live)
+        {
+            var word = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            if (string.IsNullOrEmpty(live)) return word;
+            var under = new TextBlock { Text = live, FontSize = 11.5, FontFamily = RodaFonts.Small, TextTrimming = TextTrimming.CharacterEllipsis };
+            under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            stack.Children.Add(word);
+            stack.Children.Add(under);
+            return stack;
+        }
+
+        /// <summary>Another computer's light: green while this PC is connected to it, an empty ring when it can be reached, grey
+        /// when it is offline.</summary>
+        private static Ellipse OtherDot(PanelLine l)
+        {
+            if (!l.IsRing) return Dot(DotBrush(l.On == true ? MachineState.Running : MachineState.Off), l.HasDot);
+            var ring = Dot(Brushes.Transparent, true);
+            ring.StrokeThickness = 1.5;
+            ring.SetResourceReference(Shape.StrokeProperty, "RodaMuted");
+            return ring;
         }
 
         /// <summary>A line of a box; one that can be pressed is lit under the pointer.</summary>
@@ -555,9 +737,9 @@ namespace Roda.MenuBar
             var grid = new Grid();
             for (int i = 0; i < 6; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
 
-            // a remote computer has a dot only while a Remote Desktop or SSH window to it is open (10 Dec 2026)
-            Put(grid, Dot(l.On is bool online ? DotBrush(online ? MachineState.Running : MachineState.Off) : DotBrush(m.State), l.HasDot), 0);
-            Put(grid, new TextBlock { Text = m.DisplayName, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, 1);
+            Put(grid, m.IsRemote ? OtherDot(l) : Dot(DotBrush(m.State), l.HasDot), 0);
+            Put(grid, NameAndLive(l.Text ?? m.DisplayName, l.Live), 1);
+            bool container = m.Kind == MachineKind.Container;
 
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var mark in l.Marks) chips.Children.Add(Chip(mark));
@@ -570,14 +752,15 @@ namespace Roda.MenuBar
             }
             Put(grid, chips, 2);
 
-            string state = m.IsConnected ? L("connected") : StateWord(m.State);
+            string state = m.IsRemote ? "" : StateWord(m.State);
             if (state.Length > 0)
             {
                 var word = new TextBlock { Text = state, Opacity = 0.6, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 Put(grid, word, 3);
             }
+            else if (l.Note != null) Put(grid, Note(l.Note), 3);
 
-            if (!_editing)
+            if (!_editing && !container)
             {
                 // 2974A, 2975A: the ways in that Roda can vouch for, as small bordered words
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal };
@@ -592,8 +775,9 @@ namespace Roda.MenuBar
             }
 
             var row = Row(grid, true);
-            row.ToolTip = Tip(m);
-            AutomationProperties.SetName(row, m.DisplayName);
+            row.ToolTip = Tip(m) + (l.IsRing ? Environment.NewLine + L("Tailscale says it is online") : "");
+            if (l.IsPart) row.Margin = new Thickness(18, 0, 0, 0);
+            AutomationProperties.SetName(row, string.Join(", ", new[] { m.DisplayName, l.Live, l.Note }.Where(s => !string.IsNullOrEmpty(s))));
             if (_editing)
             {
                 // 2970B: in Edit mode a click opens the line's editor instead of connecting
@@ -603,6 +787,13 @@ namespace Roda.MenuBar
                 open.Children.Add(row);
                 open.Children.Add(Editor(m));
                 return open;
+            }
+            if (container)
+            {
+                row.Cursor = Cursors.Hand;
+                Click(row, () => OpenContainer(m, row));
+                OnMenu(row, () => ShowMachineMenu(m, row));
+                return row;
             }
             // a plain click on the line connects (1931A); the chips and the buttons above are their own
             row.MouseLeftButtonUp += (s, e) => { e.Handled = true; _close(); _service.Connect(m); };
@@ -614,6 +805,8 @@ namespace Roda.MenuBar
         {
             switch (button)
             {
+                case LineButton.Show:
+                    return SmallButton(L("Show"), m.IsRemote ? L("Bring the open window to the front") : L("Open the screen or the terminal of this machine"), () => _service.Connect(m));
                 case LineButton.Screen:
                     return SmallButton(L("Screen"), L("Open the screen of this machine in the SPICE viewer"), () => _service.OpenSpiceViewer(m));
                 case LineButton.Quadrum:
@@ -643,9 +836,10 @@ namespace Roda.MenuBar
             grid.Children.Add(element);
         }
 
-        private void ShowMachineMenu(Machine m, UIElement anchor)
+        private void ShowMachineMenu(Machine m, UIElement anchor) => ShowMenu(MachineActions.MenuFor(m, _close), anchor);
+
+        private void ShowMenu(ContextMenu menu, UIElement anchor)
         {
-            var menu = MachineActions.MenuFor(m, _close);
             menu.PlacementTarget = anchor;
             menu.Placement = PlacementMode.Bottom;
             _menuOpen = true;
@@ -659,16 +853,21 @@ namespace Roda.MenuBar
         {
             var peer = l.Peer;
             var grid = new Grid();
-            for (int i = 0; i < 3; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-            Put(grid, Dot(DotBrush(peer.Online ? MachineState.Running : MachineState.Off), true), 0);
-            Put(grid, new TextBlock { Text = peer.HostName, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, 1);
+            for (int i = 0; i < 4; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            Put(grid, OtherDot(l), 0);
+            Put(grid, NameAndLive(peer.HostName, l.Live), 1);
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var mark in l.Marks) chips.Children.Add(Chip(mark));
             Put(grid, chips, 2);
+            if (l.Buttons.Contains(LineButton.Show))
+            {
+                var open = peer.OpenConnection;
+                Put(grid, SmallButton(L("Show"), L("Bring the open window to the front"), () => Remote.ShowConnection(open)), 3);
+            }
             var row = Row(grid, true);
             row.Cursor = Cursors.Hand;
-            row.ToolTip = peer.Address;
-            AutomationProperties.SetName(row, peer.HostName);
+            row.ToolTip = string.Join(", ", new[] { peer.Address, peer.Os }.Where(s => !string.IsNullOrEmpty(s)));
+            AutomationProperties.SetName(row, l.Live == null ? peer.HostName : peer.HostName + ", " + l.Live);
             Click(row, () => ShowPeerMenu(peer, row));
             return row;
         }
@@ -700,27 +899,6 @@ namespace Roda.MenuBar
             menu.IsOpen = true;
         }
 
-        private UIElement IncomingLine(PanelLine l)
-        {
-            var grid = new Grid();
-            for (int i = 0; i < 3; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-            Put(grid, Dot(l.On == true ? DotBrush(MachineState.Running) : DotBrush(MachineState.Off), true), 0);
-            Put(grid, new TextBlock { Text = l.Text, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, 1);
-            var chips = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (var mark in l.Marks) chips.Children.Add(Chip(mark));
-            Put(grid, chips, 2);
-            var row = Row(grid, l.Tool != null);
-            if (l.Tool is PanelTool tool)
-            {
-                // Windows' Remote Desktop line opens its setup (2934B)
-                row.Cursor = Cursors.Hand;
-                row.ToolTip = tool == PanelTool.IncomingHistory ? L("Connections into this PC...") : L("Set up Remote Desktop");
-                AutomationProperties.SetName(row, l.Text);
-                Click(row, () => { _close(); RunTool(tool, null); });
-            }
-            return row;
-        }
-
         private UIElement ToolLine(PanelLine l, bool dark)
         {
             var text = new TextBlock { Text = l.Text, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -746,64 +924,14 @@ namespace Roda.MenuBar
                 case PanelTool.QemuManager: QemuManagerWindow.ShowFor(); break;
                 case PanelTool.QemuSettings: QemuSettingsWindow.ShowFor(); break;   // 2630A, until it moves to the Spokes page
                 case PanelTool.HyperVManager: MachinesMenu.Run(() => HyperV.OpenManager(), L("Hyper-V Manager")); break;
-                case PanelTool.RemoteDesktopSetup: RemoteDesktopSetupWindow.ShowFor(MachinesMenu.Service.Store); break;
-                case PanelTool.IncomingHistory: IncomingConnectionsWindow.ShowFor(); break;   // 2573A
                 case PanelTool.Program:
                     var program = ClientPrograms.ById(programId);
                     MachinesMenu.Run(() => ClientPrograms.StartProgram(program), program.Name);
                     break;
                 case PanelTool.StartContainerProgram: MachinesMenu.Service.StartContainerProgram(programId); break;   // 1956A
                 case PanelTool.ToggleStoppedContainers: MachinesMenu.Service.Store.Update(d => d.ShowStoppedContainers = !d.ShowStoppedContainers); break;   // 1955C
+                case PanelTool.ToggleOffline: MachinesMenu.Service.Store.Update(d => d.ShowOffline = !d.ShowOffline); break;
             }
-        }
-
-        private UIElement Tile(Machine m)
-        {
-            var stack = new StackPanel { Width = 150, Margin = new Thickness(2, 4, 2, 4) };
-            stack.Children.Add(new TextBlock { Text = m.DisplayName, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-            var info = new TextBlock { TextAlignment = TextAlignment.Center, FontSize = 11, FontFamily = RodaFonts.Small, Text = string.Join("  ", new[] { MachinesPanelModel.MarkOf(m), m.State == MachineState.Off ? L("off") : StateWord(m.State) }.Where(s => !string.IsNullOrEmpty(s))) };
-            info.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            stack.Children.Add(info);
-            // 2924C: how long it has run and the memory it holds, where the engine tells
-            string running = RunningText.Of(m, DateTime.Now);
-            if (running.Length > 0)
-            {
-                var more = new TextBlock { TextAlignment = TextAlignment.Center, FontSize = 11, FontFamily = RodaFonts.Small, Text = running };
-                more.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-                stack.Children.Add(more);
-            }
-
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 0) };
-            if (!MachinesPanelModel.IsUp(m))
-            {
-                // 2972B: a pinned machine that is off stays in the band, dimmed, with Start (a WSL distribution starts by opening it)
-                stack.Opacity = 0.7;
-                if (m.State != MachineState.Unknown)
-                {
-                    var start = Pill(L("Start"), () => { _close(); if (m.Kind == MachineKind.Wsl) _service.Connect(m); else _service.StartOnly(m); });
-                    start.Padding = new Thickness(10, 1, 10, 1);
-                    buttons.Children.Add(start);
-                }
-                stack.Children.Add(buttons);
-                return stack;
-            }
-            var show = Pill(L("Show"), () => { _close(); _service.Connect(m); });
-            show.Padding = new Thickness(10, 1, 10, 1);
-            buttons.Children.Add(show);
-            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : m.Kind == MachineKind.QemuOutside ? L("End it") : L("Shut down");
-            var stop = Pill(stopWord, () =>
-            {
-                _close();
-                if (m.State == MachineState.Starting) _service.StopStarting(m);
-                else if (m.Kind == MachineKind.Sandbox) MachineActions.ConfirmSandboxStop(m);
-                else if (m.Kind == MachineKind.QemuOutside) MachineActions.ConfirmEndOutside(m);
-                else _service.ShutDown(m);
-            });
-            stop.Padding = new Thickness(10, 1, 10, 1);
-            stop.Margin = new Thickness(6, 0, 0, 0);
-            buttons.Children.Add(stop);
-            stack.Children.Add(buttons);
-            return stack;
         }
 
         private FrameworkElement Chip(string text, Action click = null, bool tag = false)
@@ -832,7 +960,8 @@ namespace Roda.MenuBar
             if (m.IsConnected) return tip + Environment.NewLine + L("Connected: click to open another SSH session");
             if (m.IsRemote) return tip;
             if (m.Kind == MachineKind.Container)
-                return $"{tip}, {m.Container.Image}" + Environment.NewLine + (m.State == MachineState.Running ? L("Click to open a shell in it") : L("Click to open a shell in it (starts it first)"));
+                return $"{tip}, {m.Container.Image}" + Environment.NewLine + (m.State == MachineState.Running && ContainerWeb.Candidates(m).Count > 0
+                    ? L("Click to open its web page, right-click for more") : L("Click for what can be done with it"));
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
 
