@@ -1,6 +1,8 @@
 // Roda addition (22 Dec 2026): Roda and the otium.exe in Spokes/Spoke-Otium understand each other.
 using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Roda.FeatureDesktops.Games;
 using Xunit;
@@ -11,7 +13,11 @@ namespace Roda.FeatureDesktops.Tests
     {
         private readonly string _folder = Path.Combine(Path.GetTempPath(), "roda-otium-" + Guid.NewGuid().ToString("N"));
 
-        public OtiumClientTests() => Directory.CreateDirectory(Path.Combine(_folder, "games", "ps2"));
+        public OtiumClientTests()
+        {
+            Directory.CreateDirectory(Path.Combine(_folder, "games", "ps2"));
+            OtiumProgram.Folder = () => typeof(OtiumClientTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "OtiumFolder").Value;
+        }
 
         public void Dispose() => Directory.Delete(_folder, true);
 
