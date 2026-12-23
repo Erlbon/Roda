@@ -18,9 +18,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
-    <!-- fanum.exe itself, so a change there that Roda cannot read fails here -->
-    <ProjectReference Include="..\..\Spokes\Spoke-Fanum\src\Fanum.Cli\Fanum.Cli.csproj" PrivateAssets="compile" ExcludeAssets="compile" />
+    <!-- fanum.exe itself, so a change there that Roda cannot read fails here. It brings its own .NET, which this folder
+         does not have, so it runs from its own output folder. -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Fanum\src\Fanum.Cli\Fanum.Cli.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="FanumProgram" />
     <ProjectReference Include="..\Roda.DynamicDesktop\Roda.DynamicDesktop.csproj" />
   </ItemGroup>
+
+  <Target Name="NameFanumFolder" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="FanumFolder" Value="@(FanumProgram->'%(RootDir)%(Directory)')" />
+    </ItemGroup>
+  </Target>
 
 </Project>
