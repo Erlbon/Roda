@@ -30,7 +30,7 @@ namespace Roda.MenuBar
     {
         private const int Readings = 150;   // five minutes, one every two seconds
         private const double BarWidth = 50;
-        private const double TileWidth = 138;   // the least a group's tile takes; past that the tiles scroll
+        private const double TileWidth = 136;   // the least a group's tile takes; past that the tiles scroll
 
         // the person's groups by number; none is close to Roda's accent or Windows' grey in any theme
         private static readonly Brush[] OwnColours = new[] { "#4E8A5B", "#8E5C94", "#A8693A", "#2F8C94", "#B0524A", "#8C8A3A" }
@@ -87,7 +87,7 @@ namespace Roda.MenuBar
                     DockPanel.SetDock(right, Dock.Right);
                     rows.Children.Add(new DockPanel { Children = { right, left } });
                 }
-                Row(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis }, _count);
+                Row(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 6, 0) }, _count);
                 Row(Muted(T("CPU")), _cpu);
                 Row(Muted(T("Memory")), _memory);
                 Row(Muted(T("Disk")), _disk);
@@ -329,7 +329,7 @@ namespace Roda.MenuBar
                 var rename = new MenuItem { Header = T("Rename...") };
                 rename.Click += (s, e) => AskName(T("What should the group be called?"), T("Rename"), own.Name, name => SaveGroups(OwnTaskGroups.Renamed(_own, own.Id, name)));
                 var remove = new MenuItem { Header = T("Remove") };
-                remove.Click += (s, e) => Ask(string.Format(T("Remove the group {0}? Its programs keep running and go back to the groups they came from."), own.Name), T("Tasks"), T("Remove"), () => Remove(own));
+                remove.Click += (s, e) => Ask(string.Format(T("Remove the group \"{0}\"? Its programs keep running and go back to the groups they came from."), own.Name), T("Tasks"), T("Remove"), () => Remove(own));
                 tile.ContextMenu = new ContextMenu { Items = { rename, remove } };
                 row.Children.Add(tile);
             }
@@ -695,7 +695,8 @@ namespace Roda.MenuBar
             Line line = Selected;
             _endButtons.Visibility = line == null ? Visibility.Hidden : Visibility.Visible;
             _chosen.Text = line == null ? _groups.First(g => g.Key == _group).Name : line.Name;
-            _chosenNote.Text = line == null ? string.Format(T("{0} tasks"), InGroup(_group).Count) : $"PID {line.Pid}";
+            int count = InGroup(_group).Count;
+            _chosenNote.Text = line != null ? $"PID {line.Pid}" : count == 1 ? T("1 task") : string.Format(T("{0} tasks"), count);
             // the same figures as the row or the tile
             TaskHistory.Use use = line == null ? _history.OfGroup(_group) : _history.OfTask(line.Task, Folding, _group != null);
             _cpu.Show(use?.Cpu);
