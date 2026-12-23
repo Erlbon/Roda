@@ -94,6 +94,24 @@ namespace Roda.Common.Ego
             }
         }
 
+        /// <summary>Connects as soon as Ego is there, and again each time the connection ends. Ego asks its questions
+        /// through this connection and refuses the program when there is none.</summary>
+        public async Task StayConnectedAsync(TimeSpan retry)
+        {
+            while (!_disposed)
+            {
+                TryConnect(timeoutMs: 0);
+                EgoPipeClient client;
+                lock (_lock) client = _client;
+                if (client != null)
+                {
+                    await Task.WhenAny(client.Closed).ConfigureAwait(false);
+                    DropClient(client);
+                }
+                await Task.Delay(retry).ConfigureAwait(false);
+            }
+        }
+
         public string Read(string secretId, string reason = null)
         {
             EgoPipeClient client = GetClientOrTryConnect();

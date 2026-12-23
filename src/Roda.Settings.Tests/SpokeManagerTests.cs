@@ -219,7 +219,9 @@ namespace Roda.Settings.Tests
             Assert.True(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1.zip", dosBox.Asset));
             Assert.False(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1-setup.exe", dosBox.Asset));
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
-            Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[1].Kind);                         // Spoke-Fanum, a part of its own (22 Dec 2026)
+            Assert.Equal("fanum.exe", list[1].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Fanum-0.1.0.1-win-x64.zip", list[1].Asset));
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
             Assert.Equal(PartKind.Spoke, list[2].Kind);                         // Spoke-Indago, a part of its own (22 Dec 2026)
             Assert.Equal("RodaFind.exe", list[2].Check);

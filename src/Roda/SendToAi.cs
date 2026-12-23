@@ -14,13 +14,12 @@
 using ManagedShell.Common.Logging;
 using Roda.Ai;
 using Roda.Common;
-using Fanum.Engine;
+using Roda.Common.Fanum;
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -54,7 +53,7 @@ namespace Roda
             _foregroundProc = OnForeground;
             _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
             OnForeground(IntPtr.Zero, EVENT_SYSTEM_FOREGROUND, GetForegroundWindow(), 0, 0, 0, 0);
-            SendToAiHook.Picture = p => Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() => SendPicture(p)));
+            SendToAiHook.Picture = SendPicture;
 
             // 2136C: pictures older than the setting go, at start and every six hours
             CleanUpPictures();
@@ -71,6 +70,8 @@ namespace Roda
             SendToAiHook.Picture = null;
             _settings = null;
         }
+
+        private static void Note(string english) => SendToAiHook.Note?.Invoke(english);
 
         internal static string PicturesFolder => AiPictures.FolderOr(_settings?.AiPicturesFolder ?? Settings.Instance.AiPicturesFolder);
 
@@ -151,7 +152,7 @@ namespace Roda
         {
             var ordered = SendTargets.Order(Targets(), grabbedTitle);
             if (ordered.Count == 0) return new { shown = false, reason = "No AI window is open" };
-            ShowList(ordered, default, t => ShellLogger.Info($"Send to AI (test list): picked {t.Label}"), null);
+            ShowList(ordered, default, t => ShellLogger.Info($"Send to AI (test list): picked {t.Label}"));
             return new { shown = true, items = ordered.Select(t => new { label = t.Label, bestGuess = t.BestGuess }).ToList() };
         }
 
@@ -159,14 +160,9 @@ namespace Roda
 
         // ---- sending ----
 
-        /// <summary>A grab from the camera menu or Shift+Print Screen. Takes the picture's ownership.</summary>
-        internal static void SendPicture(GrabbedPicture grab)
-        {
-            if (grab?.Image == null) return;
-            Choose(grab.Title, grab.Window.ToInt64(), grab.PickWindow, new System.Windows.Point(grab.Mouse.X, grab.Mouse.Y),
-                   target => DeliverPictureCore(target, grab.Image),
-                   () => grab.Image.Dispose());
-        }
+        /// <summary>A grab from the camera menu or Shift+Print Screen.</summary>
+        internal static void SendPicture(FanumEvent grab, bool pick) =>
+            Choose(grab.Title, grab.Window, pick, new System.Windows.Point(grab.Mouse.X, grab.Mouse.Y), target => DeliverPictureCore(target, grab));
 
         /// <summary>Files from a right-click in Places or on the desktop. Shift held: the list.</summary>
         internal static void SendFiles(IReadOnlyList<string> paths, bool pick)
@@ -174,11 +170,11 @@ namespace Roda
             var files = (paths ?? new string[0]).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
             if (files.Count == 0) return;
             GetCursorPos(out POINT m);
-            Choose(null, 0, pick, new System.Windows.Point(m.X, m.Y), target => DeliverFilesCore(target, files), null);
+            Choose(null, 0, pick, new System.Windows.Point(m.X, m.Y), target => DeliverFilesCore(target, files));
         }
 
         // the AI window used last, or the list (Shift held, or none used yet: 2139A)
-        private static void Choose(string grabbedTitle, long grabbedHwnd, bool pick, System.Windows.Point mouse, Func<SendTarget, Task> deliver, Action cancelled)
+        private static void Choose(string grabbedTitle, long grabbedHwnd, bool pick, System.Windows.Point mouse, Func<SendTarget, Task> deliver)
         {
             List<SendTarget> targets;
             try { targets = Targets(); }
@@ -189,8 +185,7 @@ namespace Roda
             }
             if (targets.Count == 0)
             {
-                cancelled?.Invoke();
-                ScreenGrabber.ShowNote("No AI window is open");
+                Note("No AI window is open");
                 return;
             }
             // 1981C: with an AI desktop, the send lands in the window in front on the AI screen
@@ -203,7 +198,7 @@ namespace Roda
                 Run(last, deliver);
                 return;
             }
-            ShowList(SendTargets.Order(targets, grabbedTitle, grabbedHwnd), mouse, t => Run(t, deliver), cancelled);
+            ShowList(SendTargets.Order(targets, grabbedTitle, grabbedHwnd), mouse, t => Run(t, deliver));
         }
 
         private static async void Run(SendTarget target, Func<SendTarget, Task> deliver)
@@ -212,16 +207,15 @@ namespace Roda
             catch (Exception ex)
             {
                 ShellLogger.Warning($"Send to AI: {ex.GetType().Name}: {ex.Message}");
-                ScreenGrabber.ShowNote("Could not send to " + (target.Client?.Name ?? "the AI window"));
+                Note("Could not send to " + (target.Client?.Name ?? "the AI window"));
             }
         }
 
         /// <summary>The Shift list (1981C, 1986A): at the mouse; the best guess first, with its mark.</summary>
-        private static void ShowList(List<SendTarget> targets, System.Windows.Point mouse, Action<SendTarget> picked, Action cancelled)
+        private static void ShowList(List<SendTarget> targets, System.Windows.Point mouse, Action<SendTarget> picked)
         {
             var menu = new ContextMenu { Placement = PlacementMode.MousePoint, StaysOpen = false };
             menu.Items.Add(new MenuItem { Header = "Send to", IsEnabled = false });
-            bool chose = false;
             foreach (SendTarget t in targets)
             {
                 var text = new StackPanel();
@@ -230,33 +224,30 @@ namespace Roda
                     text.Children.Add(new TextBlock { Text = "matches the window you grabbed", FontSize = 11, FontFamily = RodaFonts.Small, Opacity = 0.75 });
                 var item = new MenuItem { Header = text, ToolTip = t.Takes == SendTakes.Path ? "Types the file's path into it" : "Pastes the picture into it" };
                 SendTarget target = t;
-                item.Click += (s, e) => { chose = true; menu.IsOpen = false; picked(target); };
+                item.Click += (s, e) => { menu.IsOpen = false; picked(target); };
                 menu.Items.Add(item);
             }
-            menu.Closed += (s, e) => { if (!chose) cancelled?.Invoke(); };
             menu.IsOpen = true;
         }
 
-        private static async Task DeliverPictureCore(SendTarget target, Bitmap image)
+        private static async Task DeliverPictureCore(SendTarget target, FanumEvent grab)
         {
-            using (image)
+            if (target.Takes == SendTakes.Path)
             {
-                if (target.Takes == SendTakes.Path)
-                {
-                    string folder = PicturesFolder;
-                    Directory.CreateDirectory(folder);
-                    string path = AiPictures.FreeName(folder, DateTime.Now, File.Exists);
-                    image.Save(path, ImageFormat.Png);
-                    await TypeInto(target, SendTargets.PathsToType(new[] { path }));
-                    return;
-                }
-                var data = new WinForms.DataObject();
-                data.SetData(WinForms.DataFormats.Bitmap, true, image);
-                byte[] pngBytes = PngCodec.EncodeOrFallback(image, lossy: true, line => ShellLogger.Warning(line));
-                using var png = new MemoryStream(pngBytes, writable: false);
-                data.SetData("PNG", false, png);
-                await PasteInto(target, data);
+                string folder = PicturesFolder;
+                Directory.CreateDirectory(folder);
+                string path = AiPictures.FreeName(folder, DateTime.Now, File.Exists);
+                File.WriteAllBytes(path, grab.Image);
+                await TypeInto(target, SendTargets.PathsToType(new[] { path }));
+                return;
             }
+            using var stream = new MemoryStream(grab.Image, writable: false);
+            using var image = new Bitmap(stream);
+            using var png = new MemoryStream(grab.Small, writable: false);
+            var data = new WinForms.DataObject();
+            data.SetData(WinForms.DataFormats.Bitmap, true, image);
+            data.SetData("PNG", false, png);
+            await PasteInto(target, data);
         }
 
         private static async Task DeliverFilesCore(SendTarget target, List<string> files)
@@ -295,7 +286,7 @@ namespace Roda
         // 2137B: the clipboard gets the picture, Ctrl+V, then what it held before
         private static async Task PasteInto(SendTarget target, WinForms.DataObject data)
         {
-            if (_busy) { ScreenGrabber.ShowNote("Still sending the last one"); return; }
+            if (_busy) { Note("Still sending the last one"); return; }
             _busy = true;
             try
             {
@@ -312,7 +303,7 @@ namespace Roda
                 if (!await Forward(target)) { Restore(before, ours); return; }
                 await KeysUp();
                 SendKeyCombo(VK_CONTROL, VK_V);
-                ScreenGrabber.ShowNote("Sent to " + target.Client?.Name);
+                Note("Sent to " + target.Client?.Name);
                 await Task.Delay(1500);   // the program reads the clipboard after the keys; give it time
                 Restore(before, ours);
             }
@@ -323,14 +314,14 @@ namespace Roda
         private static async Task TypeInto(SendTarget target, string text)
         {
             if (string.IsNullOrEmpty(text)) return;
-            if (_busy) { ScreenGrabber.ShowNote("Still sending the last one"); return; }
+            if (_busy) { Note("Still sending the last one"); return; }
             _busy = true;
             try
             {
                 if (!await Forward(target)) return;
                 await KeysUp();
                 TypeText(text);
-                ScreenGrabber.ShowNote("Sent to " + target.Client?.Name);
+                Note("Sent to " + target.Client?.Name);
             }
             finally { _busy = false; }
         }
@@ -372,7 +363,7 @@ namespace Roda
         private static async Task<bool> Forward(SendTarget target)
         {
             var h = new IntPtr(target.Hwnd);
-            if (!IsWindow(h)) { ScreenGrabber.ShowNote("The AI window has closed"); return false; }
+            if (!IsWindow(h)) { Note("The AI window has closed"); return false; }
             if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
             if (!SetForegroundWindow(h))
             {
@@ -386,7 +377,7 @@ namespace Roda
                 if (GetForegroundWindow() == h) { await Task.Delay(120); return true; }   // let it take the keyboard
                 await Task.Delay(50);
             }
-            ScreenGrabber.ShowNote("Could not bring " + target.Client?.Name + " forward");
+            Note("Could not bring " + target.Client?.Name + " forward");
             return false;
         }
 

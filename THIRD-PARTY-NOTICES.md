@@ -216,8 +216,8 @@ file-search engine (`Indago.Engine`), `RodaFind.exe`, and `RodaSearchHost.exe`.
 
 ## Spoke-Fanum (Apache 2.0) and the libraries it brings
 
-Source: https://github.com/Erlbon/Spoke-Fanum, in `Spokes/Spoke-Fanum` (a git submodule). Provides the screen-grabbing
-engine (`Fanum.Engine`), carrying adapted Captura and PowerToys notices above and shipping `Sdcb.SimdCodecs.Png` and
+Source: https://github.com/Erlbon/Spoke-Fanum, in `Spokes/Spoke-Fanum` (a git submodule). Roda's starting
+copy of the screen grabber (`fanum.exe`, `Fanum.Engine`), carrying adapted Captura and PowerToys notices above and shipping `Sdcb.SimdCodecs.Png` and
 `Sdcb.SimdCodecs.Webp` (MIT, Copyright (c) 2026 sdcb, https://github.com/sdcb/SimdCodecs), which land beside `Roda.exe`.
 Their notices are in `Spokes/Spoke-Fanum/THIRD-PARTY-NOTICES.md`.
 
