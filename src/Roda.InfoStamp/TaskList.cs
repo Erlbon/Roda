@@ -15,6 +15,12 @@ namespace Roda.InfoStamp
         public int Pid;
         public int ParentPid;
         public string Name = "";
+        private string _title;
+        /// <summary>What the program calls itself ("Google Chrome"); the task's name until someone has looked it up.</summary>
+        public string Title { get => _title ?? Name; set => _title = value; }
+        /// <summary>The program file; null when the task has none.</summary>
+        public string File;
+        public TaskGroup Group;
         /// <summary>When the task started (local time); null when Windows gives none.</summary>
         public DateTime? Started;
         public long CpuTicks;

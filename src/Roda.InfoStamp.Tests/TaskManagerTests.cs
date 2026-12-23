@@ -44,6 +44,53 @@ namespace Roda.InfoStamp.Tests
         }
 
         [Fact]
+        public void A_task_is_found_and_counted_by_what_its_program_calls_itself()
+        {
+            var tasks = new[] { T(10, 1, "chrome", 0.1), T(11, 1, "code", 0.2) };
+            tasks[0].Title = "Google Chrome";
+            Assert.Equal(10, TaskTree.Build(tasks, true, TaskColumn.Name, false, "google", null).Single().Task.Pid);
+            Assert.Equal(10, TaskTree.Build(tasks, true, TaskColumn.Name, false, "chrome", null).Single().Task.Pid);
+            Assert.Equal(new[] { "code", "Google Chrome" }, TaskTree.Build(tasks, false, TaskColumn.Name, false, null, null).Select(r => r.Task.Title));
+        }
+
+        [Fact]
+        public void The_file_tells_whose_task_it_is()
+        {
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows), programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            TaskGroup Of(string file) => TaskFiles.GroupOf(file, new[] { @"Q:\Roda" });
+            Assert.Equal(TaskGroup.Roda, Of(@"Q:\Roda\Spokes\Vigil\vigil.exe"));
+            Assert.Equal(TaskGroup.Yours, Of(@"Q:\Roda games\game.exe"));
+            Assert.Equal(TaskGroup.Yours, Of(programs + @"\Google\Chrome\chrome.exe"));
+            Assert.Equal(TaskGroup.Windows, Of(programs + @"\Windows Defender\MsMpEng.exe"));
+
+            Assert.Equal(TaskGroup.Yours, Of(windows + @"\Temp\setup\setup.exe"));
+
+            // a protected task too, without administrator rights
+            string protectedTask = TaskFiles.Of(TaskList.Take().First(t => t.Name == "csrss").Pid);
+            Assert.Equal(windows + @"\system32\csrss.exe", protectedTask, ignoreCase: true);
+            Assert.Equal(TaskGroup.Windows, Of(protectedTask));
+            Assert.Equal(TaskGroup.Windows, Of(TaskFiles.Of(4)));   // the kernel has no file
+        }
+
+        [Fact]
+        public void The_history_tells_the_same_as_the_row_and_the_group()
+        {
+            var tasks = new[] { T(10, 1, "Roda", 0.1), T(11, 10, "chrome", 0.2), T(12, 10, "vigil", 0.05) };
+            tasks[0].Group = tasks[2].Group = TaskGroup.Roda;
+            var history = new TaskHistory(2);
+            for (int i = 0; i < 3; i++) history.Add(tasks);
+
+            Assert.Equal(new[] { 0.1, 0.1 }, history.OfTask(tasks[0], false, false).Cpu);
+            Assert.Equal(0.35, history.OfTask(tasks[0], true, false).Cpu[1], 3);
+            Assert.Equal(0.15, history.OfTask(tasks[0], true, true).Cpu[1], 3);
+            Assert.Equal(0.15, history.OfGroup(TaskGroup.Roda).Cpu[1], 3);
+            Assert.Equal(0.35, history.OfGroup(null).Cpu[1], 3);
+
+            history.Add(new[] { tasks[0] });
+            Assert.Null(history.OfTask(tasks[1], false, false));
+        }
+
+        [Fact]
         public void What_a_program_writes_to_a_file_is_counted_as_its_disk_use()
         {
             ulong Mine() => TaskList.Take().Single(t => t.Pid == Environment.ProcessId).IoBytes;

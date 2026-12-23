@@ -10,7 +10,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Media;
 using System.Windows.Threading;
 using System.Threading.Tasks;
 using Roda.Common;
@@ -26,7 +25,7 @@ namespace Roda.MenuBar
 
         private readonly Action _openWindowsTaskManager;
         private readonly Action _openTasks;
-        private readonly Sparkline _cpu = new Sparkline(), _memory = new Sparkline(), _disk = new Sparkline();
+        private readonly Sparkline _cpu = new Sparkline(60), _memory = new Sparkline(60), _disk = new Sparkline(60);
         private readonly TextBlock _cpuValue = Value(), _memoryValue = Value(), _diskValue = Value();
         private readonly StackPanel _byCpu = new StackPanel(), _byMemory = new StackPanel(), _byDisk = new StackPanel();
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -97,13 +96,18 @@ namespace Roda.MenuBar
             TaskSampler sampler = _sampler;
             try
             {
-                var tasks = await Task.Run(sampler.Read);
+                var tasks = await Task.Run(() =>
+                {
+                    List<RunningTask> read = sampler.Read();
+                    TaskPrograms.Fill(read);
+                    return read;
+                });
                 if (sampler != _sampler) return;   // closed and opened again meanwhile
-                Fill(_byMemory, TaskTree.Busiest(tasks, TaskColumn.Memory, Rows).Select(p => (p.Task.Name, Size(p.Memory))));
+                Fill(_byMemory, TaskTree.Busiest(tasks, TaskColumn.Memory, Rows).Select(p => (p.Task.Title, Size(p.Memory))));
                 if (_hasRates)   // CPU and disk use need two readings
                 {
-                    Fill(_byCpu, TaskTree.Busiest(tasks, TaskColumn.Cpu, Rows).Where(p => p.Cpu > 0).Select(p => (p.Task.Name, Percent(p.Cpu))));
-                    Fill(_byDisk, TaskTree.Busiest(tasks, TaskColumn.Disk, Rows).Where(p => p.Disk >= QuietDisk).Select(p => (p.Task.Name, Rate(p.Disk))));
+                    Fill(_byCpu, TaskTree.Busiest(tasks, TaskColumn.Cpu, Rows).Where(p => p.Cpu > 0).Select(p => (p.Task.Title, Percent(p.Cpu))));
+                    Fill(_byDisk, TaskTree.Busiest(tasks, TaskColumn.Disk, Rows).Where(p => p.Disk >= QuietDisk).Select(p => (p.Task.Title, Rate(p.Disk))));
                     if (_byDisk.Children.Count == 0) _byDisk.Children.Add(Muted(T("Nothing is using the disk")));
                 }
                 _hasRates = true;
@@ -208,48 +212,6 @@ namespace Roda.MenuBar
             button.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
             button.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
             button.Click += (s, e) => act();
-        }
-
-        /// <summary>The last minute as a filled line, newest on the right; 0 at the bottom, 100 % at the top.</summary>
-        private sealed class Sparkline : FrameworkElement
-        {
-            private const int Capacity = 60;
-            private double[] _values = new double[0];
-
-            public double[] Values
-            {
-                set { _values = value ?? new double[0]; InvalidateVisual(); }
-            }
-
-            protected override void OnRender(DrawingContext dc)
-            {
-                double w = ActualWidth, h = ActualHeight;
-                if (w < 2 || h < 2) return;
-                var ink = (Brush)GetValue(System.Windows.Documents.TextElement.ForegroundProperty) ?? Brushes.Gray;
-                var floor = new Pen(System.Windows.Application.Current?.TryFindResource("RodaBarLine") as Brush ?? Brushes.Gray, 1);
-                dc.DrawLine(floor, new Point(0, h - 0.5), new Point(w, h - 0.5));
-                int n = _values.Length;
-                if (n < 2) return;
-                double step = w / (Capacity - 1);
-                Point At(int i) => new Point(w - (n - 1 - i) * step, h - 1 - Math.Min(1, Math.Max(0, _values[i])) * (h - 2));
-                var line = new StreamGeometry();
-                using (var g = line.Open())
-                {
-                    g.BeginFigure(At(0), false, false);
-                    for (int i = 1; i < n; i++) g.LineTo(At(i), true, true);
-                }
-                var area = new StreamGeometry();
-                using (var g = area.Open())
-                {
-                    g.BeginFigure(new Point(At(0).X, h), true, true);
-                    for (int i = 0; i < n; i++) g.LineTo(At(i), true, false);
-                    g.LineTo(new Point(w, h), true, false);
-                }
-                var fill = ink.Clone();
-                fill.Opacity = 0.18;
-                dc.DrawGeometry(fill, null, area);
-                dc.DrawGeometry(null, new Pen(ink, 1.5) { LineJoin = PenLineJoin.Round }, line);
-            }
         }
     }
 }
