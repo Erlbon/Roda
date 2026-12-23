@@ -72,6 +72,35 @@ namespace Roda.FeatureDesktops.Tests
 
         /// <summary>Until 22 Dec 2026 the same file also held what was learnt about each game.</summary>
         [Fact]
+        public void Otium_lists_a_ScummVM_games_music_and_makes_one_into_a_file()
+        {
+            // The 7th Guest's two pairs of files, with one plain recording of a second
+            byte[] recording = [.. "RIFF"u8, 0, 0, 0, 0, .. "WAVEfmt "u8, 16, 0, 0, 0, 1, 0, 1, 0, .. BitConverter.GetBytes(1000), .. BitConverter.GetBytes(1000), 1, 0, 8, 0, .. "data"u8, .. BitConverter.GetBytes(1000), .. new byte[1000]];
+            File.WriteAllBytes(Path.Combine(_folder, "XMI.RL"), []);
+            File.WriteAllBytes(Path.Combine(_folder, "XMI.GJD"), []);
+            File.WriteAllBytes(Path.Combine(_folder, "GAMWAV.RL"), [.. "door.wav\0\0\0\0"u8, 0, 0, 0, 0, .. BitConverter.GetBytes(recording.Length)]);
+            File.WriteAllBytes(Path.Combine(_folder, "GAMWAV.GJD"), recording);
+
+            GameSound sound = Assert.Single(OtiumProgram.Sounds(_folder));
+            Assert.Equal(("door", false, 1.0, false), (sound.Name, sound.Music, sound.Seconds, sound.Midi));
+
+            string wav = Path.Combine(_folder, "out.wav");
+            Assert.Equal(wav, OtiumProgram.Sound(_folder, sound.Id, wav, null, null));
+            Assert.Equal(44 + 1000, new FileInfo(wav).Length);
+        }
+
+        [Fact]
+        public void The_next_track_is_the_next_one_with_a_tick_and_the_list_ends()
+        {
+            GameSound[] list = [.. Enumerable.Range(1, 4).Select(i => new GameSound(i.ToString(), "music", 60, i, null, true))];
+            bool Skipped(GameSound s) => s.Id is "2" or "4";
+
+            Assert.Equal(list[2], GameMusic.After(list, list[0], 1, Skipped));
+            Assert.Equal(list[0], GameMusic.After(list, list[2], -1, Skipped));
+            Assert.Null(GameMusic.After(list, list[2], 1, Skipped));
+        }
+
+        [Fact]
         public void A_library_from_before_the_split_keeps_every_choice()
         {
             string file = Path.Combine(_folder, "library.json");
