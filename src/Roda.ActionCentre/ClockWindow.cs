@@ -142,7 +142,7 @@ namespace Roda.ActionCentre
         private Button Sign(string icon, bool chosen)
         {
             var path = new Path { Width = 16, Height = 16, Data = (Geometry)FindResource(icon), Style = (Style)FindResource("IconPath") };
-            var sign = new Button { Content = path, Width = 30, Height = 24, Focusable = false, Tag = chosen ? "sel" : null };
+            var sign = new Button { Content = path, Width = 30, Height = 24, Padding = new Thickness(0), Focusable = false, Tag = chosen ? "sel" : null };
             sign.SetResourceReference(StyleProperty, "RodaSegment");
             return sign;
         }

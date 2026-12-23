@@ -274,24 +274,24 @@
                     <StackPanel>
                         <DockPanel x:Name="BlockHead" Margin="0,0,0,8">
                             <!-- 10 Dec 2026: folds the block to one line (the menu bar clock's text) and opens it again -->
-                            <Button x:Name="BlockFoldButton" DockPanel.Dock="Right" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Margin="4,0,0,0"
+                            <Button x:Name="BlockFoldButton" DockPanel.Dock="Right" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Padding="0" Margin="4,0,0,0"
                                     VerticalAlignment="Center" Click="BlockFold_Click" ToolTip="Fold to one line">
                                 <Path x:Name="BlockFoldIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconFoldUp}" Width="16" Height="16"/>
                             </Button>
                             <deco:DecoBorder DockPanel.Dock="Right" CornerRadius="4" Padding="2" BorderThickness="1" VerticalAlignment="Center"
                                     Background="{DynamicResource RodaBarBack}" BorderBrush="{DynamicResource RodaBarLine}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="BlockClockButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockClock_Click" ToolTip="Big clock">
+                                    <Button x:Name="BlockClockButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Padding="0" Click="BlockClock_Click" ToolTip="Big clock">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconClock}" Width="16" Height="16"/>
                                     </Button>
-                                    <Button x:Name="BlockMonthButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockMonth_Click" ToolTip="Month view">
+                                    <Button x:Name="BlockMonthButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Padding="0" Click="BlockMonth_Click" ToolTip="Month view">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconCalendar}" Width="16" Height="16"/>
                                     </Button>
-                                    <Button x:Name="BlockTasksButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockTasks_Click" ToolTip="Tasks">
+                                    <Button x:Name="BlockTasksButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Padding="0" Click="BlockTasks_Click" ToolTip="Tasks">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconList}" Width="16" Height="16"/>
                                     </Button>
                                     <!-- 2952A (13 Dec 2026): timers, stopwatch and alarms, the card's fourth state -->
-                                    <Button x:Name="BlockTimersButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Click="BlockTimers_Click" ToolTip="Timers, stopwatch and alarms">
+                                    <Button x:Name="BlockTimersButton" Style="{DynamicResource RodaSegment}" Width="30" Height="24" Padding="0" Click="BlockTimers_Click" ToolTip="Timers, stopwatch and alarms">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconStopwatch}" Width="16" Height="16"/>
                                     </Button>
                                 </StackPanel>
