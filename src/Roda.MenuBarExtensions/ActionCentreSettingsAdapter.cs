@@ -39,6 +39,12 @@ namespace Roda.MenuBarExtensions
             set => _settings.ActionCentrePinned = value;
         }
 
+        public bool PinnedClosed
+        {
+            get => _settings.ActionCentrePinnedClosed;
+            set => _settings.ActionCentrePinnedClosed = value;
+        }
+
         public bool DoNotDisturb
         {
             get => _settings.ActionCentreDoNotDisturb;

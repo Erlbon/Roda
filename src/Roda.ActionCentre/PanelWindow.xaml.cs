@@ -174,6 +174,7 @@ namespace Roda.ActionCentre
 
             Refresh();
             IsShown = true;
+            UpdatePinLook();
             Roda.Common.StatusColumn.Set(true, _options.Pinned);
             TimersShownChanged();   // the live cards tick only while the panel shows
             ClockBlockShownChanged();   // so does the big clock; the month view is read again
@@ -196,6 +197,7 @@ namespace Roda.ActionCentre
         {
             if (!IsShown) return;
             IsShown = false;
+            UpdatePinLook();
             if (_foldChoice.Count > 0) { _foldChoice.Clear(); Refresh(); }
             Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
@@ -334,14 +336,14 @@ namespace Roda.ActionCentre
         /// timers block) looks pushed. Erlend: "keep all flat default, and then show as pushed when they are selected".</summary>
         private static void SetSelected(Button button, bool on) => Roda.Common.IconFrame.SetSelected(button, on);
 
-        /// <summary>The rail's pin (13 Dec 2026): pinning opens the panel and keeps its room on the screen; unpinning gives
-        /// the room back to the windows and leaves the panel open until it is closed.</summary>
-        private void RailPin_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.SetPinned(!_options.Pinned);
+        private void RailPin_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.TogglePin();
 
         private void UpdatePinLook()
         {
-            bool on = _options.Pinned;
-            RailPin.ToolTip = on ? "Unpin: give the room back to the windows" : "Keep the panel open";
+            bool on = Roda.Common.StatusColumn.PinIsIn(IsShown, _options.Pinned, _options.PinnedClosed);
+            RailPin.ToolTip = _options.Pinned ? "Unpin: give the room back to the windows"
+                : on ? "Unpin: the screen's edge opens the panel again"
+                : IsShown ? "Keep the panel open" : "Keep the panel closed";
             SetSelected(RailPin, on);
             SetPinLook(RailPinIcon, on);
         }
@@ -351,9 +353,17 @@ namespace Roda.ActionCentre
         {
             if (_options.Pinned == pinned) return;
             _options.Pinned = pinned;
+            if (pinned) _options.PinnedClosed = false;
             UpdatePinLook();
             Roda.Common.StatusColumn.Set(IsShown, pinned);
             PinChanged?.Invoke();
+        }
+
+        /// <summary>The rail's pin on a closed panel. The windows keep their room, so no strip changes.</summary>
+        public void SetPinnedClosed(bool pinnedClosed)
+        {
+            _options.PinnedClosed = pinnedClosed;
+            UpdatePinLook();
         }
 
         private void Tool_Click(object sender, RoutedEventArgs e)

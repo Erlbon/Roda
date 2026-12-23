@@ -8,6 +8,10 @@ namespace Roda.ActionCentre
         /// <summary>The pin: the panel stays open.</summary>
         bool Pinned { get; set; }
 
+        /// <summary>The pin, put in while the panel was closed: the pointer at the edge does not open it. Never on together
+        /// with <see cref="Pinned"/>.</summary>
+        bool PinnedClosed { get; set; }
+
         /// <summary>The manual do-not-disturb switch.</summary>
         bool DoNotDisturb { get; set; }
 

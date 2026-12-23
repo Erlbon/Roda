@@ -183,8 +183,9 @@
                 <!-- 3200 (16 Dec 2026, Erlend): the rail starts under the menu bar; this cell is the menu bar's line, and the
                      time's plate covers it (CornerClock). -->
                 <Border x:Name="RailTop" Height="28"/>
-                <!-- 3200 (16 Dec 2026, Erlend): the pin is the rail's first spot, always there. Pinned, the panel stays open
-                     and keeps its 380 DIP of the screen, so windows end at it; the menu bar's arrow is gone (3201). -->
+                <!-- 3200 (16 Dec 2026, Erlend): the pin is the rail's first spot, always there. Pinned open, the panel stays
+                     open and keeps its 380 DIP of the screen, so windows end at it; pinned closed (23 Dec 2026), the
+                     screen's edge does not open it. The menu bar's arrow is gone (3201). -->
                 <Button x:Name="RailPin" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
                         Click="RailPin_Click" ToolTip="Keep the panel open">
                     <ContentControl x:Name="RailPinIcon" Width="22" Height="22" Focusable="False" ContentTemplate="{DynamicResource Icon.PinOut}"/>

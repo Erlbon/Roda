@@ -324,6 +324,7 @@ namespace Roda.ActionCentre
         // For the control channel (1804A): drive the panel without the pointer, and read its state.
         public bool PanelShown => _panel != null && _panel.IsShown;
         public bool Pinned => _options.Pinned;
+        public bool PinnedClosed => _options.PinnedClosed;
         public IReadOnlyList<System.Drawing.Rectangle> FullscreenWindows => _fullscreenWindows;
         public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
 
@@ -375,6 +376,15 @@ namespace Roda.ActionCentre
             StartEdgeCheck();
         }
 
+        /// <summary>The rail's pin (13 Dec 2026; closed too, 23 Dec 2026) holds the panel as it is. Open, it stays open with
+        /// its room on the screen; closed, the pointer at the edge no longer opens it. A second click lets go.</summary>
+        public void TogglePin()
+        {
+            if (_panel == null) return;
+            if (_panel.IsShown || _options.Pinned) SetPinned(!_options.Pinned);
+            else _panel.SetPinnedClosed(!_options.PinnedClosed);
+        }
+
         /// <summary>The status panel's hot key and the bell: opens the panel, or closes it. Open, it stays until closed; a
         /// pinned panel is unpinned by closing it.</summary>
         public void Toggle()
@@ -416,7 +426,7 @@ namespace Roda.ActionCentre
             {
                 // 2551A: while a task is being typed, or a menu of the panel is open, the panel stays, wherever the pointer drifts
                 bool overPanel = _panel.IsShown && (_panel.OpenBounds.Contains(p) || _panel.IsTyping || _panel.MenuOpen);
-                bool suppressed = FullscreenOn(_edges.Any ? _edges.Current : null) || Control.MouseButtons != MouseButtons.None;
+                bool suppressed = _options.PinnedClosed || FullscreenOn(_edges.Any ? _edges.Current : null) || Control.MouseButtons != MouseButtons.None;
                 EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
                 if (a == EdgeAction.Open) { Open(); _openedByEdge = true; }
                 else if (a == EdgeAction.Close) Close();
