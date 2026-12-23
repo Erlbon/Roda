@@ -297,7 +297,7 @@ namespace Roda.MenuBar
             int tiles = _top.Count + (editing && !IsPE ? 1 : 0);
             List<ProgramsMenuSection> sections = list == null ? Sections(editing, elsewhere) : null;
 
-            // 2375B: the sections stacked in the fewest columns that fit the screen's height, filled evenly. The strip on
+            // 2375B, 4220: the sections stacked in columns of about half the screen's height, filled evenly. The strip on
             // top takes some of that height, and how much depends on how wide the columns make the menu
             var columns = new List<ProgramsMenuColumn>();
             int guess = maxColumns;
@@ -367,7 +367,7 @@ namespace Roda.MenuBar
         {
             var columns = new List<ProgramsMenuColumn>();
             if (apps.Count == 0) return columns;
-            int rows = Math.Max(1, (int)((room - 2 * SectionGap) / ProgramHeight));
+            int rows = Math.Max(1, (int)(((IsPE ? room : room / 2) - 2 * SectionGap) / ProgramHeight));   // 4220
             int count = Math.Min(maxColumns, (apps.Count + rows - 1) / rows);
             rows = (apps.Count + count - 1) / count;
             for (int at = 0; at < apps.Count; at += rows)
@@ -385,7 +385,8 @@ namespace Roda.MenuBar
         {
             var columns = new List<ProgramsMenuColumn>();
             if (sections.Count == 0) return columns;
-            foreach (List<int> packed in ColumnPacker.Pack(sections.Select(s => s.Height).ToList(), room, maxColumns))
+            List<double> heights = sections.Select(s => s.Height).ToList();
+            foreach (List<int> packed in ColumnPacker.Pack(heights, IsPE ? room : ColumnPacker.WideRoom(heights, room), maxColumns))
             {
                 var column = new ProgramsMenuColumn();
                 column.Sections.AddRange(packed.Select(i => sections[i]));
@@ -408,7 +409,8 @@ namespace Roda.MenuBar
                     g.IsFolded = g.TitleVisibility == Visibility.Visible && folded.Contains(g.Key);
                 }
                 s.Height = SectionHeadingHeight + SectionGap + (s.IsFolded ? 0 : s.Groups.Sum(g =>
-                    (g.TitleVisibility == Visibility.Visible ? GroupHeadingHeight : 0) + (g.IsFolded ? 0 : ProgramHeight * CountOf(g.Category))));
+                    (g.TitleVisibility == Visibility.Visible ? GroupHeadingHeight : 0) + (g.IsFolded ? 0 : ProgramHeight * CountOf(g.Category)))
+                    + (s.HasWebLine ? WebLineHeight : 0));
             }
             return sections;
         }

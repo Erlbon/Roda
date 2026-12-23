@@ -124,15 +124,7 @@ namespace Roda.FeatureDesktops
             {
                 _checking = true;
                 ShowError($"Looking for \"{bare}\"...", checking: true);
-                string found = null;
-                bool onNetwork = await Resolves(bare);
-                if (!onNetwork)
-                {
-                    foreach (string guess in WebRules.FullNameGuesses(bare, System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName))
-                    {
-                        if (await Resolves(guess)) { found = guess; break; }
-                    }
-                }
+                (bool onNetwork, string found) = await LookUpAsync(bare);
                 _checking = false;
                 if (!onNetwork)
                 {
@@ -165,8 +157,18 @@ namespace Roda.FeatureDesktops
             _error.Visibility = Visibility.Visible;
         }
 
+        /// <summary>Whether a bare name ("vg") is a machine Windows can find, and if not, the site it is short for (vg.no,
+        /// vg.com), or null.</summary>
+        public static async System.Threading.Tasks.Task<(bool OnNetwork, string Found)> LookUpAsync(string bare)
+        {
+            if (await Resolves(bare)) return (true, null);
+            foreach (string guess in WebRules.FullNameGuesses(bare, System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName))
+                if (await Resolves(guess)) return (false, guess);
+            return (false, null);
+        }
+
         /// <summary>Whether Windows can find the name (on the network or the internet), within three seconds.</summary>
-        private static async System.Threading.Tasks.Task<bool> Resolves(string host)
+        public static async System.Threading.Tasks.Task<bool> Resolves(string host)
         {
             try
             {

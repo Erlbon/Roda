@@ -43,9 +43,11 @@ namespace Roda
             }
 
             SetCurrentProcessExplicitAppUserModelID(WebAppShortcuts.AppId(address));   // the pin and its window are one button
+            var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Themes/Default.xaml", UriKind.Relative) });   // the window's buttons take their styles from the application
             var window = new WebPageWindow(page, alone: true);
             window.IconChanged += w => window.Icon = w.SiteIcon;
-            exitCode = new System.Windows.Application { ShutdownMode = ShutdownMode.OnMainWindowClose }.Run(window);
+            exitCode = app.Run(window);
             return true;
         }
     }

@@ -315,7 +315,7 @@ namespace Roda
 #if !RODAPE
             // 3070B 3071B (14 Dec 2026): the low-disk alert's buttons open "Free up space" (PEroxide and gdu)
             Roda.ActionCentre.AlertSources.OpenFreeSpace = Roda.MenuBar.FreeSpace.FreeSpaceWindow.ShowFor;
-            Roda.MenuBar.ProgramsMenu.AddWebApp = WebAppAdder.AddAsync;   // 3910C
+            Roda.MenuBar.ProgramsMenu.AddWebApp = WebAppAdder.AddAsync;   // 4223
             if (!SafeMode.On)   // 2838: the pipes, the Spokes and the rest of the extras stay off
             {
             // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first
