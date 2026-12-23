@@ -109,41 +109,28 @@ namespace Roda
             {
                 RefreshCallerManifest();
                 if (string.Equals(id, "ego", StringComparison.OrdinalIgnoreCase))
-                    _ = Task.Run(() => ConnectAsync());
+                    _ = Task.Run(StartDaemon);
             };
 
-            _ = Task.Run(() => ConnectAsync());
+            _ = Task.Run(() =>
+            {
+                StartDaemon();
+                return _store.StayConnectedAsync(TimeSpan.FromSeconds(2));
+            });
         }
 
-        private static async Task ConnectAsync()
+        private static void StartDaemon()
         {
             try
             {
-                if (!_store.TryConnect(timeoutMs: 250))
-                {
-                    string exe = ResolveDaemonPath();
-                    if (!string.IsNullOrEmpty(exe) && File.Exists(exe))
-                    {
-                        try
-                        {
-                            Process.Start(new ProcessStartInfo(exe)
-                            {
-                                UseShellExecute = false,
-                                CreateNoWindow = true
-                            });
-                            await Task.Delay(500).ConfigureAwait(false);
-                            _store.TryConnect(timeoutMs: 1000);
-                        }
-                        catch (Exception ex)
-                        {
-                            ShellLogger.Warning("EgoRuntime: ego-daemon.exe failed to start: " + ex.Message);
-                        }
-                    }
-                }
+                if (_store.TryConnect(timeoutMs: 250)) return;
+                string exe = ResolveDaemonPath();
+                if (exe != null)
+                    Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true });
             }
             catch (Exception ex)
             {
-                ShellLogger.Warning("EgoRuntime: connect failed: " + ex.Message);
+                ShellLogger.Warning("EgoRuntime: ego-daemon.exe failed to start: " + ex.Message);
             }
         }
 
