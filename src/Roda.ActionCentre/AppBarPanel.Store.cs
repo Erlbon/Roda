@@ -427,6 +427,7 @@ namespace Roda.ActionCentre
                 line.Children.Add(b);
             }
             var texts = new StackPanel();
+            if (stop != null) { wheel.VerticalAlignment = VerticalAlignment.Center; texts.VerticalAlignment = VerticalAlignment.Center; }   // level with the taller Stop
             if (name != null) texts.Children.Add(FromFDroid(name, 12));
             TextBlock said = Muted("", 12);
             texts.Children.Add(said);
