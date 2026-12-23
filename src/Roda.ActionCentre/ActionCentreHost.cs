@@ -353,9 +353,13 @@ namespace Roda.ActionCentre
             if (_panel != null && !_panel.IsShown) Open();
         }
 
+        /// <summary>Closes the panel, and its pin with it: the pin keeps the open panel's room on the screen, so left on
+        /// it holds the windows short of a panel that is not there.</summary>
         public void ClosePanel()
         {
-            if (_panel != null && _panel.IsShown) Close();
+            if (_panel == null || !_panel.IsShown) return;
+            if (_options.Pinned) _panel.SetPinned(false);
+            Close();
         }
 
         /// <summary>Pinning opens the panel; unpinning leaves it open until the pointer has been away a moment (3201: with
@@ -376,9 +380,8 @@ namespace Roda.ActionCentre
         public void Toggle()
         {
             if (_panel == null) return;
-            if (!_panel.IsShown) { Open(); return; }
-            if (_options.Pinned) _panel.SetPinned(false);
-            Close();
+            if (_panel.IsShown) ClosePanel();
+            else Open();
         }
 
         // 3054A: opening and closing both clear the arrow's mark, so an alert that came while the panel was open leaves none
