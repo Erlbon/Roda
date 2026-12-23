@@ -7,9 +7,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
-#if !RODAPE
-using Spoke.Vigil;
-#endif
 
 namespace Roda.ActionCentre
 {
@@ -140,7 +137,7 @@ namespace Roda.ActionCentre
         private static string DriveArg(string driveRoot) => driveRoot.Substring(0, 2) + "\\";
 
 #if !RODAPE
-        /// <summary>Reads gdu's export (Spoke-Vigil's reader) into folders with their paths. Null when it cannot be read.</summary>
+        /// <summary>Reads gdu's export into folders with their paths. Null when it cannot be read.</summary>
         public static DiskEntry ReadGdu(string json)
         {
             var root = GduExport.Read(json ?? "");

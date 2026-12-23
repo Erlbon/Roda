@@ -151,4 +151,5 @@
     <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FF8A6410</Color>
 
+    <SolidColorBrush Color="#FFB3261E" x:Key="RodaRecording" />
 </ResourceDictionary>

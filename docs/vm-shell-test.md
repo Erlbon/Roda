@@ -25,7 +25,8 @@ Explorer`.
 
 ## Steps
 
-1. **Prepare** (host): `.\Host-RodaVm.ps1 -Action Prepare -VMName <vm> -RodaFolder <publish folder>`.
+1. **Prepare** (host): `.\Host-RodaVm.ps1 -Action Prepare -VMName <vm> -RodaFolder <publish folder> -TestUser <test user>`
+   (the test user's folder name under `C:\Users` in the VM; there is no default).
    It checkpoints the VM ("Before Roda shell test"), copies Roda zipped, `Prepare-InVm.ps1` and the test script to
    `C:\RodaTest` with Copy-VMFile (Hyper-V's guest services, no password), puts a one-line starter in the test
    user's Startup folder and restarts the VM. At the automatic sign-in `Prepare-InVm.ps1` unpacks Roda, sets the

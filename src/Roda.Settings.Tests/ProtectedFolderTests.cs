@@ -138,9 +138,13 @@ namespace Roda.Settings.Tests
         {
             string zipFile = Path.Combine(_temp, "package.zip");
             File.WriteAllBytes(zipFile, zip);
-            string script = ProtectedFolder.Functions
-                + "\nfunction Lock-Folder([string]$path) { [void][System.IO.Directory]::CreateDirectory($path) }\n"
-                + $"try {{ Install-Zip '{root}' 'PEroxide' 'python.exe' '{tag}' ([System.IO.File]::ReadAllBytes('{zipFile}')) '{hash}' }} catch {{ Write-Output $_.Exception.Message; exit 1 }}\n";
+            return Run("function Lock-Folder([string]$path) { [void][System.IO.Directory]::CreateDirectory($path) }\n"
+                + $"try {{ Install-Zip '{root}' 'PEroxide' 'python.exe' '{tag}' ([System.IO.File]::ReadAllBytes('{zipFile}')) '{hash}' }} catch {{ Write-Output $_.Exception.Message; exit 1 }}\n");
+        }
+
+        private static (int Exit, string Output) Run(string code)
+        {
+            string script = ProtectedFolder.Functions + "\n" + code;
             var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
                 "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
             { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
@@ -213,6 +217,17 @@ namespace Roda.Settings.Tests
             Assert.NotEqual(0, exit);
             Assert.Contains("python.exe", output);
             Assert.False(Directory.Exists(Path.Combine(root, "PEroxide")));
+        }
+
+        [Fact]
+        public void TheScriptTakesTheOneFileTheSumsListForThePart()
+        {
+            string a = new string('a', 64), b = new string('b', 64);
+            string Find(string sums) => Run($"try {{ $f = Find-InSums \"{sums}\" 'roda-*-x64.zip'; Write-Output ($f.Name + ' ' + $f.Hash) }} catch {{ Write-Output 'refused' }}\n").Output.Split('\r')[0];
+
+            Assert.Equal("roda-0.4.1481-x64.zip " + b, Find($"{a} *RodaSetup-0.4.1481-x64.exe`n{b} *roda-0.4.1481-x64.zip`r`n"));
+            Assert.Equal("refused", Find($"{a}  roda-1-x64.zip`n{b}  roda-2-x64.zip"));
+            Assert.Equal("refused", Find($"{a}  roda-/../x-x64.zip"));
         }
 
         [Fact]

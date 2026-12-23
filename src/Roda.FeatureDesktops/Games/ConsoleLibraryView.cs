@@ -3,7 +3,7 @@
 // The console games' own library in the Games room, behind the "Steam · Consoles" switch (2805C), with a shelf per
 // console (2805B). It looks and works as the Steam library does (2237B, 2240B): the picked game large with its line
 // under it, one click selects, Play, a double click or Enter starts. With no games folder yet it asks for one (2801A).
-// The games and their consoles come from Spoke-Otium (Otium.Engine); this view only shows them.
+// The games and their consoles come from Spoke-Otium (OtiumClient.cs); this view only shows them.
 
 #if !RODAPE   // Spoke-Otium is not in RodaPE
 using System;
@@ -16,7 +16,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Otium.Engine;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops.Games
@@ -75,7 +74,7 @@ namespace Roda.FeatureDesktops.Games
         private readonly List<(GameSystem System, List<GameEntry> Games)> _groups = new List<(GameSystem, List<GameEntry>)>();
 
         private List<GameEntry> _games = new List<GameEntry>();
-        private IReadOnlyList<GameEntry> _all = Array.Empty<GameEntry>();
+        private ConsoleScan _scan = ConsoleScan.None;
         private LibraryArea _area = LibraryArea.Consoles;
         private string _selected;
         private bool? _covers;
@@ -100,11 +99,11 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>Get a part from the Spokes page (ares): its id.</summary>
         public event Action<string> PartAsked;
 
-        /// <summary>Where a game's cover is on disk (it may not be there yet).</summary>
-        public Func<GameEntry, string> CoverPath { get; set; } = g => null;
-
         /// <summary>How a console's games are started on this PC.</summary>
         public Func<GameSystem, StarterState> Starter { get; set; } = s => new StarterState();
+
+        /// <summary>3981A: how many minutes Roda has seen a game run.</summary>
+        public Func<GameEntry, int> PlayMinutes { get; set; } = g => 0;
 
         /// <summary>3672A: a DOS game's music, true for MT-32; null when there are no MT-32 ROMs, and no choice is shown.</summary>
         public Func<GameEntry, bool?> DosMt32 { get; set; } = g => null;
@@ -140,9 +139,9 @@ namespace Roda.FeatureDesktops.Games
 
         /// <summary>Shows the games, grouped by console in shelf order; the games Roda could not place come last. The
         /// selection stays on the same game where it can.</summary>
-        public void SetGames(IReadOnlyList<GameEntry> games, IReadOnlyList<string> folders, bool? covers, bool scanning)
+        public void SetGames(ConsoleScan scan, IReadOnlyList<string> folders, bool? covers, bool scanning)
         {
-            _all = games ?? Array.Empty<GameEntry>();
+            _scan = scan;
             _folders = folders ?? Array.Empty<string>();
             _covers = covers;
             _scanning = scanning;
@@ -159,7 +158,7 @@ namespace Roda.FeatureDesktops.Games
 
         private void ShowGames()
         {
-            _games = _all.Where(g => _area == LibraryArea.ScummVm ? g.ScummVm != null : _area == LibraryArea.Dos ? g.Dos != null : g.ScummVm == null && g.Dos == null).ToList();
+            _games = _scan.Games.Where(g => _area == LibraryArea.ScummVm ? g.IsScummVm : _area == LibraryArea.Dos ? g.Dos != null : !g.IsScummVm && g.Dos == null).ToList();
             _groups.Clear();
             foreach (var group in _games.GroupBy(g => g.System))
                 _groups.Add((group.Key, group.ToList()));
@@ -173,10 +172,10 @@ namespace Roda.FeatureDesktops.Games
             else Redraw();
         }
 
-        private static int Order(GameSystem s)
+        private int Order(GameSystem s)
         {
             if (s == null) return int.MaxValue;
-            for (int i = 0; i < GameSystems.All.Count; i++) if (GameSystems.All[i] == s) return i;
+            for (int i = 0; i < _scan.Systems.Count; i++) if (_scan.Systems[i] == s) return i;
             return int.MaxValue - 1;
         }
 
@@ -251,7 +250,7 @@ namespace Roda.FeatureDesktops.Games
             }
             _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 24, 36, 26) };
-            ImageSource cover = GameLibraryWindow.LoadPicture(_images, CoverPath(g), 600);
+            ImageSource cover = GameLibraryWindow.LoadPicture(_images, g.Cover, 600);
             if (cover != null)
                 row.Children.Add(new Image { Source = cover, MaxHeight = 420, MaxWidth = 420, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
@@ -269,7 +268,7 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
             var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
-            List<string> parts = FactParts(g);
+            List<string> parts = FactParts(g, PlayMinutes(g));
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i > 0) facts.Inlines.Add(new System.Windows.Documents.Run(" · "));
@@ -298,11 +297,12 @@ namespace Roda.FeatureDesktops.Games
         }
 
         /// <summary>"NES · Last played 27 Apr 2026 · 512 KB · Started with ares".</summary>
-        public static List<string> FactParts(GameEntry g)
+        public static List<string> FactParts(GameEntry g, int playedMinutes = 0)
         {
             var parts = new List<string>();
             parts.Add(g.LastPlayed == null ? "Never played"
                 : string.Format(CultureInfo.InvariantCulture, "Last played {0}", g.LastPlayed.Value.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
+            if (playedMinutes > 0) parts.Add(GameText.Playtime(playedMinutes));
             string size = Size(g.Size);
             if (size != null) parts.Add(size);
             return parts;
@@ -328,7 +328,7 @@ namespace Roda.FeatureDesktops.Games
         }
 
         /// <summary>The consoles a file can be named as; never ScummVM, whose games only its own detection names (3340A).</summary>
-        private static IEnumerable<GameSystem> NameableSystems => GameSystems.All.Where(s => s != GameSystems.ScummVm && s != GameSystems.Dos);
+        private IEnumerable<GameSystem> NameableSystems => _scan.Systems.Where(s => s.Nameable);
 
         /// <summary>A DOS game's own lines (3671A-3673A): its program, its setup, its music. Empty for any other game.</summary>
         private List<(string Header, ConsoleAction Action, bool? Checked)> DosLines(GameEntry g)
@@ -381,7 +381,7 @@ namespace Roda.FeatureDesktops.Games
             }
         }
 
-        private bool AskingCovers => _covers == null && _games.Any(g => g.System?.Libretro != null);
+        private bool AskingCovers => _covers == null && _games.Any(g => g.System?.Covers == true);
 
         private const double CoversQuestionHeight = 60;
 
@@ -402,7 +402,7 @@ namespace Roda.FeatureDesktops.Games
 
         private FrameworkElement Tile(GameEntry g, bool isSel)
         {
-            ImageSource pic = GameLibraryWindow.LoadPicture(_images, CoverPath(g), 300);
+            ImageSource pic = GameLibraryWindow.LoadPicture(_images, g.Cover, 300);
             UIElement inner;
             if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill };
             else

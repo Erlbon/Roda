@@ -690,3 +690,33 @@ a GitHub search; Erlend picked it.
 - Ideas for the Games room: yielding background programs while a game tab is in front, with
   an allow list and restore afterwards, instead of suspending them; per-game settings; a log
   of what was changed. Whether it works well on a normal PC is not known; not tried.
+
+## Games room: Vela, a console-style launcher (added 22 Dec 2026)
+
+Erlend, 22 Dec 2026: "can we use some inspiration from this project?" (Games room). Choices
+go on the decision page "Roda: ideas from Vela" (cards 3980-3985, outside the repo).
+
+- Link: https://github.com/novaprod/Vela
+- Licence: MIT, plain, no AI exclusion (LICENSE read on GitHub 22 Dec 2026). Code may be
+  ported with its notice in THIRD-PARTY-NOTICES.md.
+- Size: Rust (about 440 KB) and Svelte (about 270 KB) on Tauri; 1 star; pushed 22 Dec 2026;
+  version 1.9.2 per its CHANGELOG. Very new, quality not checked; not run.
+- What (README, CHANGELOG and the first 70 lines of `session.rs`, `library/info.rs` and
+  `library/live.rs`; the rest of the code was not read): a controller-first home screen
+  over Steam, Epic, GOG, Xbox, EA, Ubisoft, Battle.net, Riot and hand-added programs.
+  A Home button works over any running game (resume, close game, volume, switch app,
+  sleep; hold it to go home). `session.rs` starts a game, finds its processes, notices
+  when it ends and counts play time; it notes what was already running at launch so only
+  new processes can be the game. A game page shows description, requirements, reviews,
+  players online, news, achievements and a short trailer from public Steam data, with no
+  account; only the game's number leaves the PC; cached an hour, stale text served when a
+  refresh fails. Nine home layouts and six themes with a live preview. In Windows apps
+  the stick moves the pointer, there is an on-screen keyboard, the D-pad goes to the
+  control that lies that way, and there is a "try your controller" page. Updates wait
+  until the game ends.
+- Ideas for the Games room: Home menu over a running game; play time and close-game from
+  process tracking (the Playnite entry above is the other reference); an account-free game
+  page; more store tabs; controller extras. Roda's own Games code was not compared in
+  detail.
+- Rust: its code cannot go into Roda's C# directly. The Windows calls it makes (process
+  snapshots, window focus) have direct C# equivalents, so porting means reading its logic.

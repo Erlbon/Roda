@@ -34,6 +34,7 @@ namespace Roda.Common.Spokes
     public sealed class PartLookup
     {
         public bool NoRelease { get; init; }
+        /// <summary>Why the last look failed; Release and File are then an earlier look's, when there was one.</summary>
         public string Error { get; init; }
         public GitHubRelease Release { get; init; }
         /// <summary>The release's file for the part (the entry's asset); null when the release has none.</summary>
@@ -64,6 +65,10 @@ namespace Roda.Common.Spokes
         public Version Installed { get; init; }
         /// <summary>The release's version, once a check has looked it up.</summary>
         public Version Available { get; init; }
+        /// <summary>The two as people read them: the versions, or the release tags where the versions are missing or the same
+        /// (ares's "v148"; "v11.1.93-roda1" and "v11.1.93-roda2"). Null when not known.</summary>
+        public string InstalledName { get; init; }
+        public string AvailableName { get; init; }
         /// <summary>The release file's size; 0 when not looked up.</summary>
         public long Size { get; init; }
         /// <summary>On this PC with a newer release out that needs a newer Roda (2626A).</summary>
@@ -88,16 +93,19 @@ namespace Roda.Common.Spokes
             StateOf(e, record, filesThere, lookup, roda, readOnly, ownSetup: false, ownVersion: null);
 
         /// <summary>As above, for a part whose place is known (2625B): <paramref name="ownSetup"/> for a Spoke its own setup
-        /// put there, with the version its record gives.</summary>
+        /// put there, with the version its record gives; <paramref name="carried"/> for the starting copy in Roda's own
+        /// folder, which is updated but not removed.</summary>
         public static PartState StateOf(PartEntry e, InstalledPart record, bool filesThere, PartLookup lookup, Version roda, bool readOnly,
-            bool ownSetup, string ownVersion)
+            bool ownSetup, string ownVersion, bool carried = false)
         {
             if (e == null) return null;
             if (!e.IsSeparate) return new PartState { Status = PartStatus.BuiltIn };
 
             bool releaseOk = lookup?.Release != null && lookup.File != null;
             Version available = releaseOk ? lookup.Release.Version : null;
+            string availableName = releaseOk ? available?.ToString() ?? lookup.Release.Tag : null;
             long size = releaseOk ? lookup.File.Size : 0;
+            string error = releaseOk ? null : lookup?.Error;   // a failed look does not cover what an earlier one found
 
             if (filesThere && ownSetup)
             {
@@ -105,10 +113,12 @@ namespace Roda.Common.Spokes
                 return new PartState
                 {
                     Status = PartStatus.Installed,
-                    Installed = UpdateRules.ParseVersion(ownVersion),
+                    Installed = UpdateRules.ParsePartVersion(ownVersion),
+                    InstalledName = UpdateRules.ParsePartVersion(ownVersion)?.ToString(),
                     Available = available,
+                    AvailableName = availableName,
                     Size = size,
-                    LookupError = lookup?.Error,
+                    LookupError = error,
                     OwnSetup = true,
                 };
             }
@@ -117,19 +127,23 @@ namespace Roda.Common.Spokes
             {
                 // a part that came another way (the setup's wallpapers, a QEMU fetched before the manager) has no
                 // version on record, so no update is offered: an existing install keeps what it has (2672C)
-                Version installed = record != null ? UpdateRules.ParseVersion(record.Version) : null;
-                bool newer = installed != null && available != null && UpdateRules.IsNewer(installed, available);
+                // the tag first: a Roda that dropped the fourth number recorded 0.1.2.1 as 0.1.2
+                Version installed = record != null ? ReleaseRules.VersionFromAnyTag(record.Tag) ?? UpdateRules.ParsePartVersion(record.Version) : null;
+                bool newer = releaseOk && IsNewerRelease(installed, record?.Tag, available, lookup.Release.Tag);
+                bool byTag = newer && Equals(installed, available);
                 bool fits = newer && lookup.Fits && SpokeList.FitsRoda(e, roda);
                 return new PartState
                 {
                     Status = newer && fits && !readOnly ? PartStatus.UpdateReady : PartStatus.Installed,
                     Installed = installed,
+                    InstalledName = byTag ? record.Tag : installed?.ToString() ?? record?.Tag,
                     Available = available,
+                    AvailableName = byTag ? lookup.Release.Tag : availableName,
                     Size = size,
                     NewerNeedsRoda = newer && !fits,
-                    LookupError = lookup?.Error,
+                    LookupError = error,
                     CanUpdate = newer && fits && !readOnly,
-                    CanRemove = !readOnly,
+                    CanRemove = !readOnly && !carried,
                 };
             }
 
@@ -139,14 +153,35 @@ namespace Roda.Common.Spokes
                 return new PartState { Status = PartStatus.NeedsNewerRoda };
             if (lookup == null)
                 return new PartState { Status = PartStatus.NotInstalled, CanAdd = !readOnly };
-            if (lookup.Error != null)
-                return new PartState { Status = PartStatus.NotInstalled, LookupError = lookup.Error, CanAdd = !readOnly };
+            if (error != null)
+                return new PartState { Status = PartStatus.NotInstalled, LookupError = error, CanAdd = !readOnly };
             if (lookup.NoRelease || !releaseOk)
                 return new PartState { Status = PartStatus.NotReleased };
             if (!lookup.Fits)
-                return new PartState { Status = lookup.NewerRodaFits ? PartStatus.NeedsNewerRoda : PartStatus.NotForThisRoda, Available = available, Size = size };
-            return new PartState { Status = PartStatus.NotInstalled, Available = available, Size = size, CanAdd = !readOnly };
+                return new PartState { Status = lookup.NewerRodaFits ? PartStatus.NeedsNewerRoda : PartStatus.NotForThisRoda, Available = available, AvailableName = availableName, Size = size };
+            return new PartState { Status = PartStatus.NotInstalled, Available = available, AvailableName = availableName, Size = size, CanAdd = !readOnly };
         }
+
+        /// <summary>
+        /// True when GitHub's latest release is another than the one on record and not an older version. The version alone
+        /// misses a release: "v148" holds none Roda can read, and "roda2" after "roda1" reads as the same.
+        /// </summary>
+        private static bool IsNewerRelease(Version installed, string installedTag, Version available, string availableTag)
+        {
+            if (installed != null && available != null && !installed.Equals(available)) return available > installed;
+            return installedTag != null && installedTag != availableTag;
+        }
+
+        /// <summary>What to keep after a look: a look that failed does not take away what an earlier one found.</summary>
+        public static PartLookup AfterLook(PartLookup before, PartLookup now) =>
+            now.Error == null || before?.File == null ? now : new PartLookup
+            {
+                Release = before.Release,
+                File = before.File,
+                Fits = before.Fits,
+                NewerRodaFits = before.NewerRodaFits,
+                Error = now.Error,
+            };
 
         /// <summary>2624A: the parts a check found newer releases for ("Update all").</summary>
         public static IEnumerable<string> UpdatesReady(IEnumerable<(PartEntry entry, PartState state)> rows) =>

@@ -259,6 +259,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, RestartCommand>();
                     services.AddSingleton<IRodaCommand, ShowFilePropertiesCommand>();
                     services.AddSingleton<IRodaCommand, ShowRunDialogCommand>();
+                    services.AddSingleton<IRodaCommand, ShowPowerToolsCommand>();   // Roda addition (22 Dec 2026, 3986A)
                     services.AddSingleton<IRodaCommand, ShutDownCommand>();
                     services.AddSingleton<IRodaCommand, SleepCommand>();
                     services.AddSingleton<IRodaCommand, StartTaskManagerCommand>();
@@ -368,6 +369,9 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.MuteProgram = (pid, mute) => { Roda.MenuBarExtensions.ProgramMute.Set(pid, mute); };
             // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            Roda.Common.Indago.IndagoPrograms.Folder = () => spokes.PlaceOf(spokes.Find("indago")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
+            Roda.ActionCentre.VigilProgram.Folder = () => spokes.PlaceOf(spokes.Find("vigil")).Folder ?? AppContext.BaseDirectory;
+            Roda.FeatureDesktops.Games.OtiumProgram.Folder = () => spokes.PlaceOf(spokes.Find("otium")).Folder ?? AppContext.BaseDirectory;
             Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
             {
                 var place = spokes.PlaceOf(spokes.Find(id));

@@ -9,9 +9,9 @@ using System.IO;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using Indago.Engine;
 using ManagedShell.Common.Logging;
 using Roda.ActionCentre;
+using Roda.Common.Indago;
 using Roda.Common.Loading;
 using Roda.MenuBar.Spokes;
 
@@ -24,7 +24,7 @@ namespace Roda.MenuBar.FreeSpace
         // async void: an exception here would reach the crash handler instead of a log line (card 3450)
         private static void OpenWindow(string exe, string work, string drive)
         {
-            try { HostControl.OpenDuplicates(exe, work, drive); }
+            try { IndagoPrograms.OpenDuplicates(exe, work, drive); }
             catch (Exception ex) { ShellLogger.Warning($"Find duplicates: could not open the window: {ex.Message}"); }
         }
 
@@ -37,7 +37,7 @@ namespace Roda.MenuBar.FreeSpace
             string work = Path.Combine(Roda.Places.RodaFolder.LocalData, "Duplicates");
             if (part != null && manager.IsThere(part))
             {
-                OpenWindow(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
+                OpenWindow(Path.Combine(manager.FolderOf(part), part.Check), work, drive);
                 return;
             }
 
@@ -84,7 +84,7 @@ namespace Roda.MenuBar.FreeSpace
             if (why == null)
             {
                 window.Close();
-                OpenWindow(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
+                OpenWindow(Path.Combine(manager.FolderOf(part), part.Check), work, drive);
                 return;
             }
             ShellLogger.Warning($"Find duplicates: czkawka could not be fetched: {why}");

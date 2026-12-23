@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -84,7 +85,56 @@ namespace Roda.Settings.Tests
             finally
             {
                 secrets.ForgetHistoryKey();
+                DeleteAll(legacyPrefix);
             }
+        }
+
+        [Fact]
+        public async Task WhatChangedWhileEgoWasAway_WinsWhenItIsBack()
+        {
+            string pipeName = "Roda.Ego.Away." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestAway-" + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, legacyPrefix);
+            try
+            {
+                store.Write("garrio/history-key", "Chat history key", "the new key", "spoke-garrio");
+                store.Delete("garrio/account/irc/alice");
+
+                await using var daemon = new MockEgoPipeDaemon(pipeName);
+                daemon.Put("garrio/history-key", "the old key", DateTimeOffset.UtcNow.AddDays(-1));
+                daemon.Put("garrio/account/irc/alice", "forgotten", DateTimeOffset.UtcNow.AddDays(-1));
+                daemon.Put("garrio/account/irc/bob", "kept", DateTimeOffset.UtcNow.AddDays(1));
+                WindowsCredentials.Write(legacyPrefix + "/Garrio/account/irc/bob", "older than Ego's");
+                daemon.Start();
+
+                Assert.Equal("the new key", store.Read("garrio/history-key"));
+                Assert.False(store.Exists("garrio/account/irc/alice"));
+                Assert.Equal("kept", store.Read("garrio/account/irc/bob"));
+                Assert.Null(WindowsCredentials.Read(legacyPrefix + "/Garrio/history-key"));
+            }
+            finally
+            {
+                DeleteAll(legacyPrefix);
+            }
+        }
+
+        [Fact]
+        public async Task Revoke_TakesBackRodasOwnPermissionToo()
+        {
+            string pipeName = "Roda.Ego.Revoke." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+
+            await client.RevokeSecretAsync("spoke-garrio", "garrio/history-key");
+
+            Assert.Equal(new[] { "roda-shell", "spoke-garrio" }, daemon.Revoked.OrderBy(c => c, StringComparer.Ordinal));
+        }
+
+        private static void DeleteAll(string prefix)
+        {
+            foreach (string target in WindowsCredentials.ListTargets(prefix + "/*"))
+                WindowsCredentials.Delete(target);
         }
 
         [Fact]
@@ -111,6 +161,10 @@ namespace Roda.Settings.Tests
                 new EgoGrantInfo("g1", "spoke-garrio", "garrio/history-key", "Silent", now),
                 new EgoGrantInfo("g2", "spoke-quaero", "quaero/*", "WindowsHello", now)
             };
+
+            // Roda reads the key for Garrio, so its permission counts as well
+            EgoGrantInfo[] onlyRoda = { new EgoGrantInfo("g3", "roda-shell", "garrio/history-key", "Silent", now) };
+            Assert.Equal("Allowed", EgoUiModel.GroupByProgram(secrets, onlyRoda, "personal")[0].Items[0].PolicyText);
 
             EgoProgramGroup[] all = EgoUiModel.GroupByProgram(secrets, grants, "all");
             Assert.Equal(2, all.Length);
@@ -328,6 +382,9 @@ namespace Roda.Settings.Tests
                             "secret.exists" => new { exists = _secrets.ContainsKey(p.GetProperty("secret_id").GetString()) },
                             "secret.delete" => new { deleted = _secrets.Remove(p.GetProperty("secret_id").GetString()) },
                             "secret.migrate_batch" => HandleMigrate(p),
+                            "secret.list_meta" => HandleListMeta(),
+                            "grant.list" => new { grants = new[] { new { caller_id = "roda-shell", scope = "garrio/history-key", policy = "Silent" }, new { caller_id = "spoke-quaero", scope = "quaero/*", policy = "Silent" } } },
+                            "grant.revoke" => HandleRevoke(p),
                             _ => new { }
                         };
 
@@ -353,13 +410,33 @@ namespace Roda.Settings.Tests
             private object HandleMigrate(JsonElement p)
             {
                 var migrated = new List<string>();
+                var skipped = new List<string>();
                 foreach (JsonElement item in p.GetProperty("items").EnumerateArray())
                 {
                     string sid = item.GetProperty("secret_id").GetString();
-                    _secrets[sid] = item.GetProperty("value").GetString();
-                    migrated.Add(sid);
+                    if (_secrets.TryAdd(sid, item.GetProperty("value").GetString())) migrated.Add(sid);
+                    else skipped.Add(sid);
                 }
-                return new { migrated = migrated.ToArray(), skipped_existing = Array.Empty<string>() };
+                return new { migrated = migrated.ToArray(), skipped_existing = skipped.ToArray() };
+            }
+
+            private readonly Dictionary<string, DateTimeOffset> _updated = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+
+            public List<string> Revoked { get; } = new List<string>();
+
+            public void Put(string secretId, string value, DateTimeOffset updated)
+            {
+                _secrets[secretId] = value;
+                _updated[secretId] = updated;
+            }
+
+            private object HandleListMeta() =>
+                new { items = _updated.Select(u => new { secret_id = u.Key, updated_utc = u.Value }).ToArray() };
+
+            private object HandleRevoke(JsonElement p)
+            {
+                Revoked.Add(p.GetProperty("caller_id").GetString());
+                return new { revoked = true, notified_connections = 0 };
             }
 
             public async Task<string> SendApprovalPromptAsync(string callerId, string secretId, string label, string reason)

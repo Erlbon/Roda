@@ -38,6 +38,7 @@ namespace Roda.MenuBar
             nameof(Settings.MenuBarItemOrder), nameof(Settings.ActionCentrePlacements), nameof(Settings.EnableSysTray),
             nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout),
             nameof(Settings.EnableMenuExtraMouse), nameof(Settings.EnableMenuExtraMeter), nameof(Settings.EnableMenuExtraClock),
+            nameof(Settings.EnableMenuExtraInUse),
             nameof(Settings.EnableMenuExtraSearch), nameof(Settings.EnableMenuExtraNetwork), nameof(Settings.EnableMenuExtraVolume)
         };
 
@@ -335,10 +336,11 @@ namespace Roda.MenuBar
             return chip;
         }
 
-        /// <summary>The two items that are not a movable object: the clock, and the status panel's own button.</summary>
+        /// <summary>The items that are not a movable object: the clock, the in-use sign and the status panel's button.</summary>
         private static string PlainIcon(string id)
         {
             if (id == MenuBarItemOrder.Clock) return "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3 2";
+            if (id == MenuBarItemOrder.InUse) return "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M6 11a6 6 0 0 0 12 0 M12 17v4";
             return "M4 4h16v16H4z M15 4v16 M9 9l3 3-3 3";
         }
 
@@ -368,6 +370,12 @@ namespace Roda.MenuBar
             string other = sw.Kind == MenuBarItemSwitchKind.Place ? "In the status panel" : "Not shown";
             choice.Children.Add(MakeButton("Segment", other, !sw.On, () => { popup.IsOpen = false; if (sw.On) sw.Set(false); }));
             box.Children.Add(choice);
+            if (sw.Note != null)
+            {
+                var note = new TextBlock { Text = AutoTranslate.Text(sw.Note), TextWrapping = TextWrapping.Wrap, MaxWidth = 260, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) };
+                note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                box.Children.Add(note);
+            }
 
             if (sw.On)
             {

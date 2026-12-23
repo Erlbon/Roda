@@ -1,5 +1,8 @@
 // Roda addition (7 Dec 2026, 2315C-2320A): the update buttons' rules.
 using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using Roda.Common.Updates;
 using Xunit;
 
@@ -47,11 +50,11 @@ namespace Roda.Settings.Tests
             Assert.Equal(Version.Parse(expected), UpdateRules.ParseVersion(text));
 
         [Theory]
-        [InlineData(false, 1, true)]    // just started: looks, though it looked an hour ago
+        [InlineData(false, 1, true)]    // just started, or the last look failed for a part
         [InlineData(true, 1, false)]
         [InlineData(true, 25, true)]
-        public void LookIsDue_after_a_start_and_once_a_day(bool foundSinceStart, int hoursAgo, bool due) =>
-            Assert.Equal(due, UpdateRules.LookIsDue(foundSinceStart, DateTime.Now.AddHours(-hoursAgo), DateTime.Now));
+        public void LookIsDue_after_a_start_and_once_a_day(bool complete, int hoursAgo, bool due) =>
+            Assert.Equal(due, UpdateRules.LookIsDue(complete, DateTime.Now.AddHours(-hoursAgo), DateTime.Now));
 
         [Theory]
         [InlineData("0.4.605", "0.4.640", true)]
@@ -173,35 +176,54 @@ namespace Roda.Settings.Tests
             Assert.Equal("Windows", Roda.Common.RodaCardText.WindowsName(null, 26100));
         }
 
-        // The manifest: signed with a key made here, checked against that key's public half
-        private static (byte[] file, string signature, string x, string y) SignedManifest(string json)
+        // One look, with the release link and the API stood in for; the saved answers are read from disk each time, as after a restart
+        private static async Task<(LatestAnswer answer, int asks)> Look(string file, LatestTag link, LatestAnswer api, DateTime now)
         {
-            using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
-            var q = key.ExportParameters(false).Q;
-            byte[] file = System.Text.Encoding.UTF8.GetBytes(json);
-            string signature = Convert.ToBase64String(key.SignData(file, System.Security.Cryptography.HashAlgorithmName.SHA256));
-            return (file, signature, Convert.ToHexString(q.X), Convert.ToHexString(q.Y));
+            int asks = 0;
+            var answer = await ReleaseFetch.LatestAsync("Erlbon/Roda", new SavedReleases(file), _ => Task.FromResult(link), _ => { asks++; return Task.FromResult(api); }, now);
+            return (answer, asks);
         }
 
         [Fact]
-        public void Manifest_gives_each_repositorys_latest_release_and_null_for_none()
+        public async Task The_API_is_asked_only_for_a_tag_not_seen_before_or_after_a_day()
         {
-            var (file, sig, x, y) = SignedManifest("{\"format\":1,\"releases\":{\"Erlbon/Roda\":" + Latest() + ",\"Erlbon/Empty\":null}}");
-            var read = ReleaseManifest.Read(file, sig, x, y);
-            Assert.Equal("roda-0.4.605", read["Erlbon/Roda"].Tag);
-            Assert.True(read.ContainsKey("Erlbon/Empty"));
-            Assert.Null(read["Erlbon/Empty"]);
+            string file = Path.Combine(Path.GetTempPath(), "roda-releases-seen-" + Guid.NewGuid().ToString("N") + ".json");
+            var now = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+            var api = new LatestAnswer { Release = ReleaseRules.Parse(Latest(), "Erlbon/Roda") };
+            var refused = new LatestAnswer { Error = "limit" };
+            var same = new LatestTag("roda-0.4.605", false);
+            try
+            {
+                Assert.Equal(1, (await Look(file, same, api, now)).asks);
+
+                var (again, asks) = await Look(file, same, refused, now.AddHours(1));
+                Assert.Equal(0, asks);
+                Assert.Equal(api.Release.Version, again.Release.Version);
+                Assert.Equal(api.Release.Sums.Url, again.Release.Sums.Url);
+                Assert.Equal(api.Release.Assets.Select(a => a.Sha256), again.Release.Assets.Select(a => a.Sha256));
+
+                Assert.Equal(1, (await Look(file, same, api, now.AddDays(2))).asks);                  // files may be added under the same tag
+                Assert.Equal("roda-0.4.605", (await Look(file, same, refused, now.AddDays(9))).answer.Release.Tag);   // the limit: the tag is still the same
+                Assert.Equal("limit", (await Look(file, new LatestTag("roda-0.4.606", false), refused, now)).answer.Error);
+                await Look(file, default, api, api.Release.Published.AddMinutes(5));                   // its files may still be uploading
+                Assert.Equal(1, (await Look(file, same, api, api.Release.Published.AddMinutes(10))).asks);
+                Assert.Equal(1, (await Look(file, default, api, now)).asks);                           // the link did not say
+                Assert.True((await Look(file, new LatestTag(null, true), api, now)).answer.NoRelease);
+            }
+            finally
+            {
+                File.Delete(file);
+                File.Delete(file + ".bak");
+            }
         }
 
-        [Fact]
-        public void Manifest_that_was_changed_after_signing_or_signed_by_another_key_is_refused()
-        {
-            var (file, sig, x, y) = SignedManifest("{\"format\":1,\"releases\":{}}");
-            var changed = System.Text.Encoding.UTF8.GetBytes("{\"format\":1,\"releases\":{\"Erlbon/Evil\":null}}");
-            Assert.Null(ReleaseManifest.Read(changed, sig, x, y));
-            var (_, _, otherX, otherY) = SignedManifest("{}");
-            Assert.Null(ReleaseManifest.Read(file, sig, otherX, otherY));
-            Assert.Null(ReleaseManifest.Read(file, "not base64!", x, y));
-        }
+        [Theory]
+        [InlineData("https://github.com/Genymobile/scrcpy/releases/tag/v5.1", "v5.1", false)]
+        [InlineData("https://github.com/o/r/releases/tag/a%2Bb", "a+b", false)]
+        [InlineData("https://github.com/Erlbon/winedroid/releases", null, true)]
+        [InlineData("https://github.com/new/name/releases/latest", null, false)]
+        [InlineData("https://example.com/o/r/releases/tag/v9", null, false)]
+        public void TagFromLink_reads_the_tag_or_that_there_is_none(string link, string tag, bool none) =>
+            Assert.Equal(new LatestTag(tag, none), ReleaseRules.TagFromLink(new Uri(link)));
     }
 }

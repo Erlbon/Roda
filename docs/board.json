@@ -324,7 +324,7 @@
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets\nState: Not built\nMissing: No ConsentStore / CapabilityAccessManager reading, no Bluetooth battery code\nWaits on: Nothing written",
+      "notes": "Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets\nState: Part built (all four in-use signs)\nMissing: other brands' Bluetooth battery\nWaits on: Nothing written",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -726,13 +726,13 @@
     {
       "number": "1303",
       "title": "Mic and camera sign from Windows' privacy records",
-      "column": "Decided",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "small",
-      "notes": "Mic and camera sign from Windows' privacy records\nState: Not built\nMissing: See 935",
+      "notes": "Mic and camera sign from Windows' privacy records\nState: Built, not tried\nMissing: the audio-session second check",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1491,13 +1491,13 @@
     {
       "number": "1926B",
       "title": "In-use sign covers microphone, camera, location, screen capture",
-      "column": "Decided",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "small",
-      "notes": "In-use sign covers microphone, camera, location, screen capture\nState: Not built\nMissing: See 935",
+      "notes": "In-use sign covers microphone, camera, location, screen capture\nState: Built, not tried\nMissing: nothing",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -2664,17 +2664,21 @@
     {
       "number": "GAP-2.11",
       "title": "Win+X power-user menu",
-      "column": "Idea",
-      "owner": "",
-      "risk": "",
+      "column": "Built",
+      "owner": "Erlbon",
+      "risk": "low",
       "approver": "",
-      "link": "",
-      "effort": "",
-      "notes": "Gap analysis status: Missing ⚠. Explorer-hosted; not decided. 13 Dec: opens the Programs menu\nFrom docs/shell-gap-analysis.md, section 2.",
+      "link": "PR 558, 563, 565",
+      "effort": "medium",
+      "notes": "Gap analysis status: Missing ⚠. Roda's own power tools menu, cards 3986A-3992A (ROADMAP section 3be). In main since 22 Dec 2026. Built (it compiles) and nothing more; never run: the look, Win+X (the app host may take the key), the right-click, the Admin lines and the centring are untried.\nFrom docs/shell-gap-analysis.md, section 2.",
       "history": [
         {
           "when": "2026-12-16 13:52",
           "text": "Added from the shell gap analysis as Idea"
+        },
+        {
+          "when": "2026-12-22 22:31",
+          "text": "Moved to Built: power tools menu in main (PR 558, 563, 565), not tried"
         }
       ]
     },

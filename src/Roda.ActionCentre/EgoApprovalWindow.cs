@@ -23,9 +23,9 @@ namespace Roda.ActionCentre
     {
         public EgoApprovalChoice Result { get; private set; } = EgoApprovalChoice.Deny;
 
-        public static EgoApprovalChoice ShowPrompt(Window owner, string callerId, string secretLabel, string reason)
+        public static EgoApprovalChoice ShowPrompt(Window owner, string callerId, string secretId, string secretLabel, string reason)
         {
-            var win = new EgoApprovalWindow(callerId, secretLabel, reason);
+            var win = new EgoApprovalWindow(callerId, secretId, secretLabel, reason);
             if (owner != null && owner.IsVisible)
             {
                 win.Owner = owner;
@@ -40,7 +40,7 @@ namespace Roda.ActionCentre
             return win.Result;
         }
 
-        private EgoApprovalWindow(string callerId, string secretLabel, string reason)
+        private EgoApprovalWindow(string callerId, string secretId, string secretLabel, string reason)
         {
             Width = 410;
             SizeToContent = SizeToContent.Height;
@@ -105,6 +105,10 @@ namespace Roda.ActionCentre
                 FontWeight = FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap
             });
+            // The label is written by the program that saved the key; the ID is what Ego checks
+            var idText = new TextBlock { Text = secretId, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            idText.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+            detailInner.Children.Add(idText);
             if (!string.IsNullOrWhiteSpace(reason))
             {
                 var reasonText = new TextBlock

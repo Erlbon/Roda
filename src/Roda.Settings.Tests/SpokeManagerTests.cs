@@ -221,11 +221,17 @@ namespace Roda.Settings.Tests
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[2].Kind);                       // Spoke-Indago, carried inside Roda (11 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[2].Kind);                         // Spoke-Indago, a part of its own (22 Dec 2026)
+            Assert.Equal("RodaFind.exe", list[2].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Indago-0.1.0.1-win-x64.zip", list[2].Asset));
             Assert.Equal("Erlbon/Spoke-Indago", list[2].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[3].Kind);                       // Spoke-Otium, carried inside Roda (12 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[3].Kind);                         // Spoke-Otium, a part of its own (22 Dec 2026)
+            Assert.Equal("otium.exe", list[3].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Otium-0.1.0.1-win-x64.zip", list[3].Asset));
             Assert.Equal("Erlbon/Spoke-Otium", list[3].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[4].Kind);                       // Spoke-Vigil, carried inside Roda (2670A)
+            Assert.Equal(PartKind.Spoke, list[4].Kind);                         // Spoke-Vigil, a part of its own (22 Dec 2026)
+            Assert.Equal("vigil.exe", list[4].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Vigil-0.1.0.1-win-x64.zip", list[4].Asset));
             Assert.Equal("Erlbon/Spoke-Vigil", list[4].Repository);
             Assert.Equal(PartKind.Roda, list[5].Kind);                          // 2672C
             Assert.Equal("Erlbon/Roda", list[5].Repository);
@@ -410,6 +416,44 @@ namespace Roda.Settings.Tests
             Assert.True(s.CanUpdate && s.CanRemove);
             Assert.Equal(PartStatus.Installed, State(record, true, Found("v9.1.0")).Status);
             Assert.Equal(PartStatus.Installed, State(record, true, null).Status);
+        }
+
+        // Spoke-Quadrum 0.1.2 -> 0.1.2.1 was never offered: the fourth number was dropped
+        [Theory]
+        [InlineData("0.1.2", "v0.1.2", "v0.1.2.1", "0.1.2", "0.1.2.1", true)]
+        [InlineData("0.1.2", "v0.1.2.1", "v0.1.2.1", "0.1.2.1", "0.1.2.1", false)]   // recorded by a Roda that dropped it
+        [InlineData("0.1.2.1", "v0.1.2.1", "v0.1.3", "0.1.2.1", "0.1.3", true)]
+        [InlineData("0.1.0.2", "v0.1.0.2", "v0.1.0.1", "0.1.0.2", "0.1.0.1", false)]
+        public void A_parts_fourth_number_is_a_release_of_its_own(string version, string tag, string latest, string shown, string newest, bool update)
+        {
+            var s = State(new InstalledPart { Version = version, Tag = tag }, true, Found(latest));
+            Assert.Equal(update, s.CanUpdate);
+            Assert.Equal((shown, newest), (s.InstalledName, s.AvailableName));
+        }
+
+        [Theory]
+        [InlineData("v148", "v149", true)]
+        [InlineData("v148", "v148", false)]
+        [InlineData("v11.1.93-roda1", "v11.1.93-roda2", true)]
+        [InlineData("v2026-12-17-01", "v2026-12-17-02", true)]
+        [InlineData("v9.2.0", "v9.1.0-late", false)]      // an older version is never offered
+        public void A_release_with_the_same_or_no_version_is_told_by_its_tag(string installed, string latest, bool update)
+        {
+            var record = new InstalledPart { Version = ReleaseRules.VersionFromAnyTag(installed)?.ToString(), Tag = installed };
+            var s = State(record, true, Found(latest));
+            Assert.Equal(update, s.CanUpdate);
+            if (update) Assert.Equal((installed, latest), (s.InstalledName, s.AvailableName));
+        }
+
+        [Fact]
+        public void A_failed_look_keeps_what_an_earlier_one_found()
+        {
+            var record = new InstalledPart { Version = "9.1.0", Tag = "v9.1.0" };
+            var s = State(record, true, PartRules.AfterLook(Found("v9.2.0"), new PartLookup { Error = "limit" }));
+            Assert.True(s.CanUpdate);
+            Assert.Null(s.LookupError);
+            Assert.Equal("9.2.0", State(null, false, PartRules.AfterLook(Found("v9.2.0"), new PartLookup { Error = "limit" })).AvailableName);
+            Assert.Equal("limit", State(record, true, PartRules.AfterLook(null, new PartLookup { Error = "limit" })).LookupError);
         }
 
         [Fact]

@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Roda.ActionCentre
 {
@@ -176,7 +177,7 @@ namespace Roda.ActionCentre
 
             MenuItem Face(BigClockFace f, string[] dials, string inUse, Action<string> setDial)
             {
-                var item = new MenuItem { Header = f.ToString(), IsChecked = f == current };
+                var item = new FaceLine { Header = f.ToString(), IsChecked = f == current };
                 foreach (string name in dials)
                 {
                     string pick = name;
@@ -196,14 +197,44 @@ namespace Roda.ActionCentre
             menu.Items.Add(Face(BigClockFace.Classic, StatusClock.ClassicDials, StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial), v => _options.ClassicDial = v));
             menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
             menu.Items.Add(Face(BigClockFace.Skeleton, StatusClock.SkeletonDials, StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial), v => _options.SkeletonDial = v));
-            var minimal = new MenuItem { Header = BigClockFace.Minimal.ToString(), IsChecked = current == BigClockFace.Minimal };   // it has no dials
+            var minimal = new FaceLine { Header = BigClockFace.Minimal.ToString(), IsChecked = current == BigClockFace.Minimal };   // it has no dials
             minimal.Click += (s, e) => { _options.ClockFace = BigClockFace.Minimal.ToString(); Update(DateTime.Now); };
             menu.Items.Add(minimal);
             menu.Items.Add(new Separator());
-            var dial24 = new MenuItem { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
+            var dial24 = new FaceLine { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
             dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; Update(DateTime.Now); };
             menu.Items.Add(dial24);
             menu.IsOpen = true;
+        }
+
+        /// <summary>A line of the face menu. While another line's dials are open it waits until the pointer rests on it, as
+        /// the menu bar's buttons do: the way to a dial crosses the lines below, and with Windows' menu delay at 0 each of
+        /// them closed the dials at once (22 Dec 2026).</summary>
+        internal sealed class FaceLine : MenuItem
+        {
+            private readonly DispatcherTimer _rest = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+
+            public FaceLine()
+            {
+                SetResourceReference(StyleProperty, typeof(MenuItem));   // the theme's style is found by the exact type only
+                _rest.Tick += (s, e) =>
+                {
+                    _rest.Stop();
+                    base.OnMouseEnter(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent });
+                };
+            }
+
+            protected override void OnMouseEnter(MouseEventArgs e)
+            {
+                if (((ItemsControl)Parent).Items.OfType<FaceLine>().Any(l => l != this && l.IsSubmenuOpen)) _rest.Start();
+                else base.OnMouseEnter(e);
+            }
+
+            protected override void OnMouseLeave(MouseEventArgs e)
+            {
+                _rest.Stop();
+                if (!IsSubmenuOpen) base.OnMouseLeave(e);   // open dials stay until another line is rested on
+            }
         }
     }
 }

@@ -51,6 +51,7 @@ namespace Roda.FeatureDesktops
             new KindProgram(FeatureKinds.Media, "AIMP", "AIMP.exe"),
             new KindProgram(FeatureKinds.Media, "foobar2000", "foobar2000.exe"),
             new KindProgram(FeatureKinds.Media, "MusicBee", "MusicBee.exe"),
+            new KindProgram(FeatureKinds.Media, "Aeri", "ytm-rs.exe"),
             // video and players
             new KindProgram(FeatureKinds.Media, "VLC", "vlc.exe"),
             new KindProgram(FeatureKinds.Media, "Media Player", "Microsoft.Media.Player.exe") { AppIds = new[] { "Microsoft.ZuneMusic_8wekyb3d8bbwe" } },

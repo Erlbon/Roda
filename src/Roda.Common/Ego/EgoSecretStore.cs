@@ -32,6 +32,8 @@ namespace Roda.Common.Ego
             _allowLegacyFallback = allowLegacyFallback;
         }
 
+        private string GarrioPrefix => _legacyPrefix + "/Garrio";
+
         public bool IsEgoConnected
         {
             get
@@ -55,6 +57,20 @@ namespace Roda.Common.Ego
             if (connected == null)
                 return false;
 
+            // Before anything is read: what was saved or forgotten in Credential Manager while Ego was away counts first
+            if (_allowLegacyFallback)
+            {
+                try
+                {
+                    using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    EgoMigrator.MigrateGarrioAsync(connected, GarrioPrefix, limit.Token).GetAwaiter().GetResult();
+                }
+                catch
+                {
+                    // Nothing is lost: what was not moved stays in Credential Manager for the next connection
+                }
+            }
+
             lock (_lock)
             {
                 if (_disposed)
@@ -76,20 +92,6 @@ namespace Roda.Common.Ego
                 _client = connected;
                 return true;
             }
-        }
-
-        /// <summary>
-        /// Runs the one-time Garrio Credential Manager migration over the live Ego pipe connection (3855A).
-        /// Returns null when Ego is not connected.
-        /// </summary>
-        public async System.Threading.Tasks.Task<EgoMigrationSummary> MigrateGarrioAsync(
-            string legacyPrefix = GarrioSecrets.DefaultPrefix,
-            CancellationToken ct = default)
-        {
-            EgoPipeClient client;
-            lock (_lock) client = _client;
-            if (client == null) return null;
-            return await EgoMigrator.MigrateGarrioAsync(client, legacyPrefix, ct).ConfigureAwait(false);
         }
 
         public string Read(string secretId, string reason = null)
@@ -176,7 +178,31 @@ namespace Roda.Common.Ego
             }
 
             if (_allowLegacyFallback)
-                WindowsCredentials.Delete(ToLegacyTarget(secretId));
+            {
+                string target = ToLegacyTarget(secretId);
+                WindowsCredentials.Delete(target);
+                if (secretId.StartsWith("garrio/", StringComparison.Ordinal))
+                    EgoMigrator.RememberForgotten(GarrioPrefix, target);
+            }
+        }
+
+        /// <summary>Waits for Ego. Ego may ask the person before it answers, and that question is shown on Roda's window
+        /// thread: waiting there keeps the thread working, or each waits for the other and Roda freezes.</summary>
+        internal static void Await(Task answer)
+        {
+            if (Dispatcher.FromThread(Thread.CurrentThread) != null && !answer.IsCompleted)
+            {
+                var frame = new DispatcherFrame();
+                answer.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+                Dispatcher.PushFrame(frame);
+            }
+            answer.GetAwaiter().GetResult();
+        }
+
+        private static T Answer<T>(Task<T> answer)
+        {
+            Await(answer);
+            return answer.Result;
         }
 
         /// <summary>Waits for Ego. Ego may ask the person before it answers, and that question is shown on Roda's window
@@ -232,7 +258,7 @@ namespace Roda.Common.Ego
         {
             if (string.IsNullOrEmpty(secretId)) return _legacyPrefix;
             if (secretId.StartsWith("garrio/", StringComparison.Ordinal))
-                return _legacyPrefix + "/Garrio/" + secretId.Substring("garrio/".Length);
+                return GarrioPrefix + "/" + secretId.Substring("garrio/".Length);
             return _legacyPrefix + "/" + secretId;
         }
 

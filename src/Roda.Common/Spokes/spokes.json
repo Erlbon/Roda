@@ -22,29 +22,41 @@
     {
       "id": "indago",
       "name": "Spoke-Indago",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "The file search: reads the drives' file tables directly and finds files and folders by name as you type.",
       "repository": "Erlbon/Spoke-Indago",
+      "asset": "Spoke-Indago-*-win-x64.zip",
+      "folder": "programs:Spoke-Indago",
+      "check": "RodaFind.exe",
+      "minRoda": "0.4.1568",
       "licence": "Apache-2.0",
       "neededBy": "The search box on the menu bar and Find files (RodaFind, RodaSearchHost)"
     },
     {
       "id": "otium",
       "name": "Spoke-Otium",
-      "kind": "builtin",
-      "about": "Starts console games with ares, in full screen, with the keys, settings and system files each game needs.",
+      "kind": "spoke",
+      "about": "Finds your console games and starts them, each with the keys, settings and system files it needs.",
       "repository": "Erlbon/Spoke-Otium",
+      "asset": "Spoke-Otium-*-win-x64.zip",
+      "folder": "programs:Spoke-Otium",
+      "check": "otium.exe",
+      "minRoda": "0.4.1596",
       "licence": "Apache-2.0; ares, the program it starts, is ISC",
       "neededBy": "Console games in the Games room (the Consoles side of its library)"
     },
     {
       "id": "vigil",
       "name": "Spoke-Vigil",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "The PC's watchman: finds monitoring programs, ways in from outside, added certificates and low disk space. It only reads.",
       "repository": "Erlbon/Spoke-Vigil",
+      "asset": "Spoke-Vigil-*-win-x64.zip",
+      "folder": "programs:Spoke-Vigil",
+      "check": "vigil.exe",
+      "minRoda": "0.4.1584",
       "licence": "Apache-2.0",
-      "neededBy": "Check this PC (the Roda menu)"
+      "neededBy": "Check this PC and the Startup list (the Roda menu)"
     },
     {
       "id": "wallpapers",

@@ -119,6 +119,37 @@ namespace Roda.Settings.Tests
             Assert.False(state.CanAdd);
         }
 
+        [Theory]
+        [InlineData(null, "0.1.0.1", true)]         // a new or offline PC
+        [InlineData("0.1.0.2", "0.1.0.1", false)]   // updated from the Spokes page
+        [InlineData("0.1.0.1", "0.1.0.1", false)]
+        [InlineData("0.1.0.1", "0.1.0.2", true)]    // then an update of Roda carried a newer one
+        public void The_newer_of_a_Spoke_and_Rodas_starting_copy_is_used(string own, string carried, bool usesCarried)
+        {
+            string roda = Folder("System", "vigil.exe");
+            string folder = Folder("Spoke-Vigil", own != null ? "vigil.exe" : null);
+            var place = SpokeRecords.OrCarried(Vigil, new PartPlace { Folder = folder, There = own != null }, roda,
+                exe => new Version(exe.StartsWith(roda) ? carried : own));
+            Assert.True(place.There);
+            Assert.Equal(usesCarried ? roda : folder, place.Folder);
+            Assert.Equal(usesCarried ? new Version(carried) : null, place.Carried);
+        }
+
+        [Fact]
+        public void The_starting_copy_is_offered_an_update_but_never_Remove()
+        {
+            var lookup = new PartLookup
+            {
+                Release = new GitHubRelease { Tag = "v0.1.0.2", Version = ReleaseRules.VersionFromAnyTag("v0.1.0.2"), Repository = "Erlbon/Spoke-Vigil" },
+                File = new ReleaseFile { Name = "vigil.zip", Size = 10 },
+                Fits = true,
+            };
+            var state = PartRules.StateOf(Vigil, new InstalledPart { Version = "0.1.0.1", Tag = "v0.1.0.1" }, true, lookup, new Version(0, 4, 1600),
+                readOnly: false, ownSetup: false, ownVersion: null, carried: true);
+            Assert.True(state.CanUpdate);
+            Assert.False(state.CanRemove);   // its folder is Roda's own
+        }
+
         [Fact]
         public void Without_a_record_a_Spoke_is_found_in_its_own_folder()
         {
