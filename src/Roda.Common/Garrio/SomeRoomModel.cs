@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Roda.Common.Garrio
 {
@@ -66,6 +67,43 @@ namespace Roda.Common.Garrio
                 : Name.Length > 8 ? Number(Name + "@s.whatsapp.net") : Name);
         }
 
+        public sealed class Area
+        {
+            public string Id { get; set; }
+            public string Name { get; set; }
+            public string Icon { get; set; }
+            public List<string> Accounts { get; set; } = new List<string>();
+            /// <summary>Turned off by hand: its accounts are signed off until it is turned on.</summary>
+            public bool Off { get; set; }
+            /// <summary>Active only from <see cref="From"/> to <see cref="To"/>, in minutes of the day, on <see cref="Days"/>.</summary>
+            public bool Timed { get; set; }
+            public int From { get; set; } = 8 * 60;
+            public int To { get; set; } = 16 * 60;
+            public List<DayOfWeek> Days { get; set; } = new List<DayOfWeek>
+                { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
+            public DateTime? AwakeUntil { get; set; }
+
+            public bool Active(DateTime now)
+            {
+                return !Off && (!Timed || now < AwakeUntil || InHours(now));
+            }
+
+            /// <summary>Active past its hours, with "One more hour".</summary>
+            public bool Extended(DateTime now) => !Off && Timed && now < AwakeUntil && !InHours(now);
+
+            /// <summary>When its hours begin next; null with no day chosen.</summary>
+            public DateTime? Wakes(DateTime now) => Enumerable.Range(0, 8).Select(i => now.Date.AddDays(i).AddMinutes(From))
+                .Where(at => at > now && Days.Contains(at.DayOfWeek)).Cast<DateTime?>().FirstOrDefault();
+
+            private bool InHours(DateTime now)
+            {
+                int minute = now.Hour * 60 + now.Minute;
+                if (From < To) return Days.Contains(now.DayOfWeek) && minute >= From && minute < To;
+                // Past midnight belongs to the day it began
+                return Days.Contains(now.DayOfWeek) && minute >= From || Days.Contains(now.AddDays(-1).DayOfWeek) && minute < To;
+            }
+        }
+
         public sealed class Line
         {
             /// <summary>The engine's message id; null for a line Roda showed itself, until the engine reports it, and in
@@ -77,6 +115,8 @@ namespace Roda.Common.Garrio
             public DateTime Time;
             public bool Failed;
             public List<Attachment> Attachments = new List<Attachment>();
+            /// <summary>The emoji people put on it, as the service counts them.</summary>
+            public List<Reaction> Reactions = new List<Reaction>();
             /// <summary>The protocol's id of who wrote it.</summary>
             public string SenderId = "";
             /// <summary>The message this one answers (3941A), else null.</summary>
@@ -89,6 +129,8 @@ namespace Roda.Common.Garrio
             /// <summary>Your own, taken back for everyone (3973).</summary>
             public bool Deleted;
         }
+
+        public readonly record struct Reaction(string Emoji, int Count, bool Own);
 
         public sealed class Quote
         {
@@ -173,6 +215,70 @@ namespace Roda.Common.Garrio
             public Dictionary<string, (string Name, bool Recording)> Typing = new Dictionary<string, (string, bool)>();
             /// <summary>A group's members, once the engine has said; else null.</summary>
             public List<Member> Members;
+        }
+
+        /// <summary>The call that is on (3976A), as the engine last told it. State is ringing, connecting, active or ended.</summary>
+        public sealed class Call
+        {
+            public string Id, AccountId, Conversation, Name, State, Key;
+            /// <summary>Why it ended: "declined", "timeout", "busy" or another word of the service's.</summary>
+            public string Reason = "";
+            public bool Incoming, Video;
+            public int Port;
+            public bool TheirCamera, TheyAskVideo, MyCamera, IAskVideo;
+            /// <summary>Quarter turns clockwise that make their picture stand upright.</summary>
+            public int TheirTurn;
+        }
+
+        public Call OnCall { get; private set; }
+
+        /// <summary>A call rings, goes on or has ended; an ended one is told once and is no longer <see cref="OnCall"/>.</summary>
+        public event Action<Call> CallChanged;
+
+        private bool _calls;   // the engine has the call commands
+
+        public bool Calls(Conversation c) => _calls && c != null && !c.Group && c.Id != "status@broadcast" && ProtocolOf(c) == WhatsApp && Live(c);
+
+        public void StartCall(Conversation c, bool video)
+        {
+            if (Calls(c) && OnCall == null) _send("call", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id), ("video", video) });
+        }
+
+        public void Answer() => TellCall("call_answer");
+        public void HangUp() => TellCall("call_end");
+        public void MuteCall(bool on) => TellCall("call_mute", ("on", on));
+        public void CallCamera(bool on) => TellCall("call_camera", ("on", on));
+
+        private void TellCall(string command, params (string, object)[] more)
+        {
+            if (OnCall is { } call) _send(command, new (string, object)[] { ("account", call.AccountId), ("call_id", call.Id) }.Concat(more).ToArray());
+        }
+
+        private void CallSeen(JsonElement body)
+        {
+            string id = Str(body, "call_id"), account = Str(body, "account"), chat = Str(body, "conversation"), state = Str(body, "state");
+            if (state == "ended")
+            {
+                if (OnCall?.Id == id) CallOver(Str(body, "reason"));
+                return;
+            }
+            int Number(string name) => body.TryGetProperty(name, out var n) && n.TryGetInt32(out int value) ? value : 0;
+            var call = OnCall?.Id == id ? OnCall : new Call { Id = id, AccountId = account, Conversation = chat, Incoming = True(body, "incoming") };
+            call.Name = Conversations.FirstOrDefault(c => c.AccountId == account && c.Id == chat)?.Title ?? Called(Str(body, "name"), chat);
+            call.State = state;
+            (call.Port, call.Key, call.TheirTurn) = (Number("media_port"), Str(body, "media_key"), Number("their_turn"));
+            (call.Video, call.TheirCamera, call.TheyAskVideo) = (True(body, "video"), True(body, "their_camera"), True(body, "they_ask_video"));
+            (call.MyCamera, call.IAskVideo) = (True(body, "my_camera"), True(body, "i_ask_video"));
+            OnCall = call;
+            CallChanged?.Invoke(call);
+        }
+
+        private void CallOver(string reason)
+        {
+            if (OnCall is not { } call) return;
+            OnCall = null;
+            (call.State, call.Reason) = ("ended", reason);
+            CallChanged?.Invoke(call);
         }
 
         /// <summary>When each chat was last written in, by "account/chat": what orders the list, also after a restart when
@@ -267,6 +373,57 @@ namespace Roda.Common.Garrio
             Changed?.Invoke();
         }
 
+        /// <summary>The server rooms you ticked (true) or left out (false), keyed as <see cref="Names"/> are by the
+        /// contact's id. One you never chose about is listed once it has been opened.</summary>
+        public Dictionary<string, bool> Rooms { get; } = new Dictionary<string, bool>();
+
+        // The engine calls a chat it opened for a contact by the contact's id with this before it
+        private const string OpenedFor = "garrio-dm-";
+
+        private static string ContactOf(string chat) => chat.StartsWith(OpenedFor, StringComparison.Ordinal) ? chat.Substring(OpenedFor.Length) : chat;
+
+        public bool HasChat(string account, string contact) => Conversations.Any(c => c.AccountId == account && ContactOf(c.Id) == contact);
+
+        /// <summary>A room you left out: neither listed nor counted as unread.</summary>
+        public bool LeftOut(Conversation c) => Rooms.TryGetValue(NameKey(c.AccountId, ContactOf(c.Id)), out var on) && !on;
+
+        /// <summary>All rooms of a server that the account can see, by the contact's id.</summary>
+        public List<(string Id, string Name, bool Listed)> RoomsOf(Account a, string server) => NamesOf(a)
+            .DistinctBy(p => p.Id).Where(p => ServerChannel(a, p.Name)?.Server == server)
+            .Select(p => (p.Id, Name: NameOf(a.Id, p.Id, NameOf(a.Id, OpenedFor + p.Id, ServerChannel(a, p.Name).Value.Channel)),
+                Listed: Rooms.TryGetValue(NameKey(a.Id, p.Id), out var on) ? on : HasChat(a.Id, p.Id) || IsFavourite(a.Id, p.Id)))
+            .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        public List<string> ServersOf(Account a) => NamesOf(a).Select(p => ServerChannel(a, p.Name)?.Server).Where(server => server != null)
+            .Distinct().OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        private IEnumerable<(string Id, string Name)> NamesOf(Account a) => a.Contacts
+            .Concat(Conversations.Where(c => c.AccountId == a.Id).Select(c => (ContactOf(c.Id), c.Given)));
+
+        /// <summary>Lists a room and follows it, or leaves it out.</summary>
+        public void SetRoom(string account, string contact, bool on)
+        {
+            Rooms[NameKey(account, contact)] = on;
+            if (on) Follow(account, contact);
+            else
+            {
+                Favourites.Remove(NameKey(account, contact));
+                Favourites.Remove(NameKey(account, OpenedFor + contact));
+            }
+            Revision++;
+            Changed?.Invoke();
+        }
+
+        public void ListAgain(Conversation c) => SetRoom(c.AccountId, ContactOf(c.Id), true);
+
+        // Opens the chat in the engine, so that its messages arrive, without showing it
+        private void Follow(string account, string contact)
+        {
+            if (!HasChat(account, contact) && Accounts.Any(a => a.Id == account && a.Connected)
+                && _send("open_dm", new (string, object)[] { ("account", account), ("contact", contact) }))
+                _followed.Add(NameKey(account, contact));
+        }
+
         /// <summary>Chats with nothing since this day go into their service's Older folder; a month back when not set.</summary>
         public DateTime? Since { get; private set; }
 
@@ -346,13 +503,123 @@ namespace Roda.Common.Garrio
         /// <summary>3960C: the people who match and have no chat yet, by name.</summary>
         public List<(string Id, string Name)> PeopleOf(Account a, string query) => query.Length == 0 ? new List<(string, string)>()
             : a.Contacts.Select(p => (p.Id, Name: NameOf(a.Id, p.Id, p.Name)))
-                .Where(p => Matches(query, p.Name, p.Id) && Conversations.All(c => c.AccountId != a.Id || c.Id != p.Id))
+                .Where(p => Matches(query, p.Name, p.Id) && !HasChat(a.Id, p.Id))
                 .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        /// <summary>Your own groups of accounts (Work, Play), in the order they stand on the strip. "Area" here, as a
+        /// group is a group chat everywhere else.</summary>
+        public List<Area> Areas { get; private set; } = new List<Area>();
+
+        /// <summary>The group the list shows; null for all.</summary>
+        public Area Shown { get; private set; }
+
+        // Accounts a group signed off when it was turned off: only these are signed on again with it
+        public HashSet<string> SignedOffByArea { get; private set; } = new HashSet<string>();
+
+        /// <summary>The groups, or what a group did, changed: the one that keeps them on disk listens.</summary>
+        public event Action AreasChanged;
+
+        public Area AreaOf(string account) => Areas.FirstOrDefault(g => g.Accounts.Contains(account));
+
+        /// <summary>Its group is off or outside its hours: the chats are left out of "All" and count as nothing unread.</summary>
+        public bool Rests(string account) => AreaOf(account) is { } area && !area.Active(_now());
+
+        public bool Active(Area area) => area.Active(_now());
+
+        public bool InView(Account a) => Shown == null ? !Rests(a.Id) : !Shown.Off && Shown.Accounts.Contains(a.Id);
+
+        public int UnreadIn(Area area) => area != null && !Active(area) ? 0
+            : Conversations.Where(c => !LeftOut(c) && (area == null ? !Rests(c.AccountId) : area.Accounts.Contains(c.AccountId))).Sum(c => c.Unread);
+
+        public void ReadAreas(IEnumerable<Area> areas, IEnumerable<string> signedOff)
+        {
+            Areas = areas.ToList();
+            SignedOffByArea = signedOff.ToHashSet();
+        }
+
+        public void Show(Area area)
+        {
+            Shown = area;
+            Changed?.Invoke();
+        }
+
+        public Area AddArea(string name, string icon)
+        {
+            var area = new Area { Id = Guid.NewGuid().ToString("N"), Name = name, Icon = icon };
+            Areas.Add(area);
+            AreaChanged();
+            return area;
+        }
+
+        /// <summary>The group goes; its accounts and chats stay.</summary>
+        public void RemoveArea(Area area)
+        {
+            Areas.Remove(area);
+            if (Shown == area) Shown = null;
+            AreaChanged();
+        }
+
+        public void PlaceArea(Area area, int at)
+        {
+            Areas.Remove(area);
+            Areas.Insert(Math.Clamp(at, 0, Areas.Count), area);
+            AreaChanged();
+        }
+
+        /// <summary>An account is in one group at most.</summary>
+        public void PutInArea(string account, Area area)
+        {
+            foreach (var other in Areas) other.Accounts.Remove(account);
+            area?.Accounts.Add(account);
+            AreaChanged();
+        }
+
+        public void TurnArea(Area area, bool on)
+        {
+            area.Off = !on;
+            area.AwakeUntil = null;
+            AreaChanged();
+        }
+
+        public void OneMoreHour(Area area)
+        {
+            var now = _now();
+            area.AwakeUntil = (area.AwakeUntil > now ? area.AwakeUntil.Value : now).AddHours(1);
+            AreaChanged();
+        }
+
+        /// <summary>After any change to a group.</summary>
+        public void AreaChanged()
+        {
+            SettleAreas();
+            AreasChanged?.Invoke();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Signs the accounts of a group that is off off, and those it signed off on again.</summary>
+        private void SettleAreas()
+        {
+            if (!Available) return;
+            foreach (var a in Accounts)
+            {
+                bool off = AreaOf(a.Id)?.Off == true;
+                // One you signed off yourself, or not reported yet, is left as it is
+                if (off && (a.State >= 2 || a.State == 0 && a.Error.Length > 0) && SignOff(a.Id))
+                {
+                    a.State = 1;   // asked for once, not again before the engine answers
+                    a.Error = "";
+                    SignedOffByArea.Add(a.Id);
+                }
+                else if (!off && SignedOffByArea.Contains(a.Id) && Retry(a.Id)) SignedOffByArea.Remove(a.Id);
+            }
+            if (Selected != null && AreaOf(Selected.AccountId)?.Off == true) Deselect();
+        }
 
         private readonly Func<string, (string Key, object Value)[], bool> _send;
         private readonly Func<DateTime> _now;
         private readonly Queue<(string Protocol, string Name)> _pendingAdds = new Queue<(string, string)>();
         private readonly Queue<string> _pendingOpens = new Queue<string>();
+        private readonly HashSet<string> _followed = new HashSet<string>();
         private readonly Queue<(Conversation Conversation, Line Line)> _unconfirmedOwn = new Queue<(Conversation, Line)>();
         private readonly Dictionary<string, List<Setting>> _settings = new Dictionary<string, List<Setting>>();
         private readonly List<(Conversation Conversation, Line Line, bool Files)> _inFlight = new List<(Conversation, Line, bool)>();
@@ -421,7 +688,7 @@ namespace Roda.Common.Garrio
 
         public bool HistoryOpen => History == GarrioHistoryState.OpenEncrypted || History == GarrioHistoryState.OpenPlain;
 
-        public int UnreadTotal => Conversations.Sum(c => c.Unread);
+        public int UnreadTotal => UnreadIn(null);
 
         private string ProtocolOf(Conversation c) => Accounts.FirstOrDefault(a => a.Id == c.AccountId)?.Protocol;
 
@@ -447,6 +714,22 @@ namespace Roda.Common.Garrio
             Uri.TryCreate(uri, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)
                 ? u.AbsoluteUri : null;
 
+        private static readonly Regex Address = new Regex(@"https?://[^\s<>""]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>The web addresses in a message's words, without the punctuation of the sentence around them.</summary>
+        public static List<(int Start, int Length, string Link)> Links(string text)
+        {
+            var links = new List<(int, int, string)>();
+            foreach (Match found in Address.Matches(text))
+            {
+                string link = found.Value;
+                while (".,;:!?'*]}".Contains(link[^1]) || link[^1] == ')' && link.Count(c => c == ')') > link.Count(c => c == '('))
+                    link = link.Substring(0, link.Length - 1);
+                if (WebLink(link) is string address) links.Add((found.Index, link.Length, address));
+            }
+            return links;
+        }
+
         public void SetEngine(GarrioState state, string reason)
         {
             State = state;
@@ -454,6 +737,7 @@ namespace Roda.Common.Garrio
             // An engine that is gone answers nothing: a picture not yet here is asked for again
             if (state != GarrioState.Connected)
                 while (_asked.Count > 0) _asked.Dequeue().File.Asked = false;
+            if (state != GarrioState.Connected) CallOver("failed");
             Changed?.Invoke();
         }
 
@@ -511,6 +795,8 @@ namespace Roda.Common.Garrio
             _send("remove_account", new (string, object)[] { ("account", accountId) });
             Accounts.RemoveAll(a => a.Id == accountId);
             Conversations.RemoveAll(c => c.AccountId == accountId);
+            SignedOffByArea.Remove(accountId);
+            if (AreaOf(accountId) != null) PutInArea(accountId, null);
             if (Selected?.AccountId == accountId) Selected = null;
             if (_watched?.AccountId == accountId) _watched = null;
             Changed?.Invoke();
@@ -530,6 +816,8 @@ namespace Roda.Common.Garrio
             if (conversation != null)
             {
                 conversation.Unread = 0;
+                // With saved lines still to come, HistoryRead asks once they are here
+                if (!HistoryOpen || conversation.HistoryRequested) Refresh(conversation);
                 if (HistoryOpen) RequestHistory(conversation);
                 if (conversation.Group && Live(conversation))
                     _send("members", new (string, object)[] { ("account", conversation.AccountId), ("conversation", conversation.Id) });
@@ -541,6 +829,13 @@ namespace Roda.Common.Garrio
 
         /// <summary>Called when the window closes: from then on a message counts as unread (3246A).</summary>
         public void Deselect() => Select(null);
+
+        // Saved lines hold no reactions and no later edits: Discord is asked what the latest messages say now
+        private void Refresh(Conversation c)
+        {
+            if (Accounts.Any(a => a.Id == c.AccountId && a.Protocol == Discord && a.Connected))
+                _send("refresh", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id) });
+        }
 
         private void AskGroups(string accountId) => _send("groups", new (string, object)[] { ("account", accountId) });
 
@@ -772,12 +1067,15 @@ namespace Roda.Common.Garrio
             switch (name)
             {
                 case "ready":
+                    CallOver("failed");
+                    _calls = True(body, "calls");
                     // A new connection, maybe to a new engine: what the last one reported may no longer exist
                     Accounts.Clear();
                     Conversations.Clear();
                     Selected = null;
                     _pendingAdds.Clear();
                     _pendingOpens.Clear();
+                    _followed.Clear();
                     _unconfirmedOwn.Clear();
                     Prompts.Clear();
                     _inFlight.Clear();
@@ -811,6 +1109,7 @@ namespace Roda.Common.Garrio
                     break;
                 case "account_state":
                     AccountState(body);
+                    if (Settled()) AreasChanged?.Invoke();
                     break;
                 case "password_needed":
                     PasswordNeeded(body);
@@ -830,11 +1129,14 @@ namespace Roda.Common.Garrio
                 case "message":
                     MessageSeen(body);
                     break;
+                case "message_changed":
+                    MessageChanged(body);
+                    break;
                 case "error":
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
                     if (why.StartsWith("Cannot get the file: ", StringComparison.Ordinal) && _asked.Count > 0 && _asked.Dequeue().ToShow) return;
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: ") })
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: "), ("call", "Cannot call: "), ("call", "Cannot answer: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "account_settings":
@@ -863,6 +1165,9 @@ namespace Roda.Common.Garrio
                     break;
                 case "receipt":
                     ReceiptSeen(body);
+                    break;
+                case "call":
+                    CallSeen(body);
                     break;
                 case "typing":
                     TypingSeen(body);
@@ -913,9 +1218,18 @@ namespace Roda.Common.Garrio
             // Engine 0.1.0 names neither, so what was asked for is all there is; newer engines say, also for saved accounts
             string protocol = Str(body, "protocol"), name = Str(body, "name");
             Accounts.Add(new Account { Id = id, Protocol = protocol.Length > 0 ? protocol : pending.Protocol, Name = name.Length > 0 ? name : pending.Name, Mine = NameOf(id, "", null) });
+            // Added while a group is open: it belongs there
+            if (pending.Protocol.Length > 0 && Shown != null) PutInArea(id, Shown);
         }
 
         private Account AccountOf(JsonElement body) => Accounts.FirstOrDefault(x => x.Id == Str(body, "account"));
+
+        private bool Settled()
+        {
+            int before = SignedOffByArea.Count;
+            SettleAreas();
+            return SignedOffByArea.Count != before;
+        }
 
         private void AccountState(JsonElement body)
         {
@@ -940,6 +1254,7 @@ namespace Roda.Common.Garrio
             a.SelfId = Str(body, "self");
             a.SelfName = Str(body, "self_name");
             _send("contacts", new (string, object)[] { ("account", a.Id) });
+            if (Selected?.AccountId == a.Id) Refresh(Selected);
             if (!Extras(a.Protocol)) return;
             AskGroups(a.Id);
             Watch();
@@ -972,6 +1287,8 @@ namespace Roda.Common.Garrio
                 : Accounts.LastOrDefault(x => x.Connected && x.Contacts.Count == 0) ?? Accounts.LastOrDefault(x => x.Connected);
             if (a == null) return;
             a.Contacts = Items(body).Select(i => (Str(i, "id"), Str(i, "name"))).ToList();
+            // Ticked while the account was not connected
+            foreach (var p in a.Contacts.Where(p => Rooms.TryGetValue(NameKey(a.Id, p.Id), out var on) && on)) Follow(a.Id, p.Id);
             foreach (var c in Conversations.Where(c => c.AccountId == a.Id)) Learn(c, a.Contacts.FirstOrDefault(p => p.Id == c.Id).Name);
         }
 
@@ -1008,7 +1325,7 @@ namespace Roda.Common.Garrio
             string id = Str(body, "conversation");
             if (id.Length == 0) return;
             string account = Str(body, "account");
-            bool opened = _pendingOpens.Count > 0 && (account.Length == 0 || _pendingOpens.Peek() == account);
+            bool opened = !_followed.Remove(NameKey(account, ContactOf(id))) && _pendingOpens.Count > 0 && (account.Length == 0 || _pendingOpens.Peek() == account);
             var known = Find(body);
             if (known != null)
             {
@@ -1098,7 +1415,7 @@ namespace Roda.Common.Garrio
                 // Engine 0.1.0 sends no name, only the id
                 Id = id.Length > 0 ? id : null, From = own ? "You" : Called(Str(body, "from_name"), from), Own = own, Text = text,
                 SenderId = from, ReplyTo = reply,
-                Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = attachments
+                Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = attachments, Reactions = ReadReactions(body)
             };
             // By its own time: messages replayed after a connect are older than what is already on screen
             int at = c.Lines.Count;
@@ -1227,6 +1544,23 @@ namespace Roda.Common.Garrio
             _send("history_read", new (string, object)[] { ("protocol", Str(body, "protocol")), ("conversation", c.Id), ("month", latest) });
         }
 
+        /// <summary>A message on screen was edited, got a link's preview or was reacted to.</summary>
+        private void MessageChanged(JsonElement body)
+        {
+            if (Find(body)?.Lines.FirstOrDefault(l => l.Id == Str(body, "id") && !l.Deleted) is not { } line) return;
+            string text = Str(body, "text");
+            var reactions = ReadReactions(body);
+            var more = Elements(body, "attachments").Select(ReadAttachment).Where(a => line.Attachments.All(had => had.Id != a.Id)).ToList();
+            if (text == line.Text && more.Count == 0 && reactions.SequenceEqual(line.Reactions)) return;
+            line.Text = text;
+            line.Reactions = reactions;
+            line.Attachments.AddRange(more);
+            Revision++;
+        }
+
+        private static List<Reaction> ReadReactions(JsonElement body) => Elements(body, "reactions")
+            .Select(r => new Reaction(Str(r, "emoji"), r.GetProperty("count").GetInt32(), True(r, "own"))).ToList();
+
         /// <summary>The latest month of an open history joins this session's lines. A row already on screen is known by its
         /// message id; a row without one (engine 0.1.0) is left out when it is not older than the first line of this
         /// session, because the engine may already have flushed those to the archive.</summary>
@@ -1264,6 +1598,7 @@ namespace Roda.Common.Garrio
             }
             c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();
             foreach (var id in c.TakenBack.ToList()) TakeBack(c, id);
+            if (c == Selected) Refresh(c);
             Revision++;
         }
 

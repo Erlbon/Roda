@@ -41,6 +41,79 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AGroupThatIsOffSignsItsAccountsOffAndOnlyThoseOnAgain()
+        {
+            foreach (var id in new[] { "work", "mine" })
+            {
+                Event($"{{\"event\":\"account_added\",\"account\":\"{id}\",\"protocol\":\"prpl-demo\",\"name\":\"{id}\"}}");
+                Event($"{{\"event\":\"account_state\",\"account\":\"{id}\",\"state\":2}}");
+                Event($"{{\"event\":\"conversation\",\"conversation\":\"c-{id}\",\"account\":\"{id}\",\"title\":\"Bo\",\"kind\":\"dm\"}}");
+                Event($"{{\"event\":\"message\",\"conversation\":\"c-{id}\",\"account\":\"{id}\",\"id\":\"1\",\"from\":\"bo\",\"text\":\"hi\",\"time\":\"2026-12-16T10:00:00Z\"}}");
+            }
+            _m.SetEngine(GarrioState.Connected, "");
+            var area = _m.AddArea("Work", "GroupWork");
+            _m.PutInArea("work", area);
+            _m.TurnArea(area, false);
+            _m.Move("work", "mine");
+            Assert.Equal(new object[] { "work" }, _sent.Where(s => s.Cmd == "disable_account").Select(s => s.Fields[0].Value));
+            Assert.Equal((1, 0), (_m.UnreadTotal, _m.UnreadIn(area)));
+            Assert.Equal("mine", _m.Accounts.Single(_m.InView).Id);
+
+            // Removed while off: the account comes back by itself, once
+            Event("{\"event\":\"account_state\",\"account\":\"work\",\"state\":0}");
+            _m.RemoveArea(area);
+            Event("{\"event\":\"account_state\",\"account\":\"work\",\"state\":2}");
+            Assert.Equal(new object[] { "work" }, _sent.Where(s => s.Cmd == "enable_account").Select(s => s.Fields[0].Value));
+            Assert.Equal(2, _m.UnreadTotal);
+        }
+
+        [Fact]
+        public void AGroupsHoursMayRunPastMidnightAndBelongToTheDayTheyBegan()
+        {
+            var night = new SomeRoomModel.Area { Timed = true, From = 22 * 60, To = 6 * 60, Days = new List<DayOfWeek> { DayOfWeek.Friday } };
+            var friday = new DateTime(2026, 12, 18);
+            Assert.False(night.Active(friday.AddHours(5)));
+            Assert.True(night.Active(friday.AddHours(23)));
+            Assert.True(night.Active(friday.AddHours(29)));
+            Assert.False(night.Active(friday.AddHours(30)));
+            Assert.False(night.Active(friday.AddHours(47)));
+            Assert.Equal(friday.AddDays(7).AddHours(22), night.Wakes(friday.AddHours(23)));
+        }
+
+        [Fact]
+        public void ACallIsOneAtATimeAndIsToldToBeOverWhenTheEngineGoes()
+        {
+            var told = new List<string>();
+            _m.CallChanged += call => told.Add(call.State + " " + call.Reason);
+            Event("{\"event\":\"ready\",\"calls\":true}");
+            _m.SetEngine(GarrioState.Connected, "");
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"prpl-hehoe-whatsmeow\",\"name\":\"WhatsApp\",\"settings\":[{\"key\":\"send_receipts\",\"type\":\"boolean\"}]}]}");
+            _m.AddAccount(SomeRoomModel.WhatsApp, "4712345678");
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"1@s.whatsapp.net\",\"account\":\"acc1\",\"title\":\"Anna\",\"kind\":\"dm\"}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"2@g.us\",\"account\":\"acc1\",\"title\":\"All\",\"kind\":\"group\"}");
+            var anna = _m.Conversations.Single(c => !c.Group);
+            Assert.True(_m.Calls(anna));
+            Assert.False(_m.Calls(_m.Conversations.Single(c => c.Group)));
+
+            Event("{\"event\":\"call\",\"account\":\"acc1\",\"call_id\":\"R1\",\"conversation\":\"1@s.whatsapp.net\",\"name\":\"+1\",\"incoming\":true,\"video\":true,\"state\":\"ringing\",\"media_port\":5,\"media_key\":\"k\"}");
+            Assert.Equal(("Anna", 5, true), (_m.OnCall.Name, _m.OnCall.Port, _m.OnCall.Incoming));
+            _m.StartCall(anna, true);
+            Assert.DoesNotContain(_sent, s => s.Cmd == "call");
+            _m.Answer();
+            Assert.Equal("R1", Field("call_answer", "call_id"));
+
+            Event("{\"event\":\"call\",\"account\":\"acc1\",\"call_id\":\"another\",\"state\":\"ended\",\"reason\":\"busy\"}");
+            Assert.NotNull(_m.OnCall);
+            _m.SetEngine(GarrioState.Stopped, "gone");
+            Assert.Null(_m.OnCall);
+            Assert.Equal(new[] { "ringing ", "ended failed" }, told);
+            _m.HangUp();
+            Assert.DoesNotContain(_sent, s => s.Cmd == "call_end");
+        }
+
+        [Fact]
         public void AnAccountShowsItsNameAndAskedForItsContactsWhenItConnects()
         {
             ConnectedDemoAccount();
@@ -526,6 +599,61 @@ namespace Roda.Settings.Tests
             Assert.Equal("Mo", Assert.Single(_m.PeopleOf(a, "mo")).Name);
             Event("{\"event\":\"conversation\",\"conversation\":\"1\",\"account\":\"d\",\"title\":\"#general · Lounge\",\"kind\":\"group\"}");
             Assert.Equal(("Lounge", false, "#general"), _m.Place(a, _m.ChatsOf(a).Single()));
+        }
+
+        private SomeRoomModel.Account DiscordWithRooms()
+        {
+            _m.AddAccount(SomeRoomModel.Discord, "me");
+            Event("""{"event":"account_added","account":"d","protocol":"prpl-garrio-discord","name":"me"}""");
+            Event("""{"event":"account_state","account":"d","state":2}""");
+            Event("""{"event":"conversation","conversation":"garrio-dm-1","account":"d","title":"#general · Lounge"}""");
+            Event("""{"event":"contacts","account":"d","items":[{"id":"1","name":"#general · Lounge"},{"id":"2","name":"#music · Lounge"},{"id":"3","name":"#rules · Lounge"}]}""");
+            return _m.Accounts.Single();
+        }
+
+        private string[] Listed(SomeRoomModel.Account a) => _m.RoomsOf(a, "Lounge").Where(r => r.Listed).Select(r => r.Name).ToArray();
+
+        [Fact]
+        public void AServerListsTheRoomsChosenAndFollowsANewOneWithoutShowingIt()
+        {
+            var a = DiscordWithRooms();
+            Assert.Equal(new[] { "#general" }, Listed(a));
+            var open = _m.Conversations.Single();
+            _m.Select(open);
+
+            _m.SetRoom("d", "2", true);
+            Assert.Equal("2", Field("open_dm", "contact"));
+            Event("""{"event":"conversation","conversation":"garrio-dm-2","account":"d","title":"#music · Lounge"}""");
+            Assert.Same(open, _m.Selected);
+            Assert.Equal(new[] { "#general", "#music" }, Listed(a));
+
+            Event("""{"event":"message","conversation":"garrio-dm-2","account":"d","text":"hi"}""");
+            Assert.Equal(1, _m.UnreadTotal);
+            _m.SetRoom("d", "2", false);
+            Assert.Equal(0, _m.UnreadTotal);
+            Assert.Equal(new[] { "#general" }, Listed(a));
+        }
+
+        [Fact]
+        public void AChangedMessageTakesItsPreviewAndReactionsAndIsNotANewOne()
+        {
+            DiscordWithRooms();
+            var c = _m.Conversations.Single();
+            Event("""{"event":"message","conversation":"garrio-dm-1","account":"d","id":"m","text":"look","attachments":[{"id":"p","name":"a.png"}]}""");
+            Event("""{"event":"message_changed","conversation":"garrio-dm-1","account":"d","id":"m","text":"look: News","reactions":[{"emoji":"+","count":2,"own":true}],"attachments":[{"id":"p"},{"id":"q","name":"preview.jpg","stored":true}]}""");
+            var line = Assert.Single(c.Lines);
+            Assert.Equal("look: News", line.Text);
+            Assert.Equal(new SomeRoomModel.Reaction("+", 2, true), Assert.Single(line.Reactions));
+            Assert.Equal(new[] { "a.png", "preview.jpg" }, line.Attachments.Select(f => f.Name));
+            Assert.Equal(1, c.Unread);
+        }
+
+        [Fact]
+        public void OnlyWebAddressesInAMessageAreLinksWithoutTheSentencesPunctuation()
+        {
+            string text = "See (https://example.com/a_(b)), <http://example.org>. Not file:///c:/x or javascript:alert(1), nor https://...";
+            var links = SomeRoomModel.Links(text);
+            Assert.Equal(new[] { "https://example.com/a_(b)", "http://example.org" }, links.Select(l => text.Substring(l.Start, l.Length)));
         }
 
         [Fact]

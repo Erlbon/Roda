@@ -58,6 +58,37 @@
               Data="M3.6,8.4 l4,4 l-1.2,1.2 a2.83,2.83 0 0 1 -4,-4 z M2.4,13.6 l-1.4,1.4 M5.2,10 l1.6,-1.6 M6,10.8 l1.6,-1.6 M8.4,3.6 l4,4 l1.2,-1.2 a2.83,2.83 0 0 0 -4,-4 z M13.6,2.4 l1.4,-1.4" />
     </DataTemplate>
 
+    <!-- Garrio's groups; the coloured set has none of its own yet -->
+    <DataTemplate x:Key="Icon.GroupAll">
+        <Path Style="{StaticResource ThinSetLine}" Data="M8,1.5 L14.5,5 L8,8.5 L1.5,5 Z M1.5,8 L8,11.5 L14.5,8 M1.5,11 L8,14.5 L14.5,11" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupHome">
+        <Path Style="{StaticResource ThinSetLine}" Data="M1.5,8 L8,2 L14.5,8 M3.5,6.5 V14 H12.5 V6.5 M6.5,14 V10 H9.5 V14" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupWork">
+        <Path Style="{StaticResource ThinSetLine}" Data="M1.5,5 H14.5 V13.5 H1.5 Z M5.5,5 V2.5 H10.5 V5 M1.5,9 H6.5 M9.5,9 H14.5 M6.5,8 H9.5 V10.5 H6.5 Z" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupPlay">
+        <Path Style="{StaticResource ThinSetLine}" Data="M4.5,4.5 H11.5 A3.5,4 0 0 1 15,8.5 L14.5,11.5 A1.6,1.6 0 0 1 11.6,12 L10.5,10.5 H5.5 L4.4,12 A1.6,1.6 0 0 1 1.5,11.5 L1,8.5 A3.5,4 0 0 1 4.5,4.5 Z M5,6.5 V9 M3.75,7.75 H6.25 M10.5,7.75 H12" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupPeople">
+        <Path Style="{StaticResource ThinSetLine}" Data="M6,2.5 A2.5,2.5 0 1 1 5.99,2.5 Z M1.5,13.5 V12.5 A3.5,3 0 0 1 5,9.5 H7 A3.5,3 0 0 1 10.5,12.5 V13.5 M10.5,2.8 A2.5,2.5 0 0 1 10.5,7.2 M12,9.7 A3.5,3 0 0 1 14.5,12.5 V13.5" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupHeart">
+        <Path Style="{StaticResource ThinSetLine}" Data="M8,13.8 L2.6,8.3 A3.4,3.4 0 0 1 8,4.2 A3.4,3.4 0 0 1 13.4,8.3 Z" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupStar">
+        <Path Style="{StaticResource ThinSetLine}" Data="M8,1.6 L9.9,5.9 L14.5,6.4 L11.1,9.5 L12.1,14.1 L8,11.7 L3.9,14.1 L4.9,9.5 L1.5,6.4 L6.1,5.9 Z" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupMusic">
+        <Path Style="{StaticResource ThinSetLine}" Data="M5.5,12 V3.5 L13.5,2 V10.5 M5.5,6 L13.5,4.5 M3.5,10.2 A2,1.8 0 1 1 3.49,10.2 Z M11.5,8.7 A2,1.8 0 1 1 11.49,8.7 Z" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupMask">
+        <Path Style="{StaticResource ThinSetLine}" Data="M1.5,5 C4,3.6 6.5,4 8,5.2 C9.5,4 12,3.6 14.5,5 C14.5,9 12.5,11.5 10.7,11.5 C9.3,11.5 9,10 8,10 C7,10 6.7,11.5 5.3,11.5 C3.5,11.5 1.5,9 1.5,5 Z M4,7 Q5.2,6.2 6.5,7.4 M12,7 Q10.8,6.2 9.5,7.4" />
+    </DataTemplate>
+    <DataTemplate x:Key="Icon.GroupEdit">
+        <Path Style="{StaticResource ThinSetLine}" Data="M2.5,13.5 L3.2,10.3 L10.8,2.7 L13.3,5.2 L5.7,12.8 Z M9.3,4.2 L11.8,6.7" />
+    </DataTemplate>
     <DataTemplate x:Key="Icon.Attach">
         <Path Style="{StaticResource ThinSetLine}"
               Data="M10.8,5 v6 a2.8,2.8 0 0 1 -5.6,0 v-7 a1.9,1.9 0 0 1 3.8,0 v6.5 a1,1 0 0 1 -2,0 v-5.5" />

@@ -170,8 +170,8 @@
       "asset": "Spoke-Garrio-*-win-x64.zip",
       "folder": "programs:Spoke-Garrio",
       "check": "garrio-host.exe",
-      "licence": "GPL-2.0-or-later for the engine; GPL-3.0 for the package as a whole, since its WhatsApp plugin carries libsignal (GPL-3.0). A program of its own; its source is beside it on the release",
-      "neededBy": "SoMe (the Roda menu)"
+      "licence": "GPL-2.0-or-later for the engine; GPL-3.0 with parts under AGPL-3.0 for the package as a whole, since its WhatsApp and Messenger plugin carries libsignal (GPL-3.0), mautrix-meta and AstraCalls (AGPL-3.0); ffmpeg in it is LGPL. A program of its own; its source is beside it on the release",
+      "neededBy": "Garrio (the Roda menu)"
     },
     {
       "id": "peroxide",

@@ -10,7 +10,8 @@ Built 16 Dec 2026 in `src/Roda.Common/Garrio` (`GarrioClient`, `GarrioOptions`),
 `src/Roda.Settings.Tests/GarrioClientTests.cs`. The first SoMe window uses it (see "The first SoMe window" below).
 
 Names (Erlend, 21 Dec 2026): SoMe is the room, where Garrio and other utilities live; Garrio is the interface, and the
-chat window is titled so; the engine is libpurple. "The engine" below is the Spoke-Garrio program that carries it.
+chat window is titled so; the engine is libpurple. "SoMe" names only the room, never a function: whatever opens or
+mentions the chats says Garrio (Erlend, 23 Dec 2026). "The engine" below is the Spoke-Garrio program that carries it.
 
 ## The pipe
 - Name `Garrio.<SessionId>` (`GarrioOptions.DefaultPipeName`, one constant; Roda's own pipes are `<Name>.<SessionId>`; the
@@ -40,7 +41,7 @@ installed", "Garrio is starting", "Garrio did not start"); `StateChanged` tells 
 the engine; what needs it greys out (ROADMAP section 5, 2628A "Get it..." belongs to a greyed item). No item in Roda
 needs it yet, so nothing is greyed yet.
 
-Since 16 Dec 2026 the SoMe line in the Roda menu is greyed this way, and "Get Spoke-Garrio..." sits under it while the
+Since 16 Dec 2026 the Garrio line in the Roda menu is greyed this way, and "Get Spoke-Garrio..." sits under it while the
 engine is not on the PC (3251A); it opens the Spokes page at Garrio and starts the Add. The manager's row is `garrio` in
 `spokes.json`: releases of `Erlbon/Spoke-Garrio-releases` (public; the engine's own repository stays private, 3250B), the
 zip `Spoke-Garrio-<version>-win-x64.zip` with `garrio-host.exe` and its DLLs at the top, SHA256SUMS, `part.json` and the
@@ -152,7 +153,7 @@ its chat list and tells it after every `ready`, so the list is no longer for the
 
 Code: the rules are in `Roda.Common/Garrio/SomeRoomModel.cs` (no window code; tested in `SomeRoomModelTests`), the window in
 `src/Roda/SomeWindow.xaml(.cs)`, the one client and model for the whole run in `SomeRoomHost.cs`, the menu line is
-`OpenSomeRoomCommand` ("SoMe" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
+`OpenSomeRoomCommand` ("Garrio" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
 with a reason beside it. The client starts when SoMe is first opened, not with Roda (Erlend, 16 Dec 2026, 3B: resource-light, services
 are not started before they are needed). Before that, the menu line only checks that the engine's program or its pipe exists
 (two file checks) and greys with "Garrio is not installed" when neither does; after the first open it follows the engine's state.
@@ -195,6 +196,12 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   chat opened with the window in front; `watch` and `typing` only while the window is in front with a chat open; `presence`
   and `typing` under the chat's name; `avatar` pictures; `groups`, `members` and `join`; `logout` and "Link again...".
   With the account's `send_receipts` off, `mark_read` tells only your own devices (Spoke-Garrio 3686c3f).
+- Discord (23 Dec 2026; checked against made-up events, not run with an engine): `message_changed` puts an edit, a link's
+  preview or new reaction counts on the message already shown, and is never a new message. `refresh` is sent when a Discord
+  chat is opened or its account connects, after the saved lines are read; an engine that does not know it answers an error
+  that is not shown. An opened chat's id is `garrio-dm-` and the contact's id, which is how a room is known in both lists.
+  A room ticked under "Choose rooms..." is opened with `open_dm` without being shown, so that its messages arrive. The
+  ticks are kept in `garrio-list.json`; an unticked room's messages still arrive and are saved, but are not counted.
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting
