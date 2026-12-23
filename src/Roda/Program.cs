@@ -378,6 +378,7 @@ namespace Roda
             {
                 if (id == "fanum") System.Windows.Application.Current.Dispatcher.Invoke(Roda.MenuBarExtensions.ScreenGrabService.StopFanum);
                 else if (id == "capio") Roda.Programs.ProgramsService.Instance.Pause();
+                else if (id == "ego") EgoRuntime.StopDaemon();
             };
             spokes.Changed += id =>
             {

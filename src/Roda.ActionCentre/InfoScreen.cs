@@ -218,10 +218,11 @@ namespace Roda.ActionCentre
         /// Ends the agent that runs from the part's folder before an update or a removal replaces its files (a running
         /// exe cannot be deleted, and the update would leave the folder half emptied). PhoneBox has no stop command: its
         /// /api/restart starts it again from the same files. An agent run from anywhere else is left alone.
+        /// Also for Spoke-Ego's daemon, which has no stop command either.
         /// </summary>
-        public static async Task StopAsync(string partFolder)
+        public static async Task StopAsync(string partFolder, string program = "PhoneBoxAgent")
         {
-            foreach (Process agent in Process.GetProcessesByName("PhoneBoxAgent"))
+            foreach (Process agent in Process.GetProcessesByName(program))
             {
                 using (agent)
                 {

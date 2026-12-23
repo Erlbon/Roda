@@ -367,7 +367,14 @@ namespace Roda.Common.Spokes
         /// <summary>2630A: takes the part's folder away, and its settings and data folder only when asked.</summary>
         public static void Remove(string folder, string dataFolder, bool alsoData)
         {
-            if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) Directory.Delete(folder, true);
+            for (int tries = 1; !string.IsNullOrEmpty(folder) && Directory.Exists(folder); tries++)
+            {
+                try { Directory.Delete(folder, true); }
+                catch (Exception e) when (tries < 20 && (e is IOException || e is UnauthorizedAccessException))
+                {
+                    System.Threading.Thread.Sleep(100);   // Windows holds a program's files for a moment after it has ended
+                }
+            }
             if (alsoData && !string.IsNullOrEmpty(dataFolder) && Directory.Exists(dataFolder)) Directory.Delete(dataFolder, true);
         }
     }
