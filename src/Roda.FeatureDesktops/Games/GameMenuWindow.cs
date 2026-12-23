@@ -53,10 +53,9 @@ namespace Roda.FeatureDesktops.Games
             panel.Children.Add(new TextBlock { Text = gameName, Foreground = Text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(14, 10, 14, 8), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 });
             Add(panel, "Resume", () => Finish(resume));
             Add(panel, "Close game", () => Finish(closeGame));
-            if (SpeakerVolume.Current != null && SpeakerVolume.Set != null)
+            if (SpeakerVolume.Current?.Invoke() is { } level)
             {
-                var level = SpeakerVolume.Current();
-                _percent = level == null ? 0 : (level.Value.Muted ? 0 : level.Value.Percent);
+                _percent = level.Muted ? 0 : level.Percent;
                 Add(panel, "", () => { }, volume: true);
                 ShowVolume();
             }

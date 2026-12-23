@@ -408,19 +408,30 @@ namespace Roda.FeatureDesktops
 
         [DllImport("powrprof.dll")] private static extern bool SetSuspendState(bool hibernate, bool force, bool disableWakeEvent);
 
-        /// <summary>Ctrl+Alt+Home with a game in front (a Steam game, a console game, or any program in a library tab):
+        /// <summary>Ctrl+Alt+Home with a game in front (a Steam game, a console game, a web game, or any program in a library tab):
         /// Resume, Close game, Volume, Back to the Games room, Sleep the PC. Nothing opens over other programs.</summary>
         private void OpenGameMenu()
         {
             IntPtr hwnd = Native.GetForegroundWindow();
             if (_gameMenu != null || hwnd == IntPtr.Zero) return;
             string path = Native.ProgramPath(hwnd, out uint pid);
-            GameLibraryWindow library = _libraries.Values.FirstOrDefault(w => w.Tabs.Has((int)pid));
+            // a web game is no program of its own: its tab is part of the library's window
+            GameLibraryWindow web = _libraries.Values.FirstOrDefault(w => w.Tabs.ShowsContent && new WindowInteropHelper(w).Handle == hwnd);
+            GameLibraryWindow library = web ?? _libraries.Values.FirstOrDefault(w => w.Tabs.Has((int)pid));
             if (library == null && !IsGame(path)) return;
 
-            string name = _steam?.GameOf(path)?.Name ?? ConsoleGameNameOnBar(path) ?? Path.GetFileNameWithoutExtension(path);
-            void Focus() => Tabs.TabNative.Focus(hwnd);
-            _gameMenu = new GameMenuWindow(name, Focus, () => { if (!CloseConsoleGame((int)pid)) CloseGame((int)pid); }, () =>
+            string name = web?.Tabs.ShownName ?? _steam?.GameOf(path)?.Name ?? ConsoleGameNameOnBar(path) ?? Path.GetFileNameWithoutExtension(path);
+            void Focus()
+            {
+                Tabs.TabNative.Focus(hwnd);
+                web?.Tabs.FocusShown();
+            }
+            void Close()
+            {
+                if (web != null) web.Tabs.CloseShown();
+                else if (!CloseConsoleGame((int)pid)) CloseGame((int)pid);
+            }
+            _gameMenu = new GameMenuWindow(name, Focus, Close, () =>
             {
                 if (library != null) { library.Tabs.ShowHome(); library.Activate(); }
                 else ShowWin(hwnd, SW_MINIMIZE);

@@ -75,13 +75,17 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>The console games' library (2805C), shown instead of Steam's on every tab but Steam (3704A).</summary>
         public ConsoleLibraryView Consoles { get; } = new ConsoleLibraryView();
 
-        /// <summary>The switch was turned to a tab (3704A: Steam, Consoles, ScummVM, DOS).</summary>
+        /// <summary>The web games' library, every package on one tab.</summary>
+        public WebGamesView WebGames { get; } = new WebGamesView();
+
+        /// <summary>The switch was turned to a tab (3704A: each tab its own library).</summary>
         public event Action<LibraryArea> LibraryChosen;
 
         private static readonly (LibraryArea Area, string Name)[] Areas =
         {
             (LibraryArea.Steam, "Steam"), (LibraryArea.Epic, "Epic"), (LibraryArea.Gog, "GOG"),
             (LibraryArea.Consoles, "Consoles"), (LibraryArea.ScummVm, "ScummVM"), (LibraryArea.Dos, "DOS"),
+            (LibraryArea.WebGames, "Web Games"),
         };
 
         private readonly List<Button> _areaButtons = new List<Button>();
@@ -89,8 +93,8 @@ namespace Roda.FeatureDesktops.Games
         private (IReadOnlyList<SteamGame> Games, string Empty, bool Found)? _steamList;
         private readonly Dictionary<LibraryArea, (IReadOnlyList<SteamGame> Games, string Empty)> _storeLists = new Dictionary<LibraryArea, (IReadOnlyList<SteamGame>, string)>();
 
-        /// <summary>The tabs that show the console view; Steam, Epic and GOG show the Steam-style list.</summary>
-        private bool ShowingConsoles => _area != LibraryArea.Steam && _area != LibraryArea.Epic && _area != LibraryArea.Gog;
+        /// <summary>The tabs that show the console view; Steam, Epic and GOG show the Steam-style list, Web Games its own.</summary>
+        private bool ShowingConsoles => _area is LibraryArea.Consoles or LibraryArea.ScummVm or LibraryArea.Dos;
 
         /// <summary>3983A: the games of another store (Epic or GOG), shown on that store's tab.</summary>
         public void SetStoreGames(LibraryArea area, IReadOnlyList<SteamGame> games, string emptyText)
@@ -105,8 +109,10 @@ namespace Roda.FeatureDesktops.Games
             _area = area;
             Consoles.Visibility = ShowingConsoles ? Visibility.Visible : Visibility.Collapsed;
             if (ShowingConsoles) Consoles.Area = area;
+            WebGames.Visibility = area == LibraryArea.WebGames ? Visibility.Visible : Visibility.Collapsed;
             for (int i = 0; i < Areas.Length; i++) _areaButtons[i].Tag = Areas[i].Area == area ? "sel" : null;
             if (ShowingConsoles) Consoles.Focus();
+            else if (area == LibraryArea.WebGames) WebGames.Focus();
             else if (area == LibraryArea.Steam) { if (_steamList != null) ShowList(_steamList.Value.Games, _steamList.Value.Empty, _steamList.Value.Found); }
             else if (_storeLists.TryGetValue(area, out var store)) ShowList(store.Games, store.Empty, false);
             else ShowList(null, "", false);
@@ -130,11 +136,9 @@ namespace Roda.FeatureDesktops.Games
                 row.Children.Add(b);
             }
             ShowArea(LibraryArea.Steam);
-            return new Border
+            var frame = new Border
             {
                 Child = row,
-                Background = Frozen(Color.FromArgb(0xc0, 0x0e, 0x14, 0x20)),
-                BorderBrush = Line,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(2),
@@ -142,6 +146,10 @@ namespace Roda.FeatureDesktops.Games
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 16, 20, 0),
             };
+            // the buttons' text is the theme's, so what is behind it is the theme's too
+            frame.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            return frame;
         }
 #endif
 
@@ -196,6 +204,8 @@ namespace Roda.FeatureDesktops.Games
             // 2805C: console games have a library of their own beside Steam's, behind a switch in the upper right corner
             Consoles.Visibility = Visibility.Collapsed;
             outer.Children.Add(Consoles);
+            WebGames.Visibility = Visibility.Collapsed;
+            outer.Children.Add(WebGames);
             outer.Children.Add(Switch());
 #endif
             outer.Children.Add(Tabs);   // 3703A: on top of the library; its strip shows only while a game has a tab
@@ -506,7 +516,8 @@ namespace Roda.FeatureDesktops.Games
         private void OnKey(object sender, KeyEventArgs e)
         {
 #if !RODAPE
-            if (ShowingConsoles) return;   // the console library reads its own keys
+            // the other libraries read their own keys; a web game in front has them all
+            if (ShowingConsoles || _area == LibraryArea.WebGames || Tabs.ShowsContent) return;
 #endif
             if (HandleKey(e.Key)) e.Handled = true;
         }
@@ -516,6 +527,7 @@ namespace Roda.FeatureDesktops.Games
         public void PadKey(Key key)
         {
             if (ShowingConsoles) Consoles.HandleKey(key);
+            else if (_area == LibraryArea.WebGames) WebGames.HandleKey(key);
             else HandleKey(key);
         }
 

@@ -314,7 +314,19 @@ namespace Roda.Common.Spokes
 
         private static void MoveEntry(string from, string to)
         {
-            if (Directory.Exists(from)) Directory.Move(from, to); else File.Move(from, to);
+            // a folder cannot be renamed while another program still reads a file just unpacked into it (21 Dec 2026)
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    if (Directory.Exists(from)) Directory.Move(from, to); else File.Move(from, to);
+                    return;
+                }
+                catch (Exception e) when (attempt < 20 && (e is IOException || e is UnauthorizedAccessException))
+                {
+                    System.Threading.Thread.Sleep(250);
+                }
+            }
         }
 
         /// <summary>An Inno Setup AppId as the setup script writes it: a GUID in braces.</summary>
