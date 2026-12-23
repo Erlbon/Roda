@@ -2886,7 +2886,7 @@
         },
         {
           "when": "2026-12-23 18:48",
-          "text": "Power mode built on the power plan item (899), not seen in a running Roda; battery saver still an idea"
+          "text": "Power mode built on the power plan item (899) and tried in the VM; battery saver still an idea"
         }
       ]
     },

@@ -133,7 +133,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Wi-Fi on/off | Has | Network item | 486 |
 | Airplane mode | Has | PR #285: a switch in the Wi-Fi flyout (`QuickSettings.cs`); Windows' own page opens if Windows refuses | - |
 | Bluetooth on/off | Has | PR #281 | 2362A |
-| Battery saver, power mode | Part | 19 Dec: a power plan item on the rail switches Windows' power plans and has a Keep awake switch (tried in the VM 18 Dec). 23 Dec: on a PC with a single plan it switches Windows' power mode (not seen in a running Roda). No battery saver: a Settings link only | 899, 3830A |
+| Battery saver, power mode | Part | 19 Dec: a power plan item on the rail switches Windows' power plans and has a Keep awake switch (tried in the VM 18 Dec). 23 Dec: on a PC with a single plan it switches Windows' power mode (tried in the VM 23 Dec). No battery saver: a Settings link only | 899, 3830A |
 | Night light | Missing | Only a Settings link | - |
 | Mobile hotspot | Missing | Not decided; only a Settings link | - |
 | Accessibility toggles | Missing | Not decided; only a Settings link | - |
