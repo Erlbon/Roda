@@ -200,10 +200,10 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_Vigil_the_wallpapers_and_QEMU()
+        public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -218,14 +218,25 @@ namespace Roda.Settings.Tests
             var dosBox = list[21];                                              // 3383A: the Windows x64 zip of DOSBox Staging 0.83.1's release
             Assert.True(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1.zip", dosBox.Asset));
             Assert.False(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1-setup.exe", dosBox.Asset));
-            Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
-            Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[0].Kind);                         // Spoke-Capio, a part of its own (23 Dec 2026)
+            Assert.Equal("capio.exe", list[0].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Capio-0.1.0.1-win-x64.zip", list[0].Asset));
+            Assert.Equal("Erlbon/Spoke-Capio", list[0].Repository);
+            Assert.Equal(PartKind.Spoke, list[1].Kind);                         // Spoke-Fanum, a part of its own (22 Dec 2026)
+            Assert.Equal("fanum.exe", list[1].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Fanum-0.1.0.1-win-x64.zip", list[1].Asset));
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[2].Kind);                       // Spoke-Indago, carried inside Roda (11 Dec 2026)
-            Assert.Equal("Erlbon/Spoke-Indago", list[2].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[3].Kind);                       // Spoke-Otium, carried inside Roda (12 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[2].Kind);                         // Spoke-Aliquid, a part of its own (22 Dec 2026)
+            Assert.Equal("RodaFind.exe", list[2].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Aliquid-0.1.0.1-win-x64.zip", list[2].Asset));
+            Assert.Equal("Erlbon/Spoke-Aliquid", list[2].Repository);
+            Assert.Equal(PartKind.Spoke, list[3].Kind);                         // Spoke-Otium, a part of its own (22 Dec 2026)
+            Assert.Equal("otium.exe", list[3].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Otium-0.1.0.1-win-x64.zip", list[3].Asset));
             Assert.Equal("Erlbon/Spoke-Otium", list[3].Repository);
-            Assert.Equal(PartKind.BuiltIn, list[4].Kind);                       // Spoke-Vigil, carried inside Roda (2670A)
+            Assert.Equal(PartKind.Spoke, list[4].Kind);                         // Spoke-Vigil, a part of its own (22 Dec 2026)
+            Assert.Equal("vigil.exe", list[4].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Vigil-0.1.0.1-win-x64.zip", list[4].Asset));
             Assert.Equal("Erlbon/Spoke-Vigil", list[4].Repository);
             Assert.Equal(PartKind.Roda, list[5].Kind);                          // 2672C
             Assert.Equal("Erlbon/Roda", list[5].Repository);
@@ -263,7 +274,7 @@ namespace Roda.Settings.Tests
             var list = SpokeList.Parse(List(string.Join(",",
                 Wallpapers,
                 Wallpapers,                                                                     // the same id twice
-                "{\"id\":\"Bad Id\",\"name\":\"x\",\"kind\":\"builtin\"}",
+                "{\"id\":\"Bad Id\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-B\",\"asset\":\"*.zip\",\"folder\":\"programs:Spoke-B\",\"check\":\"a.exe\"}",
                 "{\"id\":\"nokind\",\"name\":\"x\"}",
                 "{\"id\":\"far\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-Far\",\"asset\":\"*.zip\",\"folder\":\"roda:..\\\\..\\\\Windows\",\"check\":\"a.exe\"}",
                 "{\"id\":\"path\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-P\",\"asset\":\"*.zip\",\"folder\":\"C:\\\\Windows\",\"check\":\"a.exe\"}",
@@ -348,14 +359,6 @@ namespace Roda.Settings.Tests
             PartRules.StateOf(Qemu, record, there, lookup, Roda, readOnly);
 
         [Fact]
-        public void Built_in_parts_have_no_Add_or_Remove_2670A()
-        {
-            var s = PartRules.StateOf(Capio, null, false, null, Roda, false);
-            Assert.Equal(PartStatus.BuiltIn, s.Status);
-            Assert.False(s.CanAdd || s.CanUpdate || s.CanRemove);
-        }
-
-        [Fact]
         public void Not_there_before_a_check_can_still_be_added()
         {
             var s = State(null, false, null);
@@ -410,6 +413,44 @@ namespace Roda.Settings.Tests
             Assert.True(s.CanUpdate && s.CanRemove);
             Assert.Equal(PartStatus.Installed, State(record, true, Found("v9.1.0")).Status);
             Assert.Equal(PartStatus.Installed, State(record, true, null).Status);
+        }
+
+        // Spoke-Quadrum 0.1.2 -> 0.1.2.1 was never offered: the fourth number was dropped
+        [Theory]
+        [InlineData("0.1.2", "v0.1.2", "v0.1.2.1", "0.1.2", "0.1.2.1", true)]
+        [InlineData("0.1.2", "v0.1.2.1", "v0.1.2.1", "0.1.2.1", "0.1.2.1", false)]   // recorded by a Roda that dropped it
+        [InlineData("0.1.2.1", "v0.1.2.1", "v0.1.3", "0.1.2.1", "0.1.3", true)]
+        [InlineData("0.1.0.2", "v0.1.0.2", "v0.1.0.1", "0.1.0.2", "0.1.0.1", false)]
+        public void A_parts_fourth_number_is_a_release_of_its_own(string version, string tag, string latest, string shown, string newest, bool update)
+        {
+            var s = State(new InstalledPart { Version = version, Tag = tag }, true, Found(latest));
+            Assert.Equal(update, s.CanUpdate);
+            Assert.Equal((shown, newest), (s.InstalledName, s.AvailableName));
+        }
+
+        [Theory]
+        [InlineData("v148", "v149", true)]
+        [InlineData("v148", "v148", false)]
+        [InlineData("v11.1.93-roda1", "v11.1.93-roda2", true)]
+        [InlineData("v2026-12-17-01", "v2026-12-17-02", true)]
+        [InlineData("v9.2.0", "v9.1.0-late", false)]      // an older version is never offered
+        public void A_release_with_the_same_or_no_version_is_told_by_its_tag(string installed, string latest, bool update)
+        {
+            var record = new InstalledPart { Version = ReleaseRules.VersionFromAnyTag(installed)?.ToString(), Tag = installed };
+            var s = State(record, true, Found(latest));
+            Assert.Equal(update, s.CanUpdate);
+            if (update) Assert.Equal((installed, latest), (s.InstalledName, s.AvailableName));
+        }
+
+        [Fact]
+        public void A_failed_look_keeps_what_an_earlier_one_found()
+        {
+            var record = new InstalledPart { Version = "9.1.0", Tag = "v9.1.0" };
+            var s = State(record, true, PartRules.AfterLook(Found("v9.2.0"), new PartLookup { Error = "limit" }));
+            Assert.True(s.CanUpdate);
+            Assert.Null(s.LookupError);
+            Assert.Equal("9.2.0", State(null, false, PartRules.AfterLook(Found("v9.2.0"), new PartLookup { Error = "limit" })).AvailableName);
+            Assert.Equal("limit", State(record, true, PartRules.AfterLook(null, new PartLookup { Error = "limit" })).LookupError);
         }
 
         [Fact]
@@ -559,6 +600,18 @@ namespace Roda.Settings.Tests
             Directory.CreateDirectory(folder);
             PartFiles.Remove(folder, data, alsoData: true);
             Assert.False(Directory.Exists(data));
+        }
+
+        [Fact]
+        public void Remove_waits_for_a_program_that_has_just_ended()
+        {
+            string folder = Path.Combine(_dir, "Spoke-V");
+            Directory.CreateDirectory(folder);
+            var held = File.Create(Path.Combine(folder, "v.exe"));
+            var ended = System.Threading.Tasks.Task.Run(() => { System.Threading.Thread.Sleep(300); held.Dispose(); });
+            PartFiles.Remove(folder, null, alsoData: false);
+            Assert.False(Directory.Exists(folder));
+            ended.Wait();
         }
 
         [Fact]

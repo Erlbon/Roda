@@ -25,10 +25,20 @@ namespace Roda.Machines
         /// <summary>Machine id to Roda name.</summary>
         public Dictionary<string, string> RodaNames { get; set; } = new Dictionary<string, string>();
 
+        /// <summary>Container id to the address of its web page, where he set one.</summary>
+        public Dictionary<string, string> WebAddresses { get; set; } = new Dictionary<string, string>();
+
         public bool ShowHidden { get; set; }
 
         /// <summary>1955C: stopped containers show too ("Show stopped ones").</summary>
         public bool ShowStoppedContainers { get; set; }
+
+        /// <summary>The computers that Tailscale says are offline show too ("Show offline ones").</summary>
+        public bool ShowOffline { get; set; }
+
+        /// <summary>The devices that have reached this PC's files before, by name or address: no alert for them again
+        /// (<see cref="NewDeviceRule"/>).</summary>
+        public List<string> KnownDevices { get; set; } = new List<string>();
 
         /// <summary>1957A: the one alert about Docker Desktop's own updates has been given.</summary>
         public bool DockerDesktopNoted { get; set; }
@@ -52,7 +62,7 @@ namespace Roda.Machines
         /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
         public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
 
-        /// <summary>The ids of the machines pinned to the band (2972B): they stay there whether they run or not.</summary>
+        /// <summary>The ids of the pinned machines (2972B): they are the first in their box, whether they run or not.</summary>
         public List<string> Pinned { get; set; } = new List<string>();
 
         /// <summary>Box name (a <see cref="PanelBoxKind"/> name, or a Programs menu category's name) to its colour's
@@ -115,12 +125,14 @@ namespace Roda.Machines
             data.Computers ??= new List<RemoteComputer>();
             data.Tags ??= new Dictionary<string, List<string>>();
             data.RodaNames ??= new Dictionary<string, string>();
+            data.WebAddresses ??= new Dictionary<string, string>();
             data.QemuFolders ??= new List<string>();
             data.Gateways ??= new List<RemoteGateway>();
             data.DefaultPrograms ??= new Dictionary<string, string>();
             data.RdpDefaults ??= new RdpDefaults();
             data.FoldedBoxes ??= new List<string>();
             data.Pinned ??= new List<string>();
+            data.KnownDevices ??= new List<string>();
             data.BoxColours ??= new Dictionary<string, string>();
             MigrateFolders(data);
             return data;
@@ -177,6 +189,7 @@ namespace Roda.Machines
                     // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
                     m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
                     m.Tags = Data.Tags.TryGetValue(m.Id, out var tags) ? new List<string>(tags) : new List<string>();
+                    if (m.Kind == MachineKind.Container) m.WebAddress = Data.WebAddresses.TryGetValue(m.Id, out var web) ? web : null;
                 }
             }
         }

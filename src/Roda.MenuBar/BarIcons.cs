@@ -31,10 +31,13 @@ namespace Roda.MenuBar
         /// <summary>Turns a left-side word menu into an icon button: the named icon alone, from the icon set in use
         /// (IconSets), the name as tooltip and screen-reader name. The menu opens as before. With
         /// <paramref name="showName"/> (2680A) the name stands beside the icon.</summary>
-        public static void MakeIconButton(MenuItem item, string name, string icon, bool showName = false)
+        public static void MakeIconButton(MenuItem item, string name, string icon, bool showName = false) =>
+            MakeIconButton(item, name, IconSets.Icon(icon), showName);
+
+        public static void MakeIconButton(MenuItem item, string name, UIElement icon, bool showName = false)
         {
             if (item == null) return;
-            Made.AddOrUpdate(item, new Parts { Icon = IconSets.Icon(icon), Name = name });
+            Made.AddOrUpdate(item, new Parts { Icon = icon, Name = name });
             StyleButton(item, name);
             ShowName(item, showName);
         }

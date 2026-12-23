@@ -447,6 +447,33 @@ namespace Roda.Machines
             return string.Equals(Squash(rest), Squash(SshTarget(pc)), StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>The computer a Remote Desktop Connection's command line goes to: after "/v:", or the "full address" in the
+        /// .rdp file it names (read by <paramref name="readFile"/>); null when it says neither.</summary>
+        public static string RdpAddress(string commandLine, Func<string, string> readFile)
+        {
+            if (string.IsNullOrWhiteSpace(commandLine)) return null;
+            var v = Regex.Match(commandLine, @"(?:^|\s)/v:(?:""([^""]+)""|(\S+))", RegexOptions.IgnoreCase);
+            if (v.Success) return v.Groups[1].Success ? v.Groups[1].Value : v.Groups[2].Value;
+            var file = Regex.Match(commandLine, @"""([^""]+\.rdp)""|(\S+\.rdp)(?:\s|$)", RegexOptions.IgnoreCase);
+            if (!file.Success) return null;
+            string text = readFile(file.Groups[1].Success ? file.Groups[1].Value : file.Groups[2].Value);
+            var address = Regex.Match(text ?? "", @"^full address:s:(.+?)\s*$", RegexOptions.IgnoreCase | RegexOptions.Multiline);
+            return address.Success ? address.Groups[1].Value.Trim() : null;
+        }
+
+        /// <summary>The host of an ssh command line ("ssh.exe -p 22 me@nas" gives "nas"); null when it has none.</summary>
+        public static string SshHost(string commandLine)
+        {
+            var words = Regex.Matches(commandLine ?? "", @"""[^""]*""|\S+").Select(m => m.Value.Trim('"')).Skip(1).ToList();
+            for (int i = 0; i < words.Count; i++)
+            {
+                string w = words[i];
+                if (!w.StartsWith("-")) return w.Substring(w.LastIndexOf('@') + 1);
+                if (w.Length == 2 && "BbcDEeFIiJLlmOopQRSWw".IndexOf(w[1]) >= 0) i++;   // these take a value of their own
+            }
+            return null;
+        }
+
         /// <summary>The "[-J jump] user@host -p port" or alias that Windows' ssh is given (2567A).</summary>
         public static string SshTarget(RemoteComputer pc, RemoteGateway jump = null)
         {

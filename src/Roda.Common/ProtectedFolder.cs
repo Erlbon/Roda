@@ -9,7 +9,7 @@
 // path or a hash from a folder the user can write to; it only says which part and which release tag. Before Roda elevates
 // a program it asks IsProtected, which reads the folder's owner and ACL again.
 //
-// Why not HelperPlace (Spoke-Indago): it lives in a Spoke repository, and Roda.Common cannot depend on that. The rule
+// Why not HelperPlace (Spoke-Aliquid): it lives in a Spoke repository, and Roda.Common cannot depend on that. The rule
 // for who may write is the same (AccessProblem is a copy of its rule).
 using ManagedShell.Common.Logging;
 using Roda.Common.Updates;
@@ -166,15 +166,14 @@ namespace Roda.Common
             if (tag == null || !TagOk(tag)) return new ProtectedCopy(null, true, null, false);
             if (IsCurrent(part, tag)) return new ProtectedCopy(folder, false, null, false);
 
-            var (releases, error) = await ReleaseFetch.ListAsync(place.Repository, cancel).ConfigureAwait(false);
-            if (releases == null) return new ProtectedCopy(null, false, "Roda could not ask GitHub: " + error, false);
-            var release = releases.FirstOrDefault(r => string.Equals(r.Tag, tag, StringComparison.Ordinal));
-            if (release == null)
+            var (exists, sums, error) = await ReleaseFetch.SumsOfTagAsync(place.Repository, tag, cancel).ConfigureAwait(false);
+            if (error != null) return new ProtectedCopy(null, false, "Roda could not ask GitHub: " + error, false);
+            if (!exists)
             {
                 ShellLogger.Warning($"Protected: {place.Repository} has no release {tag} on GitHub; {part} is not copied to a protected place");
                 return new ProtectedCopy(null, true, null, false);
             }
-            if (release.Sums == null || release.Find(place.Asset) == null)
+            if (!UpdateRules.SumsLines(sums).Any(l => ReleaseRules.NameFits(l.name, place.Asset)))
                 return new ProtectedCopy(null, false, $"the release {tag} has no {place.Asset} or no SHA256SUMS", false);
 
             askingWindows?.Invoke();
@@ -322,22 +321,23 @@ function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$ta
     try { if ([System.IO.Directory]::Exists($old)) { [System.IO.Directory]::Delete($old, $true) } } catch { }
 }
 
+# The one file the release's SHA256SUMS lists with a name like this, and its hash.
+function Find-InSums([string]$sums, [string]$like) {
+    $found = @(foreach ($line in ($sums -split "`n")) {
+        if ($line -match '^([0-9A-Fa-f]{64})\s+\*?([A-Za-z0-9][A-Za-z0-9._-]*)\s*$' -and $Matches[2] -like $like) { @{ Name = $Matches[2]; Hash = $Matches[1] } }
+    })
+    if ($found.Count -ne 1) { throw "the release's SHA256SUMS does not list exactly one file named like $like" }
+    return $found[0]
+}
+
 function Install-Part([string]$part, [string]$tag) {
     if (-not $Parts.ContainsKey($part)) { throw "not a part Roda installs: $part" }
     if ($tag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$') { throw "not a release tag: $tag" }
     $p = $Parts[$part]
     $download = 'https://github.com/' + $p.Repo + '/releases/download/' + $tag + '/'
-    $release = (Get-Text (Get-Bytes ('https://api.github.com/repos/' + $p.Repo + '/releases/tags/' + $tag) 'https://api.github.com/')) | ConvertFrom-Json
-    $asset = @($release.assets | Where-Object { $_.name -like $p.Asset })
-    $sums = @($release.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' -or $_.name -eq 'SHA256SUMS' })
-    if ($asset.Count -ne 1) { throw "the release $tag has no single file named like $($p.Asset)" }
-    if ($sums.Count -ne 1) { throw "the release $tag has no SHA256SUMS" }
-    $name = [string]$asset[0].name
-    $want = $null
-    foreach ($line in ((Get-Text (Get-Bytes $sums[0].browser_download_url $download)) -split "`n")) {
-        if ($line -match '^([0-9A-Fa-f]{64})\s+\*?(\S.*?)\s*$' -and $Matches[2] -eq $name) { $want = $Matches[1] }
-    }
-    Install-Zip $root $p.Folder $p.Check $tag (Get-Bytes $asset[0].browser_download_url $download) $want
+    try { $sums = Get-Bytes ($download + 'SHA256SUMS.txt') $download } catch { $sums = Get-Bytes ($download + 'SHA256SUMS') $download }
+    $file = Find-InSums (Get-Text $sums) $p.Asset
+    Install-Zip $root $p.Folder $p.Check $tag (Get-Bytes ($download + $file.Name) $download) $file.Hash
 }
 
 function Write-Failure([string]$message) {

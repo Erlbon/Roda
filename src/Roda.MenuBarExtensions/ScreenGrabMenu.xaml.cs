@@ -2,7 +2,7 @@
 // The camera item in the menu bar (920A). Every grab goes through ScreenGrabService, so all menu bars share one grabber.
 
 using ManagedShell.Common.Helpers;
-using Fanum.Engine;
+using Roda.Common.Fanum;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -27,24 +27,25 @@ namespace Roda.MenuBarExtensions
             var send = ScreenGrabService.ShowSendToAi ? Visibility.Visible : Visibility.Collapsed;
             SendToAiItem.Visibility = send;
             SendToAiSeparator.Visibility = send;
-            var text = ScreenGrabService.CanReadText ? Visibility.Visible : Visibility.Collapsed;
+            var text = ScreenGrabService.Readers.Available ? Visibility.Visible : Visibility.Collapsed;
             CopyTextItem.Visibility = text;
             CopyTextSeparator.Visibility = text;
             ReadAsItem.Visibility = text;
             if (text == Visibility.Visible) FillReadAs();
+            ScreenGrabService.RefreshReaders();
         }
 
         // 9 Dec 2026 ("Read as"): Windows' own choice first, then every installed reader; the chosen one is ticked.
         private void FillReadAs()
         {
             ReadAsItem.Items.Clear();
-            var languages = GrabText.Languages;
-            string chosen = GrabLogic.ReaderFor(ScreenGrabService.TextLanguage, languages.Select(l => l.Tag).ToList());
-            string windows = GrabText.WindowsChoice;
-            string windowsName = languages.FirstOrDefault(l => l.Tag == windows).Name;
+            var readers = ScreenGrabService.Readers;
+            // a chosen reader that was removed from Windows falls back quietly
+            string chosen = readers.List.FirstOrDefault(l => string.Equals(l.Tag, ScreenGrabService.TextLanguage, System.StringComparison.OrdinalIgnoreCase))?.Tag ?? "";
+            string windowsName = readers.List.FirstOrDefault(l => l.Tag == readers.Windows)?.Name;
             AddReadAs(string.IsNullOrEmpty(windowsName) ? "Windows' choice" : $"Windows' choice ({windowsName})", "", chosen.Length == 0);
             ReadAsItem.Items.Add(new Separator());
-            foreach (var (tag, name) in languages) AddReadAs(name, tag, chosen == tag);
+            foreach (var (tag, name) in readers.List) AddReadAs(name, tag, chosen == tag);
         }
 
         private void AddReadAs(string header, string tag, bool ticked)

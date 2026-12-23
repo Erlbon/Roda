@@ -12,7 +12,7 @@ namespace Roda.ActionCentre
     // Clipboard: 1643A / 2920A (13 Dec 2026).
     // Presenting: 3055A (14 Dec 2026), a button of its own beside Do not disturb.
     // PowerPlan: 3830A (18 Dec 2026), the stepped dial for Windows' power plan; Keep awake is its flyout's top switch (3831).
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, Meter, PowerPlan }
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, PowerPlan }
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -42,7 +42,7 @@ namespace Roda.ActionCentre
         /// <summary>Every object, in the order the panel's top group shows them: the icons, then the buttons (2553A).</summary>
         public static readonly BarObject[] All =
         {
-            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Meter, BarObject.Keyboard,
+            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
             BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
             BarObject.Tray,
             BarObject.Dnd, BarObject.Presenting
@@ -53,13 +53,154 @@ namespace Roda.ActionCentre
             switch (o)
             {
                 case BarObject.WiFi: case BarObject.Volume: case BarObject.Battery: case BarObject.Bluetooth:
-                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard: case BarObject.Meter: case BarObject.PowerPlan:
+                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard: case BarObject.PowerPlan:
                     return RailGroup.Hardware;
                 case BarObject.Tray: return RailGroup.Tray;
                 case BarObject.Dnd: case BarObject.Presenting: return RailGroup.State;
                 default: return RailGroup.Windows;
             }
         }
+
+        #region Groups (3950A-3952A, 21 Dec 2026)
+
+        /// <summary>Roda's four groups are keyed by their enum names and cannot be deleted; an own group's key is "+" and its name.</summary>
+        private static readonly string[] RodaGroups = Enum.GetNames(typeof(RailGroup));
+        private const string GroupsKey = "Groups";
+        private const string GroupOfKey = "Of";
+        private const int MaxGroupName = 24;
+
+        private readonly List<string> _groups = new List<string>(RodaGroups);
+        private readonly Dictionary<BarObject, string> _groupOverrides = new Dictionary<BarObject, string>();
+
+        /// <summary>The groups, left to right (top to bottom on the rail).</summary>
+        public IReadOnlyList<string> Groups => _groups;
+
+        public static bool IsOwnGroup(string key) => key.StartsWith("+", StringComparison.Ordinal);
+
+        /// <summary>What a group is called on screen (before translation).</summary>
+        public static string GroupName(string key)
+        {
+            if (IsOwnGroup(key)) return key.Substring(1);
+            switch ((RailGroup)Enum.Parse(typeof(RailGroup), key))
+            {
+                case RailGroup.Hardware: return "Hardware";
+                case RailGroup.Windows: return "Tools";
+                case RailGroup.Tray: return "Program icons";
+                default: return "Alerts";
+            }
+        }
+
+        /// <summary>The group an object sits in: the one the person chose, else Roda's own for it.</summary>
+        public string Group(BarObject o) => _groupOverrides.TryGetValue(o, out string key) ? key : GroupOf(o).ToString();
+
+        public int GroupIndex(BarObject o) => _groups.IndexOf(Group(o));
+
+        public int IndexOfGroup(string key) => _groups.IndexOf(key);
+
+        /// <summary>For a menu bar item id: its group, or null for the items that are no object (the clock, the status panel's button).</summary>
+        public string GroupOfItem(string itemId) =>
+            Enum.TryParse(itemId, out BarObject o) && o.ToString() == itemId && Array.IndexOf(All, o) >= 0 ? Group(o) : null;
+
+        /// <summary>Where an item sorts on the bar: by its group, the items that are no object last.</summary>
+        public int BarGroupIndex(string itemId)
+        {
+            string key = GroupOfItem(itemId);
+            return key == null ? int.MaxValue : _groups.IndexOf(key);
+        }
+
+        /// <summary>A name that is free: not empty, not a name another group has; characters the saved text uses are dropped.</summary>
+        public string CleanName(string name, string except = null)
+        {
+            string clean = new string((name ?? "").Where(c => ";=,:".IndexOf(c) < 0 && !char.IsControl(c)).ToArray()).Trim();
+            if (clean.Length > MaxGroupName) clean = clean.Substring(0, MaxGroupName).Trim();
+            bool taken = _groups.Any(g => g != except && string.Equals(GroupName(g), clean, StringComparison.OrdinalIgnoreCase));
+            return clean.Length == 0 || taken ? null : clean;
+        }
+
+        /// <summary>Adds an own group at the end (3951A). Returns its key, or null when the name is empty or taken.</summary>
+        public string AddGroup(string name)
+        {
+            string clean = CleanName(name);
+            if (clean == null) return null;
+            _groups.Add("+" + clean);
+            return "+" + clean;
+        }
+
+        public bool RenameGroup(string key, string name)
+        {
+            string clean = CleanName(name, key);
+            if (!IsOwnGroup(key) || clean == null || "+" + clean == key) return false;
+            string renamed = "+" + clean;
+            _groups[_groups.IndexOf(key)] = renamed;
+            foreach (BarObject o in _groupOverrides.Where(p => p.Value == key).Select(p => p.Key).ToList()) _groupOverrides[o] = renamed;
+            return true;
+        }
+
+        /// <summary>Deletes an own group; its items go to the group before it (the one after, when it was first). An empty group is
+        /// deleted like any other. Returns false for Roda's four.</summary>
+        public bool DeleteGroup(string key)
+        {
+            int at = _groups.IndexOf(key);
+            if (!IsOwnGroup(key) || at < 0) return false;
+            string heir = _groups[at > 0 ? at - 1 : at + 1];
+            foreach (BarObject o in All.Where(x => Group(x) == key).ToList()) SetGroup(o, heir);
+            _groups.RemoveAt(at);
+            return true;
+        }
+
+        public void SetGroup(BarObject o, string key)
+        {
+            if (!_groups.Contains(key)) return;
+            if (key == GroupOf(o).ToString()) _groupOverrides.Remove(o); else _groupOverrides[o] = key;
+        }
+
+        /// <summary>Puts a group just before another (null = last). Returns true if the order changed.</summary>
+        public bool MoveGroupBefore(string key, string before)
+        {
+            if (key == before || !_groups.Contains(key)) return false;
+            var order = new List<string>(_groups);
+            order.Remove(key);
+            int at = before == null ? -1 : order.IndexOf(before);
+            if (at < 0) order.Add(key); else order.Insert(at, key);
+            if (order.SequenceEqual(_groups)) return false;
+            _groups.Clear();
+            _groups.AddRange(order);
+            return true;
+        }
+
+        private void ReadGroups(string text)
+        {
+            var saved = new List<string>();
+            foreach (string name in text.Split(','))
+            {
+                string key = name.Trim();
+                bool known = RodaGroups.Contains(key) || IsOwnGroup(key) && key.Length > 1;
+                if (known && !saved.Contains(key)) saved.Add(key);
+            }
+            // Roda's four always exist; one missing from the text goes last
+            saved.AddRange(RodaGroups.Where(key => !saved.Contains(key)));
+            _groups.Clear();
+            _groups.AddRange(saved);
+        }
+
+        /// <summary>A choice that names a group that is gone, or is Roda's own anyway, is dropped: the item stays in its own group.</summary>
+        private void DropStaleGroupChoices()
+        {
+            foreach (BarObject o in _groupOverrides.Keys.ToList())
+                if (!_groups.Contains(_groupOverrides[o]) || _groupOverrides[o] == GroupOf(o).ToString()) _groupOverrides.Remove(o);
+        }
+
+        private void ReadGroupOf(string text)
+        {
+            foreach (string pair in text.Split(','))
+            {
+                string[] kv = pair.Split(':');
+                if (kv.Length == 2 && Enum.TryParse(kv[0].Trim(), out BarObject o) && o.ToString() == kv[0].Trim() && Array.IndexOf(All, o) >= 0)
+                    _groupOverrides[o] = kv[1].Trim();
+            }
+        }
+
+        #endregion
 
         /// <summary>The panel's own buttons (2553A): the panel keeps its button for them; the menu bar gets a button of its own.</summary>
         public static bool IsPanelButton(BarObject o) => o == BarObject.LightDark || o == BarObject.Timers || o == BarObject.Dnd || o == BarObject.Presenting;
@@ -71,11 +212,8 @@ namespace Roda.ActionCentre
 
         public Placements()
         {
-            foreach (BarObject o in All) _places[o] = DefaultPlace(o);
+            foreach (BarObject o in All) _places[o] = BarPlace.Panel;
         }
-
-        /// <summary>Where an object sits until it is moved: the panel, but for the CPU and RAM item, which starts in the menu bar (3181A, 16 Dec 2026).</summary>
-        public static BarPlace DefaultPlace(BarObject o) => o == BarObject.Meter ? BarPlace.MenuBar : BarPlace.Panel;
 
         public BarPlace Get(BarObject o) => _places[o];
 
@@ -105,11 +243,11 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>The objects in <paramref name="place"/>, group by group (3128A), each group in its saved order.</summary>
-        public IEnumerable<BarObject> In(BarPlace place) => _order.Where(o => _places[o] == place).OrderBy(GroupOf);
+        public IEnumerable<BarObject> In(BarPlace place) => _order.Where(o => _places[o] == place).OrderBy(GroupIndex);
 
         /// <summary>What the rail shows: the panel's objects, and those the menu bar has no room for now.</summary>
         public IEnumerable<BarObject> OnRail(IReadOnlyCollection<BarObject> noRoomOnBar) =>
-            _order.Where(o => IsInPanel(o) || noRoomOnBar.Contains(o)).OrderBy(GroupOf);
+            _order.Where(o => IsInPanel(o) || noRoomOnBar.Contains(o)).OrderBy(GroupIndex);
 
         /// <summary>Puts <paramref name="o"/> just before <paramref name="before"/>, or last when that is null or lies in
         /// another group: an item moves only inside its own group (3128A). Returns true if the order changed.</summary>
@@ -118,10 +256,10 @@ namespace Roda.ActionCentre
             if (before == o) return false;
             var order = new List<BarObject>(_order);
             order.Remove(o);
-            if (before != null && GroupOf(before.Value) == GroupOf(o)) order.Insert(order.IndexOf(before.Value), o);
+            if (before != null && Group(before.Value) == Group(o)) order.Insert(order.IndexOf(before.Value), o);
             else
             {
-                int last = order.FindLastIndex(x => GroupOf(x) == GroupOf(o));
+                int last = order.FindLastIndex(x => Group(x) == Group(o));
                 order.Insert(last + 1, o);
             }
             if (order.SequenceEqual(_order)) return false;
@@ -144,12 +282,15 @@ namespace Roda.ActionCentre
                     p.ReadOrder(kv[1]);
                     continue;
                 }
+                if (kv[0].Trim() == GroupsKey) { p.ReadGroups(kv[1]); continue; }
+                if (kv[0].Trim() == GroupOfKey) { p.ReadGroupOf(kv[1]); continue; }
                 // only the names themselves: Enum.TryParse also takes numbers ("7" would be Timers since 2553A)
                 string name = kv[0].Trim(), where = kv[1].Trim();
                 if (Enum.TryParse(name, out BarObject o) && Array.IndexOf(All, o) >= 0 && o.ToString() == name &&
                     Enum.TryParse(where, out BarPlace place) && Enum.IsDefined(typeof(BarPlace), place) && place.ToString() == where)
                     p._places[o] = place;
             }
+            p.DropStaleGroupChoices();
             return p;
         }
 
@@ -169,8 +310,11 @@ namespace Roda.ActionCentre
         /// <summary>Only what differs from the default is written, so a fresh install saves an empty text.</summary>
         public override string ToString()
         {
-            var parts = All.Where(o => _places[o] != DefaultPlace(o)).Select(o => o + "=" + _places[o]).ToList();
+            var parts = All.Where(o => _places[o] != BarPlace.Panel).Select(o => o + "=" + _places[o]).ToList();
             if (!_order.SequenceEqual(All)) parts.Add(OrderKey + "=" + string.Join(",", _order));
+            if (!_groups.SequenceEqual(RodaGroups)) parts.Add(GroupsKey + "=" + string.Join(",", _groups));
+            if (_groupOverrides.Count > 0)
+                parts.Add(GroupOfKey + "=" + string.Join(",", All.Where(_groupOverrides.ContainsKey).Select(o => o + ":" + _groupOverrides[o])));
             return string.Join(";", parts);
         }
     }

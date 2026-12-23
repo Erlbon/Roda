@@ -1,6 +1,7 @@
-using Indago.Engine;
 using Roda.AppGrabber;
 using Roda.Common;
+using Roda.Common.Aliquid;
+using Roda.Common.Updates;
 using Roda.Clock;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -538,7 +539,7 @@ namespace Roda.Search.Shell
         private void ConnectMachine(Roda.Machines.Machine m)
         {
             _close();
-            Roda.Machines.MachinesHost.Service?.Connect(m);
+            Roda.Machines.MachineSearch.Run(Roda.Machines.MachinesHost.Service, m);
         }
 
         private void RunClockRequest(ClockRequest request)
@@ -664,7 +665,7 @@ namespace Roda.Search.Shell
                 // 861A: in the PE Roda starts the helper itself; until it has read the disks it does not answer. No
                 // "Turn on" (there is no logon task in the PE): start it again in case it stopped, and say so.
                 _rows.Add(SearchRow.Message("File search is starting (reading the disks)... type again in a moment"));
-                Task.Run(() => { try { HostControl.StartLocal(); } catch (Exception ex) { ShellLogger.Warning($"{_logName}: helper start: {ex.Message}"); } });
+                Task.Run(() => { try { AliquidPrograms.StartLocal(); } catch (Exception ex) { ShellLogger.Warning($"{_logName}: helper start: {ex.Message}"); } });
                 SelectFirst();
                 return;
 #endif
@@ -723,7 +724,7 @@ namespace Roda.Search.Shell
         private static SearchRow FileRow(SearchHit hit)
         {
             string path = hit.FullPath;
-            string details = hit.IsDirectory ? "Folder" : SizeText.Format(hit.Size);
+            string details = hit.IsDirectory ? "Folder" : UpdateRules.SizeText(hit.Size);
             if (hit.ModifiedUtc != DateTime.MinValue)
             {
                 details += ", " + hit.ModifiedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
@@ -868,7 +869,7 @@ namespace Roda.Search.Shell
             if (_turningOn) return;
             _turningOn = true;
             RunSearch();
-            Task.Run(() => HostControl.TurnOn())
+            Task.Run(() => AliquidPrograms.TurnOn())
                 .ContinueWith(t =>
                 {
                     _turningOn = false;
@@ -883,8 +884,8 @@ namespace Roda.Search.Shell
 
         private void OpenWindow(string text)
         {
-            try { HostControl.OpenWindow(text); }
-            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not open {HostControl.WindowExeName}: {ex.Message}"); }
+            try { AliquidPrograms.OpenWindow(text); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not open {AliquidPrograms.WindowExeName}: {ex.Message}"); }
         }
 
         // ---- keys ----

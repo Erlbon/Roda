@@ -21,7 +21,7 @@ namespace Roda
 {
     public partial class WhatIsWhere : Window
     {
-        private const double W = 1600, H = 900, MenuH = 36, BarH = 56, AppBarW = 72;
+        private const double W = 1600, H = 900, MenuH = 36, BarH = 56, RailW = 72, StripW = 14;
 
         private static WhatIsWhere _open;
 
@@ -76,18 +76,18 @@ namespace Roda
         {
             bool menuBar = _settings.EnableMenuBar;
             bool desktop = _settings.EnableDesktop;
-            yield return new Part { Text = DisplayString.sWhatIsWhere_RodaMenu, Shown = menuBar, X = 46, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Programs, Shown = menuBar && _settings.EnableProgramsMenu, X = 150, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Places, Shown = menuBar && _settings.EnablePlacesMenu, X = 252, Y = 62 };
-            // Roda addition (7 Dec 2026, 2040A): the Settings menu (English only for now, like its menu)
-            yield return new Part { Text = "Settings: Windows Settings' pages by category, Control Panel and the Windows tools; type to find a page, right-click a line to pin it to the top.", Shown = menuBar && _settings.EnableSettingsMenu, X = 340, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_RodaMenu, Shown = menuBar, X = 36, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_Programs, Shown = menuBar && _settings.EnableProgramsMenu, X = 96, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_Places, Shown = menuBar && _settings.EnablePlacesMenu, X = 156, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_Settings, Shown = menuBar && _settings.EnableSettingsMenu, X = 216, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_Desktop, Shown = menuBar, X = W / 2, Y = 62 };
 #if RODAPE
             yield return new Part { Text = DisplayString.sWhatIsWhere_Stacks, Shown = menuBar, X = 452, Y = 62 };
 #endif
             yield return new Part { Text = DisplayString.sWhatIsWhere_ScreenGrabber, Shown = menuBar && _settings.EnableScreenGrabber && _settings.EnableMenuExtraScreenGrab, X = 1262, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Search, Shown = menuBar && _settings.EnableMenuExtraSearch, X = 1366, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_ActionCentre, Shown = menuBar && _settings.EnableMenuExtraActionCenter, X = 1570, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_AppBar, Shown = _settings.EnableAppBar, X = AppBarW + 26, Y = 300 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_AppBar, Shown = _settings.EnableAppBar, X = StripW + 34, Y = H / 2 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_RodaBar, Shown = _settings.EnableTaskbar, X = 560, Y = H - BarH - 26 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Overlay, Shown = desktop, X = 1240, Y = 420 };
         }
@@ -132,8 +132,8 @@ namespace Roda
             cvsPicture.Children.Add(t);
         }
 
-        /// <summary>Roda's screen, drawn in the theme's colours: the menu bar at the top, the app bar at the left edge,
-        /// RodaBar at the bottom, the desktop and one window. The desktop's navigation bar is left out on purpose
+        /// <summary>Roda's screen, drawn in the theme's colours: the menu bar at the top, the program panel's borderline at the
+        /// left edge, the window bar at the bottom, the status panel's rail at the right, the desktop and one window. The desktop's navigation bar is left out on purpose
         /// (Erlend, 6 Dec 2026: he wants it out of Roda).</summary>
         private void DrawScreen()
         {
@@ -157,32 +157,49 @@ namespace Roda
             // the menu bar
             Rect(0, 0, W, MenuH, back);
             Rect(0, MenuH - 1, W, 1, line);
-            Text(18, 7, "◎ Roda", text, 17, true);
-            Text(120, 7, "Programs", text, 17);
-            Text(222, 7, "Files", text, 17);   // 3003A (13 Dec 2026): was Places
-            Text(310, 7, "Settings", text, 17);   // 2040A (7 Dec 2026)
+            // the menu bar's left side is icons only: the wheel, Programs (a grid), Files (a folder), Settings (a gear)
+            Text(24, 6, "◎", text, 20, true);
+            for (int i = 0; i < 4; i++) Rect(88 + (i % 2) * 11, 9 + (i / 2) * 11, 8, 8, muted, null, 1);
+            Rect(146, 14, 22, 14, rise, text, 2);
+            Rect(146, 10, 10, 5, rise, text, 1);
+            Text(205, 5, "⚙", text, 20);
             Text(418, 7, "▤ Projects", text, 17);
+            // the desktop button in the middle: an arrow at each end, the desktop's number on a coin, and the program in
+            // front in a pill (2610C, 3160A)
+            Text(W / 2 - 126, 3, "‹", muted, 24);
+            Rect(W / 2 - 100, 5, 26, 26, accent, null, 13);
+            Text(W / 2 - 92, 7, "1", back, 16, true);
+            Rect(W / 2 - 68, 5, 150, 26, rise, null, 6);
+            Text(W / 2 - 40, 7, "Documents", text, 16, true);
+            Text(W / 2 + 92, 3, "›", muted, 24);
             Text(1250, 6, "📷", text, 17);
             Rect(1300, 6, 140, 24, rise, line, 4);
             Text(1310, 8, "Search", muted, 15);
             Text(1462, 7, "Sat 14:05", text, 17);
             Text(1560, 5, "☰", accent, 19);
 
-            // the app bar
-            Rect(0, MenuH, AppBarW, H - MenuH - BarH, back);
-            Rect(AppBarW - 1, MenuH, 1, H - MenuH - BarH, line);
-            for (int i = 0; i < 6; i++) Rect(16, MenuH + 20 + i * 58, 40, 40, i == 1 ? active : rise, i == 1 ? accent : line, 8);
+            // the program panel's borderline: a thin strip at the left edge with a tab on it (3935A)
+            Rect(0, MenuH, StripW, H - MenuH - BarH, back);
+            Rect(StripW - 1, MenuH, 1, H - MenuH - BarH, line);
+            Rect(0, H / 2 - 28, StripW - 2, 56, accent, null, 4);
 
-            // RodaBar
+            // the window bar
             Rect(0, H - BarH, W, BarH, back);
             Rect(0, H - BarH, W, 1, line);
             string[] windows = { "Documents", "Mail", "Terminal" };
             for (int i = 0; i < windows.Length; i++)
             {
-                Rect(90 + i * 190, H - BarH + 9, 176, 38, i == 0 ? active : rise, i == 0 ? accent : line, 6);
-                Text(104 + i * 190, H - BarH + 16, windows[i], text, 16);
+                Rect(30 + i * 190, H - BarH + 9, 176, 38, i == 0 ? active : rise, i == 0 ? accent : line, 6);
+                Text(44 + i * 190, H - BarH + 16, windows[i], text, 16);
             }
-            Rect(W - 14, H - BarH + 8, 6, 40, rise, line, 2);
+
+            // the status panel's rail down the right edge, from the menu bar's line to the bottom edge, over the window bar's
+            // end (2788B): icons stacked, the bell with its count, and power in the corner
+            Rect(W - RailW, MenuH, RailW, H - MenuH, back);
+            Rect(W - RailW, MenuH, 1, H - MenuH, line);
+            for (int i = 0; i < 7; i++) Rect(W - RailW + 16, MenuH + 20 + i * 54, 40, 40, rise, line, 8);
+            Rect(W - RailW + 16, H - 150, 40, 40, rise, accent, 8);
+            Rect(W - RailW + 16, H - 96, 40, 40, rise, line, 8);
         }
 
         private void DrawMark(Part part, int number)

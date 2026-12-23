@@ -193,6 +193,23 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 
 Not surfaces of their own: the menus that open from the menu bar, Roda settings (a window), RodaFind (a window).
 
+## 2b. The Garrio window: the approved design
+
+Erlend, 21 Dec 2026, of the mockup below: "we can do some adjustments here and there, but in general - that is the approved
+desing". It is the target for the window; a later drawing does not replace it unless Erlend says so. Its names and messages
+are invented.
+
+![The approved Garrio window](design/garrio-window.png)
+
+Adjustments made since, each his: the paperclip inside the field instead of "Attach" (it reads without language, 3940B);
+one search box instead of "New chat" (3960C); chats ordered by latest activity; in the left list (22 Dec 2026, his "A") every service and folder folds, services are dragged
+into order, and each has folders for its groups, Discord's servers, what Messenger keeps apart, and an Older one for chats
+with nothing for a month; the window stays titled Garrio (3970B); minimise, maximise and close are three small Roda-drawn buttons at the far right,
+flat until the pointer is on them (3971C); a message's bubble, cut at 6 px (3972B), has icons in its upper right corner while the pointer
+is on it: copy, and on your own messages a bin that asks before deleting for everyone (3973B) and, decided 22 Dec 2026, also removes your own message's words, photos and files from the history on this PC (messages others delete stay in history as before); Reply is a folded arrow in its lower right corner (22 Dec 2026, in place of the word beside it); groups are listed under their own "Groups" heading; a pencil beside a chat's name gives it your own name, kept on this PC; one settings button, an icon with no word, opens a menu with the accounts, the
+chat history and "Turn chats off" / "Turn chats on" (3970B), in place of "Accounts" (Erlend: "Yes, that seems more intuitive"). The bottom line says "Powered by libpurple"; a click on libpurple opens "About Garrio" (also in the settings menu): what libpurple is with its homepage and source code, what Garrio builds on and who made it, and what we did ourselves (Erlend, 23 Dec 2026). "Add account" offers WhatsApp, Messenger and Discord only, with a field only for WhatsApp's phone number. An account's light is a circle split in its service's two colours, grey while not signed on, red when something is wrong (3 options drawn, B picked 22 Dec 2026); no logos. Each account row is light, service, your name, and icons for settings, sign out and remove. A Facebook reel or video link gets a play button in its bubble; it plays in a small window of its own, in private, and nothing is fetched from Facebook before the button is pressed (22 Dec 2026). A web address in a message is underlined and opens with a click. Reactions stand as small rounded tags under the bubble, yours with the accent around it. A Discord server lists only the rooms ticked under "Choose rooms..." at the end of its folder; before a choice is made, those already opened (23 Dec 2026, Erlend: "we need to choose the few rooms we actually need"). Decided 23 Dec 2026: your own groups of accounts (Work, Play) stand on a strip at the far left, "All" on top, one button "Groups" at its foot for adding and changing them; the strip, the chat list, the chat's header, the messages and the writing field are separate cut-corner panels in brushed metal, 8 px apart on darker metal, closed up in a small window; each chat shows its last message and time; the drop field shows only while files are dragged. A group can have active hours: a round 24-hour dial with 0 at the top (drag either end of the arc, tick the days), a thin ring round its icon on the strip, never times written there; outside them it rests (dimmed, not counted, out of "All", still open to read) and "One more hour" wakes it. A group turned off signs its accounts off and leaves "All". Removing one keeps its accounts and has an Undo. A photo opens large over the chat, with its neighbours in a strip below, the arrow keys to step and Esc to go back (3975A); a video plays in its message (3974A), and large in that same view, with the ffmpeg that comes with the engine. A WhatsApp call has a window of its own (3976A), which opens when it rings even if the chat window is closed; the phone and camera buttons in the chat's header show only with an engine that has calls. A call from an account in a resting group shows without ringing (23 Dec 2026). "Mute" is not built: Garrio makes no
+sound or notification to switch off yet.
+
 ## 3. Names
 
 What people see uses these words. Code names (FeatureDesktop, ActionCentre, RodaBar, AppBar) stay until a quiet moment
@@ -402,8 +419,10 @@ the review section or card that raised it.
 
 **Known gaps against this page today** (fixes, not choices):
 
-- "What is where" (`src/Roda/WhatIsWhere.xaml.cs`) draws the menu bar before 3ab: words for Programs, Places and
-  Settings, no desktop button, no status column. Its Settings line is an English literal outside the tables.
+- "What is where" (`src/Roda/WhatIsWhere.xaml.cs`) was redrawn on 21 Dec 2026 to the bars as they are described on
+  this page (icons only, the desktop button, the left borderline with its tab, the rail, no Show desktop on the window
+  bar), but from this page and not from a capture, and not yet seen on a screen. The Desktop, Settings, program panel
+  and window bar lines are English plus Norwegian only; the other languages fall back to English.
 - Nothing has been tried with Narrator (section 9).
 
 ## 12. Checking a PR against this page

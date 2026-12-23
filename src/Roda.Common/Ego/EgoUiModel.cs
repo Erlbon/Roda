@@ -33,6 +33,8 @@ namespace Roda.Common.Ego
                 "spoke-quadrum" or "quadrum" or "machines" => "Machines",
                 "code" or "spoke-struo" => "Code room",
                 "roda-shell" => "Roda",
+                "ego-daemon" => "Spoke-Ego",
+                "unknown" => "Unknown program",
                 _ => callerOrNamespace
             };
         }
@@ -68,6 +70,19 @@ namespace Roda.Common.Ego
             return "AskOnce";
         }
 
+        /// <summary>The loosest permission any program has for the secret: Roda itself reads the chat secrets for Garrio.</summary>
+        private static string LoosestPolicy(EgoSecretMeta s, EgoGrantInfo[] grants)
+        {
+            string[] looseToStrict = { "Silent", "AskOnce", "AskEveryTime", "WindowsHello", "Deny" };
+            return (grants ?? Array.Empty<EgoGrantInfo>())
+                .Where(g => g.Scope == s.SecretId || g.Scope == s.Namespace + "/*")
+                .Select(g => g.CallerId)
+                .Append(s.OwnerCaller)
+                .Distinct(StringComparer.Ordinal)
+                .Select(caller => ResolveEffectivePolicy(caller, s.SecretId, s.Namespace, grants))
+                .MinBy(policy => Array.IndexOf(looseToStrict, policy));
+        }
+
         public static EgoProgramGroup[] GroupByProgram(EgoSecretMeta[] secrets, EgoGrantInfo[] grants, string profileFilter = "all")
         {
             if (secrets == null || secrets.Length == 0)
@@ -82,7 +97,7 @@ namespace Roda.Common.Ego
                 if (filter != "all" && !string.Equals(profile, filter, StringComparison.Ordinal))
                     continue;
 
-                string policy = ResolveEffectivePolicy(s.OwnerCaller, s.SecretId, s.Namespace, grants);
+                string policy = LoosestPolicy(s, grants);
                 string program = FriendlyProgramName(!string.IsNullOrEmpty(s.OwnerCaller) ? s.OwnerCaller : s.Namespace);
                 items.Add(new EgoItemView(
                     s.SecretId,
@@ -115,6 +130,9 @@ namespace Roda.Common.Ego
                 "secret.migrate" => "moved",
                 "grant.set" => "changed permission for",
                 "grant.revoke" => "revoked permission for",
+                "connect" => "tried to connect",
+                "audit.repair" => "repaired the activity log",
+                "grant.reset" => "reset all permissions",
                 _ => entry.Action
             };
             string outcome = entry.Outcome switch
@@ -127,9 +145,13 @@ namespace Roda.Common.Ego
                 "deleted" => "Deleted",
                 "migrated" => "Moved",
                 "revoked" => "Revoked",
+                "prompt" => "Updated",
+                "decrypt_failed" => "Could not be read",
+                "damaged_end_removed" or "damaged_or_missing" => "Damaged file",
                 _ => entry.Outcome
             };
-            return $"{time} \u00B7 {who} {verb} {entry.SecretId} \u00B7 {outcome}";
+            string what = entry.SecretId == "*" ? "" : " " + entry.SecretId;
+            return $"{time} \u00B7 {who} {verb}{what} \u00B7 {outcome}";
         }
 
         public static string FormatAuditBadge(EgoAuditVerifyResult verify)

@@ -1,6 +1,8 @@
 // Roda addition (20 Dec 2026, cards 3850A-3858A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 using Roda.Common.Garrio;
 
 namespace Roda.Common.Ego
@@ -30,6 +32,8 @@ namespace Roda.Common.Ego
             _allowLegacyFallback = allowLegacyFallback;
         }
 
+        private string GarrioPrefix => _legacyPrefix + "/Garrio";
+
         public bool IsEgoConnected
         {
             get
@@ -52,6 +56,20 @@ namespace Roda.Common.Ego
             EgoPipeClient connected = EgoPipeClient.TryConnectAsync(_pipeName, timeoutMs).GetAwaiter().GetResult();
             if (connected == null)
                 return false;
+
+            // Before anything is read: what was saved or forgotten in Credential Manager while Ego was away counts first
+            if (_allowLegacyFallback)
+            {
+                try
+                {
+                    using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    EgoMigrator.MigrateGarrioAsync(connected, GarrioPrefix, limit.Token).GetAwaiter().GetResult();
+                }
+                catch
+                {
+                    // Nothing is lost: what was not moved stays in Credential Manager for the next connection
+                }
+            }
 
             lock (_lock)
             {
@@ -76,18 +94,22 @@ namespace Roda.Common.Ego
             }
         }
 
-        /// <summary>
-        /// Runs the one-time Garrio Credential Manager migration over the live Ego pipe connection (3855A).
-        /// Returns null when Ego is not connected.
-        /// </summary>
-        public async System.Threading.Tasks.Task<EgoMigrationSummary> MigrateGarrioAsync(
-            string legacyPrefix = GarrioSecrets.DefaultPrefix,
-            CancellationToken ct = default)
+        /// <summary>Connects as soon as Ego is there, and again each time the connection ends. Ego asks its questions
+        /// through this connection and refuses the program when there is none.</summary>
+        public async Task StayConnectedAsync(TimeSpan retry)
         {
-            EgoPipeClient client;
-            lock (_lock) client = _client;
-            if (client == null) return null;
-            return await EgoMigrator.MigrateGarrioAsync(client, legacyPrefix, ct).ConfigureAwait(false);
+            while (!_disposed)
+            {
+                TryConnect(timeoutMs: 0);
+                EgoPipeClient client;
+                lock (_lock) client = _client;
+                if (client != null)
+                {
+                    await Task.WhenAny(client.Closed).ConfigureAwait(false);
+                    DropClient(client);
+                }
+                await Task.Delay(retry).ConfigureAwait(false);
+            }
         }
 
         public string Read(string secretId, string reason = null)
@@ -97,7 +119,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    return client.GetSecretAsync(secretId, reason).GetAwaiter().GetResult();
+                    return Answer(client.GetSecretAsync(secretId, reason));
                 }
                 catch (EgoRpcException ex) when (ex.ErrorCode == -32003 || ex.ErrorCode == -32004)
                 {
@@ -120,7 +142,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    return client.SecretExistsAsync(secretId).GetAwaiter().GetResult();
+                    return Answer(client.SecretExistsAsync(secretId));
                 }
                 catch
                 {
@@ -138,7 +160,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    client.SetSecretAsync(secretId, label, secret, ownerCaller).GetAwaiter().GetResult();
+                    Await(client.SetSecretAsync(secretId, label, secret, ownerCaller));
                     return;
                 }
                 catch (EgoRpcException)
@@ -164,7 +186,7 @@ namespace Roda.Common.Ego
             {
                 try
                 {
-                    client.DeleteSecretAsync(secretId).GetAwaiter().GetResult();
+                    Await(client.DeleteSecretAsync(secretId));
                     return;
                 }
                 catch
@@ -174,7 +196,31 @@ namespace Roda.Common.Ego
             }
 
             if (_allowLegacyFallback)
-                WindowsCredentials.Delete(ToLegacyTarget(secretId));
+            {
+                string target = ToLegacyTarget(secretId);
+                WindowsCredentials.Delete(target);
+                if (secretId.StartsWith("garrio/", StringComparison.Ordinal))
+                    EgoMigrator.RememberForgotten(GarrioPrefix, target);
+            }
+        }
+
+        /// <summary>Waits for Ego. Ego may ask the person before it answers, and that question is shown on Roda's window
+        /// thread: waiting there keeps the thread working, or each waits for the other and Roda freezes.</summary>
+        internal static void Await(Task answer)
+        {
+            if (Dispatcher.FromThread(Thread.CurrentThread) != null && !answer.IsCompleted)
+            {
+                var frame = new DispatcherFrame();
+                answer.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+                Dispatcher.PushFrame(frame);
+            }
+            answer.GetAwaiter().GetResult();
+        }
+
+        private static T Answer<T>(Task<T> answer)
+        {
+            Await(answer);
+            return answer.Result;
         }
 
         private EgoPipeClient GetClientOrTryConnect()
@@ -211,7 +257,7 @@ namespace Roda.Common.Ego
         {
             if (string.IsNullOrEmpty(secretId)) return _legacyPrefix;
             if (secretId.StartsWith("garrio/", StringComparison.Ordinal))
-                return _legacyPrefix + "/Garrio/" + secretId.Substring("garrio/".Length);
+                return GarrioPrefix + "/" + secretId.Substring("garrio/".Length);
             return _legacyPrefix + "/" + secretId;
         }
 

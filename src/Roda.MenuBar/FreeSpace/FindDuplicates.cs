@@ -1,5 +1,5 @@
 // Roda addition (16 Dec 2026, 3291B 3292A 3293B). Licensed under the Apache License 2.0, like the rest of this tree.
-// Opens Spoke-Indago's "Find duplicates" window (RodaFind.exe --duplicates), from the Roda menu or from "Free up space
+// Opens Spoke-Aliquid's "Find duplicates" window (RodaFind.exe --duplicates), from the Roda menu or from "Free up space
 // on X:". czkawka_cli, which finds the duplicates, is a Spoke Manager part, fetched at once when it is not on this PC
 // (as Free up space fetches PEroxide and gdu, 3072A). A menu click has no window of its own, so the fetch is shown in
 // a small one with Stop.
@@ -9,9 +9,9 @@ using System.IO;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using Indago.Engine;
 using ManagedShell.Common.Logging;
 using Roda.ActionCentre;
+using Roda.Common.Aliquid;
 using Roda.Common.Loading;
 using Roda.MenuBar.Spokes;
 
@@ -24,7 +24,7 @@ namespace Roda.MenuBar.FreeSpace
         // async void: an exception here would reach the crash handler instead of a log line (card 3450)
         private static void OpenWindow(string exe, string work, string drive)
         {
-            try { HostControl.OpenDuplicates(exe, work, drive); }
+            try { AliquidPrograms.OpenDuplicates(exe, work, drive); }
             catch (Exception ex) { ShellLogger.Warning($"Find duplicates: could not open the window: {ex.Message}"); }
         }
 
@@ -37,7 +37,7 @@ namespace Roda.MenuBar.FreeSpace
             string work = Path.Combine(Roda.Places.RodaFolder.LocalData, "Duplicates");
             if (part != null && manager.IsThere(part))
             {
-                OpenWindow(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
+                OpenWindow(Path.Combine(manager.FolderOf(part), part.Check), work, drive);
                 return;
             }
 
@@ -84,7 +84,7 @@ namespace Roda.MenuBar.FreeSpace
             if (why == null)
             {
                 window.Close();
-                OpenWindow(Path.Combine(manager.FolderOf(part), Czkawka.ExeName), work, drive);
+                OpenWindow(Path.Combine(manager.FolderOf(part), part.Check), work, drive);
                 return;
             }
             ShellLogger.Warning($"Find duplicates: czkawka could not be fetched: {why}");

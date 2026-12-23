@@ -377,7 +377,7 @@ namespace Roda.Machines.Tests
         [Fact]
         public void ClientPrograms_RodasOwnPartsAreAddedByRoda()
         {
-            var parts = SpokeList.BuiltInList().Where(p => p.IsSeparate).ToList();
+            var parts = SpokeList.BuiltInList();
             foreach (var program in ClientPrograms.Handlers.Concat(ClientPrograms.Several))
             {
                 var part = parts.FirstOrDefault(p => p.Name == program.English);

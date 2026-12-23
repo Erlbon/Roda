@@ -562,12 +562,11 @@ namespace Roda.MenuBar
             // Roda change (11 Dec 2026): a rounded box like the Programs menu's and the side panel's, not Windows' plain one
             _search = new TextBox
             {
-                MinWidth = 220, Text = typed, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                MinWidth = 220, Text = typed,
                 VerticalAlignment = VerticalAlignment.Center,
             };
             _chipLooks.Clear();
-            _search.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "RodaBarText");
-            _search.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "RodaBarText");
+            _search.SetResourceReference(FrameworkElement.StyleProperty, "RodaSearchBox");
             System.Windows.Automation.AutomationProperties.SetName(_search, "Find a setting");
             _searchHint = new TextBlock
             {

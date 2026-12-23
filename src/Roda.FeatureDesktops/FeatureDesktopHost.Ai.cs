@@ -21,7 +21,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Roda.Ai;
-using Fanum.Engine;
+using Roda.Common.Fanum;
 
 namespace Roda.FeatureDesktops
 {

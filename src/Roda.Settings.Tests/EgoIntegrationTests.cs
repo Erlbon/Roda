@@ -3,10 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using Roda.Common.Ego;
 using Roda.Common.Garrio;
 using Xunit;
@@ -83,7 +85,86 @@ namespace Roda.Settings.Tests
             finally
             {
                 secrets.ForgetHistoryKey();
+                DeleteAll(legacyPrefix);
             }
+        }
+
+        [Fact]
+        public async Task WhatChangedWhileEgoWasAway_WinsWhenItIsBack()
+        {
+            string pipeName = "Roda.Ego.Away." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestAway-" + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, legacyPrefix);
+            try
+            {
+                store.Write("garrio/history-key", "Chat history key", "the new key", "spoke-garrio");
+                store.Delete("garrio/account/irc/alice");
+
+                await using var daemon = new MockEgoPipeDaemon(pipeName);
+                daemon.Put("garrio/history-key", "the old key", DateTimeOffset.UtcNow.AddDays(-1));
+                daemon.Put("garrio/account/irc/alice", "forgotten", DateTimeOffset.UtcNow.AddDays(-1));
+                daemon.Put("garrio/account/irc/bob", "kept", DateTimeOffset.UtcNow.AddDays(1));
+                WindowsCredentials.Write(legacyPrefix + "/Garrio/account/irc/bob", "older than Ego's");
+                daemon.Start();
+
+                Assert.Equal("the new key", store.Read("garrio/history-key"));
+                Assert.False(store.Exists("garrio/account/irc/alice"));
+                Assert.Equal("kept", store.Read("garrio/account/irc/bob"));
+                Assert.Null(WindowsCredentials.Read(legacyPrefix + "/Garrio/history-key"));
+            }
+            finally
+            {
+                DeleteAll(legacyPrefix);
+            }
+        }
+
+        [Fact]
+        public async Task EgoStartedLateOrRestarted_CanStillAskItsQuestions()
+        {
+            string pipeName = "Roda.Ego.Reconnect." + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            store.ApprovalPromptHandler = req => Task.FromResult("AllowOnce");
+            _ = store.StayConnectedAsync(TimeSpan.FromMilliseconds(50));
+            await Task.Delay(200);
+            Assert.False(store.IsEgoConnected);
+
+            for (int start = 0; start < 2; start++)
+            {
+                await using (var daemon = new MockEgoPipeDaemon(pipeName))
+                {
+                    daemon.Start();
+                    await Until(() => store.IsEgoConnected);
+                    // Answered once, so the daemon has the connection as well
+                    Assert.False(store.Exists("garrio/history-key"));
+                    Assert.Equal("AllowOnce", await daemon.SendApprovalPromptAsync("spoke-garrio", "garrio/history-key", "Chat history key", "Open archive"));
+                }
+                await Until(() => !store.IsEgoConnected);
+            }
+        }
+
+        private static async Task Until(Func<bool> condition)
+        {
+            for (int i = 0; i < 200 && !condition(); i++) await Task.Delay(25);
+            Assert.True(condition());
+        }
+
+        [Fact]
+        public async Task Revoke_TakesBackRodasOwnPermissionToo()
+        {
+            string pipeName = "Roda.Ego.Revoke." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+
+            await client.RevokeSecretAsync("spoke-garrio", "garrio/history-key");
+
+            Assert.Equal(new[] { "roda-shell", "spoke-garrio" }, daemon.Revoked.OrderBy(c => c, StringComparer.Ordinal));
+        }
+
+        private static void DeleteAll(string prefix)
+        {
+            foreach (string target in WindowsCredentials.ListTargets(prefix + "/*"))
+                WindowsCredentials.Delete(target);
         }
 
         [Fact]
@@ -110,6 +191,10 @@ namespace Roda.Settings.Tests
                 new EgoGrantInfo("g1", "spoke-garrio", "garrio/history-key", "Silent", now),
                 new EgoGrantInfo("g2", "spoke-quaero", "quaero/*", "WindowsHello", now)
             };
+
+            // Roda reads the key for Garrio, so its permission counts as well
+            EgoGrantInfo[] onlyRoda = { new EgoGrantInfo("g3", "roda-shell", "garrio/history-key", "Silent", now) };
+            Assert.Equal("Allowed", EgoUiModel.GroupByProgram(secrets, onlyRoda, "personal")[0].Items[0].PolicyText);
 
             EgoProgramGroup[] all = EgoUiModel.GroupByProgram(secrets, grants, "all");
             Assert.Equal(2, all.Length);
@@ -218,6 +303,30 @@ namespace Roda.Settings.Tests
             Assert.Equal("AlwaysAllow", decision);
         }
 
+        [Fact]
+        public void AKeyReadOnTheWindowThreadStillLetsEgoAskItsQuestionThere()
+        {
+            string pipeName = "Roda.Ego.WindowRead." + Guid.NewGuid().ToString("N");
+            var daemon = new MockEgoPipeDaemon(pipeName) { AsksBeforeReading = true };
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, "Roda/Garrio/ego-window-" + Guid.NewGuid().ToString("N"), allowLegacyFallback: false);
+            string read = null;
+            var window = new Thread(() =>
+            {
+                Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+                // The question is shown on the thread that is waiting for the answer
+                store.ApprovalPromptHandler = req => dispatcher.InvokeAsync(() => "AllowOnce").Task;
+                store.Write("garrio/history-key", "Chat history key", "the key");
+                read = store.Read("garrio/history-key");
+            }) { IsBackground = true };
+            window.SetApartmentState(ApartmentState.STA);
+            window.Start();
+
+            Assert.True(window.Join(TimeSpan.FromSeconds(10)), "the window thread froze");
+            Assert.Equal("the key", read);
+            daemon.DisposeAsync().AsTask().Wait();
+        }
+
         /// <summary>Minimal JSON-RPC 2.0 Content-Length pipe server mimicking ego-daemon.exe for unit testing.</summary>
         private sealed class MockEgoPipeDaemon : IAsyncDisposable
         {
@@ -229,6 +338,9 @@ namespace Roda.Settings.Tests
             private Task _loop;
 
             public MockEgoPipeDaemon(string pipeName) => _pipeName = pipeName;
+
+            /// <summary>As the real one for a key it has no standing permission for: the person is asked first.</summary>
+            public bool AsksBeforeReading { get; set; }
 
             public void Start()
             {
@@ -281,6 +393,17 @@ namespace Roda.Settings.Tests
                         Assert.True(p.TryGetProperty("meta", out JsonElement meta));
                         Assert.Equal(32, meta.GetProperty("nonce").GetString().Length);
 
+                        if (method == "secret.get" && AsksBeforeReading)
+                        {
+                            object value = HandleGet(p);
+                            _ = Task.Run(async () =>
+                            {
+                                await SendApprovalPromptAsync("roda-shell", "garrio/history-key", "Chat history key", "Open archive").ConfigureAwait(false);
+                                await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, result = value }, ct).ConfigureAwait(false);
+                            });
+                            continue;
+                        }
+
                         object result = method switch
                         {
                             "ego.ping" => new { protocol_version = 1, caller_id = "roda-shell" },
@@ -289,6 +412,9 @@ namespace Roda.Settings.Tests
                             "secret.exists" => new { exists = _secrets.ContainsKey(p.GetProperty("secret_id").GetString()) },
                             "secret.delete" => new { deleted = _secrets.Remove(p.GetProperty("secret_id").GetString()) },
                             "secret.migrate_batch" => HandleMigrate(p),
+                            "secret.list_meta" => HandleListMeta(),
+                            "grant.list" => new { grants = new[] { new { caller_id = "roda-shell", scope = "garrio/history-key", policy = "Silent" }, new { caller_id = "spoke-quaero", scope = "quaero/*", policy = "Silent" } } },
+                            "grant.revoke" => HandleRevoke(p),
                             _ => new { }
                         };
 
@@ -314,13 +440,33 @@ namespace Roda.Settings.Tests
             private object HandleMigrate(JsonElement p)
             {
                 var migrated = new List<string>();
+                var skipped = new List<string>();
                 foreach (JsonElement item in p.GetProperty("items").EnumerateArray())
                 {
                     string sid = item.GetProperty("secret_id").GetString();
-                    _secrets[sid] = item.GetProperty("value").GetString();
-                    migrated.Add(sid);
+                    if (_secrets.TryAdd(sid, item.GetProperty("value").GetString())) migrated.Add(sid);
+                    else skipped.Add(sid);
                 }
-                return new { migrated = migrated.ToArray(), skipped_existing = Array.Empty<string>() };
+                return new { migrated = migrated.ToArray(), skipped_existing = skipped.ToArray() };
+            }
+
+            private readonly Dictionary<string, DateTimeOffset> _updated = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+
+            public List<string> Revoked { get; } = new List<string>();
+
+            public void Put(string secretId, string value, DateTimeOffset updated)
+            {
+                _secrets[secretId] = value;
+                _updated[secretId] = updated;
+            }
+
+            private object HandleListMeta() =>
+                new { items = _updated.Select(u => new { secret_id = u.Key, updated_utc = u.Value }).ToArray() };
+
+            private object HandleRevoke(JsonElement p)
+            {
+                Revoked.Add(p.GetProperty("caller_id").GetString());
+                return new { revoked = true, notified_connections = 0 };
             }
 
             public async Task<string> SendApprovalPromptAsync(string callerId, string secretId, string label, string reason)

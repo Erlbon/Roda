@@ -69,13 +69,13 @@ namespace Roda.MenuBar
             editToggle.IsChecked = editToggle.IsChecked != true;
         }
 
-        /// <summary>Spoke-Capio slice 5 (10 Dec 2026): "Install programs". Roda change (16 Dec 2026): the menu itself
-        /// turns into the install list, in the same columns and categories (ProgramsMenu.Install.cs).</summary>
+        /// <summary>Spoke-Capio slice 5 (10 Dec 2026): "Install programs" opens the Install page, in the same columns and
+        /// categories (ProgramsMenu.Install.cs).</summary>
         private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, RoutedEventArgs e)
         {
             e.Handled = true;
 #if !RODAPE
-            if (_installing) EndInstalling(); else BeginInstalling();
+            BeginInstalling();
 #endif
         }
 
@@ -85,6 +85,7 @@ namespace Roda.MenuBar
             SetEditing(programsScroller, _editing);
             SetEditing(topPanel, _editing);
             _adding = false;
+            editToggle.Content = AutoTranslate.Text(_editing ? "Done" : "Edit");
             editBar.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
             if (!_editing)
             {
@@ -107,7 +108,6 @@ namespace Roda.MenuBar
 #else
             txtEditHint.Text = AutoTranslate.Text("Click a program or a heading to show or hide it. Drag a program to another category. The bin marks it to be uninstalled.");
             btnUninstall.Visibility = _marked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            btnAddWebApp.Visibility = AddWebApp != null ? Visibility.Visible : Visibility.Collapsed;
             txtUninstall.Text = _marked.Count == 1
                 ? AutoTranslate.Text("Uninstall 1 program...")
                 : string.Format(AutoTranslate.Text("Uninstall {0} programs..."), _marked.Count);
@@ -269,6 +269,7 @@ namespace Roda.MenuBar
             // the open menu, and a menu that loses the mouse closes, with every place to drop in it.
             _dragging = _dragApp;
             _dragApp = null;
+            Mouse.Capture(this, CaptureMode.SubTree);   // else a button let go outside the menu is the menu's own, and closes it
             Mouse.OverrideCursor = Cursors.SizeAll;
         }
 
@@ -311,6 +312,7 @@ namespace Roda.MenuBar
         {
             _dragging = null;
             Mouse.OverrideCursor = null;
+            if (IsMouseCaptured) ReleaseMouseCapture();
         }
         #endregion
 
@@ -574,18 +576,8 @@ namespace Roda.MenuBar
             if (notGone.Count > 0) text.AppendLine(AutoTranslate.Text("Not uninstalled:") + " " + string.Join(", ", notGone));
             RodaMessage.Show(text.ToString().TrimEnd(), AutoTranslate.Text("Uninstall programs"), RodaMessageImage.Default);
         }
-        /// <summary>Roda addition (21 Dec 2026, 3910C, 3912B): set by Roda; runs the box for a new web app and makes its
-        /// shortcut. Null where there are no web apps, and the button stays away.</summary>
-        public static Func<System.Threading.Tasks.Task> AddWebApp;
-
-        private async void btnAddWebApp_Click(object sender, RoutedEventArgs e)
-        {
-            e.Handled = true;
-            if (AddWebApp == null) return;
-            await AddWebApp();
-            ForgetMissingWebApps();   // the same site under a new name replaces its old shortcut
-            MenuBar.OpenProgramsMenu();   // back to where it was
-        }
+        /// <summary>4223: set by Roda; makes a web app from an address as typed, and says how it went.</summary>
+        public static Func<string, System.Threading.Tasks.Task<(bool Added, string Message)>> AddWebApp;
 
         /// <summary>"Uninstall..." on a web app takes its shortcut away; the site itself is not touched.</summary>
         private void RemoveWebApp(ApplicationInfo app)
@@ -606,7 +598,6 @@ namespace Roda.MenuBar
 #else
         private void programBin_Click(object sender, RoutedEventArgs e) => e.Handled = true;
         private void btnUninstall_Click(object sender, RoutedEventArgs e) { }
-        private void btnAddWebApp_Click(object sender, RoutedEventArgs e) { }
         private void programsMenu_Uninstall(object sender, RoutedEventArgs e) { }
 #endif
 
@@ -753,6 +744,7 @@ namespace Roda.MenuBar
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
             {
                 _rebuildQueued = false;
+                if (_installing) return;   // 4222: what an install adds to the menu shows once the Install page is left; nothing moves on it
                 if (RebuildGroups() && !IsVisible) BuildHidden();
             }));
         }
@@ -817,7 +809,7 @@ namespace Roda.MenuBar
             _findable = all.ToList();
             _installed = all.Where(a => !a.IsHelper).ToList();
             RebuildSoon();
-            if (!string.IsNullOrEmpty(txtSearch.Text)) UpdateResults();
+            if (!_installing && !string.IsNullOrEmpty(txtSearch.Text)) UpdateResults();
         }
 
         private void ProgramsMenu_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -833,13 +825,16 @@ namespace Roda.MenuBar
             }));
         }
 
-        /// <summary>Columns made while the menu was closed (a category unfolded) can leave the panel that holds them, and
-        /// all above it, with the old width: the next opening cut off the last column.</summary>
+        /// <summary>Columns or icons on top made while the menu was closed (a category unfolded, the Install page left) can
+        /// leave the panel that holds them, and all above it, with the old size: the next opening cut off the last column.</summary>
         private void MeasureColumnsAgain()
         {
-            DependencyObject part = groupedProgramsList;
-            while (VisualTreeHelper.GetChildrenCount(part) > 0 && !(part is StackPanel)) part = VisualTreeHelper.GetChild(part, 0);
-            for (; part != null; part = VisualTreeHelper.GetParent(part)) (part as UIElement)?.InvalidateMeasure();
+            foreach (ItemsControl list in new[] { groupedProgramsList, topList })
+            {
+                DependencyObject part = list;
+                while (VisualTreeHelper.GetChildrenCount(part) > 0 && !(part is Panel)) part = VisualTreeHelper.GetChild(part, 0);
+                for (; part != null; part = VisualTreeHelper.GetParent(part)) (part as UIElement)?.InvalidateMeasure();
+            }
         }
 
         private void txtSearch_TextChanged(object sender, TextChangedEventArgs e) => UpdateResults();
@@ -1002,6 +997,9 @@ namespace Roda.MenuBar
             public Visibility HeadingVisibility => string.IsNullOrEmpty(Heading) ? Visibility.Collapsed : Visibility.Visible;
             public Geometry Icon { get; set; }
             public List<ProgramsMenuGroup> Groups { get; } = new List<ProgramsMenuGroup>();
+            /// <summary>4223: the address line of the Web apps box on the Install page; null for every other box.</summary>
+            public object WebLine { get; set; }
+            public bool HasWebLine => WebLine != null;
             /// <summary>Roda addition (8 Dec 2026, 2385A): the menu's groups under this heading (none for All programs).</summary>
             public List<Category> Owners { get; } = new List<Category>();
             public override bool CanHide => Owners.Count > 0;
@@ -1035,7 +1033,6 @@ namespace Roda.MenuBar
         public sealed class ProgramsMenuColumn
         {
             public List<ProgramsMenuSection> Sections { get; } = new List<ProgramsMenuSection>();
-            public double MaxHeight { get; set; } = double.PositiveInfinity;
         }
 
         // Drawn icons (16 x 16, stroke only, the RodaBar style), chosen by the heading's words or its freedesktop name.
@@ -1092,6 +1089,7 @@ namespace Roda.MenuBar
         private const double GroupHeadingHeight = 24;
         private const double ProgramHeight = 24;
         private const double SectionGap = 18;   // the box's own edges and the space under it
+        private const double WebLineHeight = 36;
 
         /// <summary>2376C: a category's finer categories become grey group headings only when it has more than eight
         /// programs.</summary>
@@ -1106,8 +1104,8 @@ namespace Roda.MenuBar
                 {
                     workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
                 }
-                // the top row (search box, Edit) and, in edit mode, the line that says what edit mode does
-                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - 44 - (_editing ? 34 : 0) - (_installing ? 64 : 0) -
+                // the top row (not in RodaPE), the foot, and on the Install page the filters and the text under them
+                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - (IsPE ? 0 : 44) - 46 - (_installing ? 84 : 0) -
                     (string.IsNullOrEmpty(txtSearch.Text) ? _topHeight : 0));
             }
             catch
@@ -1251,10 +1249,24 @@ namespace Roda.MenuBar
                     case "miProgramsItemRunAs":
                         item.Visibility = KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.ShiftKey) && !app.IsStoreApp ? Visibility.Visible : Visibility.Collapsed;
                         break;
+#if !RODAPE
+                    case "miProgramsItemBrowser":
+                        item.Visibility = app.IsWebApp ? Visibility.Visible : Visibility.Collapsed;
+                        ((MenuItem)item).IsChecked = app.IsWebApp && Roda.Machines.WebAppShortcuts.IsInBrowser(app.Path);
+                        break;
+#endif
                     default:
                         break;
                 }
             }
+        }
+
+        private void programsMenu_InBrowser(object sender, RoutedEventArgs e)
+        {
+#if !RODAPE
+            var item = (MenuItem)sender;
+            Roda.Machines.WebAppShortcuts.SetInBrowser(((ApplicationInfo)item.DataContext).Path, !item.IsChecked);
+#endif
         }
 
         private void programsMenu_Open(object sender, RoutedEventArgs e)
@@ -1319,6 +1331,7 @@ namespace Roda.MenuBar
 
         private void miProgramsChangeCategory_SubmenuOpened(object sender, RoutedEventArgs e)
         {
+            if (e.OriginalSource != sender) return;   // a category's own submenu opening bubbles up here: filled anew, the list went from under the pointer
             MenuItem mi = sender as MenuItem;
             ApplicationInfo ai = mi.DataContext as ApplicationInfo;
             mi.Items.Clear();

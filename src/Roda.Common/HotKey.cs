@@ -16,6 +16,9 @@ namespace Roda.Common
 
         public int Id { get; set; }
 
+        /// <summary>Set only when Windows would not take NoRepeat and the key is registered without it.</summary>
+        internal RepeatGuard Repeats { get; private set; }
+
         private bool _registered;
 
         // Roda addition (6 Dec 2026, 1906A): false when Windows or another program already holds the key ("taken").
@@ -69,6 +72,12 @@ namespace Roda.Common
             if (Action != null && HotKeyManager.HotKeys.TryGetValue(Id, out HotKey idle) && idle.Action == null) idle.Unregister();
 
             _registered = RegisterHotKey(IntPtr.Zero, Id, (uint)KeyModifiers, (uint)virtualKeyCode);
+            if (!_registered && KeyModifiers.HasFlag(HotKeyModifier.NoRepeat))
+            {
+                // LiberNT's win32k rejects MOD_NOREPEAT: register without it and drop the auto-repeats by hand
+                _registered = RegisterHotKey(IntPtr.Zero, Id, (uint)(KeyModifiers & ~HotKeyModifier.NoRepeat), (uint)virtualKeyCode);
+                if (_registered) Repeats = new RepeatGuard(() => GetAsyncKeyState(virtualKeyCode) < 0);
+            }
             if (_registered)
             {
                 HotKeyManager.HotKeys.Add(Id, this);

@@ -5,53 +5,81 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
-        Width="900"
-        Height="620"
+        Width="980"
+        Height="640"
+        MinWidth="720"
+        MinHeight="420"
         AllowsTransparency="True"
         WindowStyle="None"
         Background="Transparent"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
-        PreviewKeyDown="Window_PreviewKeyDown">
+        PreviewKeyDown="Window_PreviewKeyDown" StateChanged="Window_StateChanged">
+    <!-- The window draws its own frame, so the edges that resize it reach from the clear margin (12,7,12,17) 4 px into the
+         frame; the corners are bigger, see SomeWindow.Corners -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="16,11,16,21" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
     <Window.Resources>
-        <!-- A tab per service: the Settings tabs' colours and marker, laid in a row -->
-        <Style x:Key="SomeTab" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{DynamicResource SettingsTabForeground}" />
-            <Setter Property="Margin" Value="0,0,2,0" />
+        <!-- Flat until the pointer or the keyboard is on it: the paperclip inside the reply field -->
+        <Style x:Key="SomeFlat" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Grid>
-                            <Border Name="Tab" Background="Transparent" Padding="12,5,12,7">
-                                <ContentPresenter />
-                            </Border>
-                            <Border Name="Marker" Height="3" VerticalAlignment="Bottom" IsHitTestVisible="False" />
-                        </Grid>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="3,1">
+                            <ContentPresenter />
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource SettingsTabHoverBackground}" />
-                                <Setter Property="Foreground" Value="{DynamicResource SettingsTabSelectedForeground}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource RodaMuted}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource SettingsTabHoverBackground}" />
-                                <Setter Property="Foreground" Value="{DynamicResource SettingsTabSelectedForeground}" />
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource SettingsTabSelectedBackground}" />
-                                <Setter TargetName="Marker" Property="Background" Value="{DynamicResource SettingsTabSelectedMarker}" />
-                                <Setter Property="Foreground" Value="{DynamicResource SettingsTabSelectedForeground}" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Garrio's own windows: the frame of this one, a title and a close button -->
+        <Style x:Key="SomeDialog" TargetType="Window">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Window">
+                        <Grid>
+                            <deco:DecoBorder Style="{StaticResource RodaWindowStyle}" />
+                            <Border Style="{StaticResource RodaWindowContainer}" Padding="1,3,1,1">
+                                <deco:DecoBorder CornerRadius="6" ClipContent="True">
+                                    <DockPanel Background="{DynamicResource MenuBackgroundGradient}">
+                                        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="0,0,0,1" Padding="14,6,8,6">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{DynamicResource RodaIconButton}" Width="34" Height="24"
+                                                        Command="{x:Static SystemCommands.CloseWindowCommand}">
+                                                    <Path Data="M2,2 L10,10 M10,2 L2,10" Stroke="{DynamicResource RodaBarText}" StrokeThickness="1.1" Width="11" Height="11" />
+                                                </Button>
+                                                <TextBlock Text="{TemplateBinding Title}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Border>
+                                        <AdornerDecorator>
+                                            <ContentPresenter />
+                                        </AdornerDecorator>
+                                    </DockPanel>
+                                </deco:DecoBorder>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Grid>
-        <deco:DecoBorder Style="{StaticResource RodaWindowStyle}" />
-        <Border Style="{StaticResource RodaWindowContainer}" Padding="18,14,18,14" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
-            <DockPanel Name="root" />
+        <deco:DecoBorder x:Name="frame" Style="{StaticResource RodaWindowStyle}" />
+        <Border x:Name="inside" Style="{StaticResource RodaWindowContainer}" Padding="1,3,1,1" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
+            <deco:DecoBorder CornerRadius="6" ClipContent="True">
+                <DockPanel Name="root" />
+            </deco:DecoBorder>
         </Border>
     </Grid>
 </Window>

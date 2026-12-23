@@ -60,10 +60,10 @@ namespace Roda.ActionCentre
             _railObjects.Clear();
             _railItems.Clear();
             int at = start;
-            RailGroup? lastGroup = null;
+            string lastGroup = null;
             void Add(UIElement item, BarObject o)
             {
-                RailGroup group = Placements.GroupOf(o);
+                string group = host.Placements.Group(o);
                 if (lastGroup != null && lastGroup != group) Rail.Children.Insert(at++, GroupLine());   // 3127A
                 lastGroup = group;
                 Rail.Children.Insert(at++, item);
@@ -271,6 +271,7 @@ namespace Roda.ActionCentre
             System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
             double scale = DpiScale > 0 ? DpiScale : 1;
             _barLinePx = BarLinePx();
+            StatusColumn.SetPanelScreenWidth(on.Bounds.Width / scale);
             double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailTop.Height = line;
             ContentTop.Height = line;

@@ -1,6 +1,7 @@
 using Roda.Clock;
 using System;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -123,43 +124,30 @@ namespace Roda.ActionCentre
             var row = new DockPanel { LastChildFill = true, MinHeight = 24 };
 
             // the ring: empty for an open task, filled with a tick for a done one; a click flips it
-            var ring = new Border
-            {
-                Width = 15, Height = 15, CornerRadius = new CornerRadius(7.5), BorderThickness = new Thickness(1.5), Background = Brushes.Transparent,
-                Margin = new Thickness(1, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand
-            };
-            ring.SetResourceReference(Border.BorderBrushProperty, "RodaBarMuted");
+            var disc = new Border { Width = 15, Height = 15, CornerRadius = new CornerRadius(7.5), BorderThickness = new Thickness(1.5), Background = Brushes.Transparent };
+            disc.SetResourceReference(Border.BorderBrushProperty, "RodaBarMuted");
             if (task.Done)
             {
-                ring.SetResourceReference(Border.BackgroundProperty, "RodaBarMuted");
-                ring.Child = Icon("IconTick", 11, "RodaBarBack");
+                disc.SetResourceReference(Border.BackgroundProperty, "RodaBarMuted");
+                disc.Child = Icon("IconTick", 11, "RodaBarBack");
             }
-            ring.MouseLeftButtonUp += (s, e) =>
-            {
-                e.Handled = true;
-                Store.SetDone(task, !task.Done, DateTime.Today);
-            };
-            Roda.Common.IconFrame.MakeKeyboardButton(ring, () => Store.SetDone(task, !task.Done, DateTime.Today),
-                string.Format(Roda.Common.Localization.AutoTranslate.Text("Done: {0}"), task.Text));
+            var ring = new Button { Content = disc, Width = 22, Height = 22, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
+            ring.SetResourceReference(StyleProperty, "RodaIconButton");
+            AutomationProperties.SetName(ring, string.Format(Roda.Common.Localization.AutoTranslate.Text("Done: {0}"), task.Text));
+            ring.Click += (s, e) => Store.SetDone(task, !task.Done, DateTime.Today);
             DockPanel.SetDock(ring, Dock.Left);
             row.Children.Add(ring);
 
             // the remove sign at the row's end (Erlend, 10 Dec 2026: "an option to remove tasks"): shown while the
             // pointer is on the row, so the list stays quiet; the hint line under the list offers Undo
-            var remove = new Border
+            var remove = new Button
             {
-                Width = 20, Height = 20, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = Cursors.Hand,
-                Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden,
-                ToolTip = "Remove the task", Child = Icon("IconTrash", 14, "RodaBarMuted")
+                Width = 22, Height = 22, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden,
+                ToolTip = "Remove the task", Content = Icon("IconTrash", 14, "RodaBarMuted")
             };
-            remove.MouseEnter += (s, e) => remove.SetResourceReference(Border.BackgroundProperty, "RodaBarHover");
-            remove.MouseLeave += (s, e) => remove.Background = Brushes.Transparent;
-            remove.MouseLeftButtonUp += (s, e) =>
-            {
-                e.Handled = true;
-                Store.Remove(task);
-            };
-            Roda.Common.IconFrame.MakeKeyboardButton(remove, () => Store.Remove(task), Roda.Common.Localization.AutoTranslate.Text("Remove the task"));
+            remove.SetResourceReference(StyleProperty, "RodaIconButton");
+            AutomationProperties.SetName(remove, Roda.Common.Localization.AutoTranslate.Text("Remove the task"));
+            remove.Click += (s, e) => Store.Remove(task);
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
             row.Background = Brushes.Transparent;   // the whole row answers the pointer, not only its text

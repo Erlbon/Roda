@@ -46,9 +46,12 @@ namespace Roda.Services
                         new HotKey(key, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat, _ => PressWindowNumber(n, true));
                     }
 
+                    // 22 Dec 2026, 3986A: Win+X opens Roda's own power tools menu
+                    new HotKey(Key.X, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => _commandService.InvokeCommand("ShowPowerTools"));
+
                     // 13 Dec 2026: Windows' own shortcuts that nothing here does yet are held with no action, or the
                     // program in front gets the letter
-                    foreach (Key key in new[] { Key.X, Key.Z, Key.N, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.OemPeriod })
+                    foreach (Key key in new[] { Key.Z, Key.N, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.OemPeriod })
                         new HotKey(key, HotKeyModifier.Win | HotKeyModifier.NoRepeat, null);
                 });
             }

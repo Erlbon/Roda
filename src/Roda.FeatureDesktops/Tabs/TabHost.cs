@@ -112,6 +112,12 @@ namespace Roda.FeatureDesktops.Tabs
         /// <summary>True while a tab holding a control of Roda's own is in front.</summary>
         public bool ShowsContent => _active?.Content != null;
 
+        /// <summary>The name on the tab in front; null for the home tab.</summary>
+        public string ShownName => _active?.Name;
+
+        /// <summary>Gives the tab in front the keyboard again, after a window over it has closed.</summary>
+        public void FocusShown() => Select(_active, focus: true);
+
         /// <summary>Closes the control's tab in front, when there is one.</summary>
         public void CloseShown()
         {
@@ -125,6 +131,11 @@ namespace Roda.FeatureDesktops.Tabs
             b.Click += (s, e) => click();
             return b;
         }
+
+        public bool Has(int processId) => _tabs.Any(t => t.ProcessId == processId);
+
+        /// <summary>Back to the home tab: no program's window shows (3980A, "Back to the Games room").</summary>
+        public void ShowHome() => Select(null, focus: false);
 
         /// <summary>Puts a running program in a new tab and shows it. Waits up to 30 seconds for the program's window.
         /// False when the program ended or never showed a window.</summary>

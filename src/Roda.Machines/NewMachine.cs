@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.Text;
+using System.Threading;
 
 namespace Roda.Machines
 {
@@ -44,19 +45,32 @@ namespace Roda.Machines
         public static readonly string[] ConvertibleExtensions = { ".vmdk", ".qcow2", ".vdi", ".img", ".raw" };
 
         /// <summary>Converts a disk to .vhdx beside it with qemu-img (dynamic). Returns the new file; throws with
-        /// qemu-img's message.</summary>
-        public static string ConvertToVhdx(string qemuImg, string file)
+        /// qemu-img's message. Takes minutes for a big disk, so never on a window thread; <paramref name="cancel"/>
+        /// stops qemu-img. Failed or stopped, it leaves no file.</summary>
+        public static string ConvertToVhdx(string qemuImg, string file, CancellationToken cancel = default)
         {
             string target = Path.Combine(Path.GetDirectoryName(file), Path.GetFileNameWithoutExtension(file) + ".vhdx");
-            if (File.Exists(target)) throw new InvalidOperationException("There is already a file " + target + ".");
+            if (File.Exists(target)) throw new InvalidOperationException(MachinesText.L("There is already a file {0}.", target));
+            // written under another name, so the .vhdx is there only once it is whole, even if Roda ends meanwhile
+            string part = target + ".part";
             var psi = new ProcessStartInfo(qemuImg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
-            foreach (var a in new[] { "convert", "-p", "-O", "vhdx", "-o", "subformat=dynamic", file, target }) psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi);
-            var err = p.StandardError.ReadToEndAsync();
-            p.StandardOutput.ReadToEnd();
-            p.WaitForExit();
-            if (p.ExitCode != 0) throw new InvalidOperationException("qemu-img: " + err.Result.Trim());
-            return target;
+            foreach (var a in new[] { "convert", "-p", "-O", "vhdx", "-o", "subformat=dynamic", file, part }) psi.ArgumentList.Add(a);
+            try
+            {
+                using var p = Process.Start(psi);
+                using var stop = cancel.Register(() => p.Kill(true));
+                var err = p.StandardError.ReadToEndAsync();
+                p.StandardOutput.ReadToEnd();
+                p.WaitForExit();
+                cancel.ThrowIfCancellationRequested();
+                if (p.ExitCode != 0) throw new InvalidOperationException("qemu-img: " + err.Result.Trim());
+                File.Move(part, target);
+                return target;
+            }
+            finally
+            {
+                File.Delete(part);
+            }
         }
 
         /// <summary>Generation 2, except an old .vhd disk, which only boots as generation 1 (2116A).</summary>

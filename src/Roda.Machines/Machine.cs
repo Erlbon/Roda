@@ -49,11 +49,17 @@ namespace Roda.Machines
         /// it now, or 0.</summary>
         public int ConnectionProcessId { get; set; }
 
+        /// <summary>When the window of <see cref="ConnectionProcessId"/> was opened, or null.</summary>
+        public DateTime? ConnectedSince { get; set; }
+
         /// <summary>A remote computer with an open Remote Desktop or SSH window on this PC.</summary>
         public bool IsConnected => IsRemote && ConnectionProcessId != 0;
 
         /// <summary>For a container (1953B): its id, image, compose project and the program that runs it.</summary>
         public ContainerInfo Container { get; set; }
+
+        /// <summary>For a container: the address of its web page, set in Edit mode; null when Roda finds it from the ports.</summary>
+        public string WebAddress { get; set; }
 
         /// <summary>For QEMU machines (10 Dec 2026): the machine's folder (2631A).</summary>
         public string QemuFolder { get; set; }

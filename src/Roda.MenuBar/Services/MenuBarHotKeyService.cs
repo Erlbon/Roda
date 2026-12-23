@@ -85,7 +85,7 @@ namespace Roda.MenuBar.Services
                 winKeyHook = new WinKeyHook(() => _rodaApplication.Dispatch(() =>
                 {
                     if (_settings.EnableWinKey && _settings.EnableProgramsMenu) OpenFromWinKey();
-                }));
+                }), () => _rodaApplication.Dispatch(() => _commandService.InvokeCommand("ShowPowerTools")));
             }
         }
 

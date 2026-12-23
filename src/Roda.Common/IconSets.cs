@@ -29,7 +29,11 @@ namespace Roda.Common
             LightDarkBar = "LightDarkBar",   // the same sign on the menu bar, where it is smaller
             PowerRail = "PowerRail",   // the power sign at the size of the rail's button: the coloured set's brass fills the box
             PowerPlan = "PowerPlan",   // the power plan item's dial and knob (PowerDial): the thin set's K1, the coloured set's K3 (3833)
-            PinIn = "PinIn", PinOut = "PinOut";   // the pushpin pinned (stuck in, with its shadow) and not pinned (the whole needle)
+            PinIn = "PinIn", PinOut = "PinOut",   // the pushpin pinned (stuck in, with its shadow) and not pinned (the whole needle)
+            GroupAll = "GroupAll", GroupHome = "GroupHome", GroupWork = "GroupWork", GroupPlay = "GroupPlay", GroupPeople = "GroupPeople",   // Garrio's strip
+            GroupHeart = "GroupHeart", GroupStar = "GroupStar", GroupMusic = "GroupMusic", GroupMask = "GroupMask", GroupEdit = "GroupEdit",
+            Attach = "Attach",   // the paperclip in SoMe's reply field (3940B)
+            RemoteWindow = "RemoteWindow", RemoteSignOut = "RemoteSignOut", RemoteDisconnect = "RemoteDisconnect";   // the bar, in a remote session
 
         public static string Key(string icon) => "Icon." + icon;
 

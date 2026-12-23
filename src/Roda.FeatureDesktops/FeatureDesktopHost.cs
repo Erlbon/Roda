@@ -67,6 +67,7 @@ namespace Roda.FeatureDesktops
         private FeatureDesktopSet _set;
         private readonly Native.WinEventProc _winEvent;   // kept alive: Windows calls it
         private readonly List<IntPtr> _hooks = new List<IntPtr>();
+        private Roda.Common.ObjectEvents _objectEvents;
         private string _lastWorkedMonitor;
         private readonly Dictionary<IntPtr, string> _dragStart = new Dictionary<IntPtr, string>();
         private readonly HashSet<IntPtr> _minimisedForUnplug = new HashSet<IntPtr>();
@@ -167,7 +168,8 @@ namespace Roda.FeatureDesktops
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             Hook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND);
             Hook(Native.EVENT_SYSTEM_MOVESIZESTART, Native.EVENT_SYSTEM_MOVESIZEEND);
-            Hook(0x8001 /* destroy */, 0x8003 /* hide */);   // show is 0x8002
+            _objectEvents = new Roda.Common.ObjectEvents(0x8001 /* destroy */, 0x8003 /* hide */, 0, skipOwnProcess: true,   // show is 0x8002
+                (evt, hwnd) => OnWinEvent(IntPtr.Zero, evt, hwnd, Native.OBJID_WINDOW, 0, 0, 0));
             Hook(0x0017 /* minimize end */, 0x0017);         // a restored window joins the layout again
             // Roda's exit never calls the extensions' Stop (ExtensionService.Stop has no caller), so the frames and the
             // full speed are given back here when Roda quits; found in the live test of 7 Dec 2026. Both ways out
@@ -230,6 +232,7 @@ namespace Roda.FeatureDesktops
             AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
             foreach (IntPtr h in _hooks) Native.UnhookWinEvent(h);
             _hooks.Clear();
+            _objectEvents?.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             StopScreenDesktops();
             _arrangeSoon.Stop();

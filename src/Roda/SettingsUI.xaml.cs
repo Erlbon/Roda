@@ -131,7 +131,8 @@ namespace Roda
             Visibility Shown(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
             chkEnableMenuBarShadow.Visibility = Shown(!_settings.EnableMenuBarAutoHide);
             chkEnableMenuBarMultiMon.Visibility = Shown(screens);
-            txtScreensHeader.Visibility = pnlScreens.Visibility = Shown(screens);
+            tabScreens.Visibility = Shown(screens);
+            tabColours.Visibility = Shown(pnlBoxColours.Children.Count > 0);   // desktop build only (2980A)
             chkEnableTaskbarMultiMon.Visibility = Shown(screens);
             pnlTaskbarMultiMonMode.Visibility = Shown(screens && _settings.EnableTaskbarMultiMon);
             txtWindowBarBehavior.Visibility = pnlTaskbarMultiMonMode.Visibility;   // the group's only line shown today
@@ -434,6 +435,7 @@ namespace Roda
             chkKeepDeveloperChannelOn.Visibility = Visibility.Collapsed;
             chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)
             chkEnableMachinesMenu.Visibility = Visibility.Collapsed;     // no Machines menu in RodaPE (1930A)
+            chkEnableTaskMenu.Visibility = Visibility.Collapsed;         // no Tasks menu in RodaPE
             chkEnableSettingsMenu.Visibility = Visibility.Collapsed;     // no Settings menu in RodaPE (2050)
             chkEnableDesktopMenu.Visibility = Visibility.Collapsed;      // no virtual desktops in RodaPE (2195A)
             chkEnableFrontProgramMenu.Visibility = Visibility.Collapsed; // no front-program menu in RodaPE (1925A)
@@ -915,11 +917,13 @@ namespace Roda
         private void radMenuBarEdgeTop_Click(object sender, RoutedEventArgs e)
         {
             _settings.MenuBarEdge = AppBarEdge.Top;
+            _settings.TaskbarEdge = AppBarEdge.Bottom;   // the picture shows the window bar on the other edge
         }
 
         private void radMenuBarEdgeBottom_Click(object sender, RoutedEventArgs e)
         {
             _settings.MenuBarEdge = AppBarEdge.Bottom;
+            _settings.TaskbarEdge = AppBarEdge.Top;
         }
 
         private void radTaskbarMode0_Click(object sender, RoutedEventArgs e)

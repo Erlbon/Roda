@@ -470,6 +470,14 @@ namespace Roda.Common
             set => Set(ref _enableMachinesMenu, value);
         }
 
+        // Roda addition (21 Dec 2026): the Tasks menu after Machines, on by default, with a tick like the left side's other menus.
+        private bool _enableTaskMenu = true;
+        public bool EnableTaskMenu
+        {
+            get => _enableTaskMenu;
+            set => Set(ref _enableTaskMenu, value);
+        }
+
         private bool _enableProgramsMenu = true;
         public bool EnableProgramsMenu
         {

@@ -62,7 +62,7 @@
     <!-- Roda addition (16 Dec 2026, 3220A): the Startup list reads with Spoke-Vigil, which RodaPE does not carry -->
     <Compile Remove="StartupWindow.xaml.cs;StartupAdminLauncher.cs;Commands\OpenStartupListCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3240A): the SoMe window talks to the Garrio engine, which RodaPE does not carry -->
-    <Compile Remove="SomeWindow.xaml.cs;SomeRoomHost.cs;Commands\OpenSomeRoomCommand.cs" />
+    <Compile Remove="SomeWindow.xaml.cs;ChatVideo.cs;CallMedia.cs;CallWindow.cs;SomeRoomHost.cs;Commands\OpenSomeRoomCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3293B): Find duplicates fetches czkawka through the Spoke Manager, which is read-only in RodaPE -->
     <Compile Remove="Commands\FindDuplicatesCommand.cs" />
     <!-- Roda addition (17 Dec 2026, 3577): the change board is desktop build only; Program.cs registers its command under ENABLEFIRSTRUN -->
@@ -160,9 +160,14 @@
     <!-- Roda change (3 Dec 2026, 4c): the file search programs land beside Roda.exe in the publish folder.
          RodaFind.exe is the "Find files" window (both builds); RodaSearchHost.exe is the search helper: the desktop
          build's elevated helper, and in the PE Roda starts it itself at startup (861A, MenuBarExtensionsShellExtension).
-         Both are Spoke-Indago's since 11 Dec 2026 (Spokes/Spoke-Indago), under their old names. -->
-    <ProjectReference Include="..\..\Spokes\Spoke-Indago\src\Indago.Find\Indago.Find.csproj" />
-    <ProjectReference Include="..\..\Spokes\Spoke-Indago\src\Indago.Host\Indago.Host.csproj" />
+         Both are Spoke-Aliquid's since 11 Dec 2026 (Spokes/Spoke-Aliquid), under their old names. They are Roda's
+         starting copy (22 Dec 2026): Roda loads none of their code, and runs a newer Aliquid from the Spokes page
+         when there is one (AliquidClient, SpokeManager.PlaceOf). -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Aliquid\src\Aliquid.Find\Aliquid.Find.csproj" />
+    <ProjectReference Include="..\..\Spokes\Spoke-Aliquid\src\Aliquid.Host\Aliquid.Host.csproj" />
+    <!-- Roda addition (22 Dec 2026): fanum.exe, the screen grabber, the same way (FanumClient). Both builds; RodaPE's has
+         no text reader (-p:RodaPE=true reaches Fanum's own project). -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Fanum\src\Fanum.Cli\Fanum.Cli.csproj" PrivateAssets="compile" />
   </ItemGroup>
 
   <!-- Roda addition (7 Dec 2026, 1977A, 1985C): the AI pieces and their client profiles (AiClients beside Roda.exe);
@@ -178,6 +183,24 @@
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <ProjectReference Include="..\Roda.Programs\Roda.Programs.csproj" />
     <ProjectReference Include="..\Roda.Programs.Elevated\Roda.Programs.Elevated.csproj" />
+    <!-- 23 Dec 2026: capio.exe is Roda's starting copy of Spoke-Capio. Roda loads none of its code, and runs a newer Capio
+         from the Spokes page when there is one (CapioClient); RodaPrograms.exe runs only the one beside it. -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Capio\src\Capio.Cli\Capio.Cli.csproj" PrivateAssets="compile" />
+  </ItemGroup>
+
+  <!-- Roda addition (22 Dec 2026): vigil.exe beside Roda.exe is Roda's starting copy of Spoke-Vigil. Roda loads none of its
+       code, and runs a newer Vigil from the Spokes page when there is one (VigilClient). Never in RodaPE. Vigil's reader of
+       offline hives has a top-level namespace "Registry", which would hide Windows' Registry class: ship it, never
+       compile against it. -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <ProjectReference Include="..\..\Spokes\Spoke-Vigil\src\Spoke.Vigil.Cli\Spoke.Vigil.Cli.csproj" PrivateAssets="compile" />
+    <PackageReference Include="Registry" Version="2026.10.1" ExcludeAssets="compile" PrivateAssets="compile" />
+  </ItemGroup>
+
+  <!-- Roda addition (22 Dec 2026): otium.exe beside Roda.exe is Roda's starting copy of Spoke-Otium, the same way
+       (OtiumClient). Never in RodaPE. -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <ProjectReference Include="..\..\Spokes\Spoke-Otium\src\Otium.Cli\Otium.Cli.csproj" PrivateAssets="compile" />
   </ItemGroup>
 
   <!-- Roda change (4 Dec 2026, Ianitor VM round): the build copies both helpers' .deps.json beside Roda.exe, but
@@ -187,24 +210,33 @@
   <Target Name="RodaPublishHelperDepsJson" AfterTargets="ComputeResolvedFilesToPublishList">
     <Error Condition="!Exists('$(OutDir)RodaFind.deps.json')" Text="RodaFind.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)RodaSearchHost.deps.json')" Text="RodaSearchHost.deps.json is missing in $(OutDir)" />
-    <!-- 11 Dec 2026: since both programs come from Spoke-Indago's own folder (Spokes/Spoke-Indago), the SDK lists their
+    <Error Condition="!Exists('$(OutDir)fanum.deps.json')" Text="fanum.deps.json is missing in $(OutDir)" />
+    <!-- 11 Dec 2026: since both programs come from Spoke-Aliquid's own folder (Spokes/Spoke-Aliquid), the SDK lists their
          deps.json for publish itself, and a second entry stops the publish (NETSDK1152). So any entry already there is
-         taken out first and the one from $(OutDir) put in, which works either way. Spoke-Indago also carries Jost's
+         taken out first and the one from $(OutDir) put in, which works either way. Spoke-Aliquid also carries Jost's
          licence (Fonts\Jost-OFL.txt) for the search window, the same file as Roda.Common's: Roda's copy is the one kept. -->
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
-                             Condition="'%(Filename)%(Extension)'=='RodaFind.deps.json' or '%(Filename)%(Extension)'=='RodaSearchHost.deps.json'" />
+                             Condition="'%(Filename)%(Extension)'=='RodaFind.deps.json' or '%(Filename)%(Extension)'=='RodaSearchHost.deps.json' or '%(Filename)%(Extension)'=='fanum.deps.json'" />
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
-                             Condition="'%(Filename)%(Extension)'=='Jost-OFL.txt' and $([System.String]::Copy('%(FullPath)').Contains('Spoke-Indago'))" />
+                             Condition="'%(Filename)%(Extension)'=='Jost-OFL.txt' and $([System.String]::Copy('%(FullPath)').Contains('Spoke-Aliquid'))" />
       <ResolvedFileToPublish Include="$(OutDir)RodaFind.deps.json" RelativePath="RodaFind.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)RodaSearchHost.deps.json" RelativePath="RodaSearchHost.deps.json" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(OutDir)fanum.deps.json" RelativePath="fanum.deps.json" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 
-  <!-- the same for RodaPrograms.exe (desktop build only) -->
+  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe and otium.exe (desktop build only) -->
   <Target Name="RodaPublishProgramsDepsJson" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RodaPE)'!='true'">
     <Error Condition="!Exists('$(OutDir)RodaPrograms.deps.json')" Text="RodaPrograms.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)capio.deps.json')" Text="capio.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)vigil.deps.json')" Text="vigil.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)otium.deps.json')" Text="otium.deps.json is missing in $(OutDir)" />
     <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json'" />
+      <ResolvedFileToPublish Include="$(OutDir)capio.deps.json" RelativePath="capio.deps.json" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(OutDir)vigil.deps.json" RelativePath="vigil.deps.json" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(OutDir)otium.deps.json" RelativePath="otium.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)RodaPrograms.deps.json" RelativePath="RodaPrograms.deps.json" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
@@ -242,7 +274,7 @@
     <Resource Include="Resources\volumeOffIconDefault.png" />
   </ItemGroup>
 
-  <!-- Roda addition (16 Dec 2026, 3330A 3331A): SDL3 (zlib) reads the pads, and SDL3.dll comes with Roda. The build
+  <!-- Roda addition (16 Dec 2026, 3330A 3331A): Otium reads the pads with SDL3 (zlib), and SDL3.dll comes with Roda. The build
        fetches SDL's own Windows x64 release once, checks it against the SHA-256 GitHub publishes for it, and puts SDL3.dll
        and its licence beside Roda.exe. Not in RodaPE (the Games room's pads are a desktop part). -->
   <PropertyGroup Condition="'$(RodaPE)'!='true'">

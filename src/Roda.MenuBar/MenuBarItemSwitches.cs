@@ -22,7 +22,7 @@ namespace Roda.MenuBar
         public MenuBarItemSwitchKind Kind { get; set; }
         /// <summary>Tick: shown. Place: in the menu bar.</summary>
         public bool On { get; set; }
-        /// <summary>False when the item does not exist in this build or setup; it is then listed greyed with Note.</summary>
+        /// <summary>False when the item does not exist in this build or setup.</summary>
         public bool Available { get; set; } = true;
         public string Note { get; set; }
         public Action<bool> Set { get; set; }
@@ -59,9 +59,9 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.WiFi: return "Wi-Fi";
                 case MenuBarItemOrder.Keyboard: return "Keyboard layout";
                 case MenuBarItemOrder.Mouse: return "Mouse and keyboard";
-                case MenuBarItemOrder.Meter: return "CPU and RAM";
                 case MenuBarItemOrder.Clipboard: return "Clipboard history";
                 case MenuBarItemOrder.Clock: return "Clock";
+                case MenuBarItemOrder.InUse: return "In use: mic, camera, location, screen";
                 case MenuBarItemOrder.Search: return "Search box";
                 case MenuBarItemOrder.LightDark: return "Light/dark";       // 2553A
                 case MenuBarItemOrder.Timers: return "Timers";
@@ -114,13 +114,16 @@ namespace Roda.MenuBar
                             sw.Set = v => Move(s, BarObject.Mouse, v ? BarPlace.MenuBar : BarPlace.Panel);
                         }
                         break;
-                    case MenuBarItemOrder.Meter:   // 3181A (16 Dec 2026): in the menu bar until moved to the rail
-                        sw.On = s.EnableMenuExtraMeter; sw.Set = v => s.EnableMenuExtraMeter = v;
-                        if (panel && s.EnableMenuExtraMeter) PlaceSwitch(sw, s, BarObject.Meter);
-                        break;
                     case MenuBarItemOrder.Clipboard:   // 1643A, 2920A (13 Dec 2026): clipboard history (desktop build only)
                         sw.On = s.EnableClipboardHistory; sw.Set = v => s.EnableClipboardHistory = v;
                         if (panel && s.EnableClipboardHistory) PlaceSwitch(sw, s, BarObject.Clipboard);
+                        break;
+                    case MenuBarItemOrder.InUse:   // 935A
+                        sw.On = s.EnableMenuExtraInUse; sw.Set = v => s.EnableMenuExtraInUse = v;
+                        // 1926B: say what the sign cannot show
+                        sw.Note = PrivacyUse.Records(PrivacyUse.ScreenCapture) || PrivacyUse.Records(PrivacyUse.BorderlessScreenCapture)
+                            ? "Some programs capture the screen without telling Windows; those do not show."
+                            : "This Windows does not record screen capture, so it is not shown.";
                         break;
                     case MenuBarItemOrder.Clock:
                         sw.On = s.EnableMenuExtraClock; sw.Set = v => s.EnableMenuExtraClock = v; break;
@@ -185,7 +188,8 @@ namespace Roda.MenuBar
             nameof(Settings.EnableMenuExtraVolume), nameof(Settings.EnableMenuExtraNetwork),
             nameof(Settings.EnableSysTray), nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.EnableScreenGrabber),
             nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout), nameof(Settings.EnableMenuExtraMouse),
-            nameof(Settings.EnableClipboardHistory), nameof(Settings.EnableMenuExtraMeter),
+            nameof(Settings.EnableClipboardHistory),
+            nameof(Settings.EnableMenuExtraInUse),
             nameof(Settings.MenuBarItemOrder), nameof(Settings.MenuBarScreenModes), nameof(Settings.EnableMenuBarMultiMon),
             nameof(Settings.ClockFaces), nameof(Settings.ClockCounts), nameof(Settings.WorldClocks)
         };

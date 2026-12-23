@@ -22,12 +22,12 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraMouse, value);
         }
 
-        // 3181A (16 Dec 2026): the CPU and RAM item, off until it is ticked in the menu bar items list
-        private bool _enableMenuExtraMeter;
-        public bool EnableMenuExtraMeter
+        // 935A: the sign that the microphone or camera is in use; it shows only while one is
+        private bool _enableMenuExtraInUse = true;
+        public bool EnableMenuExtraInUse
         {
-            get => _enableMenuExtraMeter;
-            set => Set(ref _enableMenuExtraMeter, value);
+            get => _enableMenuExtraInUse;
+            set => Set(ref _enableMenuExtraInUse, value);
         }
 
         // 2892A (13 Dec 2026): the speed and wheel chosen in Roda per device, given back to a device that forgot them
@@ -55,12 +55,20 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraScreenGrab, value);
         }
 
-        // "Tray;Camera;Volume;...": the right side's order (MenuBarItemOrder helper). Empty = the default order.
+        // "Programs;Places;...;Tray;Camera;...": the menus' and the right side's order (MenuBarItemOrder helper). Empty = the default order.
         private string _menuBarItemOrder = "";
         public string MenuBarItemOrder
         {
             get => _menuBarItemOrder;
             set => Set(ref _menuBarItemOrder, value ?? "");
+        }
+
+        // 4216: the groups made in the Tasks window, a line each (OwnTaskGroups in Roda.InfoStamp)
+        private string[] _taskGroups = new string[0];
+        public string[] TaskGroups
+        {
+            get => _taskGroups;
+            set => Set(ref _taskGroups, value ?? new string[0]);
         }
 
         #endregion

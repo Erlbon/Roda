@@ -11,19 +11,13 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using Capio.Engine;
-using Capio.Engine.Holds;
-using Capio.Engine.Managers;
-using Capio.Engine.Managers.Chocolatey;
-using Capio.Engine.Operations;
-using Capio.Engine.Packages;
 using ManagedShell.Common.Logging;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
 {
     /// <summary>
-    /// Roda's programs through Spoke-Capio. One engine and one thing at a time: a check and an install never run
+    /// Roda's programs through Spoke-Capio (<see cref="CapioClient"/>). One thing at a time: a check and an install never run
     /// together. The update check runs 2 minutes after <see cref="Start"/> and then every 6 hours, and offers what it
     /// finds in the action centre (decided 10 Dec 2026: offered, never installed by itself).
     /// </summary>
@@ -42,19 +36,17 @@ namespace Roda.Programs
         public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(6);
 
         private readonly SemaphoreSlim _one = new SemaphoreSlim(1, 1);
-        private readonly Lazy<ProgramsEngine> _engine = new Lazy<ProgramsEngine>(() => new ProgramsEngine());
+        private volatile bool _paused;
         private Timer _timer;
         private string _postedSignature;
 
         /// <summary>The last check's result, held updates included (null before the first check). The updates window
         /// opens on this instead of checking again: the alert it was opened from came from this check.</summary>
-        public ScanResult<PackageUpdate> LastUpdates { get; private set; }
+        public CapioAnswer LastUpdates { get; private set; }
         public DateTime? LastChecked { get; private set; }
 
         /// <summary>After every check and every operation (on a worker thread).</summary>
         public event EventHandler Changed;
-
-        public ProgramsEngine Engine => _engine.Value;
 
         public void Start()
         {
@@ -68,18 +60,32 @@ namespace Roda.Programs
             _timer = null;
         }
 
+        /// <summary>Waits until no program work runs and starts none until <see cref="GoOn"/>: capio.exe's files are about
+        /// to be replaced or removed. Call it on a worker thread; an installer at work is waited for.</summary>
+        public void Pause()
+        {
+            _one.Wait();
+            _paused = true;
+        }
+
+        public void GoOn()
+        {
+            if (!_paused) return;
+            _paused = false;
+            _one.Release();
+        }
+
         private async Task CheckQuietlyAsync()
         {
-            try { await CheckAsync(includeHeld: true).ConfigureAwait(false); }
-            catch (Exception ex) { Debug.WriteLine("Programs: the update check failed: " + ex.Message); }
+            try { await CheckAsync().ConfigureAwait(false); }
+            catch (Exception ex) { ShellLogger.Warning("Programs: the update check failed: " + ex.Message); }
         }
 
         /// <summary>Looks for updates and brings the action centre's alert up to date.</summary>
-        public async Task<ScanResult<PackageUpdate>> CheckAsync(bool includeHeld, CancellationToken cancellationToken = default)
+        public async Task<CapioAnswer> CheckAsync()
         {
-            ScanResult<PackageUpdate> result = await Locked(() => Engine.FindUpdatesAsync(includeHeld, cancellationToken), cancellationToken)
-                .ConfigureAwait(false);
-            IReadOnlyList<PackageUpdate> offered = result.Items.Where(u => u.HeldBy == null).ToList();
+            CapioAnswer result = await Locked(CapioClient.UpdatesAsync).ConfigureAwait(false);
+            IReadOnlyList<Package> offered = result.Items.Where(u => u.Hold == null).ToList();
             LastUpdates = result;
             LastChecked = DateTime.Now;
             UpdateAlert(offered);
@@ -87,7 +93,7 @@ namespace Roda.Programs
             return result;
         }
 
-        private void UpdateAlert(IReadOnlyList<PackageUpdate> offered)
+        private void UpdateAlert(IReadOnlyList<Package> offered)
         {
             string signature = UpdatesAlert.Signature(offered);
             var text = UpdatesAlert.Text(offered);
@@ -137,10 +143,10 @@ namespace Roda.Programs
                     if (!await batch.WaitToGoAsync().ConfigureAwait(false)) { Finish(i, Stopped(op)); continue; }
                     batch.OnStarted(i);
                     OperationResult r;
-                    try { r = await InProcess(op).ConfigureAwait(false); }
+                    try { r = await CapioClient.RunAsync(op).ConfigureAwait(false); }
                     catch (Exception ex) { r = Result(op, OperationOutcome.Failed, ex.Message); }
                     // No winget route could start it, and Chocolatey needs administrator rights: its Chocolatey package goes to the helper.
-                    if (!elevated && r.Outcome == OperationOutcome.Failed && op.Fallback != null && NeedsAdmin(r))
+                    if (!elevated && r.Outcome == OperationOutcome.Failed && op.Fallback != null && r.NeedsAdministrator)
                     {
                         if (standard) Finish(i, NeedsAdminAccount(op)); else forHelper.Add(i);
                         continue;
@@ -161,19 +167,6 @@ namespace Roda.Programs
             return results;
         }
 
-        private Task<OperationResult> InProcess(ProgramOperation op) => op.Kind switch
-        {
-            OperationKind.Install => Engine.InstallAsync(new ProgramEntry
-            {
-                Id = op.IsChocolatey ? null : op.Id,
-                Source = op.IsChocolatey ? "winget" : op.Source,
-                Choco = op.IsChocolatey ? op.Id : op.Fallback,
-                Name = op.Name,
-            }, new ActionOptions { AcceptPackageAgreements = true }),
-            OperationKind.Update => Engine.UpdateAsync(op.Source, op.Id),
-            _ => Engine.UninstallAsync(op.Source, op.Id),
-        };
-
         private static OperationResult Result(ProgramOperation op, OperationOutcome outcome, string message) =>
             new OperationResult { Kind = op.Kind, Source = op.Source, Id = op.Id, Name = op.Name, Outcome = outcome, Message = message };
 
@@ -186,23 +179,15 @@ namespace Roda.Programs
 
         private static OperationResult Stopped(ProgramOperation op) => Result(op, OperationOutcome.Refused, L("Not done: stopped."));
 
-        public Task<IReadOnlyList<InstalledPackage>> ConfirmAsync(PackageKey key, CancellationToken cancellationToken = default) =>
-            Locked(() => Engine.ConfirmMatchAsync(key.Source, key.Id, cancellationToken), cancellationToken);
+        public Task<CapioAnswer> ListInstalledAsync() => Locked(CapioClient.ListAsync);
 
-        public Task<ScanResult<InstalledPackage>> ListInstalledAsync(CancellationToken cancellationToken = default) =>
-            Locked(() => Engine.ListInstalledAsync(cancellationToken), cancellationToken);
+        /// <summary>A change to what Capio keeps about programs: a hold, an unhold, a confirmed match.</summary>
+        public Task ChangeAsync(Func<Task> change) => Locked(async () => { await change().ConfigureAwait(false); return true; });
 
-        public void Hold(Hold hold) => Engine.State.SetHold(hold);
-
-        public bool Unhold(PackageKey key) => Engine.State.RemoveHold(key.Source, key.Id);
-
-        private static bool NeedsAdmin(OperationResult r) =>
-            r.Log.Concat(new[] { r.Message }).Any(l => l != null && l.Contains("administrator rights", StringComparison.OrdinalIgnoreCase));
-
-        private async Task<T> Locked<T>(Func<Task<T>> work, CancellationToken cancellationToken)
+        private async Task<T> Locked<T>(Func<Task<T>> work)
         {
-            await _one.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try { return await Task.Run(work, cancellationToken).ConfigureAwait(false); }
+            await _one.WaitAsync().ConfigureAwait(false);
+            try { return await Task.Run(work).ConfigureAwait(false); }
             finally { _one.Release(); }
         }
 
@@ -347,7 +332,7 @@ namespace Roda.Programs
             int end = text.LastIndexOf('\n');
             if (end < 0) return Array.Empty<OperationResult>();
             return text.Substring(0, end).Split('\n')
-                .Select(line => JsonSerializer.Deserialize<OperationResult>(line) ?? throw new JsonException("RodaPrograms.exe wrote an empty result."))
+                .Select(line => JsonSerializer.Deserialize<OperationResult>(line, CapioClient.Json) ?? throw new JsonException("RodaPrograms.exe wrote an empty result."))
                 .ToList();
         }
 
@@ -363,18 +348,18 @@ namespace Roda.Programs
     public sealed record ProgramOperation(OperationKind Kind, string Source, string Id, string Name, string Fallback = null)
     {
         public static ProgramOperation Install(ProgramEntry e) => e.Id == null
-            ? new ProgramOperation(OperationKind.Install, ChocolateyManager.SourceName, e.Choco, e.Name ?? e.Choco)
+            ? new ProgramOperation(OperationKind.Install, CapioProgram.Chocolatey, e.Choco, e.Name ?? e.Choco)
             : new ProgramOperation(OperationKind.Install, e.Source, e.Id, e.Name ?? e.Id, e.Choco);
 
-        public static ProgramOperation Update(PackageUpdate u, string name) =>
-            new ProgramOperation(OperationKind.Update, u.Key.Source, u.Key.Id, name);
+        public static ProgramOperation Update(Package u, string name) =>
+            new ProgramOperation(OperationKind.Update, u.Source, u.Id, name);
 
-        internal bool IsChocolatey => Source.Equals(ChocolateyManager.SourceName, StringComparison.OrdinalIgnoreCase);
+        internal bool IsChocolatey => Source.Equals(CapioProgram.Chocolatey, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>The Store's apps install for the user without a prompt, and stay out of the elevated helper.</summary>
         internal bool IsStore => Source.Equals("msstore", StringComparison.OrdinalIgnoreCase);
 
-        internal ProgramOperation ChocolateyOnly => this with { Source = ChocolateyManager.SourceName, Id = Fallback, Fallback = null };
+        internal ProgramOperation ChocolateyOnly => this with { Source = CapioProgram.Chocolatey, Id = Fallback, Fallback = null };
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Windows;
 using Roda.ActionCentre;
 using Roda.Common.Garrio;
+using Roda.Common;
 
 namespace Roda
 {
@@ -19,6 +20,9 @@ namespace Roda
         public static SomeRoomModel Model { get; } = new SomeRoomModel(Send);
 
         public static bool Started => _client != null;
+
+        /// <summary>Where the engine's program is, installed or not.</summary>
+        public static string EnginePath => (_options ??= GarrioOptions.Load()).ExePath;
 
         /// <summary>3247B/3B (Erlend, 16 Dec 2026: "resource-light, not done by starting all services before they are needed"):
         /// nothing connects until SoMe is first opened. Until then the menu line only asks, with two cheap file checks,
@@ -35,6 +39,8 @@ namespace Roda
 
         private static GarrioHistoryAlerts _alerts;
 
+        static SomeRoomHost() => Model.CallChanged += CallWindow.Changed;
+
         /// <summary>The strip's "History key..." button: the window that answers what is wrong (3232C, 3237A).</summary>
         public static void OpenHistoryKeyWindow() => ShowKeyWindow(
             Model.History == GarrioHistoryState.WrongKey ? HistoryKeyMode.Enter : HistoryKeyMode.Make);
@@ -45,6 +51,7 @@ namespace Roda
         {
             if (_client != null) return;
             _options ??= GarrioOptions.Load();
+            ReadAreas();
             var client = _client = new GarrioClient(_options);
             Model.SetEngine(client.State, client.Reason);
             client.StateChanged += state => OnUi(() => Model.SetEngine(state, client.Reason));
@@ -68,7 +75,7 @@ namespace Roda
             if (partId != "garrio") return null;
             _options ??= GarrioOptions.Load();
             return System.IO.File.Exists(@"\\.\pipe\" + _options.PipeName)
-                ? "Garrio is running. To change it, it has to stop. Your chats go offline until you open SoMe again. Stop it and continue?"
+                ? "Garrio is running. To change it, it has to stop. Your chats go offline until you open Garrio again. Stop it and continue?"
                 : null;
         }
 
@@ -88,11 +95,50 @@ namespace Roda
             await GarrioClient.QuitEngineAsync(_options, TimeSpan.FromSeconds(10));
         }
 
-        /// <summary>"Stop Garrio" (3110B): the engine ends; Roda looks for it again by itself.</summary>
-        public static void StopEngine() => _client?.Send("quit");
+        private static string AreasFile => System.IO.Path.Combine(Roda.Places.RodaFolder.LocalData, "garrio-groups.json");
+
+        private sealed class KeptAreas
+        {
+            public List<SomeRoomModel.Area> Groups { get; set; } = new List<SomeRoomModel.Area>();
+            public List<string> SignedOff { get; set; } = new List<string>();
+        }
+
+        private static bool _areasRead;
+
+        // Kept here and not by the window: an account may answer while the window is closed
+        private static void ReadAreas()
+        {
+            if (_areasRead) return;
+            _areasRead = true;
+            try
+            {
+                if (System.IO.File.Exists(AreasFile)
+                    && System.Text.Json.JsonSerializer.Deserialize<KeptAreas>(System.IO.File.ReadAllText(AreasFile)) is { } kept)
+                    Model.ReadAreas(kept.Groups, kept.SignedOff);
+            }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning("Garrio: cannot read your groups: " + e.Message);
+            }
+            Model.AreasChanged += KeepAreas;
+        }
+
+        private static void KeepAreas()
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(AreasFile));
+                System.IO.File.WriteAllText(AreasFile, System.Text.Json.JsonSerializer.Serialize(new KeptAreas { Groups = Model.Areas, SignedOff = new List<string>(Model.SignedOffByArea) }));
+            }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+            {
+                RodaMessage.Show(e.Message, "Garrio", RodaMessageImage.Warning);
+            }
+        }
 
         private static bool Send(string cmd, (string Key, object Value)[] fields)
         {
+            if (_client == null) return false;   // stopped so that the Spoke Manager can change it, with the window open
             // Passwords pass through the client, which keeps them in Credential Manager
             string Field(string key) => (string)Array.Find(fields, f => f.Key == key).Value;
             if (cmd == "add_account")

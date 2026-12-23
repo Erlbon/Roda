@@ -4,47 +4,67 @@
     {
       "id": "capio",
       "name": "Spoke-Capio",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "Gets other people's programs from Pinget, winget and Chocolatey.",
       "repository": "Erlbon/Spoke-Capio",
+      "asset": "Spoke-Capio-*-win-x64.zip",
+      "folder": "programs:Spoke-Capio",
+      "check": "capio.exe",
+      "minRoda": "0.4.1619",
       "licence": "Apache-2.0",
       "neededBy": "The Programs menu: install and remove programs"
     },
     {
       "id": "fanum",
       "name": "Spoke-Fanum",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "The screen grabber: grabs an area, a window or the screen, copies or saves it, and reads the text in it.",
       "repository": "Erlbon/Spoke-Fanum",
+      "asset": "Spoke-Fanum-*-win-x64.zip",
+      "folder": "programs:Spoke-Fanum",
+      "check": "fanum.exe",
+      "minRoda": "0.4.1613",
       "licence": "Apache-2.0",
       "neededBy": "The camera on the menu bar, the Print Screen keys and Copy text (Win+Shift+T)"
     },
     {
-      "id": "indago",
-      "name": "Spoke-Indago",
-      "kind": "builtin",
+      "id": "aliquid",
+      "name": "Spoke-Aliquid",
+      "kind": "spoke",
       "about": "The file search: reads the drives' file tables directly and finds files and folders by name as you type.",
-      "repository": "Erlbon/Spoke-Indago",
+      "repository": "Erlbon/Spoke-Aliquid",
+      "asset": "Spoke-Aliquid-*-win-x64.zip",
+      "folder": "programs:Spoke-Aliquid",
+      "check": "RodaFind.exe",
+      "minRoda": "0.4.1638",
       "licence": "Apache-2.0",
       "neededBy": "The search box on the menu bar and Find files (RodaFind, RodaSearchHost)"
     },
     {
       "id": "otium",
       "name": "Spoke-Otium",
-      "kind": "builtin",
-      "about": "Starts console games with ares, in full screen, with the keys, settings and system files each game needs.",
+      "kind": "spoke",
+      "about": "Finds your console games and starts them, each with the keys, settings and system files it needs.",
       "repository": "Erlbon/Spoke-Otium",
+      "asset": "Spoke-Otium-*-win-x64.zip",
+      "folder": "programs:Spoke-Otium",
+      "check": "otium.exe",
+      "minRoda": "0.4.1596",
       "licence": "Apache-2.0; ares, the program it starts, is ISC",
       "neededBy": "Console games in the Games room (the Consoles side of its library)"
     },
     {
       "id": "vigil",
       "name": "Spoke-Vigil",
-      "kind": "builtin",
+      "kind": "spoke",
       "about": "The PC's watchman: finds monitoring programs, ways in from outside, added certificates and low disk space. It only reads.",
       "repository": "Erlbon/Spoke-Vigil",
+      "asset": "Spoke-Vigil-*-win-x64.zip",
+      "folder": "programs:Spoke-Vigil",
+      "check": "vigil.exe",
+      "minRoda": "0.4.1584",
       "licence": "Apache-2.0",
-      "neededBy": "Check this PC (the Roda menu)"
+      "neededBy": "Check this PC and the Startup list (the Roda menu)"
     },
     {
       "id": "wallpapers",
@@ -150,8 +170,8 @@
       "asset": "Spoke-Garrio-*-win-x64.zip",
       "folder": "programs:Spoke-Garrio",
       "check": "garrio-host.exe",
-      "licence": "GPL-2.0-or-later for the engine; GPL-3.0 for the package as a whole, since its WhatsApp plugin carries libsignal (GPL-3.0). A program of its own; its source is beside it on the release",
-      "neededBy": "SoMe (the Roda menu)"
+      "licence": "GPL-2.0-or-later for the engine; GPL-3.0 with parts under AGPL-3.0 for the package as a whole, since its WhatsApp and Messenger plugin carries libsignal (GPL-3.0), mautrix-meta and AstraCalls (AGPL-3.0); ffmpeg in it is LGPL. A program of its own; its source is beside it on the release",
+      "neededBy": "Garrio (the Roda menu)"
     },
     {
       "id": "peroxide",

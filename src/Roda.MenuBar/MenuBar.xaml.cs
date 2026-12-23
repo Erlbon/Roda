@@ -198,16 +198,20 @@ namespace Roda.MenuBar
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
 #endif
             setupMachinesMenu();
+            setupTaskMenu();
             setupSettingsMenu();
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A): in the middle since 10 Dec (2610C)
             setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): right of the middle since 10 Dec (2612B)
+            setupPowerTools();   // Roda addition (22 Dec 2026, 3986A)
 #if !RODAPE
             iconifyLeftSide();   // Roda addition (10 Dec 2026, 2616A)
+            orderLeftSide();
 #endif
         }
 
 #if !RODAPE
         private MachinesMenu _machinesMenu;
+        private TaskMenu _taskMenu;
         private SettingsMenu _settingsMenu;
         private HotKey _settingsMenuHotKey;
 #endif
@@ -262,6 +266,29 @@ namespace Roda.MenuBar
             HotKeyStatus.Report(HotKeyStatus.SettingsMenu, _settingsMenuHotKey);
         }
 #endif
+
+        // Roda addition (21 Dec 2026): the word menu "Tasks" right after Machines (or after Places, the About menu here, while
+        // Machines is not on the bar), before Settings. Its tick is EnableTaskMenu. Not in RodaPE.
+        private void setupTaskMenu()
+        {
+#if !RODAPE
+            if (_taskMenu == null)
+            {
+                _taskMenu = new TaskMenu();
+                Roda.Common.FlatMenuButton.Apply(_taskMenu.Root);   // 2590A
+                if (AboutMenu.Parent is Menu left)
+                {
+                    int after = _machinesMenu != null && left.Items.Contains(_machinesMenu.Root)
+                        ? left.Items.IndexOf(_machinesMenu.Root)
+                        : left.Items.IndexOf(AboutMenu);
+                    left.Items.Insert(after + 1, _taskMenu.Root);
+                }
+            }
+            bool on = _settings.EnableTaskMenu && !IsFeatureBar;
+            _taskMenu.Root.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            _taskMenu.Hold(on);
+#endif
+        }
 
         // Roda addition (7 Dec 2026, 1930A): the word menu "Machines" right after Places (the About menu here), before
         // the stacks; always there while its tick is on, whatever the PC has. Not in RodaPE.
@@ -405,6 +432,9 @@ namespace Roda.MenuBar
         private void SetupMenuBarExtensions()
         {
             // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only
+            // 3952A: a thin double line between two groups
+            Placements placed = Placements.Parse(_settings.ActionCentrePlacements);
+            string lastGroup = null;
             foreach (var userControlMenuBarExtension in OrderedMenuBarExtensions())
             {
                 if (_noRoom.Contains(userControlMenuBarExtension.ItemId)) continue;   // on the status panel's rail meanwhile
@@ -413,6 +443,9 @@ namespace Roda.MenuBar
                     var menuExtra = userControlMenuBarExtension.StartControl(this);
                     if (menuExtra != null)
                     {
+                        string group = placed.GroupOfItem(userControlMenuBarExtension.ItemId);
+                        if (group != null && lastGroup != null && group != lastGroup) MenuExtrasHost.Children.Add(GroupLine());
+                        if (group != null) lastGroup = group;
                         MenuExtrasHost.Children.Add(menuExtra);
                         _loadedMenuExtras.Add(userControlMenuBarExtension, menuExtra);
                     }
@@ -739,6 +772,7 @@ namespace Roda.MenuBar
             try { programsMenuControl?.Detach(); } catch { }
 #if !RODAPE
             if (Screen.Primary) Roda.Machines.MachinesHost.Control = null;
+            _taskMenu?.Detach();
             // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
             if (_settingsMenu != null)
             {
@@ -855,6 +889,9 @@ namespace Roda.MenuBar
                             _noRoom.Clear();   // the items may differ now: asked again once they are made
                             StopMenuBarExtensions();
                             SetupMenuBarExtensions();
+#if !RODAPE
+                            if (e.PropertyName == nameof(_settings.MenuBarItemOrder)) orderLeftSide();
+#endif
                         }
                         break;
                     case nameof(_settings.EnablePlacesMenu):
@@ -865,6 +902,9 @@ namespace Roda.MenuBar
                         break;
                     case nameof(_settings.EnableMachinesMenu):
                         setupMachinesMenu();
+                        break;
+                    case nameof(_settings.EnableTaskMenu):
+                        setupTaskMenu();
                         break;
                     case nameof(_settings.EnableSettingsMenu):        // Roda addition (7 Dec 2026, 2040A)
                     case nameof(_settings.EnableSettingsMenuHotKey):

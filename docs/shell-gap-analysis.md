@@ -63,7 +63,7 @@ Status words:
 | Explorer's right-click menu on entries | Missing | Later; the Programs menu has its own menu | 884 |
 | Win key opens the menu | Part | `MenuBarHotKeyService.cs`. 13 Dec: opened when Win went down, so a Win shortcut nothing else handled opened the Programs menu. 13 Dec fix (759b74cb): the menu now opens on a tap of Win (HSHELL_TASKMAN) and on Ctrl+Esc. Not seen in a VM since, nor in Win+Shift+S captures. 19 Dec, evening: with the app host up, Windows sends the lone Win key and Ctrl+Esc to the host, so a keyboard hook (`WinKeyHook.cs`, PR #473) catches both. VM: each opens the Programs menu, typing works there, and a second Win press closes it. Still open: Win+Shift+S captures; in a program run as administrator the hook does not see the key | - |
 | Win+R Run dialog | Has | `ShowRunDialogCommand.cs` (Windows' own dialog) | - |
-| Win+X power-user menu | Missing ⚠ | Explorer-hosted; not decided. The key is now held with no action (759b74cb), so it should no longer open the Programs menu; no menu is built. 19 Dec, evening: the app host takes Win+X when it starts, before Roda can hold it; what the key then does was not tried | - |
+| Win+X power-user menu | Missing ⚠ | Roda's own power tools menu is built (22 Dec 2026, PR 558 and after, cards 3986A-3992A, ROADMAP section 3be). Tried in the VM (22 Dec, 23:00-23:45): Win+X opens it in the middle of the screen, with the power buttons as a foot row, and Esc closes it. It needed the keyboard hook: the app host keeps Win+X from RegisterHotKey (nothing opened before, PR 568). Not tried: a click outside, the right-click on the Roda button, the Tools line, the Admin lines, opening any tool, blur. Left Missing until those are tried | - |
 | Jump lists (recent files, tasks) | Missing | Later | 930 |
 | Recommended programs to install | Has | "Install programs" window: a list of 77 programs, installed through Spoke-Capio (Chocolatey); the Programs menu itself offers it (902cec4c, 248d6972). Not tried live | - |
 
@@ -249,6 +249,83 @@ Not tried: lock and sleep, media keys, several screens, whether a notification s
 Limits: in a program run as administrator Windows' Start menu should still open on the Win key (from how the hook works,
 not tried); safe mode runs without the host; the host keeps further Win shortcuts for itself.
 
+## VM round of 22 Dec (an old build, 0.4.1323)
+
+**This round did not test main.** The VM held Roda 0.4.1323+92e248138f, files dated 17 Dec 2026, not the 0.4.1526
+(449058c4) it was meant to hold; the deploy never reached it. That build predates the Windows app host of 19 Dec
+(`WindowsAppsHost`, PR #473): neither it nor `WinKeyHook` is in its DLLs, and `ShellAppRuntime.exe` was not running
+after a fresh sign-in with no Explorer (checked 22 Dec, 18:15 to 18:21). So nothing below says anything about what the
+19 and 20 Dec rows describe; read every line as "the 17 Dec build did this". A re-run needs a current build in the VM.
+
+Roda 0.4.1323 as the logon shell of user Roda-Test in the Hyper-V VM win11-test (Windows build 26200.10251, 1024x768),
+13:02 to 13:40. Every verdict is read from screenshots of the VM screen with keys injected by Hyper-V; nobody watched
+live. A screenshot cannot judge what lasts under about 3 s, sound, touch, a second screen or the mouse (the injected
+mouse had no visible effect on the VM). **Explorer was not running at 13:02 but was from 13:14** (a File Explorer window
+was opened on the results folder; closed at 13:31, one windowless explorer.exe stayed). Every row below except A01 to A03
+was therefore judged with explorer.exe alive. The table does not change the status words or the counts at the top: that
+is for Erlend after he has read it. Not run: Z01 to Z04, D01, D03 to D05, E01 to E03, E05, E09, B17 to B19, C03.
+
+| Row above | 22 Dec in the VM | Reads against the table |
+| --- | --- | --- |
+| Win+V | Roda's own clipboard panel opened | Agrees (Has) |
+| Cast (Win+K), project (Win+P), Quick Settings (Win+A) | Windows' own flyouts opened (Cast: "connect a cable"; Project: cannot project; Quick Settings) | Agrees (Has) |
+| Windows' own Quick Settings panel | `ms-availablenetworks:` opened Quick Settings, not the network page | Part: the link opens the panel only |
+| Settings app (ms-settings) | `ms-actioncenter:` failed with error 0x80040900 after about 40 s, no window. Win+I opened an "All Control Panel Items" Explorer window, not Settings | Not comparable with "Settings opens" (19 Dec): this build has no app host |
+| Alt+Tab | No switcher drawn with Alt held 1.2 s | Not comparable with 19 Dec, evening ("Windows draws its switcher"): this build has no app host |
+| Task View (Win+Tab) | Nothing appeared | Agrees (Missing) |
+| Snap layouts, Win+arrows | Win+Left did not snap; Win+Z showed nothing | Not comparable on Win+Left (19 Dec: snaps, with the app host); Win+Z agrees (not working) |
+| Virtual desktops | Win+Ctrl+D: Ctrl+D reached the terminal as ^D; 0 desktops in the registry | Not comparable with 19 Dec, evening (works with the app host): this build has no app host |
+| Win+X power-user menu | Nothing appeared | Agrees (Missing) |
+| Emoji panel (Win+.) | Nothing appeared | Agrees (Missing) |
+| Touch keyboard | Nothing appeared; the VM has no touch screen | Agrees, not conclusive |
+| Win+N (notification centre) | Nothing appeared | Not in the tables above |
+| Other programs' toasts on screen | A test toast gave no banner; Roda's bell went from 2 to 3 | Part: it reached the status panel, no banner seen |
+| Which Win shortcuts Windows still handles (D02) | Win+E opened This PC in Explorer; Win+I opened Control Panel; Win+S showed no flyout at 3 s; Win+D showed the desktop and a second press restored the windows. Win+L, Win+Shift+S, Win+Ctrl+Left/Right not tried | Win+E and Win+I opened Explorer windows, which needs explorer.exe running: not a clean shell-only result |
+| Recycle Bin | The icon sits on the desktop with the empty picture. Delete, full picture, menu and double-click not tried (mouse) | Part: icon seen only |
+| Progress strip and overlay badge | Not judged: the script's pixel probe read nothing for all five states and three-second screenshots showed no strip | Not confirmed; could be missing or a timing miss |
+| Win+1..9 | Win+1 on Windows Terminal (button 1) minimised it; a second press brought it back; Win+9 did nothing visible. Starting a closed program with Win+N not tried | Part: bring forward and minimise seen |
+| Most used first, word-start matching (E06) | Alt+Space opens the search. "notep" lists Notepad; "note pad" lists no program. Enter straight after typing opened Find files (the "Fast file search is off" row), not Notepad; Down then Enter launched Notepad. Counts not re-read after the launches | Matching agrees; counting after launches not confirmed. New: Enter with no row picked goes to the Find files row |
+| Typed commands (E07) | "my ip" 172.27.132.15, "week" week 52, "date" Tuesday 22 December 2026, "restart" shows Restart the PC (asks first) | Agrees; lock, shut down, sleep, hibernate not tried |
+
+## VM re-run of 22 Dec, evening (main at 72af0848)
+
+Roda 0.4.1550+72af0848a2 as the logon shell of the same VM, 19:26 to 19:31, after a fresh sign-in with no Explorer:
+`ShellAppRuntime.exe` was running (started 19:26:57) and explorer.exe was not (checked 19:28). Same limits as above:
+screenshots with keys injected by Hyper-V, nobody watching live. It answers the five rows that read "Not comparable".
+
+| Row above | In the VM on 0.4.1550 | Reads against the table |
+| --- | --- | --- |
+| Alt+Tab | Windows' own switcher with window previews appeared | Agrees (Has) |
+| Snap layouts, Win+arrows | Win+Left snapped the terminal to the left half. Win+Z not tried | Agrees on Win+Left |
+| Virtual desktops | Win+Ctrl+D made "Desktop 2" (shown on the menu bar); Win+Ctrl+F4 closed it | Agrees (switching and New work) |
+| Settings app (ms-settings) | `ms-settings:` opened Settings; `ms-actioncenter:` opened the Notifications panel with the earlier test toast | Agrees, and `ms-actioncenter:`, not tried on 19 Dec, works |
+| Win+I | Opened "All Control Panel Items", not Settings | Agrees: Win+I is Roda's own key for Control Panel (`ShellHotKeyService.cs`, `OpenControlPanel`). Windows 11 itself opens Settings on Win+I; whether Roda should follow that is not decided |
+| Win+E, Win+S, Win+D | Win+E opened a This PC window (caught while loading); Win+S showed Roda's search box; Win+D showed the desktop | Agrees |
+
+Not tried in this re-run: Win+Z, Win+Shift+S, Win+L, Task View, Win+X, Win+., the touch keyboard, the progress strip,
+anything with a second screen.
+
+The Prepare script's old default `-TestUser rodatest` (now required, PR #546) is not this VM's user (`Roda-Test`): it put its starter in the wrong
+profile, and the build never reached the VM until the starter was made by hand in the right one.
+
+## VM test of 22 Dec, 19:42 to 19:44 (main at 72af0848)
+
+Same VM and build as the evening re-run (0.4.1550+72af0848a2, app host up, no explorer.exe: the test script's own facts
+read "Explorer running: False" at 19:43). Same limits: screenshots with keys injected by Hyper-V, nobody watching live.
+
+| Row above | In the VM | Reads against the table |
+| --- | --- | --- |
+| Snap layouts, Win+arrows | Win+Z showed Windows' Snap layouts flyout (four layouts) | Agrees: Win+Left and Win+Z both work with the app host; the maximise-button flyout not tried |
+| Win key opens the menu (Win+Shift+S captures) | Win+Shift+S started the snipping overlay ("Drag to crop ...") | Closes the "still open: Win+Shift+S" item for a normal (non-administrator) program; the capture itself was not completed |
+| Win+X power-user menu | Nothing appeared | Agrees (Missing) |
+| Emoji panel (Win+.) | Nothing appeared | Agrees (Missing) |
+| Task View (Win+Tab) | No Task View. The menu bar title changed to "Desktop 1" and the terminal's bar button dimmed; nothing was drawn | Agrees (Missing) |
+| Win+N | Nothing appeared | No row for it |
+| Progress strip and overlay badge | Not seen: 18 screenshots about 0.8 s apart over the 15 s test step showed no strip on the button, and the script's pixel probe read zero for every state. The button is Windows Terminal's (it hosts the test's console), which may not forward taskbar progress | Agrees (Has), seen at 19:56 with a program that sets progress on its own window (a WPF window, `TaskbarItemInfo`, one state every 4 s): green at 60 %, yellow paused, red error, a pale strip indeterminate, green at 80 %, then none, on the program's own button. The overlay badge (red dot) and the strip's length were not checked. The 19:44 miss was Windows Terminal's button, which does not forward progress; the old build on 22 Dec, 13:35 showed the same miss for the same reason |
+
+Not tried: Win+L, anything needing the mouse (middle click, drag, right-click menus), Task View's own keys once open,
+the touch keyboard, a second screen, Z01 to Z04.
+
 ## The Explorer-hosted list
 
 These 13 jobs, marked ⚠ in the tables, decide how much of Windows 11 still works with Roda as the shell. For each, the
@@ -342,7 +419,7 @@ These can be put on one decision page while A and B run.
 | Row | The question |
 | --- | --- |
 | Most used on top of the Programs menu | Where does the group go? (878; the counting is built) |
-| Win+X menu | A Roda menu of its own? The app host now takes the key: see what it does first |
+| Win+X menu | Decided and built (3986A-3992A). VM 22 Dec: Win+X and Esc tried and work; right-click, Tools line, Admin lines, tools and blur not tried |
 | Emoji panel (Win+.) | Build one, or leave the key dead? |
 | Touch keyboard | Start Windows' own, build one, or go without? |
 | Battery saver, power mode | Are power plans enough? (899) |

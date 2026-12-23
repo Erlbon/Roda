@@ -30,6 +30,7 @@ namespace Roda.FeatureDesktops.Games
         OpenFolder,
         StorePage,
         Properties,
+        GamePage,
     }
 
     public sealed class GameLibraryWindow : Window
@@ -86,14 +87,25 @@ namespace Roda.FeatureDesktops.Games
 
         private static readonly (LibraryArea Area, string Name)[] Areas =
         {
-            (LibraryArea.Steam, "Steam"), (LibraryArea.Consoles, "Consoles"), (LibraryArea.ScummVm, "ScummVM"), (LibraryArea.Dos, "DOS"),
+            (LibraryArea.Steam, "Steam"), (LibraryArea.Epic, "Epic"), (LibraryArea.Gog, "GOG"),
+            (LibraryArea.Consoles, "Consoles"), (LibraryArea.ScummVm, "ScummVM"), (LibraryArea.Dos, "DOS"),
             (LibraryArea.LittleJs, "LittleJS"), (LibraryArea.Puzzles, "Puzzles"),
         };
 
         private readonly List<Button> _areaButtons = new List<Button>();
         private LibraryArea _area = LibraryArea.Steam;
+        private (IReadOnlyList<SteamGame> Games, string Empty, bool Found)? _steamList;
+        private readonly Dictionary<LibraryArea, (IReadOnlyList<SteamGame> Games, string Empty)> _storeLists = new Dictionary<LibraryArea, (IReadOnlyList<SteamGame>, string)>();
 
+        /// <summary>The tabs that show the console view; Steam, Epic and GOG show the Steam-style list, LittleJS and Puzzles their own.</summary>
         private bool ShowingConsoles => _area is LibraryArea.Consoles or LibraryArea.ScummVm or LibraryArea.Dos;
+
+        /// <summary>3983A: the games of another store (Epic or GOG), shown on that store's tab.</summary>
+        public void SetStoreGames(LibraryArea area, IReadOnlyList<SteamGame> games, string emptyText)
+        {
+            _storeLists[area] = (games, emptyText);
+            if (_area == area) ShowList(games, emptyText, false);
+        }
 
         /// <summary>Shows one tab's library and lights its side of the switch.</summary>
         public void ShowArea(LibraryArea area)
@@ -105,6 +117,9 @@ namespace Roda.FeatureDesktops.Games
             for (int i = 0; i < Areas.Length; i++) _areaButtons[i].Tag = Areas[i].Area == area ? "sel" : null;
             if (ShowingConsoles) Consoles.Focus();
             else if (WebGames.TryGetValue(area, out WebGamesView web)) web.Focus();
+            else if (area == LibraryArea.Steam) { if (_steamList != null) ShowList(_steamList.Value.Games, _steamList.Value.Empty, _steamList.Value.Found); }
+            else if (_storeLists.TryGetValue(area, out var store)) ShowList(store.Games, store.Empty, false);
+            else ShowList(null, "", false);
         }
 
         private UIElement Switch()
@@ -274,6 +289,15 @@ namespace Roda.FeatureDesktops.Games
         /// empty text, and Open Steam and Steam Store while Steam is on the PC.</summary>
         public void SetGames(IReadOnlyList<SteamGame> games, string emptyText, bool steamFound)
         {
+#if !RODAPE
+            _steamList = (games, emptyText, steamFound);
+            if (_area != LibraryArea.Steam) return;   // another tab shows; Steam's list is drawn when its tab comes back
+#endif
+            ShowList(games, emptyText, steamFound);
+        }
+
+        private void ShowList(IReadOnlyList<SteamGame> games, string emptyText, bool steamFound)
+        {
             _games = games?.ToList() ?? new List<SteamGame>();
             _empty.Text = _games.Count == 0 ? emptyText : "";
             _emptyPoster.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -361,6 +385,7 @@ namespace Roda.FeatureDesktops.Games
             buttons.Children.Add(MakeButton("Open its folder", false, g, GameAction.OpenFolder, Directory.Exists(g.InstallPath ?? "")));
             if (!g.IsShortcut)
             {
+                buttons.Children.Add(MakeButton("Game page", false, g, GameAction.GamePage, true));
                 buttons.Children.Add(MakeButton("Store page", false, g, GameAction.StorePage, true));
                 buttons.Children.Add(MakeButton("Properties in Steam", false, g, GameAction.Properties, true));
             }
@@ -374,6 +399,13 @@ namespace Roda.FeatureDesktops.Games
         public static List<string> FactParts(SteamGame g)
         {
             var parts = new List<string>();
+            if (g.Store != null)
+            {
+                parts.Add("From " + g.Store);
+                string storeSize = GameText.Size(g.SizeOnDisk);
+                if (storeSize != null) parts.Add(storeSize);
+                return parts;
+            }
             parts.Add(g.LastPlayed == null ? "Never played"
                 : string.Format(CultureInfo.InvariantCulture, "Last played {0}", g.LastPlayed.Value.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
             if (!g.IsShortcut) parts.Add(GameText.Playtime(g.PlaytimeMinutes));
@@ -480,6 +512,7 @@ namespace Roda.FeatureDesktops.Games
             Add("Open its folder", GameAction.OpenFolder, true);
             if (!g.IsShortcut)
             {
+                Add("Game page", GameAction.GamePage, true);
                 Add("Store page", GameAction.StorePage, true);
                 Add("Properties in Steam", GameAction.Properties, true);
             }
@@ -491,7 +524,7 @@ namespace Roda.FeatureDesktops.Games
         {
 #if !RODAPE
             // the other libraries read their own keys; a web game in front has them all
-            if (_area != LibraryArea.Steam || Tabs.ShowsContent) return;
+            if (ShowingConsoles || WebGames.ContainsKey(_area) || Tabs.ShowsContent) return;
 #endif
             if (HandleKey(e.Key)) e.Handled = true;
         }

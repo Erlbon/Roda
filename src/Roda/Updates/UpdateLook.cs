@@ -34,7 +34,7 @@ namespace Roda.Updates
 
         private async void Due()
         {
-            if (!_settings.AutoCheckUpdates || !UpdateRules.LookIsDue(Newest != null, _settings.UpdatesLookedAt, DateTime.Now)) return;
+            if (!_settings.AutoCheckUpdates || !UpdateRules.LookIsDue(Newest != null && !SpokeManager.Instance.LookFailed, _settings.UpdatesLookedAt, DateTime.Now)) return;
             ShellLogger.Info("Updates: looking for a newer Roda and its parts");
             await LookAsync(_settings);
             if (_installTried) return;

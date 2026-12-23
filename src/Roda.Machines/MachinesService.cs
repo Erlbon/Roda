@@ -43,6 +43,12 @@ namespace Roda.Machines
         /// <summary>Active incoming Remote Desktop sessions on this PC (2573A).</summary>
         public List<IncomingSession> IncomingSessions { get; set; } = new List<IncomingSession>();
 
+        /// <summary>Who is connected to this PC, by service, and what is open to others (23 Dec 2026).</summary>
+        public IncomingReading Incoming { get; set; } = new IncomingReading();
+
+        /// <summary>The names of the folders this PC shares.</summary>
+        public List<string> Shares { get; set; } = new List<string>();
+
         /// <summary>The container programs on the PC, running or not (1953B, 1956A).</summary>
         public List<ContainerProgram> ContainerPrograms { get; set; } = new List<ContainerProgram>();
 
@@ -59,6 +65,7 @@ namespace Roda.Machines
     public sealed class MachinesService : IDisposable
     {
         private readonly MachineAlertRule _alertRule = new MachineAlertRule();
+        private readonly ContainerProgramRule _programRule = new ContainerProgramRule();
         private readonly Dictionary<string, (MachineState state, DateTime until)> _pending = new Dictionary<string, (MachineState, DateTime)>();
         private readonly Dictionary<int, (string Signature, DateTime FirstSeen)> _activeIncoming = new Dictionary<int, (string, DateTime)>();
         private readonly object _lock = new object();
@@ -87,6 +94,11 @@ namespace Roda.Machines
         /// <summary>UI callback for confirming and signing out an incoming RDP session (2573A).</summary>
         public Action<int, string> ConfirmSignOutIncoming { get; set; }
 
+        /// <summary>UI callback that opens the window with the connections into this PC.</summary>
+        public Action ShowIncoming { get; set; }
+
+        private readonly NewDeviceRule _deviceRule = new NewDeviceRule();
+
         /// <summary>Starts the background reading: every <paramref name="period"/>, for the alerts.</summary>
         public void Start(TimeSpan period)
         {
@@ -98,6 +110,7 @@ namespace Roda.Machines
             {
                 if (_fullDone)
                 {
+                    Task.Run(CheckContainerPrograms);
                     if (Current.HyperV == HyperVAvailability.Ready || Current.QemuMachines.Count > 0)
                         Task.Run(() => RefreshNow(false));
                     else
@@ -140,7 +153,9 @@ namespace Roda.Machines
                     snap.WhpxOn = Whpx.IsAvailable();
                     (snap.RemoteDesktopOn, snap.RemoteDesktopPort) = WindowsRemoteDesktop.Read();
                     try { snap.TailscalePeers = Tailscale.Read(); } catch { }
+                    snap.Shares = Roda.Machines.Incoming.Shares();
                     try { (snap.ContainerPrograms, snap.Containers) = Containers.Read(snap.Wsl); } catch { }
+                    foreach (var p in snap.ContainerPrograms.Where(p => p.Running && !p.Wslc)) NoteProgram(p.Name, true, p);
                     NoteDockerDesktop(snap.ContainerPrograms);
                     _fullDone = true;
                 }
@@ -153,6 +168,7 @@ namespace Roda.Machines
                     snap.RemoteDesktopOn = old.RemoteDesktopOn;
                     snap.RemoteDesktopPort = old.RemoteDesktopPort;
                     snap.TailscalePeers = old.TailscalePeers;
+                    snap.Shares = old.Shares;
                     snap.ContainerPrograms = old.ContainerPrograms;
                     snap.Containers = old.Containers;
                 }
@@ -170,12 +186,17 @@ namespace Roda.Machines
                 snap.Remote = Store.RemoteMachines();
                 try { Remote.MarkOpenConnections(snap.Remote); } catch { }
                 try { QuadrumLauncher.MarkOpenConnections(snap.Remote); } catch { }
+                try { Remote.MarkOpenPeers(snap.TailscalePeers, snap.Remote); } catch { }
+                Remote.NoteSince(snap.Remote.Concat(snap.TailscalePeers?.Select(p => p.OpenConnection) ?? Enumerable.Empty<Machine>()));
                 try { snap.IncomingSessions = IncomingSessions.ReadActive(snap.TailscalePeers); } catch { }
                 Store.Apply(snap.All);
                 ApplyPending(snap);
 
+                snap.Incoming = Roda.Machines.Incoming.ReadNow(snap, snap.Shares);   // after Apply: a container has its Roda name
+
                 Current = snap;
                 SyncIncomingAlerts(snap.IncomingSessions);
+                TellNewDevices(snap.Incoming);
                 foreach (var alert in _alertRule.Update(snap.VirtualMachines, DateTime.Now)) Alert?.Invoke(alert);
                 Updated?.Invoke(this, EventArgs.Empty);
             }
@@ -193,14 +214,39 @@ namespace Roda.Machines
                 var snap = Current;
                 var active = IncomingSessions.ReadActive(snap.TailscalePeers);
                 bool changed = SyncIncomingAlerts(active);
-                if (changed)
-                {
-                    snap.IncomingSessions = active;
-                    Updated?.Invoke(this, EventArgs.Empty);
-                }
+                if (changed) snap.IncomingSessions = active;
+                var incoming = Roda.Machines.Incoming.ReadNow(snap, snap.Shares);
+                TellNewDevices(incoming);
+                changed |= incoming.Signature != snap.Incoming.Signature;
+                snap.Incoming = incoming;
+                if (changed) Updated?.Invoke(this, EventArgs.Empty);
             }
             catch
             {
+            }
+        }
+
+        /// <summary>One alert the first time a device reaches this PC's shared folders or FTP server (23 Dec 2026).</summary>
+        private void TellNewDevices(IncomingReading reading)
+        {
+            List<(IncomingKind kind, IncomingDevice device)> tell;
+            List<string> learned;
+            lock (_lock)
+            {
+                tell = _deviceRule.Check(reading, Store.Data.KnownDevices, DateTime.Now, out learned);
+                if (learned.Count > 0) Store.Update(d => d.KnownDevices.AddRange(learned), false);
+            }
+            foreach (var (kind, device) in tell)
+            {
+                Post(new MachineAlert
+                {
+                    Key = $"incoming-new:{kind}:{device.Shown}",
+                    Title = kind == IncomingKind.Ftp ? MachinesText.L("New device on your FTP server: {0}", device.Shown) : MachinesText.L("New device in your shared folders: {0}", device.Shown),
+                    Message = device.FromInternet ? MachinesText.L("It comes from the internet. You are told once a day.") : MachinesText.L("You are told once for each device."),
+                    IsInfo = true,
+                    ActionText = MachinesText.L("Details"),
+                    Action = () => ShowIncoming?.Invoke(),
+                });
             }
         }
 
@@ -383,9 +429,8 @@ namespace Roda.Machines
                         ClientPrograms.OpenIca(m.Remote);
                         break;
                     case MachineKind.Container:
-                        // until feature desktops (1959C) a container's way in is its shell, started first if stopped (1931A)
-                        if (m.State != MachineState.Running && !StartContainer(m)) return;
-                        Containers.OpenShell(m);
+                        // 23 Dec 2026: its web page, until feature desktops (2100A); a stopped one is never started by a click
+                        if (m.State == MachineState.Running) OpenWebPage(m);
                         break;
                     default:
                         if (m.IsRemote) MaybeWakeAndLearnMac(m);
@@ -453,6 +498,7 @@ namespace Roda.Machines
                     break;
                 case MachineKind.Wsl:
                     lock (_lock) _pending.Remove(m.Id);
+                    NoteDistributionStop(m);
                     Wsl.Stop(m);
                     break;
                 case MachineKind.Sandbox:
@@ -480,6 +526,7 @@ namespace Roda.Machines
                     Report(m, "Could not shut down {0}", HyperV.ShutDown(m, reason => Report(m, "Could not shut down {0}", reason)));
                     break;
                 case MachineKind.Wsl:
+                    NoteDistributionStop(m);
                     Wsl.Stop(m);
                     break;
                 case MachineKind.Sandbox:
@@ -525,6 +572,76 @@ namespace Roda.Machines
             try { Containers.OpenLogs(m); }
             catch (Exception ex) { Report(m, "Could not show the logs of {0}", ex.Message); }
         });
+
+        public void OpenContainerShell(Machine m) => Task.Run(() =>
+        {
+            try { Containers.OpenShell(m); }
+            catch (Exception ex) { Report(m, "Could not open a shell in {0}", ex.Message); }
+        });
+
+        // the page may not answer yet just after a start, or be on a port Roda takes for something else
+        private void OpenWebPage(Machine m)
+        {
+            string address = ContainerWeb.Find(m);
+            if (address != null) ContainerWeb.Open(address);
+            else Post(new MachineAlert
+            {
+                Key = "machine:" + m.Id,
+                Title = MachinesText.L("Found no web page for {0}", m.DisplayName),
+                Message = MachinesText.L("None of its ports answered as a web page. If it has just started, try again in a moment; its address can be set under Edit in the Machines menu."),
+            });
+        }
+
+        // ---- the alert when a container program is gone (3r, 23 Dec 2026) ----
+
+        private readonly Dictionary<string, ContainerProgram> _programs = new Dictionary<string, ContainerProgram>();
+        private DateTime _wslChecked;
+
+        private void NoteProgram(string name, bool running, ContainerProgram program = null)
+        {
+            if (program != null) lock (_programs) _programs[name] = program;
+            var alert = _programRule.Note(name, running, DateTime.Now);
+            if (alert == null) return;
+            ContainerProgram known;
+            lock (_programs) _programs.TryGetValue(name, out known);
+            if (!alert.Dismiss && known?.StartExe != null)
+            {
+                alert.ActionText = MachinesText.L("Start {0}", name);
+                alert.Action = () => StartContainerProgram(name);
+            }
+            Post(alert);
+        }
+
+        /// <summary>Looks whether the container programs that ran still do. Every few seconds only at the open pipes; the WSL
+        /// distributions once a minute, and only when one of them has an engine (listing them starts none).</summary>
+        private void CheckContainerPrograms()
+        {
+            try
+            {
+                List<ContainerProgram> known;
+                lock (_programs) known = _programs.Values.ToList();
+                if (known.Count == 0) return;
+                var pipes = Containers.PipeNames();
+                List<string> running = null;
+                if (known.Any(p => p.Distribution != null) && DateTime.Now - _wslChecked >= TimeSpan.FromMinutes(1))
+                {
+                    _wslChecked = DateTime.Now;
+                    running = Wsl.RunningNames();
+                }
+                foreach (var p in known)
+                    if (Containers.StillRuns(p, pipes, running) is bool runs) NoteProgram(p.Name, runs);
+            }
+            catch
+            {
+            }
+        }
+
+        // a WSL distribution Roda stops takes its container program with it: that is no surprise to tell of
+        private void NoteDistributionStop(Machine m)
+        {
+            foreach (string name in _programRule.Known)
+                if (name == "Docker (" + m.InternalName + ")" || m.InternalName.Replace('-', ' ').StartsWith(name, StringComparison.OrdinalIgnoreCase)) _programRule.NoteStop(name);
+        }
 
         /// <summary>1956A: "Start Docker Desktop", "Start Podman", "Start Kiri".</summary>
         public void StartContainerProgram(string name) => Task.Run(() =>

@@ -253,10 +253,9 @@ namespace Roda.Machines.Tests
         [Fact]
         public void AWebAppShortcutKeepsItsAddressAndWhereItOpens()
         {
-            string args = WebAppShortcuts.ArgumentsFor("https://notes.puter.com/", "Notes", false, 5);
-            Assert.Equal("/web-app \"https://notes.puter.com/\" \"Notes\" reload=5", args);
+            string args = WebAppShortcuts.ArgumentsFor("https://notes.puter.com/", "A \"note\"");
+            Assert.Equal("/web-app \"https://notes.puter.com/\" \"A note\"", args);
             Assert.Equal("https://notes.puter.com/", WebAppShortcuts.AddressFromArguments(args));
-            Assert.EndsWith(" browser", WebAppShortcuts.ArgumentsFor("https://a.example/", "A \"x\"", true, 5));   // the browser's window has no reload
             Assert.Null(WebAppShortcuts.AddressFromArguments("--verbose"));
             Assert.Null(WebAppShortcuts.AddressFromArguments("/web-app \"file:///C:/secret.txt\" \"x\""));   // only web addresses
             Assert.Null(WebAppShortcuts.AddressFromArguments(null));
@@ -268,19 +267,26 @@ namespace Roda.Machines.Tests
             using var temp = new TempFolder();
             string exe = Path.Combine(temp.Path, "Roda.exe");
             File.WriteAllBytes(exe, Array.Empty<byte>());
-            string path = WebAppShortcuts.Write("Notes", "https://notes.puter.com/", false, 0, exe, null, temp.Path);
+            string path = WebAppShortcuts.Write("Notes", "https://notes.puter.com/", exe, null, temp.Path);
             Assert.Equal(Path.Combine(temp.Path, "Notes.lnk"), path);
             Assert.Equal(path, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
-            Assert.Equal(path, WebAppShortcuts.Write("Notes", "https://notes.puter.com/", false, 0, exe, null, temp.Path));   // again: the same file
+            Assert.Equal(path, WebAppShortcuts.Write("Notes", "https://notes.puter.com/", exe, null, temp.Path));   // again: the same file
             // another site with the same name does not take the first one's place
-            string other = WebAppShortcuts.Write("Notes", "https://other.example/", false, 0, exe, null, temp.Path);
+            string other = WebAppShortcuts.Write("Notes", "https://other.example/", exe, null, temp.Path);
             Assert.NotEqual(path, other);
             Assert.Equal(path, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
             // the same site again under another name: one entry, the new name
-            string renamed = WebAppShortcuts.Write("Notes at work", "https://notes.puter.com/", false, 0, exe, null, temp.Path);
+            string renamed = WebAppShortcuts.Write("Notes at work", "https://notes.puter.com/", exe, null, temp.Path);
             Assert.Equal(Path.Combine(temp.Path, "Notes at work.lnk"), renamed);
             Assert.False(File.Exists(path));
             Assert.Equal(renamed, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
+            // 4223: opened in the browser and back, still the same app
+            WebAppShortcuts.SetInBrowser(renamed, true);
+            WebAppShortcuts.SetInBrowser(renamed, true);
+            Assert.True(WebAppShortcuts.IsInBrowser(renamed));
+            Assert.Equal(renamed, WebAppShortcuts.Find("https://notes.puter.com/", temp.Path));
+            WebAppShortcuts.SetInBrowser(renamed, false);
+            Assert.False(WebAppShortcuts.IsInBrowser(renamed));
             Assert.Equal(2, WebAppShortcuts.Rebase(temp.Path, Path.Combine(temp.Path, "moved"), temp.Path));   // 2772A
         }
 
@@ -294,6 +300,15 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "https://notes.puter.com/app/apple-touch-icon.png", "https://notes.puter.com/img/tab.png", "https://notes.puter.com/favicon.ico" },
                          WebAppShortcuts.IconLinks(html, page).Select(u => u.ToString()));
             Assert.Equal(new[] { "https://notes.puter.com/favicon.ico" }, WebAppShortcuts.IconLinks(null, page).Select(u => u.ToString()));
+        }
+
+        [Fact]
+        public void AWebAppIsNamedAsItsSiteNamesItself()
+        {
+            var page = new Uri("https://www.example.no/a");
+            Assert.Equal("Bob's & Co", WebAppShortcuts.NameFrom("<title>Front page</title><meta content=\"Bob's &amp; Co\" property='og:site_name'>", page));
+            Assert.Equal("Yr", WebAppShortcuts.NameFrom("<title>\n Yr \u2013 weather for Norway</title>", page));
+            Assert.Equal("example.no", WebAppShortcuts.NameFrom(null, page));
         }
 
         [Fact]

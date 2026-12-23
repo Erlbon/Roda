@@ -83,4 +83,4 @@ and the six XAML buttons in `SettingsUI.xaml`.
 `Roda.MenuBar/MachinesPanel.cs` was converted afterwards (21 Dec 2026): `Pill` (Add, Done, Start, Show, Stop, Remove from the list) is `RodaButton`, Edit is `RodaToggle`,
 Groups / A to Z are `RodaSegment` with `Tag="sel"`, the line buttons (Screen, Quadrum, Files) are `RodaButton`, the clickable tag chips and the "..." button are `RodaSegment`, and
 "Show hidden ones" is `RodaLinkButton`. They still act on mouse release, so the menu stays open as before. Chips that only show a mark stay plain labels.
-Still not Buttons: the "+" tile in `ProgramsMenu.xaml` and the task check boxes in `PanelWindow.Tasks.cs`: **decided as follow-up, not built.**
+The "+" tile in `ProgramsMenu.xaml` is now a `RodaButton` (it acts on the press, like the take-off button beside it, because the menu item around it takes the mouse). In `PanelWindow.Tasks.cs` the task ring (done / not done) and the remove sign are `RodaIconButton`s with the ring and the bin as their picture. No border-built buttons are left that this audit knows of.

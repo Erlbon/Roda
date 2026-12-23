@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Capio.Engine.Packages;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
@@ -13,17 +12,17 @@ namespace Roda.Programs
         public const string Key = "program-updates";
 
         /// <summary>The title and message for these updates; null when there are none (the alert goes).</summary>
-        public static (string Title, string Message)? Text(IReadOnlyList<PackageUpdate> updates)
+        public static (string Title, string Message)? Text(IReadOnlyList<Package> updates)
         {
             if (updates == null || updates.Count == 0) return null;
             string title = updates.Count == 1 ? L("1 program has an update") : F("{0} programs have updates", updates.Count);
 
-            List<string> names = updates.Select(u => u.Installed.Name).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
+            List<string> names = updates.Select(u => u.Name).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList();
             string list = names.Count <= 3
                 ? Join(names)
                 : F("{0}, {1}, {2} and {3} more", names[0], names[1], names[2], names.Count - 3);
 
-            int toCheck = updates.Count(u => u.Installed.Match == MatchConfidence.NameOnly);
+            int toCheck = updates.Count(u => u.Match == MatchConfidence.NameOnly);
             string message = toCheck == 0
                 ? list + "."
                 : list + ". " + (toCheck == 1
@@ -36,8 +35,8 @@ namespace Roda.Programs
         /// What makes two checks the same for the alert: the packages and the versions on offer. The alert is posted again
         /// only when this changes, so a dismissed alert stays away until something new comes.
         /// </summary>
-        public static string Signature(IReadOnlyList<PackageUpdate> updates) =>
-            string.Join("|", (updates ?? Array.Empty<PackageUpdate>())
+        public static string Signature(IReadOnlyList<Package> updates) =>
+            string.Join("|", (updates ?? Array.Empty<Package>())
                 .Select(u => (u.Key.ToString() + "@" + u.AvailableVersion).ToLowerInvariant())
                 .OrderBy(s => s, StringComparer.Ordinal));
 

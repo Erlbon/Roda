@@ -55,18 +55,27 @@ namespace Roda.Common.Updates
         /// <summary>"0.4.605", "0.4.605.45356" or "0.4.605+b12c0ed" give 0.4.605 (major.minor.build only).</summary>
         public static Version ParseVersion(string text)
         {
+            var v = ParsePartVersion(text);
+            return v == null ? null : Trim(v);
+        }
+
+        /// <summary>As <see cref="ParseVersion"/>, but a fourth number above 0 is kept: a part's 0.1.2.1 is a release
+        /// after 0.1.2. Roda's own fourth number comes from its commit, so Roda never reads itself with this.</summary>
+        public static Version ParsePartVersion(string text)
+        {
             if (string.IsNullOrWhiteSpace(text)) return null;
             string t = text.Trim();
             int cut = t.IndexOfAny(new[] { '+', '-', ' ' });
             if (cut >= 0) t = t.Substring(0, cut);
             if (!Version.TryParse(t, out var v)) return null;
-            return new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
+            return v.Revision > 0 ? v : Trim(v);
         }
 
         /// <summary>3024A: a look once a day, and one after each start: what a look finds is only in memory, so a
-        /// restarted Roda has nothing to show until it has looked.</summary>
-        public static bool LookIsDue(bool foundSinceStart, DateTime? lookedAt, DateTime now) =>
-            !foundSinceStart || lookedAt == null || now - lookedAt.Value >= TimeSpan.FromDays(1);
+        /// restarted Roda has nothing to show until it has looked. A look that failed for Roda or a part
+        /// (<paramref name="complete"/> false) is made again at the next hour.</summary>
+        public static bool LookIsDue(bool complete, DateTime? lookedAt, DateTime now) =>
+            !complete || lookedAt == null || now - lookedAt.Value >= TimeSpan.FromDays(1);
 
         /// <summary>True when the release is newer than the running Roda (major.minor.build).</summary>
         public static bool IsNewer(Version running, Version release)
@@ -142,8 +151,14 @@ namespace Roda.Common.Updates
         /// </summary>
         public static string HashFromSums(string sumsText, string fileName)
         {
-            if (string.IsNullOrEmpty(sumsText) || string.IsNullOrEmpty(fileName)) return null;
-            using var reader = new StringReader(sumsText);
+            if (string.IsNullOrEmpty(fileName)) return null;
+            return SumsLines(sumsText).FirstOrDefault(l => string.Equals(l.name, fileName, StringComparison.OrdinalIgnoreCase)).hex;
+        }
+
+        /// <summary>Each file a SHA256SUMS lists, with its fingerprint.</summary>
+        public static IEnumerable<(string hex, string name)> SumsLines(string sumsText)
+        {
+            using var reader = new StringReader(sumsText ?? "");
             string line;
             while ((line = reader.ReadLine()) != null)
             {
@@ -151,10 +166,8 @@ namespace Roda.Common.Updates
                 if (line.Length < 66) continue;
                 string hex = line.Substring(0, 64).ToLowerInvariant();
                 if (!IsSha256Hex(hex) || !char.IsWhiteSpace(line[64])) continue;
-                string name = line.Substring(65).TrimStart().TrimStart('*').Trim();
-                if (string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase)) return hex;
+                yield return (hex, line.Substring(65).TrimStart().TrimStart('*').Trim());
             }
-            return null;
         }
 
         /// <summary>

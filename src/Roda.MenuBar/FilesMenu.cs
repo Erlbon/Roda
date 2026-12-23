@@ -8,7 +8,7 @@
 // much, if at all"); their files still come up in Recent. Home, Program Files and the Recycle Bin are gone (the bin
 // cannot take a drop in a menu). Nothing waits: the folders' tops are read with a time limit (as 2833 B5), the sizes
 // and Recent by a walk in the background, and the menu shows them as soon as they are in.
-using Indago.Engine;
+using Roda.Common.Aliquid;
 using ManagedShell.Common.Enums;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -621,11 +621,10 @@ namespace Roda.MenuBar
         {
             _search = new TextBox
             {
-                MinWidth = 200, Text = typed, Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center,
+                MinWidth = 200, Text = typed, VerticalAlignment = VerticalAlignment.Center,
             };
             _search.CaretIndex = typed.Length;   // a refill while the user types must not throw the caret back to the start
-            _search.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
-            _search.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "RodaBarText");
+            _search.SetResourceReference(FrameworkElement.StyleProperty, "RodaSearchBox");
             System.Windows.Automation.AutomationProperties.SetName(_search, "Find a file");
             var hint = new TextBlock
             {
@@ -733,11 +732,11 @@ namespace Roda.MenuBar
         {
             try
             {
-                HostControl.OpenWindow(typed.Trim());
+                AliquidPrograms.OpenWindow(typed.Trim());
             }
             catch (Exception ex)
             {
-                ShellLogger.Warning($"MenuBar: Files: could not open {HostControl.WindowExeName}: {ex.Message}");
+                ShellLogger.Warning($"MenuBar: Files: could not open {AliquidPrograms.WindowExeName}: {ex.Message}");
             }
         }
 

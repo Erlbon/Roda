@@ -7,7 +7,7 @@ using System.ComponentModel;
 namespace Roda.Commands
 {
     /// <summary>
-    /// Roda addition (16 Dec 2026, 3240A, 3242A): "SoMe" in the Roda menu opens the chat window of the Garrio engine.
+    /// Roda addition (16 Dec 2026, 3240A, 3242A): "Garrio" in the Roda menu opens the chat window of the Garrio engine.
     /// The line is greyed with the reason while the engine is missing or not connected. Desktop build only.
     /// </summary>
     public class OpenSomeRoomCommand : IRodaCommand
@@ -54,9 +54,9 @@ namespace Roda.Commands
 
         public string Identifier => "OpenSoMe";
 
-        public string Description => "Opens the SoMe room: chat with the Garrio engine.";
+        public string Description => "Opens Garrio: your chats and messages.";
 
-        public string Label => AutoTranslate.Text("SoMe");
+        public string Label => AutoTranslate.Text("Garrio");
 
         public bool IsAvailable => true;
 

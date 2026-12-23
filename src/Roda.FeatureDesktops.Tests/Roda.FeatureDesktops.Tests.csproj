@@ -16,6 +16,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.FeatureDesktops\Roda.FeatureDesktops.csproj" />
+    <!-- otium.exe itself, so a change there that Roda cannot read fails here. It brings its own .NET, which this folder
+         does not have, so it runs from its own output folder. -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Otium\src\Otium.Cli\Otium.Cli.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" OutputItemType="OtiumProgram" />
   </ItemGroup>
+
+  <Target Name="NameOtiumFolder" AfterTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="OtiumFolder" Value="@(OtiumProgram->'%(RootDir)%(Directory)')" />
+    </ItemGroup>
+  </Target>
 
 </Project>

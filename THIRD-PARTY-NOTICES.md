@@ -57,6 +57,36 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## NABIZ (MIT)
+
+Source: https://github.com/Alperendmr/NABIZ-Advanced-Task-Manager, commit `6e851f4`, `Hardware.cs` (class `DiskPdh`).
+In Roda: `src/Roda.InfoStamp/DiskLoad.cs` (the busiest disk's active time from the performance counters, for the Tasks
+menu's disk graph, 21 Dec 2026).
+
+```
+MIT License
+
+Copyright (c) 2026 Alperen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Captura (MIT)
 
 Source: https://github.com/MathewSachin/Captura, `src/Captura/Windows/RegionPickerWindow.xaml.cs`.
@@ -179,15 +209,15 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Spoke-Indago (Apache 2.0)
+## Spoke-Aliquid (Apache 2.0)
 
-Source: https://github.com/Erlbon/Spoke-Indago, in `Spokes/Spoke-Indago` (a git submodule). Provides the NTFS
-file-search engine (`Indago.Engine`), `RodaFind.exe`, and `RodaSearchHost.exe`.
+Source: https://github.com/Erlbon/Spoke-Aliquid, in `Spokes/Spoke-Aliquid` (a git submodule). Provides the NTFS
+file-search engine (`Aliquid.Engine`), `RodaFind.exe`, and `RodaSearchHost.exe`.
 
 ## Spoke-Fanum (Apache 2.0) and the libraries it brings
 
-Source: https://github.com/Erlbon/Spoke-Fanum, in `Spokes/Spoke-Fanum` (a git submodule). Provides the screen-grabbing
-engine (`Fanum.Engine`), carrying adapted Captura and PowerToys notices above and shipping `Sdcb.SimdCodecs.Png` and
+Source: https://github.com/Erlbon/Spoke-Fanum, in `Spokes/Spoke-Fanum` (a git submodule). Roda's starting
+copy of the screen grabber (`fanum.exe`, `Fanum.Engine`), carrying adapted Captura and PowerToys notices above and shipping `Sdcb.SimdCodecs.Png` and
 `Sdcb.SimdCodecs.Webp` (MIT, Copyright (c) 2026 sdcb, https://github.com/sdcb/SimdCodecs), which land beside `Roda.exe`.
 Their notices are in `Spokes/Spoke-Fanum/THIRD-PARTY-NOTICES.md`.
 
@@ -277,8 +307,8 @@ SOFTWARE.
 
 ## Spoke-Capio (Apache 2.0) and the libraries it brings
 
-Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git submodule). Used by `src/Roda.Programs`
-and `RodaPrograms.exe` (10 Dec 2026). Spoke-Capio adapts code from UniGetUI (MIT) and ships Devolutions.Pinget.Core
+Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git submodule). The programs engine
+(`capio.exe`, a program of its own beside `Roda.exe` since 23 Dec 2026; desktop build only). Spoke-Capio adapts code from UniGetUI (MIT) and ships Devolutions.Pinget.Core
 and Devolutions.Psign.Core (both MIT), which land beside Roda.exe. Their notices are in
 `Spokes/Spoke-Capio/THIRD-PARTY-NOTICES.md` (distributed beside Roda.exe as `THIRD-PARTY-NOTICES-Capio.md`).
 
@@ -292,7 +322,7 @@ Serilog (Apache 2.0) and System.Text.Encoding.CodePages (MIT), which land beside
 ## Spoke-Otium (Apache 2.0)
 
 Source: https://github.com/Erlbon/Spoke-Otium, in `Spokes/Spoke-Otium` (a git submodule). The console games in the Games
-room (`Otium.Engine`, 16 Dec 2026; desktop build only). Its game names come from libretro-database (CC BY-SA 4.0); its
+room (`otium.exe`, a program of its own beside `Roda.exe` since 22 Dec 2026; desktop build only). Its game names come from libretro-database (CC BY-SA 4.0); its
 notices are in `Spokes/Spoke-Otium/THIRD-PARTY-NOTICES.md`.
 
 ares (https://github.com/ares-emulator/ares, ISC), which starts the games, is not part of Roda: the Spokes page fetches it

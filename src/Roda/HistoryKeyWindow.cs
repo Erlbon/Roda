@@ -48,6 +48,7 @@ namespace Roda
         {
             _mode = mode;
             _secrets = secrets;
+            ButtonLook.Use(this);
             Width = 480;
             SizeToContent = SizeToContent.Height;
             AllowsTransparency = true;
@@ -240,6 +241,8 @@ namespace Roda
 
         private void Go()
         {
+            // Saving may wait for Ego while the window keeps working: one press is enough
+            _go.IsEnabled = false;
             switch (_mode)
             {
                 case HistoryKeyMode.Blank:
@@ -254,6 +257,7 @@ namespace Roda
                     {
                         _problem.Text = "The old key is not the key Roda holds.";
                         _problem.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
+                        _go.IsEnabled = true;
                         return;
                     }
                     break;

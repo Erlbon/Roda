@@ -5,9 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Capio.Engine.Managers;
-using Capio.Engine.Operations;
-using Capio.Engine.Packages;
 using Roda.AppGrabber;
 using Roda.Programs;
 using Xunit;
@@ -16,24 +13,13 @@ namespace Roda.Programs.Tests
 {
     public class ProgramsTests
     {
-        private static PackageUpdate Update(string id, string name, string from, string to, MatchConfidence match = MatchConfidence.Confirmed) =>
-            new PackageUpdate
-            {
-                Installed = new InstalledPackage
-                {
-                    Key = new PackageKey("pinget", "winget", id),
-                    Name = name,
-                    InstalledVersion = from,
-                    LocalId = "ARP\\Machine\\X64\\" + id,
-                    Match = match,
-                },
-                AvailableVersion = to,
-            };
+        private static Package Update(string id, string name, string from, string to, MatchConfidence match = MatchConfidence.Confirmed) =>
+            new Package { Source = "winget", Id = id, Name = name, InstalledVersion = from, AvailableVersion = to, Match = match };
 
         [Fact]
         public void NoUpdatesMeansNoAlert()
         {
-            Assert.Null(UpdatesAlert.Text(Array.Empty<PackageUpdate>()));
+            Assert.Null(UpdatesAlert.Text(Array.Empty<Package>()));
             Assert.Null(UpdatesAlert.Text(null));
         }
 
@@ -145,12 +131,8 @@ namespace Roda.Programs.Tests
             Assert.False(RecommendedList.IsOpenSource(""));
         }
 
-        private static PackageUpdate ChocoUpdate(string id, string name = null) =>
-            new PackageUpdate
-            {
-                Installed = new InstalledPackage { Key = new PackageKey("chocolatey", "chocolatey", id), Name = name ?? id, InstalledVersion = "1.0", LocalId = "Chocolatey\\" + id },
-                AvailableVersion = "2.0",
-            };
+        private static Package ChocoUpdate(string id, string name = null) =>
+            new Package { Source = "chocolatey", Id = id, Name = name ?? id, InstalledVersion = "1.0", AvailableVersion = "2.0" };
 
         [Fact]
         public void UpdateNamesLoseTheirVersionAndTags()
@@ -164,7 +146,7 @@ namespace Roda.Programs.Tests
         [Fact]
         public void AnInstallTwinJoinsItsProgramAndAnOrphanStays()
         {
-            PackageUpdate zip = ChocoUpdate("7zip"), zipInstall = ChocoUpdate("7zip.install"), ahk = ChocoUpdate("autohotkey.portable");
+            Package zip = ChocoUpdate("7zip"), zipInstall = ChocoUpdate("7zip.install"), ahk = ChocoUpdate("autohotkey.portable");
             IReadOnlyList<UpdateRow> rows = UpdateRows.Fold(new[] { zip, zipInstall, ahk });
             Assert.Equal(2, rows.Count);
             UpdateRow joined = rows.Single(r => r.Main == zip);
@@ -176,8 +158,8 @@ namespace Roda.Programs.Tests
         public void AProgramGetsItsNameFromRodasListElseACleanOne()
         {
             IReadOnlyList<ProgramEntry> known = RecommendedList.Read();
-            Assert.Equal("7-Zip", UpdateRows.NiceName(ChocoUpdate("7zip").Installed, known));
-            Assert.Equal("Whatever", UpdateRows.NiceName(ChocoUpdate("whatever", "Whatever 3.1 (x64)").Installed, known));
+            Assert.Equal("7-Zip", UpdateRows.NiceName(ChocoUpdate("7zip"), known));
+            Assert.Equal("Whatever", UpdateRows.NiceName(ChocoUpdate("whatever", "Whatever 3.1 (x64)"), known));
         }
 
         [Fact]
@@ -209,15 +191,11 @@ namespace Roda.Programs.Tests
             var zilla = new ProgramEntry { Choco = "filezilla", Name = "FileZilla" };
             var gimp = new ProgramEntry { Id = "GIMP.GIMP.3", Choco = "gimp", Name = "GIMP" };
 
-            InstalledPackage Pkg(string manager, string source, string id, string version) => new InstalledPackage
+            Package Pkg(string source, string id, string version) => new Package { Source = source, Id = id, Name = id, InstalledVersion = version };
+            var installed = new CapioAnswer
             {
-                Key = new PackageKey(manager, source, id), Name = id, InstalledVersion = version, LocalId = id,
-            };
-            var installed = new ScanResult<InstalledPackage>(
-                new[] { Pkg("pinget", "winget", "Mozilla.Firefox", "146.0"), Pkg("chocolatey", "chocolatey", "git", "2.52.0"), Pkg("chocolatey", "chocolatey", "filezilla", "3.69") },
-                Array.Empty<string>())
-            {
-                Hidden = new[] { new HiddenProgram(new PackageKey("pinget", "winget", "VideoLAN.VLC"), "ARP\\Machine\\X64\\VLC", new PackageKey("chocolatey", "chocolatey", "vlc")) },
+                Items = new[] { Pkg("winget", "Mozilla.Firefox", "146.0"), Pkg("chocolatey", "git", "2.52.0"), Pkg("chocolatey", "filezilla", "3.69") },
+                Hidden = new[] { new HiddenProgram("winget", "VideoLAN.VLC", "chocolatey", "vlc") },
             };
 
             Assert.Equal("146.0", RecommendedList.InstalledAs(firefox, installed));
@@ -262,7 +240,7 @@ namespace Roda.Programs.Tests
             string file = Path.Combine(Path.GetTempPath(), "roda-programs-" + Guid.NewGuid().ToString("N") + ".json");
             try
             {
-                string Line(string id) => JsonSerializer.Serialize(new OperationResult { Kind = OperationKind.Install, Source = "winget", Id = id, Outcome = OperationOutcome.Done, Message = "ok" });
+                string Line(string id) => JsonSerializer.Serialize(new { kind = "install", source = "winget", id, outcome = "done", message = "ok" });
                 Assert.Empty(ProgramsService.ReadResults(file));
                 using (var helper = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
                 using (var writer = new StreamWriter(helper))

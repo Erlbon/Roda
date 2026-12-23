@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Roda.Common.Updates
@@ -30,12 +31,16 @@ namespace Roda.Common.Updates
         public bool Pinned { get; init; }
 
         /// <summary>The release's SHA256SUMS file (SHA256SUMS, SHA256SUMS.txt); null when it has none.</summary>
+        [JsonIgnore]
         public ReleaseFile Sums =>
             Assets.FirstOrDefault(a => a.Name.Equals("SHA256SUMS", StringComparison.OrdinalIgnoreCase) || a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
 
         /// <summary>The first file whose name fits the pattern ("*" stands for any run of characters); null when none.</summary>
         public ReleaseFile Find(string pattern) => string.IsNullOrEmpty(pattern) ? null : Assets.FirstOrDefault(a => ReleaseRules.NameFits(a.Name, pattern));
     }
+
+    /// <summary>What a repository's "latest release" link says: its tag, or that there is no release; neither when it cannot be read.</summary>
+    public readonly record struct LatestTag(string Tag, bool NoRelease);
 
     public static class ReleaseRules
     {
@@ -53,6 +58,25 @@ namespace Roda.Common.Updates
         /// <summary>The release page people can open.</summary>
         public static string ReleasesPage(string repository) => $"https://github.com/{repository}/releases";
 
+        /// <summary>The link that leads to the latest release's page; reading it does not count against the API's limit.</summary>
+        public static string LatestPage(string repository) => $"https://github.com/{repository}/releases/latest";
+
+        public static string TagPage(string repository, string tag) => $"https://github.com/{repository}/releases/tag/{Uri.EscapeDataString(tag)}";
+
+        public static string FileOfTag(string repository, string tag, string file) => $"https://github.com/{repository}/releases/download/{Uri.EscapeDataString(tag)}/{file}";
+
+        /// <summary>Reads where <see cref="LatestPage"/> points: ".../releases/tag/v5.1", or ".../releases" for a repository
+        /// with no release.</summary>
+        public static LatestTag TagFromLink(Uri location)
+        {
+            if (location == null || !location.IsAbsoluteUri || location.Host != "github.com") return default;
+            string path = location.AbsolutePath;
+            const string mark = "/releases/tag/";
+            int at = path.IndexOf(mark, StringComparison.Ordinal);
+            if (at >= 0 && path.Length > at + mark.Length) return new LatestTag(Uri.UnescapeDataString(path.Substring(at + mark.Length)), false);
+            return new LatestTag(null, path.EndsWith("/releases", StringComparison.Ordinal));
+        }
+
         private static readonly Regex DateTag = new Regex(@"^(\d{4})-(\d{2})-(\d{2})", RegexOptions.CultureInvariant);
 
         /// <summary>The version in a tag: from its first digit ("roda-0.4.770", "v9.2.0", "qemu-9.2.0-roda.1"); a date
@@ -63,7 +87,7 @@ namespace Roda.Common.Updates
             int first = tag.IndexOfAny("0123456789".ToCharArray());
             if (first < 0) return null;
             string text = DateTag.Replace(tag.Substring(first), "$1.$2.$3");
-            return UpdateRules.ParseVersion(text);
+            return UpdateRules.ParsePartVersion(text);
         }
 
         /// <summary>True when a file name fits a pattern with "*" for any run of characters (case ignored).</summary>
@@ -213,7 +237,7 @@ namespace Roda.Common.Updates
         {
             Repository = repository,
             Tag = version,
-            Version = UpdateRules.ParseVersion(version),
+            Version = UpdateRules.ParsePartVersion(version),
             Pinned = true,
             Assets = new[] { new ReleaseFile { Name = Uri.UnescapeDataString(new Uri(url).Segments.Last()), Size = size, Url = url, Sha256 = sha256 } },
         };

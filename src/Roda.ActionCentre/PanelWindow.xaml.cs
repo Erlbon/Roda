@@ -33,6 +33,9 @@ namespace Roda.ActionCentre
         /// <summary>Open: the whole panel is on screen. Closed, only the rail shows (2788B).</summary>
         public bool IsShown { get; private set; }
 
+        /// <summary>A right-click menu of something in the panel is open: an open menu holds the mouse.</summary>
+        internal bool MenuOpen => System.Windows.Input.Mouse.Captured is ContextMenu menu && menu.PlacementTarget is UIElement at && GetWindow(at) == this;
+
         /// <summary>Stepped aside for a full-screen program on its screen.</summary>
         private bool _yielded;
 
@@ -231,9 +234,15 @@ namespace Roda.ActionCentre
             FollowClock(IsShown ? 1 : 0);
         }
 
-        /// <summary>The time's strip spans the open content column (3120B); over the menu bar it is only the time (3890C).</summary>
-        private void FollowClock(double open) =>
-            _corner.FollowPanel(_barLinePx == 0 ? ContentEdge(open) : OnLeft ? int.MinValue : int.MaxValue);
+        /// <summary>The time's plate spans the open content column (3120B). On the menu bar's line it spans the whole open
+        /// panel (21 Dec 2026), or on a narrow screen only the time (3890C).</summary>
+        private void FollowClock(double open)
+        {
+            int edge = _barLinePx == 0 ? ContentEdge(open)
+                : Roda.Common.StatusColumn.ClockSpansPanel ? (OnLeft ? XFor(open) + _target.Width : XFor(open))
+                : OnLeft ? int.MinValue : int.MaxValue;
+            _corner.FollowPanel(edge);
+        }
 
         private (int Offset, int Top, int Width, int Height) _clip;
 
@@ -285,7 +294,10 @@ namespace Roda.ActionCentre
             }
             else
             {
-                var items = _center.Active.Select(a => AlertItem.FromActive(a, now, _foldChoice.TryGetValue(a.Id, out bool open) ? open : (bool?)null)).ToList();
+                var items = _center.Active
+                    .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held)
+                    .Select(g => AlertItem.FromActive(g.First(), now, _foldChoice.TryGetValue(g.First().Id, out bool open) ? open : (bool?)null, g.Count()))
+                    .ToList();
                 AlertList.ItemsSource = items;
                 ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
                 ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
@@ -297,8 +309,17 @@ namespace Roda.ActionCentre
             ShowAlertCount();
         }
 
-        private static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15,
-            new Duration(TimeSpan.FromSeconds(1.2))) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+        /// <summary>The slow pulse of a mark that says something is on: Presentation Mode's dot, the developer channel's icon,
+        /// the network icon's lights.</summary>
+        public static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = MakeSlowBlink();
+
+        private static System.Windows.Media.Animation.DoubleAnimation MakeSlowBlink()
+        {
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15, new Duration(TimeSpan.FromSeconds(1.2)))
+                { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(blink, 10);   // it can run all day, and the panel is a layered window
+            return blink;
+        }
 
         /// <summary>The pushpin (17 Dec 2026): stuck in with its shadow while pinned, the whole needle while not. The needle
         /// takes the text colour, or the plate's ink in a theme with plates.</summary>
@@ -362,7 +383,7 @@ namespace Roda.ActionCentre
 
         private void Dismiss_Click(object sender, RoutedEventArgs e)
         {
-            _center.Dismiss((Guid)((FrameworkElement)sender).Tag);
+            _center.DismissBundle((Guid)((FrameworkElement)sender).Tag);
         }
 
         // 1877B (6 Dec 2026): the alert's own button ("Restart Roda")

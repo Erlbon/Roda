@@ -74,7 +74,7 @@ namespace Roda.MenuBarExtensions
                                 new FileSearchMenuBarExtension(_appGrabber, _settings, _shellManager));
             System.Threading.Tasks.Task.Run(() =>
             {
-                try { Indago.Engine.HostControl.StartLocal(); }
+                try { Roda.Common.Aliquid.AliquidPrograms.StartLocal(); }
                 catch (System.Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning($"Search helper: could not start: {ex.Message}"); }
             });
 #else
@@ -95,6 +95,7 @@ namespace Roda.MenuBarExtensions
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Dnd),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Presenting),   // 3055A (14 Dec 2026)
                                 new DeveloperChannelMenuBarExtension(_settings),   // 3056A (14 Dec 2026)
+                                new InUseSignMenuBarExtension(),   // 935A: mic or camera in use
                                 new ActionCenterMenuBarExtension(_settings),
                                 // Roda change (4 Dec 2026, 1179B): the network item, left of the keyboard item (Settings tick)
                                 new NetworkMenuBarExtension(_settings),
@@ -102,8 +103,6 @@ namespace Roda.MenuBarExtensions
                                 new KeyboardLayoutMenuBarExtension(),
                                 // Roda addition (13 Dec 2026, 2891B): Logitech mice and keyboards, right of the keyboard layout item
                                 new MouseMenuBarExtension(),
-                                // Roda addition (16 Dec 2026, 3181A): CPU and RAM as two thin bars, off until ticked
-                                new MeterMenuBarExtension(),
                                 // Roda addition (13 Dec 2026, 1643A, 2920A): clipboard history button when moved to the menu bar
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Clipboard),
                                 // Roda change (10 Dec 2026, 2630C): no clock on the desktop build's menu bar; the status

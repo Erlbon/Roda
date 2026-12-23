@@ -5,16 +5,13 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Capio.Engine.Managers;
-using Capio.Engine.Operations;
-using Capio.Engine.Packages;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
 {
     /// <summary>
     /// One program of Roda's recommended list as the Programs menu shows it in its install mode: a row under its
-    /// category heading with a tick. Programs already on the PC are marked and left out of the list.
+    /// category heading with a tick. Programs already on the PC are marked.
     /// </summary>
     public sealed class ProgramOffer : INotifyPropertyChanged
     {
@@ -72,6 +69,8 @@ namespace Roda.Programs
         {
             IsInstalled = true;
             _ticked = false;
+            Changed(nameof(IsInstalled));
+            Changed(nameof(IsTicked));
         }
 
         /// <summary>The recommended list in the Programs menu's order, nothing ticked.</summary>
@@ -117,7 +116,7 @@ namespace Roda.Programs
         /// engine's warnings, one per line.</summary>
         public static async Task<string> MarkInstalledAsync(IEnumerable<ProgramOffer> offers)
         {
-            ScanResult<InstalledPackage> installed = await ProgramsService.Instance.ListInstalledAsync();
+            CapioAnswer installed = await ProgramsService.Instance.ListInstalledAsync();
             foreach (ProgramOffer offer in offers)
             {
                 if (RecommendedList.InstalledAs(offer.Entry, installed) != null) offer.SetInstalled();

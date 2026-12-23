@@ -188,7 +188,7 @@ namespace Roda.ActionCentre
             if (client == null) return;
             await using (client)
             {
-                await client.RevokeGrantAsync(callerId, secretId);
+                await client.RevokeSecretAsync(callerId, secretId);
             }
             await RefreshEgoPanelAsync();
         }

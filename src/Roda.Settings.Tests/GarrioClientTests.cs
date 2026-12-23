@@ -432,7 +432,6 @@ namespace Roda.Settings.Tests
         public void TheListsGarrioRowPutsTheProgramWhereRodaLooksForIt()
         {
             var part = SpokeList.BuiltInList().Single(p => p.Id == "garrio");
-            Assert.True(part.IsSeparate);
             Assert.Contains("GPL", part.Licence);
             string spokes = Path.Combine(Path.GetTempPath(), "spokes-folder");
             string folder = SpokeList.ResolveFolder(part.Folder, new PartPlaces { SpokesFolder = spokes });

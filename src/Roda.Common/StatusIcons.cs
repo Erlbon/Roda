@@ -37,6 +37,9 @@ namespace Roda.Common
         private const string WaveHigh = "M18.5 5.5a9 9 0 0 1 0 13";
         private const string MuteCross = "M16 9.5l5 5 M21 9.5l-5 5";
 
+        /// <summary>A terminal window with its prompt: the developer channel is on.</summary>
+        public const string Terminal = "M4 5h16v14H4z M8 9l3 3-3 3 M13 15h3";
+
         /// <summary>A magnifying glass: a ring and a handle.</summary>
         public const string Search = "M11.1 4.6a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M16.1 16.1l5 5";
 

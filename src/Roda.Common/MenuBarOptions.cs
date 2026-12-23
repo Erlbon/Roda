@@ -5,7 +5,8 @@ using System.Linq;
 namespace Roda.Common
 {
     /// <summary>
-    /// Roda addition (6 Dec 2026, 1901C): the order of the menu bar's right side, saved as one string of item ids.
+    /// Roda addition (6 Dec 2026, 1901C): the order of the menu bar's items, saved as one string of item ids: the left side's
+    /// menus (4212, 23 Dec 2026), then the right side.
     /// Unknown ids are dropped; ids missing from the saved string are put back where the default order has them
     /// (after the item they follow there), so a new item turns up in a sensible place.
     /// </summary>
@@ -18,10 +19,10 @@ namespace Roda.Common
         public const string Bluetooth = "Bluetooth";
         public const string Brightness = "Brightness";
         public const string ActionCentre = "ActionCentre";
+        public const string InUse = "InUse";   // 935A: microphone or camera in use; the desktop build only
         public const string WiFi = "WiFi";
         public const string Keyboard = "Keyboard";
         public const string Mouse = "Mouse";   // 2891B (13 Dec 2026): Logitech mice and keyboards; the desktop build only
-        public const string Meter = "Meter";   // 3181A (16 Dec 2026): CPU and RAM as two thin bars; off by default; the desktop build only
         public const string Clipboard = "Clipboard";   // 1643A, 2920A (13 Dec 2026): clipboard history; the desktop build only
         public const string Clock = "Clock";
         public const string Search = "Search";
@@ -32,6 +33,13 @@ namespace Roda.Common
         public const string Dnd = "Dnd";
         public const string Presenting = "Presenting";   // 3055A (14 Dec 2026), beside Dnd
         public const string PowerPlan = "PowerPlan";   // 3830A (18 Dec 2026), after the battery
+
+        // 4212 (23 Dec 2026): the left side's menus. The Roda menu is always first, so it has no id.
+        public const string Programs = "Programs";
+        public const string Places = "Places";
+        public const string Machines = "Machines";
+        public const string Tasks = "Tasks";
+        public const string SettingsMenu = "Settings";
 
         public static readonly IReadOnlyList<string> Default = new[]
         {
@@ -44,7 +52,8 @@ namespace Roda.Common
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
-            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Meter, Clipboard, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
+            Programs, Places, Machines, SettingsMenu, Tasks,
+            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
 #endif
         };
 

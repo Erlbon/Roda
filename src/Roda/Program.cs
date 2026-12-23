@@ -259,6 +259,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, RestartCommand>();
                     services.AddSingleton<IRodaCommand, ShowFilePropertiesCommand>();
                     services.AddSingleton<IRodaCommand, ShowRunDialogCommand>();
+                    services.AddSingleton<IRodaCommand, ShowPowerToolsCommand>();   // Roda addition (22 Dec 2026, 3986A)
                     services.AddSingleton<IRodaCommand, ShutDownCommand>();
                     services.AddSingleton<IRodaCommand, SleepCommand>();
                     services.AddSingleton<IRodaCommand, StartTaskManagerCommand>();
@@ -314,7 +315,7 @@ namespace Roda
 #if !RODAPE
             // 3070B 3071B (14 Dec 2026): the low-disk alert's buttons open "Free up space" (PEroxide and gdu)
             Roda.ActionCentre.AlertSources.OpenFreeSpace = Roda.MenuBar.FreeSpace.FreeSpaceWindow.ShowFor;
-            Roda.MenuBar.ProgramsMenu.AddWebApp = WebAppAdder.AddAsync;   // 3910C
+            Roda.MenuBar.ProgramsMenu.AddWebApp = WebAppAdder.AddAsync;   // 4223
             if (!SafeMode.On)   // 2838: the pipes, the Spokes and the rest of the extras stay off
             {
             // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first
@@ -368,6 +369,23 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.MuteProgram = (pid, mute) => { Roda.MenuBarExtensions.ProgramMute.Set(pid, mute); };
             // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            Roda.Common.Aliquid.AliquidPrograms.Folder = () => spokes.PlaceOf(spokes.Find("aliquid")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
+            Roda.ActionCentre.VigilProgram.Folder = () => spokes.PlaceOf(spokes.Find("vigil")).Folder ?? AppContext.BaseDirectory;
+            Roda.Programs.CapioClient.Folder = () => spokes.PlaceOf(spokes.Find("capio")).Folder ?? AppContext.BaseDirectory;
+            // Fanum runs as long as Roda does, so it is ended while its files change; Capio's work is waited for
+            Roda.Common.Fanum.FanumProgram.Folder = () => spokes.PlaceOf(spokes.Find("fanum")).Folder ?? AppContext.BaseDirectory;
+            Roda.MenuBar.Spokes.SpokeManager.LetGo = id =>
+            {
+                if (id == "fanum") System.Windows.Application.Current.Dispatcher.Invoke(Roda.MenuBarExtensions.ScreenGrabService.StopFanum);
+                else if (id == "capio") Roda.Programs.ProgramsService.Instance.Pause();
+                else if (id == "ego") EgoRuntime.StopDaemon();
+            };
+            spokes.Changed += id =>
+            {
+                if (id == "fanum") app.Dispatch(Roda.MenuBarExtensions.ScreenGrabService.StartAgain);
+                else if (id == "capio") Roda.Programs.ProgramsService.Instance.GoOn();
+            };
+            Roda.FeatureDesktops.Games.OtiumProgram.Folder = () => spokes.PlaceOf(spokes.Find("otium")).Folder ?? AppContext.BaseDirectory;
             Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
             {
                 var place = spokes.PlaceOf(spokes.Find(id));
@@ -388,6 +406,9 @@ namespace Roda
             }
 #endif
             StartupMarks.Mark("channels");
+#if !RODAPE
+            HangProbe.Listen();   // 2827: the watchdog's posted question, answered only while this thread takes clicks and keys
+#endif
             int exitCode = app.Run();
 #if !RODAPE
             TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
@@ -464,7 +485,7 @@ namespace Roda
         {
             if (_infoScreen == null) return;
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
-            int programs = Roda.Programs.ProgramsService.Instance.LastUpdates?.Items.Count(u => u.HeldBy == null) ?? 0;
+            int programs = Roda.Programs.ProgramsService.Instance.LastUpdates?.Items.Count(u => u.Hold == null) ?? 0;
             _infoScreen.SetUpdatesWaiting(programs + spokes.UpdatesReady().Count + (spokes.RodaReady != null ? 1 : 0));
         }
 

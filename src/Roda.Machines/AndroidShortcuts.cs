@@ -253,6 +253,19 @@ namespace Roda.Machines
             finally { Marshal.FinalReleaseComObject(link); }
         }
 
+        /// <summary>New arguments for a shortcut; everything else in it stays.</summary>
+        public static void WriteArguments(string path, string arguments)
+        {
+            var link = (IShellLinkW)new CShellLink();
+            try
+            {
+                ((IPersistFile)link).Load(path, 2);   // STGM_READWRITE
+                link.SetArguments(arguments);
+                ((IPersistFile)link).Save(path, true);
+            }
+            finally { Marshal.FinalReleaseComObject(link); }
+        }
+
         public static string ReadArguments(string path)
         {
             var link = (IShellLinkW)new CShellLink();

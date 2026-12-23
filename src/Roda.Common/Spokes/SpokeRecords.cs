@@ -95,6 +95,9 @@ namespace Roda.Common.Spokes
         public bool OwnSetup { get; init; }
         /// <summary>The version its own setup recorded; null otherwise.</summary>
         public string OwnVersion { get; init; }
+        /// <summary>For a Spoke that runs from the starting copy beside Roda.exe, that copy's version; null otherwise.
+        /// <see cref="Folder"/> is then Roda's own, so nothing may replace or remove it.</summary>
+        public Version Carried { get; init; }
     }
 
     public static class SpokeRecords
@@ -125,7 +128,7 @@ namespace Roda.Common.Spokes
         /// </summary>
         public static PartPlace Locate(PartEntry e, string ownFolder, ISpokeRegistry registry, string oldFolder = null)
         {
-            if (e == null || !e.IsSeparate) return new PartPlace();
+            if (e == null) return new PartPlace();
             string name = NameOf(e);
             SpokeRecord record = name != null ? registry?.Read(name) : null;
             bool ownSetup = record != null && !record.ByRoda;
@@ -136,6 +139,18 @@ namespace Roda.Common.Spokes
             if (!there && !string.IsNullOrEmpty(oldFolder) && PartFiles.IsThere(oldFolder, e.Check))
                 return new PartPlace { Folder = oldFolder, There = true, OwnSetup = ownSetup, OwnVersion = ownSetup ? record.Version : null };
             return new PartPlace { Folder = ownFolder, There = there, OwnSetup = there && ownSetup, OwnVersion = there && ownSetup ? record.Version : null };
+        }
+
+        /// <summary>
+        /// Roda's setup carries a starting copy of some Spokes beside Roda.exe (22 Dec 2026: none is built in). That copy
+        /// is used until a newer one is in the Spoke's own folder, and again when an update of Roda carries a newer one.
+        /// </summary>
+        public static PartPlace OrCarried(PartEntry e, PartPlace own, string rodaFolder, Func<string, Version> versionOf)
+        {
+            if (NameOf(e) == null || own.OwnSetup || !PartFiles.IsThere(rodaFolder, e.Check)) return own;
+            Version carried = versionOf(Path.Combine(rodaFolder, e.Check));
+            if (own.There && !(carried > versionOf(Path.Combine(own.Folder, e.Check)))) return own;
+            return new PartPlace { Folder = rodaFolder, There = true, Carried = carried };
         }
 
         /// <summary>What the manager records after Add or Update of a Spoke (2673A).</summary>

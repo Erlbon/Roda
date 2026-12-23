@@ -69,6 +69,13 @@ namespace Roda.Common
             catch { return ""; }
         }
 
+        /// <summary>What the program of a task calls itself, for a task that need not have a window.</summary>
+        public static string OfTask(int pid, string exe)
+        {
+            string name = exe.Contains("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) ? StoreName((uint)pid) : null;
+            return string.IsNullOrWhiteSpace(name) ? DescriptionOrFile(exe) : name;
+        }
+
         private static uint PidOf(IntPtr h)
         {
             GetWindowThreadProcessId(h, out uint pid);

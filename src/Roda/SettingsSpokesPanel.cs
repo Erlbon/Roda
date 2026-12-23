@@ -95,7 +95,7 @@ namespace Roda
         // 0 an update is ready, 1 on this PC, 2 can be added, 3 cannot be added now
         private static int groupOf(PartState s) =>
             s.Status == PartStatus.UpdateReady ? 0
-            : s.Status == PartStatus.Installed || s.Status == PartStatus.BuiltIn ? 1
+            : s.Status == PartStatus.Installed ? 1
             : s.Status == PartStatus.NotInstalled ? 2
             : 3;
 
@@ -174,9 +174,6 @@ namespace Roda
             string text;
             switch (s.Status)
             {
-                case PartStatus.BuiltIn:
-                    text = DisplayString.Translate("Built into Roda: it is updated with Roda.");
-                    break;
                 case PartStatus.Installed when s.OwnSetup:
                     // 2625B: a Spoke its own setup put here; its own setup updates and removes it
                     text = s.Installed != null
@@ -184,18 +181,18 @@ namespace Roda
                         : DisplayString.Translate("Installed by its own setup. Its own setup updates and removes it.");
                     break;
                 case PartStatus.Installed:
-                    text = s.Installed != null
-                        ? string.Format(DisplayString.Translate("Installed: {0}."), s.Installed)
+                    text = s.InstalledName != null
+                        ? string.Format(DisplayString.Translate("Installed: {0}."), s.InstalledName)
                         : DisplayString.Translate("Installed (it came with Roda's setup or was put there by hand).");
-                    if (s.NewerNeedsRoda && s.Available != null)
-                        text += " " + string.Format(DisplayString.Translate("{0} is out, but it needs a newer Roda: update Roda first."), s.Available);
+                    if (s.NewerNeedsRoda)
+                        text += " " + string.Format(DisplayString.Translate("{0} is out, but it needs a newer Roda: update Roda first."), s.AvailableName);
                     break;
                 case PartStatus.UpdateReady:
-                    text = string.Format(DisplayString.Translate("Installed: {0}. Update ready: {1} ({2})."), s.Installed, s.Available, UpdateRules.SizeText(s.Size));
+                    text = string.Format(DisplayString.Translate("Installed: {0}. Update ready: {1} ({2})."), s.InstalledName, s.AvailableName, UpdateRules.SizeText(s.Size));
                     break;
                 case PartStatus.NotInstalled:
                     text = s.Size > 0
-                        ? string.Format(DisplayString.Translate("Not installed: {0}, {1}."), s.Available, UpdateRules.SizeText(s.Size))
+                        ? string.Format(DisplayString.Translate("Not installed: {0}, {1}."), s.AvailableName, UpdateRules.SizeText(s.Size))
                         : DisplayString.Translate("Not installed.");
                     break;
                 case PartStatus.NotReleased:
@@ -227,13 +224,13 @@ namespace Roda
             }
             var manager = SpokeManager.Instance;
             var record = manager.Records.Get(part.Id);
-            line("Version", state.Installed?.ToString() ?? (state.Status == PartStatus.Installed ? DisplayString.Translate("not known") : null));
+            line("Version", state.InstalledName ?? (state.Status == PartStatus.Installed ? DisplayString.Translate("not known") : null));
             if (record != null) line("Installed", record.When.ToString("d MMM yyyy HH:mm"));
-            if (state.Available != null) line("Newest release", state.Available.ToString());
+            line("Newest release", state.AvailableName);
             if (state.Size > 0) line("Size", UpdateRules.SizeText(state.Size));
             line("Licence", part.Licence == null ? null : DisplayString.Translate(part.Licence));
             if (part.NeededBy != null) line("Needed by", DisplayString.Translate(part.NeededBy));
-            if (part.IsSeparate) line("Folder", manager.PlaceOf(part).Folder);
+            line("Folder", manager.PlaceOf(part).Folder);
             if (part.Repository != null)
             {
                 var repo = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = muted };
@@ -304,7 +301,7 @@ namespace Roda
             try
             {
                 var lookup = manager.LookupOf(part);
-                if (lookup == null || lookup.Error != null)
+                if (lookup == null || (lookup.Error != null && lookup.File == null))
                 {
                     showSpokeProgress(part.Id, DisplayString.Translate("Asking GitHub..."));
                     lookup = await manager.LookUpAsync(part);
@@ -324,7 +321,7 @@ namespace Roda
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
                     string.Format(DisplayString.Translate("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
-                        part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, folder),
+                        part.ShownName, state.AvailableName ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, folder),
                     state.CanUpdate ? DisplayString.Translate("Update a part") : DisplayString.Translate("Add a part"),
                     DisplayString.Translate("Download"));
                 if (!yes) { showSpokeProgress(part.Id, null); return false; }
@@ -355,6 +352,7 @@ namespace Roda
                 ? "{0} matches the checksum published beside it and is in place."
                 : "{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
             afterPartChanged(part);
+            if (part.Id == "aliquid") await Task.Run(Roda.Common.Aliquid.AliquidPrograms.RenewHelper);
             return true;
         }
 
@@ -382,6 +380,7 @@ namespace Roda
                 await Roda.ActionCentre.InfoScreenAgent.StopAsync(SpokeManager.Instance.FolderOf(part));
                 return true;
             }
+            if (part.Id == "aliquid") await Roda.Common.Aliquid.AliquidPrograms.CloseWindowsAsync(SpokeManager.Instance.FolderOf(part));
             string question = SpokeManager.RunningQuestion?.Invoke(part.Id);
             if (question == null) return true;
             if (!await askAsync(DisplayString.Translate(question), DisplayString.Translate("Garrio is running"), DisplayString.Translate("Stop and continue"))) return false;

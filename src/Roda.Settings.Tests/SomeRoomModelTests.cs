@@ -23,11 +23,94 @@ namespace Roda.Settings.Tests
 
         private object Field(string cmd, string key) => _sent.Last(s => s.Cmd == cmd).Fields.First(f => f.Key == key).Value;
 
+        [Fact]
+        public void A_Facebook_session_is_taken_only_once_the_home_page_is_reached()
+        {
+            var cookies = new[] { ("c_user", "100"), ("xs", "s"), ("datr", "d"), ("locale", "nb_NO") };
+            Assert.Null(FacebookSession.From("https://www.facebook.com/checkpoint/?next=x", cookies));
+            Assert.Null(FacebookSession.From("https://www.facebook.com/", new[] { ("datr", "d") }));
+            var session = JsonDocument.Parse(FacebookSession.From("https://www.facebook.com/?sk=welcome", cookies)).RootElement;
+            Assert.Equal(new[] { "c_user", "datr", "xs" }, session.EnumerateObject().Select(c => c.Name).OrderBy(n => n));
+        }
+
         private void ConnectedDemoAccount()
         {
             _m.AddAccount("prpl-demo", "anna");
             Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
             Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+        }
+
+        [Fact]
+        public void AGroupThatIsOffSignsItsAccountsOffAndOnlyThoseOnAgain()
+        {
+            foreach (var id in new[] { "work", "mine" })
+            {
+                Event($"{{\"event\":\"account_added\",\"account\":\"{id}\",\"protocol\":\"prpl-demo\",\"name\":\"{id}\"}}");
+                Event($"{{\"event\":\"account_state\",\"account\":\"{id}\",\"state\":2}}");
+                Event($"{{\"event\":\"conversation\",\"conversation\":\"c-{id}\",\"account\":\"{id}\",\"title\":\"Bo\",\"kind\":\"dm\"}}");
+                Event($"{{\"event\":\"message\",\"conversation\":\"c-{id}\",\"account\":\"{id}\",\"id\":\"1\",\"from\":\"bo\",\"text\":\"hi\",\"time\":\"2026-12-16T10:00:00Z\"}}");
+            }
+            _m.SetEngine(GarrioState.Connected, "");
+            var area = _m.AddArea("Work", "GroupWork");
+            _m.PutInArea("work", area);
+            _m.TurnArea(area, false);
+            _m.Move("work", "mine");
+            Assert.Equal(new object[] { "work" }, _sent.Where(s => s.Cmd == "disable_account").Select(s => s.Fields[0].Value));
+            Assert.Equal((1, 0), (_m.UnreadTotal, _m.UnreadIn(area)));
+            Assert.Equal("mine", _m.Accounts.Single(_m.InView).Id);
+
+            // Removed while off: the account comes back by itself, once
+            Event("{\"event\":\"account_state\",\"account\":\"work\",\"state\":0}");
+            _m.RemoveArea(area);
+            Event("{\"event\":\"account_state\",\"account\":\"work\",\"state\":2}");
+            Assert.Equal(new object[] { "work" }, _sent.Where(s => s.Cmd == "enable_account").Select(s => s.Fields[0].Value));
+            Assert.Equal(2, _m.UnreadTotal);
+        }
+
+        [Fact]
+        public void AGroupsHoursMayRunPastMidnightAndBelongToTheDayTheyBegan()
+        {
+            var night = new SomeRoomModel.Area { Timed = true, From = 22 * 60, To = 6 * 60, Days = new List<DayOfWeek> { DayOfWeek.Friday } };
+            var friday = new DateTime(2026, 12, 18);
+            Assert.False(night.Active(friday.AddHours(5)));
+            Assert.True(night.Active(friday.AddHours(23)));
+            Assert.True(night.Active(friday.AddHours(29)));
+            Assert.False(night.Active(friday.AddHours(30)));
+            Assert.False(night.Active(friday.AddHours(47)));
+            Assert.Equal(friday.AddDays(7).AddHours(22), night.Wakes(friday.AddHours(23)));
+        }
+
+        [Fact]
+        public void ACallIsOneAtATimeAndIsToldToBeOverWhenTheEngineGoes()
+        {
+            var told = new List<string>();
+            _m.CallChanged += call => told.Add(call.State + " " + call.Reason);
+            Event("{\"event\":\"ready\",\"calls\":true}");
+            _m.SetEngine(GarrioState.Connected, "");
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"prpl-hehoe-whatsmeow\",\"name\":\"WhatsApp\",\"settings\":[{\"key\":\"send_receipts\",\"type\":\"boolean\"}]}]}");
+            _m.AddAccount(SomeRoomModel.WhatsApp, "4712345678");
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"1@s.whatsapp.net\",\"account\":\"acc1\",\"title\":\"Anna\",\"kind\":\"dm\"}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"2@g.us\",\"account\":\"acc1\",\"title\":\"All\",\"kind\":\"group\"}");
+            var anna = _m.Conversations.Single(c => !c.Group);
+            Assert.True(_m.Calls(anna));
+            Assert.False(_m.Calls(_m.Conversations.Single(c => c.Group)));
+
+            Event("{\"event\":\"call\",\"account\":\"acc1\",\"call_id\":\"R1\",\"conversation\":\"1@s.whatsapp.net\",\"name\":\"+1\",\"incoming\":true,\"video\":true,\"state\":\"ringing\",\"media_port\":5,\"media_key\":\"k\"}");
+            Assert.Equal(("Anna", 5, true), (_m.OnCall.Name, _m.OnCall.Port, _m.OnCall.Incoming));
+            _m.StartCall(anna, true);
+            Assert.DoesNotContain(_sent, s => s.Cmd == "call");
+            _m.Answer();
+            Assert.Equal("R1", Field("call_answer", "call_id"));
+
+            Event("{\"event\":\"call\",\"account\":\"acc1\",\"call_id\":\"another\",\"state\":\"ended\",\"reason\":\"busy\"}");
+            Assert.NotNull(_m.OnCall);
+            _m.SetEngine(GarrioState.Stopped, "gone");
+            Assert.Null(_m.OnCall);
+            Assert.Equal(new[] { "ringing ", "ended failed" }, told);
+            _m.HangUp();
+            Assert.DoesNotContain(_sent, s => s.Cmd == "call_end");
         }
 
         [Fact]
@@ -72,6 +155,126 @@ namespace Roda.Settings.Tests
             Assert.True(a.NeedsPassword && !a.PasswordRejected && a.NeedsAttention);
             Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
             Assert.False(a.NeedsAttention);
+        }
+
+        [Fact]
+        public void OldMessagesFromANewLinkAreShownInTimeOrderAndAreNotUnread()
+        {
+            ConnectedDemoAccount();
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"account\":\"acc1\",\"title\":\"Otto\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"account\":\"acc1\",\"text\":\"new\",\"time\":\"2026-12-21T10:00:00Z\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"account\":\"acc1\",\"text\":\"last week\",\"time\":\"2026-12-14T10:00:00Z\",\"old\":true}");
+
+            var chat = _m.Conversations.Single();
+            Assert.Equal(new[] { "last week", "new" }, chat.Lines.Select(l => l.Text));
+            Assert.Equal(1, chat.Unread);
+        }
+
+        [Fact]
+        public void TheListIsInOrderOfLatestActivityAndASearchFindsChatsThenOtherPeople()
+        {
+            ConnectedDemoAccount();
+            foreach (var id in new[] { "4740000001@s.whatsapp.net", "4740000002@s.whatsapp.net" })
+                Event("{\"event\":\"conversation\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"title\":\"" + (id[9] == '1' ? "Kari Old" : "Kari New") + "\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"4740000002@s.whatsapp.net\",\"account\":\"acc1\",\"text\":\"a\",\"time\":\"2026-12-20T10:00:00Z\",\"old\":true}");
+            Event("{\"event\":\"message\",\"conversation\":\"4740000001@s.whatsapp.net\",\"account\":\"acc1\",\"text\":\"b\",\"time\":\"2026-12-01T10:00:00Z\",\"old\":true}");
+            var a = _m.Accounts.Single();
+            a.Contacts = new() { ("4740000003@s.whatsapp.net", "Kari Zed"), ("4740000002@s.whatsapp.net", "Kari New"), ("4790000000@s.whatsapp.net", "Ola") };
+
+            Assert.Equal(new[] { "Kari New", "Kari Old" }, _m.ChatsOf(a).Select(c => c.Title));
+            Assert.Equal(new[] { "Kari Zed" }, _m.PeopleOf(a, "kari").Select(p => p.Name));
+            Assert.Equal(new[] { "Ola" }, _m.PeopleOf(a, "+47 900").Select(p => p.Name));
+        }
+
+        [Fact]
+        public void NoWhatsAppIdIsShownAndAMessageWithNothingInItMakesNoRow()
+        {
+            var kari = WhatsAppChat();
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp (whatsmeow)\"}]}");
+            Assert.Equal("WhatsApp", _m.ProtocolName(SomeRoomModel.WhatsApp));
+            Assert.Equal("+47 900 00 000", SomeRoomModel.Called("4790000000@s.whatsapp.net", "4790000000@s.whatsapp.net"));
+            Assert.Equal("Unknown person", SomeRoomModel.Called("129876543210987", "129876543210987@lid"));
+            Assert.Equal("#general", SomeRoomModel.Called("", "#general"));
+
+            string start = "{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"" + kari.Id + "\",";
+            Event(start + "\"id\":\"n\",\"text\":\"\"}");
+            Assert.Empty(kari.Lines);
+            Event(start + "\"id\":\"f\",\"text\":\"\",\"attachments\":[{\"id\":\"f\",\"name\":\"photo.jpg\"}]}");
+            Assert.Single(kari.Lines);
+
+            // The same in history already saved
+            var csv = "time,from,own,text,id,attachments\r\n2026-01-01T10:00:00Z,x,0,,e,\r\n2026-01-01T10:01:00Z,x,0,,g,\"[{\"\"name\"\":\"\"a.png\"\"}]\"\r\n";
+            var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv });
+            _m.Handle("history", body);
+            Assert.Equal(new[] { "g", "f" }, kari.Lines.Select(l => l.Id));
+        }
+
+        [Fact]
+        public void AMessengerAccountDoesWhatWhatsAppDoesAndShowsNoRawId()
+        {
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.Messenger + "\",\"name\":\"Facebook Messenger\",\"settings\":[{\"key\":\"send_receipts\",\"type\":\"bool\"}]}]}");
+            Account("fb", SomeRoomModel.Messenger);
+            Assert.Equal("fb", Field("groups", "account"));
+            Event("{\"event\":\"groups\",\"account\":\"fb\",\"items\":[{\"id\":\"555\",\"name\":\"\"}]}");
+            Assert.Equal("Unnamed group", _m.Accounts.Single().Groups.Single().Name);
+            Assert.Equal("Unknown person", SomeRoomModel.Called("1003", "1003"));
+            Assert.Equal("Otto", SomeRoomModel.Called("Otto", "1002"));
+        }
+
+        [Fact]
+        public void TwoChatsThatAreOneKeepTheirLinesAndAStoredFileIsAskedForByItsId()
+        {
+            ConnectedDemoAccount();
+            Event("{\"event\":\"conversation\",\"conversation\":\"hidden\",\"account\":\"acc1\",\"title\":\"Otto\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"hidden\",\"account\":\"acc1\",\"id\":\"m1\",\"text\":\"first\","
+                + "\"attachments\":[{\"id\":\"a1\",\"name\":\"photo.jpg\",\"stored\":true}]}");
+            _m.Select(_m.Conversations.Single());
+            Event("{\"event\":\"conversation\",\"conversation\":\"number\",\"account\":\"acc1\",\"title\":\"+1\"}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"number\",\"account\":\"acc1\",\"title\":\"Otto Address\"}");
+            Event("{\"event\":\"conversation_removed\",\"conversation\":\"hidden\",\"account\":\"acc1\",\"replaced_by\":\"number\"}");
+
+            var kept = _m.Conversations.Single();
+            Assert.Equal(("number", "Otto Address"), (kept.Id, kept.Title));
+            Assert.Same(kept, _m.Selected);
+            _m.OpenAttachment(kept, kept.Lines.Single().Attachments.Single());
+            Assert.Equal("a1", Field("open_attachment", "attachment"));
+
+            string ready = null;
+            _m.FileReady += (id, path) => ready = path;
+            Event("{\"event\":\"attachment\",\"attachment\":\"a1\",\"path\":\"copy\"}");
+            Assert.Equal("copy", ready);
+        }
+
+        [Fact]
+        public void APictureShownInTheChatIsAskedForOnceAndItsFailureIsNotToldWhileASavedOnesIs()
+        {
+            ConnectedDemoAccount();
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"account\":\"acc1\",\"title\":\"Otto\"}");
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"account\":\"acc1\",\"id\":\"m1\",\"text\":\"\",\"attachments\":["
+                + "{\"id\":\"a1\",\"name\":\"one.jpg\",\"stored\":true},{\"id\":\"a2\",\"name\":\"two.jpg\",\"stored\":true}]}");
+            var chat = _m.Conversations.Single();
+            var files = chat.Lines.Single().Attachments;
+            string ready = null, failed = null;
+            _m.FileReady += (id, path) => ready = id;
+            _m.Failed += (command, why) => failed = why;
+
+            _m.Preview(chat, files[0]);
+            _m.Preview(chat, files[0]);
+            _m.OpenAttachment(chat, files[1]);
+            Assert.Equal(2, _sent.Count(s => s.Cmd == "open_attachment"));
+
+            // Answered in order: the preview's picture, then the file that was to be saved
+            Event("{\"event\":\"attachment\",\"attachment\":\"a1\",\"path\":\"copy1\"}");
+            Assert.Equal("copy1", files[0].Copy);
+            Assert.Null(ready);
+            Event("{\"event\":\"error\",\"text\":\"Cannot get the file: gone\"}");
+            Assert.Equal("gone", failed);
+
+            failed = null;
+            files[0].Asked = false;
+            _m.Preview(chat, files[0]);
+            Event("{\"event\":\"error\",\"text\":\"Cannot get the file: gone\"}");
+            Assert.Null(failed);
         }
 
         [Fact]
@@ -211,6 +414,7 @@ namespace Roda.Settings.Tests
             Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"anna\",\"own\":true,\"text\":\"hello\"}");
             Assert.Single(c.Lines);
 
+            Event("{\"event\":\"sent\",\"conversation\":\"c1\",\"ok\":true}");
             Assert.True(_m.SendText("lost"));
             Event("{\"event\":\"sent\",\"conversation\":\"c1\",\"ok\":false,\"text\":\"offline\"}");
             Assert.True(c.Lines.Last().Failed);
@@ -290,6 +494,338 @@ namespace Roda.Settings.Tests
             Assert.Equal("You", _m.Conversations.Single().Lines.Single().From);
         }
 
+        [Fact]
+        public void OnlyYourOwnSentMessageCanBeDeletedAndOnceDeletedItStaysEmpty()
+        {
+            var kari = WhatsAppChat();
+            string start = "{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"" + kari.Id + "\",";
+            Event(start + "\"id\":\"theirs\",\"text\":\"hello\",\"time\":\"2026-01-02T10:00:00Z\"}");
+            Event(start + "\"id\":\"mine\",\"own\":true,\"text\":\"oops\",\"time\":\"2026-01-02T10:01:00Z\"}");
+            var theirs = kari.Lines.Single(l => l.Id == "theirs");
+            var mine = kari.Lines.Single(l => l.Id == "mine");
+
+            _m.Delete(kari, theirs);
+            Assert.DoesNotContain(_sent, s => s.Cmd == "delete");
+            Assert.True(_m.CanDelete(kari, mine));
+            _m.Delete(kari, mine);
+            Assert.Equal("mine", Field("delete", "message_id"));
+            Assert.Equal(kari.Id, Field("delete", "conversation"));
+
+            // A refusal is told; the message stays
+            string failed = null;
+            _m.Failed += (command, why) => failed = command;
+            Event("{\"event\":\"error\",\"text\":\"Cannot delete the message: the server refused it\"}");
+            Assert.Equal("delete", failed);
+            Assert.Equal("oops", mine.Text);
+
+            // Done: the message itself says so, with no second row quoting what was taken back
+            Event(start + "\"id\":\"r1\",\"own\":true,\"deletes\":\"mine\",\"text\":\"Deleted a message: oops\"}");
+            Assert.True(mine.Deleted);
+            Assert.Equal("", mine.Text);
+            Assert.Equal(2, kari.Lines.Count);
+            Assert.False(_m.CanDelete(kari, mine));
+
+            // Nobody else's deletion empties your message, and theirs keeps its words as before
+            Event(start + "\"id\":\"r2\",\"deletes\":\"theirs\",\"text\":\"Deleted a message: hello\"}");
+            Assert.False(theirs.Deleted);
+            Assert.Equal("hello", theirs.Text);
+        }
+
+        [Fact]
+        public void AMessageDeletedEarlierIsStillEmptyWhenHistoryBringsItBack()
+        {
+            var kari = WhatsAppChat();
+            var csv = "time,from,own,text,id,attachments\r\n2026-01-01T10:00:00Z,me,1,oops,mine,\r\n2026-01-01T10:05:00Z,me,1,Deleted a message: oops,deletes:mine,\r\n";
+            var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv });
+            _m.Handle("history", body);
+            var line = Assert.Single(kari.Lines);
+            Assert.True(line.Deleted);
+            Assert.Equal("", line.Text);
+        }
+
+        [Fact]
+        public void YourNameForAPersonStaysAndANumberTitleTakesTheNameOnceItIsKnown()
+        {
+            ConnectedDemoAccount();
+            const string kai = "4740000001@s.whatsapp.net", bo = "4740000002@s.whatsapp.net";
+            foreach (var id in new[] { kai, bo })
+                Event("{\"event\":\"conversation\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"title\":\"" + id + "\"}");
+            var first = _m.Conversations.Single(c => c.Id == kai);
+            var second = _m.Conversations.Single(c => c.Id == bo);
+
+            _m.Rename("acc1", kai, " Kai at work ");
+            Event("{\"event\":\"contacts\",\"account\":\"acc1\",\"items\":[{\"id\":\"" + kai + "\",\"name\":\"Kai N\"},{\"id\":\"" + bo + "\",\"name\":\"Bo\"}]}");
+            Assert.Equal("Kai at work", first.Title);
+            Assert.Equal("Bo", second.Title);
+            _m.Rename("acc1", kai, "");
+            Assert.Equal("Kai N", first.Title);
+        }
+
+        [Fact]
+        public void TheServiceSaysWhereAChatIsKeptAndWhenItWasLastWrittenIn()
+        {
+            ConnectedDemoAccount();
+            var a = _m.Accounts.Single();
+            Event("{\"event\":\"conversation\",\"conversation\":\"x\",\"account\":\"acc1\",\"title\":\"Ann\"}");
+            var c = _m.ChatsOf(a).Single();
+            // Unknown time is not old
+            Assert.False(_m.Older(c));
+            Event("{\"event\":\"conversation\",\"conversation\":\"x\",\"account\":\"acc1\",\"title\":\"Ann\",\"folder\":\"e2ee_cutover_pending\",\"last_activity\":\"2025-03-01T10:00:00Z\"}");
+            Assert.True(_m.Older(c));
+            Assert.Equal("Message requests", _m.Place(a, c).Folder);
+            Event("{\"event\":\"conversation\",\"conversation\":\"x\",\"account\":\"acc1\",\"title\":\"Ann\",\"folder\":\"e2ee_cutover\"}");
+            Assert.Equal("", _m.Place(a, c).Folder);
+        }
+
+        [Fact]
+        public void ServicesStayInTheOrderTheyWereDraggedInto()
+        {
+            foreach (var id in new[] { "a", "b", "c" })
+                _m.Accounts.Add(new SomeRoomModel.Account { Id = id });
+            _m.Move("c", "a");
+            Assert.Equal(new[] { "c", "a", "b" }, _m.Ordered.Select(x => x.Id));
+            _m.Move("c", "b");
+            Assert.Equal(new[] { "a", "b", "c" }, _m.Ordered.Select(x => x.Id));
+        }
+
+        [Fact]
+        public void DiscordsFriendsShowOnlyInASearchAndItsChannelsSitUnderTheirServer()
+        {
+            _m.AddAccount(SomeRoomModel.Discord, "me");
+            Event("{\"event\":\"account_added\",\"account\":\"d\",\"protocol\":\"prpl-garrio-discord\",\"name\":\"me\"}");
+            Event("{\"event\":\"contacts\",\"account\":\"d\",\"items\":[{\"id\":\"1\",\"name\":\"#general · Lounge\"},{\"id\":\"2\",\"name\":\"Mo\"}]}");
+            var a = _m.Accounts.Single();
+            Assert.Empty(_m.PeopleOf(a, ""));
+            Assert.Equal("Mo", Assert.Single(_m.PeopleOf(a, "mo")).Name);
+            Event("{\"event\":\"conversation\",\"conversation\":\"1\",\"account\":\"d\",\"title\":\"#general · Lounge\",\"kind\":\"group\"}");
+            Assert.Equal(("Lounge", false, "#general"), _m.Place(a, _m.ChatsOf(a).Single()));
+        }
+
+        private SomeRoomModel.Account DiscordWithRooms()
+        {
+            _m.AddAccount(SomeRoomModel.Discord, "me");
+            Event("""{"event":"account_added","account":"d","protocol":"prpl-garrio-discord","name":"me"}""");
+            Event("""{"event":"account_state","account":"d","state":2}""");
+            Event("""{"event":"conversation","conversation":"garrio-dm-1","account":"d","title":"#general · Lounge"}""");
+            Event("""{"event":"contacts","account":"d","items":[{"id":"1","name":"#general · Lounge"},{"id":"2","name":"#music · Lounge"},{"id":"3","name":"#rules · Lounge"}]}""");
+            return _m.Accounts.Single();
+        }
+
+        private string[] Listed(SomeRoomModel.Account a) => _m.RoomsOf(a, "Lounge").Where(r => r.Listed).Select(r => r.Name).ToArray();
+
+        [Fact]
+        public void AServerListsTheRoomsChosenAndFollowsANewOneWithoutShowingIt()
+        {
+            var a = DiscordWithRooms();
+            Assert.Equal(new[] { "#general" }, Listed(a));
+            var open = _m.Conversations.Single();
+            _m.Select(open);
+
+            _m.SetRoom("d", "2", true);
+            Assert.Equal("2", Field("open_dm", "contact"));
+            Event("""{"event":"conversation","conversation":"garrio-dm-2","account":"d","title":"#music · Lounge"}""");
+            Assert.Same(open, _m.Selected);
+            Assert.Equal(new[] { "#general", "#music" }, Listed(a));
+
+            Event("""{"event":"message","conversation":"garrio-dm-2","account":"d","text":"hi"}""");
+            Assert.Equal(1, _m.UnreadTotal);
+            _m.SetRoom("d", "2", false);
+            Assert.Equal(0, _m.UnreadTotal);
+            Assert.Equal(new[] { "#general" }, Listed(a));
+        }
+
+        [Fact]
+        public void AChangedMessageTakesItsPreviewAndReactionsAndIsNotANewOne()
+        {
+            DiscordWithRooms();
+            var c = _m.Conversations.Single();
+            Event("""{"event":"message","conversation":"garrio-dm-1","account":"d","id":"m","text":"look","attachments":[{"id":"p","name":"a.png"}]}""");
+            Event("""{"event":"message_changed","conversation":"garrio-dm-1","account":"d","id":"m","text":"look: News","reactions":[{"emoji":"+","count":2,"own":true}],"attachments":[{"id":"p"},{"id":"q","name":"preview.jpg","stored":true}]}""");
+            var line = Assert.Single(c.Lines);
+            Assert.Equal("look: News", line.Text);
+            Assert.Equal(new SomeRoomModel.Reaction("+", 2, true), Assert.Single(line.Reactions));
+            Assert.Equal(new[] { "a.png", "preview.jpg" }, line.Attachments.Select(f => f.Name));
+            Assert.Equal(1, c.Unread);
+        }
+
+        [Fact]
+        public void OnlyWebAddressesInAMessageAreLinksWithoutTheSentencesPunctuation()
+        {
+            string text = "See (https://example.com/a_(b)), <http://example.org>. Not file:///c:/x or javascript:alert(1), nor https://...";
+            var links = SomeRoomModel.Links(text);
+            Assert.Equal(new[] { "https://example.com/a_(b)", "http://example.org" }, links.Select(l => text.Substring(l.Start, l.Length)));
+        }
+
+        [Fact]
+        public void ChatsOlderThanTheDateGoIntoOlderUnlessFavouriteOrUnread()
+        {
+            ConnectedDemoAccount();
+            foreach (var (id, when) in new[] { ("old", "2026-01-05"), ("pinned", "2026-01-06"), ("new", "2026-12-20") })
+            {
+                Event("{\"event\":\"conversation\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"title\":\"" + id + " one\"}");
+                Event("{\"event\":\"message\",\"conversation\":\"" + id + "\",\"account\":\"acc1\",\"text\":\"x\",\"time\":\"" + when + "T10:00:00Z\",\"old\":true}");
+            }
+            var a = _m.Accounts.Single();
+            _m.SetFavourite("acc1", "pinned", true);
+            _m.SetSince(new DateTime(2026, 6, 1));
+
+            Assert.Equal("old", Assert.Single(_m.ChatsOf(a), _m.Older).Id);
+            _m.ChatsOf(a, "old").Single().Unread = 1;
+            Assert.DoesNotContain(_m.ChatsOf(a), _m.Older);
+        }
+
+        [Fact]
+        public void AnAccountTakesYourLabelAndAWhatsAppNumberIsTheOneTheServiceSays()
+        {
+            _m.AddAccount(SomeRoomModel.WhatsApp, "40000123");
+            Event("{\"event\":\"account_added\",\"account\":\"wa\"}");
+            var a = _m.Accounts.Single();
+            Assert.Equal("40000123", a.Title);
+            Event("{\"event\":\"account_state\",\"account\":\"wa\",\"state\":2,\"self\":\"4740000123:7@s.whatsapp.net\",\"self_name\":\"Kai\"}");
+            Assert.Equal(("+47 400 00 123", "Kai"), (a.Title, a.SelfName));
+            _m.Rename("wa", "", "Work phone");
+            Assert.Equal("Work phone", a.Title);
+        }
+
+        [Fact]
+        public void AnAccountsSettingsAreReadAsTheyAreAndOnlyChangesAreSent()
+        {
+            ConnectedDemoAccount();
+            Dictionary<string, object> read = null;
+            _m.SettingsRead += (account, values) => read = values;
+            Assert.True(_m.AskSettings("acc1"));
+            Event("{\"event\":\"account_settings\",\"account\":\"acc1\",\"values\":{\"send_receipts\":false,\"proxy\":\"\",\"port\":6697}}");
+            Assert.Equal((false, "", 6697), ((bool)read["send_receipts"], (string)read["proxy"], (int)read["port"]));
+            _m.ChangeSettings("acc1", new Dictionary<string, object> { ["send_receipts"] = true });
+            Assert.Equal("acc1", Field("set_settings", "account"));
+        }
+
+        [Fact]
+        public void AWipedMessageOfYourOwnShowsAsDeletedAndAFailedWipeIsSaid()
+        {
+            var kari = WhatsAppChat();
+            var csv = "time,from,own,text,id,attachments\r\n2026-01-01T10:00:00Z,me,1,\"\",mine,,deleted\r\n";
+            var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv });
+            _m.Handle("history", body);
+            Assert.True(Assert.Single(kari.Lines).Deleted);
+
+            string failed = null;
+            _m.Failed += (command, why) => failed = command;
+            Event("{\"event\":\"error\",\"text\":\"Cannot remove it from history: it is locked\"}");
+            Assert.Equal("wipe", failed);
+        }
+
+        [Fact]
+        public void AReelOrVideoLinkInAMessageCanBePlayedAndOtherLinksCannot()
+        {
+            Assert.Equal("https://www.facebook.com/share/r/Abc123xyZ/", SomeRoomModel.ReelLink("Look https://www.facebook.com/share/r/Abc123xyZ/\n» Reel"));
+            Assert.Equal("https://facebook.com/reel/2540908846401546", SomeRoomModel.ReelLink("(https://facebook.com/reel/2540908846401546)."));
+            Assert.Null(SomeRoomModel.ReelLink("https://www.facebook.com/someone and https://example.com/reel/1"));
+        }
+
+        private SomeRoomModel.Conversation WhatsAppChat(bool newPlugin = true)
+        {
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.WhatsApp + "\",\"name\":\"WhatsApp\",\"settings\":["
+                + (newPlugin ? "{\"key\":\"send_receipts\",\"type\":\"bool\"}" : "") + "]}]}");
+            Account("wa", SomeRoomModel.WhatsApp);
+            Event("{\"event\":\"conversation\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"title\":\"Kari\",\"kind\":\"dm\"}");
+            return _m.Conversations.Single(c => c.AccountId == "wa");
+        }
+
+        [Fact]
+        public void AnOlderWhatsAppPluginIsAskedForNothingItCannotDo()
+        {
+            var kari = WhatsAppChat(newPlugin: false);
+            _m.Select(kari);
+            _m.SetFront(true);
+            _m.Typed(true);
+            Assert.False(_m.HasExtras(kari));
+            Assert.Null(_m.Picture("wa", kari.Id));
+            Assert.DoesNotContain(_sent, s => s.Cmd is "watch" or "mark_read" or "typing" or "groups" or "avatar");
+        }
+
+        [Fact]
+        public void OthersSeeReadAndOnlineOnlyForAWhatsAppChatWithTheWindowInFront()
+        {
+            var kari = WhatsAppChat();
+            Account("irc", "prpl-ircv3");
+            Event("{\"event\":\"conversation\",\"account\":\"irc\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+
+            _m.Select(kari);
+            _m.Typed(true);
+            Assert.DoesNotContain(_sent, s => s.Cmd is "watch" or "mark_read" or "typing");
+
+            _m.SetFront(true);
+            _m.Typed(true);
+            _m.Typed(true);   // said once, not at every key
+            Assert.Equal(true, Field("watch", "on"));
+            Assert.Single(_sent, s => s.Cmd == "mark_read");
+            Assert.Single(_sent, s => s.Cmd == "typing");
+
+            _sent.Clear();
+            _m.SetFront(false);
+            Assert.Equal(new[] { "typing", "watch" }, _sent.Select(s => s.Cmd));
+            Assert.Equal(false, Field("watch", "on"));
+
+            _sent.Clear();
+            _m.SetFront(true);
+            _m.Select(_m.Conversations.Single(c => c.AccountId == "irc"));
+            _m.Typed(true);
+            Assert.Equal(false, Field("watch", "on"));
+            Assert.DoesNotContain(_sent, s => s.Cmd == "typing");
+        }
+
+        [Fact]
+        public void FilesAndAReplyGoWithTheSendWhichStandsUntilTheEngineSaysHowItWent()
+        {
+            var kari = WhatsAppChat();
+            Event("{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"id\":\"m1\",\"from\":\"4790000000@s.whatsapp.net\",\"text\":\"the drawing?\"}");
+            _m.Select(kari);
+
+            Assert.True(_m.SendText("here", new[] { "drawing.png" }, kari.Lines.Single()));
+            var reply = (Dictionary<string, object>)Field("send", "reply_to");
+            Assert.Equal(("m1", "4790000000@s.whatsapp.net", "the drawing?"), (reply["id"], reply["from"], reply["text"]));
+            Assert.Equal(new[] { "drawing.png" }, (string[])Field("send", "files"));
+            Assert.False(_m.SendText("too soon"));
+
+            // The engine's own copy, quote line and all, takes the place of the line that stood for it
+            Event("{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"id\":\"m2\",\"own\":true,\"text\":\"> Kari: the drawing?\\nhere\","
+                + "\"reply_to\":{\"id\":\"m1\",\"from_name\":\"Kari\",\"text\":\"the drawing?\"}}");
+            Event("{\"event\":\"sent\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ok\":true}");
+            Assert.Equal(new[] { "the drawing?", "here" }, kari.Lines.Select(l => l.Text));
+            Assert.Equal("Kari", kari.Lines.Last().ReplyTo.From);
+
+            Assert.True(_m.SendText("", new[] { "birds.wav" }));
+            Event("{\"event\":\"sent\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ok\":false}");
+            Assert.True(kari.Lines.Last().Failed);
+        }
+
+        [Fact]
+        public void ReadShowsUnderTheNewestReadAndDeliveredUnderANewerUnreadOne()
+        {
+            var kari = WhatsAppChat();
+            foreach (var id in new[] { "a", "b", "c" })
+                Event("{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"id\":\"" + id + "\",\"own\":true,\"text\":\"" + id + "\"}");
+            string Receipt(string state, string ids) =>
+                "{\"event\":\"receipt\",\"account\":\"wa\",\"conversation\":\"4790000000@s.whatsapp.net\",\"ids\":" + ids + ",\"state\":\"" + state + "\",\"by\":\"x\"}";
+
+            Event(Receipt("delivered", "[\"a\",\"b\",\"c\"]"));
+            Event(Receipt("read", "[\"a\",\"b\"]"));
+            Event(Receipt("delivered", "[\"b\"]"));   // late: read stays read
+
+            Assert.Equal(new[] { ("c", SomeRoomModel.Receipt.Delivered), ("b", SomeRoomModel.Receipt.Read) },
+                SomeRoomModel.Marks(kari).Select(m => (m.Line.Id, m.Receipt)));
+        }
+
+        [Theory]
+        [InlineData("a.png", new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, false, SomeRoomModel.FileKind.Photo)]
+        [InlineData("a.gif", new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, true, SomeRoomModel.FileKind.Document)]
+        [InlineData("a.m4a", new byte[] { 0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32 }, false, SomeRoomModel.FileKind.Audio)]
+        [InlineData("a.mp4", new byte[] { 0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32 }, false, SomeRoomModel.FileKind.Video)]
+        [InlineData("a.wav", new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45 }, false, SomeRoomModel.FileKind.Document)]
+        public void AFileIsSaidToGoAsWhatTheEngineWillSendItAs(string name, byte[] head, bool moving, SomeRoomModel.FileKind kind) =>
+            Assert.Equal(kind, SomeRoomModel.SendsAs(name, head, moving));
+
         private void Account(string id, string protocol)
         {
             Event("{\"event\":\"account_added\",\"account\":\"" + id + "\",\"protocol\":\"" + protocol + "\",\"name\":\"anna\"}");
@@ -297,7 +833,7 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void EachServiceHasATabOfItsOwnAndAChatOrMessageStaysInItsAccounts()
+        public void AChatOrMessageStaysInItsAccounts()
         {
             Account("work", "prpl-teams");
             Account("home", "prpl-discord");
@@ -308,15 +844,7 @@ namespace Roda.Settings.Tests
             var work = _m.Conversations.Single(c => c.AccountId == "work");
             var home = _m.Conversations.Single(c => c.AccountId == "home");
             Assert.Empty(work.Lines);
-            Assert.Equal(new[] { "prpl-teams", "prpl-discord" }, _m.Tabs);
-            Assert.Equal((0, 1), (_m.UnreadIn("prpl-teams"), _m.UnreadIn("prpl-discord")));
-
-            _m.Select(work);
-            _m.ShowTab("prpl-discord");
-            Assert.Null(_m.Selected);   // the work chat never shows under the private tab
-            _m.Select(home);
-            _m.ShowTab("prpl-teams");
-            Assert.Same(work, _m.Selected);
+            Assert.Equal((0, 1), (work.Unread, home.Unread));
         }
 
         [Fact]

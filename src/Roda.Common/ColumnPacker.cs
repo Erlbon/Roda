@@ -34,6 +34,10 @@ namespace Roda.Common
             return Split(heights, columns);
         }
 
+        /// <summary>4220: the height at which the Programs menu starts a new column: half the room there is, or the tallest
+        /// block when that needs more. Pack still goes taller when the width runs out.</summary>
+        public static double WideRoom(IReadOnlyList<double> heights, double room) => Math.Min(room, Math.Max(room / 2, heights.Max()));
+
         /// <summary>The split of the blocks, in order, into k columns with the shortest tallest column (k at most the
         /// number of blocks; no column is left empty).</summary>
         public static List<List<int>> Split(IReadOnlyList<double> heights, int k)
