@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Windows;
 using Roda.ActionCentre;
 using Roda.Common.Garrio;
+using Roda.Common;
 
 namespace Roda
 {
@@ -48,6 +49,7 @@ namespace Roda
         {
             if (_client != null) return;
             _options ??= GarrioOptions.Load();
+            ReadAreas();
             var client = _client = new GarrioClient(_options);
             Model.SetEngine(client.State, client.Reason);
             client.StateChanged += state => OnUi(() => Model.SetEngine(state, client.Reason));
@@ -89,6 +91,47 @@ namespace Roda
             }
             _options ??= GarrioOptions.Load();
             await GarrioClient.QuitEngineAsync(_options, TimeSpan.FromSeconds(10));
+        }
+
+        private static string AreasFile => System.IO.Path.Combine(Roda.Places.RodaFolder.LocalData, "garrio-groups.json");
+
+        private sealed class KeptAreas
+        {
+            public List<SomeRoomModel.Area> Groups { get; set; } = new List<SomeRoomModel.Area>();
+            public List<string> SignedOff { get; set; } = new List<string>();
+        }
+
+        private static bool _areasRead;
+
+        // Kept here and not by the window: an account may answer while the window is closed
+        private static void ReadAreas()
+        {
+            if (_areasRead) return;
+            _areasRead = true;
+            try
+            {
+                if (System.IO.File.Exists(AreasFile)
+                    && System.Text.Json.JsonSerializer.Deserialize<KeptAreas>(System.IO.File.ReadAllText(AreasFile)) is { } kept)
+                    Model.ReadAreas(kept.Groups, kept.SignedOff);
+            }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning("Garrio: cannot read your groups: " + e.Message);
+            }
+            Model.AreasChanged += KeepAreas;
+        }
+
+        private static void KeepAreas()
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(AreasFile));
+                System.IO.File.WriteAllText(AreasFile, System.Text.Json.JsonSerializer.Serialize(new KeptAreas { Groups = Model.Areas, SignedOff = new List<string>(Model.SignedOffByArea) }));
+            }
+            catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+            {
+                RodaMessage.Show(e.Message, "Garrio", RodaMessageImage.Warning);
+            }
         }
 
         private static bool Send(string cmd, (string Key, object Value)[] fields)
