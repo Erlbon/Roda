@@ -10,7 +10,7 @@
 //
 // Second slice (11 Dec 2026: 2625B 2627A 2628A 2673A 2674A 2675A 2677A): a Spoke's registry record (SpokeRecords), the
 // uninstaller's list of what the manager put outside Roda's folder, the signature check for parts with a "signer"
-// (PartSignature), and Roda's WineDroid as a part.
+// (PartSignature), and Roda's Aesop Fenestra as a part.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

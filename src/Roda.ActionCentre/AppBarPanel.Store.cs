@@ -113,7 +113,7 @@ namespace Roda.ActionCentre
             {
                 StoreJob job = _android?.StoreJobs.FirstOrDefault();
                 GetAppsDetail.Text = job != null ? string.Join(" · ", new[] { job.Name, Text(StoreRules.JobText(job, DateTime.UtcNow)) }.Where(t => t != null))
-                    : _android?.StoreNeedsNewer == true ? Text("Needs a newer WineDroid") : "";
+                    : _android?.StoreNeedsNewer == true ? Text("Needs a newer Aesop Fenestra") : "";
                 GetAppsDetail.Visibility = GetAppsDetail.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             Tick();
@@ -194,16 +194,16 @@ namespace Roda.ActionCentre
             {
                 case StoreStage.NoEngine:
                     Say("Android apps are not set up yet.");
-                    Offer("Set up Android apps...", true, _android.OfferWineDroid);
+                    Offer("Set up Android apps...", true, _android.OfferAesopFenestra);
                     break;
                 case StoreStage.TooOld:
-                    Say("This needs a newer WineDroid, the part of Roda that runs Android apps.");
+                    Say("This needs a newer Aesop Fenestra, the part of Roda that runs Android apps.");
                     Offer("Look for a newer one...", true, _android.ShowEnginePart);
                     break;
                 case StoreStage.PickedTooOld:
-                    Say("This needs a newer WineDroid. The one in use is one you picked yourself.");
+                    Say("This needs a newer Aesop Fenestra. The one in use is one you picked yourself.");
                     Offer("Use Roda's own", true, _android.UseRodasEngine);
-                    Offer("Use another one...", false, _android.OfferWineDroid);
+                    Offer("Use another one...", false, _android.OfferAesopFenestra);
                     break;
                 case StoreStage.NoList:
                     Say("F-Droid has thousands of free apps with open source code. Roda needs its list of them first.");

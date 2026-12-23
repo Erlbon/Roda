@@ -160,7 +160,7 @@ namespace Roda.Places
         /// <summary>The Roda folder's Spokes: one folder per Spoke, Spokes\&lt;Name&gt; (2771B).</summary>
         public static string Spokes => Path.Combine(Root, "Spokes");
 
-        // The Roda folder's other subfolders (Machines, QEMU, Drivers, Android, WineDroid, scrcpy) are named in
+        // The Roda folder's other subfolders (Machines, QEMU, Drivers, Android, Aesop Fenestra, scrcpy) are named in
         // Roda.Machines' RodaDrive, from Root.
 
         // Roda's own small files

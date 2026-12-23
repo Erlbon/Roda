@@ -1,6 +1,6 @@
 // Roda addition (23 Dec 2026, 2669A, 4230A-4235A, ROADMAP 3ad). Licensed under the Apache License 2.0, like the rest of this tree.
-// "Get apps from F-Droid": Roda's side of WineDroid's "fdroid" commands (item 9 of the contract in
-// docs/android-room-handover.md). WineDroid fetches, checks and installs; Roda asks it and shows the answers, and
+// "Get apps from F-Droid": Roda's side of Aesop Fenestra's "fdroid" commands (item 9 of the contract in
+// docs/android-room-handover.md). Aesop Fenestra fetches, checks and installs; Roda asks it and shows the answers, and
 // fetches nothing from F-Droid itself, not even the pictures. Every call runs off the UI thread. The work lives here and
 // not in the panel, so it goes on when the panel closes.
 #if !RODAPE
@@ -24,7 +24,7 @@ namespace Roda.MenuBar
         private const int StoreRows = 50;
         private const int PicturesAtATime = 10;   // the pictures of one run come all at once, so the first rows get theirs early
 
-        // WineDroid answers "busy" to a second refresh, get or images, so these take turns
+        // Aesop Fenestra answers "busy" to a second refresh, get or images, so these take turns
         private readonly SemaphoreSlim _oneRun = new SemaphoreSlim(1, 1);
 
         private StoreState _store;
@@ -67,9 +67,9 @@ namespace Roda.MenuBar
             StoreHasChanged();
             Task.Run(() =>
             {
-                WineDroid engine = Engine();
-                bool canGet = engine != null && engine.Can(WineDroidFeature.FDroid);
-                bool picked = engine != null && string.Equals(engine.Exe, _settings.WineDroidPath, StringComparison.OrdinalIgnoreCase);
+                AesopFenestra engine = Engine();
+                bool canGet = engine != null && engine.Can(AesopFenestraFeature.FDroid);
+                bool picked = engine != null && string.Equals(engine.Exe, _settings.AesopFenestraPath, StringComparison.OrdinalIgnoreCase);
                 StoreStage stage = StoreRules.Stage(engine != null, canGet, picked, Directory.Exists(RodaDrive.Android), null);
                 lock (_gate)
                 {
@@ -130,7 +130,7 @@ namespace Roda.MenuBar
             StoreHasChanged();
             Task.Run(() =>
             {
-                FDroidResult r = RunFDroid(e => e.RunFDroid(WineDroidArgs.FDroidSearch(words, Locale, rows), stop: mine.Token));
+                FDroidResult r = RunFDroid(e => e.RunFDroid(AesopFenestraArgs.FDroidSearch(words, Locale, rows), stop: mine.Token));
                 FDroidList list = r.Ok ? FDroidOutput.List(r.Answer) : null;
                 List<StoreApp> apps = list?.Apps.Select(ToStore).ToList();
                 bool old = list != null && (list.Stale || UpdateRules.LookIsDue(true, _settings.AndroidListFetchedAt, DateTime.Now));
@@ -161,7 +161,7 @@ namespace Roda.MenuBar
             if (app == null) return;
             Task.Run(() =>
             {
-                FDroidResult r = RunFDroid(e => e.RunFDroid(WineDroidArgs.FDroidInfo(app.Package, Locale), stop: mine.Token));
+                FDroidResult r = RunFDroid(e => e.RunFDroid(AesopFenestraArgs.FDroidInfo(app.Package, Locale), stop: mine.Token));
                 StoreApp page = r.Ok && FDroidOutput.App(r.Answer) is FDroidApp info ? ToStore(info) : null;
                 lock (_gate)
                 {
@@ -176,7 +176,7 @@ namespace Roda.MenuBar
             });
         }
 
-        /// <summary>The pictures WineDroid has not fetched yet, some at a time. A Get or a newer list goes first.</summary>
+        /// <summary>The pictures Aesop Fenestra has not fetched yet, some at a time. A Get or a newer list goes first.</summary>
         private void FetchPictures()
         {
             var mine = new CancellationTokenSource();
@@ -199,7 +199,7 @@ namespace Roda.MenuBar
                     {
                         FDroidResult r;
                         await _oneRun.WaitAsync(mine.Token);
-                        try { r = RunFDroid(e => e.RunFDroid(WineDroidArgs.FDroidImages(some, Locale), stop: mine.Token)); }
+                        try { r = RunFDroid(e => e.RunFDroid(AesopFenestraArgs.FDroidImages(some, Locale), stop: mine.Token)); }
                         finally { _oneRun.Release(); }
                         if (!r.Ok)
                         {
@@ -258,9 +258,9 @@ namespace Roda.MenuBar
             await ReadUpdatesAsync();
         }
 
-        private FDroidResult FetchList(WineDroid engine, string forPackage, CancellationToken stop)
+        private FDroidResult FetchList(AesopFenestra engine, string forPackage, CancellationToken stop)
         {
-            FDroidResult r = engine.RunFDroid(WineDroidArgs.FDroidRefresh(), p => Report(forPackage, p), stop);
+            FDroidResult r = engine.RunFDroid(AesopFenestraArgs.FDroidRefresh(), p => Report(forPackage, p), stop);
             if (r.Ok) _settings.AndroidListFetchedAt = DateTime.Now;
             return r;
         }
@@ -273,11 +273,11 @@ namespace Roda.MenuBar
             if (stop == null) return;
             FDroidResult r = await InTurnAsync(app.Package, stop.Token, e =>
             {
-                FDroidResult got = e.RunFDroid(WineDroidArgs.FDroidGet(app.Package), p => Report(app.Package, p), stop.Token);
-                if (got.Code is "index_stale" or "gone")   // WineDroid does not refresh: a list too old to fetch from, or one that names a file F-Droid no longer has, gets a newer list first, then the app
+                FDroidResult got = e.RunFDroid(AesopFenestraArgs.FDroidGet(app.Package), p => Report(app.Package, p), stop.Token);
+                if (got.Code is "index_stale" or "gone")   // Aesop Fenestra does not refresh: a list too old to fetch from, or one that names a file F-Droid no longer has, gets a newer list first, then the app
                 {
                     FDroidResult list = FetchList(e, app.Package, stop.Token);
-                    got = list.Ok ? e.RunFDroid(WineDroidArgs.FDroidGet(app.Package), p => Report(app.Package, p), stop.Token) : list;
+                    got = list.Ok ? e.RunFDroid(AesopFenestraArgs.FDroidGet(app.Package), p => Report(app.Package, p), stop.Token) : list;
                 }
                 if (got.Ok)
                 {
@@ -353,9 +353,9 @@ namespace Roda.MenuBar
             StoreHasChanged();
         }
 
-        /// <summary>Runs one job when it is its turn, and an app's only while the app is closed (4233A): WineDroid changes
+        /// <summary>Runs one job when it is its turn, and an app's only while the app is closed (4233A): Aesop Fenestra changes
         /// the app where it lies.</summary>
-        private async Task<FDroidResult> InTurnAsync(string package, CancellationToken stop, Func<WineDroid, FDroidResult> run)
+        private async Task<FDroidResult> InTurnAsync(string package, CancellationToken stop, Func<AesopFenestra, FDroidResult> run)
         {
             lock (_gate) _askedPictures?.Cancel();
             try
@@ -389,14 +389,14 @@ namespace Roda.MenuBar
                 }
         }
 
-        /// <summary>The WineDroid that runs the app, by its command line: its window may not be there yet.</summary>
+        /// <summary>The Aesop Fenestra that runs the app, by its command line: its window may not be there yet.</summary>
         private static Process RunningApp(string package)
         {
             Process found = null;
             if (package == null) return null;
-            foreach (Process p in WineDroidProcesses())
+            foreach (Process p in AesopFenestraProcesses())
             {
-                if (found == null && WineDroidArgs.Launches(Remote.CommandLineOf(p.Id), package)) found = p;
+                if (found == null && AesopFenestraArgs.Launches(Remote.CommandLineOf(p.Id), package)) found = p;
                 else p.Dispose();
             }
             return found;
@@ -407,8 +407,8 @@ namespace Roda.MenuBar
             lock (_gate) return _jobs.Any(j => j.Package == package && j.Step != StoreStep.Waiting && j.Step != StoreStep.WaitingUntilClosed);
         }
 
-        private FDroidResult RunFDroid(Func<WineDroid, FDroidResult> run) =>
-            Engine() is WineDroid engine ? run(engine) : new FDroidResult { Message = L("Android apps are not set up yet. \"Add app...\" offers to set them up.") };
+        private FDroidResult RunFDroid(Func<AesopFenestra, FDroidResult> run) =>
+            Engine() is AesopFenestra engine ? run(engine) : new FDroidResult { Message = L("Android apps are not set up yet. \"Add app...\" offers to set them up.") };
 
         // ---- Updates (4233A) ----
 
@@ -460,7 +460,7 @@ namespace Roda.MenuBar
         /// signature is another than F-Droid's is not among them (item 7 of the contract).</summary>
         private async Task ReadUpdatesAsync()
         {
-            FDroidResult r = await Task.Run(() => RunFDroid(e => e.RunFDroid(WineDroidArgs.FDroidUpdates(Locale))));
+            FDroidResult r = await Task.Run(() => RunFDroid(e => e.RunFDroid(AesopFenestraArgs.FDroidUpdates(Locale))));
             lock (_gate)
             {
                 _updatesProblem = ProblemOf(r);
@@ -482,9 +482,9 @@ namespace Roda.MenuBar
 
         public void ShowEnginePart() => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke("aesopfenestra");
 
-        public void UseRodasEngine() => _settings.WineDroidPath = "";
+        public void UseRodasEngine() => _settings.AesopFenestraPath = "";
 
-        // ---- From WineDroid's words to the page's ----
+        // ---- From Aesop Fenestra's words to the page's ----
 
         /// <summary>Changes apps among the updates, and on the page: in the list and on the app's own. Call it under the
         /// lock.</summary>

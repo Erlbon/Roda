@@ -1633,7 +1633,7 @@
       "approver": "",
       "link": "",
       "effort": "large",
-      "notes": "A running Android app docked in the left bar\nState: Not built for Android apps; built for the phone's screen (12 Dec 2026), whose panel widening (AppBarPanel.SetWidth) and placing (PlaceDocked) an Android app can reuse\nMissing: Only the constant WineDroid.Docked on the Android side\nWaits on: \"Needs a docked (borderless) window in WineDroid\"",
+      "notes": "A running Android app docked in the left bar\nState: Not built for Android apps; built for the phone's screen (12 Dec 2026), whose panel widening (AppBarPanel.SetWidth) and placing (PlaceDocked) an Android app can reuse\nMissing: Only the constant AesopFenestra.Docked on the Android side\nWaits on: \"Needs a docked (borderless) window in Aesop Fenestra\"",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1650,7 +1650,7 @@
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "\"Get apps\" view (F-Droid) drawn by Roda\nState: Not built\nMissing: Only the constant WineDroid.FDroid\nWaits on: \"Needs 2653C built in WineDroid\"",
+      "notes": "\"Get apps\" view (F-Droid) drawn by Roda\nState: Not built\nMissing: Only the constant AesopFenestra.FDroid\nWaits on: \"Needs 2653C built in Aesop Fenestra\"",
       "history": [
         {
           "when": "2026-12-16 14:00",

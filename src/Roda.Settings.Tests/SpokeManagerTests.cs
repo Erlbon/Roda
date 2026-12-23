@@ -242,7 +242,7 @@ namespace Roda.Settings.Tests
             Assert.Equal("Erlbon/Roda", list[5].Repository);
             Assert.Equal("drive:QEMU", list[6].Folder);                         // 2671A, 2642B
             Assert.Equal("qemu-system-x86_64.exe", list[6].Check);
-            Assert.Equal(PartKind.Program, list[7].Kind);                       // 2677A: WineDroid is a part
+            Assert.Equal(PartKind.Program, list[7].Kind);                       // 2677A: Aesop Fenestra is a part
             Assert.Equal("Erlbon/aesop-fenestra", list[7].Repository);
             Assert.Equal("drive:AesopFenestra", list[7].Folder);
             Assert.Equal("aesopfenestra.exe", list[7].Check);

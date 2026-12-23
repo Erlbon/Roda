@@ -21,11 +21,11 @@ namespace Roda.Machines
         public static string Qemu => Path.Combine(Root, "QEMU");
         public static string Drivers => Path.Combine(Root, "Drivers");
 
-        /// <summary>C:\Roda\Android: the Android room's WineDroid prefix, its apps and their data (2654B).</summary>
+        /// <summary>C:\Roda\Android: the Android room's Aesop Fenestra prefix, its apps and their data (2654B).</summary>
         public static string Android => Path.Combine(Root, "Android");
 
-        /// <summary>C:\Roda\WineDroid: "Get Roda's WineDroid" puts the engine here (2657A).</summary>
-        public static string WineDroid => Path.Combine(Root, "AesopFenestra");
+        /// <summary>C:\Roda\AesopFenestra: "Get Roda's Aesop Fenestra" puts the engine here (2657A).</summary>
+        public static string AesopFenestra => Path.Combine(Root, "AesopFenestra");
 
         /// <summary>C:\Roda\scrcpy: the scrcpy part, with the adb that comes with it (Milestone A, your phone in Roda).</summary>
         public static string Scrcpy => Path.Combine(Root, "scrcpy");

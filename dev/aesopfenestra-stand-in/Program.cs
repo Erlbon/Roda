@@ -1,9 +1,9 @@
 // Roda addition (23 Dec 2026, 2669A). Licensed under the Apache License 2.0, like the rest of this tree.
-// A stand-in for winedroid.exe: it answers as docs/android-room-handover.md says WineDroid shall, from made-up apps, and
+// A stand-in for aesopfenestra.exe: it answers as docs/android-room-handover.md says Aesop Fenestra shall, from made-up apps, and
 // never uses the network. What it "installs" is a line in its own file in the prefix. To use it: build it, then pick its
-// winedroid.exe with "Use one I have...". The apps below are chosen so that every case the page has can be seen:
-//   - an old version, to see an update: winedroid fdroid get org.example.notes --version-code 1
-//   - a failed fetch of the list: write WineDroid's word for it ("offline") in <prefix>\fail.txt
+// aesopfenestra.exe with "Use one I have...". The apps below are chosen so that every case the page has can be seen:
+//   - an old version, to see an update: aesopfenestra fdroid get org.example.notes --version-code 1
+//   - a failed fetch of the list: write Aesop Fenestra's word for it ("offline") in <prefix>\fail.txt
 //   - an app that is open: "launch" shows nothing and ends by itself after 30 seconds
 //   - an app that cannot start: "launch --error-file <file> org.example.crash" writes why to the file and ends
 //   - an older search that answers after a newer one: search for "slow", then for something else
@@ -17,7 +17,7 @@ using System.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Roda.WineDroidStandIn
+namespace Roda.AesopFenestraStandIn
 {
     internal sealed record App(string Package, string Label, string Summary, int Code, long Size, string[] AntiFeatures = null,
         string Block = null, bool Native = false, bool Google = false, string Error = null);
@@ -58,11 +58,11 @@ namespace Roda.WineDroidStandIn
         {
             Console.OutputEncoding = new UTF8Encoding(false);
             var args = arguments.ToList();
-            _prefix = Take(args, "--prefix") ?? Environment.GetEnvironmentVariable("WINEDROID_PREFIX") ?? "stand-in-prefix";
+            _prefix = Take(args, "--prefix") ?? Environment.GetEnvironmentVariable("AESOP_FENESTRA_PREFIX") ?? "stand-in-prefix";
             try
             {
                 Answer(Run(args));
-                if (args[0] == "fdroid") Console.WriteLine("missing: 3 methods of Android are not there yet");   // as WineDroid may print after its answer
+                if (args[0] == "fdroid") Console.WriteLine("missing: 3 methods of Android are not there yet");   // as Aesop Fenestra may print after its answer
                 return 0;
             }
             catch (Failure f)

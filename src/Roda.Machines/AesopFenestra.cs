@@ -1,10 +1,10 @@
 // Roda addition (10 Dec 2026, 2650-2669, ROADMAP 3ad). Licensed under the Apache License 2.0, like the rest of this tree.
-// The Android room's engine: our WineDroid (github.com/Erlbon/winedroid, GPL-3.0-only), an outside program by
-// section 5's rules. Roda only starts winedroid.exe and reads what it prints (2656A); it never links WineDroid's code
-// and never reads WineDroid's own files. Every call names Roda's prefix, C:\Roda\Android (2654B), through
-// WINEDROID_PREFIX, so the apps and their data are the same from Roda, a shortcut or a terminal.
+// The Android room's engine: our Aesop Fenestra (github.com/Erlbon/aesop-fenestra, GPL-3.0-only), an outside program by
+// section 5's rules. Roda only starts aesopfenestra.exe and reads what it prints (2656A); it never links Aesop Fenestra's code
+// and never reads Aesop Fenestra's own files. Every call names Roda's prefix, C:\Roda\Android (2654B), through
+// AESOP_FENESTRA_PREFIX, so the apps and their data are the same from Roda, a shortcut or a terminal.
 //
-// What a winedroid.exe can do is read from "version --json" (its "features"). An older one, which has no such
+// What an aesopfenestra.exe can do is read from "version --json" (its "features"). An older one, which has no such
 // command, can still install, list (as text), launch and uninstall; Roda greys out the rest and says why.
 using System;
 using System.Collections.Generic;
@@ -20,12 +20,12 @@ using System.Threading;
 
 namespace Roda.Machines
 {
-    /// <summary>One Android app in the prefix, as WineDroid reports it.</summary>
+    /// <summary>One Android app in the prefix, as Aesop Fenestra reports it.</summary>
     public sealed class AndroidApp
     {
         public string Package { get; set; }
 
-        /// <summary>The app's own name ("OpenCalc"); the package when this WineDroid cannot read it.</summary>
+        /// <summary>The app's own name ("OpenCalc"); the package when this Aesop Fenestra cannot read it.</summary>
         public string Label { get; set; }
 
         public string VersionName { get; set; }
@@ -35,7 +35,7 @@ namespace Roda.Machines
         /// <summary>The APK's size in bytes.</summary>
         public long SourceSize { get; set; }
 
-        /// <summary>The app's data in bytes; -1 when this WineDroid does not say.</summary>
+        /// <summary>The app's data in bytes; -1 when this Aesop Fenestra does not say.</summary>
         public long DataSize { get; set; } = -1;
 
         /// <summary>The SHA-256 of the signing certificate (inspect only); null when not known.</summary>
@@ -51,12 +51,12 @@ namespace Roda.Machines
         public string Label { get; init; }
         public string Summary { get; init; }
 
-        /// <summary>The app's picture on this PC; null when WineDroid has not fetched it.</summary>
+        /// <summary>The app's picture on this PC; null when Aesop Fenestra has not fetched it.</summary>
         public string Icon { get; init; }
 
         public string VersionName { get; init; }
 
-        /// <summary>The download in bytes; -1 when WineDroid does not say.</summary>
+        /// <summary>The download in bytes; -1 when Aesop Fenestra does not say.</summary>
         public long DownloadSize { get; init; }
 
         public string License { get; init; }
@@ -68,7 +68,7 @@ namespace Roda.Machines
         /// <summary>What may go wrong here ("native_code").</summary>
         public IReadOnlyList<string> Warnings { get; init; }
 
-        /// <summary>"none_found" or "possible"; null when WineDroid does not say.</summary>
+        /// <summary>"none_found" or "possible"; null when Aesop Fenestra does not say.</summary>
         public string GoogleServices { get; init; }
 
         public string InstalledVersionName { get; init; }
@@ -91,10 +91,10 @@ namespace Roda.Machines
         /// <summary>How many apps match in all.</summary>
         public int Total { get; init; }
 
-        /// <summary>When F-Droid made the list; null when WineDroid does not say.</summary>
+        /// <summary>When F-Droid made the list; null when Aesop Fenestra does not say.</summary>
         public DateTime? Made { get; init; }
 
-        /// <summary>Too old for WineDroid to fetch an app from it.</summary>
+        /// <summary>Too old for Aesop Fenestra to fetch an app from it.</summary>
         public bool Stale { get; init; }
     }
 
@@ -113,7 +113,7 @@ namespace Roda.Machines
         /// <summary>Null when the run failed.</summary>
         public JsonObject Answer { get; init; }
 
-        /// <summary>WineDroid's word for the reason ("offline"), or one of the two above; null when there is none.</summary>
+        /// <summary>Aesop Fenestra's word for the reason ("offline"), or one of the two above; null when there is none.</summary>
         public string Code { get; init; }
 
         public string Message { get; init; }
@@ -123,8 +123,8 @@ namespace Roda.Machines
     /// <summary>The window size an app is started with (2661B).</summary>
     public enum AndroidSize { Phone, LargePhone, Tablet }
 
-    /// <summary>What a winedroid.exe can do (the words of "version --json"'s features list).</summary>
-    public static class WineDroidFeature
+    /// <summary>What an aesopfenestra.exe can do (the words of "version --json"'s features list).</summary>
+    public static class AesopFenestraFeature
     {
         public const string Prefix = "prefix";
         public const string ListJson = "list-json";
@@ -141,27 +141,27 @@ namespace Roda.Machines
         public const string ErrorFile = "error-file";
     }
 
-    /// <summary>The answer of one winedroid.exe run.</summary>
-    public sealed class WineDroidResult
+    /// <summary>The answer of one aesopfenestra.exe run.</summary>
+    public sealed class AesopFenestraResult
     {
         public int ExitCode { get; set; }
         public string Output { get; set; } = "";
         public string Error { get; set; } = "";
         public bool Ok => ExitCode == 0;
 
-        /// <summary>What to tell the user when it failed: WineDroid's own last line on stderr, else the exit code.</summary>
+        /// <summary>What to tell the user when it failed: Aesop Fenestra's own last line on stderr, else the exit code.</summary>
         public string Message
         {
             get
             {
                 string last = (Error ?? "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0);
-                return last ?? MachinesText.L("WineDroid stopped with code {0}.", ExitCode);
+                return last ?? MachinesText.L("Aesop Fenestra stopped with code {0}.", ExitCode);
             }
         }
     }
 
-    /// <summary>Reads WineDroid's answers. Pure: no process, no files (the tests use it directly).</summary>
-    public static class WineDroidOutput
+    /// <summary>Reads Aesop Fenestra's answers. Pure: no process, no files (the tests use it directly).</summary>
+    public static class AesopFenestraOutput
     {
         /// <summary>"list --json": an array of apps. Null when the text is not such an array.</summary>
         public static List<AndroidApp> ParseListJson(string text)
@@ -216,7 +216,7 @@ namespace Roda.Machines
             catch { return fallback; }
         }
 
-        /// <summary>The text "list" of a WineDroid without --json:
+        /// <summary>The text "list" of an Aesop Fenestra without --json:
         /// <code>
         /// org.example.app
         ///   launch activity: org.example.app.Main
@@ -253,7 +253,7 @@ namespace Roda.Machines
             return apps;
         }
 
-        /// <summary>"version --json"'s features. Empty when the text is not WineDroid's answer (an older WineDroid,
+        /// <summary>"version --json"'s features. Empty when the text is not Aesop Fenestra's answer (an older Aesop Fenestra,
         /// which takes "version" for an APK and fails).</summary>
         public static HashSet<string> ParseFeatures(string text)
         {
@@ -280,9 +280,9 @@ namespace Roda.Machines
         }
     }
 
-    /// <summary>Reads the answers of WineDroid's "fdroid" commands (item 9 of the contract in
+    /// <summary>Reads the answers of Aesop Fenestra's "fdroid" commands (item 9 of the contract in
     /// docs/android-room-handover.md): the first line on stdout is the whole answer, and stderr carries the progress.
-    /// Pure, as <see cref="WineDroidOutput"/>.</summary>
+    /// Pure, as <see cref="AesopFenestraOutput"/>.</summary>
     public static class FDroidOutput
     {
         /// <summary>One line of stderr as progress; null for any other line.</summary>
@@ -303,8 +303,8 @@ namespace Roda.Machines
             {
                 Code = Str(error, "code"),
                 Message = Str(error, "message") ?? (exitCode == 0
-                    ? MachinesText.L("WineDroid gave an answer Roda cannot read.")
-                    : new WineDroidResult { ExitCode = exitCode, Error = errors }.Message),
+                    ? MachinesText.L("Aesop Fenestra gave an answer Roda cannot read.")
+                    : new AesopFenestraResult { ExitCode = exitCode, Error = errors }.Message),
             };
         }
 
@@ -403,8 +403,8 @@ namespace Roda.Machines
         }
     }
 
-    /// <summary>The command lines Roda gives winedroid.exe. Pure (the tests read them).</summary>
-    public static class WineDroidArgs
+    /// <summary>The command lines Roda gives aesopfenestra.exe. Pure (the tests read them).</summary>
+    public static class AesopFenestraArgs
     {
         public static string SizeWord(AndroidSize size) => size switch
         {
@@ -422,7 +422,7 @@ namespace Roda.Machines
         public static List<string> Uninstall(string package, bool keepData) =>
             keepData ? new List<string> { "uninstall", "--keep-data", package } : new List<string> { "uninstall", package };
 
-        /// <summary>Starts an installed app; the size only when this WineDroid takes one (2661B), and the file for the
+        /// <summary>Starts an installed app; the size only when this Aesop Fenestra takes one (2661B), and the file for the
         /// reason when the app cannot start only when it can write one.</summary>
         public static List<string> Launch(string package, AndroidSize? size, string errorFile = null)
         {
@@ -443,7 +443,7 @@ namespace Roda.Machines
         public static List<string> FDroidRefresh() => new List<string> { "fdroid", "refresh" };
 
         /// <summary>No words = the most recently updated apps (4232A). The words are one argument, without the dashes
-        /// they may start with: WineDroid would take those for a switch.</summary>
+        /// they may start with: Aesop Fenestra would take those for a switch.</summary>
         public static List<string> FDroidSearch(string words, string locale, int limit)
         {
             var args = new List<string> { "fdroid", "search" };
@@ -462,12 +462,12 @@ namespace Roda.Machines
         public static List<string> FDroidImages(IEnumerable<string> packages, string locale) =>
             new List<string> { "fdroid", "images" }.Concat(packages).Concat(new[] { "--locale", locale }).ToList();
 
-        /// <summary>True when this is the command line of a WineDroid that runs the app.</summary>
+        /// <summary>True when this is the command line of an Aesop Fenestra that runs the app.</summary>
         public static bool Launches(string commandLine, string package) =>
             commandLine != null && commandLine.Contains(" launch ") && commandLine.TrimEnd().EndsWith(" " + package, StringComparison.Ordinal);
 
         /// <summary>The arguments of a Start menu shortcut (2651A): the prefix on the command line, since a shortcut
-        /// cannot set WINEDROID_PREFIX.</summary>
+        /// cannot set AESOP_FENESTRA_PREFIX.</summary>
         public static string ShortcutArguments(string prefix, string package) =>
             "--prefix " + Quote(prefix) + " launch " + Quote(package);
 
@@ -492,9 +492,9 @@ namespace Roda.Machines
         }
     }
 
-    /// <summary>Finds winedroid.exe: the one picked in Settings ("Use one I have...", 2657A), then C:\Roda\WineDroid,
+    /// <summary>Finds aesopfenestra.exe: the one picked in Settings ("Use one I have...", 2657A), then C:\Roda\AesopFenestra,
     /// then PATH. Pure apart from the file checks it is given.</summary>
-    public static class WineDroidFinder
+    public static class AesopFenestraFinder
     {
         public const string ExeName = "aesopfenestra.exe";
 
@@ -519,10 +519,10 @@ namespace Roda.Machines
         public static string Find(string chosen, Func<string, bool> exists = null)
         {
             exists ??= File.Exists;
-            return Candidates(chosen, RodaDrive.WineDroid, Environment.GetEnvironmentVariable("PATH")).FirstOrDefault(exists);
+            return Candidates(chosen, RodaDrive.AesopFenestra, Environment.GetEnvironmentVariable("PATH")).FirstOrDefault(exists);
         }
 
-        /// <summary>The program a shortcut runs: winedroidw.exe beside winedroid.exe when there, else winedroid.exe.</summary>
+        /// <summary>The program a shortcut runs: aesopfenestraw.exe beside aesopfenestra.exe when there, else aesopfenestra.exe.</summary>
         public static string ForShortcut(string exe, Func<string, bool> exists = null)
         {
             exists ??= File.Exists;
@@ -532,8 +532,8 @@ namespace Roda.Machines
         }
     }
 
-    /// <summary>One winedroid.exe and Roda's prefix: runs it and reads its answers (2656A).</summary>
-    public sealed class WineDroid
+    /// <summary>One aesopfenestra.exe and Roda's prefix: runs it and reads its answers (2656A).</summary>
+    public sealed class AesopFenestra
     {
         public string Exe { get; }
         public string Prefix { get; }
@@ -541,74 +541,74 @@ namespace Roda.Machines
         private HashSet<string> _features;
         private string _version;
 
-        public WineDroid(string exe, string prefix)
+        public AesopFenestra(string exe, string prefix)
         {
             Exe = exe;
             Prefix = prefix;
         }
 
-        /// <summary>The features of this winedroid.exe (asked once).</summary>
+        /// <summary>The features of this aesopfenestra.exe (asked once).</summary>
         public IReadOnlyCollection<string> Features
         {
             get
             {
                 if (_features == null)
                 {
-                    WineDroidResult r = Run(new List<string> { "version", "--json" }, 10000);
-                    _features = r.Ok ? WineDroidOutput.ParseFeatures(r.Output) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    _version = r.Ok ? WineDroidOutput.ParseVersion(r.Output) : null;
+                    AesopFenestraResult r = Run(new List<string> { "version", "--json" }, 10000);
+                    _features = r.Ok ? AesopFenestraOutput.ParseFeatures(r.Output) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    _version = r.Ok ? AesopFenestraOutput.ParseVersion(r.Output) : null;
                 }
                 return _features;
             }
         }
 
-        /// <summary>The version this winedroid.exe gives; null for one too old to say.</summary>
+        /// <summary>The version this aesopfenestra.exe gives; null for one too old to say.</summary>
         public string Version { get { _ = Features; return _version; } }
 
         public bool Can(string feature) => Features.Contains(feature);
 
-        /// <summary>The installed apps. Throws with WineDroid's message when it fails.</summary>
+        /// <summary>The installed apps. Throws with Aesop Fenestra's message when it fails.</summary>
         public List<AndroidApp> List()
         {
-            bool json = Can(WineDroidFeature.ListJson);
-            WineDroidResult r = Run(WineDroidArgs.List(json), 30000);
+            bool json = Can(AesopFenestraFeature.ListJson);
+            AesopFenestraResult r = Run(AesopFenestraArgs.List(json), 30000);
             if (!r.Ok) throw new InvalidOperationException(r.Message);
-            return (json ? WineDroidOutput.ParseListJson(r.Output) : null) ?? WineDroidOutput.ParseListText(r.Output);
+            return (json ? AesopFenestraOutput.ParseListJson(r.Output) : null) ?? AesopFenestraOutput.ParseListText(r.Output);
         }
 
-        /// <summary>An APK's name, version and signer before it is added; null when this WineDroid cannot say.</summary>
+        /// <summary>An APK's name, version and signer before it is added; null when this Aesop Fenestra cannot say.</summary>
         public AndroidApp Inspect(string apk)
         {
-            if (!Can(WineDroidFeature.InspectJson)) return null;
-            WineDroidResult r = Run(WineDroidArgs.Inspect(apk), 30000);
-            return r.Ok ? WineDroidOutput.ParseInspectJson(r.Output) : null;
+            if (!Can(AesopFenestraFeature.InspectJson)) return null;
+            AesopFenestraResult r = Run(AesopFenestraArgs.Inspect(apk), 30000);
+            return r.Ok ? AesopFenestraOutput.ParseInspectJson(r.Output) : null;
         }
 
-        public WineDroidResult Install(string apk) => Run(WineDroidArgs.Install(apk), 120000);
+        public AesopFenestraResult Install(string apk) => Run(AesopFenestraArgs.Install(apk), 120000);
 
-        /// <summary>2660B: keepData asks WineDroid to leave the app's data, which only a WineDroid with keep-data can.</summary>
-        public WineDroidResult Uninstall(string package, bool keepData) =>
-            Run(WineDroidArgs.Uninstall(package, keepData && Can(WineDroidFeature.KeepData)), 60000);
+        /// <summary>2660B: keepData asks Aesop Fenestra to leave the app's data, which only an Aesop Fenestra with keep-data can.</summary>
+        public AesopFenestraResult Uninstall(string package, bool keepData) =>
+            Run(AesopFenestraArgs.Uninstall(package, keepData && Can(AesopFenestraFeature.KeepData)), 60000);
 
-        public WineDroidResult ClearData(string package) => Run(WineDroidArgs.ClearData(package), 60000);
+        public AesopFenestraResult ClearData(string package) => Run(AesopFenestraArgs.ClearData(package), 60000);
 
-        public WineDroidResult ClearCache(string package) => Run(WineDroidArgs.ClearCache(package), 60000);
+        public AesopFenestraResult ClearCache(string package) => Run(AesopFenestraArgs.ClearCache(package), 60000);
 
-        /// <summary>Writes the app's icon as a PNG; false when this WineDroid cannot.</summary>
+        /// <summary>Writes the app's icon as a PNG; false when this Aesop Fenestra cannot.</summary>
         public bool ExportIcon(string package, string pngPath, int pixels)
         {
-            if (!Can(WineDroidFeature.Icon)) return false;
-            WineDroidResult r = Run(WineDroidArgs.Icon(package, pngPath, pixels), 30000);
+            if (!Can(AesopFenestraFeature.Icon)) return false;
+            AesopFenestraResult r = Run(AesopFenestraArgs.Icon(package, pngPath, pixels), 30000);
             return r.Ok && File.Exists(pngPath);
         }
 
-        /// <summary>Starts an app in its own window and returns at once. With an error file, a WineDroid that can writes
+        /// <summary>Starts an app in its own window and returns at once. With an error file, an Aesop Fenestra that can writes
         /// the reason there when the app cannot start or stops on an error (a file, since a pipe whose reader has gone
         /// stops the program writing to it).</summary>
         public Process Launch(string package, AndroidSize size, string errorFile = null)
         {
-            var psi = Start(WineDroidArgs.Launch(package, Can(WineDroidFeature.Size) ? size : (AndroidSize?)null,
-                errorFile != null && Can(WineDroidFeature.ErrorFile) ? errorFile : null));
+            var psi = Start(AesopFenestraArgs.Launch(package, Can(AesopFenestraFeature.Size) ? size : (AndroidSize?)null,
+                errorFile != null && Can(AesopFenestraFeature.ErrorFile) ? errorFile : null));
             psi.RedirectStandardOutput = false;
             psi.RedirectStandardError = false;
             return Process.Start(psi);
@@ -644,7 +644,7 @@ namespace Roda.Machines
             try
             {
                 using var p = new Process { StartInfo = psi };
-                p.OutputDataReceived += (s, e) => answer ??= e.Data;   // what WineDroid prints after its answer is not for Roda
+                p.OutputDataReceived += (s, e) => answer ??= e.Data;   // what Aesop Fenestra prints after its answer is not for Roda
                 p.ErrorDataReceived += (s, e) =>
                 {
                     if (e.Data == null) return;
@@ -661,13 +661,13 @@ namespace Roda.Machines
                 {
                     string now = Volatile.Read(ref step);
                     if (now == "install") continue;
-                    // checking and storing the whole list takes long on a slow PC, and WineDroid promises no lines then
+                    // checking and storing the whole list takes long on a slow PC, and Aesop Fenestra promises no lines then
                     int limit = now == "check" || now == "store" ? Math.Max(silentMs, 600000) : silentMs;
                     bool silent = Environment.TickCount64 - Volatile.Read(ref heard) > limit;
                     if (!silent && !stop.IsCancellationRequested) continue;
                     try { p.Kill(true); } catch { }
                     return silent
-                        ? new FDroidResult { Code = FDroidResult.Silent, Message = MachinesText.L("WineDroid did not answer in time.") }
+                        ? new FDroidResult { Code = FDroidResult.Silent, Message = MachinesText.L("Aesop Fenestra did not answer in time.") }
                         : new FDroidResult { Code = FDroidResult.Stopped };
                 }
                 p.WaitForExit();   // the last lines
@@ -679,8 +679,8 @@ namespace Roda.Machines
             }
         }
 
-        /// <summary>Runs winedroid.exe hidden and waits; a run that takes longer than the timeout is ended.</summary>
-        public WineDroidResult Run(IEnumerable<string> args, int timeoutMs)
+        /// <summary>Runs aesopfenestra.exe hidden and waits; a run that takes longer than the timeout is ended.</summary>
+        public AesopFenestraResult Run(IEnumerable<string> args, int timeoutMs)
         {
             ProcessStartInfo psi = Start(args);
             psi.RedirectStandardOutput = true;
@@ -695,14 +695,14 @@ namespace Roda.Machines
                 if (!p.WaitForExit(timeoutMs))
                 {
                     try { p.Kill(true); } catch { }
-                    return new WineDroidResult { ExitCode = -1, Error = MachinesText.L("WineDroid did not answer in time.") };
+                    return new AesopFenestraResult { ExitCode = -1, Error = MachinesText.L("Aesop Fenestra did not answer in time.") };
                 }
                 p.WaitForExit();
-                return new WineDroidResult { ExitCode = p.ExitCode, Output = output.Result, Error = error.Result };
+                return new AesopFenestraResult { ExitCode = p.ExitCode, Output = output.Result, Error = error.Result };
             }
             catch (Exception ex)
             {
-                return new WineDroidResult { ExitCode = -1, Error = ex.Message };
+                return new AesopFenestraResult { ExitCode = -1, Error = ex.Message };
             }
         }
     }

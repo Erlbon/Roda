@@ -1,7 +1,7 @@
 // Roda addition (10 Dec 2026, 2662A-2669A, ROADMAP 3ad). Licensed under the Apache License 2.0.
 // The program panel holds rooms (2662A, 2663A): Programs, and Android, the first room of its own. The Android room
 // copies Android's own app drawer (Erlend: "copy the menu system from Android"): a search bar, then a grid of app
-// icons with the name in small text beneath each, A to Z. The panel only draws it; the work (WineDroid, shortcuts,
+// icons with the name in small text beneath each, A to Z. The panel only draws it; the work (Aesop Fenestra, shortcuts,
 // dialogs) is done by an IAndroidRoom that Roda registers in AndroidRooms.Current, so this library needs no reference
 // to the engine's code.
 using System;
@@ -35,13 +35,13 @@ namespace Roda.ActionCentre
         public AndroidTileSize Size { get; set; }
     }
 
-    /// <summary>What the Android room does; Roda's implementation calls WineDroid (2656A).</summary>
+    /// <summary>What the Android room does; Roda's implementation calls Aesop Fenestra (2656A).</summary>
     public interface IAndroidRoom
     {
         /// <summary>The apps, A to Z.</summary>
         IReadOnlyList<AndroidTile> Apps { get; }
 
-        /// <summary>A line above the grid when something is missing ("WineDroid is not set up yet"); null otherwise.</summary>
+        /// <summary>A line above the grid when something is missing ("Aesop Fenestra is not set up yet"); null otherwise.</summary>
         string Problem { get; }
 
         /// <summary>The apps or their state changed (from any thread).</summary>
@@ -53,7 +53,7 @@ namespace Roda.ActionCentre
         /// <summary>A click: starts the app, or brings its window forward when it runs.</summary>
         void Open(AndroidTile app);
 
-        /// <summary>"Add APK..." (2652B): a file picker; offers to get WineDroid first when it is missing (2666A).</summary>
+        /// <summary>"Add APK..." (2652B): a file picker; offers to get Aesop Fenestra first when it is missing (2666A).</summary>
         void AddApk();
 
         /// <summary>APK files dropped on the panel or opened from Explorer (2652B).</summary>
@@ -84,7 +84,7 @@ namespace Roda.ActionCentre
         /// or the panel closes.</summary>
         IReadOnlyList<StoreJob> StoreJobs { get; }
 
-        /// <summary>Set once the room knows that this WineDroid is too old for "Get apps".</summary>
+        /// <summary>Set once the room knows that this Aesop Fenestra is too old for "Get apps".</summary>
         bool StoreNeedsNewer { get; }
 
         /// <summary>The page or a job's step changed (from any thread). Progress within a step is only in StoreJobs, so a
@@ -116,7 +116,7 @@ namespace Roda.ActionCentre
         bool UpdatesByItself { get; set; }
 
         /// <summary>The offer to get the engine, or to pick one (2666A).</summary>
-        void OfferWineDroid();
+        void OfferAesopFenestra();
 
         /// <summary>Roda's own engine, on the page where it is added and updated.</summary>
         void ShowEnginePart();
@@ -143,7 +143,7 @@ namespace Roda.ActionCentre
         public string InstalledVersion { get; init; }
         public bool Installed { get; init; }
 
-        /// <summary>WineDroid offers a newer version than the one it saw here.</summary>
+        /// <summary>Aesop Fenestra offers a newer version than the one it saw here.</summary>
         public bool Newer { get; init; }
         public bool Update => Newer && Installed && InstalledVersion != Version;
 
@@ -167,7 +167,7 @@ namespace Roda.ActionCentre
 
     public enum StoreStage
     {
-        /// <summary>Asking WineDroid what it can do.</summary>
+        /// <summary>Asking Aesop Fenestra what it can do.</summary>
         Asking,
         NoEngine,
         TooOld,
@@ -245,7 +245,7 @@ namespace Roda.ActionCentre
     {
         /// <param name="picked">The engine is one picked with "Use one I have...".</param>
         /// <param name="folder">The Android folder is there; without it nothing has been fetched.</param>
-        /// <param name="code">WineDroid's word for why a search failed, or null.</param>
+        /// <param name="code">Aesop Fenestra's word for why a search failed, or null.</param>
         public static StoreStage Stage(bool engine, bool canGet, bool picked, bool folder, string code) =>
             !engine ? StoreStage.NoEngine :
             !canGet ? picked ? StoreStage.PickedTooOld : StoreStage.TooOld :
@@ -314,7 +314,7 @@ namespace Roda.ActionCentre
 
         public static int Percent(StoreJob job) => (int)Math.Clamp(100 * job.Done / job.Total, 0, 100);
 
-        /// <summary>Why something failed, from WineDroid's word for it; its own message when the word says nothing here.</summary>
+        /// <summary>Why something failed, from Aesop Fenestra's word for it; its own message when the word says nothing here.</summary>
         public static string Problem(string code, string message) => code switch
         {
             "offline" => "No connection.",

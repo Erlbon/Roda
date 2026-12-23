@@ -24,16 +24,16 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - storage (the app's size and its data's size, Clear cache, Clear data);
   - the window size (Phone, Large phone, Tablet; 2661B);
   - Open its files, and Pin.
-- **The engine (2656A):** `Roda.Machines/WineDroid.cs`.
-  - Roda only starts winedroid.exe and reads what it prints.
-  - Every call sets `WINEDROID_PREFIX=C:\Roda\Android` (2654B). C:\Roda\Android is made private to the account (like
+- **The engine (2656A):** `Roda.Machines/AesopFenestra.cs`.
+  - Roda only starts aesopfenestra.exe and reads what it prints.
+  - Every call sets `AESOP_FENESTRA_PREFIX=C:\Roda\Android` (2654B). C:\Roda\Android is made private to the account (like
     a machine's folder) at the first add.
-  - What the exe can do is read from `version --json`. An older WineDroid, which has no such command, still installs,
-    lists (as text), launches and uninstalls; Roda greys out the rest ("Needs a newer WineDroid").
-- **Finding WineDroid (2657A):**
-  - the exe picked with "Use one I have..." (`Settings.WineDroidPath`), then `C:\Roda\WineDroid\winedroid.exe`, then
+  - What the exe can do is read from `version --json`. An older Aesop Fenestra, which has no such command, still installs,
+    lists (as text), launches and uninstalls; Roda greys out the rest ("Needs a newer Aesop Fenestra").
+- **Finding Aesop Fenestra (2657A):**
+  - the exe picked with "Use one I have..." (`Settings.AesopFenestraPath`), then `C:\Roda\AesopFenestra\aesopfenestra.exe`, then
     PATH;
-  - "Get Roda's WineDroid..." looks up the latest release of Erlbon/winedroid, shows the size, and downloads only on
+  - "Get Roda's Aesop Fenestra..." looks up the latest release of Erlbon/aesop-fenestra, shows the size, and downloads only on
     a yes. It refuses a release without SHA256SUMS, or a package whose hash does not match;
   - no release exists yet, so it says so;
   - no setup window (2666A): the first "Add APK..." or start offers this window.
@@ -41,7 +41,7 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - one per app in the user's own Start menu, folder "Android apps", with the app's icon;
   - the Windows app ID is `Roda.Android.<package>` (2658A);
   - arguments: `--prefix "C:\Roda\Android" launch <package>`;
-  - the shortcut runs `winedroidw.exe` when it sits beside winedroid.exe;
+  - the shortcut runs `aesopfenestraw.exe` when it sits beside aesopfenestra.exe;
   - Roda repairs a missing shortcut when it lists the apps.
 - **The green mark (2650A):** a small Android-green dot on the icon's corner. It shows on an Android app in the
   Programs menu and on a pinned one in the program panel. An app counts as Android when it is a shortcut in a Start
@@ -52,7 +52,7 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
     itself, not a build in a work folder;
   - a double-click runs `Roda.exe /add-apk <file>`, which hands the file to the running Roda (`ApkSignal`);
   - Roda then asks "Add OpenCalc 3.2.0 to Roda?".
-- **An app that cannot start says why (F1).** With a WineDroid that has the word `error-file`, Open starts the app with
+- **An app that cannot start says why (F1).** With an Aesop Fenestra that has the word `error-file`, Open starts the app with
   `launch --error-file <file>` (a file in the temp folder; never a pipe, since a program whose pipe reader has gone
   stops). Nothing waits on the UI thread. When the app ends and the file holds something, its first line is shown in
   Roda's message ("{0} closed because of an error: {1}") and the whole text goes to Roda's log. Without the word nothing
@@ -61,18 +61,18 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   the copy of Roda.exe that the double-click starts gives any process the right to set the foreground window before it
   signals the running Roda (`ApkSignal`), and a Roda message with buttons activates itself. Not tried with a real
   double-click in Explorer. `Install` stops at the question; `Add` follows a yes, on a thread of its own.
-- **Refusals from another signer (2667A):** WineDroid refuses the update, and Roda shows its message with the reason.
+- **Refusals from another signer (2667A):** Aesop Fenestra refuses the update, and Roda shows its message with the reason.
 - **Removing (2660B):**
   - asks with the tick "Also remove its settings and data", unticked;
-  - with a WineDroid that cannot keep data yet, the tick is set and greyed, and the dialog says so;
+  - with an Aesop Fenestra that cannot keep data yet, the tick is set and greyed, and the dialog says so;
   - the shortcut and any pin go.
 - **"Android storage" in Places (2655A):** shown once an app has been added. It opens `C:\Roda\Android\storage`.
 - **"Get apps from F-Droid" (2669A, 4230A-4235A),** built 23 Dec 2026 against the stand-in below. It has not met a real
-  WineDroid with the `fdroid` command. `AppBarPanel.Store.cs` draws, `AndroidRoomService.Store.cs` works, and the rules
+  Aesop Fenestra with the `fdroid` command. `AppBarPanel.Store.cs` draws, `AndroidRoomService.Store.cs` works, and the rules
   are `StoreRules` in `AndroidRoom.cs`.
-  - The line at the foot (4230A) says "Needs a newer WineDroid" when it is too old, and what is being fetched while the
+  - The line at the foot (4230A) says "Needs a newer Aesop Fenestra" when it is too old, and what is being fetched while the
     drawer is shown. A drawer with no apps, or no match, has a button to the same page.
-  - The first fetch of F-Droid's list is a press on "Get the list (about 80 MB)". The size is a fixed text: WineDroid
+  - The first fetch of F-Droid's list is a press on "Get the list (about 80 MB)". The size is a fixed text: Aesop Fenestra
     cannot say it before it has asked F-Droid.
   - The apps are rows (4231A), the ones updated last before a search (4232A). The size stands on the row, so the press
     on Get is the yes (411). A press on the row opens the app's page: warnings with F-Droid's reasons, the
@@ -80,18 +80,22 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
     not there.
   - Every warning is in words on the row and the page: parts for the phone's own processor (4234A), Google's services,
     and F-Droid's own (4235A). One that is new to Roda is shown with F-Droid's name for it.
-  - `refresh`, `get` and `images` take turns, since WineDroid answers "busy" to a second one. A Get ends a fetch of
+  - `refresh`, `get` and `images` take turns, since Aesop Fenestra answers "busy" to a second one. A Get ends a fetch of
     pictures, which goes on afterwards. A Get of an open app waits until it is closed.
+  - `get` does not refresh the list. A `get` that answers `index_stale` (the list is too old) or `gone` (the list names a
+    file F-Droid no longer has) is followed by one `refresh` and one more `get`. A picture that failed with `offline`,
+    `truncated` or `server` is asked for again at the next read of the list; one that failed for another reason counts as
+    having none for the rest of the run.
   - An answer to an older search is dropped. What is being fetched goes on when the page or the panel closes.
   - Each step says what it does and for how long, also when its size is not known, and can be stopped until it installs.
 
-## Not built yet (waiting on WineDroid, see the contract below)
+## Not built yet (waiting on Aesop Fenestra, see the contract below)
 
 - **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
-  window" remembered per app. Needs WineDroid's borderless docked window (item 8).
+  window" remembered per app. Needs Aesop Fenestra's borderless docked window (item 8).
 - **Updates of the apps from F-Droid (4233A): built against the stand-in.** The rows in "Roda and its parts", the tick and
   the info page's line were drawn without a window (Metal Light and Dark) on 24 Dec 2026 and looked right. Not met a real
-  WineDroid. What is there:
+  Aesop Fenestra. What is there:
   - With the tick "Update the apps by itself" at the foot of "Get apps" (on from the start), Roda looks once a day
     (`UpdateLook.cs`, `StoreRules.Look`) and updates the apps. An open app waits until it is closed. Taking the tick away
     stops what Roda began by itself.
@@ -100,11 +104,11 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - Nothing is looked for before F-Droid's list was fetched once by a press.
   - "Check now" looks at F-Droid too. "Roda and its parts" shows the apps with an update (`SettingsAndroidPanel.cs`), and
     "Update all" takes them after the parts and before Roda. An app's info page has "Update to ...".
-- **Roda's WineDroid release (2657A):** needs the first release of Erlbon/winedroid with SHA256SUMS.
+- **Roda's Aesop Fenestra release (2657A):** needs the first release of Erlbon/aesop-fenestra with SHA256SUMS.
 
-## What Roda asks of WineDroid (Erlbon/winedroid)
+## What Roda asks of Aesop Fenestra (Erlbon/aesop-fenestra)
 
-0. A global `--prefix <path>`. It goes before the command and wins over WINEDROID_PREFIX, because a shortcut cannot
+0. A global `--prefix <path>`. It goes before the command and wins over AESOP_FENESTRA_PREFIX, because a shortcut cannot
    set a variable.
 1. `list --json`:
    `[{"package","label","version_name","version_code","launch_activity","source_size","data_size"}]`, with `label`
@@ -129,7 +133,7 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
      (why it cannot run here), `warnings` (`native_code`), `google_services` (`none_found` or `possible`) and `update`.
      `info`: the same for one app, with `description`, and each anti-feature as `{"id","name","reason"}`. `updates`:
      `{"updates":[...]}`, each with `package`, `label`, `installed_version_name`, `version_name` and `download_size`. `get`: `{"package","version_name"}`. `images`:
-     `{"images":[{"package","kind":"icon","path"}]}`. `refresh`: any object. What Roda does not know, it skips; what is
+     `{"images":[{"package","kind":"icon","path"}],"failed":[{"package","kind","id","error":{"code","message"}}]}`: it ends with exit 0 also when every picture failed, so Roda reads `failed`. `refresh`: any object. What Roda does not know, it skips; what is
      missing counts as not known.
    - `timestamp` is in milliseconds since 1970. `installed_version_name` in `search` and `info` is not used: Roda has it
      from `list`.
@@ -143,14 +147,14 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 10. `version --json`: `{"version","features":[...]}`. The words are prefix, list-json, inspect-json, icon, keep-data,
     size, app-identity, signer-check, clear-data, clear-cache, docked, fdroid and error-file.
 11. `clear-data <package>` and `clear-cache <package>`.
-12. `winedroidw.exe`: the same CLI built as a windowless program, for shortcuts.
+12. `aesopfenestraw.exe`: the same CLI built as a windowless program, for shortcuts.
 
 ## Tests
 
 All of them run without a window.
 
 - `Roda.Machines.Tests/AndroidTests.cs`:
-  - WineDroid's answers, both JSON and text, and those of its `fdroid` commands;
+  - Aesop Fenestra's answers, both JSON and text, and those of its `fdroid` commands;
   - an `fdroid` run against a small .cmd: progress while it runs, a silent one, Stop, and never during an install;
   - the command lines and quoting, and a launch against a small .cmd: the error file is asked for only when the engine has
     the word, and holds the reason;
@@ -162,10 +166,10 @@ All of them run without a window.
   warnings.
 - `Roda.AppGrabber.Tests/AndroidMarkTests.cs`: the green mark's rule.
 
-## The stand-in for WineDroid
+## The stand-in for Aesop Fenestra
 
-`dev/winedroid-stand-in` builds a winedroid.exe that answers as the contract says, from made-up apps, with no network.
-Pick it with "Use one I have..." to work on "Get apps" before WineDroid has its `fdroid` command. The top of its
+`dev/aesopfenestra-stand-in` builds an aesopfenestra.exe that answers as the contract says, from made-up apps, with no network.
+Pick it with "Use one I have..." to work on "Get apps" before Aesop Fenestra has its `fdroid` command. The top of its
 Program.cs says how to see each case, among them an app that cannot start (`org.example.crash`, with `error-file`). It is not in Roda's solution and is never shipped.
 
 ## Open points (not decided; ask when they come up)

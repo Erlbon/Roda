@@ -415,14 +415,14 @@ namespace Roda.ActionCentre
             InfoPage.Children.Add(Heading("Storage and cache"));
             InfoPage.Children.Add(InfoFact("App", AndroidDrawer.Bytes(app.AppSize)));
             InfoPage.Children.Add(InfoFact("Data", AndroidDrawer.Bytes(app.DataSize)));
-            InfoPage.Children.Add(InfoLine("Clear cache", _android.CanClearCache ? null : "Needs a newer WineDroid", _android.CanClearCache, () => _android.ClearCache(app)));
-            InfoPage.Children.Add(InfoLine("Clear data", _android.CanClearData ? "Asks first" : "Needs a newer WineDroid", _android.CanClearData, () => _android.ClearData(app)));
+            InfoPage.Children.Add(InfoLine("Clear cache", _android.CanClearCache ? null : "Needs a newer Aesop Fenestra", _android.CanClearCache, () => _android.ClearCache(app)));
+            InfoPage.Children.Add(InfoLine("Clear data", _android.CanClearData ? "Asks first" : "Needs a newer Aesop Fenestra", _android.CanClearData, () => _android.ClearData(app)));
 
             InfoPage.Children.Add(Heading("Window size"));
             foreach (AndroidTileSize size in new[] { AndroidTileSize.Phone, AndroidTileSize.LargePhone, AndroidTileSize.Tablet })
             {
                 string mark = app.Size == size ? "●  " : "○  ";
-                string detail = !_android.CanSetSize ? "Needs a newer WineDroid" : app.Size == size ? "Used at the next start" : null;
+                string detail = !_android.CanSetSize ? "Needs a newer Aesop Fenestra" : app.Size == size ? "Used at the next start" : null;
                 InfoPage.Children.Add(InfoLine(mark + AndroidDrawer.SizeName(size), detail, _android.CanSetSize, () => _android.SetSize(app, size)));
             }
 

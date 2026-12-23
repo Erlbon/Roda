@@ -84,9 +84,9 @@ What holds today:
   DLL from a folder is gone (`src/Roda/Program.cs:169-171`) [V].
 - Other programs' windows are asked for their icons with a time limit, off the UI thread
   (`src/Roda.Taskbar/RodaBarNative.cs:168-172`, `src/Roda.Taskbar/RodaBar.xaml.cs:368-390`) [V].
-- Engines that are programs of their own (QEMU, WineDroid, scrcpy, adb, the web engine, the search helper) are
+- Engines that are programs of their own (QEMU, Aesop Fenestra, scrcpy, adb, the web engine, the search helper) are
   already outside the shell, most with time limits (`src/Roda.Machines/Phone.cs:453-456`,
-  `src/Roda.Machines/WineDroid.cs:404-406`) [V].
+  `src/Roda.Machines/AesopFenestra.cs:404-406`) [V].
 - Roda's folder sets its own permissions when it makes a folder (`src/Roda.Machines/RodaDrive.cs:99-131`) [V].
 
 What does not hold, in short (the evidence is in sections 5 and 6):
@@ -123,7 +123,7 @@ in section 6.8.
 | Programs (Spoke-Capio's `capio.exe` and `RodaPrograms.exe`, both outside) | Offers, installs and updates programs | Pool threads; the helper with administrator rights after a prompt | Output of winget and choco | winget, choco | Program updates | No |
 | Program list (`src/Roda.AppGrabber`) | Finds installed programs and their icons | 3 own threads, 2 timers | `.lnk` files, icons of any program | Icon handlers of other programs [I] | A fresh Programs menu (the saved list still shows) | Saved list only |
 | Rooms (`src/Roda.FeatureDesktops`) | Rooms, web pages, games, media | UI thread, 8 timers, window-event hooks | Web pages; other programs' windows | WebView2 (its engine is a process of its own) | Rooms | No |
-| Machines, Android, Phone (`src/Roda.Machines`) | Hyper-V, QEMU, WSL, WineDroid, scrcpy | Pool threads; engines outside | Output of the engines; APK files; a phone | None in Roda | Machines and phone | No |
+| Machines, Android, Phone (`src/Roda.Machines`) | Hyper-V, QEMU, WSL, Aesop Fenestra, scrcpy | Pool threads; engines outside | Output of the engines; APK files; a phone | None in Roda | Machines and phone | No |
 | Virtual desktops (`src/Roda.VirtualDesktops`) | Windows' desktops, the desktop button | UI thread, window-event hook (`DesktopService.cs:68`) | Registry values | Windows' own | The desktop button | No |
 | AI states and Send to AI (`src/Roda/AiStateChannel.cs`, `SendToAi.cs`) | AI sessions on the menu bar; sending to an AI window | A pipe thread and pool threads; UI thread | Pipe messages from any program of this user; the clipboard | None | AI marks | No |
 | Developer channel (`src/Roda/ControlChannel.cs`) | Scripts drive Roda; off by default | One pipe thread | Pipe messages from any program of this user | None | Nothing for a user | No |
@@ -348,7 +348,7 @@ in, behind the part boundary of section 5, because a boundary costs days and a p
 | Tray | **In**, with guards and length limits, as a part | It is managed code reading data; Windows expects the tray window in the shell, and moving it means sending every icon across a process line | Small | With 3 |
 | Keyboard hook | Leaves with the grabber; until then **in, on its own thread**, with a try and a check that it is still set | Windows calls it; it must answer fast and never throw | Small | With 3 |
 | Graphics-card temperature DLL | In, off in safe mode; out when Spoke-Sincere's helper exists | Native, but rarely called and already optional | Small | Later |
-| Rooms, machines, phone, Android | In, as parts; their engines are out already | QEMU, WineDroid, scrcpy and the web engine are separate programs with time limits | Small | With 3 |
+| Rooms, machines, phone, Android | In, as parts; their engines are out already | QEMU, Aesop Fenestra, scrcpy and the web engine are separate programs with time limits | Small | With 3 |
 | AI-state pipe, developer channel | In, with limits | Small managed readers; the risk is unbounded waiting, which is a few lines | Small | With 3 |
 | Themes | In; built-in only in safe mode and RodaPE | A boundary cannot make loose XAML safe; where it is loaded from can | Small | With 2 |
 | Updater | In; the setup is already out. Later: versions side by side | So a failed update can be undone by starting the old folder | Large | Last |
@@ -367,4 +367,4 @@ smaller security fixes, and the two moves out of the process.
 
 Not looked at, and worth their own pass later: ManagedShell's own code (it is a package; a fork or its source would
 be needed), the WebView2 pages' settings, the Android and phone paths as input (APK files, a phone's app names),
-Spoke-Vigil and WineDroid (other repositories), and the installer's uninstall path.
+Spoke-Vigil and Aesop Fenestra (other repositories), and the installer's uninstall path.
