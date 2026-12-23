@@ -194,6 +194,10 @@ namespace Roda.Common
         /// (it closed the panel and dropped the pin).</summary>
         public static bool BellKeepsOpen(bool open, bool pinned) => open && pinned;
 
+        /// <summary>23 Dec 2026 (Erlend: "we should be able to pin it closed"): the pin is in when it holds the panel as it
+        /// is now. A panel pinned closed can still be opened by the bell or its key; the pin is out until it closes.</summary>
+        public static bool PinIsIn(bool open, bool pinned, bool pinnedClosed) => pinned || (pinnedClosed && !open);
+
         /// <summary>2950 (13 Dec 2026): how wide the time at the screen's top-right corner is (DIP, at least the rail's
         /// width). Closed, the menu bar's right side ends where it begins.</summary>
         public static double CornerWidth { get; private set; } = RailWidth;

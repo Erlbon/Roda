@@ -29,7 +29,7 @@ Project `src/Roda.ActionCentre` (WPF library) with tests in `src/Roda.ActionCent
   `BarObjectUi` (right-click menu, drag, drop targets, dimmed stand-ins).
 - **Wiring in Roda:** `MenuBarExtensionsShellExtension` starts and stops the host (`#if !RODAPE`) and follows the
   "Action Center" tick (`EnableMenuExtraActionCenter`). `ActionCentreSettingsAdapter` keeps the pin, the do-not-disturb
-  switch and the places in the settings file (`ActionCentrePinned`, `ActionCentreDoNotDisturb`,
+  switch and the places in the settings file (`ActionCentrePinned`, `ActionCentrePinnedClosed`, `ActionCentreDoNotDisturb`,
   `ActionCentrePlacements`). `BarObjects`, `PlacedMenuBarExtension`, `VolumePanelItem` (+ `AudioEndpoint`, Core Audio
   interop), `BatteryItem`. `NetworkMenuBarExtension` and `VolumeMenuBarExtension` follow the place when the panel is on.
   The menu bar window accepts drops; `SettingsUI` has a "where each item sits" group.

@@ -106,6 +106,15 @@ namespace Roda.Settings.Tests
             Assert.Contains("<Border x:Name=\"track\"", panel);   // the switch stays round
         }
 
+        // 23 Dec 2026: RodaSegment's own padding (12 a side) left 4 DIP of a 30 DIP button, so the clock card's icons were cut.
+        [Fact]
+        public void The_clock_cards_icon_buttons_leave_room_for_their_icon()
+        {
+            var buttons = System.Text.RegularExpressions.Regex.Matches(Src("Roda.ActionCentre", "PanelWindow.xaml"), "<Button [^>]*RodaSegment[^>]* Width=\"30\"[^>]*>");
+            Assert.Equal(5, buttons.Count);
+            foreach (System.Text.RegularExpressions.Match m in buttons) Assert.Contains("Padding=\"0\"", m.Value);
+        }
+
         // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. Erlend: "2720: Jost · 2721: same as text".
         [Fact]
         public void Rodas_typeface_is_Jost_and_ships_with_Roda_2720()
