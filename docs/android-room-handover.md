@@ -52,6 +52,15 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
     itself, not a build in a work folder;
   - a double-click runs `Roda.exe /add-apk <file>`, which hands the file to the running Roda (`ApkSignal`);
   - Roda then asks "Add OpenCalc 3.2.0 to Roda?".
+- **An app that cannot start says why (F1).** With a WineDroid that has the word `error-file`, Open starts the app with
+  `launch --error-file <file>` (a file in the temp folder; never a pipe, since a program whose pipe reader has gone
+  stops). Nothing waits on the UI thread. When the app ends and the file holds something, its first line is shown in
+  Roda's message ("{0} closed because of an error: {1}") and the whole text goes to Roda's log. Without the word nothing
+  is shown, as before. An app started from its Start menu shortcut still shows nothing (F7, not built).
+- **The question after `Roda.exe /add-apk` (F2, F5).** It is Roda's own message with Yes and No, and it comes to the front:
+  the copy of Roda.exe that the double-click starts gives any process the right to set the foreground window before it
+  signals the running Roda (`ApkSignal`), and a Roda message with buttons activates itself. Not tried with a real
+  double-click in Explorer. `Install` stops at the question; `Add` follows a yes, on a thread of its own.
 - **Refusals from another signer (2667A):** WineDroid refuses the update, and Roda shows its message with the reason.
 - **Removing (2660B):**
   - asks with the tick "Also remove its settings and data", unticked;
@@ -80,7 +89,9 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 
 - **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
   window" remembered per app. Needs WineDroid's borderless docked window (item 8).
-- **Updates of the apps from F-Droid (4233A): in the code, not finished.** Its look has not been seen. What is there:
+- **Updates of the apps from F-Droid (4233A): built against the stand-in.** The rows in "Roda and its parts", the tick and
+  the info page's line were drawn without a window (Metal Light and Dark) on 24 Dec 2026 and looked right. Not met a real
+  WineDroid. What is there:
   - With the tick "Update the apps by itself" at the foot of "Get apps" (on from the start), Roda looks once a day
     (`UpdateLook.cs`, `StoreRules.Look`) and updates the apps. An open app waits until it is closed. Taking the tick away
     stops what Roda began by itself.
@@ -101,7 +112,10 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 2. `inspect --json <apk>`: the same fields, plus `signer_sha256`.
 3. `icon <package> <out.png> --size 192`: the launcher icon as PNG, with adaptive icons drawn.
 4. `uninstall --keep-data <package>`.
-5. `launch --size phone|large|tablet <package>`.
+5. `launch --size phone|large|tablet [--error-file <path>] <package>`. The file gets the reason when the app cannot start
+   or stops on an error, and the feature word is `error-file`. Roda reads only its first non-empty line for the user.
+   The contract does not say when the file is written (Roda reads it when the process ends), whether the text is one
+   line or several, or that nothing is written on a clean end (Roda takes no file as nothing to say).
 6. Window title = the app's label; window icon = the app's icon; AppUserModelID `Roda.Android.<package>`.
 7. Refuse an update from another signer, with a message naming the signature.
 8. Later: a docked, borderless window at the place and size Roda gives, movable while it runs.
@@ -127,7 +141,7 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
      `apk_mismatch`, `signer_mismatch`, `not_found`, `incompatible`, `downgrade`, `no_launcher`, `busy` and `disk`, takes
      `no_index` as "the list has never been fetched", and shows the message for any other.
 10. `version --json`: `{"version","features":[...]}`. The words are prefix, list-json, inspect-json, icon, keep-data,
-    size, app-identity, signer-check, clear-data, clear-cache, docked and fdroid.
+    size, app-identity, signer-check, clear-data, clear-cache, docked, fdroid and error-file.
 11. `clear-data <package>` and `clear-cache <package>`.
 12. `winedroidw.exe`: the same CLI built as a windowless program, for shortcuts.
 
@@ -138,7 +152,8 @@ All of them run without a window.
 - `Roda.Machines.Tests/AndroidTests.cs`:
   - WineDroid's answers, both JSON and text, and those of its `fdroid` commands;
   - an `fdroid` run against a small .cmd: progress while it runs, a silent one, Stop, and never during an install;
-  - the command lines and quoting;
+  - the command lines and quoting, and a launch against a small .cmd: the error file is asked for only when the engine has
+    the word, and holds the reason;
   - finding the exe, the shortcut names and paths;
   - the PNG-in-ICO file, SHA256SUMS, and the `/add-apk` command line;
   - one real shortcut written to and removed from a temp folder.
@@ -151,7 +166,7 @@ All of them run without a window.
 
 `dev/winedroid-stand-in` builds a winedroid.exe that answers as the contract says, from made-up apps, with no network.
 Pick it with "Use one I have..." to work on "Get apps" before WineDroid has its `fdroid` command. The top of its
-Program.cs says how to see each case. It is not in Roda's solution and is never shipped.
+Program.cs says how to see each case, among them an app that cannot start (`org.example.crash`, with `error-file`). It is not in Roda's solution and is never shipped.
 
 ## Open points (not decided; ask when they come up)
 
