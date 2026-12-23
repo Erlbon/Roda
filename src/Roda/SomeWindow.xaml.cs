@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -42,11 +43,18 @@ namespace Roda
         private readonly List<(FrameworkElement Panel, bool Left, bool Top, bool Right, bool Bottom)> _panels = new List<(FrameworkElement, bool, bool, bool, bool)>();
         private readonly StackPanel _messages = new StackPanel();
         private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly DockPanel _stage = new DockPanel { Visibility = Visibility.Collapsed };
+        private SomeRoomModel.Attachment _large;   // the picture or video shown large over the chat (3975A)
+        private VideoView _video;   // the one video that plays (3974A)
+        private readonly Dictionary<SomeRoomModel.Attachment, Border> _videoSpots = new Dictionary<SomeRoomModel.Attachment, Border>();   // where each stands in the chat
+        private Border _stageSpot;
+        private Task _still = Task.CompletedTask;   // first pictures are read one at a time
         private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 16, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _under = new TextBlock { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly ContentControl _face = new ContentControl { Focusable = false, Margin = new Thickness(0, 0, 14, 0) };
         private readonly Button _info;
         private readonly Button _findButton;
+        private readonly Button _voiceCall, _videoCall;
         private readonly TextBox _find = new TextBox { Padding = new Thickness(9, 3, 9, 3), Visibility = Visibility.Collapsed };
         private readonly ScrollViewer _column = new ScrollViewer { Width = 210, Padding = new Thickness(12), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         private readonly TextBlock _needs = new TextBlock { FontSize = 13, Margin = new Thickness(24, 0, 0, 0) };
@@ -119,6 +127,8 @@ namespace Roda
             _historyButton = Btn("History key...", SomeRoomHost.OpenHistoryKeyWindow);
             _info = Btn("Info", () => { _infoOpen = !_infoOpen; Redraw(); });
             _findButton = Btn("Search", ToggleFind);
+            _voiceCall = Glyph("Voice call", Mark("M2,1.5 L4,1 L5,3.5 L3.8,4.6 C4.4,6 5.2,6.8 6.5,7.3 L7.6,6.1 L10,7.2 L9.5,9.2 C5,10.5 0.8,6 2,1.5 Z"), () => _model.StartCall(_model.Selected, false));
+            _videoCall = Glyph("Video call", Mark("M0.5,3 H7 V8.5 H0.5 Z M7,5 L10.5,3 V8.5 L7,6.5"), () => _model.StartCall(_model.Selected, true));
             _attach = new Button { Style = (Style)FindResource("SomeFlat"), Content = IconSets.Icon(IconSets.Attach), ToolTip = Text("Send a file") };
             _attach.Click += (s, e) => PickFiles();
             System.Windows.Automation.AutomationProperties.SetName(_attach, Text("Send a file"));
@@ -157,6 +167,7 @@ namespace Roda
             _model.Failed -= ShowFailure;
             _model.SetFront(false);
             _model.Deselect();
+            StopVideo();
             KeepActivity();
         }
 
@@ -174,7 +185,7 @@ namespace Roda
             else if (command == "wipe")
                 RodaMessage.Show(Text("The message is deleted, but it could not be removed from your history yet. Garrio will try again."), "Garrio", RodaMessageImage.Warning);
             else
-                RodaMessage.Show(why, Text(command == "join" ? "Could not join the group" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
+                RodaMessage.Show(why, Text(command == "join" ? "Could not join the group" : command == "call" ? "Could not call" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
         }
 
         private static string Text(string english) => AutoTranslate.Text(english);
@@ -281,9 +292,9 @@ namespace Roda
             // Right: who, what was said, and the line to write in
             var right = new DockPanel();
             var header = new DockPanel();
-            foreach (var button in new[] { _info, _findButton })
+            foreach (var button in new[] { _info, _findButton, _videoCall, _voiceCall })
             {
-                button.Margin = new Thickness(12, 0, 0, 0);
+                button.Margin = new Thickness(button == _videoCall ? 2 : 12, 0, 0, 0);
                 button.VerticalAlignment = VerticalAlignment.Center;
                 Put(button, System.Windows.Controls.Dock.Right, header);
             }
@@ -363,7 +374,11 @@ namespace Roda
             // Messages widen with the window: three quarters of the chat, never less than 480
             Resources["SomeMessageWidth"] = 480.0;
             _scroll.SizeChanged += (s, e) => Resources["SomeMessageWidth"] = Math.Max(480, e.NewSize.Width * 0.75);
-            said.Children.Add(_scroll);
+            var chat = new Grid();
+            chat.Children.Add(_scroll);
+            _stage.SetResourceReference(BackgroundProperty, "SettingsTextBoxBackground");
+            chat.Children.Add(_stage);
+            said.Children.Add(chat);
             right.Children.Add(Panel(said, "SettingsTextBoxBackground", true, true, true, false));
             body.Children.Add(right);
             root.Children.Add(metal);
@@ -720,13 +735,13 @@ namespace Roda
             return b;
         }
 
-        private static void Called(Button button, string english)
+        internal static void Called(Button button, string english)
         {
             button.ToolTip = Text(english);
             System.Windows.Automation.AutomationProperties.SetName(button, Text(english));
         }
 
-        private static System.Windows.Shapes.Path Mark(string shape)
+        internal static System.Windows.Shapes.Path Mark(string shape)
         {
             var mark = new System.Windows.Shapes.Path { Data = Geometry.Parse(shape), StrokeThickness = 1.1, Width = 11, Height = 11 };
             mark.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarText");
@@ -740,7 +755,7 @@ namespace Roda
         }
 
         /// <summary>A strip of the window: the theme's metal, with a line towards its neighbour.</summary>
-        private static Border Band(UIElement child, string background, Thickness padding, Thickness line)
+        internal static Border Band(UIElement child, string background, Thickness padding, Thickness line)
         {
             var band = new Border { Child = child, Padding = padding, BorderThickness = line };
             if (background != null) band.SetResourceReference(Border.BackgroundProperty, background);
@@ -1525,12 +1540,15 @@ namespace Roda
             : when.Date > DateTime.Today.AddDays(-7) ? when.ToString("ddd") : when.ToString("d MMM");
 
         /// <summary>A person's or group's picture in a circle; their initials when there is none.</summary>
-        private FrameworkElement Face(string accountId, string id, string name, double size, bool chosen = false)
+        private FrameworkElement Face(string accountId, string id, string name, double size, bool chosen = false) =>
+            Disc(LoadImage(_model.Picture(accountId, id)), name, size, chosen);
+
+        internal static FrameworkElement Disc(ImageSource image, string name, double size, bool chosen = false)
         {
             var tile = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Top };
             var disc = new System.Windows.Shapes.Ellipse();
             tile.Children.Add(disc);
-            if (LoadImage(_model.Picture(accountId, id)) is ImageSource image)
+            if (image != null)
             {
                 disc.Fill = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
                 return tile;
@@ -1553,8 +1571,9 @@ namespace Roda
             return _images[path] = ReadPicture(path, 96);
         }
 
-        private static BitmapSource ReadPicture(string path, int width = 0)
+        internal static BitmapSource ReadPicture(string path, int width = 0)
         {
+            if (path == null) return null;
             try
             {
                 var bitmap = new BitmapImage();
@@ -1582,6 +1601,8 @@ namespace Roda
             _title.TextWrapping = c == null ? TextWrapping.Wrap : TextWrapping.NoWrap;
             _face.Content = c != null ? Face(c.AccountId, c.Id, c.Title, 40) : null;
             _face.Visibility = _info.Visibility = _findButton.Visibility = _rename.Visibility = _star.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
+            _voiceCall.Visibility = _videoCall.Visibility = _model.Calls(c) ? Visibility.Visible : Visibility.Collapsed;
+            _voiceCall.IsEnabled = _videoCall.IsEnabled = _model.OnCall == null;
             if (c != null)
             {
                 bool pinned = _model.IsFavourite(c.AccountId, c.Id);
@@ -1664,11 +1685,15 @@ namespace Roda
             if (shown == _drawn) return;
             bool atEnd = _sending || c != _drawn.Conversation || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1;
             _drawn = shown;
+            Unplace();
+            _videoSpots.Clear();
+            DrawStage();
             // A new message or read mark redraws the list: the words marked stay marked
             var marked = FocusManager.GetFocusedElement(this) as TextBox;
             bool held = marked?.IsKeyboardFocused == true;
             _texts.Clear();
             _messages.Children.Clear();
+            if (c == null || c.Lines.Count == 0) StopVideo();
             if (c == null) return;
             if (c.Lines.Count == 0)
             {
@@ -1693,6 +1718,7 @@ namespace Roda
                 }
                 _messages.Children.Add(MessageRow(c, l, marks.TryGetValue(l, out var mark) ? MarkText(c, mark.Receipt, mark.ReadBy) : null));
             }
+            PlaceVideo();
             if (marked?.SelectionLength > 0 && marked.Tag is SomeRoomModel.Line line && _texts.TryGetValue(line, out var again))
             {
                 again.Select(marked.SelectionStart, marked.SelectionLength);
@@ -1788,7 +1814,7 @@ namespace Roda
             bool sent = l.Own && !l.Failed && !l.Sending;
             foreach (var attachment in l.Attachments)
             {
-                if (PictureOf(c, attachment) is { } shown) said.Children.Add(shown);
+                if ((PictureOf(c, attachment) ?? VideoOf(c, attachment)) is { } shown) said.Children.Add(shown);
                 said.Children.Add(AttachmentRow(attachment, sent));
             }
             if (l.Reactions.Count > 0) box.Children.Add(Reactions(l.Reactions, side));
@@ -2145,26 +2171,212 @@ namespace Roda
         private static bool IsPicture(string name) => Path.GetExtension(name).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp";
 
         /// <summary>The picture itself, above its card; a stored one is asked for and drawn when it comes.</summary>
-        private Image PictureOf(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
+        private FrameworkElement PictureOf(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
         {
-            if (!IsPicture(a.Name)) return null;
-            if (a.Copy != null && !File.Exists(a.Copy)) (a.Copy, a.Asked) = (null, false);   // the engine ended and took it
-            string file = a.Stored ? a.Copy : OnThisPc(a);
-            if (file == null)
-            {
-                if (a.Stored) _model.Preview(c, a);
-                return null;
-            }
+            if (!IsPicture(a.Name) || FileOf(c, a) is not { } file) return null;
             string key = "shown:" + file;
             if (!_images.TryGetValue(key, out var picture)) _images[key] = picture = ReadPicture(file, 640);
             if (picture == null) return null;
             var image = new Image
             {
-                Source = picture, MaxWidth = 320, MaxHeight = 320, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly,
-                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 6)
+                Source = picture, MaxWidth = 320, MaxHeight = 320, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly
             };
-            System.Windows.Automation.AutomationProperties.SetName(image, a.Name);
-            return image;
+            var open = Glyph("Show larger", image, () => ShowLarge(a));
+            System.Windows.Automation.AutomationProperties.SetName(open, Text("Show larger") + ": " + a.Name);
+            open.Width = open.Height = double.NaN;
+            open.HorizontalAlignment = HorizontalAlignment.Left;
+            open.Margin = new Thickness(0, 4, 0, 6);
+            return open;
+        }
+
+        /// <summary>The file on this PC; a stored one is asked for, and null until its copy comes.</summary>
+        private string FileOf(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
+        {
+            if (!a.Stored) return OnThisPc(a);
+            if (a.Copy != null && !File.Exists(a.Copy)) (a.Copy, a.Asked) = (null, false);   // the engine ended and took it
+            if (a.Copy == null) _model.Preview(c, a);
+            return a.Copy;
+        }
+
+        // Larger ones are played all the same, only without a picture before that: opening a chat should not copy gigabytes
+        private const long StillLimit = 32L << 20;
+
+        /// <summary>3974A: a video's place in the chat, its first picture with a play button until it plays.</summary>
+        private FrameworkElement VideoOf(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
+        {
+            if (!Ffmpeg.IsVideo(a.Name) || !Ffmpeg.Here || (!a.Stored && OnThisPc(a) == null)) return null;
+            var spot = _videoSpots[a] = VideoSpot(c, a, 340);
+            spot.Margin = new Thickness(0, 4, 0, 6);
+            spot.HorizontalAlignment = HorizontalAlignment.Left;
+            return spot;
+        }
+
+        private Border VideoSpot(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a, double most)
+        {
+            var still = StillOf(c, a);
+            var before = new Grid();
+            if (still != null) before.Children.Add(new Image { Source = still, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly });
+            else before.Children.Add(new Border { Width = 320, Height = 180, Background = Brushes.Black });
+            var play = Btn("", () => PlayVideo(c, a));
+            play.Content = Mark("M2,1 L10,5.5 L2,10 Z");
+            Called(play, "Play the video");
+            play.Margin = new Thickness(0);
+            play.HorizontalAlignment = HorizontalAlignment.Center;
+            play.VerticalAlignment = VerticalAlignment.Center;
+            before.Children.Add(play);
+            return new Border { Child = before, Tag = before, MaxWidth = most, MaxHeight = most == double.PositiveInfinity ? most : most + 34 };
+        }
+
+        private ImageSource StillOf(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
+        {
+            if (a.Size > StillLimit || FileOf(c, a) is not { } file) return null;
+            string key = "still:" + file;
+            if (_images.TryGetValue(key, out var still)) return still;
+            _images[key] = null;
+            _still = ReadStill(_still, key, file);
+            return null;
+        }
+
+        private async Task ReadStill(Task before, string key, string file)
+        {
+            await before;
+            if (await Ffmpeg.Still(file) is not { } still) return;
+            _images[key] = still;
+            _drawn.Revision = -1;
+            DrawMessages();
+        }
+
+        private void PlayVideo(SomeRoomModel.Conversation c, SomeRoomModel.Attachment a)
+        {
+            async void Play(string path)
+            {
+                if (await Ffmpeg.Read(path) is not { } facts)
+                {
+                    RodaMessage.Show(Text("This video cannot be played."), Text("Play the video"), RodaMessageImage.Warning);
+                    return;
+                }
+                if (_model.Selected != c) return;   // another chat was opened meanwhile
+                StopVideo();
+                _video = new VideoView(a, path, facts, false, Mark, Glyph, Called, Muted("", 13), () => ShowLarge(a));
+                PlaceVideo();
+            }
+            if (FileOf(c, a) is { } file) Play(file);
+            else WithStored(c, a, Play);
+        }
+
+        private void Unplace()
+        {
+            foreach (var spot in _videoSpots.Values.Append(_stageSpot))
+                if (spot != null && spot.Child == _video) spot.Child = (UIElement)spot.Tag;
+        }
+
+        /// <summary>Puts the playing video where it belongs now; one that no longer has a place stops.</summary>
+        private void PlaceVideo()
+        {
+            if (_video == null) return;
+            Unplace();
+            bool large = _large == _video.File;
+            var spot = large ? _stageSpot : _videoSpots.GetValueOrDefault(_video.File);
+            if (spot == null)
+            {
+                StopVideo();
+                return;
+            }
+            _video.Larger.Visibility = large ? Visibility.Collapsed : Visibility.Visible;
+            spot.Child = _video;
+        }
+
+        private void StopVideo()
+        {
+            if (_video == null) return;
+            Unplace();
+            _video.Dispose();
+            _video = null;
+        }
+
+        private void ShowLarge(SomeRoomModel.Attachment a)
+        {
+            _large = a;
+            if (a != null && a != _video?.File) StopVideo();
+            DrawStage();
+            PlaceVideo();
+            if (a == null) _input.Focus();
+        }
+
+        private static List<(SomeRoomModel.Line Line, SomeRoomModel.Attachment File)> Pictures(SomeRoomModel.Conversation c) =>
+            c.Lines.SelectMany(l => l.Attachments.Where(a => IsPicture(a.Name) || Ffmpeg.Here && Ffmpeg.IsVideo(a.Name)).Select(a => (l, a))).ToList();
+
+        private void StepLarge(int by)
+        {
+            var all = Pictures(_model.Selected);
+            int to = all.FindIndex(p => p.File == _large) + by;
+            if (to >= 0 && to < all.Count) ShowLarge(all[to].File);
+        }
+
+        /// <summary>3975A: one picture or video large over the chat, with its neighbours under it.</summary>
+        private void DrawStage()
+        {
+            Unplace();
+            _stageSpot = null;
+            _stage.Children.Clear();
+            var c = _model.Selected;
+            var all = _large == null || c == null ? new List<(SomeRoomModel.Line Line, SomeRoomModel.Attachment File)>() : Pictures(c);
+            int at = all.FindIndex(p => p.File == _large);
+            _stage.Visibility = at < 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (at < 0)
+            {
+                _large = null;   // another chat was opened, or the message was deleted
+                return;
+            }
+            var (line, file) = all[at];
+
+            var top = new DockPanel { Margin = new Thickness(18, 10, 14, 6) };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            if (file.Stored) buttons.Children.Add(Glyph("Save...", Mark("M5.5,1 V7.5 M2.5,5 L5.5,8 L8.5,5 M1,10.5 H10"), () => Save(c, file)));
+            buttons.Children.Add(Glyph("Back to the chat", Mark("M1.5,1.5 L9.5,9.5 M9.5,1.5 L1.5,9.5"), () => ShowLarge(null)));
+            Put(buttons, System.Windows.Controls.Dock.Right, top);
+            top.Children.Add(Muted(Sender(line.Own ? line.From : _model.NameOf(c.AccountId, line.SenderId, line.From)) + " " + line.Time.ToString("d MMM yyyy HH:mm"), 13));
+            Put(top, System.Windows.Controls.Dock.Top, _stage);
+
+            var strip = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 10) };
+            const int beside = 3;
+            for (int i = Math.Max(0, at - beside); i <= Math.Min(all.Count - 1, at + beside); i++)
+            {
+                var near = all[i].File;
+                var frame = new Border
+                {
+                    BorderThickness = new Thickness(3), Width = 70, Height = 50,
+                    Child = new Image { Source = !IsPicture(near.Name) ? StillOf(c, near) : FileOf(c, near) is { } copy ? LoadImage(copy) : null, Stretch = Stretch.UniformToFill }
+                };
+                var small = Glyph(near.Name, frame, () => ShowLarge(near));
+                small.Width = 74;
+                small.Height = 54;
+                small.Margin = new Thickness(3, 0, 3, 0);
+                if (i == at) frame.SetResourceReference(Border.BorderBrushProperty, "RodaAccent");
+                else small.Opacity = 0.7;
+                strip.Children.Add(small);
+            }
+            if (all.Count > 1) Put(strip, System.Windows.Controls.Dock.Bottom, _stage);
+
+            if (!IsPicture(file.Name))
+            {
+                _stageSpot = VideoSpot(c, file, double.PositiveInfinity);
+                _stageSpot.Margin = new Thickness(18, 0, 18, 6);
+                _stage.Children.Add(_stageSpot);
+            }
+            else if (FileOf(c, file) is { } path && ReadPicture(path) is { } picture)
+            {
+                var image = new Image { Source = picture, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(18, 0, 18, 6) };
+                System.Windows.Automation.AutomationProperties.SetName(image, file.Name);
+                _stage.Children.Add(image);
+            }
+            else
+            {
+                var none = Muted(Text("This picture is not here, or cannot be read."), 14);
+                none.HorizontalAlignment = HorizontalAlignment.Center;
+                none.VerticalAlignment = VerticalAlignment.Center;
+                _stage.Children.Add(none);
+            }
         }
 
         private UIElement AttachmentRow(SomeRoomModel.Attachment a, bool sent)
@@ -2774,9 +2986,15 @@ namespace Roda
             if (e.Key == Key.Escape)
             {
                 e.Handled = true;
-                if (_search.Text.Length > 0) _search.Clear();
+                if (_large != null) ShowLarge(null);
+                else if (_search.Text.Length > 0) _search.Clear();
                 else if (_find.Visibility == Visibility.Visible) ToggleFind();
                 else Close();
+            }
+            else if (_large != null && e.Key is (Key.Left or Key.Right) && Keyboard.FocusedElement is not (TextBox { Text.Length: > 0 } or Slider))
+            {
+                e.Handled = true;
+                StepLarge(e.Key == Key.Left ? -1 : 1);
             }
         }
 

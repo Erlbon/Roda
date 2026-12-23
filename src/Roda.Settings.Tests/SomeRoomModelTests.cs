@@ -81,6 +81,39 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ACallIsOneAtATimeAndIsToldToBeOverWhenTheEngineGoes()
+        {
+            var told = new List<string>();
+            _m.CallChanged += call => told.Add(call.State + " " + call.Reason);
+            Event("{\"event\":\"ready\",\"calls\":true}");
+            _m.SetEngine(GarrioState.Connected, "");
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"prpl-hehoe-whatsmeow\",\"name\":\"WhatsApp\",\"settings\":[{\"key\":\"send_receipts\",\"type\":\"boolean\"}]}]}");
+            _m.AddAccount(SomeRoomModel.WhatsApp, "4712345678");
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"1@s.whatsapp.net\",\"account\":\"acc1\",\"title\":\"Anna\",\"kind\":\"dm\"}");
+            Event("{\"event\":\"conversation\",\"conversation\":\"2@g.us\",\"account\":\"acc1\",\"title\":\"All\",\"kind\":\"group\"}");
+            var anna = _m.Conversations.Single(c => !c.Group);
+            Assert.True(_m.Calls(anna));
+            Assert.False(_m.Calls(_m.Conversations.Single(c => c.Group)));
+
+            Event("{\"event\":\"call\",\"account\":\"acc1\",\"call_id\":\"R1\",\"conversation\":\"1@s.whatsapp.net\",\"name\":\"+1\",\"incoming\":true,\"video\":true,\"state\":\"ringing\",\"media_port\":5,\"media_key\":\"k\"}");
+            Assert.Equal(("Anna", 5, true), (_m.OnCall.Name, _m.OnCall.Port, _m.OnCall.Incoming));
+            _m.StartCall(anna, true);
+            Assert.DoesNotContain(_sent, s => s.Cmd == "call");
+            _m.Answer();
+            Assert.Equal("R1", Field("call_answer", "call_id"));
+
+            Event("{\"event\":\"call\",\"account\":\"acc1\",\"call_id\":\"another\",\"state\":\"ended\",\"reason\":\"busy\"}");
+            Assert.NotNull(_m.OnCall);
+            _m.SetEngine(GarrioState.Stopped, "gone");
+            Assert.Null(_m.OnCall);
+            Assert.Equal(new[] { "ringing ", "ended failed" }, told);
+            _m.HangUp();
+            Assert.DoesNotContain(_sent, s => s.Cmd == "call_end");
+        }
+
+        [Fact]
         public void AnAccountShowsItsNameAndAskedForItsContactsWhenItConnects()
         {
             ConnectedDemoAccount();
