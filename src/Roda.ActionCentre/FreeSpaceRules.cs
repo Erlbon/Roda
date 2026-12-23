@@ -129,9 +129,22 @@ namespace Roda.ActionCentre
         public static string PeroxideArgs(string script, string mode, IEnumerable<string> ids, string driveRoot, string work, string outJson) =>
             $"-I \"{script}\" run --live --target {DriveArg(driveRoot)} --mode {mode} --opts {string.Join(",", ids)} --work \"{work}\" --out \"{outJson}\"";
 
-        /// <summary>gdu's command line, as Ianitor's disk space GUI gives it: no screen (-n), no progress (-p), the lean export
-        /// (--ianitor; the file table as administrator, else a walk of the folders) to a file.</summary>
-        public static string GduArgs(string driveRoot, string outJson) => $"-n -p --ianitor -o \"{outJson}\" {DriveArg(driveRoot)}";
+        /// <summary>gdu's command line: no screen (-n), the lean export (--ianitor; the file table as administrator, else a walk
+        /// of the folders) to a file. Without -p a gdu newer than ianitor-2026-12-09 says how much it has counted.</summary>
+        public static string GduArgs(string driveRoot, string outJson) => $"-n --ianitor -o \"{outJson}\" {DriveArg(driveRoot)}";
+
+        /// <summary>How far the folder count is, from gdu's line {"counted":bytes} against the drive's used space; null for any
+        /// other line. Never 100 %: the drive can hold less than gdu counts (hard links), and it is not done until it ends.</summary>
+        public static string FolderPercent(string line, long used)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(line);
+                return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("counted", out var c) && c.TryGetInt64(out long counted)
+                    ? $"{Math.Min(99, counted * 100 / used)} %" : null;
+            }
+            catch (JsonException) { return null; }
+        }
 
         // a root ending in \ before a closing quote would escape the quote: C:\ goes without quotes (a root has no space)
         private static string DriveArg(string driveRoot) => driveRoot.Substring(0, 2) + "\\";
