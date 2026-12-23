@@ -179,6 +179,13 @@ namespace Roda.Machines
 
     public static class Containers
     {
+        /// <summary>The running containers that stop when this WSL distribution is stopped: those of the engine in it, and for
+        /// Docker Desktop's own distribution all of Docker Desktop's.</summary>
+        public static List<Machine> RunningIn(Machine distribution, IEnumerable<Machine> containers) =>
+            containers.Where(c => c.State == MachineState.Running && c.Container?.Program is ContainerProgram p &&
+                (string.Equals(p.Distribution, distribution.InternalName, StringComparison.OrdinalIgnoreCase)
+                    || (p.Name == "Docker Desktop" && string.Equals(distribution.InternalName, "docker-desktop", StringComparison.OrdinalIgnoreCase)))).ToList();
+
         private static string ProgramFiles => Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         private static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 

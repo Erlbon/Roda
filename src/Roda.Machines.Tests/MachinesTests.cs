@@ -522,12 +522,11 @@ namespace Roda.Machines.Tests
         public void EachKindOfThingGetsItsOwnBoxAndEveryEngineIsOneList()
         {
             var view = View(Snap());
-            Assert.Equal(new[] { PanelBoxKind.VirtualMachines, PanelBoxKind.Outgoing, PanelBoxKind.Incoming, PanelBoxKind.Tools }, view.Boxes.Select(b => b.Kind));
-            var vms = view.Boxes[0].Lines.Select(l => (l.Machine.InternalName, l.Marks.Single())).ToList();
+            Assert.Equal(new[] { PanelBoxKind.VirtualMachines, PanelBoxKind.Outgoing }, view.Boxes.Select(b => b.Kind));
+            var vms = view.Boxes[0].Lines.Select(l => (l.Machine.InternalName, l.Live ?? l.Marks.Single())).ToList();   // what runs says its engine on its second line
             Assert.Equal(new[] { ("Win11", "Hyper-V"), ("Debian", "QEMU"), ("Ubuntu", "WSL") }, vms);
             Assert.Equal(new[] { "RDP", "SSH" }, view.Boxes[1].Lines.Select(l => l.Marks.Single()));
-            Assert.Contains("on, port 3390", view.Boxes[2].Lines.Single().Marks);
-            Assert.Contains(view.Boxes[3].Lines, l => l.Tool == PanelTool.SwitchOnWhpx && l.IsFix);   // QEMU machines, no Hypervisor Platform
+            Assert.Contains(view.Tools, l => l.Tool == PanelTool.SwitchOnWhpx && l.IsFix);   // QEMU machines, no Hypervisor Platform
         }
 
         [Fact]
@@ -539,29 +538,30 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
-        public void TheBandHoldsTheRunningVirtualMachinesAndOnlyThey()
+        public void WhatRunsHasShowOnItsLineAndTheRestHasNot()
         {
-            Assert.Equal(new[] { "Win11", "Ubuntu" }, View(Snap()).Band.Select(m => m.InternalName));
+            var lines = View(Snap()).Boxes[0].Lines.ToDictionary(l => l.Machine.InternalName);
+            Assert.Contains(LineButton.Show, lines["Win11"].Buttons);
+            Assert.Contains(LineButton.Show, lines["Ubuntu"].Buttons);
+            Assert.DoesNotContain(LineButton.Show, lines["Debian"].Buttons);   // saved, not running
         }
 
         [Fact]
-        public void ASearchOrATagNarrowsTheLinesAndDropsTheBandAndTheTools()
+        public void ASearchOrATagNarrowsTheLines()
         {
             var bySearch = View(Snap(), new PanelQuery { Search = "ssh" });
             Assert.Equal(new[] { "Pi" }, bySearch.Boxes.Single().Lines.Select(l => l.Machine.InternalName));
-            Assert.Empty(bySearch.Band);
 
             var byTag = View(Snap(), new PanelQuery { Tag = "work" });
             Assert.Equal(new[] { "Debian", "Office PC" }, byTag.Boxes.SelectMany(b => b.Lines).Select(l => l.Machine.InternalName));
-            Assert.DoesNotContain(byTag.Boxes, b => b.Kind == PanelBoxKind.Tools || b.Kind == PanelBoxKind.Incoming);
             Assert.Equal(new[] { "Work" }, byTag.AllTags);
         }
 
         [Fact]
-        public void AToZIsOneSortedListAndTheToolsStay()
+        public void AToZIsOneSortedList()
         {
             var view = View(Snap(), new PanelQuery { AtoZ = true });
-            Assert.Equal(new[] { PanelBoxKind.All, PanelBoxKind.Tools }, view.Boxes.Select(b => b.Kind));
+            Assert.Equal(new[] { PanelBoxKind.All }, view.Boxes.Select(b => b.Kind));
             Assert.Equal(new[] { "Debian", "Office PC", "Pi", "Ubuntu", "Win11" }, view.Boxes[0].Lines.Select(l => l.Machine.InternalName));
         }
 
@@ -608,8 +608,7 @@ namespace Roda.Machines.Tests
         public void ToolsHoldTheRemoteDesktopSetupAndOnlyTheMultiProtocolProgramsFound()
         {
             var view = MachinesPanelModel.Build(new MachinesSnapshot(), new MachinesData(), new PanelQuery { ProgramsFound = new HashSet<string> { "mobaxterm", "putty" } });
-            var tools = view.Boxes.Single(b => b.Kind == PanelBoxKind.Tools).Lines;
-            Assert.Contains(tools, l => l.Tool == PanelTool.RemoteDesktopSetup);
+            var tools = view.Tools;
             Assert.Equal(new[] { "mobaxterm" }, tools.Where(l => l.Tool == PanelTool.Program).Select(l => l.ProgramId));
         }
     }
@@ -626,6 +625,8 @@ namespace Roda.Machines.Tests
 
         private static Machine Remote(string address, string protocol = "ssh") =>
             new Machine { Id = "remote:" + address, Kind = protocol == "rdp" ? MachineKind.Rdp : MachineKind.Ssh, InternalName = address, Remote = new RemoteComputer { Protocol = protocol, Name = address, Address = address } };
+
+        private static List<PanelLine> Computers(PanelView view) => view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Where(l => l.Machine != null || l.Peer != null).ToList();
 
         [Fact]
         public void WslOneSitsWithTheContainersAndWslTwoStaysAVirtualMachine()
@@ -656,10 +657,10 @@ namespace Roda.Machines.Tests
                 Remote = { Remote("100.64.0.5", "rdp"), Remote("nas.example.ts.net", "rdp"), Remote("laptop", "ssh") },
             };
             snap.Remote[0].Remote.User = @"DOMAIN\me";   // a different user name does not keep it a second line
-            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
-            Assert.Equal(new[] { "nas.example.ts.net", "laptop" }, view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Select(l => l.Machine.Remote.Address));   // the named one stays
-            view = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { ShowHidden = true });
-            Assert.Equal(3, view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Count);
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { ShowOffline = true });
+            Assert.Equal(new[] { "nas.example.ts.net", "laptop" }, Computers(view).Select(l => l.Machine.Remote.Address));   // the named one stays
+            view = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { ShowHidden = true, ShowOffline = true });
+            Assert.Equal(3, Computers(view).Count);
         }
 
         [Fact]
@@ -719,28 +720,79 @@ namespace Roda.Machines.Tests
             Assert.Equal("TailRemote", line.Marks.Single());
         }
 
+        // Erlend, 23 Dec 2026: "where do we show the remote connections we are connected to?"
         [Fact]
-        public void ASavedComputerOnTheTailnetTakesTheOnlineDotAndLeavesTheTailscaleBox()
+        public void OtherComputersAreGroupedByConnectedReachableAndSavedAndTheOfflineOnesAreFolded()
         {
-            var snap = new MachinesSnapshot { TailscalePeers = Tailscale.ParsePeers(TailnetJson), Remote = { Remote("nas"), Remote("elsewhere") } };
-            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
-            var outgoing = view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines;
-            var nas = outgoing.Single(l => l.Machine.InternalName == "nas");
-            Assert.True(nas.HasDot);
-            Assert.True(nas.On);
-            Assert.Contains("Tailscale", nas.Marks);
-            Assert.False(outgoing.Single(l => l.Machine.InternalName == "elsewhere").HasDot);
-            Assert.Equal(new[] { "laptop" }, view.Boxes.Single(b => b.Kind == PanelBoxKind.Tailscale).Lines.Select(l => l.Peer.HostName));
+            var peers = Tailscale.ParsePeers(TailnetJson);
+            var open = Remote("office", "rdp");
+            open.ConnectionProcessId = 42;
+            open.ConnectedSince = DateTime.Now.AddMinutes(-42.5);
+            var snap = new MachinesSnapshot { TailscalePeers = peers, Remote = { Remote("elsewhere"), Remote("nas"), open } };
+            var box = MachinesPanelModel.Build(snap, new MachinesData(), null).Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing);
+            Assert.Equal(new[] { "You are connected to", "office", "Can be reached", "nas", "Saved", "elsewhere", "Show offline ones (1)" }, box.Lines.Select(l => l.Text ?? l.Machine.InternalName));
+            Assert.Equal(3, box.Count);   // captions are not computers
+
+            var lines = box.Lines.Where(l => l.Machine != null).ToDictionary(l => l.Machine.InternalName);
+            Assert.True(lines["office"].On);
+            Assert.Equal("Remote Desktop, 42 min", lines["office"].Live);
+            Assert.Contains(LineButton.Show, lines["office"].Buttons);
+            Assert.True(lines["nas"].IsRing && lines["nas"].On == null);   // online is not connected
+            Assert.Contains("Tailscale", lines["nas"].Marks);
+            Assert.False(lines["elsewhere"].HasDot);   // Roda does not know whether it is on
+
+            var all = Computers(MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { ShowOffline = true }));
+            Assert.False(all.Single(l => l.Peer?.HostName == "laptop").On);
         }
 
         [Fact]
-        public void NoTailscaleBoxWithoutTailscaleOrWhenATagNarrowsThePanel()
+        public void AnOpenWindowToATailscaleComputerThatIsNotSavedShowsAsConnected()
         {
-            Assert.DoesNotContain(MachinesPanelModel.Build(new MachinesSnapshot(), new MachinesData(), null).Boxes, b => b.Kind == PanelBoxKind.Tailscale);
+            var peers = Tailscale.ParsePeers(TailnetJson);
+            peers[0].OpenConnection = new Machine { Kind = MachineKind.Rdp, ConnectionProcessId = 7, Remote = new RemoteComputer { Protocol = "rdp" } };
+            var line = Computers(MachinesPanelModel.Build(new MachinesSnapshot { TailscalePeers = peers }, new MachinesData(), null)).Single();
+            Assert.True(line.On);
+            Assert.Equal("Remote Desktop", line.Live);
+            Assert.Equal(new[] { LineButton.Show }, line.Buttons);
+        }
+
+        [Fact]
+        public void OfTwoSavedEntriesForOneComputerTheConnectedOneIsKept()
+        {
+            var byAddress = Remote("100.64.0.5", "rdp");
+            byAddress.ConnectionProcessId = 9;
+            var snap = new MachinesSnapshot { TailscalePeers = Tailscale.ParsePeers(TailnetJson), Remote = { Remote("nas", "rdp"), byAddress } };
+            Assert.True(Computers(MachinesPanelModel.Build(snap, new MachinesData(), null)).Single(l => l.Machine != null).On);
+        }
+
+        [Theory]
+        [InlineData(@"""C:\Windows\system32\mstsc.exe"" /v:nas", "nas")]
+        [InlineData(@"mstsc.exe /f /v:""nas:3390"" /admin", "nas:3390")]
+        [InlineData(@"""C:\Windows\system32\mstsc.exe"" ""C:\some folder\x.rdp""", "pc.example")]
+        [InlineData(@"mstsc.exe", null)]
+        public void TheAddressOfARemoteDesktopWindowIsReadFromItsCommandLineOrItsFile(string commandLine, string expected)
+        {
+            Assert.Equal(expected, RemoteParse.RdpAddress(commandLine, f => f.EndsWith(@"some folder\x.rdp") ? "screen mode id:i:2\r\nfull address:s:pc.example\r\n" : null));
+        }
+
+        [Theory]
+        [InlineData("ssh.exe nas", "nas")]
+        [InlineData(@"""C:\Windows\System32\OpenSSH\ssh.exe"" -J me@jump -p 2222 me@nas", "nas")]
+        [InlineData("ssh -v nas uptime", "nas")]
+        [InlineData("ssh -V", null)]
+        public void TheHostOfAnSshSessionIsReadFromItsCommandLine(string commandLine, string expected)
+        {
+            Assert.Equal(expected, RemoteParse.SshHost(commandLine));
+        }
+
+        [Fact]
+        public void NoComputersWithoutTailscaleOrWhenATagNarrowsThePanelAndASearchFindsAnOfflineOne()
+        {
+            Assert.DoesNotContain(MachinesPanelModel.Build(new MachinesSnapshot(), new MachinesData(), null).Boxes, b => b.Kind == PanelBoxKind.Outgoing);
             var snap = new MachinesSnapshot { TailscalePeers = Tailscale.ParsePeers(TailnetJson) };
-            Assert.DoesNotContain(MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { Tag = "Work" }).Boxes, b => b.Kind == PanelBoxKind.Tailscale);
+            Assert.Empty(MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { Tag = "Work" }).Boxes);
             var found = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { Search = "lapt" });
-            Assert.Equal("laptop", found.Boxes.Single(b => b.Kind == PanelBoxKind.Tailscale).Lines.Single().Peer.HostName);
+            Assert.Equal("laptop", Computers(found).Single().Peer.HostName);
         }
 
         [Fact]
@@ -919,27 +971,23 @@ namespace Roda.Machines.Tests
 
             var snap = new MachinesSnapshot { Remote = { db, ftp, rdp } };
             var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
-            var outgoing = view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Select(l => l.Machine).ToList();
-            Assert.Contains(db, outgoing);
-            Assert.Contains(rdp, outgoing);
-            Assert.DoesNotContain(ftp, outgoing);
-            var files = view.Boxes.Single(b => b.Kind == PanelBoxKind.FileServers);
-            Assert.Equal(ftp, files.Lines.Single().Machine);
-            Assert.Equal("SFTP", files.Lines.Single().Marks.Single());
+            var others = view.Boxes.Single().Lines;   // one box since 23 Dec 2026, and no captions when all are just saved
+            Assert.Equal(new[] { db, ftp, rdp }, others.Select(l => l.Machine));
+            Assert.Equal("SFTP", others.Single(l => l.Machine == ftp).Marks.Single());
             Assert.Equal("SQL Server", ServerProtocols.Mark("sqlserver"));
         }
 
         [Fact]
-        public void APinnedMachineStaysInTheBandWhenOffAndASavedEntryNeverGetsThere()
+        public void APinnedMachineIsTheFirstInItsBoxWhetherItRunsOrNot()
         {
             var off = Vm("Lab", MachineState.Off);
             var running = Vm("Win11", MachineState.Running);
             var other = Vm("Spare", MachineState.Off);
             var rdp = Entry(new RemoteComputer { Protocol = "rdp", Name = "Office", Address = "pc.example" });
-            var snap = new MachinesSnapshot { VirtualMachines = { off, running, other }, Remote = { rdp } };
-            var data = new MachinesData { Pinned = { off.Id, rdp.Id } };
-            var band = MachinesPanelModel.Build(snap, data, null).Band;
-            Assert.Equal(new[] { "Lab", "Win11" }, band.Select(m => m.InternalName).OrderBy(n => n));
+            var snap = new MachinesSnapshot { VirtualMachines = { running, other, off }, Remote = { rdp } };
+            var data = new MachinesData { Pinned = { off.Id } };
+            var lines = MachinesPanelModel.Build(snap, data, null).Boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Lines;
+            Assert.Equal(new[] { "Lab", "Win11", "Spare" }, lines.Select(l => l.Machine.InternalName));
         }
 
         [Fact]
@@ -951,13 +999,13 @@ namespace Roda.Machines.Tests
             var rdp = new Machine { Id = "remote:r", Kind = MachineKind.Rdp, InternalName = "r", Remote = new RemoteComputer { Protocol = "rdp", Address = "r" } };
             var snap = new MachinesSnapshot { QemuMachines = { qemu, off }, Remote = { ssh, rdp } };
             var lines = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { SpiceViewerFound = true }).Boxes.SelectMany(b => b.Lines).Where(l => l.Machine != null).ToDictionary(l => l.Machine.InternalName);
-            Assert.Equal(new[] { LineButton.Screen, LineButton.Quadrum }, lines["d"].Buttons);
+            Assert.Equal(new[] { LineButton.Show, LineButton.Screen, LineButton.Quadrum }, lines["d"].Buttons);
             Assert.Empty(lines["o"].Buttons);
             Assert.Equal(new[] { LineButton.Files }, lines["s"].Buttons);
             Assert.Empty(lines["r"].Buttons);
 
             var noViewer = MachinesPanelModel.Build(snap, new MachinesData(), null).Boxes.SelectMany(b => b.Lines).Single(l => l.Machine == qemu);
-            Assert.Equal(new[] { LineButton.Quadrum }, noViewer.Buttons);
+            Assert.Equal(new[] { LineButton.Show, LineButton.Quadrum }, noViewer.Buttons);
         }
 
         [Fact]
@@ -1038,18 +1086,17 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
-        public void BoxColoursFollowTheChoiceAndFallBackToTheBoxsOwnDefault()
+        public void BoxColoursFollowTheChoiceAndFallBackToTheThemesOwn()
         {
             var data = new MachinesData();
-            Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
-            Assert.Equal("blue", BoxColourSet.Of(data, PanelBoxKind.FileServers).Id);
+            Assert.Null(BoxColourSet.Of(data, PanelBoxKind.Outgoing));   // a colour that says nothing reads as one that does
             Assert.Null(BoxColourSet.Of(data, PanelBoxKind.VirtualMachines));
             data.BoxColours["Outgoing"] = "rose";
             Assert.Equal("rose", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
             data.BoxColours["Outgoing"] = BoxColourSet.Default;
-            Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
+            Assert.Null(BoxColourSet.Of(data, PanelBoxKind.Outgoing));
             data.BoxColours["Outgoing"] = "gone";
-            Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
+            Assert.Null(BoxColourSet.Of(data, PanelBoxKind.Outgoing));
 
             // the Programs menu's boxes: the theme's own ground until a colour is chosen (2979B)
             Assert.Null(BoxColourSet.Named(data, BoxColourSet.ProgramsBox, null));
@@ -1256,7 +1303,6 @@ namespace Roda.Machines.Tests
             Assert.Equal("Start Podman", start.Text);
             Assert.Equal("Podman", start.ProgramId);
             Assert.Contains(lines, l => l.Text == "Podman: stopped");
-            Assert.Empty(view.Band);   // Erlend, 23 Dec 2026: "they will fill it"
         }
 
         [Theory]

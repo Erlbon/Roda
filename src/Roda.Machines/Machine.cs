@@ -49,6 +49,9 @@ namespace Roda.Machines
         /// it now, or 0.</summary>
         public int ConnectionProcessId { get; set; }
 
+        /// <summary>When the window of <see cref="ConnectionProcessId"/> was opened, or null.</summary>
+        public DateTime? ConnectedSince { get; set; }
+
         /// <summary>A remote computer with an open Remote Desktop or SSH window on this PC.</summary>
         public bool IsConnected => IsRemote && ConnectionProcessId != 0;
 

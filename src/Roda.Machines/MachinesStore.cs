@@ -33,6 +33,13 @@ namespace Roda.Machines
         /// <summary>1955C: stopped containers show too ("Show stopped ones").</summary>
         public bool ShowStoppedContainers { get; set; }
 
+        /// <summary>The computers that Tailscale says are offline show too ("Show offline ones").</summary>
+        public bool ShowOffline { get; set; }
+
+        /// <summary>The devices that have reached this PC's files before, by name or address: no alert for them again
+        /// (<see cref="NewDeviceRule"/>).</summary>
+        public List<string> KnownDevices { get; set; } = new List<string>();
+
         /// <summary>1957A: the one alert about Docker Desktop's own updates has been given.</summary>
         public bool DockerDesktopNoted { get; set; }
 
@@ -55,7 +62,7 @@ namespace Roda.Machines
         /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
         public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
 
-        /// <summary>The ids of the machines pinned to the band (2972B): they stay there whether they run or not.</summary>
+        /// <summary>The ids of the pinned machines (2972B): they are the first in their box, whether they run or not.</summary>
         public List<string> Pinned { get; set; } = new List<string>();
 
         /// <summary>Box name (a <see cref="PanelBoxKind"/> name, or a Programs menu category's name) to its colour's
@@ -125,6 +132,7 @@ namespace Roda.Machines
             data.RdpDefaults ??= new RdpDefaults();
             data.FoldedBoxes ??= new List<string>();
             data.Pinned ??= new List<string>();
+            data.KnownDevices ??= new List<string>();
             data.BoxColours ??= new Dictionary<string, string>();
             MigrateFolders(data);
             return data;

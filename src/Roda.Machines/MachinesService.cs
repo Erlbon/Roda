@@ -43,6 +43,12 @@ namespace Roda.Machines
         /// <summary>Active incoming Remote Desktop sessions on this PC (2573A).</summary>
         public List<IncomingSession> IncomingSessions { get; set; } = new List<IncomingSession>();
 
+        /// <summary>Who is connected to this PC, by service, and what is open to others (23 Dec 2026).</summary>
+        public IncomingReading Incoming { get; set; } = new IncomingReading();
+
+        /// <summary>The names of the folders this PC shares.</summary>
+        public List<string> Shares { get; set; } = new List<string>();
+
         /// <summary>The container programs on the PC, running or not (1953B, 1956A).</summary>
         public List<ContainerProgram> ContainerPrograms { get; set; } = new List<ContainerProgram>();
 
@@ -87,6 +93,11 @@ namespace Roda.Machines
 
         /// <summary>UI callback for confirming and signing out an incoming RDP session (2573A).</summary>
         public Action<int, string> ConfirmSignOutIncoming { get; set; }
+
+        /// <summary>UI callback that opens the window with the connections into this PC.</summary>
+        public Action ShowIncoming { get; set; }
+
+        private readonly NewDeviceRule _deviceRule = new NewDeviceRule();
 
         /// <summary>Starts the background reading: every <paramref name="period"/>, for the alerts.</summary>
         public void Start(TimeSpan period)
@@ -142,6 +153,7 @@ namespace Roda.Machines
                     snap.WhpxOn = Whpx.IsAvailable();
                     (snap.RemoteDesktopOn, snap.RemoteDesktopPort) = WindowsRemoteDesktop.Read();
                     try { snap.TailscalePeers = Tailscale.Read(); } catch { }
+                    snap.Shares = Roda.Machines.Incoming.Shares();
                     try { (snap.ContainerPrograms, snap.Containers) = Containers.Read(snap.Wsl); } catch { }
                     foreach (var p in snap.ContainerPrograms.Where(p => p.Running && !p.Wslc)) NoteProgram(p.Name, true, p);
                     NoteDockerDesktop(snap.ContainerPrograms);
@@ -156,6 +168,7 @@ namespace Roda.Machines
                     snap.RemoteDesktopOn = old.RemoteDesktopOn;
                     snap.RemoteDesktopPort = old.RemoteDesktopPort;
                     snap.TailscalePeers = old.TailscalePeers;
+                    snap.Shares = old.Shares;
                     snap.ContainerPrograms = old.ContainerPrograms;
                     snap.Containers = old.Containers;
                 }
@@ -173,12 +186,17 @@ namespace Roda.Machines
                 snap.Remote = Store.RemoteMachines();
                 try { Remote.MarkOpenConnections(snap.Remote); } catch { }
                 try { QuadrumLauncher.MarkOpenConnections(snap.Remote); } catch { }
+                try { Remote.MarkOpenPeers(snap.TailscalePeers, snap.Remote); } catch { }
+                Remote.NoteSince(snap.Remote.Concat(snap.TailscalePeers?.Select(p => p.OpenConnection) ?? Enumerable.Empty<Machine>()));
                 try { snap.IncomingSessions = IncomingSessions.ReadActive(snap.TailscalePeers); } catch { }
                 Store.Apply(snap.All);
                 ApplyPending(snap);
 
+                snap.Incoming = Roda.Machines.Incoming.ReadNow(snap, snap.Shares);   // after Apply: a container has its Roda name
+
                 Current = snap;
                 SyncIncomingAlerts(snap.IncomingSessions);
+                TellNewDevices(snap.Incoming);
                 foreach (var alert in _alertRule.Update(snap.VirtualMachines, DateTime.Now)) Alert?.Invoke(alert);
                 Updated?.Invoke(this, EventArgs.Empty);
             }
@@ -196,14 +214,39 @@ namespace Roda.Machines
                 var snap = Current;
                 var active = IncomingSessions.ReadActive(snap.TailscalePeers);
                 bool changed = SyncIncomingAlerts(active);
-                if (changed)
-                {
-                    snap.IncomingSessions = active;
-                    Updated?.Invoke(this, EventArgs.Empty);
-                }
+                if (changed) snap.IncomingSessions = active;
+                var incoming = Roda.Machines.Incoming.ReadNow(snap, snap.Shares);
+                TellNewDevices(incoming);
+                changed |= incoming.Signature != snap.Incoming.Signature;
+                snap.Incoming = incoming;
+                if (changed) Updated?.Invoke(this, EventArgs.Empty);
             }
             catch
             {
+            }
+        }
+
+        /// <summary>One alert the first time a device reaches this PC's shared folders or FTP server (23 Dec 2026).</summary>
+        private void TellNewDevices(IncomingReading reading)
+        {
+            List<(IncomingKind kind, IncomingDevice device)> tell;
+            List<string> learned;
+            lock (_lock)
+            {
+                tell = _deviceRule.Check(reading, Store.Data.KnownDevices, DateTime.Now, out learned);
+                if (learned.Count > 0) Store.Update(d => d.KnownDevices.AddRange(learned), false);
+            }
+            foreach (var (kind, device) in tell)
+            {
+                Post(new MachineAlert
+                {
+                    Key = $"incoming-new:{kind}:{device.Shown}",
+                    Title = kind == IncomingKind.Ftp ? MachinesText.L("New device on your FTP server: {0}", device.Shown) : MachinesText.L("New device in your shared folders: {0}", device.Shown),
+                    Message = device.FromInternet ? MachinesText.L("It comes from the internet. You are told once a day.") : MachinesText.L("You are told once for each device."),
+                    IsInfo = true,
+                    ActionText = MachinesText.L("Details"),
+                    Action = () => ShowIncoming?.Invoke(),
+                });
             }
         }
 

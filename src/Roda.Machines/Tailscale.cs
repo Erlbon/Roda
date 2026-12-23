@@ -22,6 +22,9 @@ namespace Roda.Machines
         public bool Online { get; set; }
         public List<string> Addresses { get; set; } = new List<string>();
 
+        /// <summary>For a computer that is not saved by hand: the open Remote Desktop or SSH window to it, or null.</summary>
+        public Machine OpenConnection { get; set; }
+
         /// <summary>What to connect to: the MagicDNS name, else the first address.</summary>
         public string Address => !string.IsNullOrEmpty(DnsName) ? DnsName : Addresses.FirstOrDefault() ?? HostName;
 

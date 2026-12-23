@@ -1,6 +1,6 @@
 // Roda addition (13 Dec 2026, roadmap 3aq, slice 1). Licensed under the Apache License 2.0, like the rest of this tree.
-// What the Machines panel shows, worked out from a reading: boxes of lines, the band of running machines, and the
-// columns they go in. No window code here, so it is tested without one.
+// What the Machines panel shows, worked out from a reading: boxes of lines, the Tools button's lines, and the
+// columns they go in (the bars at the bottom: Incoming.cs). No window code here, so it is tested without one.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,23 +9,24 @@ using static Roda.Machines.MachinesText;
 
 namespace Roda.Machines
 {
-    public enum PanelBoxKind { VirtualMachines, Containers, All, Outgoing, Tailscale, Incoming, Tools, FileServers }
+    /// <summary>Outgoing is "Other computers" (23 Dec 2026): everything this PC connects to; the name stays for the saved choices.</summary>
+    public enum PanelBoxKind { VirtualMachines, Containers, All, Outgoing, Tools }
 
     /// <summary>A small button on a line (2930A, 2974A): a way in that Roda can vouch for, drawn as a bordered word (2975A).</summary>
-    public enum LineButton { Files, Screen, Quadrum }
+    public enum LineButton { Files, Screen, Quadrum, Show }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
-    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuManager, QemuSettings, HyperVManager, RemoteDesktopSetup, IncomingHistory, Program, StartContainerProgram, ToggleStoppedContainers }
+    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuManager, QemuSettings, HyperVManager, Program, StartContainerProgram, ToggleStoppedContainers, ToggleOffline }
 
     public sealed class PanelLine
     {
-        /// <summary>A machine's line (virtual or remote); null on a tool or an Incoming line.</summary>
+        /// <summary>A machine's line (virtual or remote); null on a tool, a caption or a Tailscale line.</summary>
         public Machine Machine { get; set; }
 
         /// <summary>The words of a line that is not a machine's.</summary>
         public string Text { get; set; }
 
-        /// <summary>What a click on a tool line does; null on a note; on the Incoming Remote Desktop line it opens the setup window.</summary>
+        /// <summary>What a click on a tool line does; null on a note.</summary>
         public PanelTool? Tool { get; set; }
 
         /// <summary>A compose project of several containers (3r, 23 Dec 2026): one line with one light; a click opens its parts.</summary>
@@ -40,6 +41,13 @@ namespace Roda.Machines
         /// <summary>The quiet words at the end of a container's or a project's line: "3 of 4 running", "off for 11 days".</summary>
         public string Note { get; set; }
 
+        /// <summary>The quiet second line of what runs or is connected: "Hyper-V, up 3 h 11 min", "Remote Desktop, 42 min". It
+        /// changes with the time, so it is not in <see cref="PanelView.Signature"/>.</summary>
+        public string Live { get; set; }
+
+        /// <summary>A small caption between the lines of Other computers ("Can be reached").</summary>
+        public bool IsCaption { get; set; }
+
         /// <summary>For <see cref="PanelTool.Program"/>: the <see cref="ClientProgram.Id"/> it starts; for
         /// <see cref="PanelTool.StartContainerProgram"/>: the container program's name.</summary>
         public string ProgramId { get; set; }
@@ -50,20 +58,21 @@ namespace Roda.Machines
         /// <summary>The small buttons after the marks (three at most; the rest sit behind "...").</summary>
         public List<LineButton> Buttons { get; set; } = new List<LineButton>();
 
-        /// <summary>The small marks after the name: engine or protocol, and for an Incoming line what it is.</summary>
+        /// <summary>The small marks after the name: engine or protocol.</summary>
         public List<string> Marks { get; set; } = new List<string>();
 
         /// <summary>Whether the dot shows: a remote computer has one only while a window to it is open.</summary>
         public bool HasDot { get; set; }
 
-        /// <summary>A line of the Incoming box.</summary>
-        public bool Incoming { get; set; }
-
-        /// <summary>A line of the Tailscale box: a computer on the tailnet that is not saved by hand.</summary>
+        /// <summary>A computer on the tailnet that is not saved by hand.</summary>
         public TailscalePeer Peer { get; set; }
 
-        /// <summary>For an Incoming or Tailscale line, or a saved computer that is a peer (2926A): lit (on) or not.</summary>
+        /// <summary>For another computer: true (green) only while this PC is connected to it, false when it is offline.</summary>
         public bool? On { get; set; }
+
+        /// <summary>For another computer: the dot is an empty ring. It can be reached (Tailscale says it is online), but this PC
+        /// is not connected to it.</summary>
+        public bool IsRing { get; set; }
     }
 
     public sealed class PanelBox
@@ -76,7 +85,7 @@ namespace Roda.Machines
         public List<PanelLine> Lines { get; set; } = new List<PanelLine>();
 
         /// <summary>Lines that are machines (the heading's count); a note, a fix or a part of a project does not count.</summary>
-        public int Count => Lines.Count(l => (l.Machine != null && !l.IsPart) || l.Project != null || l.Incoming || l.Peer != null);
+        public int Count => Lines.Count(l => (l.Machine != null && !l.IsPart) || l.Project != null || l.Peer != null);
 
         /// <summary>Folded by the user: only the heading and the count show.</summary>
         public bool Folded { get; set; }
@@ -86,8 +95,8 @@ namespace Roda.Machines
     {
         public List<PanelBox> Boxes { get; set; } = new List<PanelBox>();
 
-        /// <summary>The running machines and the pinned ones, on top with their buttons (2924C, 2972B); never a container.</summary>
-        public List<Machine> Band { get; set; } = new List<Machine>();
+        /// <summary>What the Tools button lists. With nothing at all to show they are a box instead, so the panel is not empty.</summary>
+        public List<PanelLine> Tools { get; set; } = new List<PanelLine>();
 
         /// <summary>WSL distributions of other programs that are left out (1949A).</summary>
         public int HiddenCount { get; set; }
@@ -115,6 +124,9 @@ namespace Roda.Machines
 
         /// <summary>1955C: stopped containers show too.</summary>
         public bool ShowStoppedContainers { get; set; }
+
+        /// <summary>The computers that Tailscale says are offline show too.</summary>
+        public bool ShowOffline { get; set; }
 
         /// <summary>The <see cref="ContainerProject.Key"/>s of the projects whose parts show.</summary>
         public ISet<string> OpenProjects { get; set; } = new HashSet<string>();
@@ -151,57 +163,81 @@ namespace Roda.Machines
                     .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0));
 
             var tailnet = snap.TailscalePeers;
+            var now = DateTime.Now;
             TailscalePeer PeerOf(Machine m) => m.IsRemoteComputer && tailnet != null ? tailnet.FirstOrDefault(p => p.Matches(m.Remote?.Address)) : null;
+            static List<string> Marked(string mark) => string.IsNullOrEmpty(mark) ? new List<string>() : new List<string> { mark };
             PanelLine Line(Machine m)
             {
+                var line = new PanelLine { Machine = m, HasDot = !m.IsRemote || m.IsConnected, Buttons = ButtonsOf(m, q.SpiceViewerFound) };
+                if (m.IsRemote)
+                {
+                    if (m.IsConnected)
+                    {
+                        line.On = true;
+                        line.Live = LiveText.Connection(m, now);
+                    }
+                    else
+                    {
+                        line.Marks = Marked(MarkOf(m));
+                        // 2926A: a computer saved by hand that is also on the tailnet has the peer's state
+                        if (PeerOf(m) is TailscalePeer peer)
+                        {
+                            line.HasDot = true;
+                            line.IsRing = peer.Online;
+                            if (!peer.Online) line.On = false;
+                            line.Marks.Add("Tailscale");
+                        }
+                    }
+                }
                 // 23 Dec 2026: the program that runs a container is in its menu, not on its line (this changes 1954A)
-                string markOf = m.Kind == MachineKind.Container ? null : MarkOf(m);
-                var line = new PanelLine
+                else if (m.Kind != MachineKind.Container)
                 {
-                    Machine = m,
-                    Marks = markOf is string mark ? new List<string> { mark } : new List<string>(),
-                    HasDot = !m.IsRemote || m.IsConnected,
-                    Buttons = ButtonsOf(m, q.SpiceViewerFound),
-                };
-                // 2926A: a computer saved by hand that is also on the tailnet takes the peer's online dot
-                var peer = PeerOf(m);
-                if (peer != null)
-                {
-                    line.HasDot = true;
-                    line.On = m.IsConnected || peer.Online;
-                    line.Marks.Add("Tailscale");
+                    if (IsUp(m) && !IsContainer(m)) line.Live = LiveText.Machine(m, now);
+                    else line.Marks = Marked(MarkOf(m));
                 }
                 return line;
             }
 
-            // 2926A: the Tailscale box lists only the peers that are not saved by hand
+            // 2926A: the computers on the tailnet that are not saved by hand
             var peerLines = new List<PanelLine>();
             if (tailnet != null && tag == null)
             {
                 foreach (var p in tailnet.Where(p => !snap.Remote.Any(r => r.IsRemoteComputer && p.Matches(r.Remote?.Address))))
                 {
                     if (search.Length > 0 && !new[] { p.HostName, p.DnsName, p.Os }.Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0)) continue;
-                    peerLines.Add(new PanelLine { Peer = p, Text = p.HostName, On = p.Online, HasDot = true, Marks = string.IsNullOrEmpty(p.Os) ? new List<string>() : new List<string> { p.Os } });
+                    var open = p.OpenConnection;
+                    peerLines.Add(new PanelLine
+                    {
+                        Peer = p, Text = p.HostName, HasDot = true, IsRing = open == null && p.Online, On = open != null ? true : p.Online ? null : false,
+                        Live = open == null ? null : LiveText.Connection(open, now), Marks = open == null ? Marked("Tailscale") : new List<string>(),
+                        Buttons = open?.Kind == MachineKind.Rdp ? new List<LineButton> { LineButton.Show } : new List<LineButton>(),
+                    });
                 }
             }
 
-            var vms = shown.Where(m => !m.IsRemote && !IsContainer(m) && Matches(m)).ToList();
+            // 2972B as changed on 23 Dec 2026: a pinned machine is the first in its box, for there is no band on top any more
+            var vms = shown.Where(m => !m.IsRemote && !IsContainer(m) && Matches(m)).OrderBy(m => data.Pinned.Contains(m.Id) ? 0 : 1).ToList();
             var (containers, stopped) = ContainerLines(shown.Where(IsContainer).ToList(), Matches, Line, q, narrowed);
-            var outgoing = shown.Where(m => m.IsRemote && m.Kind != MachineKind.FileServer && Matches(m)).ToList();
-            var fileServers = shown.Where(m => m.Kind == MachineKind.FileServer && Matches(m)).ToList();
+            var outgoing = shown.Where(m => m.IsRemote && Matches(m)).ToList();
 
             // 16 Dec 2026 (his word: "merge them"): saved computers that are the same Tailscale computer with the same
             // protocol (a name and an address for it, whatever the user) read as one line, the one with the name;
             // "Show hidden" lists them all again
             if (!q.ShowHidden)
                 outgoing = outgoing.GroupBy(m => PeerOf(m) is TailscalePeer p ? (object)(m.Remote.Protocol?.ToLowerInvariant(), p) : m)
-                    .Select(g => g.OrderBy(m => System.Net.IPAddress.TryParse(m.Remote?.Address, out _) ? 1 : 0).First()).ToList();
+                    .Select(g => g.OrderBy(m => m.IsConnected ? 0 : 1).ThenBy(m => System.Net.IPAddress.TryParse(m.Remote?.Address, out _) ? 1 : 0).First()).ToList();
+
+            var others = outgoing.Select(Line).Concat(peerLines).ToList();
+            int offline = narrowed ? 0 : others.Count(IsOffline);   // a search finds these too
+            if (offline > 0 && !q.ShowOffline) others.RemoveAll(IsOffline);
+            var offlineToggle = offline == 0 ? new List<PanelLine>()
+                : new List<PanelLine> { new PanelLine { Text = q.ShowOffline ? L("Hide offline ones") : L("Show offline ones ({0})", offline), Tool = PanelTool.ToggleOffline } };
 
             if (q.AtoZ)
             {
-                var every = vms.Concat(outgoing).Concat(fileServers).Select(Line).Concat(containers.Where(l => !l.IsPart)).Concat(peerLines)
+                var every = vms.Select(Line).Concat(others).Concat(containers.Where(l => !l.IsPart))
                     .OrderBy(l => l.Text ?? l.Machine?.DisplayName, StringComparer.CurrentCultureIgnoreCase)
-                    .SelectMany(l => l.IsOpen ? new[] { l }.Concat(containers.Where(c => c.IsPart && c.Project == null && l.Project.Containers.Contains(c.Machine))) : new[] { l }).ToList();
+                    .SelectMany(l => l.IsOpen ? new[] { l }.Concat(containers.Where(c => c.IsPart && c.Project == null && l.Project.Containers.Contains(c.Machine))) : new[] { l }).Concat(offlineToggle).ToList();
                 if (every.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.All, Heading = L("A to Z"), Lines = every });
             }
             else
@@ -209,32 +245,38 @@ namespace Roda.Machines
                 if (vms.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.VirtualMachines, Heading = HeadingOf(PanelBoxKind.VirtualMachines), Lines = vms.Select(Line).ToList() });
                 var containerLines = containers.Concat(narrowed ? new List<PanelLine>() : ContainerFoot(snap.ContainerPrograms, stopped, q.ShowStoppedContainers)).ToList();
                 if (containerLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Containers, Heading = HeadingOf(PanelBoxKind.Containers), Lines = containerLines });
-                if (outgoing.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = HeadingOf(PanelBoxKind.Outgoing), Lines = outgoing.Select(Line).ToList() });
-                if (fileServers.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.FileServers, Heading = HeadingOf(PanelBoxKind.FileServers), Lines = fileServers.Select(Line).ToList() });
-                if (peerLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tailscale, Heading = HeadingOf(PanelBoxKind.Tailscale), Lines = peerLines });
-                if (!narrowed)
-                {
-                    var incoming = IncomingLines(snap);
-                    if (incoming.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Incoming, Heading = HeadingOf(PanelBoxKind.Incoming), Lines = incoming });
-                }
+                var otherLines = Grouped(others).Concat(offlineToggle).ToList();
+                if (otherLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = HeadingOf(PanelBoxKind.Outgoing), Lines = otherLines });
             }
 
-            if (!narrowed)
-            {
-                // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be pinned)
-                // no container, running or pinned: "they will fill it" (23 Dec 2026)
-                view.Band = shown.Where(m => !m.IsRemote && m.Kind != MachineKind.Container && (IsUp(m) || data.Pinned.Contains(m.Id))).ToList();
-                var tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
-                if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = tools });
-            }
+            view.Tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
+            if (view.Boxes.Count == 0 && !narrowed) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = view.Tools });
 
             foreach (var box in view.Boxes) box.Folded = data.FoldedBoxes.Contains(box.Kind.ToString());
 
             view.Signature = string.Join("|", view.Boxes.SelectMany(b => b.Lines).Select(l =>
-                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{l.Text}/{l.Note}/{string.Join(",", l.Machine.Tags)}"
-                                  : $"{l.Text}/{l.On}/{l.Note}/{l.IsOpen}/{l.Project?.Light}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
-                $"||{string.Join(",", view.Band.Select(m => m.Id + m.State))}||{view.HiddenCount}/{q.ShowHidden}";
+                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{l.IsRing}/{l.Text}/{l.Note}/{string.Join(",", l.Machine.Tags)}"
+                                  : $"{l.Text}/{l.On}/{l.IsRing}/{l.Note}/{l.IsOpen}/{l.Project?.Light}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
+                $"||{string.Join(",", view.Tools.Select(l => l.Text))}||{view.HiddenCount}/{q.ShowHidden}";
             return view;
+        }
+
+        private static bool IsOffline(PanelLine l) => l.On == false;
+
+        /// <summary>Other computers in the order that matters: those this PC is connected to, those that can be reached, the
+        /// saved ones Roda knows nothing about, then the offline ones when they are asked for. A caption is over each, except
+        /// when every line is just a saved one.</summary>
+        private static List<PanelLine> Grouped(List<PanelLine> others)
+        {
+            var groups = new[]
+            {
+                (L("You are connected to"), others.Where(l => l.On == true).ToList()),
+                (L("Can be reached"), others.Where(l => l.IsRing).ToList()),
+                (L("Saved"), others.Where(l => l.On == null && !l.IsRing).ToList()),
+                (L("Offline"), others.Where(IsOffline).ToList()),
+            };
+            if (groups[2].Item2.Count == others.Count) return others;
+            return groups.Where(g => g.Item2.Count > 0).SelectMany(g => g.Item2.Prepend(new PanelLine { Text = g.Item1, IsCaption = true })).ToList();
         }
 
         /// <summary>The Containers box (3r, 23 Dec 2026): one line for each compose project of several containers, its parts
@@ -304,51 +346,6 @@ namespace Roda.Machines
             return lines;
         }
 
-        /// <summary>Windows' Remote Desktop and what Roda itself serves, read only in this slice.</summary>
-        private static List<PanelLine> IncomingLines(MachinesSnapshot snap)
-        {
-            var lines = new List<PanelLine>();
-            if (snap.RemoteDesktopOn is bool on)
-            {
-                lines.Add(new PanelLine
-                {
-                    Incoming = true,
-                    Text = L("Remote Desktop"),
-                    Tool = PanelTool.RemoteDesktopSetup,
-                    On = on,
-                    HasDot = true,
-                    Marks = new List<string> { "RDP", on ? L("on, port {0}", snap.RemoteDesktopPort) : L("off") },
-                });
-            }
-            if (snap.IncomingSessions != null)
-            {
-                foreach (var s in snap.IncomingSessions)
-                {
-                    lines.Add(new PanelLine
-                    {
-                        Incoming = true,
-                        Text = L("{0} from {1}", s.DisplayUser, s.FromDisplay),
-                        Tool = PanelTool.IncomingHistory,
-                        On = true,
-                        HasDot = true,
-                        Marks = new List<string> { "RDP", L("connected") },
-                    });
-                }
-            }
-            foreach (var m in snap.QemuMachines.Where(m => m.SpicePort > 0 && m.State == MachineState.Running))
-            {
-                lines.Add(new PanelLine
-                {
-                    Incoming = true,
-                    Text = L("{0} screen", m.DisplayName),
-                    On = true,
-                    HasDot = true,
-                    Marks = new List<string> { "SPICE", L("this PC only") },
-                });
-            }
-            return lines;
-        }
-
         private static List<PanelLine> ToolLines(MachinesSnapshot snap, bool hyperVManagerPresent, ISet<string> programsFound)
         {
             var lines = new List<PanelLine>();
@@ -389,8 +386,7 @@ namespace Roda.Machines
             {
                 lines.Add(new PanelLine { Text = L("Hyper-V Manager"), Tool = PanelTool.HyperVManager });
             }
-            lines.Add(new PanelLine { Text = L("Remote Desktop setup..."), Tool = PanelTool.RemoteDesktopSetup });
-            lines.Add(new PanelLine { Text = L("Connections into this PC..."), Tool = PanelTool.IncomingHistory });
+            // Remote Desktop's setup and the connections into this PC are behind "Details" at the bottom (23 Dec 2026)
             // 2933A: programs that handle several protocols themselves are lines here, when they are on the PC
             foreach (var p in ClientPrograms.Several.Where(p => programsFound.Contains(p.Id)))
             {
@@ -418,7 +414,7 @@ namespace Roda.Machines
             _ => null,
         };
 
-        /// <summary>The machine runs (or is starting, stopping, saving, paused): it is in the band.</summary>
+        /// <summary>The machine runs (or is starting, stopping, saving, paused).</summary>
         public static bool IsUp(Machine m) => m.State != MachineState.Off && m.State != MachineState.Saved && m.State != MachineState.Unknown;
 
         /// <summary>The small buttons of a line: the ways in that Roda can see are there (2974A): a distribution's or an SSH
@@ -427,6 +423,9 @@ namespace Roda.Machines
         private static List<LineButton> ButtonsOf(Machine m, bool spiceViewerFound)
         {
             var buttons = new List<LineButton>();
+            // 2924C as changed on 23 Dec 2026: Show is on the line, there is no card on top. An SSH session sits in a tab of
+            // Windows Terminal, which Roda cannot bring forward
+            if (m.IsRemote ? m.IsConnected && m.Kind != MachineKind.Ssh : IsUp(m) && m.Kind != MachineKind.Container) buttons.Add(LineButton.Show);
             if (m.Kind == MachineKind.Ssh || m.Kind == MachineKind.Wsl) buttons.Add(LineButton.Files);
             if (m.Kind == MachineKind.Qemu && (m.State == MachineState.Running || m.State == MachineState.Paused))
             {
@@ -441,10 +440,7 @@ namespace Roda.Machines
         {
             PanelBoxKind.VirtualMachines => L("Virtual machines"),
             PanelBoxKind.Containers => L("Containers"),
-            PanelBoxKind.Outgoing => L("Outgoing connections"),
-            PanelBoxKind.FileServers => L("File transfer"),
-            PanelBoxKind.Tailscale => L("Tailscale"),
-            PanelBoxKind.Incoming => L("Incoming connections"),
+            PanelBoxKind.Outgoing => L("Other computers"),
             PanelBoxKind.Tools => L("Tools"),
             _ => L("A to Z"),
         };
@@ -492,19 +488,9 @@ namespace Roda.Machines
             new BoxColour("neutral", "Neutral", ("#F3F1EA", "#A9A28C", "#6B6450"), ("#38A9A28C", "#A9A28C", "#CFC7AA")),
         };
 
-        /// <summary>The colour a box has when nothing is chosen: Outgoing green, Incoming purple, Tools neutral (his choice,
-        /// 13 Dec 2026), File transfer blue; the rest have the theme's own ground (null).</summary>
-        public static string DefaultOf(PanelBoxKind kind) => kind switch
-        {
-            PanelBoxKind.Outgoing => "green",
-            PanelBoxKind.Incoming => "purple",
-            PanelBoxKind.Tools => "neutral",
-            PanelBoxKind.FileServers => "blue",
-            _ => null,
-        };
-
-        /// <summary>The colour of a box: the one chosen for it, else its default; null for the theme's own ground.</summary>
-        public static BoxColour Of(MachinesData data, PanelBoxKind kind) => Named(data, kind.ToString(), DefaultOf(kind));
+        /// <summary>The colour of a box: the one chosen for it, or null for the theme's own ground. No box has a colour of its own any
+        /// more (23 Dec 2026: "the purple colour is also quite wrong"): a colour that says nothing reads as one that does.</summary>
+        public static BoxColour Of(MachinesData data, PanelBoxKind kind) => Named(data, kind.ToString(), null);
 
         /// <summary>The key the Programs menu's boxes are kept under: one colour for all of its category boxes (2979B).</summary>
         public const string ProgramsBox = "Programs";
@@ -521,7 +507,7 @@ namespace Roda.Machines
         }
     }
 
-    /// <summary>2924C: what a running machine's card says about it: how long it has run, and the memory it holds where
+    /// <summary>2924C: what a running machine's line says about it: how long it has run, and the memory it holds where
     /// the engine tells.</summary>
     public static class RunningText
     {
@@ -537,6 +523,20 @@ namespace Roda.Machines
             t.TotalDays >= 1 ? L("{0} d {1} h", (int)t.TotalDays, t.Hours)
             : t.TotalHours >= 1 ? L("{0} h {1} min", (int)t.TotalHours, t.Minutes)
             : L("{0} min", Math.Max(1, (int)t.TotalMinutes));
+    }
+
+    /// <summary>The quiet second line of what runs or is connected.</summary>
+    public static class LiveText
+    {
+        public static string Machine(Machine m, DateTime now) =>
+            string.Join(", ", new[] { MachinesPanelModel.MarkOf(m), RunningText.Of(m, now) }.Where(s => !string.IsNullOrEmpty(s)));
+
+        /// <summary>"Remote Desktop, 42 min"; without the time where Windows does not tell when the window was opened.</summary>
+        public static string Connection(Machine m, DateTime now)
+        {
+            string how = m.Kind == MachineKind.Rdp ? L("Remote Desktop") : MachinesPanelModel.MarkOf(m);
+            return m.ConnectedSince is DateTime since && now > since ? how + ", " + RunningText.Span(now - since) : how;
+        }
     }
 
     /// <summary>His own tags: one or more labels on a machine or connection (2932A).</summary>

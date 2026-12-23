@@ -57,7 +57,7 @@ namespace Roda.MenuBar
                     break;
                 case MachineKind.Wsl:
                     Add("Connect", () => Svc.Connect(m));
-                    Add("Stop", () => Svc.ShutDown(m), m.State != MachineState.Off);
+                    Add("Stop", () => StopDistribution(m), m.State != MachineState.Off);
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
                 case MachineKind.Ica:
@@ -150,7 +150,7 @@ namespace Roda.MenuBar
                     // empty: Roda finds the page from the ports again; words that are no address change nothing
                     if (string.IsNullOrWhiteSpace(web)) d.WebAddresses.Remove(m.Id);
                     else if (ContainerWeb.Clean(web) is string address) d.WebAddresses[m.Id] = address;
-                    return;   // a container is never in the band
+                    return;   // a container is not pinned
                 }
                 if (pinned && !d.Pinned.Contains(m.Id)) d.Pinned.Add(m.Id);
                 else if (!pinned) d.Pinned.Remove(m.Id);
@@ -427,6 +427,15 @@ namespace Roda.MenuBar
                 L("End it"), RodaMessageImage.Warning, L("End it"), null, result => { if (result == true) Svc.ShutDown(m); });
 
         // the sandbox forgets everything when it stops, so this asks too
+        /// <summary>A WSL distribution with containers in it takes them down with it, so that is asked first (23 Dec 2026).</summary>
+        private static void StopDistribution(Machine m)
+        {
+            int containers = Containers.RunningIn(m, Svc.Current.Containers).Count;
+            if (containers == 0) { Svc.ShutDown(m); return; }
+            RodaMessage.ShowOkCancel(L("Stop {0}? The containers that run in it stop too. Running now: {1}.", m.DisplayName, containers),
+                m.DisplayName, RodaMessageImage.Warning, L("Stop"), null, result => { if (result == true) Svc.ShutDown(m); });
+        }
+
         internal static void ConfirmSandboxStop(Machine m) =>
             RodaMessage.ShowOkCancel(L("Stop Windows Sandbox? Everything inside it is deleted when it stops."),
                 L("Windows Sandbox"), RodaMessageImage.Warning, L("Stop"), null, result => { if (result == true) Svc.ShutDown(m); });
