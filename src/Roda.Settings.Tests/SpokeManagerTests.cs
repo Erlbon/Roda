@@ -589,6 +589,18 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Remove_waits_for_a_program_that_has_just_ended()
+        {
+            string folder = Path.Combine(_dir, "Spoke-V");
+            Directory.CreateDirectory(folder);
+            var held = File.Create(Path.Combine(folder, "v.exe"));
+            var ended = System.Threading.Tasks.Task.Run(() => { System.Threading.Thread.Sleep(300); held.Dispose(); });
+            PartFiles.Remove(folder, null, alsoData: false);
+            Assert.False(Directory.Exists(folder));
+            ended.Wait();
+        }
+
+        [Fact]
         public void The_record_keeps_what_was_put_where()
         {
             string path = Path.Combine(_dir, "Roda", "parts-installed.json");
