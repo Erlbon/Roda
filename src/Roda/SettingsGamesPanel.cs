@@ -72,9 +72,9 @@ namespace Roda
                 _commandService.InvokeCommand("OpenLocationInWindow", ("Path", FeatureDesktopHost.Mt32RomsFolder));
             }));
             pnlGames.Children.Add(GamesRow("MT-32 ROMs", romLine));
-            pnlGames.Children.Add(Note("Games written for the Roland MT-32 sound right only with its own ROM files, copied from a unit you own: MT32_CONTROL.ROM and MT32_PCM.ROM, or CM32L_CONTROL.ROM and CM32L_PCM.ROM. Roda never fetches them. When they are in the folder, those games use ScummVM's MT-32 emulator and the rest use the synth above.", 125));
+            pnlGames.Children.Add(Note("Games written for the Roland MT-32 sound right only with its own ROM files, copied from a unit you own. The files are MT32_CONTROL.ROM and MT32_PCM.ROM, or CM32L_CONTROL.ROM and CM32L_PCM.ROM. Roda never downloads them. When they are in the folder, those games use ScummVM's MT-32 emulator. The other games use the synth above.", 125));
             if (FeatureDesktopHost.DosBoxThere)
-                pnlGames.Children.Add(Note("DOS games play General MIDI through DOSBox Staging's FluidSynth with the same SoundFont. The one inside ScummVM is not a file DOSBox can read, so until GeneralUser GS or a file of your own is there, they use Windows' synth. A DOS game is switched to MT-32 on its own menu in the Games room.", 125));
+                pnlGames.Children.Add(Note("DOS games play General MIDI with the same SoundFont, through DOSBox Staging. DOSBox cannot read the SoundFont inside ScummVM. Until GeneralUser GS or a file of your own is there, DOS games use Windows' synth. To switch a DOS game to MT-32, use the game's own menu in the Games room.", 125));
         }
 
         private static StackPanel GamesRow(string label, UIElement content)

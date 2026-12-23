@@ -94,7 +94,7 @@ namespace Roda.Machines
                 case QemuTool.StartFresh:
                     label = L("Start fresh");
                     enabled = m.State == MachineState.Saved;
-                    if (!enabled) why = L("There is no saved state to throw away.");
+                    if (!enabled) why = L("There is no saved state to delete.");
                     break;
                 case QemuTool.TurnOff:
                     label = L("Turn off");

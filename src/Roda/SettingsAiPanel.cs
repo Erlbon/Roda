@@ -66,7 +66,7 @@ namespace Roda
 
             // ---- AI clients ----
             pnlAi.Children.Add(new TextBlock { Text = "AI clients", Style = GroupHeader });
-            pnlAi.Children.Add(Note("The AI programs Roda knows. Connect lets a client tell Roda when it is working, waiting for you or done: Roda shows you the change to the client's settings file first, keeps a copy of the file as it was, and adds only its own lines. Disconnect takes them out again."));
+            pnlAi.Children.Add(Note("The AI programs Roda knows. Connect lets a client tell Roda when it is working, waiting for you or done. Roda first shows you the change to the client's settings file. It keeps a copy of the old file and adds only its own lines. Disconnect removes those lines."));
             foreach (ClientProfile p in AiHub.Profiles.Profiles)
                 pnlAi.Children.Add(ClientRow(p));
             foreach (string problem in AiHub.Profiles.Problems)
@@ -78,7 +78,7 @@ namespace Roda
 
             // ---- Send to AI ----
             pnlAi.Children.Add(new TextBlock { Text = "Send to AI", Style = GroupHeader });
-            pnlAi.Children.Add(Note("Send a screen grab with the camera menu's \"Send to AI\" or Shift+Print Screen, and a file with \"Send to AI\" on its right-click menu in Files or on the desktop. It goes to the AI window you used last; hold Shift to pick the window. Apps get the picture pasted. Terminal tools get the file's path typed in; a picture is saved first in the folder below. Roda never presses Enter."));
+            pnlAi.Children.Add(Note("To send a screen grab, use \"Send to AI\" on the camera menu, or press Shift+Print Screen. To send a file, right-click it in Files or on the desktop and choose \"Send to AI\". It goes to the AI window you used last. To pick another window, hold Shift. Roda pastes the picture into an app. In a terminal tool, Roda types the path of the file, and saves a picture first in the folder below. Roda never presses Enter."));
             pnlAi.Children.Add(PicturesRows());
 
             // ---- Client profiles ----

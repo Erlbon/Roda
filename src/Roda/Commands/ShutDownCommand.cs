@@ -24,7 +24,7 @@ namespace Roda.Commands
     {
         public string Identifier => "ShutDown";
 
-        public string Description => "Opens a dialog prompting to shut down the system.";
+        public string Description => "Asks if you want to shut down the PC.";
 
         public string Label => DisplayString.sRodaMenu_ShutDown;
 

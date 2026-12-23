@@ -41,7 +41,7 @@ namespace Roda.MenuBarExtensions
                 o.Lines.Add("Wi-Fi may be turned off in the PC's firmware (BIOS/UEFI) settings, or the PC has no Wi-Fi.");
                 return o;
             }
-            o.Lines.Add(devices.Count + " device(s) have no driver.");
+            o.Lines.Add(devices.Count == 1 ? "1 device has no driver." : $"{devices.Count} devices have no driver.");
 
             List<string> stores = FindDriverStores();
             if (stores.Count == 0)
