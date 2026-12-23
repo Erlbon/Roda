@@ -60,7 +60,7 @@ change" comment, every new file in a "RodaPE addition" header.
 Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell) v0.4.434. Credit for the
 shell it is built on goes to Cairo's development team and community contributors; Cairo's own README is kept in
 [docs/cairo-readme.md](docs/cairo-readme.md). Roda also stands on
-[ManagedShell](https://github.com/cairoshell/ManagedShell), the Roda Spokes (`Spoke-Indago`, `Spoke-Fanum`,
+[ManagedShell](https://github.com/cairoshell/ManagedShell), the Roda Spokes (`Spoke-Aliquid`, `Spoke-Fanum`,
 `Spoke-Capio`), and code/libraries from [PowerToys](https://github.com/microsoft/PowerToys),
 [Captura](https://github.com/MathewSachin/Captura), [WSA-Next](https://github.com/wesmar/wsa-next),
 [QRCoder](https://github.com/Shane32/QRCoder), and the Jost & Atkinson Hyperlegible Next fonts; their notices are in

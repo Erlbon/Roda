@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace Roda.Commands
 {
     /// <summary>
-    /// Roda addition (16 Dec 2026, 3293B): "Find duplicates..." in the Roda menu, under "Find files...": Spoke-Indago's
+    /// Roda addition (16 Dec 2026, 3293B): "Find duplicates..." in the Roda menu, under "Find files...": Spoke-Aliquid's
     /// duplicates window on the user's own folders (3296A). Desktop build only.
     /// </summary>
     public class FindDuplicatesCommand : IRodaCommand

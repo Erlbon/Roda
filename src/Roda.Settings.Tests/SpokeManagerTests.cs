@@ -200,10 +200,10 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_Vigil_the_wallpapers_and_QEMU()
+        public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -226,10 +226,10 @@ namespace Roda.Settings.Tests
             Assert.Equal("fanum.exe", list[1].Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Fanum-0.1.0.1-win-x64.zip", list[1].Asset));
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
-            Assert.Equal(PartKind.Spoke, list[2].Kind);                         // Spoke-Indago, a part of its own (22 Dec 2026)
+            Assert.Equal(PartKind.Spoke, list[2].Kind);                         // Spoke-Aliquid, a part of its own (22 Dec 2026)
             Assert.Equal("RodaFind.exe", list[2].Check);
-            Assert.True(ReleaseRules.NameFits("Spoke-Indago-0.1.0.1-win-x64.zip", list[2].Asset));
-            Assert.Equal("Erlbon/Spoke-Indago", list[2].Repository);
+            Assert.True(ReleaseRules.NameFits("Spoke-Aliquid-0.1.0.1-win-x64.zip", list[2].Asset));
+            Assert.Equal("Erlbon/Spoke-Aliquid", list[2].Repository);
             Assert.Equal(PartKind.Spoke, list[3].Kind);                         // Spoke-Otium, a part of its own (22 Dec 2026)
             Assert.Equal("otium.exe", list[3].Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Otium-0.1.0.1-win-x64.zip", list[3].Asset));
