@@ -327,6 +327,17 @@ namespace Roda.Machines
             return files;
         }
 
+        /// <summary>The packages whose picture did not come for a cause that may pass (no line, a cut one, F-Droid's own
+        /// fault). "fdroid images" ends with exit 0 even when every picture failed, so a package missing from
+        /// <see cref="Pictures"/> has none, unless it is among these.</summary>
+        public static HashSet<string> PicturesToTryAgain(JsonObject answer)
+        {
+            var again = new HashSet<string>(StringComparer.Ordinal);
+            foreach (JsonObject o in Objects(answer, "failed"))
+                if (Str(o, "package") is string package && Str(o["error"] as JsonObject, "code") is "offline" or "truncated" or "server") again.Add(package);
+            return again;
+        }
+
         /// <summary>One app; null when it has no package name.</summary>
         public static FDroidApp App(JsonObject o)
         {

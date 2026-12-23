@@ -207,16 +207,22 @@ namespace Roda.MenuBar
                             break;
                         }
                         Dictionary<string, string> files = FDroidOutput.Pictures(r.Answer);
+                        HashSet<string> again = FDroidOutput.PicturesToTryAgain(r.Answer);
                         foreach (string package in some)
                         {
                             object picture = files.TryGetValue(package, out string file) ? LoadIcon(file) : null;
                             lock (_gate)
                             {
-                                if (picture == null) _noPicture.Add(package);
-                                else ChangeStoreApps(a => a.Package == package, a => a with { Icon = picture });
+                                if (picture != null) ChangeStoreApps(a => a.Package == package, a => a with { Icon = picture });
+                                else if (!again.Contains(package)) _noPicture.Add(package);
                             }
                         }
                         StoreHasChanged();
+                        if (again.Count > 0)
+                        {
+                            ShellLogger.Warning("Android room: " + again.Count + " pictures did not come; the next read of the list asks again");
+                            break;   // the line or F-Droid is down: more chunks would only wait for their time-out one by one
+                        }
                     }
                 }
                 catch (OperationCanceledException) { }
@@ -268,7 +274,7 @@ namespace Roda.MenuBar
             FDroidResult r = await InTurnAsync(app.Package, stop.Token, e =>
             {
                 FDroidResult got = e.RunFDroid(WineDroidArgs.FDroidGet(app.Package), p => Report(app.Package, p), stop.Token);
-                if (got.Code == "index_stale")   // too old to fetch from: a newer list first, then the app
+                if (got.Code is "index_stale" or "gone")   // WineDroid does not refresh: a list too old to fetch from, or one that names a file F-Droid no longer has, gets a newer list first, then the app
                 {
                     FDroidResult list = FetchList(e, app.Package, stop.Token);
                     got = list.Ok ? e.RunFDroid(WineDroidArgs.FDroidGet(app.Package), p => Report(app.Package, p), stop.Token) : list;

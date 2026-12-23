@@ -510,7 +510,7 @@ namespace Roda.MenuBar
                     catch (Exception ex) { AddFailed(apk, ex); }
                     finally { Refresh(); }
                 });
-            }));
+            }, toFront: true));   // F2: the question of a double-click came up behind the window in front
         }
 
         /// <summary>What follows a yes: the folder, the install and the shortcut.</summary>

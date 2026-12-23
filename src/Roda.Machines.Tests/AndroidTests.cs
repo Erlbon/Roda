@@ -143,6 +143,21 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void APictureThatDidNotComeIsAskedForAgainOnlyWhenTheCauseMayPass()
+        {
+            // "fdroid images" ends with exit 0 and a "failed" list, even when every picture failed
+            System.Text.Json.Nodes.JsonObject answer = Answer(
+                "{\"images\":[],\"failed\":[" +
+                "{\"package\":\"a\",\"kind\":\"icon\",\"id\":\"x\",\"error\":{\"code\":\"offline\",\"message\":\"m\"}}," +
+                "{\"package\":\"b\",\"kind\":\"icon\",\"id\":\"y\",\"error\":{\"code\":\"truncated\",\"message\":\"m\"}}," +
+                "{\"package\":\"c\",\"kind\":\"icon\",\"id\":\"z\",\"error\":{\"code\":\"hash_mismatch\",\"message\":\"m\"}}," +
+                "{\"package\":\"d\",\"kind\":null,\"id\":null,\"error\":{\"code\":\"not_found\",\"message\":\"m\"}}]}");
+            Assert.Empty(FDroidOutput.Pictures(answer));
+            Assert.Equal(new[] { "a", "b" }, FDroidOutput.PicturesToTryAgain(answer).OrderBy(p => p));
+            Assert.Empty(FDroidOutput.PicturesToTryAgain(Answer("{\"images\":[]}")));
+        }
+
+        [Fact]
         public void ProgressIsToldFromOtherLines()
         {
             Assert.Equal(new FDroidProgress("download", 3, 9), FDroidOutput.Progress("{\"progress\":\"download\",\"done\":3,\"total\":9}"));
