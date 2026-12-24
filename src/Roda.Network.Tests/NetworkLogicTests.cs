@@ -750,5 +750,20 @@ namespace Roda.Network.Tests
             Assert.Equal("'Erlend’’s LAN'", NetworkService.PsLiteral("Erlend’s LAN"));
             Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
         }
+
+        /// <summary>The window sits in a menu, and a menu closes on a click that nothing in it takes: beside a slider, on its name.</summary>
+        [Fact]
+        public void A_click_in_the_Brightness_window_does_not_reach_the_menu_around_it() => RailTrayTests.OnSta(() =>
+        {
+            var flyout = new BrightnessFlyout();
+            var around = new System.Windows.Controls.Border { Child = flyout };
+            bool reached = false;
+            around.MouseLeftButtonUp += (s, e) => reached = true;
+            around.Measure(new System.Windows.Size(380, 800));
+            around.Arrange(new System.Windows.Rect(0, 0, 380, 800));
+            RailTrayTests.Find<System.Windows.Controls.Slider>(flyout).RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(
+                System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.Input.Mouse.MouseUpEvent });
+            Assert.False(reached);
+        });
     }
 }
