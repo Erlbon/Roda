@@ -277,7 +277,7 @@ Detail rows: [section 3l](#3l-decided-yes-the-machines-menu-and-feature-desktops
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1937C-1941B | Feature desktops (rooms) of every kind | large | Part built | Media, Web page, AI and Games rooms exist (`FeatureDesktopHost.*.cs`). The Machine room shows "The machine list... (later)" (`FeatureDesktopHost.cs:447`); a Hardware kind constant exists with no page | Still to come: site apps, changing the lists, and the Machine and Hardware kinds (3m; the AI kind is built, 3n) |
-| 1950A | Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first | large | Not built | No `MsRdpEx` / AxMsTsc code | - |
+| 1950A | Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first | large | Part built | The window is built: Spoke-Quadrum holds Windows' own remote desktop control through `Devolutions.MsRdpEx` (`src/Quadrum/Rdp/RdpSessionHost.cs`, on its main and in its release v0.1.5; read 24 Dec 2026). Not built: the later step, a window of Roda's own on FreeRDP's core (2107A) | The trial of IronRDP (4251A) |
 
 ### Section 3m: Feature desktops (rooms)
 
@@ -423,6 +423,42 @@ The menu is built (see "Built, still to try" below); this is what is left.
 | Card | What | Effort | State | Missing |
 |---|---|---|---|---|
 | (chat) | Icons on the lines, as the other Roda menus have | small | Not built | The owner's word on whether they are wanted |
+
+### Section 3bh: Open code for the whole desktop, from the GitHub crawl (24 Dec 2026, cards 4250-4279)
+
+Page "roda-github-crawl" (outside the repo), all 29 cards answered on 24 Dec 2026. The owner: "the main goal is to have a full spread of open-source code that covers the entire windows desktop without any commercial microsoft code (open.sourced microsoft code is fine)". The texts are the page's own words to the owner. 4270 to 4279 were asked as 4240 to 4249; they moved because the docked Android apps had those numbers first. Night light (4273A) is built and has its row in ["Built, still to try"](#built-still-to-try). 4263K, a live view torn off from a program: the owner chose to keep things as they are.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 4250B | **Frames per second in games**: Nothing over the game. The number stands in the game menu when you open it. When you stop playing, the game's line in the Games room shows the average and the lowest. | - | Not built | - | - |
+| 4251A | **Remote Desktop without Microsoft's part**: Try IronRDP first, in the VM, in the window Quadrum has now. If it holds, the closed part goes, and the window around it stays as you know it. If not, the FreeRDP window follows as decided. One download of 12.7 MB. | - | Not built | - | The trial in the VM |
+| 4252A | **Reading the text in a picture**: RapidOcrNet inside Fanum (12.8 MB, plus two parts it needs). The same menu line, and no language to choose for those four. First a trial: ten of your own grabs, read by both. It takes over only if it reads as well as Windows does. | - | Not built | - | The trial with ten grabs |
+| 4253A | **Put down, pick up**: Put down is a line in the desktop button's menu. You name the job. Roda first shows what will come back and what will not, then asks the programs to close. Later you pick the name in the same menu, and the windows come back. | - | Not built | - | - |
+| 4254A | **Open and Save boxes that know where you work**: A narrow strip from Roda stands beside the box with three folders: the one in Dossier, the last one from the Files menu, and the last one this program used. One click puts it in the box. You press Save yourself. | - | Not built | - | - |
+| 4255A | **Where was I**: Files and folders only, from the list Windows already keeps of what you opened. A button on the Recent box opens it, day by day, with a search line, Open and Show in folder. Nothing new is written down about you. | - | Not built | - | - |
+| 4256A | **Searches that stay open**: Find files gets a button, Keep this search. You give it a name, and it becomes a line in a box of its own in the Files menu. A click runs it and shows the list. Right-click: Edit, Rename, Remove. | - | Not built | - | - |
+| 4257A | **The drop edge**: One slot at the right edge, the same for the whole PC. It takes files, text and links from any program, and keeps them until you drag them out or press Clear. An icon on the rail opens it again. | - | Not built | - | - |
+| 4258A | **Send to a place**: Only what Roda already knows: your Android phone, and your own machines on Tailscale. Nothing of ours has to be installed on the other side. The list shows who can be reached now. | - | Not built | - | - |
+| 4259A | **The Do box**: We write a short list for each part, beside its description. Centre Search shows the jobs that match under a heading, Do. Jobs of parts you do not have show as well, with a button to add the part. | - | Not built | - | - |
+| 4260A | **Shape a room by hand**: A fourth layout for rooms, By hand. You start a program, the pointer becomes a cross, and you draw a rectangle. The program opens there, and the other windows stay where they are. Esc lets Roda choose, as today. | - | Not built | - | - |
+| 4261A | **Show me where**: You type 'sound' in Centre Search and pick Show me how. The screen dims, a ring marks the real button, and a card says what to click, with Back, Next and Stop. We write five first, such as sound, Wi-Fi and a screenshot. | - | Not built | - | - |
+| 4262A | **One waiting list**: A section at the top of the status panel, Waiting for you. Each line says who asks and what it would do, with Allow, Deny or Open. An amber number on the bell counts them. | - | Not built | - | - |
+| 4264A | **Keep a window in sight**: One copy at a time. Keep in sight is a line in the window button's menu. You put the copy where you like and pull a corner to change its size. A click goes to the window, a cross closes the copy. | - | Not built | - | - |
+| 4265A | **Buttons in the window preview**: Previous, play or pause, and next stand under the picture when the program plays music or video. They go through Windows' own media controls, so nothing is done to the program. | - | Not built | - | - |
+| 4266B | **WinRust: read it or leave it alone**: Read it like any other open project: for ideas, and for small pieces of code with their licence text kept. The licence allows it. The people behind it may still see it as a use they said no to. | - | Decided; a way of working, nothing to build | - | - |
+| 4267A | **Where the map lives**: A page in Roda's repository, gone through at every release. The repository is public, so others can read it and suggest projects. | - | Not built | - | - |
+| 4268A | **What is built first**: The small holes: the emoji panel (4270), night light (4273), printers (4277) and a window kept in sight (4264). Each one can be finished and checked by itself. | - | Decided; the order of work. Night light is built (PR 622, 24 Dec 2026) | - | - |
+| 4270A | **An emoji panel on Win + full stop**: The panel, with Noto Emoji's line version in its thinnest weight, in one colour that follows the theme. One font file, 0.9 MB for that weight, licence OFL. Not the coloured set. The owner: "I'd ideally see a thin line version of the emojis. I like neither of the alternatives", then, shown two line sets, "4240A" | - | Being built (branch `claude/emoji-panel`, 24 Dec 2026) | - | - |
+| 4271B | **A keyboard on the screen**: The one that is there. A button in the Keyboard layout menu starts Windows' older keyboard, or LiberNT's open one, which is made for a mouse. Little to build. The look is theirs, and Windows' one must first be seen to open under Roda. | - | Not built | - | Windows' older keyboard seen to open under Roda |
+| 4272A | **Speaking to the PC, and having text read aloud**: A Spoke of our own on that engine. Hold a key and speak, and the words land in the program in front. Mark a text and have it read aloud. Captions can come later. First a trial in the VM, which needs those downloads. | - | Not built | - | The trial in the VM, which needs the downloads |
+| 4274A | **The administration tools**: One Spoke with a page for each tool (the page's own idea, not from a project). Services and Events first, then tasks, devices and the registry. A line in the menu changes over when its page is ready; until then it opens Microsoft's tool. The owner: "Note that we have already started on the Win+x menu." | - | Not built | - | - |
+| 4275B | **The firewall**: A page of our own over the firewall Windows has. One line per program in plain words, with a switch for going online and one for being reached from outside. Nothing pops up. It sits in the Spoke from 4274, or by itself. | - | Not built | - | - |
+| 4276A | **Screens: resolution, order and saved sets**: A window of our own. Drag the screens into place, set resolution, refresh rate, scale and HDR for each, and save it all as Desk, TV or Docked. A change goes back by itself after 15 seconds unless you keep it. | - | Not built | - | - |
+| 4277A | **Printers and what is printing**: A window of our own: the printers, which one is the default, and what waits in each queue, with Pause and Cancel. A printer that has run out of paper, or has a jam, says so here. | - | Not built | - | - |
+| 4278A | **What an uninstalled program leaves behind**: A button, Look for leftovers, when the uninstall is done. A list shows each folder and registry key, why it is thought to belong, and how sure that is. What you tick goes to a quarantine and can be put back. | - | Not built | - | - |
+| 4279A | **Swipes with three and four fingers on a touchpad**: Roda reads the fingers itself, and a swipe does a Roda thing directly: next desktop, Window list, show the desktop, status panel. You choose which swipe does what. The first step is to see what Windows' own swipes still do under Roda. | - | Not built | - | Seeing what Windows' own swipes still do under Roda |
+
+On the page, "that engine" in 4272A is sherpa-onnx, "those four" in 4252A are Norwegian, German, French and Spanish, and the FreeRDP window in 4251A is 2107A (`docs/action-centre-handover.md`).
 
 ### Section 3ap: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2817)
 
