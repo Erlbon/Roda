@@ -255,7 +255,9 @@ there and here.
 
 **Type.** Jost, for text and titles alike (2720: Jost, 2721: same as text; the owner, 11 Dec 2026; PR #118). It is built
 into Roda.Common (SIL Open Font License), so it ships with Roda on any system; Segoe UI and Tahoma stay behind it only
-for characters Jost lacks (`GlobalFontFamily`, `DialogFontFamily`; in code `RodaFonts.Text`). Was Calibri. Still
+for characters Jost lacks (`GlobalFontFamily`, `DialogFontFamily`; in code `RodaFonts.Text`). Code takes a built-in face from `RodaFonts`, never by
+its name: WPF does not find it that way and draws Segoe UI without a word, as it did in text made by code until 24 Dec
+2026 (`BarLookTests`). Was Calibri. Still
 Microsoft's and to be replaced before a free system (ROADMAP 5): Bahnschrift on the watch faces, Segoe Fluent Icons for
 glyphs, Consolas for code. Text at 11 px and below is in Atkinson Hyperlegible Next, the Braille Institute's face made
 for reading small (2725; the owner, 11 Dec 2026: "2725: Atkinson Hyperlegible Next", "I think that is a sensible approach";
@@ -450,7 +452,7 @@ the review section or card that raised it.
 - "What is where" (`src/Roda/WhatIsWhere.xaml.cs`) was redrawn on 21 Dec 2026 to the bars as they are described on
   this page (the desktop button, the left borderline with its tab, the rail, no Show desktop on the window bar), and
   since 24 Dec 2026 takes the left menus, their order and their icons from the bar's own list, so a new menu shows up in
-  it. Not yet tried on a screen. The Machines, Tasks, Desktop, Settings, program panel and window bar lines are English
+  it; seen in the test VM the same day (one screen, 1024x768). The Machines, Tasks, Desktop, Settings, program panel and window bar lines are English
   plus Norwegian only; the other languages fall back to English.
 - Nothing has been tried with Narrator (section 9).
 
