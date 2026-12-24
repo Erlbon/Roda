@@ -1,5 +1,6 @@
 // Roda addition. Licensed under the Apache License 2.0, like the rest of this tree.
 using Roda.Clock;
+using Roda.Common.Localization;
 using System;
 using System.Linq;
 using System.Windows;
@@ -48,7 +49,7 @@ namespace Roda.ActionCentre
             _tail.Text = tail.Length == 0 ? "" : " " + tail;
             // beside the face the column is too narrow for both on one line
             Line(_date, StatusClock.DateLine(now, shows, Look == BigClockLook.FaceAndDigits ? "\n" : " "));
-            Line(_week, shows.WeekNumber ? StatusClock.YearLine(now) : "");
+            Line(_week, shows.WeekNumber ? AutoTranslate.Text(StatusClock.YearLine(now)) : "");   // written every second without a new size, so AutoTranslate misses it
             Line(_utc, StatusClock.UtcLine(now, shows.Hours24));
         }
 

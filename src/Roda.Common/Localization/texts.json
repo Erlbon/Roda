@@ -8694,6 +8694,7 @@
   "data retrieval": "keep",
   "date_format number_format": "keep",
   "ddd yyyy-MM-dd HH:mm": "keep",
+  "MMMM yyyy": "format (the month view's title, ClockVisuals.cs)",
   "default_browser open_with file_associations": "keep",
   "delivery_optimization peer bandwidth": "keep",
   "desktop background": "keep",

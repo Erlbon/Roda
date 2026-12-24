@@ -218,7 +218,7 @@ namespace Roda.Common.Localization
             if (sender is not FrameworkElement fe || !Active || GetKeep(fe)) return;
             try
             {
-                TranslateNow(fe);   // a translated text has no translation of its own, so this settles at once
+                TranslateNow(fe);   // a translated text has no translation of its own (LanguageTests), so this settles at once
             }
             catch (Exception ex)
             {

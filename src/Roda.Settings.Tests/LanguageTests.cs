@@ -104,6 +104,17 @@ namespace Roda.Settings.Tests
                 string.Join("\n", missing.Select(m => $"{m.Value}: {JsonSerializer.Serialize(m.Key)}")));
         }
 
+        // AutoTranslate looks at a text again when its size changes, so a Norwegian word that is an English text too was translated
+        // twice: Wednesday's head in the month view became On and then På (24 Dec 2026).
+        [Fact]
+        public void No_Norwegian_text_is_translated_again()
+        {
+            string[] keptInTheMonthView = { "We", "Th" };   // ClockMonthView.Show
+            var twice = Norwegian.Where(t => !keptInTheMonthView.Contains(t.Key) && Norwegian.TryGetValue(t.Value, out string again) && again != t.Value)
+                .Select(t => $"{t.Key} -> {t.Value} -> {Norwegian[t.Value]}").ToList();
+            Assert.True(twice.Count == 0, "Set AutoTranslate.Keep where these are shown, or choose another word:\n" + string.Join("\n", twice));
+        }
+
         // 2377A (8 Dec 2026): the Programs menu's category names are in categories.tsv, not in the code, so the scan
         // above does not see them. Each main and finer category needs Norwegian, under its English or under its own
         // key ("Programs menu category: Sleep") where the English already means something else in Roda.
