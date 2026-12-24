@@ -232,6 +232,44 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void An_old_copy_that_ends_after_the_new_one_started_leaves_the_new_ones_note_and_colours_alone()
+        {
+            var screens = new FakeScreens();
+            screens.Ramps[Screen1] = Calibrated();
+            _now = new DateTime(2026, 12, 24, 22, 0, 0);
+            var old = Service(screens);
+            old.Update();
+            string newCopysNote = "[{\"Device\":\"" + Screen2.Replace("\\", "\\\\") + "\",\"Name\":\"Wall\",\"Normal\":\"x\"}]";
+            File.WriteAllText(Note, newCopysNote);   // the restarted Roda has written its own note
+
+            old.Dispose();
+
+            Assert.Equal(Calibrated(), screens.Ramps[Screen1]);   // what the old copy held is back
+            Assert.Equal(newCopysNote, File.ReadAllText(Note));   // and the new copy's note is still there
+
+            var idle = Service(screens);   // an old copy that held nothing does not touch the note either
+            idle.Dispose();
+            Assert.Equal(newCopysNote, File.ReadAllText(Note));
+        }
+
+        [Fact]
+        public void A_monitor_plugged_in_while_warm_that_shows_Rodas_warm_ramp_does_not_make_that_its_normal()
+        {
+            var screens = new FakeScreens();
+            screens.Ramps[Screen1] = Calibrated();
+            _now = new DateTime(2026, 12, 24, 22, 0, 0);
+            using var service = Service(screens);
+            service.Update();                                    // warm: Calibrated() is the normal one
+
+            screens.List = new List<ScreenColour> { new ScreenColour(Screen1, "Another monitor", false) };   // the ramp stays on the connection
+            service.Update();
+            service.Configure(false, 55, 0, "");
+            service.Update();
+
+            Assert.Equal(Calibrated(), screens.Ramps[Screen1]);   // not the warm ramp taken for the monitor's own
+        }
+
+        [Fact]
         public void After_a_crash_the_note_puts_the_colours_back_even_in_a_Roda_that_knows_nothing()
         {
             var screens = new FakeScreens();
