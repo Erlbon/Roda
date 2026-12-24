@@ -16,6 +16,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Roda.Common;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops.Games
@@ -459,13 +460,8 @@ namespace Roda.FeatureDesktops.Games
             foreach (var (header, action, isChecked) in DosLines(g))
             {
                 var item = new MenuItem { Header = header, IsCheckable = isChecked != null, IsChecked = isChecked == true };
-                RoutedEventHandler asked = (s, e) => ActionAsked?.Invoke(g, action);
-                if (item.IsCheckable)
-                {
-                    item.Checked += asked;   // not Click: a screen reader's toggle raises none
-                    item.Unchecked += asked;
-                }
-                else item.Click += asked;
+                if (item.IsCheckable) item.OnTick(() => ActionAsked?.Invoke(g, action));
+                else item.Click += (s, e) => ActionAsked?.Invoke(g, action);
                 m.Items.Add(item);
             }
             if (g.Dos != null)

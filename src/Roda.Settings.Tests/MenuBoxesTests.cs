@@ -4,10 +4,13 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Roda.Common;
 using Xunit;
 
@@ -191,6 +194,27 @@ namespace Roda.Settings.Tests
                 Assert.Equal("editRemove", (hit as FrameworkElement)?.Name);
             }
             finally { window.Close(); }
+        });
+
+        [Fact]
+        public void A_line_with_a_tick_does_its_work_once_each_time_the_tick_changes() => OnSta(() =>
+        {
+            int works = 0;
+            var line = new MenuItem { IsCheckable = true, IsChecked = true };
+            line.OnTick(() => works++);
+            AutomationPeer reader = UIElementAutomationPeer.CreatePeerForElement(line);
+            static void Settle() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+            ((IToggleProvider)reader.GetPattern(PatternInterface.Toggle)).Toggle();   // a screen reader's own: no Click
+            Assert.Equal(0, works);   // a click's work waits until the menu has closed, so this does too
+            Settle();
+            Assert.Equal(1, works);
+            Assert.False(line.IsChecked);
+
+            ((IInvokeProvider)reader.GetPattern(PatternInterface.Invoke)).Invoke();   // the way of a click and Enter
+            Settle();
+            Assert.Equal(2, works);
+            Assert.True(line.IsChecked);
         });
 }
 }

@@ -21,6 +21,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -773,9 +774,7 @@ namespace Roda.FeatureDesktops
             folders.Items.Add(add);
             menu.Items.Add(folders);
             var covers = new MenuItem { Header = "Download covers", IsCheckable = true, IsChecked = ConsoleLibrary.Covers == true };
-            RoutedEventHandler coversChanged = (s, e) => AnswerCovers(covers.IsChecked);
-            covers.Checked += coversChanged;
-            covers.Unchecked += coversChanged;
+            covers.OnTick(() => AnswerCovers(covers.IsChecked));
             menu.Items.Add(covers);
         }
 

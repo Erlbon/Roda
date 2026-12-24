@@ -30,12 +30,9 @@ namespace Roda
             ClockFormatOptions o = parsed ?? new ClockFormatOptions();
 
             var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
-            CheckBox hadKeyboard = null;
             CheckBox Tick(string text, bool on, System.Action<bool> set)
             {
-                var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1), Tag = text };
-                // each tick makes the group again, and until WPF looks again the tick taken out still has the keyboard: the same tick's new one takes it over
-                if (System.Windows.Input.Keyboard.FocusedElement is CheckBox { Tag: string was } && was == text) hadKeyboard = t;
+                var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1) };
                 RoutedEventHandler changed = (s, e) => { set(t.IsChecked == true); _settings.TimeFormat = o.Compose(); buildClockGroup(); };
                 t.Checked += changed;   // not Click: a screen reader's toggle raises none
                 t.Unchecked += changed;
@@ -49,7 +46,6 @@ namespace Roda
             Tick("Year", o.Year, v => { o.Year = v; if (v) o.Date = true; });   // the year belongs to the date (7 Dec 2026)
             Tick("Week number", o.WeekNumber, v => o.WeekNumber = v);
             pnlClock.Children.Add(row);
-            hadKeyboard?.Focus();
 
             if (parsed == null)
             {
