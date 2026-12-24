@@ -626,9 +626,13 @@ namespace Roda.Network.Tests
             var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
             void Pump() => dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             var flyout = new PowerPlanFlyout();
-            var filled = dispatcher.Invoke(flyout.ShowAsync);
-            while (!filled.IsCompleted) Pump();
-            filled.GetAwaiter().GetResult();
+            void Draw()
+            {
+                var filled = dispatcher.Invoke(flyout.ShowAsync);
+                while (!filled.IsCompleted) Pump();
+                filled.GetAwaiter().GetResult();
+            }
+            Draw();
 
             var menu = new System.Windows.Controls.Menu { Items = { new System.Windows.Controls.MenuItem { Header = flyout } } };
             using var window = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("keys", 420, 400)
@@ -653,6 +657,10 @@ namespace Roda.Network.Tests
                 const int enter = 0x0D, space = 0x20;
                 Assert.Equal(new[] { "on", "off", "on", "off", "on" }, new[] { Press(space), Press(space), Press(space), Press(enter), Press(enter) });
                 Assert.Equal("off", Press(space, times: 4));   // held down: one switch, not one for each repeat
+
+                Draw();   // as after a plan is picked
+                var drawn = RailTrayTests.Find<System.Windows.Controls.CheckBox>(flyout);
+                Assert.True(drawn != toggle && drawn.IsKeyboardFocused, "the switch drawn in its place has the keyboard");
             }
             finally { Roda.Common.KeepAwake.Set(false); }
         });

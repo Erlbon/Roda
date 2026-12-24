@@ -95,7 +95,7 @@ namespace Roda.MenuBarExtensions
         {
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
             var style = (Style)new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.Common;component/Flyout.xaml") }["FlyoutButton"];
-            var edit = new Button { Style = style, Margin = new Thickness(0, 0, 8, 0), Content = AutoTranslate.Text("Edit plans…") };
+            var edit = new Button { Style = style, Content = AutoTranslate.Text("Edit plans…") };
             OnRelease(edit, () => EditRequested?.Invoke());
             var open = new Button { Style = style, Content = AutoTranslate.Text("Open Windows' power settings") };
             OnRelease(open, () =>
@@ -123,13 +123,11 @@ namespace Roda.MenuBarExtensions
             PowerChoice choice = await Task.Run(PowerPlans.ReadChoice);
             if (choice == null) return;
             Changed?.Invoke(choice);
-            Fill(choice);
+            IconFrame.KeepKeyboard(_body, () => Fill(choice));
         }
 
         private void Fill(PowerChoice choice)
         {
-            // the row with the keyboard is drawn again too, and a menu that loses the keyboard closes
-            string pressed = _body.IsKeyboardFocusWithin ? AutomationProperties.GetName((DependencyObject)Keyboard.FocusedElement) : null;
             _body.Children.Clear();
             _body.Children.Add(KeepAwakeRow());
 
@@ -155,18 +153,6 @@ namespace Roda.MenuBarExtensions
                 IconFrame.MakeKeyboardButton(row, async () => await Pick(plan, false), plan.Name);
                 _body.Children.Add(row);
             }
-            if (pressed != null) Named(_body, pressed)?.Focus();
-        }
-
-        private static UIElement Named(DependencyObject root, string name)
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            {
-                DependencyObject child = VisualTreeHelper.GetChild(root, i);
-                if (child is UIElement { Focusable: true } part && AutomationProperties.GetName(part) == name) return part;
-                if (Named(child, name) is UIElement below) return below;
-            }
-            return null;
         }
 
         /// <summary>Says which power source the pick is for, as Windows keeps a mode for each.</summary>
@@ -245,9 +231,10 @@ namespace Roda.MenuBarExtensions
                 int index = i;
                 var step = new DecoBorder { Height = firstHeight + stepHeight * i, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Bottom, Cursor = Cursors.Hand, ToolTip = tips[i] };
                 step.SetResourceReference(Border.BackgroundProperty, i < lit ? "RodaAccent" : rise);
-                step.SetResourceReference(Border.BorderBrushProperty, i < lit ? "RodaAccent" : line);
+                void Edge(bool keyboard) => step.SetResourceReference(Border.BorderBrushProperty, keyboard ? text : index < lit ? "RodaAccent" : line);   // amber would not show: the accent is the same colour
+                Edge(false);
                 step.MouseLeftButtonUp += (s, e) => pick(index);
-                IconFrame.MakeKeyboardButton(step, () => pick(index), labels[i]);
+                IconFrame.MakeKeyboardButton(step, () => pick(index), labels[i], Edge);
                 var label = new TextBlock { Text = labels[i], FontSize = 12, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, i == current ? text : muted);
                 label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");

@@ -137,7 +137,7 @@ namespace Roda.MenuBarExtensions
             _plans = plans;
             Guid before = _selected;
             if (!_plans.Any(p => p.Id == _selected)) _selected = _plans.Any(p => p.Id == _active) ? _active : _plans[0].Id;
-            ShowPlans();
+            IconFrame.KeepKeyboard(_plansList, ShowPlans);
             if (_selected != before) await LoadSettingsAsync();
         }
 
@@ -170,7 +170,7 @@ namespace Roda.MenuBarExtensions
         {
             if (plan == _selected) return;
             _selected = plan;
-            ShowPlans();
+            IconFrame.KeepKeyboard(_plansList, ShowPlans);
             await LoadSettingsAsync();
         }
 
@@ -249,7 +249,7 @@ namespace Roda.MenuBarExtensions
             if (_battery) strip.Children.Add(new TextBlock { Text = AutoTranslate.Text(pluggedIn ? "Plugged in" : "On battery"), FontSize = 12, Opacity = 0.7, Margin = new Thickness(0, 0, 0, 4) });
             strip.Children.Add(StepBars.Build(labels, labels, at + 1, at, 10, 4, async i =>
             {
-                if (await Set(timer, pluggedIn, steps[i]) && _all.IsChecked != true) _view.Content = SimpleView();
+                if (await Set(timer, pluggedIn, steps[i]) && _all.IsChecked != true) IconFrame.KeepKeyboard(_view, () => _view.Content = SimpleView());
             }, "SettingsText", "SettingsText", "SettingsTextBoxBackground", "SettingsButtonBorder"));
             return strip;
         }

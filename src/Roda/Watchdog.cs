@@ -284,8 +284,14 @@ namespace Roda
                 {
                     if (!onPurpose) Log($"Roda ended again (exit code 0x{code:X8}) in safe mode: the rescue panel.");
                     RescueChoice choice = RescuePanel.Show(RodaPaths.LogsFolder);
+                    while (choice == RescueChoice.Leaving)
+                    {
+                        SpinWait.SpinUntil(() => SessionIsEnding, TimeSpan.FromSeconds(10));   // shutdown.exe has only just been asked
+                        WaitUntilCalledOff();
+                        Log("The sign-out or shutdown was called off: the rescue panel again.");
+                        choice = RescuePanel.Show(RodaPaths.LogsFolder);
+                    }
                     Log($"Rescue panel: {choice}.");
-                    if (choice == RescueChoice.Leaving) return 0;
                     if (choice == RescueChoice.Explorer)
                     {
                         if (!onPurpose) SignInHistory.RecordExplorer(history);

@@ -1,5 +1,6 @@
 // Roda addition (16 Dec 2026, 3280D, 3281C, 3282A, 3283A, 3284A, 3285A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -156,6 +157,30 @@ namespace Roda.Common
                 if (border.BorderThickness == default) border.BorderThickness = new Thickness(1);
                 border.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
             };
+        }
+
+        /// <summary>Draws a part anew. Had the keyboard been in it, the element in the same place gets it back; otherwise the next
+        /// Tab starts from the top, and a menu that loses the keyboard closes.</summary>
+        public static void KeepKeyboard(FrameworkElement part, Action draw)
+        {
+            int at = Stops(part).FindIndex(stop => stop.IsKeyboardFocused);
+            draw();
+            if (at < 0) return;
+            part.UpdateLayout();   // the content of a ScrollViewer is not in the tree before this
+            List<UIElement> stops = Stops(part);
+            if (stops.Count > 0) stops[Math.Min(at, stops.Count - 1)].Focus();
+        }
+
+        private static List<UIElement> Stops(DependencyObject part)
+        {
+            var stops = new List<UIElement>();
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(part); i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(part, i);
+                if (child is UIElement { Focusable: true } stop) stops.Add(stop);
+                stops.AddRange(Stops(child));
+            }
+            return stops;
         }
 
         /// <summary>A switch in a menu's flyout: Enter and Space flip it, as often as they are pressed, and raise its Click.

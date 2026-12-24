@@ -177,6 +177,17 @@ namespace Roda.Settings.Tests
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
             Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
 
+            // Text made in code: until 24 Dec 2026 all three names gave Windows' own fonts instead.
+            static string Face(System.Windows.Media.FontFamily family)
+            {
+                new System.Windows.Media.Typeface(family, System.Windows.FontStyles.Normal, System.Windows.FontWeights.Normal, System.Windows.FontStretches.Normal)
+                    .TryGetGlyphTypeface(out var face);
+                return face.FamilyNames[System.Globalization.CultureInfo.GetCultureInfo("en-US")];
+            }
+            Assert.Equal("Atkinson Hyperlegible Next", Face(Roda.Common.RodaFonts.Small));
+            Assert.Equal("Jost", Face(Roda.Common.RodaFonts.Text));
+            Assert.Equal("Atkinson Hyperlegible Mono", Face(Roda.Common.RodaFonts.Mono));
+
             // Every 9 to 11 px text in these files names the small face on the same element.
             var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"(9|10|10\\.5|11)\"[^>]*>");
             foreach (var file in new[] { new[] { "Roda.Taskbar", "RodaBar.xaml" }, new[] { "Roda.ActionCentre", "PanelWindow.xaml" }, new[] { "Roda.MenuBar", "ProgramsMenu.xaml" } })

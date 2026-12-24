@@ -58,13 +58,16 @@ namespace Roda.Settings.Tests
             Directory.CreateDirectory(Path.Combine(old, "Logs"));
             File.WriteAllText(Path.Combine(old, "Logs", "12-13-2026.log"), "log");
             File.WriteAllText(Path.Combine(old, "info-stamp.json"), "w11ppi");
+            Directory.CreateDirectory(Path.Combine(old, "Spoke-Ego"));
+            File.WriteAllText(Path.Combine(old, "Spoke-Ego", "vault.json"), "vault");
             File.WriteAllText(Path.Combine(old, "busy.txt"), "busy");
             using (new FileStream(Path.Combine(old, "busy.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
-                RodaPaths.MoveInto(old, home, "info-stamp.json");
+                RodaPaths.MoveInto(old, home, "info-stamp.json", "Spoke-Ego");
 
             Assert.Equal("{\"a\":1}", File.ReadAllText(Path.Combine(home, "settings.json")));
             Assert.Equal("log", File.ReadAllText(Path.Combine(home, "Logs", "12-13-2026.log")));
             Assert.Equal("w11ppi", File.ReadAllText(Path.Combine(old, "info-stamp.json")));   // W11PPI reads it there
+            Assert.Equal("vault", File.ReadAllText(Path.Combine(old, "Spoke-Ego", "vault.json")));   // and Spoke-Ego its vault
             Assert.True(File.Exists(Path.Combine(old, "busy.txt")));
             Assert.False(File.Exists(Path.Combine(old, "settings.json")));
         }

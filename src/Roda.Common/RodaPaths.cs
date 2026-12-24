@@ -56,9 +56,9 @@ namespace Roda.Common
         public static string OldStacksConfigFile => Path.Combine(RoamingAppData, "CairoStacksConfig.xml");
 
         /// <summary>Once per run. 2775A: a Roda that runs from its folder's System moves %LOCALAPPDATA%\Roda and
-        /// %APPDATA%\Roda into Home\&lt;account&gt; while Home has no settings yet (W11PPI's info-stamp.json stays: its
-        /// own script reads it there). Then, when there are still no settings and %LOCALAPPDATA%\Cairo Desktop has some,
-        /// they are copied over. Never throws.</summary>
+        /// %APPDATA%\Roda into Home\&lt;account&gt; while Home has no settings yet (W11PPI's info-stamp.json and Spoke-Ego's
+        /// vault stay: their own programs read them there). Then, when there are still no settings and
+        /// %LOCALAPPDATA%\Cairo Desktop has some, they are copied over. Never throws.</summary>
         public static void MigrateDataFolderOnce()
         {
             lock (_migrateLock)
@@ -76,8 +76,8 @@ namespace Roda.Common
                         Roda.Places.RodaFolder.EnsureHome();
                         if (!File.Exists(newSettings))
                         {
-                            MoveInto(Roda.Places.RodaFolder.OldLocalData, newFolder, "info-stamp.json");
-                            MoveInto(Roda.Places.RodaFolder.OldRoamingData, newFolder, null);
+                            MoveInto(Roda.Places.RodaFolder.OldLocalData, newFolder, "info-stamp.json", "Spoke-Ego");
+                            MoveInto(Roda.Places.RodaFolder.OldRoamingData, newFolder);
                         }
                     }
 #endif
@@ -98,14 +98,14 @@ namespace Roda.Common
 #if !RODAPE
         /// <summary>Moves each file and folder of <paramref name="from"/> into <paramref name="to"/>, one by one, so one
         /// that is in use stays (logged) and the rest still arrive. A name already in <paramref name="to"/> stays too.</summary>
-        internal static void MoveInto(string from, string to, string keep)
+        internal static void MoveInto(string from, string to, params string[] keep)
         {
             if (!Directory.Exists(from)) return;
             int moved = 0;
             foreach (string src in Directory.GetFileSystemEntries(from))
             {
                 string name = Path.GetFileName(src);
-                if (name.Equals(keep, StringComparison.OrdinalIgnoreCase)) continue;
+                if (keep.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
                 string dst = Path.Combine(to, name);
                 try
                 {

@@ -28,7 +28,7 @@ namespace Roda
         RodaSafe,
         /// <summary>Explorer, chosen or by itself after half a minute.</summary>
         Explorer,
-        /// <summary>The PC is signing out, restarting or shutting down: nothing more to do.</summary>
+        /// <summary>The PC is signing out, restarting or shutting down. The watchdog shows the panel again if that is called off.</summary>
         Leaving
     }
 
@@ -46,6 +46,7 @@ namespace Roda
         // Windows' own Run box (shell32 ordinal 61); the Explorer shortcut for it needs a running Explorer
         [DllImport("shell32.dll", EntryPoint = "#61", CharSet = CharSet.Unicode)]
         private static extern int RunFileDlg(IntPtr owner, IntPtr icon, string workDir, string title, string prompt, uint flags);
+        [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr hWnd, bool altTab);
         private const int GW_OWNER = 4, GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80;
 
         private readonly string _logsFolder;
@@ -128,8 +129,16 @@ namespace Roda
             ShowCount();
             _timer.Tick += (_, _) => { if (--_left <= 0) { _timer.Stop(); Done(RescueChoice.Explorer); } else ShowCount(); };
             _timer.Start();
-            FormClosing += (_, e) => { if (!_mayClose) e.Cancel = true; };   // no way to close it into an empty screen
-            Shown += (_, _) => Activate();
+            FormClosing += (_, e) =>
+            {
+                if (e.CloseReason == CloseReason.WindowsShutDown) _choice = RescueChoice.Leaving;
+                else if (!_mayClose) e.Cancel = true;   // no way to close it into an empty screen
+            };
+            Shown += (_, _) =>   // Windows refuses Activate to a program that was never in use, and opens its window behind the others
+            {
+                SwitchToThisWindow(Handle, true);
+                TopMost = true;
+            };
         }
 
         private static string T(string english)
