@@ -19,4 +19,8 @@
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Roda.Settings.Tests" />
+  </ItemGroup>
+
 </Project>
