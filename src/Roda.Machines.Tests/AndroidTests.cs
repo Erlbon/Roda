@@ -272,6 +272,12 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "launch", "p" }, AesopFenestraArgs.Launch("p", null));
             Assert.Equal(new[] { "launch", "--size", "tablet", "p" }, AesopFenestraArgs.Launch("p", AndroidSize.Tablet));
             Assert.Equal(new[] { "launch", "--error-file", "f.txt", "p" }, AesopFenestraArgs.Launch("p", null, "f.txt"));
+            // 2664C: the place is in device pixels, written the same under every culture (a minus sign too), before the package
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("nb-NO");
+            try { Assert.Equal(new[] { "launch", "--size", "phone", "--docked", "-1920,32,367,754", "p" }, AesopFenestraArgs.Launch("p", AndroidSize.Phone, null, (-1920, 32, 367, 754))); }
+            finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
+            Assert.True(AesopFenestraArgs.Launches("aesopfenestra.exe launch --docked 0,32,367,754 org.example.calc", "org.example.calc"));
             Assert.Equal("large", AesopFenestraArgs.SizeWord(AndroidSize.LargePhone));
             Assert.Equal("phone", AesopFenestraArgs.SizeWord(AndroidSize.Phone));
         }

@@ -211,10 +211,6 @@ namespace Roda.ActionCentre
         /// <summary>The wide panel of the Phone room's Apps and Backup views (440 DIP, 2742A / 3870A).</summary>
         public const double WideDip = 440;
 
-        /// <summary>What the panel holds beside the docked screen, in DIP: the room's margins (12 + 12), the panel's edge
-        /// line (1) and the spot's line (2 + 2).</summary>
-        public const double DockChromeDip = 29;
-
         /// <summary>The screen is docked in the room (2740A, 2664C): the Phone room on its Screen view, the phone here, and
         /// not sent to a window of its own.</summary>
         public static bool Docks(string room, PhoneRoomStage stage, string view, bool ownWindow) =>
@@ -222,7 +218,7 @@ namespace Roda.ActionCentre
 
         /// <summary>
         /// The panel's width in DIP for what it shows: <paramref name="docked"/> while the phone's screen is docked
-        /// (DockedWidth); wide (440 DIP) for the Phone room's Apps and Backup views (3870A); else <paramref name="narrow"/>.
+        /// (DockRules.Width); wide (440 DIP) for the Phone room's Apps and Backup views (3870A); else <paramref name="narrow"/>.
         /// </summary>
         public static double PanelWidth(string room, PhoneRoomStage stage, string view, bool ownWindow, double narrow, double docked)
         {
@@ -241,34 +237,6 @@ namespace Roda.ActionCentre
             if (alreadyOfferedThisPlugIn) return false;
             if (!hasCompletedBackup || lastCompletedUtc == null) return true;
             return (nowUtc - lastCompletedUtc.Value) > TimeSpan.FromDays(7);
-        }
-
-        /// <summary>
-        /// The panel's width while the screen is docked (14 Dec 2026, Erlend: "I asked for the phone screen to be
-        /// widened"): just wide enough for the screen as tall as its spot, at the phone's shape, so the height
-        /// decides and no black bars are left at the sides. Never narrower than <paramref name="narrow"/>, nor wider
-        /// than <paramref name="max"/> (a tablet's wide screen would take the desktop).
-        /// </summary>
-        public static double DockedWidth(double spotHeightDip, double aspect, double narrow, double max)
-        {
-            double width = Math.Ceiling((spotHeightDip - 4) / Shape(aspect) + DockChromeDip);
-            return Math.Max(narrow, Math.Min(max, width));
-        }
-
-        /// <summary>The phone's shape, height over width; a usual phone's (20:9) until it is known.</summary>
-        private static double Shape(double aspect) => aspect > 0 && !double.IsNaN(aspect) ? aspect : 20.0 / 9.0;
-
-        /// <summary>
-        /// Where the docked screen goes inside its spot: as large as fits with the phone's shape (height over width),
-        /// centred. All in the same units (device pixels). A spot too small gives an empty size.
-        /// </summary>
-        public static (int X, int Y, int Width, int Height) Fit(int x, int y, int width, int height, double aspect)
-        {
-            if (width <= 0 || height <= 0) return (x, y, 0, 0);
-            aspect = Shape(aspect);
-            int w = width, h = (int)Math.Round(width * aspect);
-            if (h > height) { h = height; w = (int)Math.Round(height / aspect); }
-            return (x + (width - w) / 2, y + (height - h) / 2, w, h);
         }
 
         /// <summary>How long the docked screen keeps running after the panel closes, so opening it again is quick; then

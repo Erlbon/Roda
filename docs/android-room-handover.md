@@ -111,10 +111,28 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - "Check now" looks at F-Droid too. "Roda and its parts" shows the apps with an update (`SettingsAndroidPanel.cs`), and
     "Update all" takes them after the parts and before Roda. An app's info page has "Update to ...".
 
+## Docked apps (2664C, 4240A-4244A), built on branch claude/docked-android-apps
+
+- A press on an app that docks (by its size, or "Dock in the panel" on its menu; a Tablet-size app opens in a window of its own)
+  starts it with `launch --docked x,y,width,height` (device pixels, the spot in the room). Roda keeps the window over the spot
+  with `SetWindowPos` and hides it with the panel; the app keeps running. A start from the Start menu or a file is not docked.
+- The panel's width follows the room's height as the phone's screen does (`DockRules.Width`). The app's window includes the
+  engine's Back bar, 40 DIP under the display.
+- The room shows the app with a thin line above it: "All apps", "Open in its own window" and "Stop".
+- The window bar and the panel's list keep a button for a hidden docked window (`Roda.Interop.DockedWindows`); a press opens
+  the panel on that app, and keeps it open for the usual 5 seconds of a manual opening (`AppBarHost.ShowDocked`), so it does not
+  close under the press when the pointer has just left it.
+- When the panel ends (Roda quits, or the panel is turned off) every docked app gets its own window back, as after "Open in its
+  own window" (`IAndroidRoom.LeaveDocks`); otherwise a hidden app would run with nothing to show it. Not a card: found in the
+  virtual machine on 24 Dec 2026. A Roda that crashes or is ended from outside cannot do this, and an app left hidden that way
+  stays hidden (adopting it from its `--docked` command line is not written).
+- "Open in its own window" on a running docked app posts the window message `AesopFenestra.Undock` (registered by name) to its
+  window; Aesop Fenestra gives it its title bar back and stops treating it as docked (item 8 below). The choice is remembered
+  per app (`AndroidPlaces` in the settings).
+- Stop and Remove on a docked app post `WM_CLOSE` to the window Roda kept, since a hidden window is not its process's main window.
+
 ## Not built yet (waiting on Aesop Fenestra, see the contract below)
 
-- **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
-  window" remembered per app. Needs Aesop Fenestra's borderless docked window (item 8).
 - **Roda's Aesop Fenestra release (2657A):** needs the first release of Erlbon/aesop-fenestra with SHA256SUMS.
 
 ## What Roda asks of Aesop Fenestra (Erlbon/aesop-fenestra)
@@ -133,7 +151,10 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
    line or several, or that nothing is written on a clean end (Roda takes no file as nothing to say).
 6. Window title = the app's label; window icon = the app's icon; AppUserModelID `Roda.Android.<package>`.
 7. Refuse an update from another signer, with a message naming the signature.
-8. Later: a docked, borderless window at the place and size Roda gives, movable while it runs.
+8. `launch --docked <x>,<y>,<width>,<height>`: a window without a title bar and without a taskbar button, not activated at start, at
+   that place in device pixels (the size is the window's; the app keeps its own and is scaled into it). Roda moves and sizes it
+   from outside while it runs. The window message `AesopFenestra.Undock`, posted to it, gives it its title bar and its own
+   size back and ends the docked state. The feature word is `docked`.
 9. `fdroid`, for "Get apps" (2669A). Only `refresh`, `get` and `images` may use the network.
    - The commands: `fdroid refresh`, `fdroid search [<words>] [--locale nb-NO] [--limit 50]`, `fdroid info <package>
      [--locale nb-NO]`, `fdroid updates [--locale nb-NO]`, `fdroid get <package>` and `fdroid images <package>...

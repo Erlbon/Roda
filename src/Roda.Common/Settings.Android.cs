@@ -33,6 +33,15 @@ namespace Roda.Common
             set => Set(ref _androidSizes, value ?? "");
         }
 
+        // 2664C, 4242A: where each app opens, as JSON text {"<package>": 1|2} (1 = docked in the panel, 2 = its own window).
+        // Missing = by the app's size (a Tablet in its own window, the others docked). Assign new text to save a change.
+        private string _androidPlaces = "";
+        public string AndroidPlaces
+        {
+            get => _androidPlaces;
+            set => Set(ref _androidPlaces, value ?? "");
+        }
+
         // 2669A, 4233A: when F-Droid's list was last fetched; null = never, so the first fetch still has to be asked for.
         private DateTime? _androidListFetchedAt;
         public DateTime? AndroidListFetchedAt

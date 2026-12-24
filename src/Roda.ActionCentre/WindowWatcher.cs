@@ -241,6 +241,7 @@ namespace Roda.ActionCentre
 
         public static void BringToFront(IntPtr h)
         {
+            if (Roda.Interop.DockedWindows.Show(h)) return;   // an Android app docked in the panel: the panel opens on it (2664C)
             // A window with a modal dialog open: bring the dialog, as Windows' own taskbar does.
             IntPtr target = GetLastActivePopup(h);
             if (target == IntPtr.Zero || !IsWindowVisible(target)) target = h;

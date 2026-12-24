@@ -20,9 +20,16 @@ namespace Roda.ActionCentre
         private IAndroidRoom _android;
         private bool _drawerDirty = true;
         private AndroidTile _infoFor;   // the App info page is shown for this app; null = the grid
+        private DockSpot _androidDock;      // where a docked app's window goes (4243A), while it is drawn
+        private AndroidTile _pendingDock;   // pressed to dock; the room starts it once the spot has its place
+        private bool _dockListWanted;       // "All apps" was pressed: the list shows, the docked app keeps running, hidden
+        private bool _androidDockShown;
+        private bool _androidDockHooked;
 
         private void SetupRooms()
         {
+            _phoneDock = new DockSpot(this, DockSpotHeight);
+            _androidDock = new DockSpot(this, AndroidDockHeight);
             EventHandler onAndroidCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
             EventHandler onPhoneCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
             AndroidRooms.CurrentChanged += onAndroidCurrentChanged;
@@ -34,6 +41,7 @@ namespace Roda.ActionCentre
                 PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
                 if (_android != null)
                 {
+                    _android.LeaveDocks();
                     _android.Changed -= OnAndroidChanged;
                     _android.StoreChanged -= OnStoreChanged;
                     _android = null;
@@ -95,7 +103,7 @@ namespace Roda.ActionCentre
         }
 
         private void OnAndroidChanged(object sender, EventArgs e) =>
-            Dispatcher.BeginInvoke(new Action(() => { _drawerDirty = true; RebuildDrawer(); DrawStore(); }), DispatcherPriority.Background);
+            Dispatcher.BeginInvoke(new Action(() => { _drawerDirty = true; RebuildDrawer(); DrawStore(); UpdateDock(); }), DispatcherPriority.Background);
 
         // ---- Tabs (2662A) ----
 
@@ -180,6 +188,9 @@ namespace Roda.ActionCentre
 
             AndroidProblem.Text = _android?.Problem ?? "";
             ArrangeAndroid();
+            if (AndroidShowsDocked) { DrawDockedApp(); return; }
+            _androidDock.Forget();
+            DockedBody.Child = null;
 
             if (_infoFor != null)
             {
@@ -205,10 +216,13 @@ namespace Roda.ActionCentre
         private void ArrangeAndroid()
         {
             StoreState store = _infoFor == null ? _android?.Store : null;
-            bool page = store?.Page != null, drawer = _infoFor == null && store == null;
+            bool docked = AndroidShowsDocked;
+            bool page = store?.Page != null, drawer = _infoFor == null && store == null && !docked;
             static Visibility If(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+            DockedArea.Visibility = If(docked);
+            AndroidFoot.Visibility = If(!docked);
             DrawerScroll.Visibility = If(drawer);
-            AndroidProblem.Visibility = If(store == null && AndroidProblem.Text.Length > 0);
+            AndroidProblem.Visibility = If(!docked && store == null && AndroidProblem.Text.Length > 0);
             InfoScroll.Visibility = If(_infoFor != null || page);
             StoreScroll.Visibility = StoreStatus.Visibility = If(store != null && !page);
             StoreBack.Visibility = If(store != null);
@@ -271,8 +285,131 @@ namespace Roda.ActionCentre
 
         private void OpenApp(AndroidTile app)
         {
-            try { _android?.Open(app); }
+            if (_android == null) return;
+            try
+            {
+                bool docks = _android.CanDock && AndroidDocking.Docks(app.Size, app.Place);
+                switch (AndroidDocking.Open(app.IsRunning, app.IsDocked, docks))
+                {
+                    case AndroidOpen.Dock:
+                    case AndroidOpen.ShowDocked:
+                        DockApp(app);
+                        break;
+                    default:
+                        _android.Open(app);
+                        break;
+                }
+            }
             catch (Exception ex) { Failed($"Android room: open {app.Package}", ex, string.Format(Text("Could not open {0}"), app.Name)); }
+        }
+
+        // ---- An app docked in the panel (2664C, 4240A-4244A) ----
+
+        /// <summary>The app shown in the room's docked view: the one just pressed, else the one the room has docked.</summary>
+        private AndroidTile DockedApp => _pendingDock ?? _android?.Docked;
+
+        /// <summary>4243A: the app takes the whole room, unless the list, an app's page or "Get apps" is wanted.</summary>
+        private bool AndroidShowsDocked =>
+            AndroidDocking.Shows(_room, DockedApp != null, _dockListWanted || _infoFor != null || _android?.Store != null);
+
+        private double AndroidDockedAspect() => AndroidDocking.Aspect(DockedApp?.Size ?? AndroidTileSize.Phone);
+
+        /// <summary>The spot's height in DIP: the room's height less the thin line above the app.</summary>
+        private double AndroidDockHeight() => Math.Max(240, AndroidView.ActualHeight - DockedLine.ActualHeight - 10);
+
+        private void DockApp(AndroidTile app)
+        {
+            _pendingDock = app;
+            _dockListWanted = false;
+            _infoFor = null;
+            if (_android.Store != null) _android.CloseStore();
+            _drawerDirty = true;
+            RebuildDrawer();
+            UpdateDock();
+        }
+
+        private void ShowAllApps()
+        {
+            _dockListWanted = true;
+            _pendingDock = null;
+            _drawerDirty = true;
+            RebuildDrawer();
+            UpdateDock();
+        }
+
+        /// <summary>The thin line (4243A): "All apps" at the left, "Open in its own window" and "Stop" as icons at the right;
+        /// under it the spot the app's window is kept over.</summary>
+        private void DrawDockedApp()
+        {
+            AndroidTile app = DockedApp;
+            DockedLine.Children.Clear();
+            var icons = new StackPanel { Orientation = Orientation.Horizontal };
+            DockPanel.SetDock(icons, Dock.Right);
+            icons.Children.Add(DockedIcon("IconPhoneOwnWindow", "Open in its own window", () => _android.SetPlace(app, AndroidPlace.OwnWindow)));
+            icons.Children.Add(DockedIcon("IconAppStop", "Stop", () => _android.Stop(app)));
+            DockedLine.Children.Add(icons);
+            DockedLine.Children.Add(InfoLine("‹  All apps", null, true, ShowAllApps));
+
+            if (!_androidDockHooked)
+            {
+                _androidDockHooked = true;
+                AndroidView.SizeChanged += (s, e) => { if (_androidDock.Drawn && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) { _drawerDirty = true; RebuildDrawer(); UpdateDock(); } };
+            }
+            DockedBody.Child = _androidDock.Draw(Muted("Showing the app...", 12), PlaceAndroidDocked);
+            Dispatcher.BeginInvoke(new Action(PlaceAndroidDocked), DispatcherPriority.Loaded);   // once the spot has its size
+        }
+
+        private Button DockedIcon(string iconKey, string text, Action action)
+        {
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = Glyph(iconKey, "RodaBarText"), Padding = new Thickness(8),
+                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = text };
+            System.Windows.Automation.AutomationProperties.SetName(b, text);
+            b.Click += (s, e) => AndroidDo(text, action);
+            return b;
+        }
+
+        /// <summary>Puts the docked app's window over its spot, above the panel, and starts it there when it does not run yet.</summary>
+        private void PlaceAndroidDocked()
+        {
+            if (_android == null || !IsShown || _sliding || !AndroidShowsDocked) return;
+            var r = _androidDock.Rect(AndroidDockedAspect());
+            if (r.Width <= 0 || r.Height <= 0) return;
+            AndroidTile app = DockedApp;
+            if (_pendingDock != null)
+            {
+                _pendingDock = null;
+                AndroidDo("dock", () => _android.Dock(app, r.X, r.Y, r.Width, r.Height));
+                return;
+            }
+            IntPtr hwnd = _android.DockedWindow;
+            if (hwnd != IntPtr.Zero) Native.PlaceTopmost(hwnd, r.X, r.Y, r.Width, r.Height);
+        }
+
+        /// <summary>The docked app's window shows only over its spot in the open panel: with the panel, with "All apps" and in
+        /// another room it is hidden, and the app keeps running (4241A).</summary>
+        private void UpdateAndroidDock()
+        {
+            if (_android == null) return;
+            bool shows = AndroidShowsDocked;
+            if (shows != _androidDockShown)
+            {
+                _androidDockShown = shows;
+                _drawerDirty = true;
+                RebuildDrawer();
+            }
+            if (shows && IsShown) { PlaceAndroidDocked(); return; }
+            IntPtr hwnd = _android.DockedWindow;
+            if (hwnd != IntPtr.Zero) Native.HideWindow(hwnd);
+        }
+
+        /// <summary>A press in the window bar on a docked app's button: the panel opens on it. False when the window is not one.</summary>
+        public bool ShowDocked(IntPtr window)
+        {
+            if (_android == null || !_android.ShowDocked(window)) return false;
+            _dockListWanted = false;
+            _infoFor = null;
+            ShowRoom(PanelRooms.Android);
+            return true;
         }
 
         // As Android's long-press menu: App info first, then the rest.
@@ -286,6 +423,13 @@ namespace Roda.ActionCentre
                 Item("Pin to the program panel", true, () => _android.Pin(app)),
             };
             if (_android.CanSetSize) items.Add(SizeMenu(app));
+            if (_android.CanDock)
+            {
+                // 4242A: a Tablet opens in a window of its own unless docked from here; 2664C: the choice is remembered per app
+                bool docks = AndroidDocking.Docks(app.Size, app.Place);
+                items.Add(docks ? Item("Open in its own window", true, () => _android.SetPlace(app, AndroidPlace.OwnWindow))
+                                : Item("Dock in the panel", true, () => _android.SetPlace(app, AndroidPlace.Docked)));
+            }
             items.Add(Item("Open its files", true, () => _android.OpenFiles(app)));
             if (app.IsRunning) items.Add(Item("Stop", true, () => _android.Stop(app)));
             items.Add(new Separator());
