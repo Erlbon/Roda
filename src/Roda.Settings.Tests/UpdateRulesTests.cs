@@ -162,9 +162,11 @@ namespace Roda.Settings.Tests
         [Fact]
         public void The_ready_line_names_Roda_first_and_is_absent_when_nothing_is_ready_3024A()
         {
-            Assert.Null(Roda.Common.RodaCardText.Ready(null, 0));
-            Assert.Contains("0.7.0.1", Roda.Common.RodaCardText.Ready(new Version(0, 7, 0, 1), 3));
-            Assert.Contains("2", Roda.Common.RodaCardText.Ready(null, 2));
+            Assert.Null(Roda.Common.RodaCardText.Ready(null, 0, 0));
+            Assert.Contains("0.7.0.1", Roda.Common.RodaCardText.Ready(new Version(0, 7, 0, 1), 3, 2));
+            Assert.Contains("2", Roda.Common.RodaCardText.Ready(null, 2, 0));
+            Assert.Contains("Android", Roda.Common.RodaCardText.Ready(null, 0, 1));   // 4233A
+            Assert.Contains("5", Roda.Common.RodaCardText.Ready(null, 2, 3));
         }
 
         // The registry's ProductName says "Windows 10" on Windows 11; the card must not
@@ -220,7 +222,7 @@ namespace Roda.Settings.Tests
         [Theory]
         [InlineData("https://github.com/Genymobile/scrcpy/releases/tag/v5.1", "v5.1", false)]
         [InlineData("https://github.com/o/r/releases/tag/a%2Bb", "a+b", false)]
-        [InlineData("https://github.com/Erlbon/winedroid/releases", null, true)]
+        [InlineData("https://github.com/Erlbon/aesop-fenestra/releases", null, true)]
         [InlineData("https://github.com/new/name/releases/latest", null, false)]
         [InlineData("https://example.com/o/r/releases/tag/v9", null, false)]
         public void TagFromLink_reads_the_tag_or_that_there_is_none(string link, string tag, bool none) =>

@@ -127,7 +127,7 @@ decide, and no card numbers are claimed here.
 ### 7.1 Where it stands
 
 - `Roda.Places.RodaFolder` (2770A step 1, on the folder branch) names every place once. Today that means three roots:
-  the Roda folder (`C:\Roda`: Machines, QEMU, Drivers, Android, WineDroid, scrcpy, named in `RodaDrive`), plus
+  the Roda folder (`C:\Roda`: Machines, QEMU, Drivers, Android, Aesop Fenestra, scrcpy, named in `RodaDrive`), plus
   `%LOCALAPPDATA%\Roda` and `%APPDATA%\Roda` for settings, logs, updates, web data and AI profiles.
 - 2771B to 2774B move Spokes, settings, logs and Roda itself into the one folder, anywhere the user chooses.
 - Inside, the folder is sorted **by part** (QEMU, scrcpy, Android), the pattern section 1 calls the root problem. That
@@ -141,7 +141,7 @@ another host** against **what only makes sense on this one**:
 
 | Travels (the user's world) | Bound to the host (can be rebuilt) |
 |---|---|
-| Machine disks (qcow2 and raw read the same on Windows, Linux and macOS) and engine-neutral machine definitions | `qemu-system-x86_64.exe`, scrcpy, WineDroid, drivers: Windows builds |
+| Machine disks (qcow2 and raw read the same on Windows, Linux and macOS) and engine-neutral machine definitions | `qemu-system-x86_64.exe`, scrcpy, Aesop Fenestra, drivers: Windows builds |
 | Roda's and the Spokes' settings, if stored as plain JSON with paths relative to the folder | Logs, caches, window places per monitor |
 | Android apps' data, the user's files | Windows ACLs, the registry pointer (2774B), Hyper-V's own machines (registered in Hyper-V, not in the folder) |
 
@@ -156,7 +156,7 @@ The layout from section 3, shrunk into one folder:
 <Roda folder>\
     roda.json                 marks the folder: format version, folder id; lets any Roda recognise and adopt it
     System\<platform>\<version>\     Roda itself (win-x64 today; linux-x64 one day); replaced whole on update
-    Parts\<name>\<platform>\<version>\   QEMU, scrcpy, WineDroid, drivers; fetched again on a new host
+    Parts\<name>\<platform>\<version>\   QEMU, scrcpy, Aesop Fenestra, drivers; fetched again on a new host
     Spokes\<Name>\<platform>\<version>\  program files only (2771B, one level deeper)
     Machines\<id>\            disks + machine.json, engine-neutral (the most valuable thing in the folder)
     Users\<roda-user-id>\

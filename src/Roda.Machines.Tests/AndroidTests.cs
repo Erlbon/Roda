@@ -1,6 +1,6 @@
-// Tests for the Android room's engine side (10 Dec 2026, ROADMAP 3ad): reading WineDroid's answers, the command lines
-// Roda gives it, finding winedroid.exe, and the Start menu shortcuts' names, icons and arguments. No WineDroid is
-// started and no window is shown; the one real shortcut is written in the test's own temp folder.
+// Tests for the Android room's engine side (10 Dec 2026, ROADMAP 3ad): reading Aesop Fenestra's answers, the command lines
+// Roda gives it, finding aesopfenestra.exe, and the Start menu shortcuts' names, icons and arguments. No Aesop Fenestra is
+// started (a .cmd stands in for it) and no window is shown; the one real shortcut is written in the test's own temp folder.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,14 +10,14 @@ using Xunit;
 
 namespace Roda.Machines.Tests
 {
-    public class WineDroidOutputTests
+    public class AesopFenestraOutputTests
     {
         [Fact]
         public void TextListIsRead()
         {
             string text = "org.example.calc\n  launch activity: org.example.calc.Main\n  source: C:\\x\\apps\\org.example.calc\\source.apk\n  size: 12345 bytes\n" +
                           "com.other\r\n  launch activity: com.other.A\r\n  size: 7 bytes\r\n";
-            List<AndroidApp> apps = WineDroidOutput.ParseListText(text);
+            List<AndroidApp> apps = AesopFenestraOutput.ParseListText(text);
             Assert.Equal(2, apps.Count);
             Assert.Equal("org.example.calc", apps[0].Package);
             Assert.Equal("org.example.calc.Main", apps[0].LaunchActivity);
@@ -27,14 +27,14 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
-        public void NoPackagesIsAnEmptyList() => Assert.Empty(WineDroidOutput.ParseListText("no packages installed\n"));
+        public void NoPackagesIsAnEmptyList() => Assert.Empty(AesopFenestraOutput.ParseListText("no packages installed\n"));
 
         [Fact]
         public void JsonListIsRead()
         {
             string json = "[{\"package\":\"org.example.calc\",\"label\":\"OpenCalc\",\"version_name\":\"3.2.0\",\"version_code\":42," +
                           "\"launch_activity\":\"org.example.calc.Main\",\"source_size\":100,\"data_size\":5},{\"label\":\"no package\"}]";
-            List<AndroidApp> apps = WineDroidOutput.ParseListJson(json);
+            List<AndroidApp> apps = AesopFenestraOutput.ParseListJson(json);
             AndroidApp a = Assert.Single(apps);
             Assert.Equal("OpenCalc", a.DisplayName);
             Assert.Equal("3.2.0", a.VersionName);
@@ -46,126 +46,330 @@ namespace Roda.Machines.Tests
         [Fact]
         public void JsonListWithoutDataSizeSaysUnknown()
         {
-            AndroidApp a = Assert.Single(WineDroidOutput.ParseListJson("[{\"package\":\"p\"}]"));
+            AndroidApp a = Assert.Single(AesopFenestraOutput.ParseListJson("[{\"package\":\"p\"}]"));
             Assert.Equal(-1, a.DataSize);
         }
 
         [Fact]
-        public void TextIsNotAJsonList() => Assert.Null(WineDroidOutput.ParseListJson("org.example.calc\n  size: 1 bytes"));
+        public void TextIsNotAJsonList() => Assert.Null(AesopFenestraOutput.ParseListJson("org.example.calc\n  size: 1 bytes"));
 
         [Fact]
         public void InspectJsonIsRead()
         {
-            AndroidApp a = WineDroidOutput.ParseInspectJson("{\"package\":\"p\",\"label\":\"P\",\"version_name\":\"1.0\",\"signer_sha256\":\"ab\"}");
+            AndroidApp a = AesopFenestraOutput.ParseInspectJson("{\"package\":\"p\",\"label\":\"P\",\"version_name\":\"1.0\",\"signer_sha256\":\"ab\"}");
             Assert.Equal("P", a.Label);
             Assert.Equal("ab", a.SignerSha256);
-            Assert.Null(WineDroidOutput.ParseInspectJson("error: no such file"));
+            Assert.Null(AesopFenestraOutput.ParseInspectJson("error: no such file"));
         }
 
         [Fact]
         public void FeaturesAreRead()
         {
-            var f = WineDroidOutput.ParseFeatures("{\"version\":\"0.2.0\",\"features\":[\"prefix\",\"list-json\",\"keep-data\"]}");
-            Assert.Contains(WineDroidFeature.ListJson, f);
-            Assert.Contains(WineDroidFeature.KeepData, f);
-            Assert.DoesNotContain(WineDroidFeature.Size, f);
-            Assert.Equal("0.2.0", WineDroidOutput.ParseVersion("{\"version\":\"0.2.0\",\"features\":[]}"));
+            var f = AesopFenestraOutput.ParseFeatures("{\"version\":\"0.2.0\",\"features\":[\"prefix\",\"list-json\",\"keep-data\"]}");
+            Assert.Contains(AesopFenestraFeature.ListJson, f);
+            Assert.Contains(AesopFenestraFeature.KeepData, f);
+            Assert.DoesNotContain(AesopFenestraFeature.Size, f);
+            Assert.Equal("0.2.0", AesopFenestraOutput.ParseVersion("{\"version\":\"0.2.0\",\"features\":[]}"));
         }
 
         [Fact]
-        public void AnOlderWineDroidHasNoFeatures()
+        public void AnOlderAesopFenestraHasNoFeatures()
         {
-            Assert.Empty(WineDroidOutput.ParseFeatures("error: version is not an APK"));
-            Assert.Empty(WineDroidOutput.ParseFeatures(""));
-            Assert.Null(WineDroidOutput.ParseVersion(null));
+            Assert.Empty(AesopFenestraOutput.ParseFeatures("error: version is not an APK"));
+            Assert.Empty(AesopFenestraOutput.ParseFeatures(""));
+            Assert.Null(AesopFenestraOutput.ParseVersion(null));
         }
     }
 
-    public class WineDroidArgsTests
+    public class FDroidOutputTests
+    {
+        private static System.Text.Json.Nodes.JsonObject Answer(string line)
+        {
+            FDroidResult r = FDroidOutput.Result(0, line, "");
+            Assert.True(r.Ok, r.Message);
+            return r.Answer;
+        }
+
+        [Fact]
+        public void ASearchIsReadAndWhatIsMissingIsUnknown()
+        {
+            FDroidList list = FDroidOutput.List(Answer(
+                "{\"index\":{\"timestamp\":1766448000000,\"stale\":true},\"total\":37,\"apps\":[" +
+                "{\"package\":\"org.example.calc\",\"label\":\"OpenCalc\",\"summary\":\"A calculator\",\"icon\":null,\"version_name\":\"3.2.0\",\"download_size\":4200000," +
+                "\"anti_features\":[\"NonFreeNet\"],\"blocks\":[\"min_sdk\"],\"warnings\":[\"native_code\"],\"google_services\":\"possible\",\"update\":true}," +
+                "{\"label\":\"no package\"},null,7,{\"package\":\"p\",\"blocks\":\"not a list\"}]}"));
+            Assert.Equal(37, list.Total);
+            Assert.True(list.Stale);
+            Assert.Equal(new DateTime(2025, 12, 23, 0, 0, 0, DateTimeKind.Utc), list.Made.Value.ToUniversalTime());
+            Assert.Equal(2, list.Apps.Count);
+            FDroidApp calc = list.Apps[0];
+            Assert.Equal("OpenCalc", calc.DisplayName);
+            Assert.Equal("A calculator", calc.Summary);
+            Assert.Equal(4200000, calc.DownloadSize);
+            Assert.Equal("NonFreeNet", Assert.Single(calc.AntiFeatures).Id);
+            Assert.Equal(new[] { "min_sdk" }, calc.Blocks);
+            Assert.Equal(new[] { "native_code" }, calc.Warnings);
+            Assert.Equal("possible", calc.GoogleServices);
+            Assert.True(calc.Update);
+            FDroidApp bare = list.Apps[1];
+            Assert.Equal("p", bare.DisplayName);
+            Assert.Equal(-1, bare.DownloadSize);
+            Assert.Null(bare.GoogleServices);
+            Assert.False(bare.Update);
+            Assert.Empty(bare.Blocks);
+        }
+
+        [Fact]
+        public void AnAppsPageIsPlainText()
+        {
+            FDroidApp a = FDroidOutput.App(Answer(
+                "{\"package\":\"p\",\"license\":\"MIT\",\"description\":\"<b>Fast</b> &amp; small.<br>Needs 1 < 2.<ul><li>One</li><li>Two</li></ul><script src='x'></script>\"," +
+                "\"anti_features\":[{\"id\":\"Ads\",\"name\":\"Ads\",\"reason\":\"A banner\"}]}"));
+            Assert.Equal("Fast & small.\nNeeds 1 < 2.\n\u2013 One\n\u2013 Two", a.Description);
+            Assert.Equal("MIT", a.License);
+            Assert.Equal(new FDroidWarning("Ads", "Ads", "A banner"), Assert.Single(a.AntiFeatures));
+        }
+
+        [Fact]
+        public void UpdatesAndPicturesAreRead()
+        {
+            FDroidApp u = Assert.Single(FDroidOutput.Updates(Answer(
+                "{\"index\":{},\"updates\":[{\"package\":\"p\",\"label\":\"P\",\"installed_version_name\":\"1.0\",\"version_name\":\"1.1\",\"download_size\":9}]}")));
+            Assert.Equal("1.0", u.InstalledVersionName);
+            Assert.Equal("1.1", u.VersionName);
+            Dictionary<string, string> files = FDroidOutput.Pictures(Answer(
+                "{\"images\":[{\"package\":\"p\",\"kind\":\"icon\",\"id\":\"a\",\"path\":\"C:\\\\x\\\\p.png\"},{\"package\":\"p\",\"kind\":\"screenshot\",\"path\":\"C:\\\\x\\\\s.png\"},{\"package\":\"q\",\"kind\":\"icon\"}],\"failed\":[]}"));
+            Assert.Equal(@"C:\x\p.png", Assert.Single(files).Value);
+        }
+
+        [Fact]
+        public void APictureThatDidNotComeIsAskedForAgainOnlyWhenTheCauseMayPass()
+        {
+            // "fdroid images" ends with exit 0 and a "failed" list, even when every picture failed
+            System.Text.Json.Nodes.JsonObject answer = Answer(
+                "{\"images\":[],\"failed\":[" +
+                "{\"package\":\"a\",\"kind\":\"icon\",\"id\":\"x\",\"error\":{\"code\":\"offline\",\"message\":\"m\"}}," +
+                "{\"package\":\"b\",\"kind\":\"icon\",\"id\":\"y\",\"error\":{\"code\":\"truncated\",\"message\":\"m\"}}," +
+                "{\"package\":\"c\",\"kind\":\"icon\",\"id\":\"z\",\"error\":{\"code\":\"hash_mismatch\",\"message\":\"m\"}}," +
+                "{\"package\":\"d\",\"kind\":null,\"id\":null,\"error\":{\"code\":\"not_found\",\"message\":\"m\"}}]}");
+            Assert.Empty(FDroidOutput.Pictures(answer));
+            Assert.Equal(new[] { "a", "b" }, FDroidOutput.PicturesToTryAgain(answer).OrderBy(p => p));
+            Assert.Empty(FDroidOutput.PicturesToTryAgain(Answer("{\"images\":[]}")));
+        }
+
+        [Fact]
+        public void ProgressIsToldFromOtherLines()
+        {
+            Assert.Equal(new FDroidProgress("download", 3, 9), FDroidOutput.Progress("{\"progress\":\"download\",\"done\":3,\"total\":9}"));
+            Assert.Equal(new FDroidProgress("install", 0, 0), FDroidOutput.Progress("{\"progress\":\"install\"}"));
+            Assert.Null(FDroidOutput.Progress("error: no connection"));
+            Assert.Null(FDroidOutput.Progress("{\"progress\":"));
+        }
+
+        [Fact]
+        public void AFailedRunSaysWhy()
+        {
+            FDroidResult r = FDroidOutput.Result(1, "{\"error\":{\"code\":\"offline\",\"message\":\"no connection\"}}", "error: no connection\n");
+            Assert.False(r.Ok);
+            Assert.Equal("offline", r.Code);
+            Assert.Equal("no connection", r.Message);
+            // it ended before it could answer: the last line on stderr is all there is
+            FDroidResult crashed = FDroidOutput.Result(1, null, "warning: x\nerror: out of memory\n");
+            Assert.Null(crashed.Code);
+            Assert.Equal("error: out of memory", crashed.Message);
+            // an answer that is no answer is a failure too, whatever the exit code says
+            Assert.False(FDroidOutput.Result(0, "Fetching...", "").Ok);
+            Assert.False(FDroidOutput.Result(0, null, "").Ok);
+            Assert.False(FDroidOutput.Result(0, "{\"error\":{\"code\":\"busy\"}}", "").Ok);
+        }
+    }
+
+    /// <summary>The runner against a small .cmd in place of aesopfenestra.exe.</summary>
+    public class FDroidRunTests : IDisposable
+    {
+        private readonly TempFolder _temp = new TempFolder();
+
+        public void Dispose() => _temp.Dispose();
+
+        private string File_(string name) => Path.Combine(_temp.Path, name);
+
+        private AesopFenestra Engine(params string[] lines)
+        {
+            File.WriteAllLines(File_("wd.cmd"), new[] { "@echo off" }.Concat(lines));
+            return new AesopFenestra(File_("wd.cmd"), _temp.Path);
+        }
+
+        private const string Download = "echo {\"progress\":\"download\",\"done\":1,\"total\":9} 1>&2";
+        private const string Install = "echo {\"progress\":\"install\"} 1>&2";
+        private const string Forever = ":again\r\nping -n 2 127.0.0.1 >nul\r\ngoto again";
+        private const string UntilTold = ":wait\r\nif not exist \"%~dp0go\" (ping -n 2 127.0.0.1 >nul & goto wait)";
+
+        [Fact]
+        public void ProgressComesWhileItRunsAndTheFirstLineIsTheAnswer()
+        {
+            // the run ends only after its progress has been heard
+            AesopFenestra engine = Engine(Download, UntilTold, "echo {\"timestamp\":5}", "echo {\"timestamp\":6}");
+            var heard = new List<FDroidProgress>();
+            FDroidResult r = engine.RunFDroid(AesopFenestraArgs.FDroidRefresh(), p => { heard.Add(p); File.WriteAllText(File_("go"), ""); }, silentMs: 20000);
+            Assert.Equal(new FDroidProgress("download", 1, 9), Assert.Single(heard));
+            Assert.True(r.Ok, r.Message);
+            Assert.Equal("5", r.Answer["timestamp"].ToString());
+        }
+
+        private AesopFenestra LaunchEngine(string features) => Engine(
+            "if \"%1\"==\"version\" goto version",
+            "echo %*> \"%~dp0args.txt\"",
+            "if \"%2\"==\"--error-file\" echo it stopped: no such method> \"%~3\"",
+            "exit /b 1",
+            ":version",
+            "echo {\"features\":[" + features + "]}");
+
+        [Fact]
+        public void AnAppThatCannotStartLeavesItsReasonInTheErrorFile()
+        {
+            AesopFenestra engine = LaunchEngine("\"error-file\"");
+            using (System.Diagnostics.Process p = engine.Launch("p", AndroidSize.Phone, File_("why.txt"))) p.WaitForExit();
+            Assert.Contains("--error-file", File.ReadAllText(File_("args.txt")));
+            Assert.Equal("it stopped: no such method", AesopFenestraOutput.LaunchError(File.ReadAllText(File_("why.txt"))));
+        }
+
+        [Fact]
+        public void AnEngineWithoutTheWordIsNotAskedForAnErrorFile()
+        {
+            AesopFenestra engine = LaunchEngine("");
+            using (System.Diagnostics.Process p = engine.Launch("p", AndroidSize.Phone, File_("why.txt"))) p.WaitForExit();
+            Assert.DoesNotContain("--error-file", File.ReadAllText(File_("args.txt")));
+            Assert.False(File.Exists(File_("why.txt")));
+        }
+
+        [Fact]
+        public void ASilentRunIsEnded() =>
+            Assert.Equal(FDroidResult.Silent, Engine(Forever).RunFDroid(AesopFenestraArgs.FDroidRefresh(), silentMs: 500).Code);
+
+        [Fact]
+        public void StopEndsARun()
+        {
+            using var stop = new System.Threading.CancellationTokenSource();
+            FDroidResult r = Engine(Download, Forever).RunFDroid(AesopFenestraArgs.FDroidGet("p"), p => stop.Cancel(), stop.Token, silentMs: 20000);
+            Assert.Equal(FDroidResult.Stopped, r.Code);
+        }
+
+        [Fact]
+        public void AnInstallIsNeverEndedHalfway()
+        {
+            using var stop = new System.Threading.CancellationTokenSource();
+            AesopFenestra engine = Engine(Install, "ping -n 5 127.0.0.1 >nul", "echo {\"package\":\"p\"}");
+            FDroidResult r = engine.RunFDroid(AesopFenestraArgs.FDroidGet("p"), p => stop.Cancel(), stop.Token, silentMs: 3000);   // time to start on a busy PC, and shorter than the install
+            Assert.True(r.Ok, r.Code);
+        }
+    }
+
+    public class AesopFenestraArgsTests
     {
         [Fact]
         public void LaunchGivesTheSizeOnlyWhenAsked()
         {
-            Assert.Equal(new[] { "launch", "p" }, WineDroidArgs.Launch("p", null));
-            Assert.Equal(new[] { "launch", "--size", "tablet", "p" }, WineDroidArgs.Launch("p", AndroidSize.Tablet));
-            Assert.Equal("large", WineDroidArgs.SizeWord(AndroidSize.LargePhone));
-            Assert.Equal("phone", WineDroidArgs.SizeWord(AndroidSize.Phone));
+            Assert.Equal(new[] { "launch", "p" }, AesopFenestraArgs.Launch("p", null));
+            Assert.Equal(new[] { "launch", "--size", "tablet", "p" }, AesopFenestraArgs.Launch("p", AndroidSize.Tablet));
+            Assert.Equal(new[] { "launch", "--error-file", "f.txt", "p" }, AesopFenestraArgs.Launch("p", null, "f.txt"));
+            Assert.Equal("large", AesopFenestraArgs.SizeWord(AndroidSize.LargePhone));
+            Assert.Equal("phone", AesopFenestraArgs.SizeWord(AndroidSize.Phone));
         }
 
         [Fact]
         public void UninstallKeepsDataOnlyWhenAsked()
         {
-            Assert.Equal(new[] { "uninstall", "--keep-data", "p" }, WineDroidArgs.Uninstall("p", true));
-            Assert.Equal(new[] { "uninstall", "p" }, WineDroidArgs.Uninstall("p", false));
+            Assert.Equal(new[] { "uninstall", "--keep-data", "p" }, AesopFenestraArgs.Uninstall("p", true));
+            Assert.Equal(new[] { "uninstall", "p" }, AesopFenestraArgs.Uninstall("p", false));
         }
 
         [Fact]
         public void ListAskForJsonOnlyWhenItCan()
         {
-            Assert.Equal(new[] { "list", "--json" }, WineDroidArgs.List(true));
-            Assert.Equal(new[] { "list" }, WineDroidArgs.List(false));
+            Assert.Equal(new[] { "list", "--json" }, AesopFenestraArgs.List(true));
+            Assert.Equal(new[] { "list" }, AesopFenestraArgs.List(false));
         }
 
         [Fact]
-        public void ShortcutArgumentsNameThePrefix()
+        public void SearchWordsStayOneArgumentAndAreNeverASwitch()
         {
-            Assert.Equal("--prefix \"C:\\Roda Test\\Android\" launch org.example.calc",
-                WineDroidArgs.ShortcutArguments(@"C:\Roda Test\Android", "org.example.calc"));
-            Assert.Equal("--prefix C:\\Roda\\Android launch p", WineDroidArgs.ShortcutArguments(@"C:\Roda\Android", "p"));
+            Assert.Equal(new[] { "fdroid", "search", "note \"pad\" & co", "--locale", "nb-NO", "--limit", "50" }, AesopFenestraArgs.FDroidSearch(" note \"pad\" & co ", "nb-NO", 50));
+            Assert.Equal("limit 1", AesopFenestraArgs.FDroidSearch("--limit 1", "en-US", 50)[2]);
+            Assert.Equal(new[] { "fdroid", "search", "--locale", "en-US", "--limit", "50" }, AesopFenestraArgs.FDroidSearch(" - ", "en-US", 50));   // 4232A
+        }
+
+        [Fact]
+        public void ARunningAppIsKnownByItsCommandLine()
+        {
+            Assert.True(AesopFenestraArgs.Launches("\"C:\\w\\aesopfenestraw.exe\" --prefix C:\\Roda\\Android launch org.example.calc", "org.example.calc"));
+            Assert.True(AesopFenestraArgs.Launches("aesopfenestra.exe launch --size tablet org.example.calc ", "org.example.calc"));
+            Assert.False(AesopFenestraArgs.Launches("aesopfenestra.exe launch org.example.calc.pro", "org.example.calc"));
+            Assert.False(AesopFenestraArgs.Launches("aesopfenestra.exe launch my.org.example.calc", "org.example.calc"));
+            Assert.False(AesopFenestraArgs.Launches("aesopfenestra.exe fdroid get org.example.calc", "org.example.calc"));
+            Assert.False(AesopFenestraArgs.Launches(null, "org.example.calc"));
+        }
+
+        [Fact]
+        public void ShortcutArgumentsNameThePrefixAndTheSize()
+        {
+            Assert.Equal("--prefix \"C:\\Roda Test\\Android\" launch --size tablet org.example.calc",
+                AesopFenestraArgs.ShortcutArguments(@"C:\Roda Test\Android", "org.example.calc", AndroidSize.Tablet));
+            Assert.Equal("--prefix C:\\Roda\\Android launch p", AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "p", null));
         }
 
         [Fact]
         public void QuotingFollowsWindowsRules()
         {
-            Assert.Equal("plain", WineDroidArgs.Quote("plain"));
-            Assert.Equal("\"\"", WineDroidArgs.Quote(""));
-            Assert.Equal("\"a b\"", WineDroidArgs.Quote("a b"));
-            Assert.Equal("\"a b\\\\\"", WineDroidArgs.Quote("a b\\"));      // a trailing backslash is doubled before the quote
-            Assert.Equal("\"say \\\"hi\\\"\"", WineDroidArgs.Quote("say \"hi\""));
+            Assert.Equal("plain", AesopFenestraArgs.Quote("plain"));
+            Assert.Equal("\"\"", AesopFenestraArgs.Quote(""));
+            Assert.Equal("\"a b\"", AesopFenestraArgs.Quote("a b"));
+            Assert.Equal("\"a b\\\\\"", AesopFenestraArgs.Quote("a b\\"));      // a trailing backslash is doubled before the quote
+            Assert.Equal("\"say \\\"hi\\\"\"", AesopFenestraArgs.Quote("say \"hi\""));
         }
 
         [Fact]
         public void ThePackageIsReadBackFromTheArguments()
         {
-            Assert.Equal("org.example.calc", AndroidShortcuts.PackageFromArguments(WineDroidArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc")));
+            Assert.Equal("org.example.calc", AndroidShortcuts.PackageFromArguments(AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc", null)));
+            Assert.Equal("org.example.calc", AndroidShortcuts.PackageFromArguments(AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc", AndroidSize.Tablet)));
             Assert.Null(AndroidShortcuts.PackageFromArguments("--verbose"));
             Assert.Null(AndroidShortcuts.PackageFromArguments(null));
         }
     }
 
     [Collection("Roda drive")]   // reads RodaDrive, which QemuCreateAndDeleteTests moves for a while
-    public class WineDroidFinderTests
+    public class AesopFenestraFinderTests
     {
         [Fact]
         public void TheChosenOneComesFirstThenRodasFolderThenPath()
         {
-            var c = WineDroidFinder.Candidates(@"D:\x\winedroid.exe", @"C:\Roda\WineDroid", @"C:\a;;""C:\b c"";").ToList();
-            Assert.Equal(new[] { @"D:\x\winedroid.exe", @"C:\Roda\WineDroid\winedroid.exe", @"C:\a\winedroid.exe", @"C:\b c\winedroid.exe" }, c);
+            var c = AesopFenestraFinder.Candidates(@"D:\x\aesopfenestra.exe", @"C:\Roda\AesopFenestra", @"C:\a;;""C:\b c"";").ToList();
+            Assert.Equal(new[] { @"D:\x\aesopfenestra.exe", @"C:\Roda\AesopFenestra\aesopfenestra.exe", @"C:\a\aesopfenestra.exe", @"C:\b c\aesopfenestra.exe" }, c);
         }
 
         [Fact]
         public void FindTakesTheFirstThatExists()
         {
-            string rodas = Path.Combine(RodaDrive.WineDroid, WineDroidFinder.ExeName);
-            Assert.Equal(rodas, WineDroidFinder.Find(@"D:\gone\winedroid.exe", p => p == rodas));
-            Assert.Null(WineDroidFinder.Find(null, p => false));
+            string rodas = Path.Combine(RodaDrive.AesopFenestra, AesopFenestraFinder.ExeName);
+            Assert.Equal(rodas, AesopFenestraFinder.Find(@"D:\gone\aesopfenestra.exe", p => p == rodas));
+            Assert.Null(AesopFenestraFinder.Find(null, p => false));
         }
 
         [Fact]
         public void ShortcutsUseTheWindowlessTwinWhenItIsThere()
         {
-            Assert.Equal(@"C:\w\winedroidw.exe", WineDroidFinder.ForShortcut(@"C:\w\winedroid.exe", p => p == @"C:\w\winedroidw.exe"));
-            Assert.Equal(@"C:\w\winedroid.exe", WineDroidFinder.ForShortcut(@"C:\w\winedroid.exe", p => false));
+            Assert.Equal(@"C:\w\aesopfenestraw.exe", AesopFenestraFinder.ForShortcut(@"C:\w\aesopfenestra.exe", p => p == @"C:\w\aesopfenestraw.exe"));
+            Assert.Equal(@"C:\w\aesopfenestra.exe", AesopFenestraFinder.ForShortcut(@"C:\w\aesopfenestra.exe", p => false));
         }
 
         // TheDownloadIsCheckedAgainstSha256Sums and TheSumsFileIsFoundInTheRelease moved with QemuRelease (10 Dec 2026,
-        // Spoke Manager): WineDroid is fetched by the shared release code, tested in Roda.Settings.Tests/SpokeManagerTests.cs.
+        // Spoke Manager): Aesop Fenestra is fetched by the shared release code, tested in Roda.Settings.Tests/SpokeManagerTests.cs.
 
         [Fact]
         public void RodasFoldersAreAtTheRoot()
         {
             Assert.Equal(Path.Combine(RodaDrive.Root, "Android"), RodaDrive.Android);
-            Assert.Equal(Path.Combine(RodaDrive.Root, "WineDroid"), RodaDrive.WineDroid);
+            Assert.Equal(Path.Combine(RodaDrive.Root, "AesopFenestra"), RodaDrive.AesopFenestra);
         }
     }
 
@@ -227,19 +431,28 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void ProgramsOfAesopFenestraAreNamedByTheirProductAndOthersAreLeftAlone()
+        {
+            Assert.Equal("Aesop Fenestra", Roda.Common.ProgramNames.OfAesopFenestra(@"C:\Roda\AesopFenestra\aesopfenestraw.exe"));
+            Assert.Equal("Aesop Fenestra", Roda.Common.ProgramNames.OfAesopFenestra(@"D:\x\aesopfenestra.exe"));
+            Assert.Null(Roda.Common.ProgramNames.OfAesopFenestra(@"C:\Program Files\Chrome\chrome.exe"));
+            Assert.Null(Roda.Common.ProgramNames.OfAesopFenestra(null));
+        }
+
+        [Fact]
         public void AShortcutIsWrittenFoundAndRemoved()
         {
             using var temp = new TempFolder();
             var app = new AndroidApp { Package = "org.example.calc", Label = "OpenCalc" };
-            string exe = Path.Combine(temp.Path, "winedroid.exe");
+            string exe = Path.Combine(temp.Path, "aesopfenestra.exe");
             File.WriteAllBytes(exe, Array.Empty<byte>());
-            string path = AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", null, temp.Path);
+            string path = AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", AndroidSize.Phone, null, temp.Path);
             Assert.Equal(Path.Combine(temp.Path, "OpenCalc.lnk"), path);
             Assert.True(File.Exists(path));
             Assert.Equal(path, AndroidShortcuts.Find("org.example.calc", temp.Path));
-            Assert.Equal(new[] { "org.example.calc" }, AndroidShortcuts.Packages(temp.Path));
-            // written again (a newer version): the same file
-            Assert.Equal(path, AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", null, temp.Path));
+            // written again (a newer version, or another size): the same file, with the new size
+            Assert.Equal(path, AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", AndroidSize.Tablet, null, temp.Path));
+            Assert.Equal(new[] { AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc", AndroidSize.Tablet) }, AndroidShortcuts.Arguments(temp.Path));
             // 2772A: the Roda folder moved; the prefix in its arguments follows once, and the app is still found
             Assert.Equal(1, AndroidShortcuts.Rebase(@"C:\Roda", @"D:\Roda", temp.Path));
             Assert.Equal(0, AndroidShortcuts.Rebase(@"C:\Roda", @"D:\Roda", temp.Path));

@@ -1,7 +1,9 @@
+using System;
+
 namespace Roda.Common
 {
     // Roda addition (10 Dec 2026, ROADMAP 3ad, 2650-2669): the program panel's rooms and the Android room. Desktop build
-    // only. The apps and their data are not here: they live in WineDroid's prefix, C:\Roda\Android (2654B).
+    // only. The apps and their data are not here: they live in Aesop Fenestra's prefix, C:\Roda\Android (2654B).
     public partial class Settings
     {
         #region Rooms and Android apps (2650-2669)
@@ -14,12 +16,12 @@ namespace Roda.Common
             set => Set(ref _appBarRoom, value ?? "Programs");
         }
 
-        // 2657A: a winedroid.exe picked with "Use one I have..."; empty = Roda's own in C:\Roda\WineDroid, then PATH.
-        private string _wineDroidPath = "";
-        public string WineDroidPath
+        // 2657A: an aesopfenestra.exe picked with "Use one I have..."; empty = Roda's own in C:\Roda\AesopFenestra, then PATH.
+        private string _aesopFenestraPath = "";
+        public string AesopFenestraPath
         {
-            get => _wineDroidPath;
-            set => Set(ref _wineDroidPath, value ?? "");
+            get => _aesopFenestraPath;
+            set => Set(ref _aesopFenestraPath, value ?? "");
         }
 
         // 2661B: each app's window size, as JSON text {"<package>": 0|1|2} (Phone, Large phone, Tablet). Assign new
@@ -29,6 +31,22 @@ namespace Roda.Common
         {
             get => _androidSizes;
             set => Set(ref _androidSizes, value ?? "");
+        }
+
+        // 2669A, 4233A: when F-Droid's list was last fetched; null = never, so the first fetch still has to be asked for.
+        private DateTime? _androidListFetchedAt;
+        public DateTime? AndroidListFetchedAt
+        {
+            get => _androidListFetchedAt;
+            set => Set(ref _androidListFetchedAt, value);
+        }
+
+        // 4233A: the apps from F-Droid are looked up once a day and updated, as on the phone.
+        private bool _androidUpdatesByItself = true;
+        public bool AndroidUpdatesByItself
+        {
+            get => _androidUpdatesByItself;
+            set => Set(ref _androidUpdatesByItself, value);
         }
 
         #endregion

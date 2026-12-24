@@ -41,9 +41,15 @@ namespace Roda
             }
             Directory.CreateDirectory(QueueFolder);
             File.WriteAllText(Path.Combine(QueueFolder, Guid.NewGuid().ToString("N") + ".txt"), Path.GetFullPath(apk));
+            // this copy has the click that started it, so it hands the running Roda the right to bring its question to the front
+            AllowSetForegroundWindow(ASFW_ANY);
             using (signal) signal.Set();
             return true;
         }
+
+        private const int ASFW_ANY = -1;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int dwProcessId);
 
         /// <summary>In the running Roda: calls add (on a thread-pool thread) for each APK handed over.</summary>
         internal static void Listen(Action<string> add)

@@ -1,6 +1,6 @@
 // Roda addition (10 Dec 2026, Spoke Manager first slice, 2623B 2627A). Licensed under the Apache License 2.0, like the
 // rest of this tree. One GitHub release of any of our repositories, read the same way for Roda's own update, the Spoke
-// Manager's parts (Spokes, Roda's wallpapers, Roda's QEMU) and Roda's WineDroid. Pure: no network, no windows.
+// Manager's parts (Spokes, Roda's wallpapers, Roda's QEMU) and Roda's Aesop Fenestra. Pure: no network, no windows.
 using System;
 using System.Collections.Generic;
 using System.Globalization;

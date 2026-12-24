@@ -1,6 +1,6 @@
 // Roda addition (10 Dec 2026, Spoke Manager first slice). Licensed under the Apache License 2.0, like the rest of this
 // tree. The one piece of code that finds, downloads and checks a release, for Roda's own update (RodaUpdater), the
-// Spoke Manager's parts (Spokes, Roda's wallpapers, Roda's QEMU) and Roda's WineDroid. It replaces the two copies
+// Spoke Manager's parts (Spokes, Roda's wallpapers, Roda's QEMU) and Roda's Aesop Fenestra. It replaces the two copies
 // that were in RodaUpdater and QemuRelease.
 //
 // Card 411 stands: nothing here runs by itself; each call follows a press. A file is used only after it matches the

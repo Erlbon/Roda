@@ -1,4 +1,4 @@
-// Tests for ApkFile (11 Dec 2026): reading an Android app file's package, version and name without WineDroid. The
+// Tests for ApkFile (11 Dec 2026): reading an Android app file's package, version and name without Aesop Fenestra. The
 // files are built here byte by byte in Android's binary formats, so no third-party APK is kept in the repository.
 using System;
 using System.Collections.Generic;

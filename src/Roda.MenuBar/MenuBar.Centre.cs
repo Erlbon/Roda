@@ -87,7 +87,7 @@ namespace Roda.MenuBar
         private void showUpdateMark()
         {
             var spokes = Spokes.SpokeManager.Instance;
-            BarIcons.SetDot(RodaMenu, spokes.RodaReady != null || spokes.UpdatesReady().Count > 0);
+            BarIcons.SetDot(RodaMenu, spokes.RodaReady != null || spokes.UpdatesReady().Count > 0 || spokes.AppsReady > 0);
         }
 
         protected override System.IntPtr WndProc(System.IntPtr hwnd, int msg, System.IntPtr wParam, System.IntPtr lParam, ref bool handled)

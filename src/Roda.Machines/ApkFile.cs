@@ -1,7 +1,7 @@
 // Roda addition (11 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 //
-// Reads an Android app file on Windows without Android or WineDroid: its package, version and name, so Roda can say
-// "Add OpenCalc 3.2.0 to Roda?" before WineDroid is fetched, and compare it with the installed app first.
+// Reads an Android app file on Windows without Android or Aesop Fenestra: its package, version and name, so Roda can say
+// "Add OpenCalc 3.2.0 to Roda?" before Aesop Fenestra is fetched, and compare it with the installed app first.
 //
 // Ported to C# from WSA-Next (https://github.com/wesmar/wsa-next, commit fad5007, src/apk/AppManifest.cpp and
 // src/apk/Bundle.cpp), Copyright (c) 2026 Marek Wesołowski (wesmar), MIT License; the notice is in

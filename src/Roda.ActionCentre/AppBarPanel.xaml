@@ -55,16 +55,19 @@
             </Border>
 
             <!-- The Android room (2662A, ROADMAP 3ad): Android's app drawer. A search bar, the apps as icons with the
-                 name beneath, A to Z; "Add APK..." at the foot (2652B). The App info page (2668A) takes the grid's place. -->
+                 name beneath, A to Z; "Add APK..." at the foot (2652B). The App info page (2668A) takes the grid's place, and so
+                 does "Get apps from F-Droid" (2669A, AppBarPanel.Store.cs), which searches with the same bar. -->
             <Grid x:Name="AndroidView" Grid.Row="1" Margin="12,0,12,8" Visibility="Collapsed">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <deco:DecoBorder x:Name="SearchPill" Grid.Row="0" Height="34" CornerRadius="4" Margin="0,4,0,10"
+                <StackPanel x:Name="StoreBack" Grid.Row="0" Margin="-6,0,-6,0"/>
+                <deco:DecoBorder x:Name="SearchPill" Grid.Row="1" Height="34" CornerRadius="4" Margin="0,4,0,10"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1">
                     <Grid Margin="12,0,12,0">
                         <Grid.ColumnDefinitions>
@@ -83,25 +86,47 @@
                     </Grid>
                 </deco:DecoBorder>
 
-                <TextBlock x:Name="AndroidProblem" Grid.Row="1" TextWrapping="Wrap" FontSize="12" Margin="2,0,2,8"
+                <TextBlock x:Name="AndroidProblem" Grid.Row="2" TextWrapping="Wrap" FontSize="12" Margin="2,0,2,8"
                            Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
+                <StackPanel x:Name="StoreStatus" Grid.Row="2" Visibility="Collapsed"/>
 
-                <ScrollViewer x:Name="DrawerScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ScrollViewer x:Name="DrawerScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel>
                         <!-- four columns in the 260 DIP panel, as Android's drawer on a phone -->
                         <UniformGrid x:Name="Drawer" Columns="4" VerticalAlignment="Top"/>
-                        <TextBlock x:Name="DrawerEmpty" TextWrapping="Wrap" FontSize="13" Margin="2,8,2,0"
+                        <TextBlock x:Name="DrawerEmpty" TextWrapping="Wrap" FontSize="13" Margin="2,8,2,8"
                                    Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
+                        <StackPanel x:Name="DrawerToStore"/>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="InfoScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" Margin="-6,0,-6,0">
+                <ScrollViewer x:Name="InfoScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" Margin="-6,0,-6,0">
                     <StackPanel x:Name="InfoPage"/>
                 </ScrollViewer>
+                <ScrollViewer x:Name="StoreScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" Margin="-6,0,-6,0">
+                    <StackPanel>
+                        <StackPanel x:Name="StoreList"/>
+                        <StackPanel x:Name="StoreEnd" Margin="8,8,8,0"/>
+                    </StackPanel>
+                </ScrollViewer>
 
-                <Border Grid.Row="3" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
-                    <Button x:Name="AddApkButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Margin="-6,6,-6,0" Click="AddApk_Click">
-                        <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Add app..."/>
-                    </Button>
+                <Border Grid.Row="4" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
+                    <StackPanel Margin="-6,6,-6,0">
+                        <!-- 4230A: one plain line above "Add app...", no menu -->
+                        <Button x:Name="GetAppsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="GetApps_Click">
+                            <StackPanel>
+                                <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Get apps from F-Droid"/>
+                                <TextBlock x:Name="GetAppsDetail" FontSize="11.5" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Button>
+                        <!-- 4233A: in its place while "Get apps" is open -->
+                        <CheckBox x:Name="StoreByItself" Style="{DynamicResource RodaCheckBox}" Margin="8,6,8,6" VerticalContentAlignment="Center" Visibility="Collapsed" Click="StoreByItself_Click"
+                                  ToolTip="Once a day Roda looks for newer versions of the apps you have from F-Droid, and updates them. An app that is open is left alone until you close it.">
+                            <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Update the apps by itself" TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <Button x:Name="AddApkButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="AddApk_Click">
+                            <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Add app..."/>
+                        </Button>
+                    </StackPanel>
                 </Border>
             </Grid>
 

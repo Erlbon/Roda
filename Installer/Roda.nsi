@@ -453,7 +453,7 @@ Section "Uninstall"
     Call un.RemoveFolder
     Push "$UnRoot\Drivers"
     Call un.RemoveFolder
-    Push "$UnRoot\WineDroid"
+    Push "$UnRoot\AesopFenestra"
     Call un.RemoveFolder
     Push "$UnRoot\scrcpy"
     Call un.RemoveFolder
@@ -610,19 +610,19 @@ Function un.KeepPage
   StrCpy $R3 ""
   ${If} ${FileExists} "$UnRoot\QEMU\*.*"
   ${OrIf} ${FileExists} "$UnRoot\Drivers\*.*"
-  ${OrIf} ${FileExists} "$UnRoot\WineDroid\*.*"
+  ${OrIf} ${FileExists} "$UnRoot\AesopFenestra\*.*"
   ${OrIf} ${FileExists} "$UnRoot\scrcpy\*.*"
     StrCpy $R3 0
     Push "$UnRoot\QEMU"
     Call un.AddSize
     Push "$UnRoot\Drivers"
     Call un.AddSize
-    Push "$UnRoot\WineDroid"
+    Push "$UnRoot\AesopFenestra"
     Call un.AddSize
     Push "$UnRoot\scrcpy"
     Call un.AddSize
   ${EndIf}
-  !insertmacro KeepBox $UnTools "QEMU, drivers, WineDroid and scrcpy"
+  !insertmacro KeepBox $UnTools "QEMU, drivers, Aesop Fenestra and scrcpy"
   !insertmacro FolderSize "$UnRoot\Spokes"
   !insertmacro KeepBox $UnSpokes "Spokes"
   ${If} $UnBoxes == 0

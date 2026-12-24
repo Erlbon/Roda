@@ -115,8 +115,11 @@ namespace Roda.Common
         /// <param name="buttons">The buttons configuration to use.</param>
         /// <param name="image">The image to display.</param>
         /// <param name="resultCallback">The delegate to execute upon user action.</param>
+        /// <param name="toFront">Roda addition: for the one question put by a program that was started from outside (a
+        /// double-click on an APK), which came up behind the window in front. Every other message keeps coming up as before:
+        /// a background job's message takes the focus from nobody.</param>
         /// <returns>void</returns>
-        public static void Show(string message, string title, MessageBoxButton buttons, RodaMessageImage image, DialogResultDelegate resultCallback)
+        public static void Show(string message, string title, MessageBoxButton buttons, RodaMessageImage image, DialogResultDelegate resultCallback, bool toFront = false)
         {
             RodaMessage msgDialog = new RodaMessage
             {
@@ -128,6 +131,7 @@ namespace Roda.Common
             };
 
             msgDialog.Show();
+            if (toFront) msgDialog.Activate();
         }
 
         /// <summary>

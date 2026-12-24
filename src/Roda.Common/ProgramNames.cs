@@ -131,9 +131,16 @@ namespace Roda.Common
             catch { return null; }
         }
 
+        /// <summary>Aesop Fenestra's programs have no description of their own, and their windows are Android apps, so the
+        /// bars showed "aesopfenestraw" beside the app's name (F6). Null for any other program.</summary>
+        public static string OfAesopFenestra(string exe) =>
+            Path.GetFileNameWithoutExtension(exe ?? "").StartsWith("aesopfenestra", StringComparison.OrdinalIgnoreCase) ? "Aesop Fenestra" : null;
+
         private static string DescriptionOrFile(string exe)
         {
             if (string.IsNullOrEmpty(exe)) return null;
+            string own = OfAesopFenestra(exe);
+            if (own != null) return own;
             string name = null;
             try
             {

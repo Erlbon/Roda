@@ -274,7 +274,7 @@ namespace Roda.MenuBar
             RodaMenu.Items.Add(card);
 
             var spokes = Spokes.SpokeManager.Instance;
-            string ready = RodaCardText.Ready(spokes.RodaReady, spokes.UpdatesReady().Count);
+            string ready = RodaCardText.Ready(spokes.RodaReady, spokes.UpdatesReady().Count, spokes.AppsReady);
             if (ready == null) return;
             MenuItem line = RodaMenuLine("RodaReady", ready);
             line.FontWeight = FontWeights.SemiBold;

@@ -46,6 +46,9 @@ namespace Roda
                     MaxWidth = 560,
                     HorizontalAlignment = HorizontalAlignment.Left,
                 });
+#if !RODAPE
+            loadAndroidApps();
+#endif
             _pnlSpokeRows = new StackPanel { Orientation = Orientation.Vertical };
             pnlParts.Children.Add(_pnlSpokeRows);
 
@@ -388,15 +391,17 @@ namespace Roda
             return true;
         }
 
-        /// <summary>2624A: updates every part with a newer release (and then Roda, when asked and ready), after one question.</summary>
+        /// <summary>2624A: updates every part with a newer release and the Android apps (and then Roda, when asked and ready), after
+        /// one question.</summary>
         private async Task updateAllParts(bool includeRoda)
         {
             var manager = SpokeManager.Instance;
             var parts = manager.UpdatesReady();
             bool roda = includeRoda && Roda.Updates.UpdateLook.Found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
-            if (parts.Count == 0 && !roda) return;
-            long size = parts.Sum(p => manager.StateOf(p).Size) + (roda ? Roda.Updates.UpdateLook.Found.Setup.Size : 0);
-            var names = parts.Select(p => p.ShownName).ToList();
+            var apps = Roda.MenuBar.AndroidRoomService.Instance?.UpdatesReady ?? Array.Empty<Roda.ActionCentre.StoreApp>();
+            if (parts.Count == 0 && apps.Count == 0 && !roda) return;
+            long size = parts.Sum(p => manager.StateOf(p).Size) + apps.Sum(a => Math.Max(0, a.Size)) + (roda ? Roda.Updates.UpdateLook.Found.Setup.Size : 0);
+            var names = parts.Select(p => p.ShownName).Concat(apps.Select(a => a.Name)).ToList();
             if (roda) names.Add("Roda " + Roda.Updates.UpdateLook.Found.Version);
             bool yes = await askAsync(
                 string.Format(DisplayString.Translate("Download and put in place: {0} ({1} in all)?"), string.Join(", ", names), UpdateRules.SizeText(size))
@@ -407,6 +412,7 @@ namespace Roda
             try
             {
                 foreach (var part in parts) await installPart(part);
+                if (apps.Count > 0) await Roda.MenuBar.AndroidRoomService.Instance.UpdateAllAsync();
             }
             finally
             {
@@ -452,7 +458,7 @@ namespace Roda
         {
             if (_btnUpdateAll == null) return;
             bool rodaReady = Roda.Updates.UpdateLook.Found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
-            int ready = SpokeManager.Instance.UpdatesReady().Count + (rodaReady ? 1 : 0);
+            int ready = SpokeManager.Instance.UpdatesReady().Count + SpokeManager.Instance.AppsReady + (rodaReady ? 1 : 0);
             _btnUpdateAll.Content = string.Format(DisplayString.Translate("Update all ({0})"), ready);
             _btnUpdateAll.Visibility = ready > 0 ? Visibility.Visible : Visibility.Collapsed;
             _btnUpdateAll.IsEnabled = !_spokeBusy;

@@ -1,9 +1,9 @@
 // Roda addition (10 Dec 2026, 2651A, 2652B, 2658A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The Android room's marks outside Roda:
 //   - a real shortcut per app in the user's own Start menu, folder "Android apps" (2651A), so the Programs menu, its
-//     categories, pins, search and Windows' own search find it. It starts WineDroid directly, so an app starts with
+//     categories, pins, search and Windows' own search find it. It starts Aesop Fenestra directly, so an app starts with
 //     Roda closed or removed. It carries the app's icon and Windows app ID, Roda.Android.<package> (2658A), the same
-//     ID our WineDroid gives the app's window, so a pin and its running window are one button.
+//     ID our Aesop Fenestra gives the app's window, so a pin and its running window are one button.
 //   - Roda as the program for .apk files, for this account only (2652B).
 using System;
 using System.Collections.Generic;
@@ -56,18 +56,19 @@ namespace Roda.Machines
             if (string.IsNullOrEmpty(arguments)) return null;
             int i = arguments.LastIndexOf(" launch ", StringComparison.Ordinal);
             if (i < 0) return null;
-            string p = arguments.Substring(i + " launch ".Length).Trim().Trim('"');
+            string p = arguments.Substring(i + " launch ".Length).Trim();
+            p = p.Substring(p.LastIndexOf(' ') + 1).Trim('"');   // the size stands before it
             return p.Length == 0 ? null : p;
         }
 
         /// <summary>Makes or replaces the app's shortcut. Returns its path.</summary>
         /// <param name="folder">The Start menu folder; null = the user's own (tests give a folder of their own).</param>
-        public static string Write(AndroidApp app, string program, string prefix, string iconPath, string folder = null)
+        public static string Write(AndroidApp app, string program, string prefix, AndroidSize? size, string iconPath, string folder = null)
         {
             folder ??= Folder;
             Directory.CreateDirectory(folder);
             string path = Find(app.Package, folder) ?? PathFor(folder, app.DisplayName, app.Package, PackageOf);
-            ShellLink.Save(path, program, WineDroidArgs.ShortcutArguments(prefix, app.Package), Path.GetDirectoryName(program),
+            ShellLink.Save(path, program, AesopFenestraArgs.ShortcutArguments(prefix, app.Package, size), Path.GetDirectoryName(program),
                 iconPath, app.DisplayName, AppId(app.Package));
             return path;
         }
@@ -101,18 +102,20 @@ namespace Roda.Machines
             return Directory.GetFiles(folder, "*.lnk").FirstOrDefault(f => PackageOf(f) == package);
         }
 
-        /// <summary>The packages that have a shortcut in the folder.</summary>
-        public static List<string> Packages(string folder = null)
+        /// <summary>The arguments of every shortcut in the folder.</summary>
+        public static List<string> Arguments(string folder = null)
         {
             folder ??= Folder;
             if (!Directory.Exists(folder)) return new List<string>();
-            return Directory.GetFiles(folder, "*.lnk").Select(PackageOf).Where(p => p != null).ToList();
+            return Directory.GetFiles(folder, "*.lnk").Select(ArgumentsOf).Where(a => a != null).ToList();
         }
 
-        public static string PackageOf(string lnk)
+        public static string PackageOf(string lnk) => PackageFromArguments(ArgumentsOf(lnk));
+
+        private static string ArgumentsOf(string lnk)
         {
             if (!File.Exists(lnk)) return null;
-            try { return PackageFromArguments(ShellLink.ReadArguments(lnk)); }
+            try { return ShellLink.ReadArguments(lnk); }
             catch { return null; }
         }
 

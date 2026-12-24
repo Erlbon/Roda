@@ -10,7 +10,7 @@
 //
 // Second slice (11 Dec 2026: 2625B 2627A 2628A 2673A 2674A 2675A 2677A): a Spoke's registry record (SpokeRecords), the
 // uninstaller's list of what the manager put outside Roda's folder, the signature check for parts with a "signer"
-// (PartSignature), and Roda's WineDroid as a part.
+// (PartSignature), and Roda's Aesop Fenestra as a part.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -74,6 +74,17 @@ namespace Roda.MenuBar.Spokes
 
         /// <summary>The newer Roda the last check found (3024A: the Roda menu says so), or null.</summary>
         public Version RodaReady { get; set; }
+
+        /// <summary>How many Android apps have an update that waits for a press (4233A); the Android room sets it.</summary>
+        public int AppsReady
+        {
+            get => _appsReady;
+            set
+            {
+                if (Interlocked.Exchange(ref _appsReady, value) != value) Changed?.Invoke(null);
+            }
+        }
+        private int _appsReady;
 
         /// <summary>Where the list came from: null for the one built into Roda, else the release's tag.</summary>
         public string ListFrom { get; private set; }

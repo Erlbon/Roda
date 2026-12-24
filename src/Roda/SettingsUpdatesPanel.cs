@@ -15,7 +15,8 @@ using System.Windows.Media;
 namespace Roda
 {
     // Roda addition (7 Dec 2026, 2315C-2320A): Roda's own share of "Roda and its parts" (3011A), built in code: Roda's
-    // row (pnlUpdates) and the pinned bar under it (pnlUpdatesBar); the parts' rows between them come from SettingsSpokesPanel.cs.
+    // row (pnlUpdates) and the pinned bar under it (pnlUpdatesBar); the parts' rows between them come from SettingsSpokesPanel.cs,
+    // and those of the Android apps with an update from SettingsAndroidPanel.cs.
     // Roda looks once a day by itself (3024A, UpdateLook.cs) and "Check now" asks GitHub at once (2316A); nothing
     // downloads without a question. Roda's "Update" shows once something newer is found (2317A), downloads the setup
     // with progress, checks it (2319A), asks once and runs it silently (2318A). A Roda that was unzipped rather than
@@ -97,10 +98,10 @@ namespace Roda
             // 3011A: one "Update all" (parts first, Roda last), "Check now", and when Roda last looked; 3921A: pinned under Roda's row
             var foot = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 8, 5, 2) };
             _btnUpdateAll = new Button { Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0),
-                ToolTip = "Updates every part with a newer release, then Roda itself (it closes and starts again)." };
+                ToolTip = "Updates every part and every Android app with a newer version, then Roda itself (it closes and starts again)." };
             _btnUpdateAll.Click += async (s, e) => await updateAllParts(includeRoda: true);
             foot.Children.Add(_btnUpdateAll);
-            _btnCheck = new Button { Content = "Check now", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part now. Roda also looks once a day by itself." };
+            _btnCheck = new Button { Content = "Check now", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part now, and F-Droid for the Android apps you have. Roda also looks once a day by itself." };
             _btnCheck.Click += async (s, e) => await checkForUpdates();
             foot.Children.Add(_btnCheck);
             var auto = new CheckBox { Content = "Check once a day", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), IsChecked = _settings.AutoCheckUpdates,
@@ -189,6 +190,7 @@ namespace Roda
         {
             _btnCheck.IsEnabled = false;
             _txtUpdateStatus.Text = DisplayString.Translate("Asking GitHub...");
+            Roda.MenuBar.AndroidRoomService.Instance?.LookForUpdates(asked: true);   // shows on its own rows
             var (release, error) = await UpdateLook.LookAsync(_settings);
             if (release != null && RodaUpdater.InstalledWithSetup)
             {

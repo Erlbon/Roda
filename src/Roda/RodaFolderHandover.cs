@@ -99,13 +99,13 @@ namespace Roda
         }
 
         /// <summary>2772A: after the Roda folder moved, the paths kept elsewhere name the new place: the note, part
-        /// records, Spokes' registry records, machine.json, Android shortcuts and the WineDroid setting.</summary>
+        /// records, Spokes' registry records, machine.json, Android shortcuts and the Aesop Fenestra setting.</summary>
         internal static void AfterMove(string from, string to)
         {
             RodaFolder.Choose(to);
             Roda.MenuBar.Spokes.SpokeManager.Instance.Rebase(from, to);
             var failed = RodaDrive.AfterMove(from, to);
-            Settings.Instance.WineDroidPath = RodaFolderMove.Rebase(Settings.Instance.WineDroidPath, from, to);
+            Settings.Instance.AesopFenestraPath = RodaFolderMove.Rebase(Settings.Instance.AesopFenestraPath, from, to);
             ShellLogger.Info($"Roda folder: moved {from} to {to}");
             foreach (string f in failed) ShellLogger.Warning($"Roda folder: not changed to the new place: {f}");
         }

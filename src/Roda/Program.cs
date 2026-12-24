@@ -480,13 +480,13 @@ namespace Roda
             CountInfoScreenUpdates();
         }
 
-        /// <summary>3660B: programs, parts and Roda itself, as the status panel offers them.</summary>
+        /// <summary>3660B: programs, parts, Android apps and Roda itself, as the status panel offers them.</summary>
         private static void CountInfoScreenUpdates()
         {
             if (_infoScreen == null) return;
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
             int programs = Roda.Programs.ProgramsService.Instance.LastUpdates?.Items.Count(u => u.Hold == null) ?? 0;
-            _infoScreen.SetUpdatesWaiting(programs + spokes.UpdatesReady().Count + (spokes.RodaReady != null ? 1 : 0));
+            _infoScreen.SetUpdatesWaiting(programs + spokes.UpdatesReady().Count + spokes.AppsReady + (spokes.RodaReady != null ? 1 : 0));
         }
 
         private static bool PostActionCentreAlert(string source, string key, string title, string message, bool red, string actionText, Action act)

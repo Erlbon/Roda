@@ -187,7 +187,7 @@ namespace Roda.ActionCentre
                 if (!string.IsNullOrEmpty(appId))
                     name = ManagedShell.UWPInterop.StoreAppHelper.AppList.GetAppByAumid(appId)?.DisplayName;
                 else if (!string.IsNullOrEmpty(exe) && File.Exists(exe))
-                    name = FileVersionInfo.GetVersionInfo(exe).FileDescription;
+                    name = Roda.Common.ProgramNames.OfAesopFenestra(exe) ?? FileVersionInfo.GetVersionInfo(exe).FileDescription;
             }
             catch { }
             if (string.IsNullOrWhiteSpace(name))
