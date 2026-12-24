@@ -111,6 +111,49 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ACalendarAddressIsKeptInTheStore_andTheSettingsLineHoldsOnlyItsHost()
+        {
+            string legacyPrefix = "RodaTestCalendar-" + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore("Roda.Ego.Missing." + Guid.NewGuid().ToString("N"), legacyPrefix);
+            const string address = "https://calendar.example.com/ical/me%40example.com/private-0123456789abcdef/basic.ics";
+            try
+            {
+                string line = CalendarAddressStore.Add(store, address);
+
+                Assert.True(CalendarAddressStore.IsEntry(line));
+                Assert.Equal("calendar.example.com", CalendarAddressStore.Host(line));
+                Assert.DoesNotContain("private-0123456789abcdef", line);
+                Assert.Equal(address, CalendarAddressStore.Read(store, line));
+
+                CalendarAddressStore.Forget(store, line);
+                Assert.Null(CalendarAddressStore.Read(store, line));
+            }
+            finally { DeleteAll(legacyPrefix); }
+        }
+
+        [Fact]
+        public async Task AnAddressSavedWhileEgoWasAwayMovesInWhenEgoIsBack()
+        {
+            string pipeName = "Roda.Ego.CalendarBack." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestCalendarBack-" + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, legacyPrefix);
+            try
+            {
+                string line = CalendarAddressStore.Add(store, "webcal://calendar.example.com/private-abc/basic.ics");
+                Assert.NotNull(WindowsCredentials.Read(store.ToLegacyTarget(CalendarAddressStore.SecretId(line))));
+
+                await using var daemon = new MockEgoPipeDaemon(pipeName);
+                daemon.Start();
+
+                Assert.Equal("webcal://calendar.example.com/private-abc/basic.ics", CalendarAddressStore.Read(store, line));
+                Assert.True(store.IsEgoConnected);
+                Assert.Null(WindowsCredentials.Read(store.ToLegacyTarget(CalendarAddressStore.SecretId(line))));
+                Assert.Equal("webcal://calendar.example.com/private-abc/basic.ics", daemon.Get(CalendarAddressStore.SecretId(line)));
+            }
+            finally { DeleteAll(legacyPrefix); }
+        }
+
+        [Fact]
         public async Task WhatChangedWhileEgoWasAway_WinsWhenItIsBack()
         {
             string pipeName = "Roda.Ego.Away." + Guid.NewGuid().ToString("N");
@@ -453,6 +496,25 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public async Task AGoodSignInClearsTheOldSignInAgainMessage()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            GoogleAccountProblems.Set("account/google/1", GoogleAccountProblems.SignInAgain);
+            var flow = new GoogleSignInFlow();
+            var waiting = new TaskCompletionSource();
+
+            Task<Exception> run = flow.RunAsync(() => EgoPipeClient.ConnectAsync(pipeName), url => { }, () => waiting.TrySetResult());
+            await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.Delay(200);
+            daemon.GoogleAnswers();
+
+            Assert.Null(await run.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Null(GoogleAccountProblems.Of("account/google/1"));
+        }
+
+        [Fact]
         public void PasswordManagers_DetectsInstalledInOrder_AndGeneratesStrongPasswords()
         {
             PasswordManagerInfo[] none = PasswordManagers.DetectAll(_ => false, null);
@@ -769,6 +831,8 @@ namespace Roda.Settings.Tests
                 _secrets[secretId] = value;
                 _updated[secretId] = updated;
             }
+
+            public string Get(string secretId) => _secrets.TryGetValue(secretId, out string value) ? value : null;
 
             private object HandleListMeta() =>
                 new { items = _updated.Select(u => new { secret_id = u.Key, updated_utc = u.Value }).ToArray() };

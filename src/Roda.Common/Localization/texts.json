@@ -6011,6 +6011,14 @@
   "Sign in again": "Logg inn på nytt",
   "Google no longer accepts this login.": "Google godtar ikke lenger denne innloggingen.",
   "Google refused to show the calendar. Is the Google Calendar API turned on in Google's console?": "Google ville ikke vise kalenderen. Er Google Calendar API slått på i Googles konsoll?",
+  "Google would not show: ": "Google ville ikke vise: ",
+  "The other calendars are shown.": "De andre kalenderne vises.",
+  "That did not work: ": "Det fungerte ikke: ",
+  "iCal address at ": "iCal-adresse hos ",
+  " (kept private)": " (holdes privat)",
+  "Roda could not keep this address safely, so it was not added. Is Spoke-Ego working?": "Roda kunne ikke lagre adressen trygt, så den ble ikke lagt til. Fungerer Spoke-Ego?",
+  "The machine is running now. Shut it down first.": "Maskinen kjører nå. Slå den av først.",
+  "Roda will forget the key, and the key from before your last change as well: Garrio has not finished moving the saved chats to the new key, so they are still locked with the OLD one. Write the key from before the change down if you want to open them again. Nothing is deleted.": "Roda glemmer nøkkelen, og også nøkkelen fra før din siste endring: Garrio er ikke ferdig med å flytte de lagrede samtalene til den nye nøkkelen, så de er fortsatt låst med den GAMLE. Skriv ned nøkkelen fra før endringen hvis du vil åpne dem igjen. Ingenting slettes.",
   "An iCal address, as https://... or webcal://...": "En iCal-adresse, som https://... eller webcal://...",
   "Only https:// and webcal:// addresses can be read.": "Bare https://- og webcal://-adresser kan leses.",
   "Add address": "Legg til adresse",
@@ -7963,6 +7971,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+    "Calendar address at ": "the label Spoke-Ego keeps for a calendar address, not shown in Roda",
     "Bearer": "HTTP authorization scheme name, not shown",
     "Tracking": "one of F-Droid's words for a warning, not shown",
     "Ads": "one of F-Droid's words for a warning, not shown",

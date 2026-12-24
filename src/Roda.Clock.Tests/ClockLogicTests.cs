@@ -144,6 +144,25 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
+        public void AnEventInAZoneNobodyKnowsDoesNotTakeTheOthersWithIt()
+        {
+            var calendar = IcsCalendar.Parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+                "BEGIN:VEVENT\r\nUID:z\r\nDTSTART;TZID=Nowhere/Land:20261210T090000\r\nSUMMARY:Lost zone\r\nEND:VEVENT\r\n" +
+                "BEGIN:VEVENT\r\nUID:o\r\nDTSTART:20261211T090000\r\nSUMMARY:Fine\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+
+            Assert.Contains("Fine", calendar.EventsIn(2026).Select(e => e.Summary));
+        }
+
+        [Fact]
+        public void ACalendarThatRepeatsEverySecondForEverGivesABoundedNumberOfEntries()
+        {
+            var calendar = IcsCalendar.Parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+                "BEGIN:VEVENT\r\nUID:s\r\nDTSTART:20200101T000000\r\nRRULE:FREQ=SECONDLY\r\nSUMMARY:Tick\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+
+            Assert.InRange(calendar.EventsIn(2026).Count, 1, IcsCalendar.MaxEventsPerYear);
+        }
+
+        [Fact]
         public void EmptyTextAndUndatedEventsGiveNothing()
         {
             Assert.Empty(IcsCalendar.Parse("").EventsIn(2026));
@@ -190,9 +209,21 @@ namespace Roda.Clock.Tests
         [Fact]
         public void OnlyTheTickedCalendarsAreRead()
         {
-            const string json = @"{ ""items"": [ { ""id"": ""a@example.com"", ""selected"": true }, { ""id"": ""b"" }, { ""id"": ""c"", ""selected"": false } ] }";
-            Assert.Equal(new[] { "a@example.com" }, GoogleCalendarJson.SelectedCalendars(json, out string next));
+            const string json = @"{ ""items"": [ { ""id"": ""a@example.com"", ""selected"": true }, { ""id"": ""b"" }, { ""id"": ""c"", ""selected"": false },
+                { ""id"": ""d@group"", ""selected"": true, ""summary"": ""Family"" }, { ""id"": ""e@group"", ""selected"": true, ""summary"": ""x"", ""summaryOverride"": ""Mine"" } ] }";
+            Assert.Equal(new[] { ("a@example.com", "a@example.com"), ("d@group", "Family"), ("e@group", "Mine") }, GoogleCalendarJson.SelectedCalendars(json, out string next));
             Assert.Null(next);
+        }
+
+        [Fact]
+        public void AnEventTheOwnerDeclinedIsLeftOut_otherPeoplesAnswersAreNot()
+        {
+            const string json = @"{ ""items"": [
+                { ""summary"": ""Declined"", ""start"": { ""date"": ""2026-12-24"" }, ""attendees"": [ { ""responseStatus"": ""accepted"" }, { ""self"": true, ""responseStatus"": ""declined"" } ] },
+                { ""summary"": ""Someone else declined"", ""start"": { ""date"": ""2026-12-25"" }, ""attendees"": [ { ""responseStatus"": ""declined"" }, { ""self"": true, ""responseStatus"": ""accepted"" } ] },
+                { ""summary"": ""No guests"", ""start"": { ""date"": ""2026-12-26"" } } ] }";
+
+            Assert.Equal(new[] { "Someone else declined", "No guests" }, GoogleCalendarJson.Events(json, out _).Select(e => e.Summary));
         }
     }
 

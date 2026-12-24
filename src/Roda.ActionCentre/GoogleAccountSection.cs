@@ -137,14 +137,20 @@ namespace Roda.ActionCentre
             return $"{(int)t.TotalMinutes}:{t.Seconds:00}";
         }
 
-        private static string Failure(Exception ex) => (ex as EgoRpcException)?.ErrorCode switch
+        // Spoke-Ego's own text for the rest ("Google refused the request: invalid_client"): it holds Google's reason, no secret
+        private static string Failure(Exception ex)
         {
-            EgoRpcException.Refused => "Google did not let Roda in. Sign in again and allow the calendar.",
-            EgoRpcException.SignInTimedOut => "Signing in took too long. Try again.",
-            EgoRpcException.SignInAgain => "Google no longer accepts this login. Sign in again.",
-            EgoRpcException.GoogleUnreachable => "Google could not be reached. Try again later.",
-            _ => "That did not work. Try again."
-        };
+            string text = (ex as EgoRpcException)?.ErrorCode switch
+            {
+                EgoRpcException.Refused => "Google did not let Roda in. Sign in again and allow the calendar.",
+                EgoRpcException.SignInTimedOut => "Signing in took too long. Try again.",
+                EgoRpcException.SignInAgain => "Google no longer accepts this login. Sign in again.",
+                EgoRpcException.GoogleUnreachable => "Google could not be reached. Try again later.",
+                _ => ex is EgoRpcException && !string.IsNullOrWhiteSpace(ex.Message) ? Roda.Common.Localization.AutoTranslate.Text("That did not work: ") + ex.Message : "That did not work. Try again."
+            };
+            ManagedShell.Common.Logging.ShellLogger.Warning("Google account: " + (ex is EgoRpcException r ? $"Spoke-Ego answered {r.ErrorCode}: {r.Message}" : ex.GetType().Name));
+            return text;
+        }
 
         /// <summary>One short call to Ego; the answer, or one plain line, shows in the section.</summary>
         private async Task CallAsync(Func<EgoPipeClient, Task> call)
