@@ -458,7 +458,7 @@ namespace Roda
         {
             ClockSubHeader("Calendar files", "(.ics, read only; their days are marked and named in the status panel's month view)");
             var line = new StackPanel { Orientation = Orientation.Horizontal };
-            var list = new ListBox { Width = 340, Height = 60, Margin = new Thickness(5, 0, 5, 0) };
+            var list = new ListBox { Width = 340, Height = 90, Margin = new Thickness(5, 0, 5, 0) };
             foreach (string f in _settings.ClockIcsFiles) list.Items.Add(IcsListItem(f));
             line.Children.Add(list);
             var buttons = new StackPanel { Orientation = Orientation.Vertical };
@@ -510,7 +510,7 @@ namespace Roda
             {
                 var item = new StackPanel();
                 item.Children.Add(new TextBlock { Text = source });
-                item.Children.Add(new TextBlock { Text = "No calendar came from this address the last time. Roda tries again.", Opacity = 0.75 });
+                item.Children.Add(new TextBlock { Text = "No calendar came from this address the last time. Roda tries again.", Opacity = 0.75, MaxWidth = 290, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap });
                 return item;
             }
 #endif
