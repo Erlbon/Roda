@@ -225,7 +225,7 @@ namespace Roda.VirtualDesktops
             (int)Math.Round(r.Left), (int)Math.Round(r.Top), (int)Math.Round(r.Right), (int)Math.Round(r.Bottom));
 
         // Roda's boxes have cut corners (2722)
-        private static IntPtr CutCorners(int w, int h, int cut)
+        internal static IntPtr CutCorners(int w, int h, int cut)
         {
             POINT[] points =
             {
