@@ -50,7 +50,7 @@ namespace Roda.MenuBar
             OnPress(tglOpenOnly, () => Flip(tglOpenOnly));
             OnPress(tglClassic, () => TickTier("classic"));
             OnPress(tglChoice, () => TickTier("choice"));
-            // the press is the mouse's way; Space and a screen reader's toggle change the tick and raise no Click
+            // OnPress wires Click for a Button only: on these ToggleButtons Space and a screen reader's toggle act through Checked and Unchecked
             RoutedEventHandler openOnly = (s, e) => { if (!_settingTicks) RebuildGroups(); };
             tglOpenOnly.Checked += openOnly;
             tglOpenOnly.Unchecked += openOnly;
@@ -67,7 +67,7 @@ namespace Roda.MenuBar
             };
         }
 
-        private bool _settingTicks;   // the three buttons are ticked from the state or by a press: only Space and a screen reader's toggle act through Checked and Unchecked
+        private bool _settingTicks;   // set while the code ticks the three buttons itself: that must not work them again
 
         private void Flip(ToggleButton button)
         {

@@ -72,7 +72,7 @@ namespace Roda.MenuBar
 
             // 2970B: the Edit toggle is made like the Programs menu's
             _editToggle.SetResourceReference(StyleProperty, "RodaToggle");
-            _editToggle.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // as Press does, but Space and a screen reader's toggle change IsChecked and raise no Click
+            _editToggle.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the mouse as Press does it; Space and a screen reader's toggle act through Checked below
             _editToggle.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; ToggleEdit(); };
             _editToggle.Checked += EditToggled;
             _editToggle.Unchecked += EditToggled;

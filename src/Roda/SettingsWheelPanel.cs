@@ -37,7 +37,7 @@ namespace Roda
                     : "Roda sets Windows' wallpaper. Your picture before is kept and comes back when you untick this.",
                 IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell),
             };
-            bool filling = false;   // the two ticks follow the settings further down: only a tick taken by the user writes a setting (BarsFollowDay may be unset)
+            bool filling = false;   // set while the ticks follow the settings: BarsFollowDay may be unset, and showing it must not set it
             RoutedEventHandler wheelChanged = (s, e) => { if (!filling) _settings.WheelWallpaper = wheel.IsChecked == true; };   // not Click: a screen reader's toggle raises none
             wheel.Checked += wheelChanged;
             wheel.Unchecked += wheelChanged;

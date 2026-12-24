@@ -176,7 +176,7 @@ namespace Roda
             }
         }
 
-        private bool _loadingRadios;   // the choices below act when they are ticked: ticking them from the settings must not act
+        private bool _loadingRadios;   // set while the radios are ticked from the settings: that must not write them back
 
         private void loadRadioGroups()
         {
@@ -896,7 +896,7 @@ namespace Roda
             }
         }
 
-        // 3931: through the manager, which also gives each screen its desktop, or gives them back; it does nothing when the tick is already what the setting says
+        // 3931: through the manager, which also gives each screen its desktop, or gives them back (it ignores a value it already has, as the binding ticks the box on opening)
         private void chkScreenDesktops_Changed(object sender, RoutedEventArgs e)
         {
 #if !RODAPE

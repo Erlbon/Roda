@@ -43,7 +43,7 @@ namespace Roda.ActionCentre
 
         private void GetApps_Click(object sender, RoutedEventArgs e) => AndroidDo("Get apps from F-Droid", () => _android.OpenStore(SearchBox.Text));
 
-        private bool _showingByItself;   // ArrangeAndroid shows the setting in the tick; only a tick taken by the user works it (it looks for updates)
+        private bool _showingByItself;   // set while ArrangeAndroid shows the setting in the tick: showing it must not work it (it looks for updates)
 
         private void StoreByItself_Changed(object sender, RoutedEventArgs e)
         {

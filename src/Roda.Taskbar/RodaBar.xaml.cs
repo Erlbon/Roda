@@ -943,8 +943,8 @@ namespace Roda.Taskbar
             return item;
         }
 
-        // The window list, Switch and Show desktop buttons tick themselves after what they work has opened, closed, hidden or restored:
-        // only a tick that differs from that is a press. Space and a screen reader's toggle raise no Click.
+        // The code sets these three buttons' ticks itself, from the real state, after their work (a list opened or closed, windows hidden or restored):
+        // only a tick that differs from that state was taken by the user (mouse, Space or a screen reader's toggle), so only that works the button.
         private void ListToggle_Changed(object sender, RoutedEventArgs e)
         {
             if ((btnList.IsChecked == true) != listPopup.IsOpen) ListToggle_Click(sender, e);
