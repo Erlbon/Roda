@@ -42,6 +42,17 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void AFileThatCannotBeReadRaisesARedAlertThatOffersNoKeyButtons()
+        {
+            var center = new AlertCenter();
+            new GarrioHistoryAlerts(center, null, () => { }, () => { }, () => { }).Apply(GarrioHistoryState.Unreadable);
+            var alert = Assert.Single(center.Active);
+            Assert.Equal(AlertColour.Red, alert.Colour);
+            Assert.Null(alert.Act);
+            Assert.Null(alert.SecondAct);
+        }
+
+        [Fact]
         public void ANewStateReplacesTheOldAlertAndNeverStacksThem()
         {
             var center = new AlertCenter();

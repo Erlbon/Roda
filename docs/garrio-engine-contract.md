@@ -80,7 +80,9 @@ if it ends first.
   A blank key never opens history without the recorded confirm.
 - `GarrioClient.HistoryState` (`HistoryStateChanged`): `Unknown` (not connected), `KeyNeeded` ("history key needed"),
   `OpenEncrypted`, `OpenPlain`, `WrongKey` ("history closed: wrong key": the engine's error "history closed, rows kept in
-  memory: ...", the archive left untouched, new rows waiting in memory until the right key is sent). A connected client
+  memory: ..." ending in "password provided", the archive left untouched, new rows waiting in memory until the right key
+  is sent), `Unreadable` (the same error for any other reason: a damaged archive with engine 0.1.2, or one in use). A newer
+  engine renames a damaged archive, keeps history open and sends an `error`, which the room shows. A connected client
   sends the key again when the user makes or changes it. Forgetting it closes nothing until the engine restarts (the
   engine has no command for that).
 - Account passwords (19 Dec 2026): `AddAccount` stores a password typed in the Add form and sends it in `secret`. The
@@ -118,7 +120,7 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
    encrypted", "History open, unencrypted", each with a sentence on what it means. With no engine connected the tab says
    only what Roda holds ("History key set", "Garrio is not running...").
 6. Alerts in the status panel (3231B, 3237A), `GarrioHistoryAlerts` in Roda.ActionCentre: yellow "Chat history is not being
-   saved" (Make a key..., Later) and red "Chat history is closed: wrong key" (Enter the key..., Forget key...).
+   saved" (Make a key..., Later) and red "Chat history is closed: wrong key" (Enter the key..., Forget key...) or "...: a saved file could not be read" (no button).
    `SomeRoomHost` attaches them to its client when SoMe is first opened; `GarrioClient` listens to
    `GarrioSecrets.HistoryChanged` itself.
 
@@ -177,7 +179,8 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
 - A `conversation` event for a chat already listed updates its title. `conversation_removed` moves the chat's lines and
   unread count to `replaced_by`.
 - A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice.
-  The engine answers each `send` with one `sent`, taken in order per chat; `ok: false` marks the line "not sent". Roda does not
+  The engine answers each `send` with one `sent`, taken in order per chat; `ok: false` marks the line "not sent" with
+  the reason in `text`. When that says "only a part was sent", the line keeps only the files that did not go. Roda does not
   send again in a chat until the answer has come.
 - A `message` with `old: true` (WhatsApp history, sent after a device is linked) is put in by its time and is neither unread
   nor marked read.

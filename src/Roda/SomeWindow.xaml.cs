@@ -184,6 +184,8 @@ namespace Roda
                 RodaMessage.Show(Text("Could not delete this message. Try again."), "Garrio", RodaMessageImage.Warning);
             else if (command == "wipe")
                 RodaMessage.Show(Text("The message is deleted, but it could not be removed from your history yet. Garrio will try again."), "Garrio", RodaMessageImage.Warning);
+            else if (command == "damaged")
+                RodaMessage.Show(Text("A saved chat file could not be read, so some older messages are missing. The file is kept, and new messages are saved in a new one."), "Garrio", RodaMessageImage.Warning);
             else
                 RodaMessage.Show(why, Text(command == "join" ? "Could not join the group" : command == "call" ? "Could not call" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
         }
@@ -1122,7 +1124,7 @@ namespace Roda
             var strip = _model.HistoryStrip;
             _historyStrip.Visibility = strip == null || _model.Selected == null ? Visibility.Collapsed : Visibility.Visible;
             _historyText.Text = strip == null ? "" : Text(strip);
-            _historyText.SetResourceReference(TextBlock.ForegroundProperty, _model.HistoryNeedsKey ? "RodaBarAmber" : "RodaMuted");
+            _historyText.SetResourceReference(TextBlock.ForegroundProperty, _model.HistoryOpen ? "RodaMuted" : "RodaBarAmber");
             _historyButton.Visibility = _model.HistoryNeedsKey ? Visibility.Visible : Visibility.Collapsed;
 
             DrawStrip();
@@ -1741,7 +1743,7 @@ namespace Roda
 
         private UIElement MessageRow(SomeRoomModel.Conversation c, SomeRoomModel.Line l, string mark)
         {
-            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") : l.Sending ? "  " + Text("sending...") : ""), 13);
+            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") + (l.Reason.Length > 0 ? ": " + l.Reason : "") : l.Sending ? "  " + Text("sending...") : ""), 13);
             var side = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             who.HorizontalAlignment = side;
             who.Margin = new Thickness(6, 12, 6, 3);

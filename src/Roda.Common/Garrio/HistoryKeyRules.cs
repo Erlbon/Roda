@@ -85,6 +85,9 @@ namespace Roda.Common.Garrio
                 case GarrioHistoryState.WrongKey:
                     return new HistoryStatus { Level = HistoryLevel.Bad, Title = "History closed: wrong key",
                         Text = "The stored key does not open your archives. Enter the right one." };
+                case GarrioHistoryState.Unreadable:
+                    return new HistoryStatus { Level = HistoryLevel.Bad, Title = "History closed: a saved file could not be read",
+                        Text = "The file is damaged or in use. Your key is not the problem. New chats are lost if Garrio stops." };
                 case GarrioHistoryState.OpenEncrypted:
                     return new HistoryStatus { Level = HistoryLevel.Good, Title = "History open, encrypted",
                         Text = "Your chats are saved and locked with your key." };
@@ -121,6 +124,9 @@ namespace Roda.Common.Garrio
                     return new HistoryAlertText { Title = "Chat history is closed: wrong key",
                         Message = "Your chats are not being saved right now.", Red = true,
                         ActionText = "Enter the key...", SecondText = "Forget key...", SecondForgets = true };
+                case GarrioHistoryState.Unreadable:
+                    return new HistoryAlertText { Title = "Chat history is closed: a saved file could not be read",
+                        Message = "The file is damaged or in use. Your key is not the problem. New chats are lost if Garrio stops.", Red = true };
                 default:
                     return null;
             }
