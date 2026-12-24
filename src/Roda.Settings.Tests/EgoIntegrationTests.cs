@@ -662,6 +662,7 @@ namespace Roda.Settings.Tests
                             "grant.revoke" => HandleRevoke(p),
                             _ => new { }
                         };
+                        if (method == "account.sign_in_cancel") await Task.Delay(100, ct).ConfigureAwait(false);   // the ended sign-in is answered first
 
                         await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, result }, ct).ConfigureAwait(false);
                     }
