@@ -5452,6 +5452,8 @@
   "Android apps (the program panel's Android room)": "Android-apper (programpanelets Android-rom)",
   "Disk Generalmajor and its tools: partitions, disk space, disk copies and images, lost partitions and files, and wiping.": "Disk Generalmajor og verktøyene: partisjoner, diskplass, kopier og avbildninger av disker, tapte partisjoner og filer, og sletting av disker.",
   "Apache-2.0; the programs it starts come with their own licences, and their source is on its release": "Apache-2.0; programmene den starter har egne lisenser, og kildekoden deres ligger på utgivelsen",
+  "Shows what is in this PC and how it is doing: temperatures, fans, disk health, crashes and hardware errors. It also tests a disk or the processor.": "Viser hva som er i denne PC-en, og hvordan den har det: temperaturer, vifter, diskhelse, krasj og maskinvarefeil. Den tester også en disk eller prosessoren.",
+  "Apache-2.0; carries LibreHardwareMonitorLib and other MPL-2.0 code": "Apache-2.0; inneholder LibreHardwareMonitorLib og annen kode under MPL-2.0",
   "Machines need Roda's QEMU or Hyper-V": "Maskiner trenger Rodas QEMU eller Hyper-V",
   "Get it...": "Hent den...",
   "Installed by its own setup: {0}. Its own setup updates and removes it.": "Installert av sitt eget installasjonsprogram: {0}. Det oppdaterer og fjerner den.",

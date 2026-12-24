@@ -174,6 +174,17 @@
       "neededBy": "Garrio (the Roda menu)"
     },
     {
+      "id": "sincere",
+      "name": "Spoke-Sincere",
+      "kind": "spoke",
+      "about": "Shows what is in this PC and how it is doing: temperatures, fans, disk health, crashes and hardware errors. It also tests a disk or the processor.",
+      "repository": "Erlbon/Spoke-Sincere",
+      "asset": "Spoke-Sincere-*-win-x64.zip",
+      "folder": "programs:Spoke-Sincere",
+      "check": "SincereWindow.exe",
+      "licence": "Apache-2.0; carries LibreHardwareMonitorLib and other MPL-2.0 code"
+    },
+    {
       "id": "peroxide",
       "name": "PEroxide",
       "kind": "program",
