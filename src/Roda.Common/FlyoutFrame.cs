@@ -118,7 +118,7 @@ namespace Roda.Common
                 KeyboardNavigation.SetAcceptsReturn(button, true);   // a CheckBox and a RadioButton leave Enter alone without it
                 button.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, Key.Enter) { RoutedEvent = KeyDownEvent });
             };
-            // after a click the keyboard goes back to the menu item round the flyout, where it is when the flyout opens
+            // after a click the keyboard goes back into the menu, to the item round the flyout
             LostMouseCapture += (s, e) =>
             {
                 if (e.OriginalSource is not ButtonBase || Keyboard.FocusedElement is not Visual window || VisualTreeHelper.GetParent(window) != null) return;
