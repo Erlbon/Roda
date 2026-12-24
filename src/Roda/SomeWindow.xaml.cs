@@ -92,6 +92,12 @@ namespace Roda
         private const string Star = "M5.5,0.8 L6.9,4 L10.4,4.3 L7.8,6.6 L8.6,10 L5.5,8.2 L2.4,10 L3.2,6.6 L0.6,4.3 L4.1,4 Z";
         private readonly TextBlock _status = new TextBlock { FontSize = 13 };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
+        // Only this many lines are drawn, because every row costs time at each redraw; scrolling moves them up and down the
+        // chat. _above and _below are the lines before and after them
+        private const int RowCount = 200;
+        private int _above, _below;
+        private readonly List<(SomeRoomModel.Line Line, UIElement Row)> _rows = new List<(SomeRoomModel.Line, UIElement)>();
+        private bool _olderWaits;
         private bool _sending;
         private bool _redrawWaits;
         private readonly HashSet<string> _signInShown = new HashSet<string>();
@@ -184,6 +190,8 @@ namespace Roda
                 RodaMessage.Show(Text("Could not delete this message. Try again."), "Garrio", RodaMessageImage.Warning);
             else if (command == "wipe")
                 RodaMessage.Show(Text("The message is deleted, but it could not be removed from your history yet. Garrio will try again."), "Garrio", RodaMessageImage.Warning);
+            else if (command == "damaged")
+                RodaMessage.Show(Text("A saved chat file could not be read, so some older messages are missing. The file is kept, and new messages are saved in a new one."), "Garrio", RodaMessageImage.Warning);
             else
                 RodaMessage.Show(why, Text(command == "join" ? "Could not join the group" : command == "call" ? "Could not call" : command == "file" ? "Could not get the file" : "Could not sign out"), RodaMessageImage.Warning);
         }
@@ -374,6 +382,7 @@ namespace Roda
             // Messages widen with the window: three quarters of the chat, never less than 480
             Resources["SomeMessageWidth"] = 480.0;
             _scroll.SizeChanged += (s, e) => Resources["SomeMessageWidth"] = Math.Max(480, e.NewSize.Width * 0.75);
+            _scroll.ScrollChanged += (s, e) => QueueOlder();
             var chat = new Grid();
             chat.Children.Add(_scroll);
             _stage.SetResourceReference(BackgroundProperty, "SettingsTextBoxBackground");
@@ -1122,7 +1131,7 @@ namespace Roda
             var strip = _model.HistoryStrip;
             _historyStrip.Visibility = strip == null || _model.Selected == null ? Visibility.Collapsed : Visibility.Visible;
             _historyText.Text = strip == null ? "" : Text(strip);
-            _historyText.SetResourceReference(TextBlock.ForegroundProperty, _model.HistoryNeedsKey ? "RodaBarAmber" : "RodaMuted");
+            _historyText.SetResourceReference(TextBlock.ForegroundProperty, _model.HistoryOpen ? "RodaMuted" : "RodaBarAmber");
             _historyButton.Visibility = _model.HistoryNeedsKey ? Visibility.Visible : Visibility.Collapsed;
 
             DrawStrip();
@@ -1130,6 +1139,7 @@ namespace Roda
             DrawHeader();
             DrawColumn();
             DrawMessages();
+            QueueOlder();
             int connected = _model.Accounts.Count(a => a.Connected),
                 attention = _model.Accounts.Count(a => a.NeedsAttention && _model.AreaOf(a.Id)?.Off != true) + _model.Prompts.Count;
             _status.Text = Text(connected == 1 ? "1 account connected" : $"{connected} accounts connected");
@@ -1679,13 +1689,45 @@ namespace Roda
             _column.Content = list;
         }
 
+        /// <summary>Within a screen of the top, older lines are drawn, and when there are none the next older month is asked
+        /// for; that goes on until there is something to scroll, also when a search leaves few lines. Near the bottom, newer
+        /// lines are drawn again.</summary>
+        private void QueueOlder()
+        {
+            if (_olderWaits) return;
+            _olderWaits = true;
+            // After the layout, which says how much there is to scroll
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                _olderWaits = false;
+                if (_model.Selected is not { } c || !_scroll.IsVisible) return;
+                int move = 0;
+                if (_scroll.VerticalOffset < _scroll.ViewportHeight) move = Math.Min(RowCount / 2, _above);
+                else if (_scroll.ScrollableHeight - _scroll.VerticalOffset < _scroll.ViewportHeight) move = -Math.Min(RowCount / 2, _below);
+                else return;
+                if (move != 0)
+                {
+                    _below += move;
+                    _drawn.Revision = -1;
+                    DrawMessages();
+                }
+                else if (_above == 0 && _scroll.VerticalOffset < _scroll.ViewportHeight) _model.LoadOlder(c);
+            }));
+        }
+
         private void DrawMessages()
         {
             var c = _model.Selected;
             string find = _find.Text.Trim();
             var shown = (c, _model.Revision, _model.HistoryOpen, find);
             if (shown == _drawn) return;
-            bool atEnd = _sending || c != _drawn.Conversation || _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1;
+            bool atEnd = _sending || c != _drawn.Conversation || find != _drawn.Find || (_below == 0 && _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1);
+            if (atEnd) _below = 0;
+            // Lines may be added above: the one at the top of the view stays where it is
+            double Top(UIElement row) => row.TranslatePoint(new Point(), _scroll).Y;
+            var (first, firstRow) = atEnd ? default : _rows.FirstOrDefault(r => Top(r.Row) + r.Row.RenderSize.Height > 0);
+            double was = firstRow == null ? 0 : Top(firstRow);
+            _rows.Clear();
             _drawn = shown;
             Unplace();
             _videoSpots.Clear();
@@ -1708,7 +1750,8 @@ namespace Roda
             var marks = SomeRoomModel.Marks(c).ToDictionary(m => m.Line);
             DateTime day = default;
             var lines = find.Length == 0 ? c.Lines : c.Lines.Where(l => l.Text.Contains(find, StringComparison.CurrentCultureIgnoreCase)).ToList();
-            foreach (var l in lines.Skip(Math.Max(0, lines.Count - 200)))
+            _above = Math.Max(0, lines.Count - _below - RowCount);
+            foreach (var l in lines.Skip(_above).Take(RowCount))
             {
                 if (l.Time.Date != day)
                 {
@@ -1718,7 +1761,9 @@ namespace Roda
                     date.Margin = new Thickness(0, 12, 0, 0);
                     _messages.Children.Add(date);
                 }
-                _messages.Children.Add(MessageRow(c, l, marks.TryGetValue(l, out var mark) ? MarkText(c, mark.Receipt, mark.ReadBy) : null));
+                var row = MessageRow(c, l, marks.TryGetValue(l, out var mark) ? MarkText(c, mark.Receipt, mark.ReadBy) : null);
+                _rows.Add((l, row));
+                _messages.Children.Add(row);
             }
             PlaceVideo();
             if (marked?.SelectionLength > 0 && marked.Tag is SomeRoomModel.Line line && _texts.TryGetValue(line, out var again))
@@ -1728,6 +1773,12 @@ namespace Roda
                 else FocusManager.SetFocusedElement(this, again);
             }
             if (atEnd) _scroll.ScrollToEnd();
+            else if (_rows.Find(r => r.Line == first).Row is { } kept)
+            {
+                _scroll.UpdateLayout();
+                _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset + Top(kept) - was);
+                _scroll.UpdateLayout();
+            }
         }
 
         private static string MarkText(SomeRoomModel.Conversation c, SomeRoomModel.Receipt receipt, int readBy) => receipt switch
@@ -1741,7 +1792,7 @@ namespace Roda
 
         private UIElement MessageRow(SomeRoomModel.Conversation c, SomeRoomModel.Line l, string mark)
         {
-            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") : l.Sending ? "  " + Text("sending...") : ""), 13);
+            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") + (l.Reason.Length > 0 ? ": " + l.Reason : "") : l.Sending ? "  " + Text("sending...") : ""), 13);
             var side = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             who.HorizontalAlignment = side;
             who.Margin = new Thickness(6, 12, 6, 3);
