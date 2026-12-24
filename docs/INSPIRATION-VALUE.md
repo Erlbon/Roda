@@ -5,10 +5,10 @@ and what it costs. Then the feature gaps the same projects show. Written 9 Dec 2
 here is decided.
 
 How to read it:
-- **Value**: high / medium / low, tied to the roadmap or to Erlend's daily work (Databricks,
+- **Value**: high / medium / low, tied to the roadmap or to the owner's daily work (Databricks,
   Snowflake, MSSQL, IBM Netezza, Oracle; CSV as the main local file; the CSV/SQL client and
   the ReoGrid + Grist sheet).
-- **Effort**: Claude working time for the first useful slice, as Erlend sizes things:
+- **Effort**: Claude working time for the first useful slice, as the owner sizes things:
   small (under 2 min), medium (up to 10 min), large (over 10 min). The whole feature is
   always more.
 - **Route**: *port code* (MIT, BSD, Apache: used or ported with its notice), *engine only*
@@ -54,10 +54,10 @@ Sorted by value, then by the lowest effort.
 | 8 | Oracle.ManagedDataAccess.Core (Oracle's own licence) | Oracle connections without an Oracle client install | high: Oracle daily | medium: library; terms must be read before bundling | own licence | Quadrum, CSV/SQL client |
 | 9 | CsvHelper (MS-PL or Apache-2.0, dual; C#, pushed 6 Dec 2026) | Writing CSV back exactly (quoting, culture), reading the sheet's CSV with its side file | high: CSV is the truth | medium | port code (Apache-2.0 side of the dual licence) | Quadrum and the sheet |
 | 10 | Tad (MIT, TypeScript, 3.5k stars, pushed 7 Dec 2026) | How a fast CSV/Parquet viewer on DuckDB does pivots and column views; its SQL for pivots can be read and ported | high: the viewer half of the client | medium: read and port the pivot logic to C# | port code (ideas and logic) | Quadrum, CSV/SQL client |
-| 11 | PhoneBox (MIT, JavaScript and a .NET 10 agent, 14.5k stars, pushed 9 Dec 2026) | An old Android phone as an info screen; the PC agent is .NET 10 like Roda; widgets in plain JavaScript | high: Erlend's "info room" | medium to run its agent beside Roda; large to make Roda the PC side | port code | the shell (info room), data from Vigil and Fruor |
+| 11 | PhoneBox (MIT, JavaScript and a .NET 10 agent, 14.5k stars, pushed 9 Dec 2026) | An old Android phone as an info screen; the PC agent is .NET 10 like Roda; widgets in plain JavaScript | high: the owner's "info room" | medium to run its agent beside Roda; large to make Roda the PC side | port code | the shell (info room), data from Vigil and Fruor |
 | 12 | ReoGrid (MIT, C#, 1.6k stars, pushed 3 Sep 2026) | The sheet on screen: cells, formulas, styles, charts, xlsx, as a WPF control | high: the chosen sheet (ReoGrid + Grist) | large: upcycle to net10.0-windows, then CSV open/save with a side file | port code (upcycle) | the sheet, beside the CSV/SQL client |
 | 13 | Grist (Apache-2.0, TypeScript and Python, 12.2k stars, pushed 9 Dec 2026) | The model behind the sheet: typed columns, one formula per column, linked tables | high: the chosen direction | large: port the model to C#, design the side file | port code (logic ported, not dropped in) | the sheet |
-| 14 | BitShelter (MIT, C#, 30 stars, pushed 22 Apr 2024) | "Previous versions" for ordinary files through Volume Shadow Copy; a tray agent and service | high: Erlend's local versioning need, A | large: find why it fails on Windows 11, move from .NET 6 to 10 | port code (upcycle) | own engine (versions), shown in Roda |
+| 14 | BitShelter (MIT, C#, 30 stars, pushed 22 Apr 2024) | "Previous versions" for ordinary files through Volume Shadow Copy; a tray agent and service | high: the owner's local versioning need, A | large: find why it fails on Windows 11, move from .NET 6 to 10 | port code (upcycle) | own engine (versions), shown in Roda |
 | 15 | ExcelDataReader (MIT, C#, 4.4k stars, pushed 3 Dec 2026) | Fast read-only .xls and .xlsx, also old .xls | medium: ClosedXML covers .xlsx; this adds old .xls | small: library | port code | CSV/SQL client import |
 | 16 | Harlequin (MIT, Python, 6.6k stars, pushed 30 Nov 2026) | Keyboard-first SQL IDE on DuckDB: catalog tree, query history, export | medium: a model for the client's editor | small: read for ideas | ideas only (Python) | Quadrum, CSV/SQL client |
 | 17 | DBeaver (Apache-2.0, Java, 52.7k stars, pushed 9 Dec 2026) | The feature yardstick: schema browser, ER diagrams, data compare, import and export | medium: the list to measure against | small to read; large to match | ideas only (Java) | Quadrum, CSV/SQL client |
@@ -70,7 +70,7 @@ Sorted by value, then by the lowest effort.
 | 24 | AlphaVSS (Apache-2.0, C#, 214 stars, pushed 13 Feb 2024) | Volume Shadow Copy from C#: the core under BitShelter | medium: needed for BitShelter (14), little on its own | medium: library, may need its own upcycle | port code | versions engine |
 | 25 | NPOI (Apache-2.0, C#, 6.2k stars, pushed 9 Dec 2026) | Read and write .xls and .xlsx, also Word | medium: overlaps ClosedXML | medium | port code | the sheet |
 | 26 | Azure Data Studio (MIT, TypeScript, archived, last push 28 Feb 2026) | Notebooks, query-plan view, dashboards; code free to take | medium: query plans for MSSQL | medium: read and port a part | port code (ideas and logic) | Quadrum, CSV/SQL client |
-| 27 | libcaesium (Apache-2.0, Rust with a C interface, 211 stars, pushed 16 Sep 2026) | Smaller screenshots without visible loss; PNG and JPG shrunk, WebP | medium: Erlend grabs all the time (3d) | medium: call the C interface from C#, ship the DLL | port code (binding) | screen grabber (Spoke-Fanum) |
+| 27 | libcaesium (Apache-2.0, Rust with a C interface, 211 stars, pushed 16 Sep 2026) | Smaller screenshots without visible loss; PNG and JPG shrunk, WebP | medium: the owner grabs all the time (3d) | medium: call the C interface from C#, ship the DLL | port code (binding) | screen grabber (Spoke-Fanum) |
 | 28 | restic (BSD-2-Clause, Go, 37.8k stars, pushed 8 Dec 2026) | Snapshot backups with dedup, run as `restic.exe` | medium: backups beside BitShelter's versions | medium: start it and read its JSON | engine (permissive, but Go) | versions engine |
 | 29 | Kopia (Apache-2.0, Go, 15.1k stars, pushed 8 Dec 2026) | Snapshots with dedup, compression, encryption; a GUI to learn from | medium: as restic | medium | engine | versions engine |
 | 30 | PowerToys (MIT, 142k stars, pushed 9 Dec 2026): FancyZones, Text Extractor | Window zones (904); text recognition on a grab (`PowerOCR`) | medium: zones already in Later (904, 905); text recognition is a gap below | medium | port code | the shell; screen grabber |
@@ -102,7 +102,7 @@ Sorted by value, then by the lowest effort.
 | 56 | Soft Serve (MIT, Go, 7.3k stars) | A small command-line git server | low: archived on GitHub since the INSPIRATION entry (checked 9 Dec 2026) | - | engine | Struo |
 | 57 | AmviBackUp, FileHistoryClone | Versioned copies as plain files | low: not looked at; FileHistoryClone's licence not found | - | not found | versions engine |
 | 58 | WineDroid (GPL-3.0-only, Rust, 545 stars, pushed 10 Dec 2026; added 10 Dec) | Android APKs run without booting Android; no VM, no image | low for now: very early, no Windows build; its WebAssembly build could run in the shared web engine | large | engine only | Quadrum |
-| 59 | AOSP SystemUI and Launcher3 (Apache-2.0 for most files, Java and Kotlin; added 10 Dec) | Android's quick-settings tiles, notification shade and app drawer, taken from the code | medium: both panels are "android-adjacent" (Erlend); licence headers not checked file by file | large | port code (model and rules; the look as ideas) | the status panel, the program panel |
+| 59 | AOSP SystemUI and Launcher3 (Apache-2.0 for most files, Java and Kotlin; added 10 Dec) | Android's quick-settings tiles, notification shade and app drawer, taken from the code | medium: both panels are "android-adjacent" (the owner); licence headers not checked file by file | large | port code (model and rules; the look as ideas) | the status panel, the program panel |
 | 60 | Redroid (Apache-2.0 to check; added 11 Dec 2026) | Android in a Docker container, made for servers; seen through a mirroring viewer such as scrcpy | low: no separate app windows; a container route for Quadrum | large | port code or engine | Quadrum, Android |
 | 61 | Anbox (GPL-3.0 to check; added 11 Dec 2026) | Waydroid's predecessor: Android in a container on Linux | none: discontinued in 2023 | - | - | - |
 | 62 | Android Translation Layer, "ATL" (GPL-3.0 to check; added 11 Dec 2026) | Android apps run on Linux without Android, as Wine does for Windows programs; used by postmarketOS | low for now, medium on a free Roda (section 5, Route A): the same idea as WineDroid, very early | large | engine only | Android, free system |
@@ -124,7 +124,7 @@ Corrections to `INSPIRATION.md` found on the way (not changed there yet):
 
 ### Useful code for Android (11 Dec 2026)
 
-Erlend: "Which ones of these contains useful code for us", then "yes, add it". Roda is C# under Apache-2.0, so it takes
+The owner: "Which ones of these contains useful code for us", then "yes, add it". Roda is C# under Apache-2.0, so it takes
 code only under permissive licences; GPL code goes only into an engine of its own, such as WineDroid (GPL-3.0-only).
 Judged from each project's purpose and licence; nobody has read the code yet, and the licences are to check.
 
@@ -144,7 +144,7 @@ Judged from each project's purpose and licence; nobody has read the code yet, an
 
 ### WSA-Next's updater and APK reader, read (11 Dec 2026)
 
-Erlend: "At least it sounded like we could use a lot of the good bits", then "yes, read the updater and apk reader".
+The owner: "At least it sounded like we could use a lot of the good bits", then "yes, read the updater and apk reader".
 Read from wesmar/wsa-next at commit `fad5007` (11 Dec 2026). Its own code is MIT ("WSA-Next © 2026 Marek Wesołowski -
 wesmar"), so Roda may port it to C# with that notice in the file and in `THIRD-PARTY-NOTICES.md`. It is C++23 on
 WinHTTP and Win32; nothing is copied as it is.

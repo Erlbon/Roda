@@ -1,6 +1,6 @@
 # Roda and the Garrio engine: Roda's side of the contract
 
-Decision 3110B (Erlend, 15 Dec 2026): Roda starts the chat engine if it is not running and finds the running one again;
+Decision 3110B (the owner, 15 Dec 2026): Roda starts the chat engine if it is not running and finds the running one again;
 the engine survives a Roda restart and ends at logoff or on "Turn chats off" (3970B). The engine is Spoke-Garrio, a program of its
 own (private repository, GPL-2.0-or-later, built on libpurple 3). Roda is Apache 2.0 and talks to it over a named pipe; it
 never links, copies or includes it, and Spoke-Garrio is not a submodule of Roda. The engine's message set is its own
@@ -9,13 +9,13 @@ never links, copies or includes it, and Spoke-Garrio is not a submodule of Roda.
 Built 16 Dec 2026 in `src/Roda.Common/Garrio` (`GarrioClient`, `GarrioOptions`), tests in
 `src/Roda.Settings.Tests/GarrioClientTests.cs`. The first SoMe window uses it (see "The first SoMe window" below).
 
-Names (Erlend, 21 Dec 2026): SoMe is the room, where Garrio and other utilities live; Garrio is the interface, and the
+Names (the owner, 21 Dec 2026): SoMe is the room, where Garrio and other utilities live; Garrio is the interface, and the
 chat window is titled so; the engine is libpurple. "SoMe" names only the room, never a function: whatever opens or
-mentions the chats says Garrio (Erlend, 23 Dec 2026). "The engine" below is the Spoke-Garrio program that carries it.
+mentions the chats says Garrio (the owner, 23 Dec 2026). "The engine" below is the Spoke-Garrio program that carries it.
 
 ## The pipe
 - Name `Garrio.<SessionId>` (`GarrioOptions.DefaultPipeName`, one constant; Roda's own pipes are `<Name>.<SessionId>`; the
-  name is not decided by Erlend). Roda passes it to the engine in the environment variable `GARRIO_PIPE`.
+  name is not decided by the owner). Roda passes it to the engine in the environment variable `GARRIO_PIPE`.
 - The engine serves `\\.\pipe\<name>`, owner and SYSTEM only, one client at a time, and keeps running when the client
   leaves. The client opens it with `PipeOptions.CurrentUserOnly`.
 - One JSON object per line, UTF-8. Commands go as `{"cmd": ..., fields}`; every line from the engine with an `"event"` field
@@ -53,13 +53,13 @@ downloads must be listed). The licence line on the Spokes page says GPL-2.0-or-l
 package, whose WhatsApp plugin carries libsignal (GPL-3.0), as the engine's maker reported.
 
 ## Secrets and the history key (3111B, 3112B; built interim 16 Dec 2026, UI 3230A-3239B)
-**Decided** (Erlend, 15 Dec 2026, decision page "Garrio engine"):
+**Decided** (the owner, 15 Dec 2026, decision page "Garrio engine"):
 - 3111B: secrets are kept in Windows credential storage, per user; never in a settings file.
 - 3112B: history is stored locally as csv.zip archives, encrypted with a key the user makes ("with an encryption key the
   user needs to make, which can be stored in windows credential storage"). Later the same day: "set your password to blank
   to have your archive unencrypted": a blank key is an opt-in, after a warning and an explicit confirm, never by accident.
 
-**Later, 16 Dec 2026 (Erlend):** "We need the Spoke-Ego for secrets and credentials to do everything proper." Spoke-Ego,
+**Later, 16 Dec 2026 (the owner):** "We need the Spoke-Ego for secrets and credentials to do everything proper." Spoke-Ego,
 the identity store (ROADMAP section 3z: decided 9 Dec 2026, no cards, not built), is to hold secrets and the history key in
 the end. Until it exists, Roda holds them itself, **interim**, in Windows Credential Manager. Ego replaces this when it is
 built.
@@ -143,20 +143,20 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
 - Any program running as the user can read Credential Manager (ROADMAP section 3z says the same of Windows' store); this
   interim holder does not check which program asks.
 
-## The first SoMe window (cards 3240A-3247B, Erlend, 16 Dec 2026; built the same day, not run live)
+## The first SoMe window (cards 3240A-3247B, the owner, 16 Dec 2026; built the same day, not run live)
 Answers: 3240A a window (not a room on a whole screen), 3241A conversations grouped by account, 3242A the menu line greys with
 the reason, 3243A an Add account dialog from the engine's protocol list, 3244A a dropped account shows the engine's own words
 and no pairing screen, 3245A a strip over the messages only for a closed history (and a quiet line for an unencrypted one),
 3246A unread counts in the window only, 3247B the conversation list lives for the session only.
 
-Changed on 19 Dec 2026 (Erlend): a tab per service, so that work chats (Teams, Slack) stay apart from private ones
+Changed on 19 Dec 2026 (the owner): a tab per service, so that work chats (Teams, Slack) stay apart from private ones
 (Discord, WhatsApp, Facebook); this changes 3241A. And the roadmap's "list existing conversations": the engine now keeps
 its chat list and tells it after every `ready`, so the list is no longer for the session only (3247B).
 
 Code: the rules are in `Roda.Common/Garrio/SomeRoomModel.cs` (no window code; tested in `SomeRoomModelTests`), the window in
 `src/Roda/SomeWindow.xaml(.cs)`, the one client and model for the whole run in `SomeRoomHost.cs`, the menu line is
 `OpenSomeRoomCommand` ("Garrio" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
-with a reason beside it. The client starts when SoMe is first opened, not with Roda (Erlend, 16 Dec 2026, 3B: resource-light, services
+with a reason beside it. The client starts when SoMe is first opened, not with Roda (the owner, 16 Dec 2026, 3B: resource-light, services
 are not started before they are needed). Before that, the menu line only checks that the engine's program or its pipe exists
 (two file checks) and greys with "Garrio is not installed" when neither does; after the first open it follows the engine's state.
 Desktop build only: RodaPE does not carry the window.

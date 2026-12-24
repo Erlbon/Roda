@@ -8,7 +8,7 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 - **Rooms (2662A, 2663A).** The program panel (left bar) has a tab row, Programs and Android, when Roda has
   registered an Android room (`AndroidRooms.Current`, desktop build only). The panel remembers the last tab
   (`Settings.AppBarRoom`). With only Programs there is no tab row. "Show all desktops" belongs to the Programs room.
-- **The Android room** copies Android's own app drawer (Erlend: "copy the menu system from Android"):
+- **The Android room** copies Android's own app drawer (the owner: "copy the menu system from Android"):
   - a "Search apps" bar; a click in it takes the keyboard, Enter opens the first match, and Esc clears it;
   - a grid of four columns, with the icon and the name in small text beneath, A to Z;
   - a running app has an amber dot;

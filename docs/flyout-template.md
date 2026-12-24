@@ -18,7 +18,7 @@ Brightness, Volume, Mouse and keyboard, Keyboard layout, Screen grabber, Search,
 Power, and the right-click menus on rail items. Not flyouts: the bell (it toggles the panel), Battery (it opens Windows
 settings), the state button (it cycles).
 
-## Scope: the shell only (corrected 16 Dec 2026, Erlend: the first draft destroyed each menu's own work)
+## Scope: the shell only (corrected 16 Dec 2026, the owner: the first draft destroyed each menu's own work)
 This template is the shell: frame, title strip, row chrome, foot, placement, closing, keyboard. It never replaces what a
 menu is for. Each flyout's own content and controls stay exactly as built, and each builder keeps them in the move:
 Volume's stepped edge and stepped lines with needles and meter (`SteppedControl`), its Programs fold and the 300 ms

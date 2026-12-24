@@ -1,6 +1,6 @@
 # freedesktop categories with a DDC number each (8 Dec 2026)
 
-Erlend, 8 Dec 2026: "just add 005.5 and numbers for each of the categories and we are done with DDC".
+The owner, 8 Dec 2026: "just add 005.5 and numbers for each of the categories and we are done with DDC".
 Roda's class list is freedesktop's categories (Desktop Menu Specification 1.1). Each category here also gets a
 Dewey Decimal Classification number, so a program's class can slot into a library catalogue.
 
