@@ -17,19 +17,26 @@ namespace Roda.Common.Ego
 
     public sealed record EgoProgramGroup(string ProgramName, EgoItemView[] Items);
 
-    /// <summary>The accounts whose last calendar read said Google no longer accepts the login: the You panel offers
-    /// "Sign in again" for them.</summary>
-    public static class GoogleSignInAgain
+    /// <summary>What the last calendar read found wrong with each signed-in account, in the words the You panel shows
+    /// under it. For <see cref="SignInAgain"/> the panel also offers "Sign in again".</summary>
+    public static class GoogleAccountProblems
     {
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Accounts =
-            new System.Collections.Concurrent.ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+        public const string SignInAgain = "Google no longer accepts this login.";
 
-        public static bool Needed(string accountId) => Accounts.ContainsKey(accountId);
+        /// <summary>Google answers 403 when the Calendar API is off in the project the registration file came from;
+        /// a question, since a 403 can have other causes.</summary>
+        public const string CalendarRefused = "Google refused to show the calendar. Is the Google Calendar API turned on in Google's console?";
 
-        public static void Set(string accountId, bool needed)
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Problems =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Null when the last read went well.</summary>
+        public static string Of(string accountId) => Problems.TryGetValue(accountId, out string problem) ? problem : null;
+
+        public static void Set(string accountId, string problem)
         {
-            if (needed) Accounts[accountId] = true;
-            else Accounts.TryRemove(accountId, out _);
+            if (problem != null) Problems[accountId] = problem;
+            else Problems.TryRemove(accountId, out _);
         }
     }
 

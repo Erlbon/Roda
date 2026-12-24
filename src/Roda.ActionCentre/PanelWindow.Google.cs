@@ -53,7 +53,14 @@ namespace Roda.ActionCentre
                 box.Children.Add(EgoSmallButton("Choose Google's file...", ChooseGoogleFile));
             }
             else
-                box.Children.Add(EgoSmallButton("Sign in with Google", () => _ = GoogleSignInAsync()));
+            {
+                // Another file replaces the registration (a wrong file, or a new Google project). Only while nobody is
+                // signed in: a login belongs to the registration it was made with.
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(EgoSmallButton("Sign in with Google", () => _ = GoogleSignInAsync()));
+                row.Children.Add(EgoSmallButton("Choose Google's file...", ChooseGoogleFile));
+                box.Children.Add(row);
+            }
 
             if (_googleNote != null)
                 box.Children.Add(GoogleLine(_googleNote));
@@ -80,11 +87,12 @@ namespace Roda.ActionCentre
 
         private void AddGoogleAccount(StackPanel box, EgoSecretMeta account)
         {
-            bool again = GoogleSignInAgain.Needed(account.SecretId);
+            string problem = GoogleAccountProblems.Of(account.SecretId);
+            bool again = problem == GoogleAccountProblems.SignInAgain;
             var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
             var signOut = EgoSmallButton("Sign out", () => _ = GoogleCallAsync(async client =>
             {
-                GoogleSignInAgain.Set(account.SecretId, false);
+                GoogleAccountProblems.Set(account.SecretId, null);
                 if (!await client.SignOutAsync(account.SecretId))
                     _googleNote = "Signed out here. Google could not be reached, so Roda may still be listed at myaccount.google.com/permissions.";
             }));
@@ -99,7 +107,7 @@ namespace Roda.ActionCentre
 
             var col = new StackPanel();
             col.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(account.Label) ? account.SecretId : account.Label, FontSize = 12, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
-            var sub = GoogleLine(again ? "Google no longer accepts this login." : "Calendar, read only");
+            var sub = GoogleLine(problem ?? "Calendar, read only");
             sub.Margin = new Thickness(0);
             col.Children.Add(sub);
             row.Children.Add(col);

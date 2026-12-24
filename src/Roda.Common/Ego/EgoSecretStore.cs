@@ -90,9 +90,13 @@ namespace Roda.Common.Ego
                     ? ApprovalPromptHandler(req)
                     : System.Threading.Tasks.Task.FromResult("Deny");
                 _client = connected;
-                return true;
             }
+            Connected?.Invoke();
+            return true;
         }
+
+        /// <summary>Raised (on the connecting thread) each time Ego is connected, at start or after it was away.</summary>
+        public event Action Connected;
 
         /// <summary>Connects as soon as Ego is there, and again each time the connection ends. Ego asks its questions
         /// through this connection and refuses the program when there is none.</summary>

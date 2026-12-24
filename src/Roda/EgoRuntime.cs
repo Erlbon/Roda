@@ -104,7 +104,7 @@ namespace Roda
             GarrioSecrets.DefaultStore = _store;
 
             RefreshCallerManifest();
-            Roda.MenuBarExtensions.GoogleCalendar.Start(_store);
+            Roda.MenuBarExtensions.OnlineCalendars.Start(_store);
 
             SpokeManager.Instance.Changed += id =>
             {

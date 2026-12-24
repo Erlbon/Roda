@@ -17,11 +17,11 @@ namespace Roda.MenuBarExtensions
             _settings.PropertyChanged += OnSettingsPropertyChanged;
             Roda.Clock.StatusClock.Culture = System.Globalization.CultureInfo.GetCultureInfo(Roda.Common.Localization.AutoTranslate.LanguageShown.Replace('_', '-'));
 #if !RODAPE
-            GoogleCalendar.Changed += OnGoogleEventsChanged;
+            OnlineCalendars.Changed += OnOnlineEventsChanged;
 #endif
         }
 
-        private void OnGoogleEventsChanged() => CalendarEventsChanged?.Invoke(this, EventArgs.Empty);
+        private void OnOnlineEventsChanged() => CalendarEventsChanged?.Invoke(this, EventArgs.Empty);
 
         private void OnSettingsPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -37,7 +37,7 @@ namespace Roda.MenuBarExtensions
         {
             _settings.PropertyChanged -= OnSettingsPropertyChanged;
 #if !RODAPE
-            GoogleCalendar.Changed -= OnGoogleEventsChanged;
+            OnlineCalendars.Changed -= OnOnlineEventsChanged;
 #endif
         }
 
@@ -197,11 +197,7 @@ namespace Roda.MenuBarExtensions
 
         public Roda.Clock.WorkingWeek WorkingWeek => Roda.Clock.WorkingWeek.Parse(_settings.WorkingFreeDays);
 
-        public Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents()
-        {
-            var events = ClockSupport.Events(_settings.ClockIcsFiles);
-            return day => ClockSupport.EventsOn(events, day);
-        }
+        public Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents() => ClockSupport.EventsOn(_settings.ClockIcsFiles);
 
         public event EventHandler CalendarEventsChanged;
 
