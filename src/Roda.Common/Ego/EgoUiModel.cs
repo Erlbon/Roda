@@ -190,6 +190,10 @@ namespace Roda.Common.Ego
                 "connect" => "tried to connect",
                 "audit.repair" => "repaired the activity log",
                 "grant.reset" => "reset all permissions",
+                "account.set_client" => "saved Google's file",
+                "account.sign_in" => "asked to sign in with Google",
+                "account.token" => "used the Google account",
+                "account.sign_out" => "signed out of Google",
                 _ => entry.Action
             };
             string outcome = entry.Outcome switch
@@ -205,9 +209,13 @@ namespace Roda.Common.Ego
                 "prompt" => "Updated",
                 "decrypt_failed" => "Could not be read",
                 "damaged_end_removed" or "damaged_or_missing" => "Damaged file",
+                "saved" => "Saved",
+                "signed_in" => "Signed in",
+                "sign_in_needed" => "Sign in again",
+                "removed_here_only" => "Google could not be reached",
                 _ => entry.Outcome
             };
-            string what = entry.SecretId == "*" ? "" : " " + entry.SecretId;
+            string what = entry.SecretId == "*" || IsAccount(entry.SecretId) ? "" : " " + entry.SecretId;
             return $"{time} \u00B7 {who} {verb}{what} \u00B7 {outcome}";
         }
 

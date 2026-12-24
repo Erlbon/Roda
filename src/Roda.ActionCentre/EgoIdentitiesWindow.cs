@@ -20,6 +20,9 @@ namespace Roda.ActionCentre
         private readonly TextBlock _auditBadge = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         private string _profileFilter = "all";
         private bool _showAuditDetails;
+#if !RODAPE
+        private readonly GoogleAccountSection _google;
+#endif
 
         public static void ShowFor(Window owner, string pipeName = null)
         {
@@ -142,6 +145,12 @@ namespace Roda.ActionCentre
             Content = root;
 
             Loaded += (s, e) => _ = RefreshAsync();
+#if !RODAPE
+            _google = new GoogleAccountSection(pipeName, MakeBtn);
+            Action changed = () => _ = RefreshAsync();
+            GoogleAccountSection.Changed += changed;
+            Closed += (s, e) => GoogleAccountSection.Changed -= changed;
+#endif
         }
 
         private void SetFilter(string filter)
@@ -152,12 +161,11 @@ namespace Roda.ActionCentre
 
         private async Task RefreshAsync()
         {
-            _body.Children.Clear();
-            _auditList.Children.Clear();
-
             EgoPipeClient client = await EgoPipeClient.TryConnectAsync(_pipeName, 300);
             if (client == null)
             {
+                _body.Children.Clear();
+                _auditList.Children.Clear();
                 _statusLine.Text = "Not running";
                 _auditBadge.Text = "Unavailable";
                 _body.Children.Add(new TextBlock
@@ -176,7 +184,13 @@ namespace Roda.ActionCentre
                 EgoGrantInfo[] grants = await client.ListGrantsAsync();
                 EgoAuditEntry[] entries = await client.TailAuditAsync(25);
                 EgoAuditVerifyResult verify = await client.VerifyAuditAsync();
+#if !RODAPE
+                FrameworkElement google = await _google.BuildAsync(client, secrets);
+#endif
 
+                // Emptied only now: two refreshes at once would otherwise both fill the lists.
+                _body.Children.Clear();
+                _auditList.Children.Clear();
                 _auditBadge.Text = EgoUiModel.FormatAuditBadge(verify);
 
                 EgoProgramGroup[] groups = EgoUiModel.GroupByProgram(secrets, grants, _profileFilter);
@@ -195,6 +209,9 @@ namespace Roda.ActionCentre
                     foreach (EgoProgramGroup group in groups)
                         _body.Children.Add(BuildGroupBox(group));
                 }
+#if !RODAPE
+                _body.Children.Add(Boxed(google));
+#endif
 
                 for (int i = entries.Length - 1; i >= 0; i--)
                 {
@@ -248,12 +265,17 @@ namespace Roda.ActionCentre
                 stack.Children.Add(row);
             }
 
+            return Boxed(stack);
+        }
+
+        private static Border Boxed(UIElement content)
+        {
             var box = new Border
             {
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10, 7, 10, 7),
                 Margin = new Thickness(0, 0, 0, 8),
-                Child = stack
+                Child = content
             };
             box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             return box;

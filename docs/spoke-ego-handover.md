@@ -82,7 +82,8 @@ first ("A: just me first"); see `docs/ROADMAP.md`, section 3y. This is item 4 of
   the calendar list and events. The refresh token stays in the vault under `account/google/<number>`; no `secret.*`
   call can read, write or delete `account/*`. Roda gets access tokens that last about an hour (`account.token`).
   Sign-out revokes at Google. New error codes -32009 (sign in again) and -32010 (Google not reached).
-- **Roda, the You panel's Google section** (`src/Roda.ActionCentre/PanelWindow.Google.cs`): "Update Spoke-Ego" with an
+- **Roda, the Google section** of the You panel and, the same one, of the full Spoke-Ego window
+  (`src/Roda.ActionCentre/GoogleAccountSection.cs`): "Update Spoke-Ego" with an
   older Ego; "Choose Google's file..." for the registration file Google gives for a "Desktop app" (read by
   `EgoUiModel.TryReadGoogleClient`, kept in Ego, never in a repository); "Sign in with Google" opens the browser and
   shows the wheel and the time waited, with Cancel; each signed-in account with Sign out, and "Sign in again" when
