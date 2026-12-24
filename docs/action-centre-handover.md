@@ -2160,7 +2160,8 @@ clean; all five test projects passed (190 tests) with `DOTNET_ROLL_FORWARD=Major
 ## Driving Roda from a terminal or an AI assistant (1804A-1807A)
 
 Never end Roda with Stop-Process or Task Manager while testing: that is a crash to Roda, and Explorer's taskbars stay
-on auto-hide until the watchdog or the next start puts them back (1807A). End it cleanly:
+on auto-hide, and screens stay warm if Night light (4273A) was on, until the watchdog or the next start puts them back
+(1807A; the screens' normal colours are in `night-light-note.json` in the data folder). End it cleanly:
 
 ```powershell
 & "<path>\Roda.exe" /quit        # 0 ended, 2 not running, 3 did not end within 20 s

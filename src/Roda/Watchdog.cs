@@ -218,6 +218,7 @@ namespace Roda
                 // 1807A: Roda ended without tidying up and no new Roda takes over (one that restarted itself keeps
                 // Explorer's taskbar hidden, and its own note holds the setting): give the taskbar its setting back
                 if (TaskbarNote.PutBackAfterCrash()) Log("Explorer's taskbar setting put back after Roda's unexpected end.");
+                if (Roda.ActionCentre.NightLightService.PutBackAfterCrash()) Log("Night light: the screens' normal colours put back after Roda's unexpected end.");
 
                 if (besideExplorer)
                 {
