@@ -1820,7 +1820,7 @@
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "Spokes go in the Roda folder's Spokes subfolder: <Roda folder>\\Spokes\\<Name> (e.g. D:\\Roda\\Spokes\\Generalmajor); Spoke-Sincere moves there from %LOCALAPPDATA%\\Programs\nState: Part built\nMissing: Built (12 Dec 2026, step 2): the list's programs:Spoke-<Name> now means <Roda folder>\\Spokes\\<Name> (older Rodas reading the same list keep the old place), with Roda's permissions as QEMU's folder; the old place is still looked in, and a Spoke Roda put there moves at its next update. Left: moving Spoke-Sincere (put there by its own setup, which is not on Roda's list) and Spoke setups of their own defaulting to the new place (in each Spoke's repository); a Spoke's settings and data (data:Spoke-<Name>) stay in %LOCALAPPDATA% until 2774B",
+      "notes": "Spokes go in the Roda folder's Spokes subfolder: <Roda folder>\\Spokes\\<Name> (e.g. D:\\Roda\\Spokes\\Generalmajor); Spoke-Sincere moves there from %LOCALAPPDATA%\\Programs\nState: Part built\nMissing: Built (12 Dec 2026, step 2): the list's programs:Spoke-<Name> now means <Roda folder>\\Spokes\\<Name> (older Rodas reading the same list keep the old place), with Roda's permissions as QEMU's folder; the old place is still looked in, and a Spoke Roda put there moves at its next update. Left: moving Spoke-Sincere (put there by its own setup) and Spoke setups of their own defaulting to the new place (in each Spoke's repository); a Spoke's settings and data (data:Spoke-<Name>) stay in %LOCALAPPDATA% until 2774B",
       "history": [
         {
           "when": "2026-12-16 14:00",

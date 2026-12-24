@@ -19,7 +19,7 @@ namespace Roda
 {
     // Roda addition (10 Dec 2026, Spoke Manager first slice: 2621A 2623B 2624A 2626A 2629A 2630A 2670A 2671A 2672C): one
     // row per part: its name (which opens a short page: version, size, licence, repository, what in Roda needs it), what
-    // it does, its state, and Add, Update or Remove. "Get Roda's QEMU..." opens it at QEMU (2671A). 3011A (13 Dec 2026):
+    // it does, its state, and Open, Add, Update or Remove. "Get Roda's QEMU..." opens it at QEMU (2671A). 3011A (13 Dec 2026):
     // the rows sit on "Roda and its parts", under Roda's own row (SettingsUpdatesPanel.cs), not on a page of their own.
     //
     // Add and Update ask once, with the size, before anything is downloaded. In RodaPE the page shows what is on the
@@ -152,6 +152,7 @@ namespace Roda
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0) };
 #if !RODAPE
+            if (part.Opens && SpokeManager.Instance.IsThere(part)) buttons.Children.Add(spokeButton("Open", () => openPart(part)));
             if (state.CanAdd) buttons.Children.Add(spokeButton("Add", () => addOrUpdatePart(part)));
             if (state.CanUpdate) buttons.Children.Add(spokeButton("Update", () => addOrUpdatePart(part)));
             if (state.CanRemove) buttons.Children.Add(spokeButton("Remove", () => removePart(part)));
@@ -270,6 +271,23 @@ namespace Roda
             var b = new Button { Content = text, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0), IsEnabled = !_spokeBusy };
             b.Click += async (s, e) => await click();
             return b;
+        }
+
+        // a Spoke with a window of its own, from the folder it is in (its own setup's folder too)
+        private Task openPart(PartEntry part)
+        {
+            string folder = SpokeManager.Instance.PlaceOf(part).Folder;
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(folder, part.Check)) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
+                showSpokeProgress(part.Id, null);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is System.IO.FileNotFoundException)
+            {
+                ShellLogger.Warning($"Spokes: {part.Id} did not start: {ex.Message}");
+                showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} did not start"), part.ShownName));
+            }
+            return Task.CompletedTask;
         }
 
         /// <summary>A part's Add, started from outside this page: the same question, progress and failure on its row.</summary>
