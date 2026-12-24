@@ -14,6 +14,13 @@ namespace Roda.MenuBarExtensions
     {
         public static readonly RailBarHost Instance = new RailBarHost();
 
+        /// <summary>The rail is part of the panel's window, which says when it places, opens or closes the rail.</summary>
+        public event EventHandler PositionChanged
+        {
+            add => PanelWindow.RailMoved += value;
+            remove => PanelWindow.RailMoved -= value;
+        }
+
         public IntPtr GetHandle() => ActionCentreHost.Instance?.RailHandle ?? IntPtr.Zero;
 
         public bool GetIsPrimaryDisplay()
