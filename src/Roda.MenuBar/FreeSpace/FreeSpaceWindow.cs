@@ -486,6 +486,7 @@ namespace Roda.MenuBar.FreeSpace
                     return;
                 }
                 ShellLogger.Info($"Free up space: PEroxide cleaned {result.TotalBytes} bytes on {_drive} ({result.Errors} errors)");
+                File.Delete(outJson);   // an administrator's file: a move of Roda's folder to another drive could not read it
                 long left = await LookAsync();
                 if (left >= 0)
                     _cleanLine.End($"Cleaned {FreeSpaceRules.Size(result.TotalBytes)}. {FreeSpaceRules.Size(left)} more can be cleaned (files in use, or items not ticked).");

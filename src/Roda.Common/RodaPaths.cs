@@ -111,7 +111,9 @@ namespace Roda.Common
                 {
                     if (File.Exists(dst) || Directory.Exists(dst)) throw new IOException($"{dst} is there already");
                     if (File.Exists(src)) File.Move(src, dst);
-                    else Roda.Places.RodaFolderMove.Move(src, dst, null, null, System.Threading.CancellationToken.None);
+                    else
+                        foreach (string left in Roda.Places.RodaFolderMove.Move(src, dst, null, null, System.Threading.CancellationToken.None))
+                            ShellLogger.Warning($"RodaPaths: {left} stays where it is: this account may not read it");
                     moved++;
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)

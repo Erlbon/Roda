@@ -208,7 +208,7 @@ namespace Roda
             }
 
             RodaFolderHandover.AfterMove(from, to);
-            foreach (string f in left) ShellLogger.Warning($"Roda folder: left in the old place (another account's): {f}");
+            foreach (string f in left) ShellLogger.Warning($"Roda folder: left in the old place (this account may not read it): {f}");
 
             _rodaApplication.RestartRoda();
         }

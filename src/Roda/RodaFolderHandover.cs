@@ -236,7 +236,7 @@ namespace Roda
                     return;
                 }
 
-                var notes = (left ?? new List<string>()).Select(f => $"Left in the old place (another account's): {f}").ToList();
+                var notes = left.Select(f => $"Left in the old place (this account may not read it): {f}").ToList();
                 string oldSystem = Path.Combine(_from, RodaFolder.SystemName);
                 // The new Roda starts first: if it cannot, both copies stay and nothing is deleted (card 3427)
                 try
@@ -263,7 +263,15 @@ namespace Roda
                 }
                 WriteNotes(notes);
                 _working = false;
-                Close();
+                var files = left.Where(File.Exists).Select(f => Path.GetRelativePath(_from, f)).ToList();   // the folders were named before the move
+                if (files.Count == 0)
+                {
+                    Close();
+                    return;
+                }
+                _status.Text = T("Roda is moved to {0}. Still in {1}, because this account may not read it: {2}", _to, _from, string.Join(", ", files));
+                _note.Text = "";
+                _button.Content = T("Close");
             }
 
             /// <summary>After a cancel or an error: the old Roda starts again, and this copy deletes itself once it ended.</summary>

@@ -3,8 +3,9 @@
 // already, room on the new drive, Roda may write there. On one drive each item is renamed, at once. To another drive
 // it is copied with progress, and the old copy is deleted only once everything arrived, so a cancel or an error leaves
 // the old folder whole. A folder Roda shut off from other accounts (a machine's, Android's) keeps its permissions.
-// Another account's folder this account may not read stays where it is, and is named. What other files say about the
-// old place (part records, shortcuts, machine.json) their owners rewrite with Rebase.
+// What this account may not read (another account's folder, a file an administrator's run made) stays where it is, and
+// is named. What other files say about the old place (part records, shortcuts, machine.json) their owners rewrite with
+// Rebase.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -153,8 +154,8 @@ namespace Roda.Places
         }
 
         /// <summary>Moves everything in <paramref name="from"/> into <paramref name="to"/>, but the entry named
-        /// <paramref name="keep"/> (2777A: Roda's own System, moved by its new copy). Returns the folders left behind
-        /// (another account's, unreadable). Throws on cancel or error, with the old folder whole.</summary>
+        /// <paramref name="keep"/> (2777A: Roda's own System, moved by its new copy). Returns what is left behind (this
+        /// account may not read it). Throws on cancel or error, with the old folder whole.</summary>
         public static List<string> Move(string from, string to, FolderMeasure measure, IProgress<long> bytesDone, CancellationToken cancel, string keep = null) =>
             Move(from, to, measure, bytesDone, cancel, copy: !SameDrive(from, to), keep);
 
@@ -205,7 +206,7 @@ namespace Roda.Places
                         string dst = Path.Combine(to, Path.GetFileName(src));
                         made.Add(dst);
                         if (Directory.Exists(src)) CopyTree(src, dst, skip, ref done, bytesDone, cancel);
-                        else CopyFile(src, dst, ref done, bytesDone, cancel);
+                        else CopyFile(src, dst, skip, ref done, bytesDone, cancel);
                     }
                 }
                 catch
@@ -215,7 +216,7 @@ namespace Roda.Places
                 }
                 // everything has arrived: what cannot be cleared away stays, and does not undo the move
                 foreach (string src in entries) TryDelete(src, skip);
-                left.AddRange(skip.Where(Directory.Exists));
+                left.AddRange(skip.Where(Path.Exists));
             }
 
             try { Directory.Delete(from); }
@@ -230,7 +231,7 @@ namespace Roda.Places
             long done = 0;
             try
             {
-                CopyTree(from, to, new HashSet<string>(), ref done, bytesDone, cancel);
+                CopyTree(from, to, null, ref done, bytesDone, cancel);
             }
             catch
             {
@@ -245,22 +246,30 @@ namespace Roda.Places
         public static string SizeText(long bytes) =>
             bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):0.#} GB" : $"{Math.Max(1, bytes >> 20)} MB";
 
-        private static void CopyTree(string src, string dst, HashSet<string> skip, ref long done, IProgress<long> progress, CancellationToken cancel)
+        // skip: what stays behind; a file that cannot be read joins it. Null: everything must come along.
+        private static void CopyTree(string src, string dst, HashSet<string>? skip, ref long done, IProgress<long> progress, CancellationToken cancel)
         {
             Directory.CreateDirectory(dst);
             CopyProtectedAccess(src, dst);
-            foreach (string f in Directory.EnumerateFiles(src)) CopyFile(f, Path.Combine(dst, Path.GetFileName(f)), ref done, progress, cancel);
+            foreach (string f in Directory.EnumerateFiles(src)) CopyFile(f, Path.Combine(dst, Path.GetFileName(f)), skip, ref done, progress, cancel);
             foreach (string d in Directory.EnumerateDirectories(src))
             {
-                if (skip.Contains(d) || IsLink(d)) continue;   // a link is not followed; it is deleted at the old place, not carried over
+                if (skip?.Contains(d) == true || IsLink(d)) continue;   // a link is not followed; it is deleted at the old place, not carried over
                 CopyTree(d, Path.Combine(dst, Path.GetFileName(d)), skip, ref done, progress, cancel);
             }
         }
 
-        private static void CopyFile(string src, string dst, ref long done, IProgress<long> progress, CancellationToken cancel)
+        private static void CopyFile(string src, string dst, HashSet<string>? skip, ref long done, IProgress<long> progress, CancellationToken cancel)
         {
+            FileStream input;
+            try { input = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.Read); }
+            catch (UnauthorizedAccessException) when (skip != null)
+            {
+                skip.Add(src);
+                return;
+            }
             var buffer = new byte[1 << 20];
-            using (var input = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (input)
             using (var output = new FileStream(dst, FileMode.CreateNew, FileAccess.Write))
             {
                 int n;
@@ -306,23 +315,19 @@ namespace Roda.Places
 
         private static void DeleteTree(string path, HashSet<string> skip)
         {
+            if (skip.Contains(path)) return;
             if (File.Exists(path))
             {
                 File.SetAttributes(path, FileAttributes.Normal);
                 File.Delete(path);
                 return;
             }
-            if (skip.Contains(path)) return;
             if (IsLink(path))
             {
                 Directory.Delete(path);   // only the link goes, never what it points to
                 return;
             }
-            foreach (string f in Directory.EnumerateFiles(path))
-            {
-                File.SetAttributes(f, FileAttributes.Normal);
-                File.Delete(f);
-            }
+            foreach (string f in Directory.EnumerateFiles(path)) DeleteTree(f, skip);
             foreach (string d in Directory.EnumerateDirectories(path)) DeleteTree(d, skip);
             if (!Directory.EnumerateFileSystemEntries(path).Any()) Directory.Delete(path);
         }
