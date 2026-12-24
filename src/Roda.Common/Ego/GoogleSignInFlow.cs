@@ -1,5 +1,6 @@
 // Roda addition (24 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace Roda.Common.Ego
@@ -58,7 +59,14 @@ namespace Roda.Common.Ego
             Wait wait = _wait;
             if (wait?.Client == null) return;
             wait.Cancelled = true;
-            await wait.Client.SignInCancelAsync();
+            try
+            {
+                await wait.Client.SignInCancelAsync();
+            }
+            catch (IOException)
+            {
+                // Ego answers the ended sign-in first, and RunAsync then closes the connection this answer was to come on.
+            }
         }
     }
 }
