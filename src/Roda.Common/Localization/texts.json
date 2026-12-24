@@ -2453,6 +2453,7 @@
   "The saved machine did not come back within 2 minutes.": "Den lagrede maskinen kom ikke tilbake innen 2 minutter.",
   "The saved state is kept: Start tries it again, and Start fresh, in the machine's menu, starts without it.": "Den lagrede tilstanden beholdes: Start prøver den igjen, og Start på nytt, i maskinens meny, starter uten den.",
   "QEMU ended right after the machine came back.": "QEMU stoppet rett etter at maskinen kom tilbake.",
+  "The machine stopped while the snapshot was taken. The snapshot could not be used and was deleted. Turn the machine off and start it again, or go back to an earlier snapshot; what was not saved in it is lost.": "Maskinen stoppet da øyeblikksbildet ble tatt. Øyeblikksbildet kunne ikke brukes og ble slettet. Slå maskinen av og start den igjen, eller gå tilbake til et tidligere øyeblikksbilde; det som ikke var lagret i den, er tapt.",
   "The machine stopped right after it came back ({0}).": "Maskinen stoppet rett etter at den kom tilbake ({0}).",
   "There is already a folder {0}.": "Det finnes allerede en mappe {0}.",
   "There is no QEMU on this PC yet. Get Roda's QEMU, or pick one on this PC, in QEMU settings; then make the machine.": "Det er ingen QEMU på denne PC-en ennå. Hent Rodas QEMU, eller velg en på denne PC-en, i QEMU-innstillinger; lag så maskinen.",

@@ -603,6 +603,47 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void GoingBackReportsAMachineThatStopsRightAfter()
+        {
+            using var t = new TempFolder();
+            File.WriteAllText(Path.Combine(t.Path, QemuMachineConfig.PidName), Environment.ProcessId.ToString());
+            var asked = new List<string>();
+            var server = FakeQemu(Path.Combine(t.Path, QemuMachineConfig.QmpName), cmd =>
+            {
+                lock (asked) asked.Add(cmd);
+                return cmd.Contains("query-status") ? "{\"return\": {\"status\": \"paused\", \"running\": false}}" :
+                    cmd.Contains("human-monitor-command") ? "{\"return\": \"\"}" :
+                    "{\"return\": {}}";
+            });
+            var m = new Machine { Kind = MachineKind.Qemu, QemuFolder = t.Path, State = MachineState.Running };
+            string failed = Qemu.GoBack(m, null, new QemuSnapshot { Tag = "roda-1", VmStateSize = 1 });
+            Assert.Contains("paused", failed);
+            Assert.True(server.Wait(5000));
+            Assert.Contains("loadvm roda-1", asked[0]);
+            Assert.Contains("cont", asked[1]);
+        }
+
+        [Fact]
+        public void ASnapshotThatStopsTheMachineIsDeletedAndReported()
+        {
+            using var t = new TempFolder();
+            new QemuMachineConfig { Name = "M" }.Save(t.Path);
+            File.WriteAllText(Path.Combine(t.Path, QemuMachineConfig.PidName), Environment.ProcessId.ToString());
+            string status = "running", deleted = null;
+            var server = FakeQemu(Path.Combine(t.Path, QemuMachineConfig.QmpName), cmd =>
+            {
+                if (cmd.Contains("savevm")) status = "paused";
+                if (cmd.Contains("delvm")) deleted = cmd;
+                return cmd.Contains("query-status") ? "{\"return\": {\"status\": \"" + status + "\"}}" : "{\"return\": \"\"}";
+            });
+            var m = new Machine { Kind = MachineKind.Qemu, QemuFolder = t.Path, State = MachineState.Running };
+            Assert.NotNull(Qemu.TakeSnapshot(m, null, "Before the update"));
+            Assert.True(server.Wait(5000));
+            Assert.Contains("delvm roda-", deleted);
+            Assert.Empty(QemuMachineConfig.Load(t.Path).SnapshotNames);
+        }
+
+        [Fact]
         public void MachineStateFromTheFolder()
         {
             using var t = new TempFolder();
