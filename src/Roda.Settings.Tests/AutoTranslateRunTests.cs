@@ -3,6 +3,7 @@
 // "Settings", "Show desktop" and "Window list" stayed English while the bound texts were Norwegian. This test puts real
 // elements in a real (invisible, off-screen) window and reads what they show.
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,6 +16,11 @@ namespace Roda.Settings.Tests
     [Collection("Language shown")]
     public class AutoTranslateRunTests
     {
+        // The first read of the language also writes it. Done before any test runs: a test on another thread, in the middle of that first
+        // read, wrote English over the Norwegian set below.
+        [ModuleInitializer]
+        internal static void Read_the_language_first() => _ = AutoTranslate.LanguageShown;
+
         [Fact]
         public void Plain_texts_in_a_window_are_shown_in_Norwegian_and_drawing_buttons_get_a_name()
         {
