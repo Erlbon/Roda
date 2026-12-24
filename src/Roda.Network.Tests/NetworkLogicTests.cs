@@ -751,11 +751,11 @@ namespace Roda.Network.Tests
             Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
         }
 
-        /// <summary>The window sits in a menu, and a menu closes on a click that nothing in it takes: beside a slider, on its name.</summary>
+        /// <summary>A flyout sits in a menu, and a menu closes on a click that nothing in it takes: beside a slider, on its name.</summary>
         [Fact]
-        public void A_click_in_the_Brightness_window_does_not_reach_the_menu_around_it() => RailTrayTests.OnSta(() =>
+        public void A_click_in_a_flyout_does_not_reach_the_menu_around_it() => RailTrayTests.OnSta(() =>
         {
-            var flyout = new BrightnessFlyout();
+            var flyout = new BrightnessFlyout();   // its clicks are taken by FlyoutFrame, as every flyout's
             var around = new System.Windows.Controls.Border { Child = flyout };
             bool reached = false;
             around.MouseLeftButtonUp += (s, e) => reached = true;
