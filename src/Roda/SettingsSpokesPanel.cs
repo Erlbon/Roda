@@ -92,7 +92,11 @@ namespace Roda
                 _pnlSpokeRows.Children.Add(row);
                 if (part.Id == _spokeHighlight) highlighted = row;
             }
-            if (highlighted != null) Dispatcher.BeginInvoke(new Action(highlighted.BringIntoView), System.Windows.Threading.DispatcherPriority.Loaded);
+            if (highlighted != null)
+            {
+                UpdateLayout();   // on a page just opened the rows are not in the window yet, and WPF drops the scroll without a word
+                highlighted.BringIntoView();
+            }
         }
 
         // 0 an update is ready, 1 on this PC, 2 can be added, 3 cannot be added now

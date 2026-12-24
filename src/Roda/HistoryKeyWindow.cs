@@ -157,20 +157,10 @@ namespace Roda
                 _copy.Margin = new Thickness(0, 6, 0, 0);
                 _stack.Children.Add(_copy);
 
-                if (_mode == HistoryKeyMode.Change)
-                {
-                    _stack.Children.Add(Warning("Your old chats will not open.",
-                        "Roda cannot convert them to the new key yet. They stay on this PC, locked with the old key. Only chats from now on are saved under the new one. " +
-                        "Write the new key down: if you lose it, those chats cannot be read either."));
-                    _tick.Content = new TextBlock { Text = "I understand my old chats will stay closed.", TextWrapping = TextWrapping.Wrap };
-                    _go.Content = "Change key";
-                }
-                else
-                {
-                    _stack.Children.Add(Warning(null, LostKeyNotice));
-                    _tick.Content = new TextBlock { Text = "I understand that a lost key means unreadable history.", TextWrapping = TextWrapping.Wrap };
-                    _go.Content = "Make key";
-                }
+                bool change = _mode == HistoryKeyMode.Change;
+                _stack.Children.Add(Warning(change ? "Garrio moves your saved chats to the new key." : null, LostKeyNotice));
+                _tick.Content = new TextBlock { Text = "I understand that a lost key means unreadable history.", TextWrapping = TextWrapping.Wrap };
+                _go.Content = change ? "Change key" : "Make key";
             }
 
             if (_mode == HistoryKeyMode.Blank || _mode == HistoryKeyMode.Make || _mode == HistoryKeyMode.Change)
@@ -239,7 +229,9 @@ namespace Roda
                 case HistoryKeyMode.Change:
                     if (!_secrets.ChangeHistoryKey(_old.Value, _key.Value))
                     {
-                        _problem.Text = "The old key is not the key Roda holds.";
+                        _problem.Text = _secrets.KeyChangeWaits
+                            ? "Garrio has not finished the last change of key. Start or update Garrio, and try again."
+                            : "The old key is not the key Roda holds.";
                         _problem.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                         _go.IsEnabled = true;
                         return;

@@ -12,6 +12,7 @@ namespace Roda.Common.Garrio
     {
         public const string DefaultPrefix = "Roda/Garrio";
         public const string EgoHistoryKeyId = "garrio/history-key";
+        public const string EgoOldHistoryKeyId = "garrio/history-key-old";
         public const string EgoPlainConfirmedId = "garrio/history-plain-confirmed";
 
         /// <summary>Process-wide Spoke-Ego secret store wired at Roda startup (null in tests or when Ego is disabled).</summary>
@@ -43,6 +44,7 @@ namespace Roda.Common.Garrio
         public event Action<EgoGrantRevokedEvent> GrantRevoked;
 
         private string HistoryKeyTarget => _prefix + "/history-key";
+        private string OldHistoryKeyTarget => _prefix + "/history-key-old";
         private string PlainConfirmedTarget => _prefix + "/history-plain-confirmed";
         private string AccountTarget(string protocol, string name) => _prefix + "/account/" + protocol + "/" + name;
         private static string EgoAccountId(string protocol, string name) =>
@@ -52,6 +54,25 @@ namespace Roda.Common.Garrio
         public string HistoryKey => _store != null
             ? _store.Read(EgoHistoryKeyId, "Open chat history archive")
             : WindowsCredentials.Read(HistoryKeyTarget);
+
+        /// <summary>The key before <see cref="HistoryKey"/>, held from a change of key until the engine has moved every saved
+        /// chat to the new one; null when no change waits for that.</summary>
+        public string OldHistoryKey => !KeyChangeWaits ? null
+            : _store != null ? _store.Read(EgoOldHistoryKeyId, "Move the saved chats to the new key")
+            : WindowsCredentials.Read(OldHistoryKeyTarget);
+
+        /// <summary>True while a change of key waits for the engine, also when Ego does not give the old key.</summary>
+        public bool KeyChangeWaits => _store != null
+            ? _store.Exists(EgoOldHistoryKeyId)
+            : WindowsCredentials.Read(OldHistoryKeyTarget) != null;
+
+        /// <summary>The engine has moved every saved chat to the new key, or the old key turned out to open none.</summary>
+        public void ForgetOldHistoryKey()
+        {
+            if (!KeyChangeWaits) return;
+            if (_store != null) _store.Delete(EgoOldHistoryKeyId);
+            else WindowsCredentials.Delete(OldHistoryKeyTarget);
+        }
 
         /// <summary>True when the user was warned and confirmed that history is kept unencrypted (a blank password, 3112).</summary>
         public bool HistoryPlainConfirmed => _store != null
@@ -68,6 +89,12 @@ namespace Roda.Common.Garrio
         /// <summary>Stores the key and drops any earlier "unencrypted" confirm.</summary>
         public void SetHistoryKey(string key)
         {
+            ForgetOldHistoryKey();
+            StoreHistoryKey(key);
+        }
+
+        private void StoreHistoryKey(string key)
+        {
             if (_store != null)
             {
                 _store.Write(EgoHistoryKeyId, "Chat history key", key, "spoke-garrio");
@@ -81,19 +108,23 @@ namespace Roda.Common.Garrio
             HistoryChanged?.Invoke(this);
         }
 
-        /// <summary>3235A: stores <paramref name="newKey"/> only when <paramref name="oldKey"/> is the key held now. The engine
-        /// cannot re-encrypt old archives yet, so they stay closed under the old key.</summary>
+        /// <summary>3235A: stores <paramref name="newKey"/> only when <paramref name="oldKey"/> is the key held now and
+        /// the change before this one is finished. The old key is kept, and kept first, until the engine has moved the saved chats.</summary>
         public bool ChangeHistoryKey(string oldKey, string newKey)
         {
             string held = HistoryKey;
-            if (held == null || !string.Equals(held, oldKey, StringComparison.Ordinal)) return false;
-            SetHistoryKey(newKey);
+            if (held == null || !string.Equals(held, oldKey, StringComparison.Ordinal) || KeyChangeWaits) return false;
+            if (string.Equals(oldKey, newKey, StringComparison.Ordinal)) return true;
+            if (_store != null) _store.Write(EgoOldHistoryKeyId, "Chat history key before the change", oldKey, "spoke-garrio");
+            else WindowsCredentials.Write(OldHistoryKeyTarget, oldKey);
+            StoreHistoryKey(newKey);
             return true;
         }
 
         /// <summary>Records that the user was warned and confirmed unencrypted history. Call it only after that confirm.</summary>
         public void ConfirmPlainHistory()
         {
+            ForgetOldHistoryKey();
             if (_store != null)
             {
                 _store.Delete(EgoHistoryKeyId);
@@ -110,6 +141,7 @@ namespace Roda.Common.Garrio
         /// <summary>Forgets the key and the confirm: history stays closed until the user chooses again.</summary>
         public void ForgetHistoryKey()
         {
+            ForgetOldHistoryKey();
             if (_store != null)
             {
                 _store.Delete(EgoHistoryKeyId);
