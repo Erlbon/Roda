@@ -103,7 +103,7 @@ namespace Roda.ActionCentre
                 DockPanel.SetDock(winLink, Dock.Right);
                 actions.Children.Add(winLink);
 
-                var startBtn = EgoSmallButton("Start Spoke-Ego", () => TryStartEgoDaemon());
+                var startBtn = EgoSmallButton("Start Spoke-Ego", () => StartEgoAndWait(actions));
                 actions.Children.Add(startBtn);
                 root.Children.Add(actions);
 
@@ -117,11 +117,16 @@ namespace Roda.ActionCentre
             {
                 statusText.Text = "Running";
 
-                // 3864A: optional All / Personal / Work filter strip
-                var filters = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-                filters.Children.Add(EgoSmallButton("All", () => { _egoProfileFilter = "all"; _ = RefreshEgoPanelAsync(); }));
-                filters.Children.Add(EgoSmallButton("Personal", () => { _egoProfileFilter = "personal"; _ = RefreshEgoPanelAsync(); }));
-                filters.Children.Add(EgoSmallButton("Work", () => { _egoProfileFilter = "work"; _ = RefreshEgoPanelAsync(); }));
+                // 3864A: optional All / Personal / Work filter strip; segments share the width (three ordinary buttons
+                // did not fit, VM test 24 Dec 2026) and the chosen one is marked
+                var filters = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 8) };
+                foreach (var (text, filter) in new[] { ("All", "all"), ("Personal", "personal"), ("Work", "work") })
+                {
+                    var segment = new Button { Content = text, FontSize = 11, Tag = _egoProfileFilter == filter ? "sel" : null };
+                    if (TryFindResource("RodaSegment") is Style segmentStyle) segment.Style = segmentStyle;
+                    segment.Click += (s, e) => { _egoProfileFilter = filter; _ = RefreshEgoPanelAsync(); };
+                    filters.Children.Add(segment);
+                }
                 root.Children.Add(filters);
 
                 EgoSecretMeta[] secrets = await client.ListSecretsMetaAsync();
@@ -327,7 +332,34 @@ namespace Roda.ActionCentre
             await RefreshEgoPanelAsync();
         }
 
-        private void TryStartEgoDaemon()
+        /// <summary>Starts Ego and shows the wheel and the time waited until its pipe answers (at most 30 seconds), then the
+        /// panel again. One look after half a second was too soon: the panel stayed on "Not running" (VM test, 24 Dec 2026).</summary>
+        private async void StartEgoAndWait(Panel actions)
+        {
+            if (!TryStartEgoDaemon()) return;
+
+            DateTime started = DateTime.UtcNow;
+            string Waited() { TimeSpan t = DateTime.UtcNow - started; return $"{(int)t.TotalMinutes}:{t.Seconds:00}"; }
+            var waited = new TextBlock { Text = Waited(), FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(new Roda.Common.Loading.RodaWheel { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0) });
+            row.Children.Add(waited);
+            actions.Children.Clear();
+            actions.Children.Add(row);
+
+            while (DateTime.UtcNow - started < TimeSpan.FromSeconds(30))
+            {
+                await Task.Delay(500);
+                waited.Text = Waited();
+                EgoPipeClient answer = await EgoPipeClient.TryConnectAsync(timeoutMs: 250);
+                if (answer == null) continue;
+                await answer.DisposeAsync();
+                break;
+            }
+            _ = RefreshEgoPanelAsync();
+        }
+
+        private bool TryStartEgoDaemon()
         {
             try
             {
@@ -345,10 +377,11 @@ namespace Roda.ActionCentre
                         UseShellExecute = false,
                         CreateNoWindow = true
                     });
-                    _ = Task.Delay(500).ContinueWith(_ => Dispatcher.InvokeAsync(() => _ = RefreshEgoPanelAsync()));
+                    return true;
                 }
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: ego-daemon did not start: " + ex.Message); }
+            return false;
         }
 
         private static void OpenWindowsAccountSettings()

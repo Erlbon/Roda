@@ -142,6 +142,49 @@ namespace Roda.Settings.Tests
             }
         }
 
+        [Fact]
+        public async Task ARefusedKeyIsStillAKey_AndTheChoiceNeverAsksForIt()
+        {
+            string pipeName = "Roda.Ego.Refused." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName) { RefusesReading = true };
+            daemon.Put("garrio/history-key", "the real key", DateTimeOffset.UtcNow);
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            var secrets = new GarrioSecrets(store);
+
+            Assert.Equal(HistoryChoice.Key, secrets.Choice);
+            Assert.Equal(0, daemon.Reads);   // Settings shows the page without asking for the key
+            Assert.Null(secrets.HistoryKey);   // the person said no
+            Assert.Equal(HistoryChoice.Key, secrets.Choice);   // so "Make a key..." stays off: no new key over the real one
+            Assert.Equal("History closed: the key was not handed out", HistoryKeyRules.Describe(GarrioHistoryState.KeyRefused, secrets.Choice).Title);
+        }
+
+        [Fact]
+        public async Task AMoveThatDidNotFinishIsTriedAgain_AndCredentialManagersKeyCountsMeanwhile()
+        {
+            string pipeName = "Roda.Ego.Move." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestMove-" + Guid.NewGuid().ToString("N");
+            string legacyKey = legacyPrefix + "/Garrio/history-key";
+            WindowsCredentials.Write(legacyKey, "the key from before Ego");
+            await using var daemon = new MockEgoPipeDaemon(pipeName) { MoveFailures = 1 };
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, legacyPrefix);
+            try
+            {
+                Assert.True(store.TryConnect());   // kept although the move failed: Ego asks its questions through it
+                Assert.True(store.Exists("garrio/history-key"));
+                Assert.Equal("the key from before Ego", store.Read("garrio/history-key"));
+
+                _ = store.StayConnectedAsync(TimeSpan.FromMilliseconds(50));
+                await Until(() => WindowsCredentials.Read(legacyKey) == null);
+                Assert.Equal("the key from before Ego", store.Read("garrio/history-key"));
+            }
+            finally
+            {
+                DeleteAll(legacyPrefix);
+            }
+        }
+
         private static async Task Until(Func<bool> condition)
         {
             for (int i = 0; i < 200 && !condition(); i++) await Task.Delay(25);
@@ -342,6 +385,14 @@ namespace Roda.Settings.Tests
             /// <summary>As the real one for a key it has no standing permission for: the person is asked first.</summary>
             public bool AsksBeforeReading { get; set; }
 
+            /// <summary>As the real one after a Deny or a failed Windows Hello.</summary>
+            public bool RefusesReading { get; set; }
+
+            /// <summary>How many moves from Credential Manager fail before one works.</summary>
+            public int MoveFailures { get; set; }
+
+            public int Reads { get; private set; }
+
             public void Start()
             {
                 var first = new NamedPipeServerStream(_pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
@@ -392,6 +443,17 @@ namespace Roda.Settings.Tests
                         // Verify replay meta envelope is always sent
                         Assert.True(p.TryGetProperty("meta", out JsonElement meta));
                         Assert.Equal(32, meta.GetProperty("nonce").GetString().Length);
+
+                        if (method == "secret.get") Reads++;
+                        if ((method == "secret.get" && RefusesReading) || (method == "secret.migrate_batch" && MoveFailures > 0))
+                        {
+                            if (method == "secret.migrate_batch") MoveFailures--;
+                            var error = method == "secret.get"
+                                ? new { code = -32003, message = "Denied" }
+                                : new { code = -32603, message = "The vault is not ready" };
+                            await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, error }, ct).ConfigureAwait(false);
+                            continue;
+                        }
 
                         if (method == "secret.get" && AsksBeforeReading)
                         {

@@ -45,6 +45,9 @@ namespace Roda.Common.Garrio
         WrongKey,
         /// <summary>A saved archive is damaged or in use: history is closed as with a wrong key, but no key helps.</summary>
         Unreadable,
+        /// <summary>A key is stored, but Spoke-Ego did not hand it out (the person said no, or Windows Hello failed): history
+        /// stays closed and the key is kept. No new key is asked for.</summary>
+        KeyRefused,
         OpenEncrypted,
         OpenPlain
     }
@@ -123,12 +126,14 @@ namespace Roda.Common.Garrio
         public event Action<GarrioHistoryState> HistoryStateChanged;
 
         /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
-        /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded. It runs
+        /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded; a stored key
+        /// that Spoke-Ego did not hand out gives KeyRefused, so no new key is asked for over it. It runs
         /// by itself after every "ready" (every connect), and again when the user makes or changes the key.</summary>
         public void OpenHistory()
         {
             string key = _options.Secrets.HistoryKey;
             if (key != null) Send("history_open", ("password", key));
+            else if (_options.Secrets.HistoryKeyHeld) SetHistory(GarrioHistoryState.KeyRefused);
             else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
             else SetHistory(GarrioHistoryState.KeyNeeded);
         }

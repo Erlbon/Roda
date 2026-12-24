@@ -48,7 +48,8 @@ namespace Roda.Common.Garrio
         private static string EgoAccountId(string protocol, string name) =>
             "garrio/account/" + EgoMigrator.SanitizePath(protocol + "/" + name);
 
-        /// <summary>The archive's password, or null when the user has not made one.</summary>
+        /// <summary>The archive's password, or null when the user has not made one or Spoke-Ego did not hand it out
+        /// (see <see cref="HistoryKeyHeld"/>).</summary>
         public string HistoryKey => _store != null
             ? _store.Read(EgoHistoryKeyId, "Open chat history archive")
             : WindowsCredentials.Read(HistoryKeyTarget);
@@ -58,8 +59,15 @@ namespace Roda.Common.Garrio
             ? _store.Exists(EgoPlainConfirmedId)
             : WindowsCredentials.Read(PlainConfirmedTarget) != null;
 
-        /// <summary>What is held now: a key, the confirm for unencrypted history, or neither.</summary>
-        public HistoryChoice Choice => HistoryKey != null ? HistoryChoice.Key : HistoryPlainConfirmed ? HistoryChoice.Plain : HistoryChoice.None;
+        /// <summary>True when a key is stored, whether or not Spoke-Ego would hand it out now. It never asks the person.</summary>
+        public bool HistoryKeyHeld => _store != null
+            ? _store.Exists(EgoHistoryKeyId)
+            : WindowsCredentials.Read(HistoryKeyTarget) != null;
+
+        /// <summary>What is held now: a key, the confirm for unencrypted history, or neither. It does not read the key, so it
+        /// never asks the person, and a refused key is still a key (before 24 Dec 2026 it read the key: opening Settings
+        /// asked for it, and after a Deny the page offered to make a new key over the real one).</summary>
+        public HistoryChoice Choice => HistoryKeyHeld ? HistoryChoice.Key : HistoryPlainConfirmed ? HistoryChoice.Plain : HistoryChoice.None;
 
         /// <summary>Raised after the user made, changed, chose a blank, or forgot the key (3230A). A <see cref="GarrioClient"/>
         /// that is connected opens history again with what is now held. Static: the screen and the client hold separate instances.</summary>
