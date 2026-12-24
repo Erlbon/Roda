@@ -8,7 +8,7 @@ using System.Windows.Threading;
 namespace Roda.Common.Loading
 {
     /// <summary>One side's status. While something is waited for, the wheel rolls beside the elapsed time in large type,
-    /// with a percent when the work can say one; what is being done stands on a line of its own below (Erlend, 23 Dec
+    /// with a percent when the work can say one; what is being done stands on a line of its own below (the owner, 23 Dec
     /// 2026: a time in the middle of a sentence is hard to read).</summary>
     public sealed class WaitLine : StackPanel
     {

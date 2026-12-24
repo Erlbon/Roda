@@ -129,7 +129,7 @@ namespace Roda.ActionCentre.Printers
         }
 
         /// <summary>Windows' "Let Windows manage my default printer": on unless the user turned it off (a value of 1 in the
-        /// user's Windows key). While it is on, Windows makes the printer used last the default.</summary>
+        /// user's Windows key).</summary>
         private static bool WindowsChoosesTheDefault()
         {
             using RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows NT\CurrentVersion\Windows");
