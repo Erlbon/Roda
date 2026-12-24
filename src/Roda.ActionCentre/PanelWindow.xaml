@@ -331,7 +331,7 @@
                 <DockPanel Grid.Row="0" Margin="0,2,0,6">
                     <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{DynamicResource RodaLinkButton}" Click="Clear_Click"/>
                     <!-- 10 Dec 2026 (Erlend): the History / "< Back to alerts" link lives here, in the list's own header, not in
-                         the footer beside the name, where it cut the name to "Erlend Bonderuc" -->
+                         the footer beside the name, where it cut a long name short -->
                     <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{DynamicResource RodaLinkButton}" Margin="0,0,8,0"
                             Click="History_Click"/>
                     <TextBlock x:Name="ListTitle" Foreground="{DynamicResource RodaBarMuted}" FontSize="12"/>
