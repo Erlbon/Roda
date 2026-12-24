@@ -43,6 +43,10 @@ namespace Roda.VirtualDesktops
         /// button is Windows' (the main screen, a room, or when off).</summary>
         IReadOnlyList<DesktopInfo> RowFor(string device);
 
+        /// <summary>The desktop under the room on this screen, whose number the screen keeps; null when it is no room, or
+        /// when off. The button there still steps through Windows' desktops.</summary>
+        DesktopInfo RoomDesktop(string device);
+
         /// <summary>The screens with desktops and the main screen, the button's own first (2349B); rooms left out.</summary>
         IReadOnlyList<ScreenDesktopGroup> Groups(string buttonDevice);
 
