@@ -397,6 +397,7 @@ namespace Roda.MenuBar
                 System.Threading.Thread.Sleep(500);
                 using Process running = RunningApp(app.Package);
                 using Process shown = FindProcess(app);
+                if (shown != null) SetForegroundWindow(shown.MainWindowHandle);   // after a double-click Windows opens it behind the others
                 if (running == null || shown != null) return;
             }
         }
