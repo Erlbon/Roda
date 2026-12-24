@@ -21,7 +21,7 @@ namespace Roda.ActionCentre
     {
         private IPhoneRoom _phone;
         private string _phoneView = PhoneRoomRules.Screen;
-        private DecoBorder _dockSpot;        // where the docked screen goes (2740A), while it is drawn
+        private DockSpot _phoneDock;         // where the docked screen goes (2740A), while it is drawn
         private DispatcherTimer _dockGrace;  // stops the docked screen a while after the panel closed
         private bool _phoneScrollHooked;
 
@@ -336,7 +336,7 @@ namespace Roda.ActionCentre
         // phone-shaped picture; a click on it shows the screen in its own window. Under it Android's three buttons (2741A).
         private void DrawScreen(PhoneRoomStage stage)
         {
-            _dockSpot = null;
+            _phoneDock.Forget();
             if (PhoneRoomRules.Docks(_room, stage, _phoneView, _phone.OwnWindow))
             {
                 DrawDockSpot();
@@ -441,35 +441,19 @@ namespace Roda.ActionCentre
             if (!_phoneScrollHooked)
             {
                 _phoneScrollHooked = true;
-                PhoneScroll.SizeChanged += (s, e) => { if (_dockSpot != null && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) RebuildPhone(); };
+                PhoneScroll.SizeChanged += (s, e) => { if (_phoneDock.Drawn && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) RebuildPhone(); };
             }
-            var wait = Muted("Showing the screen...", 12);
-            wait.HorizontalAlignment = HorizontalAlignment.Center;
-            wait.VerticalAlignment = VerticalAlignment.Center;
-            _dockSpot = new DecoBorder
-            {
-                Height = DockSpotHeight(), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
-                Background = Brushes.Black, Margin = new Thickness(0, 0, 0, 6), Child = wait,
-            };
-            _dockSpot.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            _dockSpot.SizeChanged += (s, e) => PlaceDocked();
-            PhoneBody.Children.Add(_dockSpot);
+            PhoneBody.Children.Add(_phoneDock.Draw(Muted("Showing the screen...", 12), PlaceDocked));
         }
 
         /// <summary>The spot's height in DIP: the room's height less Android's three buttons under it.</summary>
         private double DockSpotHeight() => Math.Max(240, PhoneScroll.ActualHeight - 52);
 
-        /// <summary>The panel's width for the room and view shown now (PhoneRoomRules.PanelWidth).</summary>
-        private double RoomWidth() =>
-            PhoneRoomRules.PanelWidth(_room, _phone?.Stage ?? PhoneRoomStage.NoPhone, _phoneView, _phone?.OwnWindow ?? false, PanelWidthDip, DockedWidth());
-
-        /// <summary>The width that fits the docked screen to its spot's height (PhoneRoomRules.DockedWidth), at most half
-        /// the work area of the panel's screen.</summary>
-        private double DockedWidth()
-        {
-            double max = System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea.Width / VisualTreeHelper.GetDpi(this).DpiScaleX / 2;
-            return PhoneRoomRules.DockedWidth(DockSpotHeight(), _phone?.ScreenAspect ?? 0, PanelWidthDip, max);
-        }
+        /// <summary>The panel's width for the room and view shown now: the Phone room's (PhoneRoomRules.PanelWidth), or the Android
+        /// room's while an app is docked (AndroidDocking.PanelWidth).</summary>
+        private double RoomWidth() => _room == PanelRooms.Android
+            ? AndroidDocking.PanelWidth(AndroidShowsDocked, PanelWidthDip, _androidDock.Width(AndroidDockedAspect(), PanelWidthDip))
+            : PhoneRoomRules.PanelWidth(_room, _phone?.Stage ?? PhoneRoomStage.NoPhone, _phoneView, _phone?.OwnWindow ?? false, PanelWidthDip, _phoneDock.Width(_phone?.ScreenAspect ?? 0, PanelWidthDip));
 
         private bool DockWanted => _phone != null && IsShown && !_sliding && PhoneRoomRules.Docks(_room, _phone.Stage, _phoneView, _phone.OwnWindow);
 
@@ -481,6 +465,7 @@ namespace Roda.ActionCentre
         {
             bool docks = _phone != null && PhoneRoomRules.Docks(_room, _phone.Stage, _phoneView, _phone.OwnWindow);
             SetWidth(RoomWidth());
+            UpdateAndroidDock();
             if (_phone == null) return;
             if (docks && IsShown)
             {
@@ -501,16 +486,6 @@ namespace Roda.ActionCentre
             if (!_dockGrace.IsEnabled) _dockGrace.Start();
         }
 
-        /// <summary>The docked screen's place in device pixels: the spot, less its line, fitted to the phone's shape.</summary>
-        private (int X, int Y, int Width, int Height) DockRect()
-        {
-            if (_dockSpot == null || !_dockSpot.IsVisible || _dockSpot.ActualWidth < 10 || PresentationSource.FromVisual(_dockSpot) == null) return (0, 0, 0, 0);
-            Point corner = _dockSpot.PointToScreen(new Point(2, 2));
-            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-            return PhoneRoomRules.Fit((int)Math.Round(corner.X), (int)Math.Round(corner.Y),
-                                      (int)Math.Round((_dockSpot.ActualWidth - 4) * scale), (int)Math.Round((_dockSpot.ActualHeight - 4) * scale), _phone.ScreenAspect);
-        }
-
         /// <summary>Puts the docked screen over its spot, above the panel (after the panel moved, slid in, or changed),
         /// and starts it there when it does not run yet. 14 Dec 2026: the start waits for the spot's size, as a spot
         /// drawn anew has none until layout; before, it came only when a width change happened to lay the panel out
@@ -518,7 +493,7 @@ namespace Roda.ActionCentre
         private void PlaceDocked()
         {
             if (!DockWanted) return;
-            var r = DockRect();
+            var r = _phoneDock.Rect(_phone.ScreenAspect);
             if (r.Width <= 0 || r.Height <= 0) return;
             IntPtr hwnd = _phone.DockedWindow;
             if (hwnd == IntPtr.Zero) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height), tell: false);
@@ -532,7 +507,11 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>The panel is in place (slid in, or moved): the docked screen follows.</summary>
-        private void OnPanelPlaced() => PlaceDocked();
+        private void OnPanelPlaced()
+        {
+            PlaceDocked();
+            PlaceAndroidDocked();
+        }
 
         /// <summary>Back, Home and Recent apps, drawn as Android draws them: a triangle, a ring and a square.</summary>
         private FrameworkElement NavButtons(PhoneRoomStage stage)

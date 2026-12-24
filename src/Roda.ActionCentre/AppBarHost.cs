@@ -88,7 +88,18 @@ namespace Roda.ActionCentre
             _desktops = Roda.VirtualDesktops.DesktopService.Start();
             _desktops.Changed += OnDesktopsChanged;
             _panel.AllDesktopsChanged += OnDesktopsChanged;
+            Roda.Interop.DockedWindows.Listed = () => AndroidRooms.Current?.DockedWindows ?? Array.Empty<IntPtr>();
+            Roda.Interop.DockedWindows.Show = ShowDocked;
             if (_options.Pinned) Open(manual: true);
+        }
+
+        /// <summary>A press on a docked Android app's button (2664C): the panel opens on the app (4241A: it was hidden with the panel).</summary>
+        private bool ShowDocked(IntPtr window)
+        {
+            if (_panel == null || !_panel.ShowDocked(window)) return false;
+            if (_panel.IsShown) _trigger.OpenManually(DateTime.Now);   // the pointer left the panel for the bar: it must not close under the press
+            else Open(manual: true);
+            return true;
         }
 
         private Roda.VirtualDesktops.DesktopService _desktops;

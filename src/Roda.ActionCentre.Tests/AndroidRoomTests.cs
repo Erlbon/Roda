@@ -170,4 +170,59 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal("F-Droid warns about this app", StoreRules.Warning("SockSelling", null));
         }
     }
+
+    public class AndroidDockingTests
+    {
+        [Theory]
+        [InlineData(AndroidTileSize.Phone, AndroidPlace.Auto, true)]
+        [InlineData(AndroidTileSize.LargePhone, AndroidPlace.Auto, true)]
+        [InlineData(AndroidTileSize.Tablet, AndroidPlace.Auto, false)]
+        [InlineData(AndroidTileSize.Tablet, AndroidPlace.Docked, true)]
+        [InlineData(AndroidTileSize.Phone, AndroidPlace.OwnWindow, false)]
+        [InlineData(AndroidTileSize.LargePhone, AndroidPlace.OwnWindow, false)]
+        public void ATabletOpensInItsOwnWindowUnlessDockedAndWhatTheMenuChoseStays(AndroidTileSize size, AndroidPlace place, bool docks) =>
+            Assert.Equal(docks, AndroidDocking.Docks(size, place));
+
+        [Fact]
+        public void AnAppThatRunsInAWindowOfItsOwnIsBroughtForwardNeverStartedAgainInThePanel()
+        {
+            Assert.Equal(AndroidOpen.Dock, AndroidDocking.Open(running: false, runningDocked: false, docks: true));
+            Assert.Equal(AndroidOpen.OwnWindow, AndroidDocking.Open(running: false, runningDocked: false, docks: false));
+            Assert.Equal(AndroidOpen.ShowDocked, AndroidDocking.Open(running: true, runningDocked: true, docks: true));
+            Assert.Equal(AndroidOpen.ShowDocked, AndroidDocking.Open(running: true, runningDocked: true, docks: false));
+            Assert.Equal(AndroidOpen.BringForward, AndroidDocking.Open(running: true, runningDocked: false, docks: true));
+            Assert.Equal(AndroidOpen.BringForward, AndroidDocking.Open(running: true, runningDocked: false, docks: false));
+        }
+
+        [Fact]
+        public void TheAppTakesTheRoomOnlyWhileTheAndroidRoomShowsItAndTheListIsNotWanted()
+        {
+            Assert.True(AndroidDocking.Shows(PanelRooms.Android, docked: true, listWanted: false));
+            Assert.False(AndroidDocking.Shows(PanelRooms.Android, docked: true, listWanted: true));
+            Assert.False(AndroidDocking.Shows(PanelRooms.Android, docked: false, listWanted: false));
+            Assert.False(AndroidDocking.Shows(PanelRooms.Programs, docked: true, listWanted: false));
+            Assert.False(AndroidDocking.Shows(PanelRooms.Phone, docked: true, listWanted: false));
+        }
+
+        [Fact]
+        public void ThePanelFollowsTheRoomsHeightForTheAppAndNarrowsWithoutIt()
+        {
+            const double narrow = 260;
+            // a tall room: the phone-sized app (420 by 760 and its 40 DIP Back bar) is as tall as the spot, the panel just wide enough
+            double phone = DockRules.Width(754, AndroidDocking.Aspect(AndroidTileSize.Phone), narrow, 800);
+            Assert.Equal(423, phone);
+            // a short room stays at the narrow width, and a tablet is a wider shape than a phone, so a wider panel
+            Assert.Equal(narrow, DockRules.Width(400, AndroidDocking.Aspect(AndroidTileSize.Phone), narrow, 800));
+            Assert.True(DockRules.Width(754, AndroidDocking.Aspect(AndroidTileSize.Tablet), narrow, 800) > phone);
+            Assert.Equal(phone, AndroidDocking.PanelWidth(shows: true, narrow, phone));
+            Assert.Equal(narrow, AndroidDocking.PanelWidth(shows: false, narrow, phone));
+        }
+
+        [Fact]
+        public void TheAppWindowIsPlacedAtItsOwnShapeInsideTheSpot()
+        {
+            // a wide spot: the height decides, the 420 by 800 window (display and Back bar) is centred
+            Assert.Equal((90, 0, 420, 800), DockRules.Fit(0, 0, 600, 800, AndroidDocking.Aspect(AndroidTileSize.Phone)));
+        }
+    }
 }

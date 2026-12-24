@@ -183,6 +183,7 @@ namespace Roda.MenuBar
                     bool canGet = engine.Can(AesopFenestraFeature.FDroid);   // asks for the features once, off the UI thread
                     lock (_gate) _storeNeedsNewer = !canGet;
                     Dictionary<string, int> sizes = Sizes();
+                    Dictionary<string, int> places = Places();
                     HashSet<string> shortcuts = new HashSet<string>(SafeShortcuts());
                     List<Process> running = AesopFenestraProcesses();
                     try
@@ -192,6 +193,7 @@ namespace Roda.MenuBar
                         string png = EnsureIcon(engine, app.Package);
                         // repaired, made by a terminal install, or of another size than the app has now
                         if (!shortcuts.Contains(AesopFenestraArgs.ShortcutArguments(RodaDrive.Android, app.Package, SizeFor(engine, app.Package)))) WriteShortcut(engine, app, png);
+                        bool docked = IsDockedRunning(app.Package);
                         tiles.Add(new AndroidTile
                         {
                             Package = app.Package,
@@ -200,8 +202,10 @@ namespace Roda.MenuBar
                             AppSize = app.SourceSize,
                             DataSize = app.DataSize,
                             Icon = LoadIcon(png),
-                            IsRunning = FindWindow(running, app) != IntPtr.Zero,
+                            IsRunning = docked || FindWindow(running, app) != IntPtr.Zero,
+                            IsDocked = docked,
                             Size = sizes.TryGetValue(app.Package, out int s) ? (AndroidTileSize)s : AndroidTileSize.Phone,
+                            Place = places.TryGetValue(app.Package, out int place) ? (AndroidPlace)place : AndroidPlace.Auto,
                         });
                     }
                     }
@@ -348,7 +352,7 @@ namespace Roda.MenuBar
                 if (found == null && FindWindow(new[] { p }, app.Package, app.Name) != IntPtr.Zero) found = p;
                 else p.Dispose();   // the ones after the match too: returning inside the loop left them undisposed
             }
-            return found;
+            return found ?? _instance?.DockedProcess(app.Package);   // a hidden docked window has no title to find it by
         }
 
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
@@ -360,6 +364,12 @@ namespace Roda.MenuBar
             if (IsBeingChanged(app.Package))
             {
                 RodaMessage.Show(L("{0} is being updated. Open it again in a moment.", app.Name), L("Android apps"), RodaMessageImage.Information);
+                return;
+            }
+            if (IsDockedRunning(app.Package))
+            {
+                IntPtr docked = DockedWindowOf(app.Package);
+                if (docked != IntPtr.Zero) Roda.Interop.DockedWindows.Show(docked);   // the panel opens on it
                 return;
             }
             using (Process p = FindProcess(app))
@@ -443,7 +453,7 @@ namespace Roda.MenuBar
                 if (p == null) return;
                 try
                 {
-                    p.CloseMainWindow();
+                    CloseApp(p, app.Package);
                     if (!p.WaitForExit(3000)) p.Kill();   // as Android's "Force stop"
                 }
                 catch (Exception ex) { ShellLogger.Warning($"Android room: stop {app.Package}: {ex.Message}"); }
@@ -633,7 +643,7 @@ namespace Roda.MenuBar
             bool alsoData = w.AlsoData || !canKeep;
             Task.Run(() =>
             {
-                using (Process p = FindProcess(app)) { try { if (p != null) { p.CloseMainWindow(); if (!p.WaitForExit(3000)) p.Kill(); } } catch { } }
+                using (Process p = FindProcess(app)) { try { if (p != null) { CloseApp(p, app.Package); if (!p.WaitForExit(3000)) p.Kill(); } } catch { } }
                 AesopFenestraResult r = engine.Uninstall(app.Package, keepData: !alsoData);
                 if (!r.Ok)
                 {

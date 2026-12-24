@@ -20,6 +20,8 @@
             <Geometry x:Key="IconPhoneOwnWindow">M14 4h6v6 M20 4l-8 8 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5</Geometry>
             <Geometry x:Key="IconPhoneDockIn">M20 4l-8 8 M12 6v6h6 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5</Geometry>
             <Geometry x:Key="IconPhoneStopUsing">M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M3 3l18 18</Geometry>
+            <!-- the docked Android app's line (4243A): Stop is a square -->
+            <Geometry x:Key="IconAppStop">M6 6h12v12H6z</Geometry>
 
             <!-- A program line, or a window title line under it (1816A): full width, left-aligned, a segment that stretches. -->
             <Style x:Key="LineButton" TargetType="Button" BasedOn="{StaticResource RodaSegment}">
@@ -99,6 +101,16 @@
                         <StackPanel x:Name="DrawerToStore"/>
                     </StackPanel>
                 </ScrollViewer>
+                <!-- 4243A: an app docked in the panel takes the whole room (Grid.RowSpan), with a thin line above it:
+                     "All apps" at the left, "Open in its own window" and "Stop" at the right. AppBarPanel.Android.cs fills it. -->
+                <Grid x:Name="DockedArea" Grid.Row="0" Grid.RowSpan="5" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel x:Name="DockedLine" Grid.Row="0" Margin="-6,0,-6,4"/>
+                    <Border x:Name="DockedBody" Grid.Row="1" VerticalAlignment="Top"/>
+                </Grid>
                 <ScrollViewer x:Name="InfoScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" Margin="-6,0,-6,0">
                     <StackPanel x:Name="InfoPage"/>
                 </ScrollViewer>
@@ -109,7 +121,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <Border Grid.Row="4" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
+                <Border x:Name="AndroidFoot" Grid.Row="4" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
                     <StackPanel Margin="-6,6,-6,0">
                         <!-- 4230A: one plain line above "Add app...", no menu -->
                         <Button x:Name="GetAppsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="GetApps_Click">

@@ -792,6 +792,7 @@ namespace Roda.Taskbar
         private void ActivateHere(RodaBarEntry entry)
         {
             entry.AttentionLatched = false;
+            if (Roda.Interop.DockedWindows.Show(entry.Handle)) return;   // an Android app docked in the program panel: the panel opens on it (2664C)
             if (entry.Window != null)
             {
                 try
