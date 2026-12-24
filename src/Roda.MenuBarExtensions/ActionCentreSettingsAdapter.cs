@@ -16,7 +16,12 @@ namespace Roda.MenuBarExtensions
             _commandService = commandService;
             _settings.PropertyChanged += OnSettingsPropertyChanged;
             Roda.Clock.StatusClock.Culture = System.Globalization.CultureInfo.GetCultureInfo(Roda.Common.Localization.AutoTranslate.LanguageShown.Replace('_', '-'));
+#if !RODAPE
+            OnlineCalendars.Changed += OnOnlineEventsChanged;
+#endif
         }
+
+        private void OnOnlineEventsChanged() => CalendarEventsChanged?.Invoke(this, EventArgs.Empty);
 
         private void OnSettingsPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -31,6 +36,9 @@ namespace Roda.MenuBarExtensions
         public void Dispose()
         {
             _settings.PropertyChanged -= OnSettingsPropertyChanged;
+#if !RODAPE
+            OnlineCalendars.Changed -= OnOnlineEventsChanged;
+#endif
         }
 
         public bool Pinned
@@ -189,11 +197,9 @@ namespace Roda.MenuBarExtensions
 
         public Roda.Clock.WorkingWeek WorkingWeek => Roda.Clock.WorkingWeek.Parse(_settings.WorkingFreeDays);
 
-        public Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents()
-        {
-            var events = ClockSupport.Events(_settings.ClockIcsFiles);
-            return day => ClockSupport.EventsOn(events, day);
-        }
+        public Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents() => ClockSupport.EventsOn(_settings.ClockIcsFiles);
+
+        public event EventHandler CalendarEventsChanged;
 
         // 2550A, 2552B (9 Dec 2026): the task list's file and the day of its last alert
         public string TasksFile => Settings.TasksFileInUse(_settings.TasksFile);

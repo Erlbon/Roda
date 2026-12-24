@@ -17,6 +17,11 @@ namespace Roda.Common.Ego
 {
     public sealed class EgoRpcException : Exception
     {
+        public const int Refused = -32003;
+        public const int SignInTimedOut = -32007;
+        public const int SignInAgain = -32009;
+        public const int GoogleUnreachable = -32010;
+
         public int ErrorCode { get; }
 
         public EgoRpcException(int errorCode, string message) : base(message)
@@ -353,6 +358,55 @@ namespace Roda.Common.Ego
             long count = res.TryGetProperty("entries_checked", out JsonElement c) ? c.GetInt64() : 0;
             long? broken = res.TryGetProperty("first_broken_seq", out JsonElement b) && b.ValueKind == JsonValueKind.Number ? b.GetInt64() : (long?)null;
             return new EgoAuditVerifyResult(valid, count, broken);
+        }
+
+        /// <summary>What this Ego can do; "accounts" is signing in with Google (Ego 0.1.1 lacks it).</summary>
+        public async Task<string[]> GetCapabilitiesAsync(CancellationToken ct = default)
+        {
+            JsonElement res = await InvokeAsync("ego.ping", new { meta = NewMeta() }, ct).ConfigureAwait(false);
+            return ReadStringArray(res, "capabilities");
+        }
+
+        public async Task SetGoogleClientAsync(string clientId, string clientSecret, CancellationToken ct = default)
+        {
+            await InvokeAsync("account.set_client", new
+            {
+                meta = NewMeta(),
+                client_id = clientId,
+                client_secret = clientSecret
+            }, ct).ConfigureAwait(false);
+        }
+
+        /// <summary>The address Roda opens in the default browser.</summary>
+        public async Task<string> SignInStartAsync(CancellationToken ct = default)
+        {
+            JsonElement res = await InvokeAsync("account.sign_in_start", new { meta = NewMeta() }, ct).ConfigureAwait(false);
+            return Str(res, "url", null);
+        }
+
+        /// <summary>Waits (Ego gives up after 5 minutes) while the person signs in; the connection must stay open.</summary>
+        public async Task<(string AccountId, string Email)> SignInFinishAsync(CancellationToken ct = default)
+        {
+            JsonElement res = await InvokeAsync("account.sign_in_finish", new { meta = NewMeta() }, ct).ConfigureAwait(false);
+            return (Str(res, "account_id"), Str(res, "email"));
+        }
+
+        public async Task SignInCancelAsync(CancellationToken ct = default)
+        {
+            await InvokeAsync("account.sign_in_cancel", new { meta = NewMeta() }, ct).ConfigureAwait(false);
+        }
+
+        public async Task<string> GetAccountTokenAsync(string accountId, CancellationToken ct = default)
+        {
+            JsonElement res = await InvokeAsync("account.token", new { meta = NewMeta(), account_id = accountId }, ct).ConfigureAwait(false);
+            return Str(res, "access_token", null);
+        }
+
+        /// <summary>False when the account is removed here but Google could not be reached to take back Roda's access.</summary>
+        public async Task<bool> SignOutAsync(string accountId, CancellationToken ct = default)
+        {
+            JsonElement res = await InvokeAsync("account.sign_out", new { meta = NewMeta(), account_id = accountId }, ct).ConfigureAwait(false);
+            return res.TryGetProperty("revoked_at_google", out JsonElement r) && r.ValueKind == JsonValueKind.True;
         }
 
         private static string Str(JsonElement obj, string prop, string fallback = "") =>
