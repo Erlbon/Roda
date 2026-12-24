@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Roda addition (24 Dec 2026, card 4277A): the Printers window, opened from the power tools menu. Its own window for what Windows
+     buries in Settings: the printers, which one is the default, and what waits at each, with Pause and Cancel. What it shows
+     comes from PrintersModel (Roda.ActionCentre); this file holds the frame and how a printer and a document look. -->
+<Window x:Class="Roda.PrintersWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        xmlns:load="clr-namespace:Roda.Common.Loading;assembly=Roda.Common"
+        Width="780"
+        Height="660"
+        AllowsTransparency="True"
+        WindowStyle="None"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+
+        <Style x:Key="Dim" TargetType="TextBlock">
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+
+        <!-- a line of words that is gone while it has none -->
+        <Style x:Key="Note" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource RodaButtonStyle}">
+            <Setter Property="MinWidth" Value="88" />
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Padding" Value="10,2" />
+        </Style>
+
+        <DataTemplate x:Key="PrinterTemplate">
+            <Grid MinHeight="34" AutomationProperties.Name="{Binding Name}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Name}" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="the default" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="12,0,0,0"
+                           Visibility="{Binding IsDefault, Converter={StaticResource Show}}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
+                            Visibility="{Binding ShowWait, Converter={StaticResource Show}}">
+                    <load:RodaWheel Width="20" Height="20" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding Elapsed}" FontSize="18" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border Grid.Column="3" Margin="12,0,0,0" Padding="8,2" VerticalAlignment="Center">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding NeedsLook}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource SettingsWarningTint}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding State}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding State}" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Opacity" Value="0.7" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NeedsLook}" Value="True">
+                                        <Setter Property="Opacity" Value="1" />
+                                        <Setter Property="Foreground" Value="{DynamicResource SettingsWarning}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DocumentTemplate">
+            <Grid Margin="0,3,0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="12,0,6,0" />
+                <Button Grid.Column="2" Content="{Binding PauseLabel}" Style="{StaticResource RowButton}" IsEnabled="{Binding CanAct}"
+                        AutomationProperties.Name="{Binding PauseName}" Click="PauseDocument_Click" />
+                <Button Grid.Column="3" Content="Cancel" Style="{StaticResource RowButton}" IsEnabled="{Binding CanAct}"
+                        AutomationProperties.Name="{Binding CancelName}" Click="CancelDocument_Click" />
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <deco:DecoBorder Style="{StaticResource RodaWindowStyle}" />
+        <Border Style="{StaticResource RodaWindowContainer}" Padding="22,16,22,16" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
+            <Grid x:Name="Root">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Right" Content="Close" Style="{StaticResource RodaButtonStyle}" Padding="10,3" Click="Close_Click" />
+                    <TextBlock Text="Printers" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
+                               Foreground="{DynamicResource DialogWindowForeground}" />
+                </DockPanel>
+
+                <StackPanel Grid.Row="1" x:Name="ListingHost">
+                    <TextBlock Text="{Binding ListingProblem}" Style="{StaticResource Note}" Foreground="{DynamicResource SettingsWarning}" />
+                    <TextBlock Text="{Binding NoPrintersNote}" Style="{StaticResource Note}" Opacity="0.7" />
+                </StackPanel>
+
+                <ListBox Grid.Row="2" x:Name="PrinterList" ItemsSource="{Binding Printers}" SelectedItem="{Binding Selected}" MaxHeight="190"
+                         ItemTemplate="{StaticResource PrinterTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox" BasedOn="{StaticResource SettingsListBox}">
+                            <Style.Triggers>
+                                <Trigger Property="HasItems" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                </ListBox>
+
+                <TextBlock Grid.Row="3" Text="{Binding DefaultNote}" Style="{StaticResource Note}" Opacity="0.7" />
+
+                <Grid Grid.Row="4" Margin="0,16,0,6">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Selected}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding DocumentsHeading}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="Set as default" Click="SetDefault_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource RowButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Selected.IsDefault}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="{Binding Selected.PauseLabel}" Click="PausePrinter_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource RowButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Selected.Busy}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding Selected.Documents}" ItemTemplate="{StaticResource DocumentTemplate}" />
+                        <TextBlock Text="Nothing is waiting." Style="{StaticResource Dim}" Margin="0,4,0,0">
+                            <TextBlock.Visibility>
+                                <Binding Path="Selected.NothingWaiting" Converter="{StaticResource Show}" FallbackValue="{x:Static Visibility.Collapsed}" />
+                            </TextBlock.Visibility>
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <TextBlock Grid.Row="6" Text="{Binding Message}" Style="{StaticResource Note}" Margin="0,8,0,0" Foreground="{DynamicResource SettingsWarning}" />
+
+                <WrapPanel Grid.Row="7" Margin="0,12,0,0">
+                    <Button Content="Add a printer" Style="{StaticResource RowButton}" Margin="0,0,6,0" Click="AddPrinter_Click" />
+                    <Button Content="Check again" Style="{StaticResource RowButton}" Margin="0,0,6,0" Click="CheckAgain_Click" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

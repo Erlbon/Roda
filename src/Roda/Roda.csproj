@@ -61,13 +61,15 @@
     <Compile Remove="Welcome.xaml.cs;WhatIsWhere.xaml.cs;Commands\ShowWhatIsWhereCommand.cs;Commands\CheckThisPcCommand.cs;Services\FirstRunService.cs" />
     <!-- Roda addition (16 Dec 2026, 3220A): the Startup list reads with Spoke-Vigil, which RodaPE does not carry -->
     <Compile Remove="StartupWindow.xaml.cs;StartupAdminLauncher.cs;Commands\OpenStartupListCommand.cs" />
+    <!-- Roda addition (24 Dec 2026, 4277A): the Printers window needs Windows' print service, which the rescue build does not have -->
+    <Compile Remove="PrintersWindow.xaml.cs;Commands\OpenPrintersCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3240A): the SoMe window talks to the Garrio engine, which RodaPE does not carry -->
     <Compile Remove="SomeWindow.xaml.cs;ChatVideo.cs;CallMedia.cs;CallWindow.cs;SomeRoomHost.cs;Commands\OpenSomeRoomCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3293B): Find duplicates fetches czkawka through the Spoke Manager, which is read-only in RodaPE -->
     <Compile Remove="Commands\FindDuplicatesCommand.cs" />
     <!-- Roda addition (17 Dec 2026, 3577): the change board is desktop build only; Program.cs registers its command under ENABLEFIRSTRUN -->
     <Compile Remove="BoardWindow.xaml.cs;Commands\OpenChangeBoardCommand.cs" />
-    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml;SomeWindow.xaml;BoardWindow.xaml" />
+    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml;SomeWindow.xaml;BoardWindow.xaml;PrintersWindow.xaml" />
     <Resource Remove="Resources\Welcome\rodaIcon.png" />
   </ItemGroup>
 
