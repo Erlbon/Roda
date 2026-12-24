@@ -47,6 +47,10 @@
          Fonts\AtkinsonHyperlegibleMono-OFL.txt), the fixed-width face for terminals and code. -->
     <Resource Include="Fonts\AtkinsonHyperlegibleMono-*.ttf" />
     <None Include="Fonts\AtkinsonHyperlegibleMono-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Roda addition (24 Dec 2026, 4270A): Noto Emoji in its thinnest weight (SIL Open Font License 1.1,
+         Fonts\NotoEmoji-OFL.txt), the line pictures of the emoji panel. RodaPE has no emoji panel, so it does not carry it. -->
+    <Resource Include="Fonts\NotoEmoji-Light.ttf" Condition="'$(RodaPE)'!='true'" />
+    <None Include="Fonts\NotoEmoji-OFL.txt" CopyToOutputDirectory="PreserveNewest" Condition="'$(RodaPE)'!='true'" />
   </ItemGroup>
 
   <ItemGroup>
@@ -56,6 +60,10 @@
     <!-- Roda addition (10 Dec 2026, 2623B): the Spoke Manager's list of parts as this Roda knows it; the copy put up
          with the latest Roda release is used once a check has read it (SpokeList.cs) -->
     <EmbeddedResource Include="Spokes\spokes.json" LogicalName="Roda.Common.Spokes.spokes.json" />
+    <!-- Roda addition (24 Dec 2026, 4270A): the emoji panel's names and search words in Norwegian and in English, Emojibase's
+         compact data as it is (MIT, THIRD-PARTY-NOTICES.md). Not in RodaPE. -->
+    <EmbeddedResource Include="Emoji\nb.compact.raw.json" LogicalName="Roda.Common.Emoji.nb.compact.raw.json" Condition="'$(RodaPE)'!='true'" />
+    <EmbeddedResource Include="Emoji\en.compact.raw.json" LogicalName="Roda.Common.Emoji.en.compact.raw.json" Condition="'$(RodaPE)'!='true'" />
   </ItemGroup>
 
   <ItemGroup>
