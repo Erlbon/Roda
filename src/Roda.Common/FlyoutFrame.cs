@@ -107,6 +107,8 @@ namespace Roda.Common
                 for (DependencyObject up = VisualTreeHelper.GetParent(this); up != null; up = VisualTreeHelper.GetParent(up))
                     if (up is DecoBorder box) { box.Padding = new Thickness(0); break; }
             };
+            // the menu round a flyout closes on any click that nothing in it has taken: on a name, beside a slider, on an empty part
+            MouseLeftButtonUp += (s, e) => e.Handled = true;
 #if !RODAPE
             // In a menu, a WPF button that lets the mouse go hands the keyboard to the window, where Esc does nothing. Space takes the mouse as a click
             // does, and with the pointer somewhere else it even closes the menu: so Space presses a button, a switch or a choice as Enter does a button

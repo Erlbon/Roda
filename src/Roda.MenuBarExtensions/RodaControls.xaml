@@ -47,6 +47,7 @@
         <Style x:Key="SpeedSlider" TargetType="Slider">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="IsSnapToTickEnabled" Value="True" />
+            <Setter Property="IsMoveToPointEnabled" Value="True" />
             <Setter Property="TickFrequency" Value="1" />
             <Setter Property="Template">
                 <Setter.Value>

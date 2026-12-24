@@ -91,8 +91,6 @@ namespace Roda.MenuBarExtensions
                 Foot = windowsPage,
                 Credit = new Roda.Common.CreditLine { Credit = "Monitorian" },
             };
-            // the menu this sits in closes on any click that nothing here has taken: beside a slider, on a name
-            MouseLeftButtonUp += (s, e) => e.Handled = true;
             _wait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) => Write(), Dispatcher) { IsEnabled = false };
         }
 
@@ -117,7 +115,7 @@ namespace Roda.MenuBarExtensions
         {
             var value = Readout();
             value.Text = percent + " %";
-            var slider = new Slider { Minimum = 0, Maximum = 100, Value = percent, IsMoveToPointEnabled = true, VerticalAlignment = VerticalAlignment.Center };
+            var slider = new Slider { Minimum = 0, Maximum = 100, Value = percent, VerticalAlignment = VerticalAlignment.Center };
             slider.SetResourceReference(StyleProperty, "SpeedSlider");
             AutomationProperties.SetName(slider, title);
             slider.ValueChanged += (s, e) =>
@@ -222,7 +220,7 @@ namespace Roda.MenuBarExtensions
 
         private Slider NightSlider(string name, int maximum, TextBlock readout, Func<int, string> text)
         {
-            var slider = new Slider { Minimum = 0, Maximum = maximum, IsMoveToPointEnabled = true, VerticalAlignment = VerticalAlignment.Center };
+            var slider = new Slider { Minimum = 0, Maximum = maximum, VerticalAlignment = VerticalAlignment.Center };
             slider.SetResourceReference(StyleProperty, "SpeedSlider");
             AutomationProperties.SetName(slider, name);
             slider.ValueChanged += (s, e) =>
