@@ -183,14 +183,15 @@ namespace Roda.MenuBar
                     bool canGet = engine.Can(AesopFenestraFeature.FDroid);   // asks for the features once, off the UI thread
                     lock (_gate) _storeNeedsNewer = !canGet;
                     Dictionary<string, int> sizes = Sizes();
-                    HashSet<string> withShortcut = new HashSet<string>(SafePackages());
+                    HashSet<string> shortcuts = new HashSet<string>(SafeShortcuts());
                     List<Process> running = AesopFenestraProcesses();
                     try
                     {
                     foreach (AndroidApp app in engine.List())
                     {
                         string png = EnsureIcon(engine, app.Package);
-                        if (!withShortcut.Contains(app.Package)) WriteShortcut(engine, app, png);   // repaired, or made by a terminal install
+                        // repaired, made by a terminal install, or of another size than the app has now
+                        if (!shortcuts.Contains(AesopFenestraArgs.ShortcutArguments(RodaDrive.Android, app.Package, SizeFor(engine, app.Package)))) WriteShortcut(engine, app, png);
                         tiles.Add(new AndroidTile
                         {
                             Package = app.Package,
@@ -222,9 +223,9 @@ namespace Roda.MenuBar
             StoreHasChanged();
         }
 
-        private static IEnumerable<string> SafePackages()
+        private static IEnumerable<string> SafeShortcuts()
         {
-            try { return AndroidShortcuts.Packages(); }
+            try { return AndroidShortcuts.Arguments(); }
             catch { return Array.Empty<string>(); }
         }
 
@@ -266,12 +267,12 @@ namespace Roda.MenuBar
             catch { return null; }
         }
 
-        private static void WriteShortcut(AesopFenestra engine, AndroidApp app, string png)
+        private void WriteShortcut(AesopFenestra engine, AndroidApp app, string png)
         {
             try
             {
                 string ico = png == null ? null : Path.ChangeExtension(png, ".ico");
-                AndroidShortcuts.Write(app, AesopFenestraFinder.ForShortcut(engine.Exe), RodaDrive.Android, ico != null && File.Exists(ico) ? ico : null);
+                AndroidShortcuts.Write(app, AesopFenestraFinder.ForShortcut(engine.Exe), RodaDrive.Android, SizeFor(engine, app.Package), ico != null && File.Exists(ico) ? ico : null);
             }
             catch (Exception ex)
             {
@@ -291,6 +292,13 @@ namespace Roda.MenuBar
             catch { return new Dictionary<string, int>(); }
         }
 
+        /// <summary>The size in the app's shortcut, the same as Open's; null when this Aesop Fenestra takes none.</summary>
+        private AndroidSize? SizeFor(AesopFenestra engine, string package)
+        {
+            if (!engine.Can(AesopFenestraFeature.Size)) return null;
+            return Sizes().TryGetValue(package, out int s) ? (AndroidSize)s : AndroidSize.Phone;
+        }
+
         public void SetSize(AndroidTile app, AndroidTileSize size)
         {
             Dictionary<string, int> sizes = Sizes();
@@ -302,6 +310,7 @@ namespace Roda.MenuBar
                 if (t != null) t.Size = size;
             }
             Changed?.Invoke(this, EventArgs.Empty);
+            Refresh();   // the shortcut's size
         }
 
         // ---- Running apps ----
@@ -570,7 +579,7 @@ namespace Roda.MenuBar
             }
         }
 
-        private static void AddShortcut(AesopFenestra engine, string package)
+        private void AddShortcut(AesopFenestra engine, string package)
         {
             try
             {

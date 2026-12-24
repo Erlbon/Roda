@@ -467,9 +467,9 @@ namespace Roda.Machines
             commandLine != null && commandLine.Contains(" launch ") && commandLine.TrimEnd().EndsWith(" " + package, StringComparison.Ordinal);
 
         /// <summary>The arguments of a Start menu shortcut (2651A): the prefix on the command line, since a shortcut
-        /// cannot set AESOP_FENESTRA_PREFIX.</summary>
-        public static string ShortcutArguments(string prefix, string package) =>
-            "--prefix " + Quote(prefix) + " launch " + Quote(package);
+        /// cannot set AESOP_FENESTRA_PREFIX, then the same launch as Roda's own Open.</summary>
+        public static string ShortcutArguments(string prefix, string package, AndroidSize? size) =>
+            "--prefix " + Quote(prefix) + " " + string.Join(" ", Launch(package, size).Select(Quote));
 
         /// <summary>One argument quoted for Windows' command line (CommandLineToArgvW's rules).</summary>
         public static string Quote(string arg)

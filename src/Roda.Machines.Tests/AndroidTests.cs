@@ -310,11 +310,11 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
-        public void ShortcutArgumentsNameThePrefix()
+        public void ShortcutArgumentsNameThePrefixAndTheSize()
         {
-            Assert.Equal("--prefix \"C:\\Roda Test\\Android\" launch org.example.calc",
-                AesopFenestraArgs.ShortcutArguments(@"C:\Roda Test\Android", "org.example.calc"));
-            Assert.Equal("--prefix C:\\Roda\\Android launch p", AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "p"));
+            Assert.Equal("--prefix \"C:\\Roda Test\\Android\" launch --size tablet org.example.calc",
+                AesopFenestraArgs.ShortcutArguments(@"C:\Roda Test\Android", "org.example.calc", AndroidSize.Tablet));
+            Assert.Equal("--prefix C:\\Roda\\Android launch p", AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "p", null));
         }
 
         [Fact]
@@ -330,7 +330,8 @@ namespace Roda.Machines.Tests
         [Fact]
         public void ThePackageIsReadBackFromTheArguments()
         {
-            Assert.Equal("org.example.calc", AndroidShortcuts.PackageFromArguments(AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc")));
+            Assert.Equal("org.example.calc", AndroidShortcuts.PackageFromArguments(AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc", null)));
+            Assert.Equal("org.example.calc", AndroidShortcuts.PackageFromArguments(AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc", AndroidSize.Tablet)));
             Assert.Null(AndroidShortcuts.PackageFromArguments("--verbose"));
             Assert.Null(AndroidShortcuts.PackageFromArguments(null));
         }
@@ -445,13 +446,13 @@ namespace Roda.Machines.Tests
             var app = new AndroidApp { Package = "org.example.calc", Label = "OpenCalc" };
             string exe = Path.Combine(temp.Path, "aesopfenestra.exe");
             File.WriteAllBytes(exe, Array.Empty<byte>());
-            string path = AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", null, temp.Path);
+            string path = AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", AndroidSize.Phone, null, temp.Path);
             Assert.Equal(Path.Combine(temp.Path, "OpenCalc.lnk"), path);
             Assert.True(File.Exists(path));
             Assert.Equal(path, AndroidShortcuts.Find("org.example.calc", temp.Path));
-            Assert.Equal(new[] { "org.example.calc" }, AndroidShortcuts.Packages(temp.Path));
-            // written again (a newer version): the same file
-            Assert.Equal(path, AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", null, temp.Path));
+            // written again (a newer version, or another size): the same file, with the new size
+            Assert.Equal(path, AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", AndroidSize.Tablet, null, temp.Path));
+            Assert.Equal(new[] { AesopFenestraArgs.ShortcutArguments(@"C:\Roda\Android", "org.example.calc", AndroidSize.Tablet) }, AndroidShortcuts.Arguments(temp.Path));
             // 2772A: the Roda folder moved; the prefix in its arguments follows once, and the app is still found
             Assert.Equal(1, AndroidShortcuts.Rebase(@"C:\Roda", @"D:\Roda", temp.Path));
             Assert.Equal(0, AndroidShortcuts.Rebase(@"C:\Roda", @"D:\Roda", temp.Path));
