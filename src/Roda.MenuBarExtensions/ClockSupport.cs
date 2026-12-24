@@ -22,7 +22,8 @@ namespace Roda.MenuBarExtensions
         private static readonly Dictionary<string, (DateTime Written, List<IcsEvent> Events)> _ics =
             new Dictionary<string, (DateTime, List<IcsEvent>)>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>The events of the files, read again when a file changes on disk. A file that cannot be read gives none.</summary>
+        /// <summary>The events of the files, read again when a file changes on disk, and the signed-in Google accounts'.
+        /// A file that cannot be read gives none.</summary>
         public static List<IcsEvent> Events(IEnumerable<string> files)
         {
             var all = new List<IcsEvent>();
@@ -43,6 +44,9 @@ namespace Roda.MenuBarExtensions
                     // unreadable or gone: nothing from this file
                 }
             }
+#if !RODAPE
+            all.AddRange(GoogleCalendar.Events);
+#endif
             return all;
         }
 

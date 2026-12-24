@@ -204,6 +204,16 @@ namespace Roda.Common.Ego
             }
         }
 
+        /// <summary>Runs a call on the connection the store keeps (the one Ego asks its questions through).</summary>
+        public Task<T> UseClientAsync<T>(Func<EgoPipeClient, Task<T>> call)
+        {
+            EgoPipeClient client;
+            lock (_lock) client = _client;
+            if (client == null)
+                throw new System.IO.IOException("Spoke-Ego is not running.");
+            return call(client);
+        }
+
         /// <summary>Waits for Ego. Ego may ask the person before it answers, and that question is shown on Roda's window
         /// thread: waiting there keeps the thread working, or each waits for the other and Roda freezes.</summary>
         internal static void Await(Task answer)

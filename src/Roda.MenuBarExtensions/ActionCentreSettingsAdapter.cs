@@ -16,7 +16,12 @@ namespace Roda.MenuBarExtensions
             _commandService = commandService;
             _settings.PropertyChanged += OnSettingsPropertyChanged;
             Roda.Clock.StatusClock.Culture = System.Globalization.CultureInfo.GetCultureInfo(Roda.Common.Localization.AutoTranslate.LanguageShown.Replace('_', '-'));
+#if !RODAPE
+            GoogleCalendar.Changed += OnGoogleEventsChanged;
+#endif
         }
+
+        private void OnGoogleEventsChanged() => CalendarEventsChanged?.Invoke(this, EventArgs.Empty);
 
         private void OnSettingsPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -31,6 +36,9 @@ namespace Roda.MenuBarExtensions
         public void Dispose()
         {
             _settings.PropertyChanged -= OnSettingsPropertyChanged;
+#if !RODAPE
+            GoogleCalendar.Changed -= OnGoogleEventsChanged;
+#endif
         }
 
         public bool Pinned
@@ -194,6 +202,8 @@ namespace Roda.MenuBarExtensions
             var events = ClockSupport.Events(_settings.ClockIcsFiles);
             return day => ClockSupport.EventsOn(events, day);
         }
+
+        public event EventHandler CalendarEventsChanged;
 
         // 2550A, 2552B (9 Dec 2026): the task list's file and the day of its last alert
         public string TasksFile => Settings.TasksFileInUse(_settings.TasksFile);

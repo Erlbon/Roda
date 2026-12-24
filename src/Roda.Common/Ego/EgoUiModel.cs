@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 
 namespace Roda.Common.Ego
 {
@@ -15,6 +16,22 @@ namespace Roda.Common.Ego
         string PolicyText);
 
     public sealed record EgoProgramGroup(string ProgramName, EgoItemView[] Items);
+
+    /// <summary>The accounts whose last calendar read said Google no longer accepts the login: the You panel offers
+    /// "Sign in again" for them.</summary>
+    public static class GoogleSignInAgain
+    {
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Accounts =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+
+        public static bool Needed(string accountId) => Accounts.ContainsKey(accountId);
+
+        public static void Set(string accountId, bool needed)
+        {
+            if (needed) Accounts[accountId] = true;
+            else Accounts.TryRemove(accountId, out _);
+        }
+    }
 
     /// <summary>
     /// Plain-English formatting, program grouping (3861A), profile filtering (3864A),
@@ -83,6 +100,36 @@ namespace Roda.Common.Ego
                 .MinBy(policy => Array.IndexOf(looseToStrict, policy));
         }
 
+        /// <summary>Signed-in accounts and the registration are shown by the Google account section, not as keys to revoke.</summary>
+        public static bool IsAccount(string secretId) => secretId != null && secretId.StartsWith("account/", StringComparison.Ordinal);
+
+        /// <summary>The registration file Google gives for a "Desktop app": client id and secret under "installed". A "Web
+        /// application" file has "web" instead and is refused.</summary>
+        public static bool TryReadGoogleClient(string json, out string clientId, out string clientSecret)
+        {
+            clientId = clientSecret = null;
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                    !doc.RootElement.TryGetProperty("installed", out JsonElement installed) ||
+                    installed.ValueKind != JsonValueKind.Object ||
+                    !installed.TryGetProperty("client_id", out JsonElement id) ||
+                    id.ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(id.GetString()))
+                    return false;
+                clientId = id.GetString();
+                clientSecret = installed.TryGetProperty("client_secret", out JsonElement secret) && secret.ValueKind == JsonValueKind.String
+                    ? secret.GetString()
+                    : null;
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
         public static EgoProgramGroup[] GroupByProgram(EgoSecretMeta[] secrets, EgoGrantInfo[] grants, string profileFilter = "all")
         {
             if (secrets == null || secrets.Length == 0)
@@ -93,6 +140,9 @@ namespace Roda.Common.Ego
             var items = new List<EgoItemView>();
             foreach (EgoSecretMeta s in secrets)
             {
+                if (IsAccount(s.SecretId))
+                    continue;
+
                 string profile = string.IsNullOrWhiteSpace(s.Profile) ? "personal" : s.Profile.Trim().ToLowerInvariant();
                 if (filter != "all" && !string.Equals(profile, filter, StringComparison.Ordinal))
                     continue;

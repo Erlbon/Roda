@@ -109,6 +109,41 @@ namespace Roda.Clock.Tests
         }
     }
 
+    public class GoogleCalendarJsonTests
+    {
+        [Fact]
+        public void ReadsAllDayTimedInAnotherOffsetAndNoSummary()
+        {
+            const string json = @"{ ""items"": [
+                { ""summary"": ""Christmas"", ""start"": { ""date"": ""2026-12-24"" }, ""end"": { ""date"": ""2026-12-27"" } },
+                { ""summary"": ""Call"", ""start"": { ""dateTime"": ""2026-12-10T09:00:00+09:00"" }, ""end"": { ""dateTime"": ""2026-12-10T10:00:00+09:00"" } },
+                { ""start"": { ""date"": ""2026-12-31"" }, ""end"": { ""date"": ""2027-01-01"" } } ],
+                ""nextPageToken"": ""more"" }";
+
+            var events = GoogleCalendarJson.Events(json, out string next);
+
+            Assert.Equal("more", next);
+            Assert.Equal(3, events.Count);
+            Assert.True(events[0].AllDay);
+            Assert.True(events[0].IsOn(new DateTime(2026, 12, 26)));
+            Assert.False(events[0].IsOn(new DateTime(2026, 12, 27)));
+            DateTime nineInTokyo = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero).ToLocalTime().DateTime;
+            Assert.False(events[1].AllDay);
+            Assert.Equal(nineInTokyo, events[1].Start);
+            Assert.Equal(nineInTokyo.AddHours(1), events[1].End);
+            Assert.Equal("", events[2].Summary);
+            Assert.True(events[2].IsOn(new DateTime(2026, 12, 31)));
+        }
+
+        [Fact]
+        public void OnlyTheTickedCalendarsAreRead()
+        {
+            const string json = @"{ ""items"": [ { ""id"": ""a@example.com"", ""selected"": true }, { ""id"": ""b"" }, { ""id"": ""c"", ""selected"": false } ] }";
+            Assert.Equal(new[] { "a@example.com" }, GoogleCalendarJson.SelectedCalendars(json, out string next));
+            Assert.Null(next);
+        }
+    }
+
     public class CalendarTests
     {
         [Fact]

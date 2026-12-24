@@ -62,8 +62,20 @@ namespace Roda.MenuBarExtensions
         {
             _settings.PropertyChanged -= Settings_PropertyChanged;
             _settings.PropertyChanged += Settings_PropertyChanged;
+#if !RODAPE
+            GoogleCalendar.Changed -= GoogleEventsChanged;
+            GoogleCalendar.Changed += GoogleEventsChanged;
+#endif
             InitializeClock();
         }
+
+#if !RODAPE
+        private void GoogleEventsChanged() => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            ReadSettings();
+            UpdateTextAndToolTip();
+        }));
+#endif
 
         private void InitializeClock()
         {

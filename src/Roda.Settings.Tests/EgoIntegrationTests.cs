@@ -217,6 +217,36 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void SignedInAccountsAndTheRegistrationAreNotKeysToRevoke()
+        {
+            var now = DateTimeOffset.UtcNow;
+            var secrets = new[]
+            {
+                new EgoSecretMeta("garrio/history-key", "garrio", "Chat history key", "spoke-garrio", "personal", now, now, 1),
+                new EgoSecretMeta("account/google/1", "account", "someone@example.com", "ego-daemon", "personal", now, now, 1),
+                new EgoSecretMeta("account/google-client", "account", "Google registration", "ego-daemon", "personal", now, now, 1)
+            };
+
+            EgoItemView[] shown = EgoUiModel.GroupByProgram(secrets, Array.Empty<EgoGrantInfo>()).SelectMany(g => g.Items).ToArray();
+
+            Assert.Equal("garrio/history-key", Assert.Single(shown).SecretId);
+        }
+
+        [Fact]
+        public void GoogleRegistrationFile_DesktopAppIsAccepted_WebAppIsRefused()
+        {
+            Assert.True(EgoUiModel.TryReadGoogleClient("{\"installed\":{\"client_id\":\"id-1\",\"client_secret\":\"s-1\",\"project_id\":\"p\"}}", out string id, out string secret));
+            Assert.Equal("id-1", id);
+            Assert.Equal("s-1", secret);
+
+            Assert.True(EgoUiModel.TryReadGoogleClient("{\"installed\":{\"client_id\":\"id-2\"}}", out _, out string noSecret));
+            Assert.Null(noSecret);
+
+            Assert.False(EgoUiModel.TryReadGoogleClient("{\"web\":{\"client_id\":\"id-3\",\"client_secret\":\"s-3\"}}", out _, out _));
+            Assert.False(EgoUiModel.TryReadGoogleClient("not json", out _, out _));
+        }
+
+        [Fact]
         public void PasswordManagers_DetectsInstalledInOrder_AndGeneratesStrongPasswords()
         {
             PasswordManagerInfo[] none = PasswordManagers.DetectAll(_ => false, null);
