@@ -253,9 +253,7 @@ namespace Roda.MenuBar
         /// how it runs on this PC; under it, only while an update is ready, the line that opens Updates (3024A).</summary>
         private void AddRodaCard()
         {
-            var wheel = new WheelMark();
-            wheel.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");
-            wheel.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");
+            var wheel = new WheelMark("MenuItemForeground");
             var name = new TextBlock { Text = string.Format("Roda {0}", Spokes.SpokeManager.Instance.RodaVersion), FontSize = 17, FontWeight = FontWeights.SemiBold };
             var about = new TextBlock
             {

@@ -339,12 +339,12 @@ namespace Roda.MenuBar
 
         private UIElement Editor(Machine m)
         {
-            _editName = new TextBox { Text = m.DisplayName, MinWidth = 220, Margin = new Thickness(0, 2, 0, 2) };
-            _editTags = new TextBox { Text = string.Join(", ", m.Tags), MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
+            _editName = new TextBox { Text = m.DisplayName, Margin = new Thickness(0, 2, 0, 2) };
+            _editTags = new TextBox { Text = string.Join(", ", m.Tags), Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
             _editPin = new CheckBox { Content = L("Pin to the top of its box"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
             // a container is not pinned; it has the address of its web page to set instead (3r, 23 Dec 2026)
             _editWeb = m.Kind != MachineKind.Container ? null
-                : new TextBox { Text = m.WebAddress ?? "", MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
+                : new TextBox { Text = m.WebAddress ?? "", Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
             foreach (var box in new[] { _editName, _editTags, _editWeb }.Where(b => b != null))
             {
                 box.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");

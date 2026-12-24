@@ -2,6 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -71,6 +74,29 @@ namespace Roda.Common
         {
             get => (Dock)GetValue(RuleEdgeProperty);
             set => SetValue(RuleEdgeProperty, value);
+        }
+
+        /// <summary>What a press does, for a box that acts as a button: a screen reader reads it as a button by its accessible
+        /// name and can press it. With null, the default, the box is only a frame, which a screen reader passes by.</summary>
+        public Action Press { get; set; }
+
+        protected override AutomationPeer OnCreateAutomationPeer() => Press == null ? base.OnCreateAutomationPeer() : new ButtonPeer(this);
+
+        private sealed class ButtonPeer : FrameworkElementAutomationPeer, IInvokeProvider
+        {
+            public ButtonPeer(DecoBorder owner) : base(owner) { }
+
+            protected override string GetClassNameCore() => Owner.GetType().Name;
+
+            protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
+
+            public override object GetPattern(PatternInterface pattern) => pattern == PatternInterface.Invoke ? this : base.GetPattern(pattern);
+
+            void IInvokeProvider.Invoke()
+            {
+                if (!IsEnabled()) throw new ElementNotEnabledException();
+                Dispatcher.BeginInvoke(((DecoBorder)Owner).Press);
+            }
         }
 
         private DrawingVisual _overlay;

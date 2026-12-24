@@ -549,7 +549,7 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <Button Style="{DynamicResource RodaSegment}" Content="…" FontWeight="Bold" Padding="7,0,5,2" ToolTip="Rename, move or delete this category"
+                    <Button Style="{DynamicResource RodaSegment}" Content="…" FontWeight="Bold" Padding="7,0,5,2" ToolTip="Rename, move or delete this category" ToolTipService.Placement="Top"
                             AutomationProperties.Name="Rename, move or delete this category" PreviewMouseLeftButtonDown="ownCategory_PreviewMouseLeftButtonDown"
                             PreviewMouseLeftButtonUp="ownCategory_Click" Click="ownCategory_Click" />
                 </Border>

@@ -67,6 +67,7 @@ namespace Roda.VirtualDesktops.Tests
         public void Closing_asks_only_when_windows_are_on_it() // 2197B
         {
             Assert.Null(DesktopLogic.CloseQuestion("Work", 0, "Main"));
+            Assert.Equal("Close \"Work\"? Its 1 window moves to \"Main\".", DesktopLogic.CloseQuestion("Work", 1, "Main"));
             Assert.Equal("Close \"Work\"? Its 3 windows move to \"Main\".", DesktopLogic.CloseQuestion("Work", 3, "Main"));
         }
 

@@ -1,9 +1,6 @@
 // Roda addition (10 Dec 2026, worklist W2). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Windows;
-using System.Windows.Automation.Peers;
-using System.Windows.Automation.Provider;
-using System.Windows.Controls;
 using System.Windows.Input;
 using Roda.Common;
 
@@ -16,6 +13,8 @@ namespace Roda.Taskbar
     /// are cut like every other box on the bars.</summary>
     public class AccessibleBorder : DecoBorder
     {
+        public AccessibleBorder() => Press = Click;
+
         // 2880A (13 Dec 2026): lets window-bar entries and tiles take the sunken pressed look on mouse-down.
         public static readonly DependencyProperty IsPressedProperty =
             DependencyProperty.Register(nameof(IsPressed), typeof(bool), typeof(AccessibleBorder), new PropertyMetadata(false));
@@ -50,10 +49,7 @@ namespace Roda.Taskbar
             base.OnLostMouseCapture(e);
         }
 
-        protected override AutomationPeer OnCreateAutomationPeer() => new AccessibleBorderPeer(this);
-
-        /// <summary>What a screen reader's "activate" does: the same as a click of the left button.</summary>
-        internal void Invoke()
+        private void Click()
         {
             var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
             {
@@ -61,30 +57,6 @@ namespace Roda.Taskbar
                 Source = this
             };
             RaiseEvent(args);
-        }
-
-        private sealed class AccessibleBorderPeer : FrameworkElementAutomationPeer, IInvokeProvider
-        {
-            private readonly AccessibleBorder _owner;
-
-            public AccessibleBorderPeer(AccessibleBorder owner) : base(owner) => _owner = owner;
-
-            protected override string GetClassNameCore() => "AccessibleBorder";
-
-            protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
-
-            protected override bool IsControlElementCore() => true;
-
-            protected override bool IsContentElementCore() => true;
-
-            public override object GetPattern(PatternInterface patternInterface) =>
-                patternInterface == PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
-
-            void IInvokeProvider.Invoke()
-            {
-                if (!IsEnabled()) throw new System.Windows.Automation.ElementNotEnabledException();
-                _owner.Dispatcher.BeginInvoke(new Action(_owner.Invoke));
-            }
         }
     }
 }

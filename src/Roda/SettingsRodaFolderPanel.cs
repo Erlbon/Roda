@@ -49,9 +49,9 @@ namespace Roda
             pnlRodaFolder.Children.Add(new TextBlock
             {
                 Text = DisplayString.Translate("Roda itself, your settings, machines, QEMU, Android apps and Spokes are kept here."),
-                Margin = new Thickness(5, 0, 5, 2), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8,
+                Margin = new Thickness(5, 0, 5, 2), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8,
             });
-            _txtRodaFolderStatus = new TextBlock { Margin = new Thickness(5, 0, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8 };
+            _txtRodaFolderStatus = new TextBlock { Margin = new Thickness(5, 0, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 };
             pnlRodaFolder.Children.Add(_txtRodaFolderStatus);
             showRodaFolder();
 #endif
@@ -159,6 +159,7 @@ namespace Roda
             }
             ShellLogger.Info($"Roda folder: {copy} moves the rest of {from} to {to}; this copy closes");
             _languageDrawn = _settings.Language; // the Roda that takes over draws it; no restart from the old folder
+            Watchdog.EndWithRoda();
             _rodaApplication.ExitRoda();
         }
 

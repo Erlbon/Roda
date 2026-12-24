@@ -199,7 +199,7 @@ namespace Roda
             Rect(0, 0, W, MenuH, back);
             Rect(0, MenuH - 1, W, 1, line);
             // the menu bar's left side is icons only: the wheel, then the menus that are on
-            Text(24, 6, "◎", text, 20, true);
+            IconAt(new Point(36, MenuH / 2), new WheelMark("RodaBarText"));
             for (int i = 0; i < _menus.Count; i++) IconAt(new Point(MenuX(i), MenuH / 2), MenuBarItemSwitches.MenuIcon(_menus[i].Id));
             // the desktop button in the middle: an arrow at each end, the desktop's number on a coin, and the program in
             // front in a pill (2610C, 3160A)

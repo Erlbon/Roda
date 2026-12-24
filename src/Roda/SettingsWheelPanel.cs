@@ -54,7 +54,7 @@ namespace Roda
             foreach (string theme in _themeService.GetThemes())
                 pictures.Children.Add(wheelPictureRow(theme));
 
-            _txtWheelNow = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Margin = new Thickness(5, 4, 5, 8), Opacity = 0.8 };
+            _txtWheelNow = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(5, 4, 5, 8), Opacity = 0.8 };
             pnlWheel.Children.Add(_txtWheelNow);
             showWheelNow();
 

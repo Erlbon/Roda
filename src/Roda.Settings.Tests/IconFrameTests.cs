@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
@@ -202,6 +206,10 @@ namespace Roda.Settings.Tests
                 InTheme(theme, list);
                 var line = (ListViewItem)list.ItemContainerGenerator.ContainerFromIndex(0);
                 CanBeRead(line.Foreground, line.Background);
+
+                var link = new Hyperlink(new Run("Windows colours..."));
+                TextBlock text = InTheme(theme, new TextBlock(link));
+                CanBeRead(link.Foreground, (Brush)text.FindResource("SettingsContentBackground"));
             });
         }
 
@@ -240,6 +248,67 @@ namespace Roda.Settings.Tests
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
                 if (ShownText(VisualTreeHelper.GetChild(under, i)) is string found) return found;
             return null;
+        }
+
+        // 24 Dec 2026, seen in the test VM: Esc on the closed list of themes chose its first one, and the closed list of languages read "[English, en_US]"
+        [Fact]
+        public void A_closed_list_box_shows_its_line_as_the_list_does_and_keeps_it_at_Esc()
+        {
+            OnWpfThread(() =>
+            {
+                IconFrame.InstallKeys();
+                var box = new ComboBox { ItemsSource = new Dictionary<string, string> { ["English"] = "en_US", ["Norsk"] = "nb_NO" }, DisplayMemberPath = "Key", SelectedIndex = 1 };
+                box.SetResourceReference(FrameworkElement.StyleProperty, "RodaComboBox");
+                Assert.Equal("Norsk", ShownText(InTheme("Dark.xaml", box)));
+                box.RaiseEvent(new TextCompositionEventArgs(InputManager.Current.PrimaryKeyboardDevice, new TextComposition(InputManager.Current, box, "\u001b")) { RoutedEvent = UIElement.TextInputEvent });
+                Assert.Equal(1, box.SelectedIndex);
+            });
+        }
+
+        [Fact]
+        public void A_box_that_acts_as_a_button_is_one_to_a_screen_reader_and_a_frame_is_nothing()
+        {
+            OnWpfThread(() =>
+            {
+                int pressed = 0;
+                var box = new DecoBorder();
+                Assert.Null(UIElementAutomationPeer.CreatePeerForElement(box));
+                IconFrame.MakeKeyboardButton(box, () => pressed++, "Balanced");
+                AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(box);
+                Assert.Equal((AutomationControlType.Button, "Balanced"), (peer.GetAutomationControlType(), peer.GetName()));
+                ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
+                Pump(box.Dispatcher);
+                Assert.Equal(1, pressed);
+            });
+        }
+
+        // 24 Dec 2026, seen in the test VM: after Space the button had done its job, but no key did anything any more
+        [Fact]
+        public void Space_presses_a_button_in_a_menu_as_Enter_does()
+        {
+            OnWpfThread(() =>
+            {
+                IconFrame.InstallKeys();
+                int pressed = 0;
+                var button = new Button { Content = "Edit" };
+                button.Click += (s, e) => pressed++;
+                var menu = new Menu();
+                menu.Items.Add(button);
+                var window = new Window
+                {
+                    Left = -32000, Top = -32000, Width = 120, Height = 60, WindowStyle = WindowStyle.None, AllowsTransparency = true,
+                    Opacity = 0, ShowActivated = false, ShowInTaskbar = false, Content = menu
+                };
+                window.Show();
+                try
+                {
+                    var space = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Space) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                    button.RaiseEvent(space);
+                    Assert.Equal(1, pressed);
+                    Assert.True(space.Handled, "WPF's own press by Space, after which a menu loses the keyboard, does not run");
+                }
+                finally { window.Close(); }
+            });
         }
 
         [DllImport("user32.dll")]

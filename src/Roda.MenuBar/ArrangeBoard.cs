@@ -152,9 +152,7 @@ namespace Roda.MenuBar
         {
             var menus = MenuBarItemSwitches.Menus(_settings);
             var chips = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-            var wheel = new WheelMark { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            wheel.SetResourceReference(WheelMark.InkProperty, "RodaBarText");
-            wheel.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");
+            var wheel = new WheelMark("RodaBarText") { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             chips.Children.Add(new Border
             {
                 Child = wheel, Width = 36, Height = _showNames ? 30 : 36, Margin = new Thickness(0, 0, 4, 4), Opacity = 0.4,

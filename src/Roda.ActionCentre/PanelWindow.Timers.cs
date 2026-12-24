@@ -57,10 +57,13 @@ namespace Roda.ActionCentre
             var tabs = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(2), Margin = new Thickness(0, 0, 0, 10) };
             tabs.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             tabs.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            var tabGrid = new UniformGrid { Rows = 1 };
+            var tabGrid = new Grid();   // each as wide as its word: four equal parts cut "Stopwatch" and "Stoppeklokke"
             foreach (TimersTab t in new[] { TimersTab.Timer, TimersTab.Stopwatch, TimersTab.Alarms, TimersTab.Counts })
             {
-                var b = new Button { Content = t.ToString() };
+                if (tabGrid.Children.Count > 0) tabGrid.ColumnDefinitions.Add(new ColumnDefinition());
+                tabGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var b = new Button { Content = t.ToString(), Padding = new Thickness(4, 3, 4, 3) };
+                Grid.SetColumn(b, tabGrid.ColumnDefinitions.Count - 1);
                 b.SetResourceReference(StyleProperty, "RodaSegment");
                 TimersTab captured = t;
                 b.Click += (s, e) => { _tab = captured; ResetTimersRows(); };
@@ -457,7 +460,7 @@ namespace Roda.ActionCentre
             var go = Chip(_editingIsNew ? "Add" : "Save", "ChipGo", SaveEditedAlarm);
             DockPanel.SetDock(go, Dock.Right);
             days.Children.Add(go);
-            var dayRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var dayRow = new UniformGrid { Rows = 1 };   // the room the button leaves, whatever its word is
             foreach (ToggleButton b in _dayButtons)
             {
                 (b.Parent as Panel)?.Children.Remove(b);

@@ -212,7 +212,7 @@ namespace Roda.MenuBar
             foreach (DesktopDot dot in dots)
             {
                 var ball = new Ellipse { Width = 7, Height = 7, Fill = Tint(Fore, 0.6), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-                var hit = new Border { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
+                var hit = new DecoBorder { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
                 string tip = DesktopButtonLogic.DotTip(dot.DisplayName);
                 hit.ToolTip = tip;
                 AutomationProperties.SetName(hit, tip);
@@ -243,7 +243,7 @@ namespace Roda.MenuBar
                 VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
                 Opacity = enabled ? 0.85 : IconFrame.DisabledOpacity,
             };
-            var hit = new Border { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
+            var hit = new DecoBorder { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
             string tip = left ? "Previous desktop" : "Next desktop";
             hit.ToolTip = tip;
             AutomationProperties.SetName(hit, tip);
@@ -458,7 +458,7 @@ namespace Roda.MenuBar
         {
             var glyph = new Path { Data = Geometry.Parse(shape), Stroke = fore, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Width = 12, Height = 12, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             bool on = blocked == null;
-            var hit = new Border { Width = 24, Height = 22, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = on ? Cursors.Hand : Cursors.Arrow, Child = glyph, Opacity = on ? 0.8 : 0.3, ToolTip = on ? tip : blocked };
+            var hit = new DecoBorder { Width = 24, Height = 22, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = on ? Cursors.Hand : Cursors.Arrow, Child = glyph, Opacity = on ? 0.8 : 0.3, ToolTip = on ? tip : blocked };
             AutomationProperties.SetName(hit, tip);
             hit.MouseEnter += (s, e) => { if (on) { hit.Opacity = 1; hit.Background = Tint(fore, 0.18); } };
             hit.MouseLeave += (s, e) => { if (on) { hit.Opacity = 0.8; hit.Background = Brushes.Transparent; } };

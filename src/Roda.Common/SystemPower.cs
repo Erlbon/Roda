@@ -6,6 +6,16 @@ namespace Roda.Common
 {
     public class SystemPower
     {
+#if RODAPE
+        private static string SignOutInfo => DisplayString.sLogoff_Info;
+        private static string RestartInfo => DisplayString.sRestart_Info;
+        private static string ShutDownInfo => DisplayString.sShutDown_Info;
+#else
+        private static string SignOutInfo => AutoTranslate.Text("Your programs close and you are signed out. Most of them let you go back if something isn't saved.");
+        private static string RestartInfo => AutoTranslate.Text("Your programs close and the PC restarts. Most of them let you go back if something isn't saved.");
+        private static string ShutDownInfo => AutoTranslate.Text("Your programs close and the PC turns off. Most of them let you go back if something isn't saved.");
+#endif
+
         private static void ShowActionConfirmation(string message, string title, RodaMessageImage image, string okButtonText, string cancelButtonText, Action systemAction)
         {
             RodaMessage.ShowOkCancel(message, title, image, okButtonText, cancelButtonText,
@@ -18,7 +28,7 @@ namespace Roda.Common
 
         public static void ShowShutdownConfirmation()
         {
-            ShowActionConfirmation(DisplayString.sShutDown_Info
+            ShowActionConfirmation(ShutDownInfo
                 , DisplayString.sShutDown_Title
                 , RodaMessageImage.ShutDown
                 , DisplayString.sShutDown_ShutDown
@@ -28,7 +38,7 @@ namespace Roda.Common
 
         public static void ShowRebootConfirmation()
         {
-            ShowActionConfirmation(DisplayString.sRestart_Info
+            ShowActionConfirmation(RestartInfo
                 , DisplayString.sRestart_Title
                 , RodaMessageImage.Restart
                 , DisplayString.sRestart_Restart
@@ -68,12 +78,12 @@ namespace Roda.Common
                     PowerHelper.Sleep();
                     break;
                 case SleepPlan.OfferHibernate:
-                    RodaMessage.ShowOkCancel(NoSleepHibernateInfo, NoSleepTitle, RodaMessageImage.Information,
+                    RodaMessage.ShowOkCancel(AutoTranslate.Text(NoSleepHibernateInfo), NoSleepTitle, RodaMessageImage.Information,
                         HibernateButton, DisplayString.sInterface_Cancel,
                         result => { if (result == true) PowerHelper.Hibernate(); });
                     break;
                 case SleepPlan.OfferTurnOnHibernation:
-                    RodaMessage.ShowOkCancel(NoSleepTurnOnInfo, NoSleepTitle, RodaMessageImage.Information,
+                    RodaMessage.ShowOkCancel(AutoTranslate.Text(NoSleepTurnOnInfo), NoSleepTitle, RodaMessageImage.Information,
                         TurnOnHibernateButton, DisplayString.sInterface_Cancel,
                         result => { if (result == true) System.Threading.Tasks.Task.Run(TurnOnHibernationAndHibernate); });
                     break;
@@ -117,7 +127,7 @@ namespace Roda.Common
 
         public static void ShowLogOffConfirmation()
         {
-            ShowActionConfirmation(DisplayString.sLogoff_Info
+            ShowActionConfirmation(SignOutInfo
                 , DisplayString.sLogoff_Title
                 , RodaMessageImage.LogOff
                 , DisplayString.sLogoff_Logoff

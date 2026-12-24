@@ -182,6 +182,7 @@ namespace Roda
                 SetResourceReference(StyleProperty, "RodaDialogWindow");
                 _bar.SetResourceReference(StyleProperty, "RodaProgressBar");
                 Content = panel;
+                SourceInitialized += (s, e) => WindowsMode.SetTitleBar(new System.Windows.Interop.WindowInteropHelper(this).Handle, dark: true);   // as its colours: no theme is loaded here
                 Loaded += async (s, e) => await Run();
                 Closing += (s, e) =>
                 {

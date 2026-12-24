@@ -148,7 +148,7 @@ namespace Roda.MenuBarExtensions
                 bool current = choice.Active == plan.Id;
                 FrameworkElement line = FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
                 line.Margin = new Thickness(-1);   // the keyboard's frame takes no room
-                var row = new Border { Child = line, Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+                var row = new DecoBorder { Child = line, Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
                 row.MouseEnter += (s, e) => row.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
                 row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
                 row.MouseLeftButtonUp += async (s, e) => await Pick(plan, false);
@@ -243,12 +243,11 @@ namespace Roda.MenuBarExtensions
             {
                 bars.ColumnDefinitions.Add(new ColumnDefinition());
                 int index = i;
-                var step = new Border { Height = firstHeight + stepHeight * i, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Bottom, Cursor = Cursors.Hand, Focusable = true, ToolTip = tips[i] };
+                var step = new DecoBorder { Height = firstHeight + stepHeight * i, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Bottom, Cursor = Cursors.Hand, ToolTip = tips[i] };
                 step.SetResourceReference(Border.BackgroundProperty, i < lit ? "RodaAccent" : rise);
                 step.SetResourceReference(Border.BorderBrushProperty, i < lit ? "RodaAccent" : line);
-                AutomationProperties.SetName(step, labels[i]);
                 step.MouseLeftButtonUp += (s, e) => pick(index);
-                step.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) { e.Handled = true; pick(index); } };
+                IconFrame.MakeKeyboardButton(step, () => pick(index), labels[i]);
                 var label = new TextBlock { Text = labels[i], FontSize = 12, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, i == current ? text : muted);
                 label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");

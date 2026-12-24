@@ -71,7 +71,7 @@ namespace Roda
                 pnlAi.Children.Add(ClientRow(p));
             foreach (string problem in AiHub.Profiles.Problems)
             {
-                var notRead = new TextBlock { Text = $"Not read: {problem}", TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Margin = new Thickness(5, 2, 5, 2) };
+                var notRead = new TextBlock { Text = $"Not read: {problem}", TextWrapping = TextWrapping.Wrap, MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(5, 2, 5, 2) };
                 notRead.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                 pnlAi.Children.Add(notRead);
             }

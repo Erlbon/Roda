@@ -93,6 +93,7 @@ namespace Roda.FeatureDesktops
             PreviewKeyDown += OnKey;
             Closed += (s, e) => { foreach (WebView2 v in _views.Values) { try { v.Dispose(); } catch { } } _views.Clear(); };
             Build();
+            Loaded += (s, e) => Show(false);
         }
 
         #region Rows
@@ -420,7 +421,7 @@ namespace Roda.FeatureDesktops
                 _chosen = chosen;
                 _line = line;
                 Margin = new Thickness(0, 0, 2, 0);
-                Children.Add(_shape);
+                Children.Add(new Canvas { Children = { _shape } });   // its line, half outside the tab, must not make the tab grow at each layout
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 3, 10, 3) };
                 row.Children.Add(new TextBlock { Text = text, Foreground = Ink, FontWeight = chosen ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
                 if (pencil)
@@ -486,7 +487,6 @@ namespace Roda.FeatureDesktops
             {
                 var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Not found. Get it here"));
                 link.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(tool.DownloadPage) { UseShellExecute = true }); } catch (Exception ex) { ShellLogger.Warning("Data room: " + ex.Message); } };
-                link.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "SettingsLink");
                 line.Inlines.Add(link);
                 return;
             }

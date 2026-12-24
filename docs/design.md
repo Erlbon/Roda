@@ -396,9 +396,10 @@ A sharper rule for new parts is open (section 11).
 (2614B). Wheel over the desktop button changes desktop (2611A). The desktop bar has no folder or drive buttons
 (12 Dec 2026, ROADMAP 3am).
 
-**Keyboard.** A line or a heading that is pressed but is no Button takes the keyboard through `IconFrame.MakeKeyboardButton`:
-Tab or the arrow keys reach it, an accent border shows it, Enter and Space press it. So do a machine's line, the power plans
-and the headings of the Programs and Machines menus (24 Dec 2026).
+**Keyboard.** A line or a heading that is pressed but is no Button is a `DecoBorder` given to `IconFrame.MakeKeyboardButton`:
+Tab or the arrow keys reach it, an accent border shows it, Enter and Space press it, and a screen reader calls it a button.
+So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026). Space does in a
+menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
 
 **Screen readers.** Every button in the bars has a name for a screen reader (`AccessibleNames`: a drawing-only button
 is named by its tooltip, translated; a button with words keeps them as the name). Window buttons, list rows and tiles
