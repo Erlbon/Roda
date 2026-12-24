@@ -213,6 +213,10 @@ namespace Roda.Common.Garrio
             public List<Line> Lines = new List<Line>();
             public readonly HashSet<string> TakenBack = new HashSet<string>();
             public bool HistoryRequested;
+            /// <summary>The months of saved history asked for so far, and the next older one; null while the engine has not
+            /// said, or when there is none.</summary>
+            public readonly HashSet<string> MonthsAsked = new HashSet<string>();
+            public string OlderMonth;
             /// <summary>3945A: only while the chat is watched; LastSeen only when WhatsApp gives it.</summary>
             public bool Online;
             public DateTime? LastSeen;
@@ -1377,8 +1381,13 @@ namespace Roda.Common.Garrio
                 kept.Lines = kept.Lines.Concat(old.Lines).OrderBy(l => l.Time).ToList();
                 kept.Unread += old.Unread;
                 Touch(kept, LastActivity(old));
+                // Its saved months now hold the other chat's too
+                kept.HistoryRequested = false;
+                kept.MonthsAsked.Clear();
+                kept.OlderMonth = null;
             }
             if (Selected == old) Select(kept);
+            else if (kept != null && Selected == kept && HistoryOpen) RequestHistory(kept);
             Revision++;
         }
 
@@ -1561,7 +1570,26 @@ namespace Roda.Common.Garrio
             var account = Accounts.FirstOrDefault(a => a.Id == c.AccountId);
             if (account == null || account.Protocol.Length == 0) return;
             c.HistoryRequested = true;
-            _send("history_months", new (string, object)[] { ("protocol", account.Protocol), ("conversation", c.Id) });
+            AskMonths(c);
+        }
+
+        private void AskMonths(Conversation c) =>
+            _send("history_months", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id) });
+
+        /// <summary>Asks for the next older month of saved messages, if the engine has named one.</summary>
+        public void LoadOlder(Conversation c)
+        {
+            if (HistoryOpen && c.OlderMonth != null) ReadMonth(c, c.OlderMonth);
+        }
+
+        // An "error" does not say which month it is about. The engine answers in order, so its answer to history_months
+        // comes when the month is here or could not be read, and the next one can be asked for either way
+        private void ReadMonth(Conversation c, string month)
+        {
+            c.OlderMonth = null;
+            c.MonthsAsked.Add(month);
+            _send("history_read", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id), ("month", month) });
+            AskMonths(c);
         }
 
         private Conversation FindByHistory(JsonElement body) =>
@@ -1571,9 +1599,9 @@ namespace Roda.Common.Garrio
         {
             var c = FindByHistory(body);
             if (c == null) return;
-            string latest = Elements(body, "months").Select(m => m.GetString() ?? "").OrderBy(m => m, StringComparer.Ordinal).LastOrDefault();
-            if (string.IsNullOrEmpty(latest)) return;
-            _send("history_read", new (string, object)[] { ("protocol", Str(body, "protocol")), ("conversation", c.Id), ("month", latest) });
+            string next = Elements(body, "months").Select(m => m.GetString()).Where(m => !c.MonthsAsked.Contains(m)).Max(StringComparer.Ordinal);
+            if (next != null && c.MonthsAsked.Count == 0) ReadMonth(c, next);
+            else c.OlderMonth = next;
         }
 
         /// <summary>A message on screen was edited, got a link's preview or was reacted to.</summary>
@@ -1593,7 +1621,7 @@ namespace Roda.Common.Garrio
         private static List<Reaction> ReadReactions(JsonElement body) => Elements(body, "reactions")
             .Select(r => new Reaction(Str(r, "emoji"), r.GetProperty("count").GetInt32(), True(r, "own"))).ToList();
 
-        /// <summary>The latest month of an open history joins this session's lines. A row already on screen is known by its
+        /// <summary>A month of an open history joins this session's lines. A row already on screen is known by its
         /// message id; a row without one (engine 0.1.0) is left out when it is not older than the first line of this
         /// session, because the engine may already have flushed those to the archive.</summary>
         private void HistoryRead(JsonElement body)
@@ -1630,7 +1658,8 @@ namespace Roda.Common.Garrio
             }
             c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();
             foreach (var id in c.TakenBack.ToList()) TakeBack(c, id);
-            if (c == Selected) Refresh(c);
+            // The latest messages are all in the first month read
+            if (c == Selected && c.MonthsAsked.Count <= 1) Refresh(c);
             Revision++;
         }
 
