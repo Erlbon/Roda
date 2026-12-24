@@ -255,6 +255,31 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void AnInstallThatSaysNothingIsEndedByStopOnlyAfterTheLongSilence()
+        {
+            using var stop = new System.Threading.CancellationTokenSource();
+            AesopFenestra engine = Engine(Install, Forever);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            // Stop is asked at the first word, but silentMs (300) must not end an install: only Stop after installSilentMs does
+            FDroidResult r = engine.RunFDroid(AesopFenestraArgs.FDroidGet("p"), p => stop.Cancel(), stop.Token, silentMs: 300, installSilentMs: 3000);
+            Assert.Equal(FDroidResult.Stopped, r.Code);
+            Assert.True(clock.ElapsedMilliseconds >= 2500, clock.ElapsedMilliseconds + " ms");
+        }
+
+        [Fact]
+        public void AnAnswerThatFailedOrCameLateIsNotKeptAsTheEnginesFeatures()
+        {
+            AesopFenestra engine = new AesopFenestra(File_("wd.cmd"), _temp.Path, TimeSpan.Zero);
+            File.WriteAllLines(File_("wd.cmd"), new[]
+            {
+                "@echo off", "if exist \"%~dp0ready\" goto up", "exit /b 1", ":up", "echo {\"features\":[\"keep-data\"]}",
+            });
+            Assert.False(engine.Can(AesopFenestraFeature.KeepData));   // Defender was still looking at it
+            File.WriteAllText(File_("ready"), "");
+            Assert.True(engine.Can(AesopFenestraFeature.KeepData));
+        }
+
+        [Fact]
         public void AnInstallIsNeverEndedHalfway()
         {
             using var stop = new System.Threading.CancellationTokenSource();

@@ -2477,6 +2477,7 @@
   "Waiting for its turn... {0}": "Venter på tur... {0}",
   "It is open now. It is updated when you close it. {0}": "Den er åpen nå. Den blir oppdatert når du lukker den. {0}",
   "Installing... {0}": "Installerer... {0}",
+  "Installing... Nothing has come for a long time. {0}": "Installerer... Det har ikke kommet noe på lenge. {0}",
   "Still waiting for an answer... {0}": "Venter fortsatt på svar... {0}",
   "Checking what came... {0}": "Kontrollerer det som kom... {0}",
   "Putting the list in place... {0}": "Legger listen på plass... {0}",
