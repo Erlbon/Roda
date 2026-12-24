@@ -146,8 +146,14 @@ namespace Roda.MenuBarExtensions
             foreach (PowerPlan plan in choice.Others)
             {
                 bool current = choice.Active == plan.Id;
-                FrameworkElement row = FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
-                _body.Children.Add(FlyoutRow.Pressable(row, plan.Name, async () => await Pick(plan, false), closes: true));
+                FrameworkElement line = FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
+                line.Margin = new Thickness(-1);   // the keyboard's frame takes no room
+                var row = new Border { Child = line, Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+                row.MouseEnter += (s, e) => row.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+                row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
+                row.MouseLeftButtonUp += async (s, e) => await Pick(plan, false);
+                IconFrame.MakeKeyboardButton(row, async () => await Pick(plan, false), plan.Name);
+                _body.Children.Add(row);
             }
             if (pressed != null) Named(_body, pressed)?.Focus();
         }
@@ -176,7 +182,7 @@ namespace Roda.MenuBarExtensions
 
         private FrameworkElement KeepAwakeRow()
         {
-            var grid = new Grid { MinHeight = 36 };
+            var grid = new Grid { MinHeight = 36, Background = Brushes.Transparent, Cursor = Cursors.Hand };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var label = new TextBlock { Text = AutoTranslate.Text("Keep awake"), FontSize = 13, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -186,17 +192,20 @@ namespace Roda.MenuBarExtensions
             var toggle = new CheckBox { IsChecked = KeepAwake.On, IsHitTestVisible = false, IsTabStop = false, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             toggle.SetResourceReference(StyleProperty, "RodaSwitch");
             grid.ToolTip = AutoTranslate.Text("The PC neither sleeps nor turns the screen off while this is on. The plan's own timers are back when it is off.");
+            AutomationProperties.SetName(grid, AutoTranslate.Text("Keep awake"));
+            grid.MouseLeftButtonUp += (s, e) =>
+            {
+                KeepAwake.Set(!KeepAwake.On);
+                toggle.IsChecked = KeepAwake.On;
+                e.Handled = true;
+            };
             Grid.SetColumn(toggle, 1);
             grid.Children.Add(label);
             grid.Children.Add(toggle);
             var line = new Border { Height = 1, Opacity = 0.55 };
             line.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
             var row = new StackPanel();
-            row.Children.Add(FlyoutRow.Pressable(grid, AutoTranslate.Text("Keep awake"), () =>
-            {
-                KeepAwake.Set(!KeepAwake.On);
-                toggle.IsChecked = KeepAwake.On;
-            }));
+            row.Children.Add(grid);
             row.Children.Add(line);
             return row;
         }

@@ -306,7 +306,7 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
 | Pinned closed (the status panel) | The pin put in while only the rail shows: the screen's edge does not open the panel, and windows keep the room. The bell and the panel's key still open it, with the pin out until it closes | Pinned closed: the owner, 23 Dec 2026. That the bell and the key still open it: chosen while building, not his ruling |
 | Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
-| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, Settings controls, flyout rows, and the headings of the Programs and Machines menus | 13 Dec 2026; the last two 24 Dec 2026 |
+| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls | 13 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
 
 **Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
@@ -395,6 +395,10 @@ A sharper rule for new parts is open (section 11).
 **Pointer.** Every borderline action also has a button: the status panel opens from the panel button in the head
 (2614B). Wheel over the desktop button changes desktop (2611A). The desktop bar has no folder or drive buttons
 (12 Dec 2026, ROADMAP 3am).
+
+**Keyboard.** A line or a heading that is pressed but is no Button takes the keyboard through `IconFrame.MakeKeyboardButton`:
+Tab or the arrow keys reach it, an accent border shows it, Enter and Space press it. So do a machine's line, the power plans
+and the headings of the Programs and Machines menus (24 Dec 2026).
 
 **Screen readers.** Every button in the bars has a name for a screen reader (`AccessibleNames`: a drawing-only button
 is named by its tooltip, translated; a button with words keeps them as the name). Window buttons, list rows and tiles

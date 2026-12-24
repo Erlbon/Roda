@@ -9,16 +9,6 @@
         Width="960" Height="760" MinWidth="560" MinHeight="460"
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True">
-    <Window.Resources>
-        <Style x:Key="PointRow" TargetType="ListViewItem" BasedOn="{StaticResource SettingsListViewItem}">
-            <Style.Triggers>
-                <!-- the connected network's own access points -->
-                <DataTrigger Binding="{Binding Yours}" Value="True">
-                    <Setter Property="FontWeight" Value="SemiBold" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </Window.Resources>
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -36,11 +26,7 @@
         </StackPanel>
 
         <ListView Name="lstPoints" Grid.Row="1"
-                  Background="{DynamicResource SettingsTextBoxBackground}"
-                  Foreground="{DynamicResource SettingsText}"
-                  BorderBrush="{DynamicResource SettingsButtonBorder}"
                   SelectionMode="Single"
-                  ItemContainerStyle="{StaticResource PointRow}"
                   SelectionChanged="lstPoints_SelectionChanged"
                   GridViewColumnHeader.Click="Header_Click">
             <ListView.View>

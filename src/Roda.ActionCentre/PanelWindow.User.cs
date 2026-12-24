@@ -120,13 +120,9 @@ namespace Roda.ActionCentre
 
                 // 3864A: optional All / Personal / Work filter strip
                 var filters = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-                foreach (var (text, filter) in new[] { ("All", "all"), ("Personal", "personal"), ("Work", "work") })
-                {
-                    Button b = EgoSmallButton(text, () => { _egoProfileFilter = filter; _ = RefreshEgoPanelAsync(); });
-                    b.SetResourceReference(StyleProperty, "RodaSegment");
-                    if (filter == _egoProfileFilter) b.Tag = "sel";
-                    filters.Children.Add(b);
-                }
+                filters.Children.Add(EgoSmallButton("All", () => { _egoProfileFilter = "all"; _ = RefreshEgoPanelAsync(); }));
+                filters.Children.Add(EgoSmallButton("Personal", () => { _egoProfileFilter = "personal"; _ = RefreshEgoPanelAsync(); }));
+                filters.Children.Add(EgoSmallButton("Work", () => { _egoProfileFilter = "work"; _ = RefreshEgoPanelAsync(); }));
                 root.Children.Add(filters);
 
                 EgoSecretMeta[] secrets = await client.ListSecretsMetaAsync();
@@ -340,7 +336,7 @@ namespace Roda.ActionCentre
                     _ = Task.Delay(500).ContinueWith(_ => Dispatcher.InvokeAsync(() => _ = RefreshEgoPanelAsync()));
                 }
             }
-            catch (Exception ex) { ShellLogger.Warning("Action centre: ego-daemon did not start: " + ex.Message); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: ego-daemon did not start: " + ex.Message); }
         }
 
         private static void OpenWindowsAccountSettings()

@@ -13,6 +13,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Roda.MenuBarExtensions
@@ -185,11 +187,22 @@ namespace Roda.MenuBarExtensions
         /// <summary>The header row: "Night light" and the switch, with a line above that sets the part off from the screens.</summary>
         private FrameworkElement NightHeader()
         {
-            var grid = new Grid { MinHeight = 36 };
+            var grid = new Grid { MinHeight = 36, Background = Brushes.Transparent, Cursor = Cursors.Hand };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var label = Muted("Night light", 13, new Thickness(14, 0, 8, 0), "RodaBarText");
             label.VerticalAlignment = VerticalAlignment.Center;
+            AutomationProperties.SetName(grid, "Night light");
+            grid.MouseEnter += (s, e) => grid.SetResourceReference(Panel.BackgroundProperty, "RodaBarRise");
+            grid.MouseLeave += (s, e) => grid.Background = Brushes.Transparent;
+            // The row takes the click and the switch only shows the state: a real switch grabs the mouse on press, which closes a menu flyout (as in the power plan flyout)
+            grid.MouseLeftButtonUp += (s, e) =>
+            {
+                Settings.Instance.NightLightOn = !Settings.Instance.NightLightOn;
+                _nightOn.IsChecked = Settings.Instance.NightLightOn;
+                RefreshNight();
+                e.Handled = true;
+            };
             Grid.SetColumn(_nightOn, 1);
             grid.Children.Add(label);
             grid.Children.Add(_nightOn);
@@ -199,13 +212,7 @@ namespace Roda.MenuBarExtensions
             bottom.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
             var header = new StackPanel();
             header.Children.Add(top);
-            // The row takes the click and the switch only shows the state: a real switch grabs the mouse on press, which closes a menu flyout (as in the power plan flyout)
-            header.Children.Add(FlyoutRow.Pressable(grid, "Night light", () =>
-            {
-                Settings.Instance.NightLightOn = !Settings.Instance.NightLightOn;
-                _nightOn.IsChecked = Settings.Instance.NightLightOn;
-                RefreshNight();
-            }));
+            header.Children.Add(grid);
             header.Children.Add(bottom);
             return header;
         }

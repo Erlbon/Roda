@@ -139,13 +139,7 @@ namespace Roda.Common
             };
         }
 
-        /// <summary>Paints every frame again, once a theme is loaded.</summary>
-        public static void RefreshAll()
-        {
-            foreach (var icon in _entries) Refresh(icon.Key);
-        }
-
-        /// <summary>Paints the frame for the icon's present state. Call it after a template change.</summary>
+        /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>
         public static void Refresh(DependencyObject d)
         {
             if (!(d is FrameworkElement host) || !_entries.TryGetValue(host, out Entry entry)) return;
@@ -192,6 +186,12 @@ namespace Roda.Common
             // the frame marks focus that came by key (Tab, arrows), not the focus a mouse click leaves behind
             if (enabled && host.IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine", plain);
             else Paint(frame, Border.BorderBrushProperty, line, plain);
+        }
+
+        /// <summary>Paints every frame again, once a theme is loaded.</summary>
+        public static void RefreshAll()
+        {
+            foreach (var icon in _entries) Refresh(icon.Key);
         }
 
         /// <summary>A theme may light the icon as the power button's brass sign is lit (Erlend, 17 Dec 2026: "the hover effect should be the

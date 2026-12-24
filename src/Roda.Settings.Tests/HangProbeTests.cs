@@ -8,6 +8,9 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    // It asks every window of the process, and other tests close theirs while they are asked, so it runs alone.
+    [CollectionDefinition(nameof(HangProbeTests), DisableParallelization = true)]
+    [Collection(nameof(HangProbeTests))]
     public class HangProbeTests
     {
         [Fact]
