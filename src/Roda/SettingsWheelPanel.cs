@@ -37,7 +37,10 @@ namespace Roda
                     : "Roda sets Windows' wallpaper. Your picture before is kept and comes back when you untick this.",
                 IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell),
             };
-            wheel.Click += (s, e) => _settings.WheelWallpaper = wheel.IsChecked == true;
+            bool filling = false;   // the two ticks follow the settings further down: only a tick taken by the user writes a setting (BarsFollowDay may be unset)
+            RoutedEventHandler wheelChanged = (s, e) => { if (!filling) _settings.WheelWallpaper = wheel.IsChecked == true; };   // not Click: a screen reader's toggle raises none
+            wheel.Checked += wheelChanged;
+            wheel.Unchecked += wheelChanged;
             pnlWheel.Children.Add(wheel);
 
             var bars = new CheckBox
@@ -46,7 +49,9 @@ namespace Roda
                 ToolTip = "Like the light/dark switch: Windows' own light/dark mode goes with it, and Roda takes the theme from the \"when light\" or \"when dark\" list on the Look page.",
                 IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, shell),
             };
-            bars.Click += (s, e) => _settings.BarsFollowDay = bars.IsChecked == true;
+            RoutedEventHandler barsChanged = (s, e) => { if (!filling) _settings.BarsFollowDay = bars.IsChecked == true; };
+            bars.Checked += barsChanged;
+            bars.Unchecked += barsChanged;
             pnlWheel.Children.Add(bars);
 
             var pictures = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(20, 0, 0, 0) };
@@ -70,8 +75,10 @@ namespace Roda
                     case nameof(Settings.WheelPictures):
                         Dispatcher.BeginInvoke(new Action(() =>
                         {
+                            filling = true;
                             wheel.IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell);
                             bars.IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, shell);
+                            filling = false;
                             showWheelNow();
                         }));
                         break;

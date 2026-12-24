@@ -459,7 +459,13 @@ namespace Roda.FeatureDesktops.Games
             foreach (var (header, action, isChecked) in DosLines(g))
             {
                 var item = new MenuItem { Header = header, IsCheckable = isChecked != null, IsChecked = isChecked == true };
-                item.Click += (s, e) => ActionAsked?.Invoke(g, action);
+                RoutedEventHandler asked = (s, e) => ActionAsked?.Invoke(g, action);
+                if (item.IsCheckable)
+                {
+                    item.Checked += asked;   // not Click: a screen reader's toggle raises none
+                    item.Unchecked += asked;
+                }
+                else item.Click += asked;
                 m.Items.Add(item);
             }
             if (g.Dos != null)

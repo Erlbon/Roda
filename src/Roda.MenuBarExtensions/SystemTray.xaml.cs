@@ -275,18 +275,11 @@ namespace Roda.MenuBarExtensions
             return center.Visible.Any(a => a.Key?.StartsWith(key, StringComparison.Ordinal) == true);
         }
 
-        private void btnToggle_Click(object sender, RoutedEventArgs e)
+        private void btnToggle_Changed(object sender, RoutedEventArgs e)
         {
-            if (UnpinnedItems.Visibility == Visibility.Visible)
-            {
-                PromotedItems.Visibility = Visibility.Visible;
-                UnpinnedItems.Visibility = Visibility.Collapsed;
-            }
-            else
-            {
-                PromotedItems.Visibility = Visibility.Collapsed;
-                UnpinnedItems.Visibility = Visibility.Visible;
-            }
+            bool expanded = btnToggle.IsChecked == true;
+            PromotedItems.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
+            UnpinnedItems.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void SetToggleVisibility()

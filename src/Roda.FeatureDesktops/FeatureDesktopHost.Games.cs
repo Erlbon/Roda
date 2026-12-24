@@ -293,21 +293,25 @@ namespace Roda.FeatureDesktops
             {
                 var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = d.Sort == by };
                 GameSort captured = by;
-                item.Click += (s, e) =>
+                System.Windows.RoutedEventHandler picked = (s, e) =>
                 {
                     d.Sort = captured;
                     Save();
                     if (_libraries.TryGetValue(d.MonitorId, out GameLibraryWindow w)) ShowGames(w);
                 };
+                item.Checked += picked;
+                item.Unchecked += picked;
                 sort.Items.Add(item);
             }
             menu.Items.Add(sort);
             var lookUp = new MenuItem { Header = "Look up game information online", IsCheckable = true, IsChecked = d.LookUpGameInfo };
-            lookUp.Click += (s, e) =>
+            System.Windows.RoutedEventHandler lookUpChanged = (s, e) =>
             {
                 d.LookUpGameInfo = lookUp.IsChecked;
                 Save();
             };
+            lookUp.Checked += lookUpChanged;
+            lookUp.Unchecked += lookUpChanged;
             menu.Items.Add(lookUp);
             bool steam = _steam?.Found == true;
             var big = new MenuItem { Header = "Open Big Picture", IsEnabled = steam };

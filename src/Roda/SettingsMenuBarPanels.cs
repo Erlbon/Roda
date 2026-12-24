@@ -125,12 +125,14 @@ namespace Roda
                 var tick = new CheckBox { Content = new Label { Content = name }, MinWidth = 170, Margin = new Thickness(0, 1, 6, 1) };
                 tick.IsChecked = !_settings.RodaMenuHidden.Contains(id);
                 string captured = id;
-                tick.Click += (s, e) =>
+                RoutedEventHandler changed = (s, e) =>
                 {
                     var hidden = _settings.RodaMenuHidden.Where(h => h != captured).ToList();
                     if (tick.IsChecked != true) hidden.Add(captured);
                     _settings.RodaMenuHidden = hidden.ToArray();
                 };
+                tick.Checked += changed;   // not Click: a screen reader's toggle raises none
+                tick.Unchecked += changed;
                 ticks.Children.Add(tick);
             }
             pnlRodaMenu.Children.Add(ticks);
@@ -291,7 +293,8 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
-            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            tick.Checked += (s, e) => setOn(true);
+            tick.Unchecked += (s, e) => setOn(false);
             row.Children.Add(tick);
 
             string[] mods = getMods() ?? new string[0];
@@ -303,7 +306,8 @@ namespace Roda
                 foreach (string m in KeyModifiers) box.Items.Add(m);
                 box.SelectedItem = mods.Length > i ? mods[i] : (i > 0 ? "None" : null);
                 box.IsEnabled = tick.IsChecked == true;
-                tick.Click += (s, e) => box.IsEnabled = tick.IsChecked == true;
+                tick.Checked += (s, e) => box.IsEnabled = true;
+                tick.Unchecked += (s, e) => box.IsEnabled = false;
                 boxes.Add(box);
                 row.Children.Add(box);
             }
@@ -326,7 +330,8 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
-            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            tick.Checked += (s, e) => setOn(true);
+            tick.Unchecked += (s, e) => setOn(false);
             row.Children.Add(tick);
 
             string[] keys = getKeys() ?? new string[0];
@@ -336,7 +341,8 @@ namespace Roda
                 foreach (string item in items) box.Items.Add(item);
                 box.SelectedItem = keys.Length > index ? keys[index] : null;
                 box.IsEnabled = tick.IsChecked == true;
-                tick.Click += (s, e) => box.IsEnabled = tick.IsChecked == true;
+                tick.Checked += (s, e) => box.IsEnabled = true;
+                tick.Unchecked += (s, e) => box.IsEnabled = false;
                 row.Children.Add(box);
                 return box;
             }
@@ -361,7 +367,8 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = tip };
             var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
-            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            tick.Checked += (s, e) => setOn(true);
+            tick.Unchecked += (s, e) => setOn(false);
             row.Children.Add(tick);
             row.Children.Add(new TextBlock { Text = keys, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
             var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };

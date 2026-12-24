@@ -51,7 +51,9 @@ namespace Roda.MenuBarExtensions
         private void AddReadAs(string header, string tag, bool ticked)
         {
             var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = ticked, Style = (Style)FindResource(typeof(MenuItem)) };
-            item.Click += (s, e) => ScreenGrabService.TextLanguage = tag;
+            RoutedEventHandler picked = (s, e) => ScreenGrabService.TextLanguage = tag;   // not Click: a screen reader's toggle raises none
+            item.Checked += picked;
+            item.Unchecked += picked;
             ReadAsItem.Items.Add(item);
         }
 

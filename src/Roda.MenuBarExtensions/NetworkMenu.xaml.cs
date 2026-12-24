@@ -39,11 +39,9 @@ namespace Roda.MenuBarExtensions
         {
             InitializeComponent();
             Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
-#if RODAPE
-            airplaneSwitch.Click += airplaneSwitch_Changed;
-#else
             airplaneSwitch.Checked += airplaneSwitch_Changed;
             airplaneSwitch.Unchecked += airplaneSwitch_Changed;
+#if !RODAPE
             airplaneSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
 #endif
         }

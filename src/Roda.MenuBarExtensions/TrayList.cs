@@ -102,7 +102,9 @@ namespace Roda.MenuBarExtensions
 
                 DataContextChanged += (s, e) => Load();
                 _room.SelectionChanged += (s, e) => { if (!_loading) Save(); };
-                _tick.Click += (s, e) => Save();
+                RoutedEventHandler tickChanged = (s, e) => { if (!_loading) Save(); };   // not Click: a screen reader's toggle raises none
+                _tick.Checked += tickChanged;
+                _tick.Unchecked += tickChanged;
             }
 
             private NotifyIcon Icon => DataContext as NotifyIcon;

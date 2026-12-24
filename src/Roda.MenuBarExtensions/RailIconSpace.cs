@@ -108,7 +108,9 @@ namespace Roda.MenuBarExtensions
                     string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
                     var item = new MenuItem { Header = icon.Title, IsCheckable = true, StaysOpenOnClick = true,
                                               IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key) };
-                    item.Click += (s2, e2) => Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, item.IsChecked);
+                    RoutedEventHandler changed = (s2, e2) => Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, item.IsChecked);   // not Click: a screen reader's toggle raises none
+                    item.Checked += changed;
+                    item.Unchecked += changed;
                     menu.Items.Add(item);
                 }
                 if (menu.Items.Count > 0) menu.Items.Add(new Separator());

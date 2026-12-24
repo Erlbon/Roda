@@ -30,10 +30,15 @@ namespace Roda
             ClockFormatOptions o = parsed ?? new ClockFormatOptions();
 
             var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
+            CheckBox hadKeyboard = null;
             CheckBox Tick(string text, bool on, System.Action<bool> set)
             {
-                var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1) };
-                t.Click += (s, e) => { set(t.IsChecked == true); _settings.TimeFormat = o.Compose(); buildClockGroup(); };
+                var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1), Tag = text };
+                // each tick makes the group again, and until WPF looks again the tick taken out still has the keyboard: the same tick's new one takes it over
+                if (System.Windows.Input.Keyboard.FocusedElement is CheckBox { Tag: string was } && was == text) hadKeyboard = t;
+                RoutedEventHandler changed = (s, e) => { set(t.IsChecked == true); _settings.TimeFormat = o.Compose(); buildClockGroup(); };
+                t.Checked += changed;   // not Click: a screen reader's toggle raises none
+                t.Unchecked += changed;
                 row.Children.Add(t);
                 return t;
             }
@@ -44,6 +49,7 @@ namespace Roda
             Tick("Year", o.Year, v => { o.Year = v; if (v) o.Date = true; });   // the year belongs to the date (7 Dec 2026)
             Tick("Week number", o.WeekNumber, v => o.WeekNumber = v);
             pnlClock.Children.Add(row);
+            hadKeyboard?.Focus();
 
             if (parsed == null)
             {
@@ -110,13 +116,15 @@ namespace Roda
             var cal = new ComboBox { Width = 190, IsEditable = false, ToolTip = "The calendar shown beside today's date" };
             // handled in code with 3as (13 Dec 2026): the calendar list shows only while its tick is on
             void ShowCal() => cal.Visibility = show.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            show.Click += (s, e) =>
+            RoutedEventHandler showChanged = (s, e) =>
             {
                 ClockFaceModes m = ClockFaceModes.Parse(_settings.ClockFaces);
                 m.Set(ClockFace.Calendar, show.IsChecked == true ? ClockPlace.Box : ClockPlace.Off);
                 _settings.ClockFaces = m.ToString();
                 ShowCal();
             };
+            show.Checked += showChanged;
+            show.Unchecked += showChanged;
             calLine.Children.Add(show);
             ShowCal();
             foreach (ClockCalendar c in ClockCalendars.All.Where(c => c.Id != "Gregorian"))
@@ -409,7 +417,8 @@ namespace Roda
             ClockSubHeader("Working day");
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
             var show = new CheckBox { Content = new Label { Content = "A line under the status panel's clock for how far the working day has come" }, IsChecked = _settings.ShowWorkingDayLine, VerticalAlignment = VerticalAlignment.Center };
-            show.Click += (s, e) => _settings.ShowWorkingDayLine = show.IsChecked == true;
+            show.Checked += (s, e) => _settings.ShowWorkingDayLine = true;
+            show.Unchecked += (s, e) => _settings.ShowWorkingDayLine = false;
             line.Children.Add(show);
             pnlClock.Children.Add(line);
 
@@ -434,12 +443,14 @@ namespace Roda
             {
                 var t = new CheckBox { Content = new Label { Content = day.ToString().Substring(0, 3) }, IsChecked = week.FreeDays.Contains(day), Margin = new Thickness(0, 3, 10, 0), VerticalAlignment = VerticalAlignment.Center };
                 DayOfWeek captured = day;
-                t.Click += (s, e) =>
+                RoutedEventHandler dayChanged = (s, e) =>
                 {
                     WorkingWeek w = WorkingWeek.Parse(_settings.WorkingFreeDays);
                     if (t.IsChecked == true) w.FreeDays.Add(captured); else w.FreeDays.Remove(captured);
                     _settings.WorkingFreeDays = string.Join(";", WeekFromMonday.Where(w.FreeDays.Contains).Select(d => d.ToString().Substring(0, 3)));
                 };
+                t.Checked += dayChanged;
+                t.Unchecked += dayChanged;
                 free.Children.Add(t);
             }
             pnlClock.Children.Add(free);
@@ -531,7 +542,8 @@ namespace Roda
                 Content = new Label { Content = "Warn in the status panel when the clock may be wrong (asks Windows' time service every 6 hours)" },
                 IsChecked = _settings.EnableTimeSyncCheck, Margin = new Thickness(5, 1, 5, 1)
             };
-            sync.Click += (s, e) => _settings.EnableTimeSyncCheck = sync.IsChecked == true;
+            sync.Checked += (s, e) => _settings.EnableTimeSyncCheck = true;
+            sync.Unchecked += (s, e) => _settings.EnableTimeSyncCheck = false;
             pnlClock.Children.Add(sync);
         }
 
