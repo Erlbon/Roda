@@ -1,7 +1,8 @@
 // Roda addition (15 Dec 2026, 3137A, 3138A). Licensed under the Apache License 2.0.
-// The Brightness button of the status panel: hidden while no screen answers (a monitor that will not take brightness over its
-// cable is not offered). A click opens the flyout (BrightnessFlyout); the wheel over the button changes every screen, 2 % a
-// notch and 1 % with Shift, as the volume does. The desktop build only.
+// The Brightness button of the status panel. A click opens the flyout (BrightnessFlyout); the wheel over the button changes
+// every screen, 2 % a notch and 1 % with Shift, as the volume does. The desktop build only.
+// 4273A (24 Dec 2026): always there. It used to hide while no screen answered brightness (a monitor that will not take it
+// over its cable is not offered); the flyout also holds Night light, which every screen can have.
 
 using Roda.ActionCentre;
 using Roda.Common;
@@ -29,7 +30,6 @@ namespace Roda.MenuBarExtensions
 
         public BrightnessMenu()
         {
-            Visibility = Visibility.Collapsed;
             var glyph = new Path { Data = Geometry.Parse("M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2.5v2.5 M12 19v2.5 M2.5 12H5 M19 12h2.5 M5.3 5.3l1.8 1.8 M16.9 16.9l1.8 1.8 M5.3 18.7l1.8-1.8 M16.9 7.1l1.8-1.8"), StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Width = 24, Height = 24, Stretch = Stretch.None };
             glyph.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
             _item.Header = new Border { Child = new Viewbox { Width = 22, Height = 22, Child = glyph }, Padding = new Thickness(8, 0, 8, 0) };
@@ -62,8 +62,7 @@ namespace Roda.MenuBarExtensions
         private void Show(List<ScreenMonitor> screens)
         {
             _screens = screens;
-            Visibility = screens.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            _item.ToolTip = screens.Count == 0 ? null : string.Format("Brightness: {0}. Click for screens, or turn the wheel.", string.Join(", ", screens.Select(m => m.Percent + " %")));
+            _item.ToolTip = screens.Count == 0 ? "Night light. Click to set it." : string.Format("Brightness: {0}. Click for screens, or turn the wheel.", string.Join(", ", screens.Select(m => m.Percent + " %")));
         }
 
         private void OnWheel(object sender, MouseWheelEventArgs e)

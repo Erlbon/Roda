@@ -171,6 +171,7 @@ namespace Roda
 #if !RODAPE
             Roda.Common.Loading.StartScreen.Show();   // 11 Dec 2026: the wheel on the screen until Roda is ready
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
+            Roda.ActionCentre.NightLightService.PutBackAfterCrash();   // 4273A: and the screens' normal colours, if a Roda ended warm
             // 19 Dec 2026: as the shell, Windows' own host for Settings and other Windows apps goes up before anything of
             // Roda's takes the shell window. Safe mode runs without it (and ends one an earlier Roda left).
             if (SafeMode.On) WindowsAppsHost.Stop();
@@ -412,6 +413,7 @@ namespace Roda
             int exitCode = app.Run();
 #if !RODAPE
             TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
+            Roda.ActionCentre.NightLightService.PutBackAfterCrash();   // 4273A: the same for the screens, if the service did not get to it
 #endif
             return exitCode;
         }
