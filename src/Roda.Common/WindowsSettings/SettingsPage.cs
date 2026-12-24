@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using Roda.Common.Localization;
 
 namespace Roda.Common.WindowsSettings
 {
@@ -44,6 +45,8 @@ namespace Roda.Common.WindowsSettings
         /// category, "cp:" or "tool:" and a name for the lines read from Windows.</summary>
         public string Id { get; set; }
         public string Name { get; set; }
+        /// <summary>The name in the language Roda shows.</summary>
+        public string ShownName => AutoTranslate.Text(Name);
         /// <summary>ms-settings: link, shell: address or file; null for a group with no page of its own.</summary>
         public string Target { get; set; }
         public SettingsPageKind Kind { get; set; } = SettingsPageKind.WindowsSettings;
@@ -76,13 +79,13 @@ namespace Roda.Common.WindowsSettings
             }
         }
 
-        /// <summary>"System, Display": where the page lives, for a search result.</summary>
+        /// <summary>"System, Display", in the language Roda shows: where the page lives, for a search result.</summary>
         public string Path
         {
             get
             {
                 var names = new List<string>();
-                for (SettingsPage p = Parent; p != null; p = p.Parent) names.Insert(0, p.Name);
+                for (SettingsPage p = Parent; p != null; p = p.Parent) names.Insert(0, p.ShownName);
                 return string.Join(", ", names);
             }
         }

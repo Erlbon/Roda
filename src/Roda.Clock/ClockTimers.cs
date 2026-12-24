@@ -20,8 +20,7 @@ namespace Roda.Clock
             if (string.IsNullOrWhiteSpace(line)) return null;
             string[] p = line.Split('|');
             if (p.Length < 2) return null;
-            if (!TimeSpan.TryParseExact(p[1].Trim(), new[] { @"hh\:mm", @"h\:mm" }, CultureInfo.InvariantCulture, out TimeSpan t))
-                return null;
+            if (!ClockRequests.TryTimeOfDay(p[1], out TimeSpan t)) return null;
             var a = new ClockAlarm { Name = p[0].Trim(), Time = t };
             if (p.Length > 2)
             {

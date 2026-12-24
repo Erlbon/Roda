@@ -108,7 +108,7 @@ namespace Roda.MenuBar
         }
         #endregion
 
-        public MenuBar(IRodaApplication rodaApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(rodaApplication, shellManager, windowManager, screen, edge, mode, 29)   // 1803A: 29 px, was 23
+        public MenuBar(IRodaApplication rodaApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(rodaApplication, shellManager, windowManager, screen, edge, mode, StatusColumn.MenuBarHeight)
         {
             _appBarEventService = appBarEventService;
             _appGrabber = appGrabber;

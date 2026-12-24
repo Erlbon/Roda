@@ -194,7 +194,7 @@
                                     <DockPanel>
                                         <!-- 1194B: Forget on each saved network -->
                                         <Button DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                Style="{StaticResource FlyoutButton}" Content="Forget"
+                                                Style="{StaticResource FlyoutButton}" Content="Forget" AutomationProperties.Name="Forget"
                                                 ToolTip="Forget this network and its key" Click="ForgetButton_Click">
                                             <Button.Visibility>
                                                 <Binding Path="CanForget">

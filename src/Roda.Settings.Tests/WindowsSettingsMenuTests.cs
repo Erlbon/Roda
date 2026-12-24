@@ -87,6 +87,9 @@ namespace Roda.Settings.Tests
             Assert.Equal("System", display.Parent.Name);
             Assert.Equal(new[] { "Night light", "HDR", "Graphics" }, display.Children.Take(3).Select(c => c.Name).ToArray());
             Assert.Equal("System, Display", WindowsSettingsPages.Find("nightlight").Path);
+            AutoTranslate.LanguageShown = "nb_NO";   // a search result shows both in one language
+            Assert.Equal("Nattlys", WindowsSettingsPages.Find("nightlight").ShownName);
+            Assert.Equal("System, Skjerm", WindowsSettingsPages.Find("nightlight").Path);
         }
 
         [Fact]
