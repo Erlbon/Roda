@@ -24,6 +24,7 @@ namespace Roda.MenuBarExtensions
         private readonly Settings _settings;
 
         internal IMenuBar Host;
+        private IMenuBar _watchedHost;
 
         public ObservableCollection<NotifyIcon> PromotedIcons { get; private set; }
 
@@ -130,6 +131,18 @@ namespace Roda.MenuBarExtensions
                 _notificationArea.SetTrayHostSizeData(GetTrayHostSizeData());
             }
         }
+
+        // one tray tells the notification area where its host is: the main screen's menu bar (each screen's bar has a tray),
+        // or the rail, which holds the only tray there is while it has it, on whichever screen
+        private void UpdateTrayHostSizeData()
+        {
+            if (_vertical || Host?.GetIsPrimaryDisplay() == true)
+            {
+                SetTrayHostSizeData();
+            }
+        }
+
+        private void Host_PositionChanged(object sender, EventArgs e) => UpdateTrayHostSizeData();
 
         private void PinnedItems_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
@@ -354,6 +367,14 @@ namespace Roda.MenuBarExtensions
             _settings.PropertyChanged += Settings_PropertyChanged;
             _notificationArea.NotificationBalloonShown += NotificationArea_NotificationBalloonShown;
 
+            // kept apart from Host, which StopControl sets to null
+            _watchedHost = Host;
+            if (_watchedHost != null)
+            {
+                _watchedHost.PositionChanged += Host_PositionChanged;
+            }
+            UpdateTrayHostSizeData();
+
             _isLoaded = true;
         }
 
@@ -366,6 +387,12 @@ namespace Roda.MenuBarExtensions
 
             _settings.PropertyChanged -= Settings_PropertyChanged;
             _notificationArea.NotificationBalloonShown -= NotificationArea_NotificationBalloonShown;
+
+            if (_watchedHost != null)
+            {
+                _watchedHost.PositionChanged -= Host_PositionChanged;
+                _watchedHost = null;
+            }
 
             _isLoaded = false;
         }
