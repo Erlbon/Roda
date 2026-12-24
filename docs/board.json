@@ -69,7 +69,7 @@
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "Every menu has a title strip, Volume and Brightness too (icon, name, the right end for its switch or a close cross)\nState: Not built\nMissing: The shell, then each menu moved onto it\nWaits on: Erlend's word to build; a mockup he accepts",
+      "notes": "Every menu has a title strip, Volume and Brightness too (icon, name, the right end for its switch or a close cross)\nState: Not built\nMissing: The shell, then each menu moved onto it\nWaits on: the owner's word to build; a mockup he accepts",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -188,7 +188,7 @@
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "Incoming connections: a switch and setup window for Windows' own Remote Desktop (accounts, port, networks, who is connected) and outbound defaults (user, domain, display, sharing); Roda starts no server of its own for remote access; a list of what Roda itself serves, with Stop\nState: Part built\nMissing: Built in slice 1: the Incoming box shows whether Windows' Remote Desktop is on and its port, and a running QEMU machine's SPICE port, read only. Built in slice 2 (2934B, written and unit tested, never run against Windows): the Incoming Remote Desktop line opens the setup window (on or off, port, accounts, networks, tailnet only, who is connected) and the outbound defaults (user, domain, full screen, monitors, clipboard, drives, printers; applied only to the .rdp files Roda writes). Windows Home is told plainly. Changes go through one elevated PowerShell (one UAC prompt per Apply). Missing: \"Stop\" on what Roda serves; the firewall and port edits are not tried live\nWaits on: Erlend trying it on a PC where changing it is fine",
+      "notes": "Incoming connections: a switch and setup window for Windows' own Remote Desktop (accounts, port, networks, who is connected) and outbound defaults (user, domain, display, sharing); Roda starts no server of its own for remote access; a list of what Roda itself serves, with Stop\nState: Part built\nMissing: Built in slice 1: the Incoming box shows whether Windows' Remote Desktop is on and its port, and a running QEMU machine's SPICE port, read only. Built in slice 2 (2934B, written and unit tested, never run against Windows): the Incoming Remote Desktop line opens the setup window (on or off, port, accounts, networks, tailnet only, who is connected) and the outbound defaults (user, domain, full screen, monitors, clipboard, drives, printers; applied only to the .rdp files Roda writes). Windows Home is told plainly. Changes go through one elevated PowerShell (one UAC prompt per Apply). Missing: \"Stop\" on what Roda serves; the firewall and port edits are not tried live\nWaits on: the owner trying it on a PC where changing it is fine",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1701,7 +1701,7 @@
       "approver": "",
       "link": "",
       "effort": "",
-      "notes": "The dispatcher's code lives inside Spoke-Struo, created when the build starts\nState: Part built\nMissing: The repo exists (12 Dec 2026, github.com/Erlbon/Spoke-Struo, Apache 2.0) with the test scripts; in Roda as a submodule (Spokes/Spoke-Struo, 12 Dec 2026), which nothing in Roda builds or calls; the dispatcher stays PowerShell (Erlend, 13 Dec 2026: keep it and finish it, no program; cards 2982B-2986C)",
+      "notes": "The dispatcher's code lives inside Spoke-Struo, created when the build starts\nState: Part built\nMissing: The repo exists (12 Dec 2026, github.com/Erlbon/Spoke-Struo, Apache 2.0) with the test scripts; in Roda as a submodule (Spokes/Spoke-Struo, 12 Dec 2026), which nothing in Roda builds or calls; the dispatcher stays PowerShell (the owner, 13 Dec 2026: keep it and finish it, no program; cards 2982B-2986C)",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1718,7 +1718,7 @@
       "approver": "",
       "link": "",
       "effort": "",
-      "notes": "Quota numbers: measure first what a program outside the Claude app can read; then build the strip\nState: Part built\nMissing: Measured, and the strip is built on the Code room's bar (12 Dec 2026, see section 3ah). Missing: the status-line feed is not switched on in the user settings, so the strip reads \"Quota unknown\" until it is; the app's own Team account (not read); per-model weekly numbers (no source)",
+      "notes": "Quota numbers: measure first what a program outside the Claude app can read; then build the strip\nState: Part built\nMissing: Measured, and the strip is built on the Code room's bar (12 Dec 2026, see section 3ah). Missing: the status-line feed is not switched on in the user settings, so the strip reads \"Quota unknown\" until it is; the app's own account (not read); per-model weekly numbers (no source)",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1752,7 +1752,7 @@
       "approver": "",
       "link": "",
       "effort": "",
-      "notes": "Claude Code gets the first adapter; other agents run as plain commands until asked\nState: Part built\nMissing: Built in Spoke-Struo (12 Dec 2026), tested with a stand-in for claude and run once with a real prompt (a Haiku \"ok\", Erlend's yes). Not yet seen: the status-line script in a live terminal, and a job started from Task Scheduler",
+      "notes": "Claude Code gets the first adapter; other agents run as plain commands until asked\nState: Part built\nMissing: Built in Spoke-Struo (12 Dec 2026), tested with a stand-in for claude and run once with a real prompt (a Haiku \"ok\", the owner's yes). Not yet seen: the status-line script in a live terminal, and a job started from Task Scheduler",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1786,7 +1786,7 @@
       "approver": "",
       "link": "",
       "effort": "",
-      "notes": "The scheduled task runs only while the user is logged on\nState: Part built\nMissing: The prototype's install.ps1 registers it that way; the dispatcher stays PowerShell (Erlend, 13 Dec 2026: keep it and finish it, no program; cards 2982B-2986C)",
+      "notes": "The scheduled task runs only while the user is logged on\nState: Part built\nMissing: The prototype's install.ps1 registers it that way; the dispatcher stays PowerShell (the owner, 13 Dec 2026: keep it and finish it, no program; cards 2982B-2986C)",
       "history": [
         {
           "when": "2026-12-16 14:00",
@@ -1990,7 +1990,7 @@
       "approver": "",
       "link": "",
       "effort": "large",
-      "notes": "Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam\nState: Not built\nMissing: Backburner on Erlend's word, 16 Dec 2026\nWaits on: Erlend",
+      "notes": "Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam\nState: Not built\nMissing: Backburner on the owner's word, 16 Dec 2026\nWaits on: the owner",
       "history": [
         {
           "when": "2026-12-16 14:00",

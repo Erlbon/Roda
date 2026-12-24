@@ -1,7 +1,7 @@
 # Buttons: one look per class (21 Dec 2026)
 
 Why: the Roda card's "Check for updates" turned out to be a bare WPF button (Windows' grey box in a dark menu), and the
-tree held about fifteen separate button looks. Erlend, 21 Dec 2026: one uniform look and behaviour per class of button.
+tree held about fifteen separate button looks. The owner, 21 Dec 2026: one uniform look and behaviour per class of button.
 
 ## The template
 

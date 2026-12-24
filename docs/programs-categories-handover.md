@@ -3,13 +3,13 @@
 For whoever continues this on another machine or in a fresh session. **Research only so far: no code is changed.**
 Branch `claude/programs-categories-main` (cut from `main`). This file is the only change on it.
 
-Erlend's words (7 Dec 2026): "the programs took a long time to open first. Do we really have no way to automatically
+The owner's words (7 Dec 2026): "the programs took a long time to open first. Do we really have no way to automatically
 categorise programs? check their categories in choco/winget/pinget or something?"
 
 ## Where it stands
 
 1. Research is done (both parts below). The numbers are from a test PC, installed Roda 0.4.610.
-2. Erlend's answers, 8 Dec 2026 (in chat):
+2. The owner's answers, 8 Dec 2026 (in chat):
    - No ideas of his own: "build the decision page".
    - winget has no classification. Checked: its newest manifest schema (v1.28) has only free-form Tags and a Moniker.
    - So programs get a hierarchy that **slots into the Dewey Decimal Classification**: every program gets a real DDC
@@ -22,11 +22,11 @@ categorise programs? check their categories in choco/winget/pinget or something?
      none of them is used in Roda's menus.
    - He proposed a name for the scheme, BSC or BSDC. Neither is in the Library of Congress register of
      classification-scheme codes (nearest: "bsbddc"). Not asked; parked with the Dewey numbers.
-   - **Later the same day the Dewey numbers were parked** (Erlend: "fuck the dewey numbers right now after that
+   - **Later the same day the Dewey numbers were parked** (the owner: "fuck the dewey numbers right now after that
      debacle"; I had claimed, unchecked, that Dewey had numbers for kinds of software). Parked, not dropped.
 3. **Decided in chat, 8 Dec 2026: the class list is freedesktop's categories as they are** (Desktop Menu
    Specification 1.1, appendix A: the main categories become the menu's columns, the additional categories its
-   groups). Erlend: "Good standards are made to follow". Rescue and repair tools go under System ("Rescue is
+   groups). The owner: "Good standards are made to follow". Rescue and repair tools go under System ("Rescue is
    obviously system. That is what you are repairing"). Reading rules, not changes to the list: toolkit categories
    (GTK, Qt, KDE, GNOME...) are ignored; a program with several main categories is shown once, under its first.
 4. Proposed, not decided: the sources are layers, not alternatives; a program gets the first sure answer from
@@ -34,7 +34,7 @@ categorise programs? check their categories in choco/winget/pinget or something?
    the file types it registers (`RegisteredApplications`, `Capabilities\FileAssociations`), plus the Start Menu
    folder and its exe's FileDescription; (2) a table built once and shipped in Roda, from Flathub/Debian categories,
    Wikidata (CC0), winget-pkgs and Chocolatey tags, mapped to freedesktop names; (3) a classification text per
-   category (keywords, file types, examples) matched against the program's own text; (4) only if Erlend allows the
+   category (keywords, file types, examples) matched against the program's own text; (4) only if the owner allows the
    network: Store categories or the AI.
 5. **Answered 8 Dec 2026** on the decision page `roda-programs-decisions\index.html` (all as
    recommended; the layers in point 4 are therefore decided too):
@@ -48,21 +48,21 @@ categorise programs? check their categories in choco/winget/pinget or something?
      Chocolatey tags, mapped to freedesktop names), checked by hand, plus hand lines for Windows-only programs.
    - 2374A: no network to place a program. What nothing places goes under "Uncategorized".
    - 2375B: main categories stacked in a few columns under their amber headings, columns filled evenly, within the
-     768-pixel rule. Only categories that have programs are shown. (Erlend admired this mockup.)
+     768-pixel rule. Only categories that have programs are shown. (the owner admired this mockup.)
    - 2376C: finer categories become grey group headings only when a main category has more than eight programs.
-   - 2377A: category names in plain words, translated like the rest of Roda. **Condition: Erlend goes over the whole
+   - 2377A: category names in plain words, translated like the rest of Roda. **Condition: the owner goes over the whole
      Norwegian list (freedesktop name, English word, proposed Norwegian) before any Norwegian name is written.**
    - 2378B: a newly installed program goes straight into its category with a small blue dot until first opened;
      only programs nothing could place go into "New".
    - 2379A: "Uncategorized" stays, at the end.
    - 2380B: shortcuts that are not programs (Uninstall, Help, readme, website links) are hidden from the menu; search
      still finds them.
-   - 2381C: lines for Erlend's own programs in Roda's table, and Roda also reads a .desktop-style file next to an
+   - 2381C: lines for the owner's own programs in Roda's table, and Roda also reads a .desktop-style file next to an
      exe (`Categories=...`), so any program can state its own category.
-   - 2382C: the existing menu is re-sorted once when the update arrives, except programs in a group Erlend named
+   - 2382C: the existing menu is re-sorted once when the update arrives, except programs in a group the owner named
      himself (any group that is not one of the old seven); from then on every hand move is recorded and never undone.
    - Also 8 Dec: every category has a DDC number (`docs/programs-categories/freedesktop-ddc.md`; 005.5 for Office
-     and the default). **Where freedesktop and DDC disagree, freedesktop decides** (Erlend: "everything inside 005.5
+     and the default). **Where freedesktop and DDC disagree, freedesktop decides** (the owner: "everything inside 005.5
      is made by people that don't work with programming for a living. freedesktop is").
    - Next: build it (branch from main; build x64 and RodaPE and run all tests before any code commit).
 6. **Built 8 Dec 2026** on branch `claude/programs-menu-build-4ed81d` (2370C-2382C), tried in a running Roda on the
@@ -117,7 +117,7 @@ categorise programs? check their categories in choco/winget/pinget or something?
      Business (cancelled; edit mode kept), and "Change category" listing the main categories as submenus.
      Not tried live (the desktop was shared with another session's VM work): the "Uninstall N programs..."
      question itself, dragging, a finer heading's tick, and the finer submenus' contents. No program was uninstalled.
-8. **Norwegian category names (2377A), done 8 Dec 2026** on branch `claude/programs-categories-nb`. Erlend went over
+8. **Norwegian category names (2377A), done 8 Dec 2026** on branch `claude/programs-categories-nb`. The owner went over
    the whole table (code, English, proposed Norwegian) in chat. He changed 15 rows and kept the rest as proposed ("just
    put it in. No glaring mistakes, at least"). His words, as he wrote them:
    AudioVideo Lyd og Bilde, Education Utdannelse, Building Programmeringsverktøy, IDE Programmeringsklienter, Profiling
@@ -185,7 +185,7 @@ The test PC has 144 Start Menu shortcuts (about 100 real programs once help, uni
 | Microsoft Store category | needs the network | a real category per Store product, from the Store's catalog service | 12 Store apps (Claude, WhatsApp, Terminal, WinDbg, Unity Hub, NVIDIA, Realtek...). Nothing on disk: the AppxManifest has no category |
 | freedesktop / Flathub categories | offline if copied in | the standard Linux categories (AudioVideo, Development, Graphics, Network, Office, System, Utility, Game) | covers the cross-platform apps (Firefox, VLC, Blender, Sigil, Git, Python, Opera, Chrome). Could be copied once into Roda's built-in table, license noted; no network at run time |
 | A bigger built-in table of well-known apps | yes | whatever we write | the best cover for common apps |
-| Nothing | - | - | Erlend's own apps (Dossier, PhotoCraft, WordCraft, PdfCraft, GridCraft, ArtCraft, JustManager, uniTerm, VMCreate) are in no catalog. They could carry their own category (a file next to the exe, or a shortcut property), or be sorted once by hand |
+| Nothing | - | - | The owner's own apps (Dossier, PhotoCraft, WordCraft, PdfCraft, GridCraft, ArtCraft, JustManager, uniTerm, VMCreate) are in no catalog. They could carry their own category (a file next to the exe, or a shortcut property), or be sorted once by hand |
 
 Rough cover on the test PC if the folder rules, the Chocolatey tags and a bigger built-in table are combined: about 80 of the
 ~100 real programs, all offline. Store categories and winget would add only a few more here, and both need the network.
@@ -207,7 +207,7 @@ backslash trap: write such scripts as files, not with inline `python -c` or here
 
 ## Rules that apply
 
-- Ask Erlend in plain text, one point at a time; two or more choices go on a decision page, not in chat.
+- Ask the owner in plain text, one point at a time; two or more choices go on a decision page, not in chat.
 - Nothing that installs, downloads or changes something without showing what (winget's index or the Store catalog
   would be network fetches: ask first).
 - Temp files in the `roda-programs` scratch folder, outside the repo. No commits or pushes of code without his go.

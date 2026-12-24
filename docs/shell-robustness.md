@@ -1,10 +1,10 @@
 # Roda as the shell: failing gracefully, and the part that is always left
 
 Written 12 Dec 2026. A design and a plan, not a build: no product code changes with this page. The work cards are in
-`ROADMAP.md`, section 3ap (cards 2820-2854); the questions for Erlend are 2810-2817 (claimed in
+`ROADMAP.md`, section 3ap (cards 2820-2854); the questions for the owner are 2810-2817 (claimed in
 `action-centre-handover.md`), all answered on 12 Dec 2026.
 
-What started it (Erlend, 12 Dec 2026): the screen grabber's picker closed twice, and that one error showed a "Restart
+What started it (the owner, 12 Dec 2026): the screen grabber's picker closed twice, and that one error showed a "Restart
 Roda?" box for the whole shell. "We need applications to close a lot nicer than this. If it is not system threatening,
 showing the message in the panel is enough", "if a screen grabber fails, why should the system panic?", and for this
 page: "I want actionable tasks to make it more robust, for when we use it as a shell. It has to fail gracefully, and
@@ -17,11 +17,11 @@ So two requirements frame everything below:
 2. **A minimum part is always left.** Whatever fails, the user can still start a program, reach their windows, sign
    out or shut down, get Explorer or Task Manager, and see what went wrong.
 
-## Questions for Erlend: answered
+## Questions for the owner: answered
 
 Each changes what Roda looks like or does for the user, so each was a choice (CLAUDE.md, "Choices, not fixes").
 
-**Answered 12 Dec 2026: option A on all eight** (2810A to 2817A), picked by Erlend from the options below, as worded
+**Answered 12 Dec 2026: option A on all eight** (2810A to 2817A), picked by the owner from the options below, as worded
 here. He chose the direction and has not seen mockups. So how the rescue panel (2810A), safe mode's line (2811A), the
 mark on the panel button (2812A), the "Presenting" switch (2813A) and the developer channel's mark (2815A) are drawn
 is still his choice: a decision page with mockups comes before each of those is built. The option taken is in bold.
@@ -197,7 +197,7 @@ button) and Shift at sign-in. The rescue panel and the fallback message name the
 
 Decided 12 Dec 2026: the rescue panel with Explorer starting by itself after half a minute (2810A), safe mode as
 Roda's normal bars with one line (2811A), safe mode at the third sign-in after two fallbacks (2814A), and the rescue
-panel after an end on purpose (2816A). How the panel and the line are drawn is open until Erlend has seen mockups.
+panel after an end on purpose (2816A). How the panel and the line are drawn is open until the owner has seen mockups.
 One thing is technical and is settled by the VM round (card 2820): whether the watchdog should be the program
 Windows starts as the shell, starting Roda itself, instead of the other way round as today. That would mean no start
 of Roda is ever unwatched and Windows' own shell restart never meets Roda's exit codes; it is only worth it if the
@@ -230,7 +230,7 @@ Notes on the rungs:
 - **Numbers** (three in ten minutes, twenty seconds, five minutes) are starting values to be tried in the VM, kept in
   one place in the code.
 - **Every sentence above goes through the language tables.** Plain words and a button are decided (2812A); the
-  exact sentences are Erlend's to word.
+  exact sentences are the owner's to word.
 
 What already fails gracefully and stays as it is: a part that is missing is greyed with the reason (2150B); a failed
 download says so; settings fall back to the backup.

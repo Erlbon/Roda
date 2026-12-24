@@ -1,6 +1,6 @@
 # Input controls: one look per class (21 Dec 2026)
 
-Why: after the buttons (`docs/button-audit-2026-12-21.md`), Erlend asked for the same for the input controls: one uniform
+Why: after the buttons (`docs/button-audit-2026-12-21.md`), the owner asked for the same for the input controls: one uniform
 look and behaviour per class. Before this change a TextBox, PasswordBox, CheckBox or RadioButton in most places was
 Windows' own control (a white or grey box with Windows' blue hover and focus frame), and the dropdown had one themed
 copy that only Settings and `RodaDialogWindow` windows reached.
