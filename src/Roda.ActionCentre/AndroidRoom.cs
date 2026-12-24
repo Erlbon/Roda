@@ -15,6 +15,13 @@ namespace Roda.ActionCentre
     /// <summary>The window size an app starts with (2661B): Phone, Large phone, Tablet.</summary>
     public enum AndroidTileSize { Phone = 0, LargePhone = 1, Tablet = 2 }
 
+    /// <summary>Where an app opens from the room (2664C, 4242A): by its size (Phone and Large phone in the panel, Tablet in a
+    /// window of its own), or as chosen on its menu, remembered per app.</summary>
+    public enum AndroidPlace { Auto = 0, Docked = 1, OwnWindow = 2 }
+
+    /// <summary>What a press on an app does (AndroidDocking.Open).</summary>
+    public enum AndroidOpen { Dock, OwnWindow, ShowDocked, BringForward }
+
     /// <summary>One app in the Android room.</summary>
     public sealed class AndroidTile
     {
@@ -33,6 +40,10 @@ namespace Roda.ActionCentre
 
         public bool IsRunning { get; set; }
         public AndroidTileSize Size { get; set; }
+        public AndroidPlace Place { get; set; }
+
+        /// <summary>The app runs docked in the panel (shown, or hidden with the panel).</summary>
+        public bool IsDocked { get; set; }
     }
 
     /// <summary>What the Android room does; Roda's implementation calls Aesop Fenestra (2656A).</summary>
@@ -70,6 +81,32 @@ namespace Roda.ActionCentre
         bool CanClearCache { get; }
         bool CanClearData { get; }
         bool CanSetSize { get; }
+
+        // ---- Apps docked in the panel (2664C, 4240A-4244A) ----
+
+        /// <summary>This Aesop Fenestra can start an app at a place on screen without a title bar.</summary>
+        bool CanDock { get; }
+
+        /// <summary>The app shown in the panel now; null when none runs docked or none is picked.</summary>
+        AndroidTile Docked { get; }
+
+        /// <summary>The windows of the apps that run docked, shown or hidden: the window bar keeps a button for each (2664C).</summary>
+        IReadOnlyList<IntPtr> DockedWindows { get; }
+
+        /// <summary>The shown docked app's window; zero until it has one.</summary>
+        IntPtr DockedWindow { get; }
+
+        /// <summary>Starts the app docked at this place (device pixels), or, when it runs docked already, makes it the one
+        /// shown. The app shown before keeps running, hidden.</summary>
+        void Dock(AndroidTile app, int x, int y, int width, int height);
+
+        /// <summary>A press in the window bar on a docked app: it becomes the one the room shows. False when the window is not one.</summary>
+        bool ShowDocked(IntPtr window);
+
+        /// <summary>"Open in its own window" (4243A) or "Dock it in the panel": remembered per app. A docked app that runs
+        /// leaves the panel for a window of its own.</summary>
+        void SetPlace(AndroidTile app, AndroidPlace place);
+
         void ClearCache(AndroidTile app);
 
         /// <summary>Asks first.</summary>
@@ -386,6 +423,45 @@ namespace Roda.ActionCentre
         public static string Pick(string remembered, bool androidRoom, bool phoneRoom = false) =>
             remembered == Android && androidRoom ? Android :
             remembered == Phone && phoneRoom ? Phone : Programs;
+    }
+
+    /// <summary>When an Android app is docked in the program panel (2664C, 4240A-4244A). Pure (the tests use it).</summary>
+    public static class AndroidDocking
+    {
+        /// <summary>The engine's Back bar under every app window, in DIP (GUI_NAV_BAR_HEIGHT).</summary>
+        public const double BackBarDip = 40;
+
+        /// <summary>The app window's shape, height over width: the size's display (420 by 760, 480 by 900, 800 by 1280) and
+        /// the Back bar under it.</summary>
+        public static double Aspect(AndroidTileSize size) => size switch
+        {
+            AndroidTileSize.LargePhone => (900 + BackBarDip) / 480,
+            AndroidTileSize.Tablet => (1280 + BackBarDip) / 800,
+            _ => (760 + BackBarDip) / 420,
+        };
+
+        /// <summary>4242A: by its size, a Tablet opens in a window of its own unless docked from its menu; what the menu chose stays.</summary>
+        public static bool Docks(AndroidTileSize size, AndroidPlace place) => place switch
+        {
+            AndroidPlace.Docked => true,
+            AndroidPlace.OwnWindow => false,
+            _ => size != AndroidTileSize.Tablet,
+        };
+
+        /// <summary>What a press on an app does. An app that runs in a window of its own is only brought forward, also when
+        /// it would dock now: one copy of an app at a time (they share one data folder).</summary>
+        /// <param name="docks">The app opens docked now: <see cref="Docks"/>, and the engine can.</param>
+        public static AndroidOpen Open(bool running, bool runningDocked, bool docks) =>
+            running ? runningDocked ? AndroidOpen.ShowDocked : AndroidOpen.BringForward
+            : docks ? AndroidOpen.Dock : AndroidOpen.OwnWindow;
+
+        /// <summary>4243A: the app takes the whole room, with a thin line above it, while the Android room shows and an app is
+        /// docked. "All apps" (<paramref name="listWanted"/>), an app's page or "Get apps" show the list instead; the app
+        /// keeps running.</summary>
+        public static bool Shows(string room, bool docked, bool listWanted) => room == PanelRooms.Android && docked && !listWanted;
+
+        /// <summary>4240A: the panel is as wide as the app at the room's height while the app shows; else <paramref name="narrow"/>.</summary>
+        public static double PanelWidth(bool shows, double narrow, double docked) => shows ? docked : narrow;
     }
 
     /// <summary>The Android room's drawer rules, as Android's own app drawer. Pure (the tests use it).</summary>

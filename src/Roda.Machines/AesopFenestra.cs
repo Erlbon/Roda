@@ -406,6 +406,9 @@ namespace Roda.Machines
     /// <summary>The command lines Roda gives aesopfenestra.exe. Pure (the tests read them).</summary>
     public static class AesopFenestraArgs
     {
+        /// <summary>The window message that gives a docked app's window its title bar back (2664C): posted to the window, registered by name.</summary>
+        public const string UndockMessage = "AesopFenestra.Undock";
+
         public static string SizeWord(AndroidSize size) => size switch
         {
             AndroidSize.LargePhone => "large",
@@ -423,12 +426,15 @@ namespace Roda.Machines
             keepData ? new List<string> { "uninstall", "--keep-data", package } : new List<string> { "uninstall", package };
 
         /// <summary>Starts an installed app; the size only when this Aesop Fenestra takes one (2661B), and the file for the
-        /// reason when the app cannot start only when it can write one.</summary>
-        public static List<string> Launch(string package, AndroidSize? size, string errorFile = null)
+        /// reason when the app cannot start only when it can write one. With <paramref name="docked"/> (device pixels) the
+        /// window has no title bar and no taskbar button and opens at that place, for a program that keeps it over a spot
+        /// of its own (2664C); only when this Aesop Fenestra has the word "docked".</summary>
+        public static List<string> Launch(string package, AndroidSize? size, string errorFile = null, (int X, int Y, int Width, int Height)? docked = null)
         {
             var args = new List<string> { "launch" };
             if (size != null) { args.Add("--size"); args.Add(SizeWord(size.Value)); }
             if (errorFile != null) { args.Add("--error-file"); args.Add(errorFile); }
+            if (docked is { } d) { args.Add("--docked"); args.Add(string.Join(",", new[] { d.X, d.Y, d.Width, d.Height }.Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)))); }
             args.Add(package);
             return args;
         }
@@ -605,10 +611,11 @@ namespace Roda.Machines
         /// <summary>Starts an app in its own window and returns at once. With an error file, an Aesop Fenestra that can writes
         /// the reason there when the app cannot start or stops on an error (a file, since a pipe whose reader has gone
         /// stops the program writing to it).</summary>
-        public Process Launch(string package, AndroidSize size, string errorFile = null)
+        public Process Launch(string package, AndroidSize size, string errorFile = null, (int X, int Y, int Width, int Height)? docked = null)
         {
             var psi = Start(AesopFenestraArgs.Launch(package, Can(AesopFenestraFeature.Size) ? size : (AndroidSize?)null,
-                errorFile != null && Can(AesopFenestraFeature.ErrorFile) ? errorFile : null));
+                errorFile != null && Can(AesopFenestraFeature.ErrorFile) ? errorFile : null,
+                docked != null && Can(AesopFenestraFeature.Docked) ? docked : null));
             psi.RedirectStandardOutput = false;
             psi.RedirectStandardError = false;
             return Process.Start(psi);

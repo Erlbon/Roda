@@ -197,7 +197,26 @@ namespace Roda.Interop
                 }
                 return true;
             }, IntPtr.Zero);
+            foreach (IntPtr h in DockedWindows.Listed())
+            {
+                if (!found.Contains(h) && IsWindow(h)) found.Add(h);
+            }
             return found;
         }
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindow(IntPtr hWnd);
+    }
+
+    /// <summary>Roda addition (24 Dec 2026, 2664C, 4241A). The windows of Android apps docked in the program panel: they are
+    /// hidden with the panel and keep running, so the classic taskbar rule does not find them, yet the window bar and the
+    /// panel's list keep a button for each. The program panel sets both members.</summary>
+    public static class DockedWindows
+    {
+        /// <summary>The docked apps' windows, shown or hidden.</summary>
+        public static Func<IReadOnlyList<IntPtr>> Listed { get; set; } = () => Array.Empty<IntPtr>();
+
+        /// <summary>A press on a window's button: when the window is a docked app's, the panel opens on it and this returns true.</summary>
+        public static Func<IntPtr, bool> Show { get; set; } = _ => false;
     }
 }

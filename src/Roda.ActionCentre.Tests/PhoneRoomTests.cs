@@ -87,29 +87,29 @@ namespace Roda.ActionCentre.Tests
         public void DockedScreenKeepsThePhonesShapeAndIsCentred()
         {
             // a tall spot: the width decides
-            Assert.Equal((10, 45, 400, 889), PhoneRoomRules.Fit(10, 0, 400, 980, 2400.0 / 1080.0));
+            Assert.Equal((10, 45, 400, 889), DockRules.Fit(10, 0, 400, 980, 2400.0 / 1080.0));
             // a low spot: the height decides
-            Assert.Equal((155, 20, 270, 600), PhoneRoomRules.Fit(0, 20, 580, 600, 2400.0 / 1080.0));
+            Assert.Equal((155, 20, 270, 600), DockRules.Fit(0, 20, 580, 600, 2400.0 / 1080.0));
             // no shape known yet: a usual phone's
-            Assert.Equal(PhoneRoomRules.Fit(0, 0, 300, 2000, 20.0 / 9.0), PhoneRoomRules.Fit(0, 0, 300, 2000, 0));
-            Assert.Equal((5, 5, 0, 0), PhoneRoomRules.Fit(5, 5, 0, 100, 2));
+            Assert.Equal(DockRules.Fit(0, 0, 300, 2000, 20.0 / 9.0), DockRules.Fit(0, 0, 300, 2000, 0));
+            Assert.Equal((5, 5, 0, 0), DockRules.Fit(5, 5, 0, 100, 2));
         }
 
         [Fact]
         public void DockedPanelIsAsWideAsTheScreenAtTheRoomsHeight()
         {
             const double phone = 2400.0 / 1080.0, scale = 1.75;
-            double width = PhoneRoomRules.DockedWidth(754, phone, AppBarPanelWidth, 800);
+            double width = DockRules.Width(754, phone, AppBarPanelWidth, 800);
             Assert.Equal(367, width);
             // the screen then fills the spot's height, and the spot's width to a pixel: no black bars at the sides
-            int spotW = (int)Math.Round((width - PhoneRoomRules.DockChromeDip) * scale), spotH = (int)Math.Round(750 * scale);
-            var fit = PhoneRoomRules.Fit(0, 0, spotW, spotH, phone);
+            int spotW = (int)Math.Round((width - DockRules.ChromeDip) * scale), spotH = (int)Math.Round(750 * scale);
+            var fit = DockRules.Fit(0, 0, spotW, spotH, phone);
             Assert.Equal(spotH, fit.Height);
             Assert.InRange(spotW - fit.Width, 0, 2);
             // a low room keeps the narrow panel; a tablet's wide screen stops at the limit; an unknown shape is a usual phone's
-            Assert.Equal(AppBarPanelWidth, PhoneRoomRules.DockedWidth(400, phone, AppBarPanelWidth, 800));
-            Assert.Equal(800, PhoneRoomRules.DockedWidth(754, 1600.0 / 2560.0, AppBarPanelWidth, 800));
-            Assert.Equal(PhoneRoomRules.DockedWidth(754, 20.0 / 9.0, AppBarPanelWidth, 800), PhoneRoomRules.DockedWidth(754, 0, AppBarPanelWidth, 800));
+            Assert.Equal(AppBarPanelWidth, DockRules.Width(400, phone, AppBarPanelWidth, 800));
+            Assert.Equal(800, DockRules.Width(754, 1600.0 / 2560.0, AppBarPanelWidth, 800));
+            Assert.Equal(DockRules.Width(754, 20.0 / 9.0, AppBarPanelWidth, 800), DockRules.Width(754, 0, AppBarPanelWidth, 800));
         }
 
         [Fact]
