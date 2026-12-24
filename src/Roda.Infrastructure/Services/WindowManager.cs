@@ -150,22 +150,27 @@ namespace Roda.Infrastructure.Services
         {
             ResetScreenCache();
 
-            if (ScreenState.Count == Screen.AllScreens.Length)
+            if (SameScreens(ScreenState, AppBarScreen.FromAllScreens()))
             {
-                bool same = true;
-                for (int i = 0; i < Screen.AllScreens.Length; i++)
-                {
-                    Screen current = Screen.AllScreens[i];
-                    if (!(ScreenState[i].Bounds == current.Bounds && ScreenState[i].DeviceName == current.DeviceName && ScreenState[i].Primary == current.Primary))
-                    {
-                        same = false;
-                        break;
-                    }
-                }
+                _logger.LogDebug("No display changes");
+                return false;
+            }
 
-                if (same)
+            return true;
+        }
+
+        // a screen can keep its bounds and name and still get another HMONITOR, which the taskbar's per-monitor buttons follow
+        internal static bool SameScreens(List<AppBarScreen> known, List<AppBarScreen> current)
+        {
+            if (known.Count != current.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < current.Count; i++)
+            {
+                if (!(known[i].Bounds == current[i].Bounds && known[i].DeviceName == current[i].DeviceName && known[i].Primary == current[i].Primary && known[i].HMonitor == current[i].HMonitor))
                 {
-                    _logger.LogDebug("No display changes");
                     return false;
                 }
             }
