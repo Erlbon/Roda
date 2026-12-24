@@ -383,6 +383,10 @@ A sharper rule for new parts is open (section 11).
 is named by its tooltip, translated; a button with words keeps them as the name). Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
+Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line
+through `MenuTick.OnTick`, never on `Click`: a screen reader's own toggle raises none (4281, 4290). Code that shows a state
+raises them too, so set the tick before the handlers are attached, or under a flag: opening a window changes nothing.
+`ScreenReaderTests` fails when something with a tick works on `Click`.
 
 **Speed.** An idle Roda stays under the limit in ROADMAP 3af (2698A): 80 UI-thread wake-ups a second, 100 for all
 threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel open. Measured with the wake-up counter
@@ -392,7 +396,7 @@ threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel ope
 
 RodaPE keeps its own bars: no desktop button in the middle, no status column, RodaPE's About menu in place of Places
 (3ab, 3t). Window buttons show the file name (2592A). Bars stay solid (no see-through), no menu shadows (1890B), and the
-brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A).
+brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A). What has a tick is the same code in both builds (4290).
 
 ---
 
@@ -437,7 +441,7 @@ the review section or card that raised it.
 3. Words through the tables; no `+` (section 7)?
 4. Sizes and colours from the theme keys and constants in sections 4 and 5, not new literals?
 5. Every state in section 6 handled: rest, hover, open, active, disabled?
-6. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
+6. A screen-reader name on every new button, a visible button for every action, no tick that works on `Click` (sections 1 and 9)?
 7. No new timer at 500 ms or faster while idle (section 9)?
 8. RodaPE left as it is, or the difference written in section 10?
 9. Does it use anything another company owns: a name, a logo, a registered design, its icons, wallpapers, cursors,
