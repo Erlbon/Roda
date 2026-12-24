@@ -92,7 +92,7 @@ with every later Update, which also repairs an Update that failed in the VM.
 | Which shell hosts run: explorer, sihost, ShellExperienceHost, StartMenuExperienceHost, SearchHost, TextInputHost, ctfmon, SystemSettings, TabTip and more | The Explorer-hosted jobs need these; a host that never starts explains a Missing |
 | Run keys and Startup folders, each with enabled and running | Start-up programs (A03) |
 | Store apps' start-up tasks, each with running | 1861B |
-| Active Setup components that would run for this user, with their commands | 1861B: Erlend wants to check each against the "Not wanted" list before Roda runs any |
+| Active Setup components that would run for this user, with their commands | 1861B: the owner wants to check each against the "Not wanted" list before Roda runs any |
 | Virtual desktops in the registry | Whether Windows' desktops exist with Roda as the shell (1862C, 494) |
 | Permission to read other programs' notifications | Decides 487 (902) |
 | Screens; Roda's version, status and logged errors | Context for every verdict |
@@ -117,7 +117,7 @@ round only shows whether the plain routes work.
 1. Bring `results.md` back (a cloud session can read it once it is in a branch or pasted into chat).
 2. Each check names its gap row: set that row in `shell-gap-analysis.md` to Has (W), Part (P) or Missing (M), and
    drop the ⚠ where Windows' own feature works with Roda as the shell.
-3. New cards for what the round finds missing and wanted; the Active Setup list goes to Erlend as its own page
+3. New cards for what the round finds missing and wanted; the Active Setup list goes to the owner as its own page
    (1861B).
 
 ## Making Roda fail on purpose (card 2826)

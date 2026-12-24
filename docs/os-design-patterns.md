@@ -119,9 +119,9 @@ the same patterns for what it owns itself. Observations, not decisions:
 
 ## 7. The Roda folder as a way out of Windows (analysis, 12 Dec 2026)
 
-Erlend, 12 Dec 2026: Roda is a Windows shell with ideas of becoming a cross-OS shell, or an OS far down the line; the
+The owner, 12 Dec 2026: Roda is a Windows shell with ideas of becoming a cross-OS shell, or an OS far down the line; the
 Roda folder is how to break out from Windows' rules, since Roda already runs Linux, Android and Windows machines and
-its own Spokes. This section reads the folder in that light. Analysis only: the questions in 7.6 are Erlend's to
+its own Spokes. This section reads the folder in that light. Analysis only: the questions in 7.6 are the owner's to
 decide, and no card numbers are claimed here.
 
 ### 7.1 Where it stands
@@ -177,12 +177,12 @@ Roda cannot make other Windows programs use its folder. Word still saves to Docu
 Spokes, the Android apps, the machines, and Roda's own settings.
 
 The analysis suggested a further step: one set of user files (`Users\<id>\Files`) shared into every machine, so the
-user's work would live in Roda and every OS Roda runs would be a view onto it. **Erlend decided against it (12 Dec
+user's work would live in Roda and every OS Roda runs would be a view onto it. **The owner decided against it (12 Dec
 2026, 7.6 a): "No, Roda's stuff only".** The user's own files stay where the user keeps them; the Roda folder holds
 Roda's parts, Spokes, machines, Android apps' data and Roda's settings. Sharing a folder into a machine, if it comes,
 is a per-machine setting pointing at any folder, not a place inside the Roda folder.
 
-"Roda's stuff" means everything Roda makes or manages (Erlend confirmed, 12 Dec 2026): **machines** (disks and
+"Roda's stuff" means everything Roda makes or manages (the owner confirmed, 12 Dec 2026): **machines** (disks and
 definitions in `Machines\<id>`; what the user saves inside a machine lives in its disk, so it is in the Roda folder
 too) and **connections** (saved remote and tailnet machines, imported machines, paired phones). Passwords and keys
 for those connections are the exception: they stay in a key store (Windows' Credential Manager today, perhaps
@@ -214,10 +214,10 @@ Spoke-Ego later), never as plain files in a folder that is meant to be copied by
    long before the shell can. That is fine, and even useful: Ianitor/RodaPE, or a small Linux tool, can read the same
    folder first. But a cross-OS shell would mean a new UI layer, which is the largest single cost on that road.
 
-### 7.6 Open questions (Erlend's to decide)
+### 7.6 Open questions (the owner's to decide)
 
 - a. ~~Does the Roda folder hold the user's own files, or only Roda's parts, machines and settings?~~ **Decided 12 Dec
-  2026, Erlend: "No, Roda's stuff only".** No `Files` folder; the user's files stay outside the Roda folder.
+  2026, the owner: "No, Roda's stuff only".** No `Files` folder; the user's files stay outside the Roda folder.
   Machines and connections are Roda's stuff and stay in; their secrets go in a key store (7.4).
 - b. One Roda folder per PC with a `Users` level inside, or one folder per user?
 - c. Should the folder carry Roda for more than one OS (`System\<platform>`), or fetch the right build on arrival?

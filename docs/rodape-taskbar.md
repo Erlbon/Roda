@@ -23,7 +23,7 @@ rescue PE with few windows. Decided 1 Dec 2026 (decision page questions 110-120)
   click a tile to switch; closes on Close, Esc or a click outside), **Window list** (every window with icon, full
   title, file name, state and an X) and **Show desktop** (minimises every window; clicked again, brings back the
   same ones). Alt+Tab is left to Windows: taking it over needs a keyboard hook in the shell, kept for a later,
-  full-scale RodaPE (Erlend, 1 Dec 2026).
+  full-scale RodaPE (the owner, 1 Dec 2026).
 - Never takes the focus (WS_EX_NOACTIVATE), so the window in front stays the user's.
 
 ## Never missing a window

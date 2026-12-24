@@ -56,7 +56,7 @@ Status words:
 | All programs, desktop and Store apps | Has | Programs menu, AppGrabber, freedesktop categories | 485, 2370C-2389A |
 | Hide, uninstall, reorder | Has | Edit mode (PR #26), "Uninstall..." in the right-click menu | 2383A-2389A |
 | Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
-| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group on top of the menu is not built: the card's place ("above Recently installed") is gone, so where it goes is Erlend's choice. VM 17 Dec (E06): programs-used.txt counted Notepad 2 and PowerShell 1 after those starts | 878 |
+| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group on top of the menu is not built: the card's place ("above Recently installed") is gone, so where it goes is the owner's choice. VM 17 Dec (E06): programs-used.txt counted Notepad 2 and PowerShell 1 after those starts | 878 |
 | Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). VM 17 Dec (E06): "win pow" found Windows PowerShell, "ote" found no program (open-window rows still match inside titles), "note pad" found no Notepad | 879, 880 |
 | MSI-advertised and shell-item shortcuts | Part | 16 Dec: an advertised (Windows Installer) shortcut that names no program file is resolved to the installed program (`AppGrabberService.ResolveAdvertisedShortcut`). Shell-item shortcuts (no file path) are not resolved. Not tried live | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
@@ -263,7 +263,7 @@ live. A screenshot cannot judge what lasts under about 3 s, sound, touch, a seco
 mouse had no visible effect on the VM). **Explorer was not running at 13:02 but was from 13:14** (a File Explorer window
 was opened on the results folder; closed at 13:31, one windowless explorer.exe stayed). Every row below except A01 to A03
 was therefore judged with explorer.exe alive. The table does not change the status words or the counts at the top: that
-is for Erlend after he has read it. Not run: Z01 to Z04, D01, D03 to D05, E01 to E03, E05, E09, B17 to B19, C03.
+is for the owner after he has read it. Not run: Z01 to Z04, D01, D03 to D05, E01 to E03, E05, E09, B17 to B19, C03.
 
 | Row above | 22 Dec in the VM | Reads against the table |
 | --- | --- | --- |
@@ -352,7 +352,7 @@ or the left and right panels, and a right-click menu on the rail.
 
 ## Roadmap for what is left (19 Dec 2026)
 
-A plan, not a schedule: nothing starts until Erlend says so. Each of the 48 rows that is not Has is in exactly one
+A plan, not a schedule: nothing starts until the owner says so. Each of the 48 rows that is not Has is in exactly one
 stage. Sizes are the ones on the cards in `ROADMAP.md`; "-" means no card gives one.
 
 ### Stage A: try what is built (19 rows, no new code)
@@ -393,7 +393,7 @@ the per-screen desktops.
 
 | Order | Row | Work | Depends on | Cards, size |
 | --- | --- | --- | --- | --- |
-| 1 | Task View | An overview of the desktops, reusing the live pictures (`DwmThumbnail.cs`) | Look is Erlend's choice | 484, - |
+| 1 | Task View | An overview of the desktops, reusing the live pictures (`DwmThumbnail.cs`) | Look is the owner's choice | 484, - |
 
 ### Stage C: decided, ready to build (10 rows)
 
@@ -412,7 +412,7 @@ Most used every day first.
 | 9 | Now Playing on the menu bar | 1927A, small |
 | 10 | Minimise animation into the button | 872, medium |
 
-### Stage D: needs Erlend's decision first (10 rows)
+### Stage D: needs the owner's decision first (10 rows)
 
 These can be put on one decision page while A and B run.
 
