@@ -182,7 +182,7 @@ namespace Roda.MenuBarExtensions
                 e.Handled = true;
             };
             AutomationProperties.SetName(toggle, AutoTranslate.Text("Keep awake"));
-            IconFrame.MakeKeyboardSwitch(toggle);
+            toggle.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
             void Switched(object s, RoutedEventArgs e)
             {
                 KeepAwake.Set(toggle.IsChecked == true);

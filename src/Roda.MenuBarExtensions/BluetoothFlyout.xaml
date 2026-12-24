@@ -15,7 +15,8 @@
     </UserControl.Resources>
     <deco:FlyoutFrame IconData="M7 8l10 8-5 4V4l5 4-10 8" Title="Bluetooth">
         <deco:FlyoutFrame.TitleEnd>
-            <CheckBox x:Name="radioSwitch" Style="{StaticResource RodaSwitch}" Click="RadioSwitch_Click" AutomationProperties.Name="Bluetooth" />
+            <CheckBox x:Name="radioSwitch" Style="{StaticResource RodaSwitch}" FocusVisualStyle="{StaticResource RodaSwitchFocus}"
+                      Checked="RadioSwitch_Changed" Unchecked="RadioSwitch_Changed" AutomationProperties.Name="Bluetooth" />
         </deco:FlyoutFrame.TitleEnd>
         <deco:FlyoutFrame.Foot>
             <Button Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left" Content="Open Windows' Bluetooth settings" Click="Settings_Click" />

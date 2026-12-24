@@ -334,4 +334,15 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- 4280B: a button's frame around the switch (RodaSwitch, SlideSwitch) the keyboard is on. A switch that is on is all accent colour, so its own border cannot show it -->
+    <Style x:Key="RodaSwitchFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <deco:DecoBorder Margin="-6,-5" CornerRadius="4" SnapsToDevicePixels="True" BorderThickness="1" BorderBrush="{DynamicResource RodaBarAmber}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

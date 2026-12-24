@@ -73,7 +73,7 @@
                 <deco:FlyoutFrame.TitleEnd>
                     <CheckBox x:Name="swCapture" Style="{StaticResource RodaSwitch}" FocusVisualStyle="{StaticResource RodaSwitchFocus}"
                               AutomationProperties.Name="Capture clipboard history" ToolTip="Capture clipboard history"
-                              Click="OnPauseClick" />
+                              Checked="OnPauseChanged" Unchecked="OnPauseChanged" />
                 </deco:FlyoutFrame.TitleEnd>
                 <deco:FlyoutFrame.Foot>
                     <WrapPanel>

@@ -1,6 +1,8 @@
 // Roda addition (16 Dec 2026, 3150A-3155A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 
@@ -105,6 +107,26 @@ namespace Roda.Common
                 for (DependencyObject up = VisualTreeHelper.GetParent(this); up != null; up = VisualTreeHelper.GetParent(up))
                     if (up is DecoBorder box) { box.Padding = new Thickness(0); break; }
             };
+#if !RODAPE
+            // In a menu, a WPF button that lets the mouse go hands the keyboard to the window, where Esc does nothing. Space takes the mouse as a click
+            // does, and with the pointer somewhere else it even closes the menu: so Space presses a button, a switch or a choice as Enter does a button
+            PreviewKeyDown += (s, e) =>
+            {
+                if ((e.Key != Key.Space && e.Key != Key.Enter) || e.OriginalSource is not ButtonBase button || FocusManager.GetFocusScope(button) is not MenuBase) return;
+                e.Handled = true;
+                if (e.IsRepeat) return;   // held down: one press
+                KeyboardNavigation.SetAcceptsReturn(button, true);   // a CheckBox and a RadioButton leave Enter alone without it
+                button.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, Key.Enter) { RoutedEvent = KeyDownEvent });
+            };
+            // after a click the keyboard goes back into the menu, to the item round the flyout
+            LostMouseCapture += (s, e) =>
+            {
+                if (e.OriginalSource is not ButtonBase || Keyboard.FocusedElement is not Visual window || VisualTreeHelper.GetParent(window) != null) return;
+                DependencyObject up = this;
+                while (up != null && up is not MenuItem) up = VisualTreeHelper.GetParent(up);
+                (up as MenuItem)?.Focus();
+            };
+#endif
         }
 
         private void PlaceBody()
