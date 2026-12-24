@@ -83,6 +83,7 @@ namespace Roda.Settings.Tests
         }
     }
 
+    [Collection("Garrio secrets")]
     public class GarrioSecretsHistoryTests : IDisposable
     {
         private readonly GarrioSecrets _secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N"));
