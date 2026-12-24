@@ -351,6 +351,7 @@ namespace Roda
             }
 #endif
 #if !RODAPE
+            EgoRuntime.UseStore();   // also in safe mode: its notes of held keys keep Settings from offering a new chat key over Spoke-Ego's (Ego itself starts below, not in safe mode)
             if (!SafeMode.On)
             {
             if (AfterError(args))Roda.ActionCentre.ActionCentreHost.Started += PostRestartedAfterError;

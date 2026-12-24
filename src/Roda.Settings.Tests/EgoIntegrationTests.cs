@@ -91,6 +91,26 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AKeyEgoHoldsStillCountsAsHeldWhenEgoIsNotStarted_asInSafeMode()
+        {
+            string missingPipe = "Roda.Ego.Missing." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestSafeMode-" + Guid.NewGuid().ToString("N");
+            string note = EgoMigrator.HeldNote(legacyPrefix + "/Garrio", GarrioSecrets.EgoHistoryKeyId);
+
+            using var store = new EgoSecretStore(missingPipe, legacyPrefix);
+            var secrets = new GarrioSecrets(store);
+            try
+            {
+                Assert.Equal(HistoryChoice.None, secrets.Choice);
+                WindowsCredentials.Write(note, "1");   // what Roda noted when Ego last held the key
+                Assert.False(store.IsEgoConnected);
+                Assert.True(secrets.HistoryKeyHeld);
+                Assert.Equal(HistoryChoice.Key, secrets.Choice);   // so Settings does not offer "Make a key" over it
+            }
+            finally { DeleteAll(legacyPrefix); }
+        }
+
+        [Fact]
         public async Task WhatChangedWhileEgoWasAway_WinsWhenItIsBack()
         {
             string pipeName = "Roda.Ego.Away." + Guid.NewGuid().ToString("N");

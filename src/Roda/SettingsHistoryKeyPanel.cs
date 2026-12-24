@@ -87,7 +87,9 @@ namespace Roda
         /// <summary>3238A: one confirm window that says what happens; nothing is deleted from the disk.</summary>
         internal static void AskForgetHistoryKey(Window owner, GarrioSecrets secrets) =>
             RodaMessage.ShowOkCancel(owner,
-                "Roda will forget the key. Your chats stay on this PC but will not open again unless you enter this key. Nothing is deleted.",
+                secrets.KeyChangeWaits
+                    ? "Roda will forget the key, and the key from before your last change as well: Garrio has not finished moving the saved chats to the new key, so they are still locked with the OLD one. Write the key from before the change down if you want to open them again. Nothing is deleted."
+                    : "Roda will forget the key. Your chats stay on this PC but will not open again unless you enter this key. Nothing is deleted.",
                 "Forget the history key?", RodaMessageImage.Warning, "Forget key", "Cancel",
                 result => { if (result == true) secrets.ForgetHistoryKey(); });
 #endif
