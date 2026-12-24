@@ -37,9 +37,11 @@ namespace Roda
         }
 
 #if !RODAPE
+        private GarrioSecrets _historySecrets;
+
         private void buildHistoryKey()
         {
-            var secrets = new GarrioSecrets();
+            GarrioSecrets secrets = _historySecrets ??= new GarrioSecrets();   // one per window: each ties itself to the process-wide store for good
             HistoryChoice choice = secrets.Choice;
             pnlHistoryKey.Children.Clear();
 

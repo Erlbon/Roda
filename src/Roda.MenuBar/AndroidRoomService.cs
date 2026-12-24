@@ -442,7 +442,7 @@ namespace Roda.MenuBar
                 File.Delete(errorFile);
                 string why = AesopFenestraOutput.LaunchError(text);
                 if (why == null) return;
-                ShellLogger.Warning($"Android room: {app.Package} closed with an error: {text.Trim()}");
+                ShellLogger.Warning($"Android room: {app.Package} closed with an error: {why}");
                 Ui(() => RodaMessage.Show(L("{0} closed because of an error: {1}", app.Name, why), L("Android apps"), RodaMessageImage.Error));
             }
             catch (Exception ex) { ShellLogger.Warning($"Android room: the error file of {app.Package}: {ex.Message}"); }

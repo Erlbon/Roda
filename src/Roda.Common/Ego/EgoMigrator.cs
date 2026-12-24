@@ -72,9 +72,13 @@ namespace Roda.Common.Ego
                 foreach (EgoMigrateItem item in items)
                 {
                     string target = targetBySecretId[item.SecretId];
-                    if (Array.IndexOf(result.SkippedExisting, item.SecretId) < 0 ||
-                        !(WindowsCredentials.LastWritten(target) > inEgo[item.SecretId]))
+                    if (Array.IndexOf(result.SkippedExisting, item.SecretId) < 0)
                         continue;
+                    if (!(WindowsCredentials.LastWritten(target) > inEgo[item.SecretId]))
+                    {
+                        WindowsCredentials.Delete(target);   // Ego's is the newer: the copy here is outdated, and would be sent while Ego is away
+                        continue;
+                    }
 
                     await client.SetSecretAsync(item.SecretId, item.Label, item.Value, item.OwnerCaller, ct: ct).ConfigureAwait(false);
                     WindowsCredentials.Delete(target);

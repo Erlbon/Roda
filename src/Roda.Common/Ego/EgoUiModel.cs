@@ -218,6 +218,7 @@ namespace Roda.Common.Ego
                 "signed_in" => "Signed in",
                 "sign_in_needed" => "Sign in again",
                 "removed_here_only" => "Google could not be reached",
+                "timed_out" => "Nobody answered",
                 _ => entry.Outcome
             };
             string what = entry.SecretId == "*" || IsAccount(entry.SecretId) ? "" : " " + entry.SecretId;

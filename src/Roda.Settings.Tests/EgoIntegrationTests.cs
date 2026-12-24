@@ -19,6 +19,28 @@ namespace Roda.Settings.Tests
     public sealed class EgoIntegrationTests
     {
         [Fact]
+        public async Task AnOutdatedCopyInCredentialManagerIsDroppedWhenEgoHoldsANewerOne()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            string testPrefix = "Roda/Garrio/ego-old-" + Guid.NewGuid().ToString("N");
+            string legacyKeyTarget = testPrefix + "/history-key";
+            WindowsCredentials.Write(legacyKeyTarget, "old-key");
+            await using var mockDaemon = new MockEgoPipeDaemon(pipeName);
+            mockDaemon.Start();
+            mockDaemon.Put("garrio/history-key", "new-key", DateTimeOffset.UtcNow.AddMinutes(5));
+            try
+            {
+                await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+
+                await EgoMigrator.MigrateGarrioAsync(client, testPrefix);
+
+                Assert.Null(WindowsCredentials.Read(legacyKeyTarget));   // not left to be sent while Ego is away
+                Assert.Equal("new-key", await client.GetSecretAsync("garrio/history-key"));
+            }
+            finally { WindowsCredentials.Delete(legacyKeyTarget); }
+        }
+
+        [Fact]
         public async Task EgoPipeClient_RoundTrip_Migration_AndLiveRevocation()
         {
             string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");

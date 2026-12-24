@@ -342,6 +342,14 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Spoke_Ego_names_its_data_folder_so_the_removal_question_can_say_what_stays()
+        {
+            PartEntry ego = SpokeList.BuiltInList().Single(p => p.Id == "ego");
+            var places = new PartPlaces { DataRoot = @"C:\L\Roda" };
+            Assert.Equal(@"C:\L\Roda\Spoke-Ego", SpokeList.ResolveFolder(ego.Data, places, data: true));
+        }
+
+        [Fact]
         public void FitsRoda_follows_the_list_2623B()
         {
             var e = new PartEntry { Id = "x", Name = "x", Kind = PartKind.Spoke, MinRoda = new Version(0, 4, 770), MaxRoda = new Version(0, 9, 0) };
@@ -590,6 +598,21 @@ namespace Roda.Settings.Tests
             PartFiles.UnpackInto(Zip("q.zip", ("qemu-roda/qemu-system-x86_64.exe", "exe"), ("qemu-roda/share/edk2.fd", "fd")), target, "qemu-system-x86_64.exe");
             Assert.True(File.Exists(Path.Combine(target, "qemu-system-x86_64.exe")));
             Assert.True(File.Exists(Path.Combine(target, "share", "edk2.fd")));
+        }
+
+        [Fact]
+        public void UnpackInto_says_which_file_is_in_use_and_leaves_the_old_files_when_a_program_runs_from_the_folder()
+        {
+            string target = Path.Combine(_dir, "Engine");
+            Directory.CreateDirectory(target);
+            string exe = Path.Combine(target, "engine.exe");
+            File.WriteAllText(exe, "the old one");
+            using (new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read))   // a running program is held as this is
+            {
+                var e = Assert.Throws<IOException>(() => PartFiles.UnpackInto(Zip("e.zip", ("engine.exe", "new")), target, "engine.exe"));
+                Assert.Contains("engine.exe is in use", e.Message);
+            }
+            Assert.Equal("the old one", File.ReadAllText(exe));
         }
 
         [Fact]

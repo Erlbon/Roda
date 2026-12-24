@@ -5989,6 +5989,8 @@
   "signed out of Google": "logget ut av Google",
   "Signed in": "Logget inn",
   "Google could not be reached": "Fikk ikke kontakt med Google",
+  "Nobody answered": "Ingen svarte",
+  "{0} is in use. Close the program or app that uses it, then try again.": "{0} er i bruk. Lukk programmet eller appen som bruker den, og prøv igjen.",
   "Could not be read": "Kunne ikke leses",
   "Damaged file": "Skadet fil",
   "Unknown program": "Ukjent program",
