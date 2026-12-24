@@ -425,6 +425,38 @@ namespace Roda.Settings.Tests
         }
 
         [RealEngineFact]
+        public void OlderMonthsAreReadPastOneThatIsDamaged()
+        {
+            using var engine = new Engine();
+            engine.Secrets.ConfirmPlainHistory();
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            var gate = new object();
+            var model = new SomeRoomModel(client.Send);
+            client.HistoryStateChanged += state => { lock (gate) model.SetHistory(state); };
+            client.EventReceived += (name, body) => { lock (gate) model.Handle(name, body); };
+            client.Start();
+            Chat(client, events);
+            Assert.True(WaitFor(() => Archives(engine).Length == 1));
+            string folder = Path.GetDirectoryName(Archives(engine)[0]);
+            File.WriteAllText(Path.Combine(folder, "2020-02.csv.zip"), "not a zip");
+            using (var zip = System.IO.Compression.ZipFile.Open(Path.Combine(folder, "2020-01.csv.zip"), System.IO.Compression.ZipArchiveMode.Create))
+            using (var csv = new StreamWriter(zip.CreateEntry("messages.csv").Open()))
+                csv.Write("time,from,own,text,id,attachments\n\"2020-01-02T10:00:00Z\",\"echo\",0,\"long ago\",\"old1\",\"\"\n");
+
+            var chat = model.Conversations.Single();
+            lock (gate) model.Select(chat);
+            Assert.True(WaitFor(() =>
+            {
+                lock (gate)
+                {
+                    model.LoadOlder(chat);
+                    return chat.Lines[0].Text == "long ago";
+                }
+            }));
+        }
+
+        [RealEngineFact]
         public void AnAccountSecretGoesToTheEngineOnlyInAddAccount()
         {
             using var engine = new Engine();

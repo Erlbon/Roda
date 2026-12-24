@@ -185,7 +185,9 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
 - A `message` with `old: true` (WhatsApp history, sent after a device is linked) is put in by its time and is neither unread
   nor marked read.
 - Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
-- With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines;
+- With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines.
+  Scrolling up reads the older ones, one at a time; each `history_read` is followed by a `history_months`, whose answer
+  shows that the read is over, also when it failed. Of rows without an `id`,
   rows at or after the first line shown this session are dropped, because the engine may have flushed them already.
 - "Try again" on a dropped account sends `enable_account` (engine command built 16 Dec 2026; checked with the Demo protocol
   only, by an engine test that disables and enables an account; not with WhatsApp).

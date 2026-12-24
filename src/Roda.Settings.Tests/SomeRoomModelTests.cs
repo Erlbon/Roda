@@ -446,6 +446,37 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void OlderMonthsAreReadOneAtATimeAndOneThatCannotBeReadIsPassedOver()
+        {
+            const string months = "{\"event\":\"history_months\",\"protocol\":\"prpl-demo\",\"conversation\":\"c1\",\"months\":[\"2026-10\",\"2026-12\",\"2026-11\"]}";
+            void Month(string month, string id) => _m.Handle("history", JsonSerializer.SerializeToElement(new
+                { protocol = "prpl-demo", conversation = "c1", month, csv = $"\"{month}-02T10:00:00Z\",\"echo\",0,\"{month}\",\"{id}\",\"\"\n" }));
+            ConnectedDemoAccount();
+            _m.SetHistory(GarrioHistoryState.OpenEncrypted);
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            var c = _m.Selected;
+            Event(months);
+            _m.LoadOlder(c);   // the first month is not here yet
+            Assert.Single(_sent, s => s.Cmd == "history_read");
+            Month("2026-12", "c");
+            Event(months);
+
+            _m.LoadOlder(c);
+            _m.LoadOlder(c);
+            Assert.Equal("2026-11", Field("history_read", "month"));
+            Event("{\"event\":\"error\",\"text\":\"Not a zip archive\"}");
+            Event(months);
+            _m.LoadOlder(c);
+            Month("2026-10", "a");
+            Event(months);
+            _m.LoadOlder(c);   // no older one
+
+            Assert.Equal(new object[] { "2026-12", "2026-11", "2026-10" }, _sent.Where(s => s.Cmd == "history_read").Select(s => s.Fields.Last().Value));
+            Assert.Equal(new[] { "2026-10", "2026-12" }, c.Lines.Select(l => l.Text));
+        }
+
+        [Fact]
         public void ANewConnectionForgetsTheAccountsOfTheLastEngine()
         {
             ConnectedDemoAccount();
