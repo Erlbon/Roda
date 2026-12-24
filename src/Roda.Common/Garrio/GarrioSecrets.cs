@@ -28,6 +28,7 @@ namespace Roda.Common.Garrio
             {
                 _store = DefaultStore;
                 _store.GrantRevoked += e => GrantRevoked?.Invoke(e);
+                _store.Connected += () => EgoConnected?.Invoke();
             }
         }
 
@@ -37,7 +38,11 @@ namespace Roda.Common.Garrio
             _store = store ?? throw new ArgumentNullException(nameof(store));
             _prefix = DefaultPrefix;
             _store.GrantRevoked += e => GrantRevoked?.Invoke(e);
+            _store.Connected += () => EgoConnected?.Invoke();
         }
+
+        /// <summary>Raised each time Spoke-Ego is connected, at start or after it was away.</summary>
+        public event Action EgoConnected;
 
         /// <summary>Raised when Spoke-Ego revokes a grant affecting Garrio.</summary>
         public event Action<EgoGrantRevokedEvent> GrantRevoked;

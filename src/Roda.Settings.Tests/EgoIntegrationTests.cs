@@ -185,6 +185,50 @@ namespace Roda.Settings.Tests
             }
         }
 
+        [Fact]
+        public async Task AKeyInEgoIsNotMissingWhileEgoIsNotRunning_AndHistoryOpensWhenItIsBack()
+        {
+            string id = Guid.NewGuid().ToString("N");
+            string pipeName = "Roda.Ego.Off." + id, legacyPrefix = "RodaTestOff-" + id, garrioPipe = "garrio-test-off-" + id;
+            WindowsCredentials.Write(legacyPrefix + "/Garrio/history-key", "the real key");
+            try
+            {
+                await using (var daemon = new MockEgoPipeDaemon(pipeName))
+                {
+                    daemon.Start();
+                    using var moving = new EgoSecretStore(pipeName, legacyPrefix);
+                    Assert.True(moving.TryConnect());
+                }
+                Assert.Null(WindowsCredentials.Read(legacyPrefix + "/Garrio/history-key"));   // it is in Ego only
+
+                using var store = new EgoSecretStore(pipeName, legacyPrefix);
+                var secrets = new GarrioSecrets(store);
+                Assert.Equal(HistoryChoice.Key, secrets.Choice);   // no "Make a key..." that would replace it later
+
+                using var engine = new NamedPipeServerStream(garrioPipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                using var client = new GarrioClient(new GarrioOptions { PipeName = garrioPipe, Secrets = secrets }, TimeSpan.FromMilliseconds(100));
+                client.Start();
+                await engine.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                using var reader = new StreamReader(engine);
+                using var writer = new StreamWriter(engine) { AutoFlush = true };
+                await writer.WriteLineAsync("{\"event\":\"ready\"}");
+                await Until(() => client.HistoryState == GarrioHistoryState.KeyRefused);
+
+                await using var back = new MockEgoPipeDaemon(pipeName);
+                back.Put("garrio/history-key", "the real key", DateTimeOffset.UtcNow);
+                back.Start();
+                Assert.True(store.TryConnect());
+                string sent = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Contains("history_open", sent);
+                Assert.Contains("the real key", sent);
+            }
+            finally
+            {
+                DeleteAll(legacyPrefix);
+            }
+        }
+
         private static async Task Until(Func<bool> condition)
         {
             for (int i = 0; i < 200 && !condition(); i++) await Task.Delay(25);
@@ -508,6 +552,7 @@ namespace Roda.Settings.Tests
                     string sid = item.GetProperty("secret_id").GetString();
                     if (_secrets.TryAdd(sid, item.GetProperty("value").GetString())) migrated.Add(sid);
                     else skipped.Add(sid);
+                    _updated.TryAdd(sid, DateTimeOffset.UtcNow);
                 }
                 return new { migrated = migrated.ToArray(), skipped_existing = skipped.ToArray() };
             }

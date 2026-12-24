@@ -30,6 +30,7 @@
 - **Zero-dependency pipe client & store (`src/Roda.Common/Ego/EgoPipeClient.cs`, `EgoSecretStore.cs`, `EgoMigrator.cs`, `EgoUiModel.cs`):**
   - Handles outgoing RPC calls, incoming `grant.revoked` / `secret.changed` notifications, and server-initiated `approval.prompt` requests.
   - `EgoSecretStore` falls back cleanly to Windows Credential Manager when `ego-daemon.exe` is not running (never bypassing an explicit `Deny` or failed Windows Hello).
+  - The names of what Ego holds for Garrio (never the secrets) are noted in Credential Manager under `Roda/Garrio-in-ego/`, so a history key that was moved does not look missing while Ego is not running: a new key made then would replace the real one (24 Dec 2026). A move that did not finish is tried again while connected.
   - `GarrioSecrets.DefaultStore` (`src/Roda.Common/Garrio/GarrioSecrets.cs`) routes parameterless `new GarrioSecrets()` calls through `EgoSecretStore` while keeping custom-prefix unit tests isolated.
 - **Startup runtime (`src/Roda/EgoRuntime.cs`, wired in `src/Roda/Program.cs`):**
   - Refreshes `callers.json` on startup and on `SpokeManager.Instance.Changed`.

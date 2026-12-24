@@ -23,6 +23,7 @@ namespace Roda.Common.Ego
         private volatile bool _moved;
         private bool _disposed;
 
+        public event Action Connected;
         public event Action<EgoGrantRevokedEvent> GrantRevoked;
         public event Action<EgoSecretChangedEvent> SecretChanged;
         public Func<EgoApprovalPromptRequest, System.Threading.Tasks.Task<string>> ApprovalPromptHandler { get; set; }
@@ -82,8 +83,9 @@ namespace Roda.Common.Ego
                     : System.Threading.Tasks.Task.FromResult("Deny");
                 _client = connected;
                 _moved = moved;
-                return true;
             }
+            Connected?.Invoke();
+            return true;
         }
 
         /// <summary>Moves Credential Manager's secrets into Ego (3855A). False when the move did not finish: the connection is
@@ -96,6 +98,7 @@ namespace Roda.Common.Ego
             {
                 using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 EgoMigrator.MigrateGarrioAsync(client, GarrioPrefix, limit.Token).GetAwaiter().GetResult();
+                EgoMigrator.NoteHeldAsync(client, GarrioPrefix, limit.Token).GetAwaiter().GetResult();
                 return true;
             }
             catch (Exception ex)
@@ -174,8 +177,22 @@ namespace Roda.Common.Ego
                 }
             }
 
-            return _allowLegacyFallback && WindowsCredentials.Read(ToLegacyTarget(secretId)) != null;
+            return _allowLegacyFallback && (WindowsCredentials.Read(ToLegacyTarget(secretId)) != null || IsNotedAsHeld(secretId));
         }
+
+        /// <summary>True when Ego held the secret the last time Roda saw it, also while Ego is not running.</summary>
+        public bool IsNotedAsHeld(string secretId) =>
+            _allowLegacyFallback && IsGarrios(secretId) && WindowsCredentials.Read(EgoMigrator.HeldNote(GarrioPrefix, secretId)) != null;
+
+        private void NoteHeld(string secretId, bool held)
+        {
+            if (!_allowLegacyFallback || !IsGarrios(secretId)) return;
+            string note = EgoMigrator.HeldNote(GarrioPrefix, secretId);
+            if (held) WindowsCredentials.Write(note, "1");
+            else WindowsCredentials.Delete(note);
+        }
+
+        private static bool IsGarrios(string secretId) => secretId.StartsWith("garrio/", StringComparison.Ordinal);
 
         public void Write(string secretId, string label, string secret, string ownerCaller = null)
         {
@@ -186,6 +203,7 @@ namespace Roda.Common.Ego
                 {
                     Await(client.SetSecretAsync(secretId, label, secret, ownerCaller));
                     ForgetNotMoved(secretId);
+                    NoteHeld(secretId, true);
                     return;
                 }
                 catch (EgoRpcException)
@@ -213,6 +231,7 @@ namespace Roda.Common.Ego
                 {
                     Await(client.DeleteSecretAsync(secretId));
                     ForgetNotMoved(secretId);
+                    NoteHeld(secretId, false);
                     return;
                 }
                 catch
@@ -225,7 +244,8 @@ namespace Roda.Common.Ego
             {
                 string target = ToLegacyTarget(secretId);
                 WindowsCredentials.Delete(target);
-                if (secretId.StartsWith("garrio/", StringComparison.Ordinal))
+                NoteHeld(secretId, false);
+                if (IsGarrios(secretId))
                     EgoMigrator.RememberForgotten(GarrioPrefix, target);
             }
         }

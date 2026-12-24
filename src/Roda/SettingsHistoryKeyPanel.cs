@@ -44,7 +44,7 @@ namespace Roda
             pnlHistoryKey.Children.Clear();
 
             pnlHistoryKey.Children.Add(new TextBlock { Text = "History key", Style = GroupHeader });
-            pnlHistoryKey.Children.Add(Note(GarrioSecrets.DefaultStore is Roda.Common.Ego.EgoSecretStore ego && ego.IsEgoConnected
+            pnlHistoryKey.Children.Add(Note(GarrioSecrets.DefaultStore is Roda.Common.Ego.EgoSecretStore ego && (ego.IsEgoConnected || ego.IsNotedAsHeld(GarrioSecrets.EgoHistoryKeyId))
                 ? "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Spoke-Ego keeps the key in its vault on this PC, and Roda gives it to Garrio each time Garrio starts."
                 : "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Roda keeps the key on this PC in Windows' Credential Manager and gives it to Garrio each time Garrio starts."));
 

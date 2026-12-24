@@ -90,7 +90,7 @@ namespace Roda.Common.Garrio
                         Text = "The file is damaged or in use. Your key is not the problem. New chats are lost if Garrio stops." };
                 case GarrioHistoryState.KeyRefused:
                     return new HistoryStatus { Level = HistoryLevel.Bad, Title = "History closed: the key was not handed out",
-                        Text = "Spoke-Ego did not give Roda the key: you said no, or Windows Hello failed. The key is kept, and it opens your history the next time Garrio starts." };
+                        Text = "Spoke-Ego did not give Roda the key: it is not running, you said no, or Windows Hello failed. The key is kept, and Roda asks for it again when Spoke-Ego or Garrio starts." };
                 case GarrioHistoryState.OpenEncrypted:
                     return new HistoryStatus { Level = HistoryLevel.Good, Title = "History open, encrypted",
                         Text = "Your chats are saved and locked with your key." };

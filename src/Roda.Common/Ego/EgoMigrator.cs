@@ -106,6 +106,25 @@ namespace Roda.Common.Ego
             }
         }
 
+        /// <summary>Notes in Credential Manager which of Garrio's secrets Ego holds: their names, never the secrets. Without it a
+        /// key that was moved looks missing while Ego is not running, and a new key made then would replace the real one
+        /// when Ego is back (the newest change wins).</summary>
+        public static async Task NoteHeldAsync(EgoPipeClient client, string prefix, CancellationToken ct)
+        {
+            Dictionary<string, DateTimeOffset> inEgo = await UpdatedTimesAsync(client, ct).ConfigureAwait(false);
+            var notes = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string secretId in inEgo.Keys) notes.Add(HeldNote(prefix, secretId));
+
+            foreach (string note in WindowsCredentials.ListTargets(prefix + HeldSuffix + "/*"))
+                if (!notes.Remove(note)) WindowsCredentials.Delete(note);
+            foreach (string note in notes) WindowsCredentials.Write(note, "1");
+        }
+
+        public static string HeldNote(string prefix, string secretId) =>
+            prefix + HeldSuffix + "/" + secretId.Substring("garrio/".Length);
+
+        private const string HeldSuffix = "-in-ego";
+
         private static async Task<Dictionary<string, DateTimeOffset>> UpdatedTimesAsync(EgoPipeClient client, CancellationToken ct)
         {
             var times = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);

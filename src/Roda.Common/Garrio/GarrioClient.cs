@@ -45,8 +45,8 @@ namespace Roda.Common.Garrio
         WrongKey,
         /// <summary>A saved archive is damaged or in use: history is closed as with a wrong key, but no key helps.</summary>
         Unreadable,
-        /// <summary>A key is stored, but Spoke-Ego did not hand it out (the person said no, or Windows Hello failed): history
-        /// stays closed and the key is kept. No new key is asked for.</summary>
+        /// <summary>A key is stored, but Spoke-Ego did not hand it out (it is not running, the person said no, or Windows Hello
+        /// failed): history stays closed and the key is kept. No new key is asked for.</summary>
         KeyRefused,
         OpenEncrypted,
         OpenPlain
@@ -73,7 +73,16 @@ namespace Roda.Common.Garrio
             _options = options;
             _retryAfterFailure = retryAfterFailure ?? TimeSpan.FromSeconds(10);
             GarrioSecrets.HistoryChanged += OnHistoryChanged;
-            if (_options.Secrets != null) _options.Secrets.GrantRevoked += OnGrantRevoked;
+            if (_options.Secrets != null)
+            {
+                _options.Secrets.GrantRevoked += OnGrantRevoked;
+                _options.Secrets.EgoConnected += OnEgoConnected;
+            }
+        }
+
+        private void OnEgoConnected()
+        {
+            if (_writer != null && _history == GarrioHistoryState.KeyRefused) Task.Run(OpenHistory);
         }
 
         // The engine has no command to close an open history, so a forgotten key is left until it restarts
@@ -82,16 +91,9 @@ namespace Roda.Common.Garrio
             if (_writer != null && _options.Secrets.Choice != HistoryChoice.None) OpenHistory();
         }
 
-        private void OnGrantRevoked(EgoGrantRevokedEvent revoked)
-        {
-            if (revoked != null &&
-                (string.Equals(revoked.Scope, GarrioSecrets.EgoHistoryKeyId, StringComparison.Ordinal) ||
-                 string.Equals(revoked.Scope, "garrio/*", StringComparison.Ordinal)))
-            {
-                SetHistory(GarrioHistoryState.KeyNeeded);
-            }
-            GrantRevoked?.Invoke(revoked);
-        }
+        // The engine has no command to close an open history or forget its key, so a permission that was taken back counts
+        // from its next start. The key itself is still in Ego: asking for a new one would replace it.
+        private void OnGrantRevoked(EgoGrantRevokedEvent revoked) => GrantRevoked?.Invoke(revoked);
 
         /// <summary>Raised when Spoke-Ego revokes a grant affecting Garrio.</summary>
         public event Action<EgoGrantRevokedEvent> GrantRevoked;
@@ -427,7 +429,11 @@ namespace Roda.Common.Garrio
             if (_disposed) return;
             _disposed = true;
             GarrioSecrets.HistoryChanged -= OnHistoryChanged;
-            if (_options.Secrets != null) _options.Secrets.GrantRevoked -= OnGrantRevoked;
+            if (_options.Secrets != null)
+            {
+                _options.Secrets.GrantRevoked -= OnGrantRevoked;
+                _options.Secrets.EgoConnected -= OnEgoConnected;
+            }
             _stop.Cancel();
             try { _loop?.Wait(2000); } catch (AggregateException) { }
             _stop.Dispose();
