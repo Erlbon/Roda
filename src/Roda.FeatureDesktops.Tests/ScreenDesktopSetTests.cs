@@ -26,6 +26,50 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_room_has_its_screens_own_number_and_no_desktops_in_use()
+        {
+            var set = new ScreenDesktopSet();
+            set.Sync(new[] { "games", "plain", "ai" }, new[] { "games", "ai" }, "main");
+
+            Assert.Equal(new[] { 2, 3, 4 }, new[] { "games", "plain", "ai" }.Select(s => set.ShownOn(s).Number));
+            Assert.Equal(new[] { false, true, false }, new[] { "games", "plain", "ai" }.Select(s => set.Here(set.ShownOn(s))));
+            Assert.Equal(new[] { 1, 5 }, set.WindowsNumbers(new[] { Guid.NewGuid(), Guid.NewGuid() }));
+        }
+
+        [Fact]
+        public void The_numbers_come_back_after_another_screen_was_the_main_one_for_a_while()
+        {
+            var set = new ScreenDesktopSet();
+            var screens = new[] { "a", "b", "c" };
+            set.Sync(screens, main: "main");
+
+            set.Sync(new[] { "a", "b", "main" }, main: "c");   // as Windows does when a remote session ends
+            set.Sync(screens, main: "main");
+            Assert.Equal(new[] { 2, 3, 4 }, screens.Select(s => set.ShownOn(s).Number));
+
+            // one with windows on record is kept, whatever is the main screen
+            ScreenDesktop c = set.ShownOn("c");
+            set.Hidden.Add(Hidden(c, 100));
+            set.Sync(new[] { "a", "b", "main" }, main: "c");
+            Assert.Same(c, set.ShownOn("c"));
+        }
+
+        [Fact]
+        public void A_Windows_desktop_that_stands_for_a_screen_keeps_its_number_until_it_is_closed() // 2870A
+        {
+            var set = new ScreenDesktopSet();
+            set.Sync(new[] { "left", "right" });
+            Guid main = Guid.NewGuid(), left = Guid.NewGuid(), right = Guid.NewGuid();
+            set.Windows[left] = 2;
+            set.Windows[right] = 3;
+
+            set = ScreenDesktopSet.FromText(set.ToText());   // Roda restarted in the session
+            Assert.Equal(new[] { 1, 2, 3 }, set.WindowsNumbers(new[] { main, left, right }));
+            Assert.Equal(new[] { 1 }, set.WindowsNumbers(new[] { main }));
+            Assert.Empty(set.Windows);
+        }
+
+        [Fact]
         public void A_screen_that_goes_away_keeps_its_desktops_and_windows_for_its_return()
         {
             var set = new ScreenDesktopSet();

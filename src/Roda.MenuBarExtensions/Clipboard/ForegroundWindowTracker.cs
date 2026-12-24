@@ -4,6 +4,7 @@
 using ManagedShell.Common.Logging;
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
@@ -68,9 +69,35 @@ namespace Roda.MenuBarExtensions.Clipboard
         /// </summary>
         public static async Task<bool> RestoreFocusAndPasteAsync(IntPtr targetHwnd)
         {
+            if (!await RestoreFocusAsync(targetHwnd, "Clipboard paste").ConfigureAwait(false))
+            {
+                ShellLogger.Info("Clipboard paste: item stays on clipboard for manual Ctrl+V.");
+                return false;
+            }
+
+            return Send("Clipboard paste", new[]
+            {
+                KeyInput(WindowsClipboardInterop.VK_CONTROL, keyUp: false),
+                KeyInput(WindowsClipboardInterop.VK_V, keyUp: false),
+                KeyInput(WindowsClipboardInterop.VK_V, keyUp: true),
+                KeyInput(WindowsClipboardInterop.VK_CONTROL, keyUp: true)
+            });
+        }
+
+        /// <summary>Roda addition (24 Dec 2026, 4270A): the emoji panel's pick. Activates the target window, waits for the
+        /// shortcut keys to be released, and types the text into it as characters (SendInput, Unicode), so the program draws
+        /// the emoji itself. Nothing touches the clipboard.</summary>
+        public static async Task<bool> RestoreFocusAndTypeAsync(IntPtr targetHwnd, string text)
+        {
+            if (!await RestoreFocusAsync(targetHwnd, "Emoji panel").ConfigureAwait(false)) return false;
+            return Send("Emoji panel", text.SelectMany(c => new[] { UnicodeInput(c, keyUp: false), UnicodeInput(c, keyUp: true) }).ToArray());
+        }
+
+        internal static async Task<bool> RestoreFocusAsync(IntPtr targetHwnd, string what)
+        {
             if (targetHwnd == IntPtr.Zero || !WindowsClipboardInterop.IsWindow(targetHwnd))
             {
-                ShellLogger.Info("Clipboard paste: no target window to return focus to; item stays on clipboard.");
+                ShellLogger.Info($"{what}: no target window to return focus to.");
                 return false;
             }
 
@@ -95,11 +122,11 @@ namespace Roda.MenuBarExtensions.Clipboard
             if (!focused)
             {
                 var (proc, _) = WindowsClipboardInterop.ResolveWindowProcess(targetHwnd);
-                ShellLogger.Warning($"Clipboard paste: could not focus {proc}; item stays on clipboard for manual Ctrl+V.");
+                ShellLogger.Warning($"{what}: could not focus {proc}.");
                 return false;
             }
 
-            // Wait briefly for held shortcut modifiers (e.g. Win from Win+V) to be released so Ctrl+V is clean
+            // Wait briefly for held shortcut modifiers (e.g. Win from Win+V) to be released so the keys we send are clean
             for (int i = 0; i < 20; i++)
             {
                 if (!AreModifiersDown()) break;
@@ -107,19 +134,15 @@ namespace Roda.MenuBarExtensions.Clipboard
             }
 
             await Task.Delay(35).ConfigureAwait(false);
+            return true;
+        }
 
-            var inputs = new[]
-            {
-                KeyInput(WindowsClipboardInterop.VK_CONTROL, keyUp: false),
-                KeyInput(WindowsClipboardInterop.VK_V, keyUp: false),
-                KeyInput(WindowsClipboardInterop.VK_V, keyUp: true),
-                KeyInput(WindowsClipboardInterop.VK_CONTROL, keyUp: true)
-            };
-
+        private static bool Send(string what, WindowsClipboardInterop.INPUT[] inputs)
+        {
             uint sent = WindowsClipboardInterop.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<WindowsClipboardInterop.INPUT>());
             if (sent != inputs.Length)
             {
-                ShellLogger.Warning($"Clipboard paste: SendInput sent {sent}/{inputs.Length} events (err={Marshal.GetLastWin32Error()}).");
+                ShellLogger.Warning($"{what}: SendInput sent {sent}/{inputs.Length} events (err={Marshal.GetLastWin32Error()}).");
                 return false;
             }
             return true;
@@ -135,6 +158,19 @@ namespace Roda.MenuBarExtensions.Clipboard
         }
 
         private static bool IsKeyDown(int vk) => (WindowsClipboardInterop.GetAsyncKeyState(vk) & 0x8000) != 0;
+
+        private static WindowsClipboardInterop.INPUT UnicodeInput(char c, bool keyUp) => new WindowsClipboardInterop.INPUT
+        {
+            type = WindowsClipboardInterop.INPUT_KEYBOARD,
+            U = new WindowsClipboardInterop.InputUnion
+            {
+                ki = new WindowsClipboardInterop.KEYBDINPUT
+                {
+                    wScan = c,
+                    dwFlags = WindowsClipboardInterop.KEYEVENTF_UNICODE | (keyUp ? WindowsClipboardInterop.KEYEVENTF_KEYUP : 0)
+                }
+            }
+        };
 
         private static WindowsClipboardInterop.INPUT KeyInput(ushort vk, bool keyUp) => new WindowsClipboardInterop.INPUT
         {

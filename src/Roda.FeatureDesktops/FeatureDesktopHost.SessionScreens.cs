@@ -2,7 +2,8 @@
 // The PC's screens in an incoming remote session. While the PC's own screens are there, Roda keeps a note of which
 // screen each window of the current desktop is on. When a remote session takes the screens away, the main screen's
 // windows stay in front (the session shows the main screen as it looks at the PC) and each other screen becomes a
-// virtual desktop with the next free number, named after where it stands ("Left screen"); its windows are moved there.
+// virtual desktop with the number the screen has at the PC (else the next free one), named after where it stands ("Left
+// screen"); its windows are moved there.
 // Back at the PC the windows go back to their desktop and place, and those desktops are closed. What was done is kept
 // in Roda's settings, so a restart of Roda (or of the PC) during the session can still undo it. Rooms' windows are on
 // every desktop and are left alone here (1969B; 1972A is a later step).
@@ -29,6 +30,8 @@ namespace Roda.FeatureDesktops
         public Box Bounds { get; set; }
         /// <summary>The primary screen: the one a session shows.</summary>
         public bool Main { get; set; }
+        /// <summary>The number its desktop button showed (2340A), or 0.</summary>
+        public int Number { get; set; }
     }
 
     /// <summary>A window Roda moved to a screen's desktop, with where it was, so it can go back.</summary>
@@ -113,15 +116,15 @@ namespace Roda.FeatureDesktops
                 ? now.Any(n => string.Equals(n.Monitor, s.Monitor, StringComparison.OrdinalIgnoreCase))
                 : now.Any(n => string.Equals(n.DeviceName, s.DeviceName, StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>The screens that become desktops: every noted screen but the main one that is gone now, from left
-        /// to right (then top to bottom), so the numbers follow the desk. Each is named after where it stands from the
-        /// main screen; two on the same side get a number ("Left screen 2").</summary>
+        /// <summary>The screens that become desktops: every noted screen but the main one that is gone now, in the order of
+        /// their numbers at the PC, or without numbers from left to right (then top to bottom). Each is named after where it
+        /// stands from the main screen; two on the same side get a number ("Left screen 2").</summary>
         public static List<(NotedScreen Screen, string Name)> ToFold(IReadOnlyList<NotedScreen> noted, IReadOnlyList<ScreenId> now)
         {
             NotedScreen main = noted.FirstOrDefault(s => s.Main);
             if (main == null) return new List<(NotedScreen, string)>();
             List<NotedScreen> gone = noted.Where(s => !s.Main && !IsPresent(s, now))
-                .OrderBy(s => s.Bounds.Left).ThenBy(s => s.Bounds.Top).ToList();
+                .OrderBy(s => s.Number).ThenBy(s => s.Bounds.Left).ThenBy(s => s.Bounds.Top).ToList();
             List<string> sides = gone.Select(s => Side(main.Bounds, s.Bounds)).ToList();
             var result = new List<(NotedScreen, string)>();
             for (int i = 0; i < gone.Count; i++)
@@ -182,7 +185,8 @@ namespace Roda.FeatureDesktops
             {
                 ScreenId id = ScreenFacts(s.DeviceName).Id;
                 var b = s.Bounds;
-                return new NotedScreen { Monitor = id?.Monitor, DeviceName = s.DeviceName, Bounds = new Box(b.Left, b.Top, b.Width, b.Height), Main = s.Primary };
+                return new NotedScreen { Monitor = id?.Monitor, DeviceName = s.DeviceName, Bounds = new Box(b.Left, b.Top, b.Width, b.Height), Main = s.Primary,
+                    Number = _screenDesktops?.NumberOf(s.DeviceName) ?? 0 };
             }).ToList();
             var windows = new Dictionary<IntPtr, (int, uint, WINDOWPLACEMENT)>();
             foreach (IntPtr w in TopWindows())
@@ -214,6 +218,7 @@ namespace Roda.FeatureDesktops
                 DesktopInfo d = desktops.Create(switchTo: false);
                 if (d == null) break;
                 folded.Desktops.Add(d.Id);
+                if (screen.Number > 0) _screenDesktops?.StandFor(d.Id, screen.Number);   // before the rename, which reads the numbers again
                 desktops.Rename(d, name);
                 int index = note.Screens.IndexOf(screen);
                 foreach (var pair in note.Windows.Where(p => p.Value.Screen == index))
