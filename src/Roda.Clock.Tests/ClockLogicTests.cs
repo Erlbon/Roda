@@ -75,37 +75,124 @@ namespace Roda.Clock.Tests
         }
     }
 
-    public class IcsReaderTests
+    public class IcsCalendarTests
     {
         private const string Sample =
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
-            "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261227\r\nSUMMARY:Christmas at\r\n  the cabin\r\nEND:VEVENT\r\n" +
-            "BEGIN:VEVENT\r\nDTSTART:20261210T090000\r\nDTEND:20261210T100000\r\nSUMMARY:Dentist\\, 2nd floor\r\nEND:VEVENT\r\n" +
-            "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261231\r\nSUMMARY:New Year's Eve\r\nEND:VEVENT\r\n" +
+            "BEGIN:VEVENT\r\nUID:1\r\nDTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261227\r\nSUMMARY:Christmas at\r\n  the cabin\r\nEND:VEVENT\r\n" +
+            "BEGIN:VEVENT\r\nUID:2\r\nDTSTART:20261210T090000\r\nDTEND:20261210T100000\r\nSUMMARY:Dentist\\, 2nd floor\r\nEND:VEVENT\r\n" +
+            "BEGIN:VEVENT\r\nUID:3\r\nDTSTART;VALUE=DATE:20261231\r\nSUMMARY:New Year's Eve\r\nEND:VEVENT\r\n" +
             "END:VCALENDAR\r\n";
+
+        // Weekly on Mondays from 7 Dec 2026: the 21st is skipped (EXDATE), the 28th moved to Tuesday the 29th (RECURRENCE-ID);
+        // a birthday every year, with no end.
+        private const string Repeating =
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+            "BEGIN:VEVENT\r\nUID:standup\r\nDTSTART:20261207T090000\r\nDTEND:20261207T091500\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\n" +
+            "EXDATE:20261221T090000\r\nSUMMARY:Stand-up\r\nEND:VEVENT\r\n" +
+            "BEGIN:VEVENT\r\nUID:standup\r\nRECURRENCE-ID:20261228T090000\r\nDTSTART:20261229T100000\r\nDTEND:20261229T101500\r\nSUMMARY:Stand-up, moved\r\nEND:VEVENT\r\n" +
+            "BEGIN:VEVENT\r\nUID:birthday\r\nDTSTART;VALUE=DATE:19800310\r\nRRULE:FREQ=YEARLY\r\nSUMMARY:Birthday\r\nEND:VEVENT\r\n" +
+            "END:VCALENDAR\r\n";
+
+        private static string[] On(IcsCalendar calendar, DateTime day) =>
+            calendar.EventsIn(day.Year).Where(e => e.IsOn(day)).Select(e => e.Summary).ToArray();
 
         [Fact]
         public void ReadsAllDayDatedAndFolded()
         {
-            var events = IcsReader.Parse(Sample);
+            var events = IcsCalendar.Parse(Sample).EventsIn(2026);   // earliest first
             Assert.Equal(3, events.Count);
-            Assert.Equal("Christmas at the cabin", events[0].Summary);
-            Assert.True(events[0].AllDay);
-            Assert.True(events[0].IsOn(new DateTime(2026, 12, 26)));
-            Assert.False(events[0].IsOn(new DateTime(2026, 12, 27)));
-            Assert.Equal("Dentist, 2nd floor", events[1].Summary);
-            Assert.False(events[1].AllDay);
-            Assert.True(events[1].IsOn(new DateTime(2026, 12, 10)));
-            Assert.False(events[1].IsOn(new DateTime(2026, 12, 11)));
+            Assert.Equal("Dentist, 2nd floor", events[0].Summary);
+            Assert.False(events[0].AllDay);
+            Assert.True(events[0].IsOn(new DateTime(2026, 12, 10)));
+            Assert.False(events[0].IsOn(new DateTime(2026, 12, 11)));
+            Assert.Equal("Christmas at the cabin", events[1].Summary);
+            Assert.True(events[1].AllDay);
+            Assert.True(events[1].IsOn(new DateTime(2026, 12, 26)));
+            Assert.False(events[1].IsOn(new DateTime(2026, 12, 27)));
             Assert.True(events[2].IsOn(new DateTime(2026, 12, 31)));    // no DTEND: one day
             Assert.False(events[2].IsOn(new DateTime(2027, 1, 1)));
         }
 
         [Fact]
-        public void EmptyAndBrokenTextGiveNothing()
+        public void RepeatingEventsShowOnEveryDate_SkippedAndMovedOnesToo()
         {
-            Assert.Empty(IcsReader.Parse(""));
-            Assert.Empty(IcsReader.Parse("BEGIN:VEVENT\nSUMMARY:no date\nEND:VEVENT"));
+            var calendar = IcsCalendar.Parse(Repeating);
+
+            Assert.Equal(new[] { "Stand-up" }, On(calendar, new DateTime(2026, 12, 14)));
+            Assert.Empty(On(calendar, new DateTime(2026, 12, 21)));
+            Assert.Empty(On(calendar, new DateTime(2026, 12, 28)));
+            Assert.Equal(new[] { "Stand-up, moved" }, On(calendar, new DateTime(2026, 12, 29)));
+            Assert.Equal(new[] { "Stand-up" }, On(calendar, new DateTime(2027, 1, 4)));
+            Assert.Equal(new DateTime(2027, 1, 4, 9, 0, 0), calendar.EventsIn(2027).First(e => e.IsOn(new DateTime(2027, 1, 4))).Start);
+            // no window: a year far ahead is worked out when it is asked for
+            Assert.Equal(new[] { "Birthday" }, On(calendar, new DateTime(2041, 3, 10)));
+        }
+
+        [Fact]
+        public void ZonedTimesAreShownInLocalTime_IanaAndWindowsNames()
+        {
+            var calendar = IcsCalendar.Parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+                "BEGIN:VEVENT\r\nUID:t\r\nDTSTART;TZID=Asia/Tokyo:20261210T090000\r\nSUMMARY:Tokyo\r\nEND:VEVENT\r\n" +
+                "BEGIN:VEVENT\r\nUID:w\r\nDTSTART;TZID=Tokyo Standard Time:20261211T090000\r\nSUMMARY:Windows name\r\nEND:VEVENT\r\n" +
+                "BEGIN:VEVENT\r\nUID:u\r\nDTSTART:20261212T000000Z\r\nSUMMARY:UTC\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+            DateTime nineInTokyo = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero).ToLocalTime().DateTime;
+
+            var events = calendar.EventsIn(2026);
+
+            Assert.Equal(new[] { nineInTokyo, nineInTokyo.AddDays(1), nineInTokyo.AddDays(2) }, events.Select(e => e.Start));
+        }
+
+        [Fact]
+        public void EmptyTextAndUndatedEventsGiveNothing()
+        {
+            Assert.Empty(IcsCalendar.Parse("").EventsIn(2026));
+            Assert.Empty(IcsCalendar.Parse("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:4\r\nSUMMARY:no date\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n").EventsIn(2026));
+        }
+
+        [Fact]
+        public void OnlyHttpsAndWebcalAreAddresses()
+        {
+            Assert.Equal("https://calendar.example.com/private-abc/basic.ics", IcsCalendar.AddressUri("webcal://calendar.example.com/private-abc/basic.ics").AbsoluteUri);
+            Assert.Equal("https://example.com:8443/a.ics", IcsCalendar.AddressUri("https://example.com:8443/a.ics").AbsoluteUri);
+            Assert.Null(IcsCalendar.AddressUri("http://example.com/a.ics"));
+            Assert.Null(IcsCalendar.AddressUri(@"C:\Calendars\holidays.ics"));
+            Assert.Null(IcsCalendar.AddressUri(@"\\server\share\a.ics"));
+        }
+    }
+
+    public class GoogleCalendarJsonTests
+    {
+        [Fact]
+        public void ReadsAllDayTimedInAnotherOffsetAndNoSummary()
+        {
+            const string json = @"{ ""items"": [
+                { ""summary"": ""Christmas"", ""start"": { ""date"": ""2026-12-24"" }, ""end"": { ""date"": ""2026-12-27"" } },
+                { ""summary"": ""Call"", ""start"": { ""dateTime"": ""2026-12-10T09:00:00+09:00"" }, ""end"": { ""dateTime"": ""2026-12-10T10:00:00+09:00"" } },
+                { ""start"": { ""date"": ""2026-12-31"" }, ""end"": { ""date"": ""2027-01-01"" } } ],
+                ""nextPageToken"": ""more"" }";
+
+            var events = GoogleCalendarJson.Events(json, out string next);
+
+            Assert.Equal("more", next);
+            Assert.Equal(3, events.Count);
+            Assert.True(events[0].AllDay);
+            Assert.True(events[0].IsOn(new DateTime(2026, 12, 26)));
+            Assert.False(events[0].IsOn(new DateTime(2026, 12, 27)));
+            DateTime nineInTokyo = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero).ToLocalTime().DateTime;
+            Assert.False(events[1].AllDay);
+            Assert.Equal(nineInTokyo, events[1].Start);
+            Assert.Equal(nineInTokyo.AddHours(1), events[1].End);
+            Assert.Equal("", events[2].Summary);
+            Assert.True(events[2].IsOn(new DateTime(2026, 12, 31)));
+        }
+
+        [Fact]
+        public void OnlyTheTickedCalendarsAreRead()
+        {
+            const string json = @"{ ""items"": [ { ""id"": ""a@example.com"", ""selected"": true }, { ""id"": ""b"" }, { ""id"": ""c"", ""selected"": false } ] }";
+            Assert.Equal(new[] { "a@example.com" }, GoogleCalendarJson.SelectedCalendars(json, out string next));
+            Assert.Null(next);
         }
     }
 

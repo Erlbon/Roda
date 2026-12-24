@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 namespace Roda.MenuBarExtensions
 {
     // Roda addition (6 Dec 2026): what the clock reads besides the time: when this session signed in (1908A), the .ics
-    // files (1909B) and the copy formats (1912A).
+    // files and (24 Dec 2026) iCal addresses (1909B), and the copy formats (1912A).
     internal static class ClockSupport
     {
         // 10 Dec 2026: signed in and "ago" are Roda.Clock.ClockCard's now (the status panel's hover card uses them too)
@@ -17,39 +17,50 @@ namespace Roda.MenuBarExtensions
 
         public static string Ago(TimeSpan t) => ClockCard.Ago(t);
 
-        #region .ics files (1909B)
+        #region Calendar files and iCal addresses (1909B)
 
-        private static readonly Dictionary<string, (DateTime Written, List<IcsEvent> Events)> _ics =
-            new Dictionary<string, (DateTime, List<IcsEvent>)>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, (DateTime Written, IcsCalendar Calendar)> _ics =
+            new Dictionary<string, (DateTime, IcsCalendar)>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>The events of the files, read again when a file changes on disk. A file that cannot be read gives none.</summary>
-        public static List<IcsEvent> Events(IEnumerable<string> files)
+        /// <summary>What is on a day, from the calendar files (read again when a file changes on disk), the iCal addresses
+        /// (as last read) and the signed-in Google accounts. A file that cannot be read gives nothing.</summary>
+        public static Func<DateTime, IReadOnlyList<string>> EventsOn(IEnumerable<string> sources)
         {
-            var all = new List<IcsEvent>();
-            foreach (string f in files ?? Enumerable.Empty<string>())
+            var calendars = new List<IcsCalendar>();
+            foreach (string f in sources ?? Enumerable.Empty<string>())
             {
+                if (IcsCalendar.AddressUri(f) != null)
+                {
+#if !RODAPE
+                    calendars.Add(OnlineCalendars.Address(f));
+#endif
+                    continue;
+                }
                 try
                 {
                     DateTime written = File.GetLastWriteTimeUtc(f);
                     if (!_ics.TryGetValue(f, out var cached) || cached.Written != written)
                     {
-                        cached = (written, File.Exists(f) ? IcsReader.Parse(File.ReadAllText(f)) : new List<IcsEvent>());
+                        cached = (written, File.Exists(f) ? IcsCalendar.Parse(File.ReadAllText(f)) : IcsCalendar.Empty);
                         _ics[f] = cached;
                     }
-                    all.AddRange(cached.Events);
+                    calendars.Add(cached.Calendar);
                 }
                 catch (Exception)
                 {
                     // unreadable or gone: nothing from this file
                 }
             }
-            return all;
+#if !RODAPE
+            List<IcsEvent> google = OnlineCalendars.GoogleEvents;
+#else
+            var google = new List<IcsEvent>();
+#endif
+            return day => calendars.SelectMany(c => c.EventsIn(day.Year)).Concat(google)
+                .Where(e => e.IsOn(day))
+                .Select(e => e.AllDay ? e.Summary : e.Start.ToString("HH:mm", CultureInfo.InvariantCulture) + " " + e.Summary)
+                .ToList();
         }
-
-        public static IReadOnlyList<string> EventsOn(List<IcsEvent> events, DateTime day)
-            => events.Where(e => e.IsOn(day))
-                     .Select(e => e.AllDay ? e.Summary : e.Start.ToString("HH:mm", CultureInfo.InvariantCulture) + " " + e.Summary)
-                     .ToList();
 
         #endregion
 

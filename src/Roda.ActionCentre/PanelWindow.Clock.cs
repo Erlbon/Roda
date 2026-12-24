@@ -42,6 +42,13 @@ namespace Roda.ActionCentre
             BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
             BuildClockMenu();   // 10 Dec 2026, 2631A-2638A: the retired menu bar clock's menu, card and lines (PanelWindow.ClockMenu.cs)
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
+            EventHandler onCalendarEventsChanged = (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _blockEvents = _options.CalendarEvents() ?? (day => new string[0]);
+                _blockMonth.Refresh();
+            }));
+            _options.CalendarEventsChanged += onCalendarEventsChanged;
+            Closed += (s, e) => _options.CalendarEventsChanged -= onCalendarEventsChanged;
             ShowBlockView();
         }
 

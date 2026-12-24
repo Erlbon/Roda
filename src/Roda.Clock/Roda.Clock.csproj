@@ -9,4 +9,9 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- 24 Dec 2026: reads .ics files and iCal addresses with their repeating events (RFC 5545); MIT, brings NodaTime (Apache 2.0) -->
+    <PackageReference Include="Ical.Net" Version="5.2.4" />
+  </ItemGroup>
+
 </Project>

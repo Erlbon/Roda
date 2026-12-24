@@ -166,6 +166,9 @@ namespace Roda.ActionCentre
                     }
                 }
 
+#if !RODAPE
+                root.Children.Add(await BuildGoogleSectionAsync(client, secrets));
+#endif
                 root.Children.Add(BuildPasswordManagerSection());
 
                 // 3863A + 3860A: quiet audit badge + Open full window... + Windows account...

@@ -195,6 +195,48 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## iCal.NET (MIT) and the library it brings
+
+Source: https://github.com/ical-org/ical.net, the NuGet package Ical.Net 5.2.4, used as it is (not changed). In Roda:
+`src/Roda.Clock/IcsCalendar.cs` reads the clock's calendar files and iCal addresses with their repeating events
+(24 Dec 2026). It brings NodaTime 3.2.2 (Apache 2.0, https://github.com/nodatime/nodatime), which lands beside
+`Roda.exe`; its NOTICE file says:
+
+```
+This product includes ports of software developed by
+Joda.org (http://www.joda.org/).
+
+(Portions of Noda Time were derived from Joda Time 1.6.0; Joda Time
+1.6.0 is copyright 2001-2009 Stephen Colebourne.)
+```
+
+```
+The MIT License (MIT)
+
+Copyright © Douglas Day, Rian Stockbower, ical-org Project
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ## Spoke-Aliquid (Apache 2.0)
 
 Source: https://github.com/Erlbon/Spoke-Aliquid, in `Spokes/Spoke-Aliquid` (a git submodule). Provides the NTFS
