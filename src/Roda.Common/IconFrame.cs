@@ -99,17 +99,19 @@ namespace Roda.Common
         }
 
         /// <summary>Two of WPF's own keys put right in all of Roda. Called once at start, before Roda's first window.
-        /// Space presses a button in a menu as Enter does: WPF's own Space takes the mouse while it is held and then lets the keyboard
-        /// go in a menu, so the next key did nothing. A CheckBox is left alone: it takes no Enter.
+        /// In a menu, a WPF button that lets the mouse go hands the keyboard to the window, where Esc does nothing. Space takes the mouse as a
+        /// click does, and with the pointer somewhere else it even closes the menu: so there Space presses a button, a switch or a choice as
+        /// Enter does a button.
         /// Esc is no letter to find a line by: in a list, or a closed list box, WPF searched for it, found it in every line and chose the first.</summary>
         public static void InstallKeys()
         {
             EventManager.RegisterClassHandler(typeof(ButtonBase), UIElement.PreviewKeyDownEvent, new KeyEventHandler((s, e) =>
             {
                 var button = (ButtonBase)s;
-                if (e.Key != Key.Space || e.OriginalSource != button || !KeyboardNavigation.GetAcceptsReturn(button) || FocusManager.GetFocusScope(button) is not MenuBase) return;
+                if ((e.Key != Key.Space && e.Key != Key.Enter) || e.OriginalSource != button || FocusManager.GetFocusScope(button) is not MenuBase) return;
                 e.Handled = true;
-                if (e.IsRepeat) return;
+                if (e.IsRepeat) return;   // held down: one press
+                KeyboardNavigation.SetAcceptsReturn(button, true);   // a CheckBox and a RadioButton leave Enter alone without it
                 button.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
             }));
             EventManager.RegisterClassHandler(typeof(ItemsControl), UIElement.TextInputEvent, new TextCompositionEventHandler((s, e) => { if (e.Text == "\u001b") e.Handled = true; }));
@@ -181,21 +183,6 @@ namespace Roda.Common
                 stops.AddRange(Stops(child));
             }
             return stops;
-        }
-
-        /// <summary>A switch in a menu's flyout: Enter and Space flip it, as often as they are pressed, and raise its Click.
-        /// The keys are taken before the CheckBox gets them: in a menu it lets the keyboard focus go after Space, and the next key does nothing.</summary>
-        public static void MakeKeyboardSwitch(CheckBox host)
-        {
-            host.SetResourceReference(FrameworkElement.FocusVisualStyleProperty, "RodaSwitchFocus");
-            host.PreviewKeyDown += (s, e) =>
-            {
-                if (e.Key != Key.Enter && e.Key != Key.Space) return;
-                e.Handled = true;
-                if (e.IsRepeat) return;
-                host.IsChecked = host.IsChecked != true;
-                host.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
-            };
         }
 
         /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>

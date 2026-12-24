@@ -1,6 +1,8 @@
 // Roda addition (16 Dec 2026, 3150A-3155A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 
@@ -105,6 +107,16 @@ namespace Roda.Common
                 for (DependencyObject up = VisualTreeHelper.GetParent(this); up != null; up = VisualTreeHelper.GetParent(up))
                     if (up is DecoBorder box) { box.Padding = new Thickness(0); break; }
             };
+#if !RODAPE
+            // in a menu, a WPF button hands the keyboard to the window after a click (after a key: IconFrame.InstallKeys): back into the menu, to the item round the flyout
+            LostMouseCapture += (s, e) =>
+            {
+                if (e.OriginalSource is not ButtonBase || Keyboard.FocusedElement is not Visual window || VisualTreeHelper.GetParent(window) != null) return;
+                DependencyObject up = this;
+                while (up != null && up is not MenuItem) up = VisualTreeHelper.GetParent(up);
+                (up as MenuItem)?.Focus();
+            };
+#endif
         }
 
         private void PlaceBody()

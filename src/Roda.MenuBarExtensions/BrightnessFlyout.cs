@@ -59,8 +59,8 @@ namespace Roda.MenuBarExtensions
             string evening = DayCycle.EveningStarts.ToString("00"), dawn = DayCycle.DawnStarts.ToString("00");
             _rodasDay = Choice($"Roda's evening and night, {evening} to {dawn}");
             _setHours = Choice("Hours I set");
-            _rodasDay.Click += (s, e) => ChooseHours(false);
-            _setHours.Click += (s, e) => ChooseHours(true);
+            _rodasDay.Checked += (s, e) => ChooseHours(false);
+            _setHours.Checked += (s, e) => ChooseHours(true);
 
             _hours.Children.Add(SliderBox("From", _from, _fromValue));
             _hours.Children.Add(SliderBox("To", _to, _toValue));
@@ -201,7 +201,7 @@ namespace Roda.MenuBarExtensions
                 e.Handled = true;
             };
             AutomationProperties.SetName(_nightOn, "Night light");
-            IconFrame.MakeKeyboardSwitch(_nightOn);
+            _nightOn.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
             _nightOn.Checked += (s, e) => SwitchNight();
             _nightOn.Unchecked += (s, e) => SwitchNight();
             Grid.SetColumn(_nightOn, 1);
@@ -272,6 +272,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>"Roda's evening and night" or "Hours I set" was picked: the hours are saved at once.</summary>
         private void ChooseHours(bool own)
         {
+            if (_filling) return;
             Settings settings = Settings.Instance;
             settings.NightLightHours = own ? NightLight.HoursText((int)_from.Value, (int)_to.Value) : "";
             RefreshNight();

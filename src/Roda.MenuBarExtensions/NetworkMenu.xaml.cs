@@ -32,15 +32,19 @@ namespace Roda.MenuBarExtensions
         private WifiNetwork _pending;
         private bool _pendingHidden;
         private bool _checkingInternet;
-        private bool _refreshing, _refreshAgain, _busy, _detailsOpen;
+        private bool _refreshing, _refreshAgain, _busy, _detailsOpen, _filling;
         private bool _listBlocked;   // the last list read was refused (location is off); kept over header-only refreshes
 
         public NetworkMenu()
         {
             InitializeComponent();
             Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
-#if !RODAPE
-            IconFrame.MakeKeyboardSwitch(airplaneSwitch);
+#if RODAPE
+            airplaneSwitch.Click += airplaneSwitch_Changed;
+#else
+            airplaneSwitch.Checked += airplaneSwitch_Changed;
+            airplaneSwitch.Unchecked += airplaneSwitch_Changed;
+            airplaneSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
 #endif
         }
 
@@ -388,16 +392,28 @@ namespace Roda.MenuBarExtensions
             // networks unless we hit a button")
             Refresh(true);
             CheckInternet();
-            airplaneSwitch.IsChecked = Roda.ActionCentre.AirplaneMode.IsOn() == true;
+            ShowAirplane(Roda.ActionCentre.AirplaneMode.IsOn() == true);
         }
 
-        // 3139B: Windows does not document the switch, so when it refuses Windows' own airplane mode page opens
-        private void airplaneSwitch_Click(object sender, RoutedEventArgs e)
+        /// <summary>Puts the switch where airplane mode is; the radios are left alone.</summary>
+        internal void ShowAirplane(bool on)
         {
+            _filling = true;
+            airplaneSwitch.IsChecked = on;
+            _filling = false;
+        }
+
+        /// <summary>Works airplane mode; a test counts the calls instead.</summary>
+        internal Func<bool, bool> SetAirplane = Roda.ActionCentre.AirplaneMode.Set;
+
+        // 3139B: Windows does not document the switch, so when it refuses Windows' own airplane mode page opens
+        private void airplaneSwitch_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_filling) return;
             bool wanted = airplaneSwitch.IsChecked == true;
-            if (!Roda.ActionCentre.AirplaneMode.Set(wanted))
+            if (!SetAirplane(wanted))
             {
-                airplaneSwitch.IsChecked = !wanted;
+                ShowAirplane(!wanted);
                 try { Process.Start(new ProcessStartInfo("ms-settings:network-airplanemode") { UseShellExecute = true }); }
                 catch (Exception ex) { ShowStatus($"Could not open Windows' airplane mode page: {ex.Message}"); }
             }

@@ -18,10 +18,11 @@ namespace Roda.MenuBarExtensions
         /// <summary>Raised on the UI thread after the radio's state was read or changed (true on, false off).</summary>
         public event Action<bool> StateRead;
 
+        private bool _filling;
+
         public BluetoothFlyout()
         {
             InitializeComponent();
-            IconFrame.MakeKeyboardSwitch(radioSwitch);
         }
 
         /// <summary>Called when the pop-up opens: the switch's state and the connected devices.</summary>
@@ -35,18 +36,26 @@ namespace Roda.MenuBarExtensions
                 deviceList.Children.Add(FlyoutRow.Create(name, battery is int pct ? pct + " %" : null));
         }
 
-        private async Task ReadStateAsync()
+        private async Task ReadStateAsync() => ShowState(await Radios.IsOnAsync(PcRadio.Bluetooth));
+
+        /// <summary>Puts the switch where the radio is; the radio is left alone.</summary>
+        internal void ShowState(bool? on)
         {
-            bool? on = await Radios.IsOnAsync(PcRadio.Bluetooth);
+            _filling = true;
             radioSwitch.IsChecked = on == true;
+            _filling = false;
             radioSwitch.IsEnabled = on != null;
             if (on != null) StateRead?.Invoke(on == true);
         }
 
-        private async void RadioSwitch_Click(object sender, RoutedEventArgs e)
+        /// <summary>Works the radio; a test counts the calls instead.</summary>
+        internal Func<bool, Task<bool>> SetRadio = on => Radios.SetAsync(PcRadio.Bluetooth, on);
+
+        /// <summary>The switch was flipped: by a click, by a key or by a screen reader.</summary>
+        private async void RadioSwitch_Changed(object sender, RoutedEventArgs e)
         {
-            bool wanted = radioSwitch.IsChecked == true;
-            if (!await Radios.SetAsync(PcRadio.Bluetooth, wanted)) OpenWindowsPage();
+            if (_filling) return;
+            if (!await SetRadio(radioSwitch.IsChecked == true)) OpenWindowsPage();
             await ReadStateAsync();
         }
 

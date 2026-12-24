@@ -408,7 +408,18 @@ namespace Roda.ActionCentre
                 string alarmLabel = string.IsNullOrEmpty(a.Name) ? a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : a.Name;
                 System.Windows.Automation.AutomationProperties.SetName(tick, $"Alarm {alarmLabel}");
                 tick.SetResourceReference(StyleProperty, "SlideSwitch");
-                tick.Click += (s, e) => { a.On = tick.IsChecked == true; SaveAlarmsChanged(); };
+                void Switched(object s, RoutedEventArgs e) { a.On = tick.IsChecked == true; SaveAlarmsChanged(); }
+#if RODAPE
+                tick.Click += Switched;
+#else
+                tick.Checked += Switched;   // not Click: a screen reader's toggle raises none
+                tick.Unchecked += Switched;
+                tick.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
+                tick.Margin = new Thickness(0, 0, 7, 0);   // room for that frame: the list's scroll area cuts off what sticks out
+                // the list is made again on every change, and until WPF looks again the switch taken out still has the keyboard: the same alarm's new one takes it over
+                tick.Tag = a;
+                bool hasKeyboard = Keyboard.FocusedElement is CheckBox { Tag: ClockAlarm was } && was == a;
+#endif
                 Grid.SetColumn(tick, 1);
                 grid.Children.Add(tick);
                 row.Child = grid;
@@ -423,6 +434,9 @@ namespace Roda.ActionCentre
                 menu.Items.Add(remove);
                 row.ContextMenu = menu;
                 _tabContent.Children.Add(row);
+#if !RODAPE
+                if (hasKeyboard) tick.Focus();
+#endif
             }
             var add = new Button { Content = "+ Add alarm...", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
             add.SetResourceReference(StyleProperty, "RodaLinkButton");

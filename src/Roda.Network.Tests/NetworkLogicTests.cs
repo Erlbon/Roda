@@ -1,11 +1,22 @@
 // Roda addition (new file). Licensed under the Apache License 2.0.
 using Roda.MenuBarExtensions;
+using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Threading;
 using System.Xml;
 using Xunit;
 
 namespace Roda.Network.Tests
 {
+    [Collection(nameof(RailTrayTests))]   // alone: the flyouts load compiled XAML, and the network menu takes styles from an Application
     public class NetworkLogicTests
     {
         [Theory]
@@ -616,53 +627,120 @@ namespace Roda.Network.Tests
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern System.IntPtr SetFocus(System.IntPtr window);
 
-        /// <summary>The real Keep awake row in a real menu, worked with real key messages. The flyout is the menu item's header here:
-        /// its popup would show on the screen. The window is message-only and WS_EX_NOACTIVATE: it neither takes the keyboard from the
-        /// program in front nor loses it to one.</summary>
+        private const int Enter = 0x0D, Escape = 0x1B, Space = 0x20;
+
+        private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+        /// <summary>The menu in a window of its own, with the keyboard. The flyout is the menu item's header here: its popup would show on the
+        /// screen. The window is message-only and WS_EX_NOACTIVATE: it neither takes the keyboard from the program in front nor loses it to one.</summary>
+        private static HwndSource HiddenWindow(Menu menu)
+        {
+            Roda.Common.IconFrame.InstallKeys();
+            var window = new HwndSource(new HwndSourceParameters("keys", 420, 400) { ParentWindow = (System.IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000 })
+            {
+                RootVisual = new ContentControl { Focusable = true, Content = menu },   // as in Roda's window: something else is on top, and can take the keyboard
+            };
+            Pump();
+            SetFocus(window.Handle);
+            return window;
+        }
+
+        private static void Press(HwndSource window, int key, int times = 1)
+        {
+            for (int i = 0; i < times; i++) PostMessage(window.Handle, 0x0100, (System.IntPtr)key, (System.IntPtr)1);
+            PostMessage(window.Handle, 0x0101, (System.IntPtr)key, (System.IntPtr)unchecked((int)0xC0000001));
+            Pump();
+        }
+
+        /// <summary>The real Keep awake row in a real menu, worked with real key messages.</summary>
         [Fact]
         public void Space_and_Enter_switch_Keep_awake_every_time_and_the_menu_keeps_the_keyboard() => RailTrayTests.OnSta(() =>
         {
             Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
-            var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
-            void Pump() => dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             var flyout = new PowerPlanFlyout();
             void Draw()
             {
-                var filled = dispatcher.Invoke(flyout.ShowAsync);
+                Task filled = Dispatcher.CurrentDispatcher.Invoke(flyout.ShowAsync);
                 while (!filled.IsCompleted) Pump();
                 filled.GetAwaiter().GetResult();
             }
             Draw();
 
-            var menu = new System.Windows.Controls.Menu { Items = { new System.Windows.Controls.MenuItem { Header = flyout } } };
-            using var window = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("keys", 420, 400)
-            {
-                ParentWindow = (System.IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000,
-            }) { RootVisual = menu };
+            var menu = new Menu { Items = { new MenuItem { Header = flyout } } };
+            using HwndSource window = HiddenWindow(menu);
             try
             {
-                Pump();
-                var toggle = RailTrayTests.Find<System.Windows.Controls.CheckBox>(flyout);
-                Assert.Equal("Keep awake", System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(toggle).GetName());
-                string Press(int key, int times = 1)
+                var toggle = RailTrayTests.Find<CheckBox>(flyout);
+                Assert.Equal("Keep awake", UIElementAutomationPeer.CreatePeerForElement(toggle).GetName());
+                string After(int key, int times = 1)
                 {
-                    for (int i = 0; i < times; i++) PostMessage(window.Handle, 0x0100, (System.IntPtr)key, (System.IntPtr)1);
-                    PostMessage(window.Handle, 0x0101, (System.IntPtr)key, (System.IntPtr)unchecked((int)0xC0000001));
-                    Pump();
+                    Press(window, key, times);
                     string switched = toggle.IsChecked == Roda.Common.KeepAwake.On ? (Roda.Common.KeepAwake.On ? "on" : "off") : "the switch lies";
-                    return System.Windows.Input.Mouse.Captured == menu && toggle.IsKeyboardFocused ? switched : switched + ", the keyboard is gone";
+                    return Mouse.Captured == menu && toggle.IsKeyboardFocused ? switched : switched + ", the keyboard is gone";
                 }
-                SetFocus(window.Handle);
                 toggle.Focus();
-                const int enter = 0x0D, space = 0x20;
-                Assert.Equal(new[] { "on", "off", "on", "off", "on" }, new[] { Press(space), Press(space), Press(space), Press(enter), Press(enter) });
-                Assert.Equal("off", Press(space, times: 4));   // held down: one switch, not one for each repeat
+                Assert.Equal(new[] { "on", "off", "on", "off", "on" }, new[] { After(Space), After(Space), After(Space), After(Enter), After(Enter) });
+                Assert.Equal("off", After(Space, times: 4));   // held down: one switch, not one for each repeat
 
                 Draw();   // as after a plan is picked
-                var drawn = RailTrayTests.Find<System.Windows.Controls.CheckBox>(flyout);
+                var drawn = RailTrayTests.Find<CheckBox>(flyout);
                 Assert.True(drawn != toggle && drawn.IsKeyboardFocused, "the switch drawn in its place has the keyboard");
             }
             finally { Roda.Common.KeepAwake.Set(false); }
+        });
+
+        /// <summary>WPF's own buttons let the keyboard go in a menu, after Space and after a click, and then Esc does nothing.</summary>
+        [Fact]
+        public void A_flyouts_button_tick_and_choice_leave_the_keyboard_in_the_menu() => RailTrayTests.OnSta(() =>
+        {
+            int pressed = 0;
+            var rows = new StackPanel { Children = { new Button(), new CheckBox(), new RadioButton() } };
+            rows.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) => pressed++));
+            var menu = new Menu { Items = { new MenuItem { Header = new Roda.Common.FlyoutFrame { Body = rows } } } };
+            using HwndSource window = HiddenWindow(menu);
+            foreach (ButtonBase button in rows.Children)
+            {
+                pressed = 0;
+                button.Focus();
+                Press(window, Space);
+                Press(window, Space);
+                Press(window, Enter);
+                Assert.Equal((button, 3, true, true), (button, pressed, button.IsKeyboardFocused, Mouse.Captured == menu));
+                // what a click does: the button takes the mouse, and the menu takes it back
+                Mouse.Capture(button);
+                Mouse.Capture(menu, CaptureMode.SubTree);
+                Assert.Equal((button, true), (button, menu.IsKeyboardFocusWithin));
+            }
+            Press(window, Escape);
+            Assert.False(menu.IsKeyboardFocusWithin, "Esc did not close the menu");
+        });
+
+        /// <summary>A flyout shows the radio's state each time it opens, and that must never work the radio. A person's flip does, also with a
+        /// screen reader, whose toggle raises no Click.</summary>
+        [Fact]
+        public void Showing_a_radios_state_never_works_it_and_a_screen_readers_toggle_does() => RailTrayTests.OnSta(() =>
+        {
+            ResourceDictionary theme = (System.Windows.Application.Current ?? new System.Windows.Application()).Resources;
+            theme["RodaMenuBarMainContainerStyle"] = new Style(typeof(Menu));
+            theme["RodaMenuItemContainerStyle"] = new Style(typeof(MenuItem));
+            theme["RodaCheckBox"] = new Style(typeof(CheckBox));
+            theme["RodaPasswordBox"] = new Style(typeof(PasswordBox));
+            theme["RodaTextBox"] = new Style(typeof(TextBox));
+            var worked = new List<string>();   // counted here: this PC's radios are left alone
+            var bluetooth = new BluetoothFlyout { SetRadio = on => { worked.Add("Bluetooth " + on); return new TaskCompletionSource<bool>().Task; } };
+            var network = new NetworkMenu { SetAirplane = on => { worked.Add("airplane mode " + on); return true; } };
+            foreach (bool on in new[] { true, false, true, false })
+            {
+                bluetooth.ShowState(on);
+                network.ShowAirplane(on);
+            }
+            Assert.Empty(worked);
+
+            static void Toggle(CheckBox sw) => ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(sw).GetPattern(PatternInterface.Toggle)).Toggle();
+            Toggle(bluetooth.radioSwitch);
+            Toggle(network.airplaneSwitch);
+            Toggle(network.airplaneSwitch);
+            Assert.Equal(new[] { "Bluetooth True", "airplane mode True", "airplane mode False" }, worked);
         });
 
         [Fact]
