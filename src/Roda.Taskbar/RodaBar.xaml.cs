@@ -853,6 +853,15 @@ namespace Roda.Taskbar
                 () => AfterMenu(() => RodaBarNative.StartSize(entry.Handle))));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
             menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", Roda.Common.IconSets.Key(onTop ? Roda.Common.IconSets.PinIn : Roda.Common.IconSets.PinOut), true, () => SetKeepOnTop(entry, !onTop)));
+#if !RODAPE
+            // 4264A: a small live copy of the window stays above the others (the picture is the desktop build's, as the hover picture is)
+            if (Roda.VirtualDesktops.KeepInSight.CanKeep(entry.Handle))
+            {
+                bool kept = Roda.VirtualDesktops.KeepInSight.IsKept(entry.Handle);
+                menu.Items.Add(MenuEntry(kept ? "Stop keeping in sight" : "Keep in sight", "IconSight", true,
+                    () => { if (kept) Roda.VirtualDesktops.KeepInSight.Stop(); else Roda.VirtualDesktops.KeepInSight.Keep(entry.Handle, GoToKept); }));
+            }
+#endif
             menu.Items.Add(new Separator());
             // Roda addition (12 Dec 2026): a new copy as administrator (Windows asks; also Ctrl+Shift+click, 868)
             menu.Items.Add(MenuEntry("Start a new copy as administrator", "IconApp", RunAsAdministrator.CanRun(entry.ExePath),
@@ -867,6 +876,19 @@ namespace Roda.Taskbar
 
         private void AfterMenu(Action action) =>
             Dispatcher.BeginInvoke(action, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
+#if !RODAPE
+        /// <summary>4264A: a click on the copy of a window kept in sight does what a click on its button does. The button is
+        /// looked up when the click comes, so a bar made anew since (a screen came or went) does not matter.</summary>
+        private static void GoToKept(IntPtr window)
+        {
+            RodaBar bar = Bars.FirstOrDefault(b => b._entries.Any(e => e.Handle == window));
+            RodaBarEntry entry = bar?._entries.FirstOrDefault(e => e.Handle == window);
+            if (entry == null) { RodaBarNative.BringToFront(window); return; }
+            bar.Activate(entry);
+            bar.QueueRefresh();
+        }
+#endif
 
         private static void EndTask(RodaBarEntry entry)
         {
