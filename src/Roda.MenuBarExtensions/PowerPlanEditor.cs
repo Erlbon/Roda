@@ -71,6 +71,7 @@ namespace Roda.MenuBarExtensions
             _unfolded.Add(_idleName);
 
             _all.SetResourceReference(StyleProperty, "RodaSwitch");
+            _all.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
             _simpleLabel.Text = AutoTranslate.Text("Simple");
             _allLabel.Text = AutoTranslate.Text("All settings");
             _all.Checked += (s, e) => ShowView();
