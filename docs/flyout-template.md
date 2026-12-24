@@ -69,6 +69,8 @@ the flyout's top is level with its icon, moved up until it fits. Under the bar i
 - No flyout opens on hover except the Clock card's, and that one uses the same frame.
 - Keyboard: a flyout takes the keyboard when it opens (arrow keys move over the rows, Enter picks, Esc closes, Tab goes
   through the controls); the one that has a search box focuses it. Focus goes back to where it was on close.
+- A switch in a menu's flyout gets its keys from `IconFrame.MakeKeyboardSwitch` (4280): left to itself, a CheckBox in a
+  menu lets the keyboard go after one Space.
 - No part of the frame outside the drawn box takes clicks (the clipboard window's open complaint, 15 Dec 2026): no
   transparent margin or shadow area in a window; prefer a `Popup` to a `Window`.
 - Close and reopen: a 300 ms guard so the click that closed a flyout does not reopen it (Volume has it; make it shared).

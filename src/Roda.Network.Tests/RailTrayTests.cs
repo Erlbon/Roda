@@ -28,17 +28,17 @@ namespace Roda.Network.Tests
     [Collection(nameof(RailTrayTests))]
     public class RailTrayTests
     {
-        private static void OnSta(Action act)
+        internal static void OnSta(Action act)
         {
             Exception failed = null;
             var thread = new Thread(() => { try { act(); } catch (Exception ex) { failed = ex; } });
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
-            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the tray test hung");
+            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the test hung");
             Assert.Null(failed);
         }
 
-        private static T Find<T>(DependencyObject at) where T : DependencyObject
+        internal static T Find<T>(DependencyObject at) where T : DependencyObject
         {
             if (at is T found) return found;
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(at); i++)

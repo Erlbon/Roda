@@ -39,6 +39,9 @@ namespace Roda.MenuBarExtensions
         {
             InitializeComponent();
             Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
+#if !RODAPE
+            IconFrame.MakeKeyboardSwitch(airplaneSwitch);
+#endif
         }
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)

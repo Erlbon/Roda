@@ -2,6 +2,16 @@
      Controls the flyouts share: the switch (circles stay for switches, 2724) and the thin-track slider. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common">
+        <!-- IconFrame.MakeKeyboardSwitch puts this ring around the switch the keyboard is on: one that is on is all accent colour, so its own border cannot show it -->
+        <Style x:Key="RodaSwitchFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-3" CornerRadius="11" BorderThickness="1" BorderBrush="{DynamicResource RodaBarAmber}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="RodaSwitch" TargetType="CheckBox">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Cursor" Value="Hand" />

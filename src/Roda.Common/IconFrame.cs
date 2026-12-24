@@ -145,6 +145,21 @@ namespace Roda.Common
             };
         }
 
+        /// <summary>A switch in a menu's flyout: Enter and Space flip it, as often as they are pressed, and raise its Click.
+        /// The keys are taken before the CheckBox gets them: in a menu it lets the keyboard focus go after Space, and the next key does nothing.</summary>
+        public static void MakeKeyboardSwitch(CheckBox host)
+        {
+            host.SetResourceReference(FrameworkElement.FocusVisualStyleProperty, "RodaSwitchFocus");
+            host.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Enter && e.Key != Key.Space) return;
+                e.Handled = true;
+                if (e.IsRepeat) return;
+                host.IsChecked = host.IsChecked != true;
+                host.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            };
+        }
+
         /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>
         public static void Refresh(DependencyObject d)
         {

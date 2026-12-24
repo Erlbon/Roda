@@ -144,7 +144,9 @@ namespace Roda.MenuBarExtensions
                 Style = (Style)FindResource("RodaSwitch"), IsChecked = LogitechDeviceLogic.FreeSpinOn(wheel), IsEnabled = canChange,
                 VerticalAlignment = VerticalAlignment.Center, ToolTip = "Free-spinning wheel",
             };
+            System.Windows.Automation.AutomationProperties.SetName(sw, "Free-spinning wheel");
             sw.Click += async (s, e) => await _devices.SetFreeSpinAsync(d, sw.IsChecked == true, wheel);
+            Roda.Common.IconFrame.MakeKeyboardSwitch(sw);
             var row = new DockPanel();
             row.Children.Add(sw);
             return Row("Free-spinning wheel", row, Line("when you flick it", true));

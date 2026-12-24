@@ -18,7 +18,11 @@ namespace Roda.MenuBarExtensions
         /// <summary>Raised on the UI thread after the radio's state was read or changed (true on, false off).</summary>
         public event Action<bool> StateRead;
 
-        public BluetoothFlyout() => InitializeComponent();
+        public BluetoothFlyout()
+        {
+            InitializeComponent();
+            IconFrame.MakeKeyboardSwitch(radioSwitch);
+        }
 
         /// <summary>Called when the pop-up opens: the switch's state and the connected devices.</summary>
         public async Task ReadAsync()
