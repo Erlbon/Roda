@@ -3,6 +3,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using Roda.Common.Garrio;
 
 namespace Roda.Common.Ego
@@ -19,8 +20,10 @@ namespace Roda.Common.Ego
         private readonly bool _allowLegacyFallback;
         private readonly object _lock = new object();
         private EgoPipeClient _client;
+        private volatile bool _moved;
         private bool _disposed;
 
+        public event Action Connected;
         public event Action<EgoGrantRevokedEvent> GrantRevoked;
         public event Action<EgoSecretChangedEvent> SecretChanged;
         public Func<EgoApprovalPromptRequest, System.Threading.Tasks.Task<string>> ApprovalPromptHandler { get; set; }
@@ -58,18 +61,7 @@ namespace Roda.Common.Ego
                 return false;
 
             // Before anything is read: what was saved or forgotten in Credential Manager while Ego was away counts first
-            if (_allowLegacyFallback)
-            {
-                try
-                {
-                    using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                    EgoMigrator.MigrateGarrioAsync(connected, GarrioPrefix, limit.Token).GetAwaiter().GetResult();
-                }
-                catch
-                {
-                    // Nothing is lost: what was not moved stays in Credential Manager for the next connection
-                }
-            }
+            bool moved = !_allowLegacyFallback || MoveIntoEgo(connected, firstTry: true);
 
             lock (_lock)
             {
@@ -90,13 +82,32 @@ namespace Roda.Common.Ego
                     ? ApprovalPromptHandler(req)
                     : System.Threading.Tasks.Task.FromResult("Deny");
                 _client = connected;
+                _moved = moved;
             }
             Connected?.Invoke();
             return true;
         }
 
-        /// <summary>Raised (on the connecting thread) each time Ego is connected, at start or after it was away.</summary>
-        public event Action Connected;
+        /// <summary>Moves Credential Manager's secrets into Ego (3855A). False when the move did not finish: the connection is
+        /// kept all the same (Ego asks its questions through it), what was not moved stays in Credential Manager and is
+        /// read from there, and <see cref="StayConnectedAsync"/> tries again. Before 24 Dec 2026 a move that did not finish
+        /// on the first connection was only tried again when Ego restarted.</summary>
+        private bool MoveIntoEgo(EgoPipeClient client, bool firstTry)
+        {
+            try
+            {
+                using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                EgoMigrator.MigrateGarrioAsync(client, GarrioPrefix, limit.Token).GetAwaiter().GetResult();
+                EgoMigrator.NoteHeldAsync(client, GarrioPrefix, limit.Token).GetAwaiter().GetResult();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (firstTry)
+                    ShellLogger.Warning($"EgoSecretStore: moving Credential Manager's secrets into Spoke-Ego did not finish ({ex.GetType().Name}: {ex.Message}); trying again while connected");
+                return false;
+            }
+        }
 
         /// <summary>Connects as soon as Ego is there, and again each time the connection ends. Ego asks its questions
         /// through this connection and refuses the program when there is none.</summary>
@@ -109,6 +120,13 @@ namespace Roda.Common.Ego
                 lock (_lock) client = _client;
                 if (client != null)
                 {
+                    // Twice as long between tries each time, up to five minutes, for a move Ego keeps refusing
+                    for (TimeSpan wait = retry; !_moved && !client.Closed.IsCompleted; wait = TimeSpan.FromTicks(Math.Min(wait.Ticks * 2, TimeSpan.FromMinutes(5).Ticks)))
+                    {
+                        await Task.WhenAny(client.Closed, Task.Delay(wait)).ConfigureAwait(false);
+                        if (!client.Closed.IsCompleted && MoveIntoEgo(client, firstTry: false))
+                            _moved = true;
+                    }
                     await Task.WhenAny(client.Closed).ConfigureAwait(false);
                     DropClient(client);
                 }
@@ -119,6 +137,9 @@ namespace Roda.Common.Ego
         public string Read(string secretId, string reason = null)
         {
             EgoPipeClient client = GetClientOrTryConnect();
+            string notMovedYet = NotMovedYet(client, secretId);
+            if (notMovedYet != null)
+                return notMovedYet;
             if (client != null)
             {
                 try
@@ -142,6 +163,8 @@ namespace Roda.Common.Ego
         public bool Exists(string secretId)
         {
             EgoPipeClient client = GetClientOrTryConnect();
+            if (NotMovedYet(client, secretId) != null)
+                return true;
             if (client != null)
             {
                 try
@@ -154,8 +177,22 @@ namespace Roda.Common.Ego
                 }
             }
 
-            return _allowLegacyFallback && WindowsCredentials.Read(ToLegacyTarget(secretId)) != null;
+            return _allowLegacyFallback && (WindowsCredentials.Read(ToLegacyTarget(secretId)) != null || IsNotedAsHeld(secretId));
         }
+
+        /// <summary>True when Ego held the secret the last time Roda saw it, also while Ego is not running.</summary>
+        public bool IsNotedAsHeld(string secretId) =>
+            _allowLegacyFallback && IsGarrios(secretId) && WindowsCredentials.Read(EgoMigrator.HeldNote(GarrioPrefix, secretId)) != null;
+
+        private void NoteHeld(string secretId, bool held)
+        {
+            if (!_allowLegacyFallback || !IsGarrios(secretId)) return;
+            string note = EgoMigrator.HeldNote(GarrioPrefix, secretId);
+            if (held) WindowsCredentials.Write(note, "1");
+            else WindowsCredentials.Delete(note);
+        }
+
+        private static bool IsGarrios(string secretId) => secretId.StartsWith("garrio/", StringComparison.Ordinal);
 
         public void Write(string secretId, string label, string secret, string ownerCaller = null)
         {
@@ -165,6 +202,8 @@ namespace Roda.Common.Ego
                 try
                 {
                     Await(client.SetSecretAsync(secretId, label, secret, ownerCaller));
+                    ForgetNotMoved(secretId);
+                    NoteHeld(secretId, true);
                     return;
                 }
                 catch (EgoRpcException)
@@ -191,6 +230,8 @@ namespace Roda.Common.Ego
                 try
                 {
                     Await(client.DeleteSecretAsync(secretId));
+                    ForgetNotMoved(secretId);
+                    NoteHeld(secretId, false);
                     return;
                 }
                 catch
@@ -203,7 +244,8 @@ namespace Roda.Common.Ego
             {
                 string target = ToLegacyTarget(secretId);
                 WindowsCredentials.Delete(target);
-                if (secretId.StartsWith("garrio/", StringComparison.Ordinal))
+                NoteHeld(secretId, false);
+                if (IsGarrios(secretId))
                     EgoMigrator.RememberForgotten(GarrioPrefix, target);
             }
         }
@@ -235,6 +277,18 @@ namespace Roda.Common.Ego
         {
             Await(answer);
             return answer.Result;
+        }
+
+        /// <summary>While the move into Ego has not finished, a secret still in Credential Manager is the one that counts:
+        /// Ego does not have it yet, and asking Ego would make a stored key look missing.</summary>
+        private string NotMovedYet(EgoPipeClient client, string secretId) =>
+            client != null && !_moved && _allowLegacyFallback ? WindowsCredentials.Read(ToLegacyTarget(secretId)) : null;
+
+        /// <summary>What was just written to or deleted from Ego is newer than a copy that was not moved yet.</summary>
+        private void ForgetNotMoved(string secretId)
+        {
+            if (!_moved && _allowLegacyFallback)
+                WindowsCredentials.Delete(ToLegacyTarget(secretId));
         }
 
         private EgoPipeClient GetClientOrTryConnect()

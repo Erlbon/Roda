@@ -8,7 +8,7 @@ namespace Roda
 {
     // Roda addition (16 Dec 2026, cards 3230A-3239B): the "Chat history" page of Roda Settings. It shows what Roda holds for
     // Garrio's history key and opens the key windows (HistoryKeyWindow.cs). The rules and words are HistoryKeyRules. It works
-    // without the engine: it only touches Windows' Credential Manager. While SoMe is connected, the engine's own word on
+    // without the engine: it only touches Spoke-Ego or Windows' Credential Manager. While SoMe is connected, the engine's own word on
     // the key (open, wrong key) is the state line. Desktop build only.
     public partial class SettingsUI
     {
@@ -44,7 +44,9 @@ namespace Roda
             pnlHistoryKey.Children.Clear();
 
             pnlHistoryKey.Children.Add(new TextBlock { Text = "History key", Style = GroupHeader });
-            pnlHistoryKey.Children.Add(Note("Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Roda keeps the key on this PC in Windows' Credential Manager and gives it to Garrio each time Garrio starts."));
+            pnlHistoryKey.Children.Add(Note(GarrioSecrets.DefaultStore is Roda.Common.Ego.EgoSecretStore ego && (ego.IsEgoConnected || ego.IsNotedAsHeld(GarrioSecrets.EgoHistoryKeyId))
+                ? "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Spoke-Ego keeps the key in its vault on this PC, and Roda gives it to Garrio each time Garrio starts."
+                : "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Roda keeps the key on this PC in Windows' Credential Manager and gives it to Garrio each time Garrio starts."));
 
             HistoryStatus status = HistoryKeyRules.Describe(SomeRoomHost.Model.History, choice);
             var plate = new StackPanel();
