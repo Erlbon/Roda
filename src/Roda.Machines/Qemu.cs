@@ -668,6 +668,7 @@ namespace Roda.Machines
         // have (one from before it existed) is no failure there.
         private static string SnapshotOffline(Machine m, QemuInstall install, string op, string tag)
         {
+            if (RunningNow(m.QemuFolder)) return StillRunning;
             string failed = Img(m, install, "snapshot", op, tag, m.Qemu.DiskPath(m.QemuFolder));
             if (failed != null) return failed;
             string vars = Path.Combine(m.QemuFolder, QemuMachineConfig.UefiVarsName);
@@ -680,6 +681,12 @@ namespace Roda.Machines
         }
 
         private static bool Running(Machine m) => m.State == MachineState.Running || m.State == MachineState.Paused;
+
+        // The state the menu was built with can be old: a question that waited while the machine was started must not end
+        // with qemu-img or a delete on the disk of a running machine (our QEMU opens its disks shared, so Windows would allow it)
+        private static bool RunningNow(string folder) => QemuProcess.IsRunning(QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName)));
+
+        private static string StillRunning => MachinesText.L("The machine is running now. Shut it down first.");
 
         private static void Hmp(QmpClient q, string command, TimeSpan timeout)
         {
@@ -756,7 +763,11 @@ namespace Roda.Machines
         }
 
         /// <summary>Deletes the machine's folder. A disk the machine only ran in place lies outside it and stays.</summary>
-        public static void Delete(QemuDeletion deletion) => Directory.Delete(deletion.Folder, true);
+        public static void Delete(QemuDeletion deletion)
+        {
+            if (RunningNow(deletion.Folder)) throw new IOException(StillRunning);
+            Directory.Delete(deletion.Folder, true);
+        }
 
         /// <summary>A folder name from the machine's name: characters Windows does not allow become "-", and a
         /// taken name gets " (2)".</summary>
@@ -776,7 +787,7 @@ namespace Roda.Machines
         /// still point at the original).</summary>
         public static string MakeWhole(Machine m, QemuInstall install)
         {
-            if (m.State != MachineState.Off) return MachinesText.L("Shut the machine down first.");
+            if (m.State != MachineState.Off || RunningNow(m.QemuFolder)) return MachinesText.L("Shut the machine down first.");
             if (m.Snapshots != null && m.Snapshots.Count > 0) return MachinesText.L("Delete the snapshots first: they would still need the original disk.");
             string failed = Img(m, install, "rebase", "-b", "", m.Qemu.DiskPath(m.QemuFolder));
             if (failed != null) return failed;
