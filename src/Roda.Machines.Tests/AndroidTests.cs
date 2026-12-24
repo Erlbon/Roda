@@ -430,6 +430,15 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void ProgramsOfAesopFenestraAreNamedByTheirProductAndOthersAreLeftAlone()
+        {
+            Assert.Equal("Aesop Fenestra", Roda.Common.ProgramNames.OfAesopFenestra(@"C:\Roda\AesopFenestra\aesopfenestraw.exe"));
+            Assert.Equal("Aesop Fenestra", Roda.Common.ProgramNames.OfAesopFenestra(@"D:\x\aesopfenestra.exe"));
+            Assert.Null(Roda.Common.ProgramNames.OfAesopFenestra(@"C:\Program Files\Chrome\chrome.exe"));
+            Assert.Null(Roda.Common.ProgramNames.OfAesopFenestra(null));
+        }
+
+        [Fact]
         public void AShortcutIsWrittenFoundAndRemoved()
         {
             using var temp = new TempFolder();
