@@ -355,8 +355,9 @@ it says [I]: read in the code.
 | Switched-on buttons in the seven themes, Dark's amber hover, the information stamp in Wood Light, the dialogs in Metal Dark | Not compared in the VM | Can be read; the hover shows |
 | Norwegian: the status panel's clock card, the wheel's theme names, the question before a shutdown | Partly English; the days "On" and "To" read "På" and "Til" | Norwegian |
 
-Not tried: a second screen (the Windows key there, a room made live), a sound device, the download question (no network),
-a real second drive, Cancel in the three seconds Roda's own files are copied, "Show" on a Tailscale computer, the saved
+Not tried: Roda beside Explorer (in the VM it was the shell; that it comes back there too after a called-off shutdown
+is read in the code), a second screen (the Windows key there, a room made live), a sound device, the download question
+(no network), a real second drive, Cancel in the three seconds Roda's own files are copied, "Show" on a Tailscale computer, the saved
 keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
 Restart and Show what happened; RodaPE.
 
