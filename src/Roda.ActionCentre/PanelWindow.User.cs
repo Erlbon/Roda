@@ -384,7 +384,7 @@ namespace Roda.ActionCentre
                     return true;
                 }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: ego-daemon did not start: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: ego-daemon did not start: " + ex.Message); }
             return false;
         }
 
