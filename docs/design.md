@@ -189,6 +189,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
 | Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
 | Emoji panel | A window under the text caret of the program in front, else the middle of its screen | Emoji in the font's thin lines, in tabs, found by Norwegian and English words; a pick is typed into the program | Win + . | 4270A |
+| Window kept in sight | A small window above the others, low and to the right on the pointer's screen at first, then where it is put | One window's live picture with its title and a cross; when that window is minimised, hidden or on another desktop, words say so (under the picture, or in its place when there is none) | The window button's menu, Keep in sight; one copy at a time; desktop build only | 4264A |
 | Desktop and its overlay | Behind everything | Desktop icons; the overlay to reach them over windows | The overlay's hotkey | - |
 | What is where | A window | A picture of the screen with a numbered label on each part | Setup page, the Roda menu, `--tour` | 2012 |
 

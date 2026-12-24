@@ -879,12 +879,19 @@ namespace Roda.Taskbar
 
 #if !RODAPE
         /// <summary>4264A: a click on the copy of a window kept in sight does what a click on its button does. The button is
-        /// looked up when the click comes, so a bar made anew since (a screen came or went) does not matter.</summary>
+        /// looked up when the click comes, so a bar made anew since (a screen came or went) does not matter. The bars list
+        /// the windows of the desktop shown, so a window on another desktop has none here: go to its desktop first.</summary>
         private static void GoToKept(IntPtr window)
         {
             RodaBar bar = Bars.FirstOrDefault(b => b._entries.Any(e => e.Handle == window));
             RodaBarEntry entry = bar?._entries.FirstOrDefault(e => e.Handle == window);
-            if (entry == null) { RodaBarNative.BringToFront(window); return; }
+            if (entry == null)
+            {
+                var desktops = Roda.VirtualDesktops.DesktopService.Instance;
+                if (desktops != null) desktops.GoToWindow(window, () => RodaBarNative.BringToFront(window));
+                else RodaBarNative.BringToFront(window);
+                return;
+            }
             bar.Activate(entry);
             bar.QueueRefresh();
         }
