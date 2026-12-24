@@ -180,6 +180,7 @@ namespace Roda
                 panel.Children.Add(_note);
                 panel.Children.Add(_button);
                 SetResourceReference(StyleProperty, "RodaDialogWindow");
+                _bar.SetResourceReference(StyleProperty, "RodaProgressBar");
                 Content = panel;
                 Loaded += async (s, e) => await Run();
                 Closing += (s, e) =>
