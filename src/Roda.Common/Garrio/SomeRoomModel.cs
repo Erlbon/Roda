@@ -688,6 +688,7 @@ namespace Roda.Common.Garrio
             GarrioHistoryState.KeyNeeded => "No history key: older messages are closed, and new ones are not saved.",
             GarrioHistoryState.WrongKey => "History closed: wrong key. New messages wait in memory.",
             GarrioHistoryState.Unreadable => "History closed: a saved file could not be read. New messages wait in memory.",
+            GarrioHistoryState.KeyRefused => "History closed: Spoke-Ego did not hand out the key. New messages are not saved.",
             GarrioHistoryState.OpenPlain => "History is not encrypted.",
             _ => null
         };

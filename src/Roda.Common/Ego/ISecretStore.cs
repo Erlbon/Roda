@@ -10,6 +10,8 @@ namespace Roda.Common.Ego
     public interface ISecretStore
     {
         bool IsEgoConnected { get; }
+        /// <summary>Raised (on the connecting thread) each time Ego is connected, at start or after it was away.</summary>
+        event Action Connected;
         event Action<EgoGrantRevokedEvent> GrantRevoked;
         event Action<EgoSecretChangedEvent> SecretChanged;
 
