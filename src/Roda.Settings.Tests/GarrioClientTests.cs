@@ -118,7 +118,7 @@ namespace Roda.Settings.Tests
                 // A sign-in the protocol made itself is kept the same way, and is not passed on
                 writer.WriteLine("{\"event\":\"password_changed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\",\"password\":\"new token\"}");
                 writer.WriteLine(needed + ",\"error\":\"again\"}");
-                Assert.NotNull(events.Wait("password_needed", seconds: 5));
+                Assert.NotNull(events.Wait("password_needed", b => b.GetProperty("error").GetString() == "again", seconds: 5));
                 Assert.Equal("new token", secrets.AccountSecret("prpl-ircv3", "anna"));
             }
             finally { secrets.ForgetAccountSecret("prpl-ircv3", "anna"); }
@@ -142,6 +142,50 @@ namespace Roda.Settings.Tests
             writer.WriteLine("{\"event\":\"error\",\"text\":\"" + error + "\"}");
             Assert.NotNull(events.Wait("error", seconds: 5));
             Assert.Equal(state, client.HistoryState);
+        }
+
+        [Fact]
+        public void AfterAChangeOfKeyTheOldOneIsSentUntilTheEngineIsDone_andAnOlderEngineGoesOnWithIt()
+        {
+            var secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N"));
+            string pipe = NewPipeName();
+            using var server = new NamedPipeServerStream(pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = pipe, Secrets = secrets }, TimeSpan.FromMilliseconds(100));
+            var events = new Events(client);
+            try
+            {
+                secrets.SetHistoryKey("the old key");
+                secrets.ChangeHistoryKey("the old key", "the new key");
+                client.Start();
+                Assert.True(server.WaitForConnectionAsync().Wait(5000));
+                using var reader = new StreamReader(server);
+                using var writer = new StreamWriter(server) { AutoFlush = true };
+                string Answer(string line)
+                {
+                    writer.WriteLine(line);
+                    var sent = reader.ReadLineAsync();
+                    Assert.True(sent.Wait(5000));
+                    return sent.Result;
+                }
+
+                string older = Answer("{\"event\":\"ready\"}");
+                Assert.Contains("the old key", older);
+                Assert.DoesNotContain("the new key", older);
+
+                string both = Answer("{\"event\":\"ready\",\"history_key_change\":true}");
+                Assert.Contains("\"old_password\":\"the old key\"", both);
+                Assert.Contains("\"password\":\"the new key\"", both);
+
+                writer.WriteLine("{\"event\":\"history_open\",\"ok\":true,\"encrypted\":true,\"old_key_needed\":true}");
+                Assert.NotNull(events.Wait("history_open", seconds: 5));
+                Assert.Equal("the old key", secrets.OldHistoryKey);
+                writer.WriteLine("{\"event\":\"history_open\",\"ok\":true,\"encrypted\":true,\"old_key_needed\":false}");
+                Assert.NotNull(events.Wait("history_open", b => !b.GetProperty("old_key_needed").GetBoolean(), seconds: 5));
+                Assert.Null(secrets.OldHistoryKey);
+                Assert.Equal("the new key", secrets.HistoryKey);
+            }
+            finally { secrets.ForgetHistoryKey(); }
         }
 
         private sealed class Engine : IDisposable

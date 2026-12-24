@@ -610,6 +610,53 @@ namespace Roda.Network.Tests
             Assert.Null(failed);
         }
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool PostMessage(System.IntPtr window, uint message, System.IntPtr wParam, System.IntPtr lParam);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern System.IntPtr SetFocus(System.IntPtr window);
+
+        /// <summary>The real Keep awake row in a real menu, worked with real key messages. The flyout is the menu item's header here:
+        /// its popup would show on the screen. The window is message-only and WS_EX_NOACTIVATE: it neither takes the keyboard from the
+        /// program in front nor loses it to one.</summary>
+        [Fact]
+        public void Space_and_Enter_switch_Keep_awake_every_time_and_the_menu_keeps_the_keyboard() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            void Pump() => dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            var flyout = new PowerPlanFlyout();
+            var filled = dispatcher.Invoke(flyout.ShowAsync);
+            while (!filled.IsCompleted) Pump();
+            filled.GetAwaiter().GetResult();
+
+            var menu = new System.Windows.Controls.Menu { Items = { new System.Windows.Controls.MenuItem { Header = flyout } } };
+            using var window = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("keys", 420, 400)
+            {
+                ParentWindow = (System.IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000,
+            }) { RootVisual = menu };
+            try
+            {
+                Pump();
+                var toggle = RailTrayTests.Find<System.Windows.Controls.CheckBox>(flyout);
+                Assert.Equal("Keep awake", System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(toggle).GetName());
+                string Press(int key, int times = 1)
+                {
+                    for (int i = 0; i < times; i++) PostMessage(window.Handle, 0x0100, (System.IntPtr)key, (System.IntPtr)1);
+                    PostMessage(window.Handle, 0x0101, (System.IntPtr)key, (System.IntPtr)unchecked((int)0xC0000001));
+                    Pump();
+                    string switched = toggle.IsChecked == Roda.Common.KeepAwake.On ? (Roda.Common.KeepAwake.On ? "on" : "off") : "the switch lies";
+                    return System.Windows.Input.Mouse.Captured == menu && toggle.IsKeyboardFocused ? switched : switched + ", the keyboard is gone";
+                }
+                SetFocus(window.Handle);
+                toggle.Focus();
+                const int enter = 0x0D, space = 0x20;
+                Assert.Equal(new[] { "on", "off", "on", "off", "on" }, new[] { Press(space), Press(space), Press(space), Press(enter), Press(enter) });
+                Assert.Equal("off", Press(space, times: 4));   // held down: one switch, not one for each repeat
+            }
+            finally { Roda.Common.KeepAwake.Set(false); }
+        });
+
         [Fact]
         public void Ssid_text()
         {

@@ -27,7 +27,7 @@ namespace Roda.MenuBarExtensions
         private bool _filling;
 
         // Night light
-        private readonly CheckBox _nightOn = new CheckBox { IsHitTestVisible = false, IsTabStop = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+        private readonly CheckBox _nightOn = new CheckBox { IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
         private readonly StackPanel _details = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };   // what goes dim while the switch is off
         private readonly StackPanel _hours = new StackPanel();     // From and To, while "Hours I set" is chosen
         private readonly StackPanel _notes = new StackPanel();
@@ -192,17 +192,18 @@ namespace Roda.MenuBarExtensions
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var label = Muted("Night light", 13, new Thickness(14, 0, 8, 0), "RodaBarText");
             label.VerticalAlignment = VerticalAlignment.Center;
-            AutomationProperties.SetName(grid, "Night light");
             grid.MouseEnter += (s, e) => grid.SetResourceReference(Panel.BackgroundProperty, "RodaBarRise");
             grid.MouseLeave += (s, e) => grid.Background = Brushes.Transparent;
-            // The row takes the click and the switch only shows the state: a real switch grabs the mouse on press, which closes a menu flyout (as in the power plan flyout)
+            // The row takes the click and the switch only the keyboard: a real switch grabs the mouse on press, which closes a menu flyout (as in the power plan flyout)
             grid.MouseLeftButtonUp += (s, e) =>
             {
-                Settings.Instance.NightLightOn = !Settings.Instance.NightLightOn;
-                _nightOn.IsChecked = Settings.Instance.NightLightOn;
-                RefreshNight();
+                _nightOn.IsChecked = _nightOn.IsChecked != true;
                 e.Handled = true;
             };
+            AutomationProperties.SetName(_nightOn, "Night light");
+            IconFrame.MakeKeyboardSwitch(_nightOn);
+            _nightOn.Checked += (s, e) => SwitchNight();
+            _nightOn.Unchecked += (s, e) => SwitchNight();
             Grid.SetColumn(_nightOn, 1);
             grid.Children.Add(label);
             grid.Children.Add(_nightOn);
@@ -257,6 +258,14 @@ namespace Roda.MenuBarExtensions
             _rodasDay.IsChecked = hours == null;
             _setHours.IsChecked = hours != null;
             _filling = false;
+            RefreshNight();
+        }
+
+        /// <summary>The switch was flipped: by a click on its row, by a key or by a screen reader.</summary>
+        private void SwitchNight()
+        {
+            if (_filling) return;
+            Settings.Instance.NightLightOn = _nightOn.IsChecked == true;
             RefreshNight();
         }
 

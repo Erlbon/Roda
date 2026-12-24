@@ -71,7 +71,7 @@
             <deco:FlyoutFrame IconData="M9 4h6v3H9z M7 5.5H5.5v15h13v-15H17 M9 12h6 M9 15.5h6"
                               Title="Clipboard history" ScrollBody="False">
                 <deco:FlyoutFrame.TitleEnd>
-                    <CheckBox x:Name="swCapture" Style="{StaticResource RodaSwitch}"
+                    <CheckBox x:Name="swCapture" Style="{StaticResource RodaSwitch}" FocusVisualStyle="{StaticResource RodaSwitchFocus}"
                               AutomationProperties.Name="Capture clipboard history" ToolTip="Capture clipboard history"
                               Click="OnPauseClick" />
                 </deco:FlyoutFrame.TitleEnd>

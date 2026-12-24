@@ -121,6 +121,7 @@ namespace Roda.Common.Garrio
         public event Action<string, JsonElement> EventReceived;
 
         private volatile GarrioHistoryState _history = GarrioHistoryState.Unknown;
+        private volatile bool _changesKeys;
 
         public GarrioHistoryState HistoryState => _history;
 
@@ -130,12 +131,17 @@ namespace Roda.Common.Garrio
         /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
         /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded; a stored key
         /// that Spoke-Ego did not hand out gives KeyRefused, so no new key is asked for over it. It runs
-        /// by itself after every "ready" (every connect), and again when the user makes or changes the key.</summary>
+        /// by itself after every "ready" (every connect), and again when the user makes or changes the key. After a change of
+        /// key the old one goes with it, so that the engine moves the saved chats. An engine that cannot do that would close
+        /// the history and save nothing, so it goes on with the old key until it is updated.</summary>
         public void OpenHistory()
         {
             string key = _options.Secrets.HistoryKey;
-            if (key != null) Send("history_open", ("password", key));
-            else if (_options.Secrets.HistoryKeyHeld) SetHistory(GarrioHistoryState.KeyRefused);
+            string old = key != null ? _options.Secrets.OldHistoryKey : null;
+            bool refused = key == null ? _options.Secrets.HistoryKeyHeld : old == null && _options.Secrets.KeyChangeWaits;
+            if (refused) SetHistory(GarrioHistoryState.KeyRefused);
+            else if (old != null && _changesKeys) Send("history_open", ("password", key), ("old_password", old));
+            else if (key != null) Send("history_open", ("password", old ?? key));
             else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
             else SetHistory(GarrioHistoryState.KeyNeeded);
         }
@@ -178,11 +184,14 @@ namespace Roda.Common.Garrio
         {
             if (name == "ready")
             {
+                _changesKeys = body.TryGetProperty("history_key_change", out var can) && can.ValueKind == JsonValueKind.True;
                 OpenHistory();
             }
             else if (name == "history_open" && body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
             {
                 bool encrypted = body.TryGetProperty("encrypted", out var e) && e.ValueKind == JsonValueKind.True;
+                if (body.TryGetProperty("old_key_needed", out var needed) && needed.ValueKind == JsonValueKind.False)
+                    _options.Secrets.ForgetOldHistoryKey();
                 SetHistory(encrypted ? GarrioHistoryState.OpenEncrypted : GarrioHistoryState.OpenPlain);
             }
             else if (name == "error" && body.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
