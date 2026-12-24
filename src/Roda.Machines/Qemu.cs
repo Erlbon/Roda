@@ -599,7 +599,16 @@ namespace Roda.Machines
             var c = QemuMachineConfig.Load(m.QemuFolder) ?? m.Qemu;
             string tag = QemuSnapshots.NewTag(DateTime.Now, (m.Snapshots ?? new List<QemuSnapshot>()).Select(s => s.Tag));
             string failed = Running(m)
-                ? Qmp(m, q => Hmp(q, "savevm " + tag, TimeSpan.FromMinutes(10)))
+                ? Qmp(m, q =>
+                {
+                    bool ran = (string)q.Execute("query-status")?["status"] == "running";
+                    Hmp(q, "savevm " + tag, TimeSpan.FromMinutes(10));
+                    // WHPX can refuse the processor it has just saved: the machine stops at once and cannot be woken, and
+                    // the snapshot would stop it the same way (about 1 in 20 to 30, 24 Dec 2026)
+                    if (!ran || WatchRunning(q, QemuProcess.ReadPid(Path.Combine(m.QemuFolder, QemuMachineConfig.PidName)), TimeSpan.FromSeconds(2)) == null) return;
+                    Hmp(q, "delvm " + tag, TimeSpan.FromMinutes(5));
+                    throw new QmpException("Stopped", MachinesText.L("The machine stopped while the snapshot was taken. The snapshot could not be used and was deleted. Turn the machine off and start it again, or go back to an earlier snapshot; what was not saved in it is lost."));
+                })
                 : SnapshotOffline(m, install, "-c", tag);
             if (failed != null) return failed;
             if (!string.IsNullOrWhiteSpace(name)) c.SnapshotNames[tag] = name.Trim();
@@ -620,7 +629,15 @@ namespace Roda.Machines
             if (Running(m))
             {
                 if (!s.HasRunningState) return MachinesText.L("This snapshot was taken while the machine was off. Shut the machine down, then go back to it.");
-                return Qmp(m, q => Hmp(q, "loadvm " + s.Tag, TimeSpan.FromMinutes(10)));
+                return Qmp(m, q =>
+                {
+                    Hmp(q, "loadvm " + s.Tag, TimeSpan.FromMinutes(10));
+                    // QEMU leaves a machine paused that stopped before; WHPX can stop it a moment after it runs again, as
+                    // after a saved state (see Start), and loadvm says nothing about it
+                    q.Execute("cont");
+                    string stopped = WatchRunning(q, QemuProcess.ReadPid(Path.Combine(m.QemuFolder, QemuMachineConfig.PidName)), TimeSpan.FromSeconds(6));
+                    if (stopped != null) throw new QmpException("Stopped", stopped);
+                });
             }
             return SnapshotOffline(m, install, "-a", s.Tag);
         }
