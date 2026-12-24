@@ -2893,17 +2893,21 @@
     {
       "number": "GAP-6.5",
       "title": "Night light",
-      "column": "Idea",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
-      "link": "",
+      "link": "PR 622",
       "effort": "",
-      "notes": "Gap analysis status: Missing. Only a Settings link\nFrom docs/shell-gap-analysis.md, section 6.",
+      "notes": "Gap analysis status: Has. In the Brightness menu, card 4273A: a switch, a slider for how warm and a slider to dim further than the screen can by itself. In main since 24 Dec 2026. Tried in the test VM with real clicks; how it looks on a real screen was not seen, and a screen in HDR was not tried.\nFrom docs/shell-gap-analysis.md, section 6.",
       "history": [
         {
           "when": "2026-12-16 13:52",
           "text": "Added from the shell gap analysis as Idea"
+        },
+        {
+          "when": "2026-12-24 20:34",
+          "text": "Moved to Built: night light in main (PR 622), tried in the test VM, not seen on a real screen"
         }
       ]
     },
@@ -2995,17 +2999,21 @@
     {
       "number": "GAP-10.4",
       "title": "Emoji panel (Win+.)",
-      "column": "Idea",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
-      "link": "",
+      "link": "PR 626",
       "effort": "",
-      "notes": "Gap analysis status: Missing ⚠. 13 Dec: opens the Programs menu\nFrom docs/shell-gap-analysis.md, section 10.",
+      "notes": "Gap analysis status: Has. Roda's own panel on Win+., card 4270A, with a search in Norwegian and English. In main since 24 Dec 2026. Tried in the test VM, in Notepad and in Windows Terminal; not tried on the owner's own screens, in a program run as administrator, or in programs that ignore Unicode keyboard input.\nFrom docs/shell-gap-analysis.md, section 10.",
       "history": [
         {
           "when": "2026-12-16 13:52",
           "text": "Added from the shell gap analysis as Idea"
+        },
+        {
+          "when": "2026-12-24 20:34",
+          "text": "Moved to Built: emoji panel in main (PR 626), tried in the test VM"
         }
       ]
     },
