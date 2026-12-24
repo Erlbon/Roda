@@ -121,18 +121,19 @@ namespace Roda.MenuBar
             _root.Visibility = _wanted && _service.Reach != DesktopReach.None && current != null ? Visibility.Visible : Visibility.Collapsed;
             DesktopButtonModel model = DesktopButtonLogic.Build(row);
             if (current == null || model == null) return;
+            DesktopInfo room = ScreenDesktops.Current?.RoomDesktop(_screenDevice);
             _header.Children.Clear();
             _header.Height = ButtonHeight;
             _header.Children.Add(Arrow(left: true, model.CanGoPrevious));
             AddDots(model.Left, model.HiddenLeft);
-            _header.Children.Add(Coin(model.Number));
+            _header.Children.Add(Coin(room?.Number ?? model.Number));
             // 3160A, 3161A, 3162A, 3163B: the name part shows the program in front (its own name; the window title is the
             // tooltip) and the desktop's name when none is; a fixed width, cut with an ellipsis. A right-click on it opens
             // the window's menu; a left click opens the list like the rest of the button (16 Dec 2026, Erlend).
             string program = _front.Name;
             _name = new TextBlock
             {
-                Text = DesktopButtonLogic.NameText(program, model.ShortName),
+                Text = DesktopButtonLogic.NameText(program, room == null ? model.ShortName : DesktopLogic.ShortName(room.DisplayName)),
                 FontSize = 14.5,
                 FontWeight = FontWeights.Bold,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -166,7 +167,9 @@ namespace Roda.MenuBar
             AddDots(model.Right, model.HiddenRight);
             _header.Children.Add(Arrow(left: false, model.CanGoNext));
             // with desktops on several screens the numbers are not 1 to N, so "of N" would mislead
-            string about = ScreenDesktops.Current?.Active == true
+            string about = room != null
+                ? $"{room.DisplayName} (desktop {room.Number}). Turn the mouse wheel here to change the main screen's desktop."
+                : ScreenDesktops.Current?.Active == true || _service.Desktops.Any(d => d.Number > _service.Desktops.Count)
                 ? $"{current.DisplayName} (desktop {current.Number}). Turn the mouse wheel here to change this screen's desktop."
                 : $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.";
             _rootTip.Content = about;
