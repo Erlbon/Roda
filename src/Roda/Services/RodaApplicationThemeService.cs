@@ -208,10 +208,7 @@ namespace Roda.Services
             string display = ThemeNames.ToDisplay(theme);
             RodaApplication.Current.Resources.MergedDictionaries.Clear();
             LoadThemeFile(THEME_DEFAULT);
-            if (display != ThemeNames.Dark)
-            {
-                LoadThemeFile(display);
-            }
+            LoadThemeFile(display);
             // Roda addition (12 Dec 2026): the icons, after the theme, so a change of set shows with the next load
 #if RODAPE
             string iconSet = IconSets.Thin;
@@ -223,6 +220,7 @@ namespace Roda.Services
             ApplyCodeValues();
             CheckForDynamicColor();
             SetDarkMode();
+            IconFrame.RefreshAll();
             // Roda change (7 Dec 2026, 2170B): the window icon is the light or dark Roda mark, as the theme is
             bool dark = RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false;
             RodaMark.Apply(dark);
@@ -294,9 +292,11 @@ namespace Roda.Services
                     }
                 }
             }
-            // the colour code gives an icon's drawing: the theme's RodaIconGlyph, else the text colour; always defined, so a drawing
-            // that points at it keeps its colour when the theme changes while Roda runs
-            values["RodaIconInk"] = RodaApplication.Current.TryFindResource("RodaIconGlyph") ?? RodaApplication.Current.TryFindResource("RodaBarText");
+            // the colours code gives an icon's drawing: the theme's RodaIconGlyph, else the text colour, or amber for one that says
+            // something is on; always defined, so a drawing that points at them keeps its colour when the theme changes while Roda runs
+            object glyph = RodaApplication.Current.TryFindResource("RodaIconGlyph");
+            values["RodaIconInk"] = glyph ?? RodaApplication.Current.TryFindResource("RodaBarText");
+            values["RodaIconAmber"] = glyph ?? RodaApplication.Current.TryFindResource("RodaBarAmber");
             ApplySeeThrough(values);
             RodaApplication.Current.Resources.MergedDictionaries.Add(values);
         }

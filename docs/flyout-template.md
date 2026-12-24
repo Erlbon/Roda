@@ -71,9 +71,9 @@ the flyout's top is level with its icon, moved up until it fits. Under the bar i
 - No flyout opens on hover except the Clock card's, and that one uses the same frame.
 - Keyboard: a flyout takes the keyboard when it opens (arrow keys move over the rows, Enter picks, Esc closes, Tab goes
   through the controls); the one that has a search box focuses it. Focus goes back to where it was on close.
-- In a menu, `FlyoutFrame` looks after the keyboard for everything inside it (4281, desktop build): Space and Enter press
-  the button, switch or choice the keyboard is on, and after a click the keyboard goes back to the menu item round the
-  flyout. Left to itself, WPF gives it to the window, where Esc does nothing.
+- In a menu, Space and Enter press the button, switch or choice the keyboard is on (4281; `IconFrame.InstallKeys`, for every
+  menu, flyout or not), and after a click in a flyout `FlyoutFrame` gives the keyboard back to the menu item round it
+  (desktop build). Left to itself, WPF gives it to the window, where Esc does nothing.
 - A switch or a choice acts on `Checked` and `Unchecked`, not on `Click`: a screen reader's toggle raises no `Click`. The
   code that shows a state it has read must not set it off: opening a flyout never works a radio (`_filling` in Bluetooth).
 - A switch gets its focus frame from `RodaSwitchFocus` (4280B). The frame goes around the whole CheckBox and sticks out 6,

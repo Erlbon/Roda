@@ -15,6 +15,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using ManagedShell.AppBar;
+using ManagedShell.Common.Logging;
 using Roda.VirtualDesktops;
 
 namespace Roda.FeatureDesktops
@@ -174,7 +175,7 @@ namespace Roda.FeatureDesktops
                         () => TakeScreenNote(screens), DateTime.UtcNow);
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("Session screens: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Session screens: " + ex.Message); }
         }
 
         private (List<NotedScreen>, Dictionary<IntPtr, (int, uint, WINDOWPLACEMENT)>) TakeScreenNote(List<AppBarScreen> screens)

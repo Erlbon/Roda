@@ -573,7 +573,7 @@ namespace Roda.MenuBar
                 column.Header = c != _sort ? _headers[c] : _headers[c] + (_descending ? " ▾" : " ▴");
         }
 
-        private static T FindUp<T>(DependencyObject d) where T : DependencyObject
+        internal static T FindUp<T>(DependencyObject d) where T : DependencyObject
         {
             while (d != null && !(d is T)) d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
             return d as T;

@@ -22,6 +22,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -337,7 +338,7 @@ namespace Roda.FeatureDesktops
             {
                 // Explorer opens the folder with the game picked in it
                 try { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + g.Path + "\"") { UseShellExecute = false })?.Dispose(); }
-                catch (Exception ex) { Debug.WriteLine("Games: opening the folder of " + g.Path + ": " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Games: opening the folder of " + g.Path + ": " + ex.Message); }
                 return;
             }
             if (a == ConsoleAction.ChooseProgram) { ChooseDosProgram(owner, g); return; }
@@ -392,7 +393,11 @@ namespace Roda.FeatureDesktops
                 // 2804A: a missing system file is said before the game starts, with a button to point at it
                 if (first.Problems.FirstOrDefault(p => p.SystemFile != null) is GameProblem missing)
                 {
-                    if (await AskForSystemFile(owner, missing.SystemFile)) await PlayConsoleGame(owner, g, dosProgram);
+                    bool taken;
+                    _startingConsole = true;   // the library stays usable behind the question: a second Play must not ask it again
+                    try { taken = await AskForSystemFile(owner, missing.SystemFile); }
+                    finally { _startingConsole = false; }
+                    if (taken) await PlayConsoleGame(owner, g, dosProgram);
                     return;
                 }
                 TellNotStarted(g, string.Join(" ", first.Problems.Select(p => p.Text)));
@@ -508,23 +513,25 @@ namespace Roda.FeatureDesktops
         {
             string text = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} needs its {1} file.", missing.Console, missing.Type)
                 + "\n\n" + "It is the console's own file, so Roda does not come with it. Point at your copy, and Roda keeps it in its folder for the next time.";
-            if (MessageBox.Show(owner, text, "A system file is needed", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return false;
+            string title = AutoTranslate.Text("A system file is needed");
+            bool NotKept(Exception ex)
+            {
+                RodaMessage.Show(AutoTranslate.Text(string.Format(System.Globalization.CultureInfo.InvariantCulture, "Roda could not keep the file: {0}", ex.Message)), title, RodaMessageImage.Warning);
+                return false;
+            }
+            if (!await RodaMessage.AskAsync(owner, AutoTranslate.Text(text), title, RodaMessageImage.Information, AutoTranslate.Text("Choose file..."))) return false;
             var picker = new Microsoft.Win32.OpenFileDialog { Title = string.Format(System.Globalization.CultureInfo.InvariantCulture, "The {0} {1} file", missing.Console, missing.Type) };
             if (picker.ShowDialog(owner) != true) return false;
 
             SystemFileAnswer answer;
             try { answer = await Task.Run(() => OtiumProgram.SystemFile(picker.FileName, missing.Console)); }
-            catch (Exception ex)
-            {
-                MessageBox.Show(owner, string.Format(System.Globalization.CultureInfo.InvariantCulture, "Roda could not keep the file: {0}", ex.Message), "A system file is needed", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return false;
-            }
+            catch (Exception ex) { return NotKept(ex); }
             if (!answer.Fits)
             {
-                MessageBox.Show(owner, answer.Found == null
-                        ? "That is not a system file Roda knows: its checksum matches none of them."
-                        : string.Format(System.Globalization.CultureInfo.InvariantCulture, "That is the {0} file of {1}, not of {2}.", answer.Found.Type, answer.Found.Console, missing.Console),
-                    "Not the right file", MessageBoxButton.OK, MessageBoxImage.Warning);
+                string wrong = answer.Found == null
+                    ? "That is not a system file Roda knows: its checksum matches none of them."
+                    : string.Format(System.Globalization.CultureInfo.InvariantCulture, "That is the {0} file of {1}, not of {2}.", answer.Found.Type, answer.Found.Console, missing.Console);
+                RodaMessage.Show(AutoTranslate.Text(wrong), AutoTranslate.Text("Not the right file"), RodaMessageImage.Warning);
                 return false;
             }
             try
@@ -537,11 +544,7 @@ namespace Roda.FeatureDesktops
                 SaveConsoleLibrary();
                 return true;
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(owner, string.Format(System.Globalization.CultureInfo.InvariantCulture, "Roda could not keep the file: {0}", ex.Message), "A system file is needed", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return false;
-            }
+            catch (Exception ex) { return NotKept(ex); }
         }
 
         /// <summary>2803A: an emulator Roda did not find; the person points at its program. True when one was taken.</summary>

@@ -24,7 +24,7 @@ namespace Roda.MenuBar
             set => SetValue(InkProperty, value);
         }
 
-        /// <summary>The hub's own colour, for an icon set that gives it one; else the hub is drawn in the ink.</summary>
+        /// <summary>The hub's own colour, which only the coloured icon set has; else the hub is drawn in the ink.</summary>
         public static readonly DependencyProperty HubProperty = DependencyProperty.Register(
             nameof(Hub), typeof(Brush), typeof(WheelMark), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -34,10 +34,13 @@ namespace Roda.MenuBar
             set => SetValue(HubProperty, value);
         }
 
-        public WheelMark()
+        /// <param name="ink">The theme's key for the colour of the words beside it.</param>
+        public WheelMark(string ink)
         {
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
+            SetResourceReference(InkProperty, ink);
+            SetResourceReference(HubProperty, "Icon.WheelHub");
         }
 
         protected override Size MeasureOverride(Size available) => new Size(MarkSize, MarkSize);

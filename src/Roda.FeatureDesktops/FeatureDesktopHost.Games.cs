@@ -115,7 +115,7 @@ namespace Roda.FeatureDesktops
                 }
                 else if (++_gamesTicks % 10 == 0) ArrangeSoon();   // about every 30 s: the running time on the bar
             }
-            catch (Exception ex) { Debug.WriteLine("Games: reading Steam: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Games: reading Steam: " + ex.Message); }
         }
 
         private void ReadSteam()
@@ -164,7 +164,7 @@ namespace Roda.FeatureDesktops
             var wanted = _set.Present(screens.Select(s => s.MonitorId)).Where(IsGames).ToList();
             foreach (string gone in _libraries.Keys.Where(k => !wanted.Any(d => string.Equals(d.MonitorId, k, StringComparison.OrdinalIgnoreCase))).ToList())
             {
-                try { _libraries[gone].Close(); } catch (Exception ex) { Debug.WriteLine("Games: closing the library: " + ex.Message); }
+                try { _libraries[gone].Close(); } catch (Exception ex) { ShellLogger.Warning("Games: closing the library: " + ex.Message); }
                 _libraries.Remove(gone);
                 _aside.Remove(gone);
             }
@@ -202,7 +202,7 @@ namespace Roda.FeatureDesktops
         {
             foreach (GameLibraryWindow w in _libraries.Values)
             {
-                try { w.Close(); } catch (Exception ex) { Debug.WriteLine("Games: closing the library: " + ex.Message); }
+                try { w.Close(); } catch (Exception ex) { ShellLogger.Warning("Games: closing the library: " + ex.Message); }
             }
             _libraries.Clear();
             foreach (string m in _aside.ToList()) ShowBarsOn(m);
@@ -245,7 +245,7 @@ namespace Roda.FeatureDesktops
                 if (a == GameAction.OpenFolder && !Directory.Exists(target)) return;
                 Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
             }
-            catch (Exception ex) { Debug.WriteLine("Games: " + a + " for " + g + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Games: " + a + " for " + g + ": " + ex.Message); }
         }
 
         private static string GamesFolder => Path.Combine(Roda.Places.RodaFolder.Root, "Games");
@@ -275,14 +275,14 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
             {
-                Debug.WriteLine("Games: starting " + g + ": " + ex.Message);
+                ShellLogger.Warning("Games: starting " + g + ": " + ex.Message);
             }
         }
 
         private static void OpenSteamLink(string link)
         {
             try { Process.Start(new ProcessStartInfo(link) { UseShellExecute = true })?.Dispose(); }
-            catch (Exception ex) { Debug.WriteLine("Games: " + link + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Games: " + link + ": " + ex.Message); }
         }
 
         /// <summary>The Games menu's own lines (2238C, 2249A), above the layout lines.</summary>

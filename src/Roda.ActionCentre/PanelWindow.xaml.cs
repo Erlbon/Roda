@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using Roda.Common;
 
 namespace Roda.ActionCentre
@@ -328,13 +329,11 @@ namespace Roda.ActionCentre
             return blink;
         }
 
-        /// <summary>The pushpin (17 Dec 2026): stuck in with its shadow while pinned, the whole needle while not. The needle
-        /// takes the text colour, or the plate's ink in a theme with plates.</summary>
+        /// <summary>The pushpin (17 Dec 2026): stuck in with its shadow while pinned, the whole needle while not.</summary>
         internal static void SetPinLook(ContentControl icon, bool pinned)
         {
             icon.SetResourceReference(ContentControl.ContentTemplateProperty, Roda.Common.IconSets.Key(pinned ? Roda.Common.IconSets.PinIn : Roda.Common.IconSets.PinOut));
-            bool plated = icon.TryFindResource("RodaIconGlyph") != null;
-            icon.SetResourceReference(Control.ForegroundProperty, plated ? "RodaIconInk" : "RodaBarText");
+            icon.SetResourceReference(Control.ForegroundProperty, "RodaIconInk");
         }
 
         /// <summary>7 Dec 2026: the panel's buttons are flat; one that is switched on (the pin, do not disturb, the open
@@ -375,7 +374,7 @@ namespace Roda.ActionCentre
         {
             string uri = (string)((FrameworkElement)sender).Tag;
             try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); }
-            catch (Exception ex) { Debug.WriteLine("Action centre: could not open " + uri + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: could not open " + uri + ": " + ex.Message); }
         }
 
         /// <summary>Raised with a Roda command identifier: "Sleep", "LogOff", "Restart" or "ShutDown" (1780).</summary>

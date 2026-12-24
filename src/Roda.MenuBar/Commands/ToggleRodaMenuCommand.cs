@@ -1,11 +1,9 @@
 ﻿using Roda.Application.Interfaces;
 using Roda.Application.Structs;
-using Roda.Common;
 using Roda.Common.Localization;
 using Roda.Infrastructure.ObjectModel;
 using Roda.MenuBar.Services;
 using System.Collections.Generic;
-using Roda.Common.Helpers;
 
 namespace Roda.MenuBar.Commands
 {
@@ -13,11 +11,10 @@ namespace Roda.MenuBar.Commands
     {
         public IRodaCommandInfo Info => _info;
 
-        private readonly Settings _settings;
         private readonly MenuBarWindowService _windowService;
         private readonly ToggleRodaMenuCommandInfo _info = new ToggleRodaMenuCommandInfo();
 
-        public ToggleRodaMenuCommand(IEnumerable<IWindowService> windowServices, Settings settings)
+        public ToggleRodaMenuCommand(IEnumerable<IWindowService> windowServices)
         {
             foreach (var windowService in windowServices)
             {
@@ -26,8 +23,6 @@ namespace Roda.MenuBar.Commands
                     _windowService = menuBarWindowService;
                 }
             }
-
-            _settings = settings;
         }
 
         public bool Execute(params (string name, object value)[] parameters)
@@ -37,16 +32,10 @@ namespace Roda.MenuBar.Commands
                 return false;
             }
 
-            foreach (MenuBar menuBar in _windowService.Windows)
-            {
-                if (!_settings.EnableMenuBarMultiMon || CursorHelper.IsCursorOnScreen(menuBar.Screen))
-                {
-                    menuBar.ToggleRodaMenu();
-                    return true;
-                }
-            }
-
-            return false;
+            MenuBar menuBar = _windowService.BarForKey(bar => true);
+            if (menuBar == null) return false;
+            menuBar.ToggleRodaMenu();
+            return true;
         }
     }
 

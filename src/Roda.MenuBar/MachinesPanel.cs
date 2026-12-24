@@ -51,6 +51,9 @@ namespace Roda.MenuBar
         private string _tag;
         private string _signature;
         private PanelView _view;
+        private PanelLine _best;   // the line Enter in the search box takes, lit
+        // every line that can be pressed, as drawn: the arrows go between them, and the keyboard finds its line again when they are drawn anew
+        private readonly List<(string Key, FrameworkElement Line, Action Act)> _lines = new List<(string, FrameworkElement, Action)>();
         private bool _menuOpen;
 
         internal MachinesPanel(Action close, MachinesService service)
@@ -112,6 +115,7 @@ namespace Roda.MenuBar
             AllowDrop = true;
             DragOver += OnRdpDragOver;
             Drop += OnRdpDrop;
+            PreviewKeyDown += LineKey;
             ShowMode();
         }
 
@@ -181,14 +185,14 @@ namespace Roda.MenuBar
             switch (e.Key)
             {
                 case Key.Enter:
-                    var first = _view?.Boxes.SelectMany(b => b.Lines).FirstOrDefault(l => l.Machine != null)?.Machine;
-                    if (first != null)
-                    {
-                        e.Handled = true;
-                        if (first.Kind == MachineKind.Container) { OpenContainer(first, _search); break; }
-                        _close();
-                        _service.Connect(first);
-                    }
+                    if (_best == null) break;
+                    e.Handled = true;
+                    _lines.First(l => l.Key == KeyOf(_best)).Act();
+                    break;
+                case Key.Down:
+                    e.Handled = true;
+                    var first = _best != null ? _lines.First(l => l.Key == KeyOf(_best)) : _lines.FirstOrDefault(l => !l.Key.StartsWith("box:"));
+                    (first.Line ?? _lines.FirstOrDefault().Line)?.Focus();   // a box's heading only when every box is folded
                     break;
                 case Key.Escape:
                     if (_search.Text.Length > 0)
@@ -199,6 +203,20 @@ namespace Roda.MenuBar
                     break;
             }
         }
+
+        /// <summary>The arrows on a line: by where the lines are on screen; Up from the top goes back to the search box.</summary>
+        private void LineKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != Key.Up && e.Key != Key.Down && e.Key != Key.Left && e.Key != Key.Right) return;
+            var at = _lines.FirstOrDefault(l => l.Line.IsKeyboardFocusWithin).Line;
+            if (at == null) return;
+            e.Handled = true;
+            var next = ProgramsMenu.Neighbour(_lines.Select(l => l.Line), at, this, e.Key);
+            if (next != null) next.Focus();
+            else if (e.Key == Key.Up) _search.Focus();
+        }
+
+        private static string KeyOf(PanelLine l) => l.Machine?.Id ?? "peer:" + l.Peer.HostName;
 
         private Button ModeButton(Button b, bool atoZ)
         {
@@ -233,12 +251,19 @@ namespace Roda.MenuBar
         }
 
         /// <summary>The menu item around the panel takes the mouse, so the press is handled here and the action runs
-        /// on the release (as the Programs menu's buttons do).</summary>
-        private static void Click(FrameworkElement element, Action act)
+        /// on the release (as the Programs menu's buttons do). A press on a button inside the line is that button's.</summary>
+        private void Click(FrameworkElement line, string key, Action act)
         {
-            element.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
-            element.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
-            IconFrame.MakeKeyboardButton(element, act, AutomationProperties.GetName(element));   // 3462: Tab, Enter and Space reach it
+            static bool OnItsButton(MouseButtonEventArgs e) => TaskWindow.FindUp<ButtonBase>(e.OriginalSource as DependencyObject) != null;
+            line.PreviewMouseLeftButtonDown += (s, e) => e.Handled = !OnItsButton(e);
+            line.PreviewMouseLeftButtonUp += (s, e) =>
+            {
+                if (OnItsButton(e)) return;
+                e.Handled = true;
+                act();
+            };
+            IconFrame.MakeKeyboardButton(line, act, AutomationProperties.GetName(line));   // 3462: Tab, Enter and Space reach it
+            _lines.Add((key, line, act));
         }
 
         private void ShowAddMenu(UIElement anchor)
@@ -317,16 +342,17 @@ namespace Roda.MenuBar
             CommitEditor();
             if (!same) _editId = m.Id;
             Refresh(true);
+            if (!same) _editName.Focus();
         }
 
         private UIElement Editor(Machine m)
         {
-            _editName = new TextBox { Text = m.DisplayName, MinWidth = 220, Margin = new Thickness(0, 2, 0, 2) };
-            _editTags = new TextBox { Text = string.Join(", ", m.Tags), MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
+            _editName = new TextBox { Text = m.DisplayName, Margin = new Thickness(0, 2, 0, 2) };
+            _editTags = new TextBox { Text = string.Join(", ", m.Tags), Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
             _editPin = new CheckBox { Content = L("Pin to the top of its box"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
             // a container is not pinned; it has the address of its web page to set instead (3r, 23 Dec 2026)
             _editWeb = m.Kind != MachineKind.Container ? null
-                : new TextBox { Text = m.WebAddress ?? "", MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
+                : new TextBox { Text = m.WebAddress ?? "", Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
             foreach (var box in new[] { _editName, _editTags, _editWeb }.Where(b => b != null))
             {
                 box.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");
@@ -359,7 +385,12 @@ namespace Roda.MenuBar
                 remove.Padding = new Thickness(10, 1, 10, 1);
                 buttons.Children.Add(remove);
             }
-            var done = Pill(L("Done"), () => { CommitEditor(); Refresh(true); });
+            var done = Pill(L("Done"), () =>
+            {
+                CommitEditor();
+                Refresh(true);
+                _lines.FirstOrDefault(l => l.Key == m.Id).Line?.Focus();
+            });
             done.Padding = new Thickness(10, 1, 10, 1);
             done.Margin = new Thickness(6, 0, 0, 0);
             buttons.Children.Add(done);
@@ -429,6 +460,7 @@ namespace Roda.MenuBar
             if (!force && view.Signature == _signature) return;
             _signature = view.Signature;
             _view = view;
+            _best = MachinesPanelModel.BestMatch(view, _search.Text);
             Draw(view);
         }
 
@@ -454,6 +486,8 @@ namespace Roda.MenuBar
 
         private void Draw(PanelView view)
         {
+            string keyboardOn = _lines.FirstOrDefault(l => l.Line.IsKeyboardFocusWithin).Key;
+            _lines.Clear();
             _content.Children.Clear();
             bool dark = IsDark();
 
@@ -490,6 +524,7 @@ namespace Roda.MenuBar
                 Press(toggle, () => _service.Store.Update(d => d.ShowHidden = !d.ShowHidden));
                 _content.Children.Add(toggle);
             }
+            if (keyboardOn != null) (_lines.FirstOrDefault(l => l.Key == keyboardOn).Line ?? _search).Focus();   // a menu that loses the keyboard closes
         }
 
         /// <summary>Told by the text, which is one plain colour in every theme; the ground is a picture or a gradient in some
@@ -578,19 +613,23 @@ namespace Roda.MenuBar
             var count = new TextBlock { Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             if (box.Count > 0) count.Text = box.Count.ToString();
             count.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            var arrow = new TextBlock { Text = box.Folded ? "▸" : "▾", Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            bool folds = !_view.Narrowed;   // what a search or a tag finds always shows
+            var arrow = new TextBlock { Text = box.Folded ? "▸" : "▾", Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = folds ? Visibility.Visible : Visibility.Hidden };
             arrow.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var head = new StackPanel { Orientation = Orientation.Horizontal };
             head.Children.Add(arrow);
             head.Children.Add(heading);
             head.Children.Add(count);
             // a click on the heading folds the box to its heading and count, and opens it again
-            var headRow = Row(head, true);
+            var headRow = Row(head, folds);
             headRow.Margin = new Thickness(0, 0, 0, 2);
-            headRow.Cursor = Cursors.Hand;
-            headRow.ToolTip = box.Folded ? L("Show the lines") : L("Fold the box");
-            AutomationProperties.SetName(headRow, box.Heading);
-            Click(headRow, () => ToggleFold(box.Kind));
+            if (folds)
+            {
+                headRow.Cursor = Cursors.Hand;
+                headRow.ToolTip = box.Folded ? L("Show the lines") : L("Fold the box");
+                AutomationProperties.SetName(headRow, box.Heading);
+                Click(headRow, "box:" + box.Kind, () => ToggleFold(box.Kind));
+            }
 
             var stack = new StackPanel();
             stack.Children.Add(headRow);
@@ -653,7 +692,7 @@ namespace Roda.MenuBar
             row.Cursor = Cursors.Hand;
             row.ToolTip = string.Join(", ", new[] { l.Project.Engine, L("{0} of {1} running", l.Project.Running, l.Project.Containers.Count) });
             AutomationProperties.SetName(row, l.Note == null ? l.Text : l.Text + ", " + l.Note);
-            Click(row, () =>
+            Click(row, l.Project.Key, () =>
             {
                 if (!_openProjects.Remove(l.Project.Key)) _openProjects.Add(l.Project.Key);
                 Refresh(true);
@@ -724,13 +763,15 @@ namespace Roda.MenuBar
             return ring;
         }
 
-        /// <summary>A line of a box; one that can be pressed is lit under the pointer.</summary>
-        private static DecoBorder Row(UIElement child, bool pressable)
+        /// <summary>A line of a box; one that can be pressed is lit under the pointer, and the one Enter takes is lit at rest.</summary>
+        private static DecoBorder Row(UIElement child, bool pressable, bool best = false)
         {
             var row = new DecoBorder { Child = child, CornerRadius = new CornerRadius(4), Padding = new Thickness(4, 2, 4, 2), MinHeight = 24, Background = Brushes.Transparent };
-            if (pressable)
+            void Light() => row.SetResourceReference(Border.BackgroundProperty, "MenuItemHoverGradient");
+            if (best) Light();
+            else if (pressable)
             {
-                row.MouseEnter += (s, e) => row.SetResourceReference(Border.BackgroundProperty, "MenuItemHoverGradient");
+                row.MouseEnter += (s, e) => Light();
                 row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
             }
             return row;
@@ -782,14 +823,14 @@ namespace Roda.MenuBar
                 Put(grid, more, 5);
             }
 
-            var row = Row(grid, true);
+            var row = Row(grid, true, l == _best);
             row.ToolTip = Tip(m) + (l.IsRing ? Environment.NewLine + L("Tailscale says it is online") : "");
             if (l.IsPart) row.Margin = new Thickness(18, 0, 0, 0);
             AutomationProperties.SetName(row, string.Join(", ", new[] { m.DisplayName, l.Live, l.Note }.Where(s => !string.IsNullOrEmpty(s))));
             if (_editing)
             {
                 // 2970B: in Edit mode a click opens the line's editor instead of connecting
-                row.MouseLeftButtonUp += (s, e) => { e.Handled = true; OpenEditor(m); };
+                Click(row, m.Id, () => OpenEditor(m));
                 if (_editId != m.Id) return row;
                 var open = new StackPanel();
                 open.Children.Add(row);
@@ -799,13 +840,13 @@ namespace Roda.MenuBar
             if (container)
             {
                 row.Cursor = Cursors.Hand;
-                Click(row, () => OpenContainer(m, row));
+                Click(row, m.Id, () => OpenContainer(m, row));
                 OnMenu(row, () => ShowMachineMenu(m, row));
                 return row;
             }
             // a plain click on the line connects (1931A); the chips and the buttons above are their own
-            row.MouseLeftButtonUp += (s, e) => { e.Handled = true; _close(); _service.Connect(m); };
-            row.PreviewMouseRightButtonUp += (s, e) => { e.Handled = true; ShowMachineMenu(m, row); };
+            Click(row, m.Id, () => { _close(); _service.Connect(m); });
+            OnMenu(row, () => ShowMachineMenu(m, row));
             return row;
         }
 
@@ -872,11 +913,11 @@ namespace Roda.MenuBar
                 var open = peer.OpenConnection;
                 Put(grid, SmallButton(L("Show"), L("Bring the open window to the front"), () => Remote.ShowConnection(open)), 3);
             }
-            var row = Row(grid, true);
+            var row = Row(grid, true, l == _best);
             row.Cursor = Cursors.Hand;
             row.ToolTip = string.Join(", ", new[] { peer.Address, peer.Os }.Where(s => !string.IsNullOrEmpty(s)));
             AutomationProperties.SetName(row, l.Live == null ? peer.HostName : peer.HostName + ", " + l.Live);
-            Click(row, () => ShowPeerMenu(peer, row));
+            Click(row, KeyOf(l), () => ShowPeerMenu(peer, row));
             return row;
         }
 
@@ -917,7 +958,7 @@ namespace Roda.MenuBar
             {
                 row.Cursor = Cursors.Hand;
                 AutomationProperties.SetName(row, l.Text);
-                Click(row, () => { _close(); RunTool(tool, l.ProgramId); });
+                Click(row, l.Text, () => { _close(); RunTool(tool, l.ProgramId); });
             }
             return row;
         }

@@ -208,19 +208,11 @@ namespace Roda.MenuBarExtensions
 
         private static Border Clickable(UIElement child, Action onClick, string name)
         {
-            var b = new DecoBorder { Background = Brushes.Transparent, Child = child, Cursor = Cursors.Hand, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Focusable = true, FocusVisualStyle = null };
+            var b = new DecoBorder { Background = Brushes.Transparent, Child = child, Cursor = Cursors.Hand, CornerRadius = new CornerRadius(4), BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1) };
             b.MouseEnter += (s, e) => b.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             b.MouseLeave += (s, e) => b.Background = Brushes.Transparent;
-            b.GotKeyboardFocus += (s, e) => b.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
-            b.LostKeyboardFocus += (s, e) => b.BorderBrush = Brushes.Transparent;
             b.MouseLeftButtonUp += (s, e) => { onClick(); e.Handled = true; };
-            b.KeyDown += (s, e) =>
-            {
-                if (e.Key != Key.Enter && e.Key != Key.Space) return;
-                onClick();
-                e.Handled = true;
-            };
-            System.Windows.Automation.AutomationProperties.SetName(b, name);
+            IconFrame.MakeKeyboardButton(b, onClick, name);
             return b;
         }
 

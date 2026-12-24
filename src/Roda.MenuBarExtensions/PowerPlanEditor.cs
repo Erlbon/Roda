@@ -74,6 +74,7 @@ namespace Roda.MenuBarExtensions
             _all.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
             _simpleLabel.Text = AutoTranslate.Text("Simple");
             _allLabel.Text = AutoTranslate.Text("All settings");
+            System.Windows.Automation.AutomationProperties.SetName(_all, _allLabel.Text);
             _all.Checked += (s, e) => ShowView();
             _all.Unchecked += (s, e) => ShowView();
             _activate.Content = AutoTranslate.Text("Activate");
@@ -137,7 +138,7 @@ namespace Roda.MenuBarExtensions
             _plans = plans;
             Guid before = _selected;
             if (!_plans.Any(p => p.Id == _selected)) _selected = _plans.Any(p => p.Id == _active) ? _active : _plans[0].Id;
-            ShowPlans();
+            IconFrame.KeepKeyboard(_plansList, ShowPlans);
             if (_selected != before) await LoadSettingsAsync();
         }
 
@@ -150,15 +151,14 @@ namespace Roda.MenuBarExtensions
                 bool chosen = p.Id == _selected;
                 var name = new TextBlock { Text = p.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
                 var inUse = new TextBlock { Text = p.Id == _active ? AutoTranslate.Text("In use") : "", FontSize = 11, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
-                var row = new DockPanel { Margin = new Thickness(14, 6, 14, 6), Background = Brushes.Transparent };
+                var row = new DockPanel { Margin = new Thickness(13, 5, 13, 5), Background = Brushes.Transparent };
                 DockPanel.SetDock(inUse, Dock.Right);
                 row.Children.Add(inUse);
                 row.Children.Add(name);
-                var frame = new Border { Child = row, Cursor = Cursors.Hand, Focusable = true };
+                var frame = new DecoBorder { Child = row, Cursor = Cursors.Hand, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1) };
                 frame.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
-                System.Windows.Automation.AutomationProperties.SetName(frame, p.Name);
                 frame.MouseLeftButtonUp += async (s, e) => await Choose(p.Id);
-                frame.KeyDown += async (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) { e.Handled = true; await Choose(p.Id); } };
+                IconFrame.MakeKeyboardButton(frame, async () => await Choose(p.Id), p.Name);
                 _plansList.Children.Add(frame);
             }
             PowerPlan shown = _plans.First(p => p.Id == _selected);
@@ -171,7 +171,7 @@ namespace Roda.MenuBarExtensions
         {
             if (plan == _selected) return;
             _selected = plan;
-            ShowPlans();
+            IconFrame.KeepKeyboard(_plansList, ShowPlans);
             await LoadSettingsAsync();
         }
 
@@ -250,7 +250,7 @@ namespace Roda.MenuBarExtensions
             if (_battery) strip.Children.Add(new TextBlock { Text = AutoTranslate.Text(pluggedIn ? "Plugged in" : "On battery"), FontSize = 12, Opacity = 0.7, Margin = new Thickness(0, 0, 0, 4) });
             strip.Children.Add(StepBars.Build(labels, labels, at + 1, at, 10, 4, async i =>
             {
-                if (await Set(timer, pluggedIn, steps[i]) && _all.IsChecked != true) _view.Content = SimpleView();
+                if (await Set(timer, pluggedIn, steps[i]) && _all.IsChecked != true) IconFrame.KeepKeyboard(_view, () => _view.Content = SimpleView());
             }, "SettingsText", "SettingsText", "SettingsTextBoxBackground", "SettingsButtonBorder"));
             return strip;
         }

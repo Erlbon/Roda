@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using static Roda.Machines.MachinesText;
 
@@ -252,13 +253,28 @@ namespace Roda.Machines
             view.Tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
             if (view.Boxes.Count == 0 && !narrowed) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = view.Tools });
 
-            foreach (var box in view.Boxes) box.Folded = data.FoldedBoxes.Contains(box.Kind.ToString());
+            foreach (var box in view.Boxes) box.Folded = !narrowed && data.FoldedBoxes.Contains(box.Kind.ToString());   // what a search finds shows
 
             view.Signature = string.Join("|", view.Boxes.SelectMany(b => b.Lines).Select(l =>
                 l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{l.IsRing}/{l.Text}/{l.Note}/{string.Join(",", l.Machine.Tags)}"
                                   : $"{l.Text}/{l.On}/{l.IsRing}/{l.Note}/{l.IsOpen}/{l.Project?.Light}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
                 $"||{string.Join(",", view.Tools.Select(l => l.Text))}||{view.HiddenCount}/{q.ShowHidden}";
             return view;
+        }
+
+        /// <summary>The line Enter takes: the one whose name fits the typed text best, of equals the first; null when nothing is typed.</summary>
+        public static PanelLine BestMatch(PanelView view, string search)
+        {
+            search = (search ?? "").Trim();
+            if (search.Length == 0) return null;
+            int Rank(string name) =>
+                name.Equals(search, StringComparison.CurrentCultureIgnoreCase) ? 0
+                : name.StartsWith(search, StringComparison.CurrentCultureIgnoreCase) ? 1
+                : Regex.IsMatch(name, @"\b" + Regex.Escape(search), RegexOptions.IgnoreCase) ? 2
+                : name.Contains(search, StringComparison.CurrentCultureIgnoreCase) ? 3
+                : 4;   // found by a tag, an engine or a project
+            return view.Boxes.SelectMany(b => b.Lines).Where(l => l.Machine != null || l.Peer != null)
+                .OrderBy(l => new[] { l.Text, l.Machine?.DisplayName }.Where(n => n != null).Min(Rank)).FirstOrDefault();
         }
 
         private static bool IsOffline(PanelLine l) => l.On == false;

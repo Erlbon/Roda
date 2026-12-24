@@ -50,9 +50,6 @@ namespace Roda.ActionCentre
             return sb.Append(_options.AllDesktops).ToString();
         }
 
-        private Brush IconFore => (TryFindResource("RodaBarText") as Brush) ?? Brushes.White;
-        private Brush IconBack => (TryFindResource("RodaSurfaceBack") as Brush) ?? Brushes.Black;
-
         /// <summary>The icons of the desktops a running program's windows are on (1824B), up to three, or "all".</summary>
         private void AddDesktopMarks(Panel end, ProgramLine line)
         {
@@ -60,7 +57,7 @@ namespace Roda.ActionCentre
             if (service == null || !ManyDesktops) return;
             if (line.Windows.Count > 0 && line.Windows.All(w => w.OnEveryDesktop))
             {
-                var all = DesktopIcon.MakeEvery(IconFore, 18);
+                var all = DesktopIcon.MakeEvery("RodaBarText", 18);
                 all.Margin = new Thickness(6, 0, 0, 0);
                 all.ToolTip = "On every desktop";
                 end.Children.Add(all);
@@ -71,7 +68,7 @@ namespace Roda.ActionCentre
             {
                 DesktopInfo d = service.Desktops.FirstOrDefault(x => x.Id == id);
                 if (d == null) continue;
-                FrameworkElement icon = DesktopIcon.Make(d.Number, d.IsCurrent, IconFore, IconBack, 20);
+                FrameworkElement icon = DesktopIcon.Make(d.Number, d.IsCurrent, "RodaBarText", "RodaSurfaceBack", 20);
                 var holder = new Border { Child = icon, Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent, ToolTip = d.DisplayName };
                 end.Children.Add(holder);
             }
@@ -103,7 +100,7 @@ namespace Roda.ActionCentre
             {
                 if (on.Count == 1 && on.Contains(d.Id)) continue;   // where it already is
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                FrameworkElement icon = DesktopIcon.Make(d.Number, d.IsCurrent, IconFore, IconBack, 20);
+                FrameworkElement icon = DesktopIcon.Make(d.Number, d.IsCurrent, "RodaBarText", "RodaSurfaceBack", 20);
                 icon.Margin = new Thickness(0, 0, 8, 0);
                 row.Children.Add(icon);
                 row.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center });

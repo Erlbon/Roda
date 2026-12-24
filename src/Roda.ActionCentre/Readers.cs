@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 
 namespace Roda.ActionCentre
@@ -30,7 +31,7 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("Action centre: CPU temperature not available: " + ex.Message);
+                ShellLogger.Warning("Action centre: CPU temperature not available: " + ex.Message);
                 return null;
             }
         }
@@ -82,7 +83,7 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("Action centre: Windows Update check failed: " + ex.Message);
+                ShellLogger.Warning("Action centre: Windows Update check failed: " + ex.Message);
                 return null;
             }
         }

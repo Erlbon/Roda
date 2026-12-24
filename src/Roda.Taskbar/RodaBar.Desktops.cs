@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using System.Windows.Media;
 using Roda.VirtualDesktops;
 
 namespace Roda.Taskbar
@@ -60,9 +59,7 @@ namespace Roda.Taskbar
                 entry.DesktopMark = null;
                 return;
             }
-            Brush fore = (TryFindResource("RodaBarText") as Brush) ?? Brushes.White;
-            Brush back = (TryFindResource("RodaBarRise") as Brush) ?? Brushes.Black;
-            FrameworkElement icon = DesktopIcon.Make(number, filled: false, fore, back, 16);
+            FrameworkElement icon = DesktopIcon.Make(number, filled: false, "RodaBarText", "RodaBarRise", 16);
             icon.ToolTip = $"On {name}";
             entry.DesktopMark = icon;
         }

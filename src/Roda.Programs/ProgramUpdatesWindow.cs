@@ -221,10 +221,7 @@ namespace Roda.Programs
             string text = F("Only the name links \"{0}\" on this PC ({1}) to the package {2}/{3}.", p.Name, p.LocalId, p.Source, p.Id)
                 + Environment.NewLine + Environment.NewLine
                 + L("Update it only if it is that program. If it is something else with the same name, the update could replace it.");
-            var answer = new TaskCompletionSource<bool?>();
-            RodaMessage.ShowOkCancel(text, L("Check the program"), RodaMessageImage.Default, L("It is that program"), L("Cancel"),
-                result => answer.TrySetResult(result));
-            if (await answer.Task != true) return;
+            if (!await RodaMessage.AskAsync(this, text, L("Check the program"), RodaMessageImage.Default, L("It is that program"))) return;
             await ChangeAsync(new[] { p }, each => CapioClient.ConfirmAsync(each.Key));
         }
 

@@ -339,11 +339,12 @@ namespace Roda.MenuBar
                 Problem(L("Hyper-V cannot use this kind of disk as it is, and no converter is on this PC (qemu-img, part of QEMU). Roda brings none."));
                 return null;
             }
-            if (MessageBox.Show(this, L("Hyper-V cannot use this disk as it is. Convert it with qemu-img to a new .vhdx file beside it? The original is not changed."),
-                    Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return null;
-            Busy(true, L("Converting..."));
+            Busy(true, (string)_make.Content);   // the window stays usable behind the question
             try
             {
+                if (!await RodaMessage.AskAsync(this, L("Hyper-V cannot use this disk as it is. Convert it with qemu-img to a new .vhdx file beside it? The original is not changed."),
+                    Title, RodaMessageImage.Default, L("Convert"))) return null;
+                _make.Content = L("Converting...");
                 return await Task.Run(() => NewMachine.ConvertToVhdx(qemuImg, file, _closing.Token));
             }
             catch (OperationCanceledException)
@@ -420,7 +421,7 @@ namespace Roda.MenuBar
                 }
                 string question = L("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?",
                     part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, Roda.Common.Updates.UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, manager.FolderOf(part));
-                if (MessageBox.Show(this, question, L("Add a part"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return false;
+                if (!await RodaMessage.AskAsync(this, question, L("Add a part"), RodaMessageImage.Default, L("Download"))) return false;
                 string error = await manager.InstallAsync(part, new Progress<double>(p => _make.Content = L("Downloading {0}... {1} %", part.ShownName, Math.Round(p * 100))));
                 if (error != null)
                 {

@@ -161,6 +161,7 @@ namespace Roda
             // Roda addition (7 Dec 2026): Roda's own English texts shown in the chosen language (texts.json)
             Roda.Common.Localization.AutoTranslate.Install();
             Roda.Common.Localization.AccessibleNames.Install();   // 10 Dec 2026 (W2): tooltips become the names a screen reader speaks
+            Roda.Common.IconFrame.InstallKeys();
             Roda.SupportingClasses.OwnerOnlyDialogs.Install();
             // 10 Dec 2026 (W1): the status panel's alert list is bound, which AutoTranslate leaves alone, so its items translate themselves
             Roda.ActionCentre.AlertItem.Translate = Roda.Common.Localization.DisplayString.Translate;

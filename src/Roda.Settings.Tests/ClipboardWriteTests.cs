@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Windows;
 using Roda.Common;
 using Xunit;
 
@@ -48,6 +49,16 @@ namespace Roda.Settings.Tests
         public void Another_error_is_the_callers_to_see()
         {
             Assert.Throws<ArgumentException>(() => ClipboardWrite.Try(() => throw new ArgumentException("not the clipboard's doing"), wait: _ => { }));
+        }
+
+        // 24 Dec 2026: "New password" copied a password that stayed in the clipboard history
+        [Fact]
+        public void A_copied_password_asks_every_clipboard_history_to_leave_it_alone()
+        {
+            DataObject data = ClipboardWrite.SecretData("a made-up password");
+            Assert.Equal("a made-up password", data.GetText());
+            foreach (string format in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" })
+                Assert.Equal(new byte[4], ((System.IO.MemoryStream)data.GetData(format)).ToArray());
         }
     }
 }

@@ -95,6 +95,7 @@ namespace Roda.MenuBarExtensions
                 KeyboardMenu.ToolTip = $"Keyboard: layout {layoutCode}. Click to change.";
                 currentText.Text = $"Now: layout {layoutCode} (not in the list). Click a layout to switch.";
             }
+            Roda.Common.Localization.AccessibleNames.Apply(KeyboardMenu);
         }
 
         private void KeyboardMenu_SubmenuOpened(object sender, RoutedEventArgs e)

@@ -88,6 +88,7 @@ namespace Roda.Common.Localization
 
         private static string FirstText(DependencyObject d)
         {
+            if (d is UIElement { Visibility: not Visibility.Visible }) return null;
             if (d is TextBlock tb && !string.IsNullOrWhiteSpace(tb.Text)) return tb.Text;
             if (d is AccessText at && !string.IsNullOrWhiteSpace(at.Text)) return at.Text;
             if (d is ContentControl cc)

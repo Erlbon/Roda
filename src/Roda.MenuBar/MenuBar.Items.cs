@@ -45,6 +45,7 @@ namespace Roda.MenuBar
             setupProgramsMenu();
             setupPlacesMenu();
             setupMachinesMenu();   // 2120
+            setupTaskMenu();
 #if RODAPE
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
 #endif
@@ -252,9 +253,7 @@ namespace Roda.MenuBar
         /// how it runs on this PC; under it, only while an update is ready, the line that opens Updates (3024A).</summary>
         private void AddRodaCard()
         {
-            var wheel = new WheelMark();
-            wheel.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");
-            wheel.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");
+            var wheel = new WheelMark("MenuItemForeground");
             var name = new TextBlock { Text = string.Format("Roda {0}", Spokes.SpokeManager.Instance.RodaVersion), FontSize = 17, FontWeight = FontWeights.SemiBold };
             var about = new TextBlock
             {
@@ -302,29 +301,6 @@ namespace Roda.MenuBar
             return heading;
         }
 
-        /// <summary>A plain name for each command id, for the Settings list (the menu itself uses the command's label).</summary>
-        public static string RodaMenuCommandName(string id)
-        {
-            switch (id)
-            {
-                case "OpenRodaSettings": return "Roda settings";
-                case "ShowWhatIsWhere": return "What is where...";
-                case "CheckThisPc": return "Check this PC";
-                case "ShowPowerTools": return "Power tools";
-                case "ShowRunDialog": return "Run...";
-                case "StartTaskManager": return "Task Manager";
-                case "Sleep": return "Sleep";
-                case "Hibernate": return "Hibernate";
-                case "Lock": return "Lock";
-                case "LogOff": return "Sign out";
-                case "SwitchUser": return "Switch user";
-                case "Restart": return "Restart";
-                case "ShutDown": return "Shut down";
-                case "ExitRoda": return "Exit Roda";
-                default: return id;
-            }
-        }
-
         private void AddOwnRodaMenuEntries()
         {
             foreach (string line in _settings.RodaMenuEntries)
@@ -337,7 +313,7 @@ namespace Roda.MenuBar
                 }
                 if (string.IsNullOrWhiteSpace(entry.Target)) continue;
                 string label = string.IsNullOrWhiteSpace(entry.Label) ? System.IO.Path.GetFileNameWithoutExtension(entry.Target) : entry.Label;
-                var item = RodaMenuLine(null, label.Replace("_", "__"));
+                var item = RodaMenuLine(null, label);
                 item.Click += (s, e) => LaunchMenuFileEntry("Roda menu", entry.Target, entry.Arguments);
                 RodaMenu.Items.Add(item);
             }

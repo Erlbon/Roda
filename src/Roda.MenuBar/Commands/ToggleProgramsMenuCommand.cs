@@ -6,7 +6,6 @@ using Roda.Infrastructure.ObjectModel;
 using Roda.MenuBar.Services;
 using System;
 using System.Collections.Generic;
-using Roda.Common.Helpers;
 
 namespace Roda.MenuBar.Commands
 {
@@ -53,16 +52,10 @@ namespace Roda.MenuBar.Commands
                 return false;
             }
 
-            foreach (MenuBar menuBar in _windowService.Windows)
-            {
-                if (!_settings.EnableMenuBarMultiMon || CursorHelper.IsCursorOnScreen(menuBar.Screen))
-                {
-                    menuBar.ToggleProgramsMenu();
-                    return true;
-                }
-            }
-
-            return false;
+            MenuBar menuBar = _windowService.BarForKey(bar => bar.HasProgramsMenu);
+            if (menuBar == null) return false;
+            menuBar.ToggleProgramsMenu();
+            return true;
         }
 
         public void Dispose()

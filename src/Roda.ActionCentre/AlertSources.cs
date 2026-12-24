@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 
 namespace Roda.ActionCentre
 {
@@ -73,7 +74,7 @@ namespace Roda.ActionCentre
                 {
                     // 3225B: Spoke-Vigil judges what is new; if it cannot, the alert is the plain one (the entry is already seen)
                     try { judged = StartupList.Judge(newStartup); }
-                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: Vigil could not judge a new startup item: " + ex.Message); }
+                    catch (Exception ex) { ShellLogger.Warning("Action centre: Vigil could not judge a new startup item: " + ex.Message); }
                 }
 #else
                 List<StartupEntry> newStartup = null;
@@ -123,7 +124,7 @@ namespace Roda.ActionCentre
                     result.Add((key, a));
                 }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: disk check failed: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: disk check failed: " + ex.Message); }
             return result;
         }
 
@@ -171,7 +172,7 @@ namespace Roda.ActionCentre
             a.Act = () =>
             {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsupdate") { UseShellExecute = true }); }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: Windows Update did not open: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Action centre: Windows Update did not open: " + ex.Message); }
             };
         }
 

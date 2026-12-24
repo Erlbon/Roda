@@ -109,6 +109,12 @@ namespace Roda.MenuBarExtensions
             InitializeComponent();
             this.KeepInWorkArea();
             SetResourceReference(StyleProperty, "RodaDialogWindow");
+            var line = new Style(typeof(ListViewItem), TryFindResource("SettingsListViewItem") as Style);
+            line.Triggers.Add(new DataTrigger   // the connected network's own access points
+            {
+                Binding = new Binding(nameof(AccessPoint.Yours)), Value = true, Setters = { new Setter(FontWeightProperty, FontWeights.SemiBold) },
+            });
+            lstPoints.ItemContainerStyle = line;
             foreach (Column c in Columns)
                 columns.Columns.Add(ReferenceEquals(c, Columns[0])
                     ? new GridViewColumn { Width = c.Width, CellTemplate = NameWithDot() }

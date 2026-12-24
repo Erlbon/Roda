@@ -9,7 +9,6 @@ namespace Roda.AppGrabber {
 
     public class CategoryList : ObservableCollection<Category> {
 
-        public const int MIN_CATEGORIES = 3;
         public event EventHandler<EventArgs> CategoryChanged;
 
         /// <summary>
@@ -119,23 +118,6 @@ namespace Roda.AppGrabber {
         private void Category_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
             OnCategoryChanged(sender, new EventArgs());
-        }
-
-        /// <summary>
-        /// Changes the index of the specified Category by the specified amount.
-        /// Returns false if the index is outside the bounds of the list. Otherwise, true.
-        /// </summary>
-        /// <param name="category">Category to move.</param>
-        /// <param name="delta">Number of places to move relative to starting index.</param>
-        public bool MoveCategory(Category category, int delta) {
-            int currentIndex = IndexOf(category);
-            int requestedIndex = currentIndex + delta;
-            if (requestedIndex < MIN_CATEGORIES || requestedIndex > Count - 1) {
-                return false;
-            } else {
-                Move(currentIndex, requestedIndex);
-            }
-            return true;
         }
 
         public ObservableCollection<ApplicationInfo> FlatList {

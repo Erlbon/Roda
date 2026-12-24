@@ -145,13 +145,10 @@ namespace Roda
                     }
                     // 2773: the first part put in the Roda folder asks where that is, once
                     if (manager.InRodaFolder(part) && !Roda.MenuBar.RodaFolderQuestion.EnsureChosen(this)) { status.Text = ""; return; }
-                    var answer = new System.Threading.Tasks.TaskCompletionSource<bool>();
-                    RodaMessage.ShowOkCancel(this,
+                    if (!await RodaMessage.AskAsync(this,
                         string.Format(DisplayString.Translate("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
                             part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, Roda.Common.Updates.UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, manager.FolderOf(part)),
-                        DisplayString.Translate("Add a part"), RodaMessageImage.Default, DisplayString.Translate("Download"), DisplayString.Translate("Cancel"),
-                        result => answer.TrySetResult(result == true));
-                    if (!await answer.Task) { status.Text = ""; return; }
+                        DisplayString.Translate("Add a part"), RodaMessageImage.Default, DisplayString.Translate("Download"))) { status.Text = ""; return; }
                     string what = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName);
                     var progress = new Progress<double>(p => status.Text = $"{what}... {Math.Round(p * 100)} %");
                     string error = await manager.InstallAsync(part, progress);

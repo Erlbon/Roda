@@ -3,7 +3,7 @@
 //
 // When Roda starts as the logon shell, it first starts a second copy of Roda.exe as a watchdog ("/watchdog=<pid>").
 // The watchdog has no window and waits for the shell copy to end, asking its windows for an answer every few seconds:
-//  - Windows shutting down / signing out: done;
+//  - Windows shutting down / signing out: done, unless the person calls it off: Roda starts again;
 //  - exit code 1 (Roda ended on purpose, see RodaApplication.OnExit; /quit): the rescue panel (2816A), unless another Roda is
 //    already running; any other code is not on purpose (ExitCodes, 12 Dec 2026: "gave up" and "restarting" no longer give 1);
 //  - Roda restarted itself (for example after a render-thread failure) and the new copy is there: watch that one;
@@ -35,6 +35,7 @@ namespace Roda
     {
         private const string WatchdogArg = "/watchdog=";
         private const string MutexName = "Roda.Watchdog";
+        private const string LeaveEventName = "Roda.Watchdog.Leave";
         private const string BesideArg = "/beside=true";
         private static readonly TimeSpan TakeOverWait = TimeSpan.FromSeconds(5);
         private const int IntentionalExitCode = ExitCodes.Intentional;
@@ -50,6 +51,9 @@ namespace Roda
         [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr handle, out uint code);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
         [DllImport("kernel32.dll")] private static extern bool TerminateProcess(IntPtr handle, uint code);
+        [DllImport("kernel32.dll")] private static extern bool SetProcessShutdownParameters(uint level, uint flags);
+        private const uint CloseAfterOthers = 0x100;   // other programs have 0x280, and Windows closes the highest first
+        private const uint SHUTDOWN_NORETRY = 1;
         private const uint PROCESS_TERMINATE = 0x0001;
         private const uint SYNCHRONIZE = 0x00100000;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -98,16 +102,26 @@ namespace Roda
             }
         }
 
+        /// <summary>The watchdog ends quietly when this Roda does. For the move of Roda's folder: both run from the folder, and
+        /// the window that moves it starts Roda again.</summary>
+        internal static void EndWithRoda()
+        {
+            if (!EventWaitHandle.TryOpenExisting(LeaveEventName, out EventWaitHandle leave)) return;
+            using (leave) leave.Set();
+        }
+
         /// <summary>Called first in Main of a normal start: the Shift escape, then the watchdog's start.
         /// True means "stop here" (Explorer was started instead of Roda).</summary>
         internal static bool BeforeShellStart(string[] args)
         {
-            // Not a restart of Roda, and not forced either way on the command line. Card 2828: a start beside Explorer
-            // gets a watchdog too; the Shift escape and the sign-in history are about the logon start only.
-            if (HasArg(args, "restart") || HasArg(args, "noshell")) return false;
+            // Not forced either way on the command line. Card 2828: a start beside Explorer gets a watchdog too; the Shift
+            // escape and the sign-in history are about the logon start only. A restarted Roda has its watchdog already,
+            // but not after a move of Roda's folder (EndWithRoda).
+            if (HasArg(args, "noshell")) return false;
             bool besideExplorer = WindowsAppsHost.AnotherShell();
+            bool logon = !besideExplorer && !HasArg(args, "restart");
 
-            if (!besideExplorer && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0)
+            if (logon && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0)
             {
                 Log("Shift held at logon: Explorer started instead of Roda.");
                 StartExplorer();
@@ -116,11 +130,11 @@ namespace Roda
 
             if (IsWatching)
             {
-                if (!besideExplorer) StartedAgain = true;
+                if (logon) StartedAgain = true;
                 return false;
             }
 
-            if (!besideExplorer && !SafeMode.On && SignInHistory.EndedInExplorer(SignInHistory.DefaultFile) >= SignInHistory.ExplorerSignInsBeforeSafeMode)
+            if (logon && !SafeMode.On && SignInHistory.EndedInExplorer(SignInHistory.DefaultFile) >= SignInHistory.ExplorerSignInsBeforeSafeMode)
             {
                 Log("The last sign-ins ended in Explorer: Roda starts in safe mode.");
                 SafeMode.On = true;
@@ -150,6 +164,8 @@ namespace Roda
         {
             using var mutex = new Mutex(true, MutexName, out bool first);
             if (!first) return 0;   // one watchdog per session
+            using var leave = new EventWaitHandle(false, EventResetMode.ManualReset, LeaveEventName);
+            SetProcessShutdownParameters(CloseAfterOthers, SHUTDOWN_NORETRY);   // still here when another program's unsaved work stops the shutdown
 
             // The Win32 handle, opened at once: .NET's Process.ExitCode only works for a process it started itself
             // (found in the laptop test, 2 Dec 2026), and the handle keeps the exit code readable after the end.
@@ -160,6 +176,31 @@ namespace Roda
             var rule = new WatchdogRule(startedSafe, Environment.TickCount64);
             // the history is about what a sign-in ended in (Roda or Explorer as the shell); beside Explorer it is not touched
             void RecordWell() { if (!besideExplorer) SignInHistory.RecordWell(history); }
+            bool StartRoda(string args)
+            {
+                try
+                {
+                    using var started = Process.Start(new ProcessStartInfo(ExePath, args) { UseShellExecute = false });
+                    if (started == null) throw new InvalidOperationException("no process");
+                    shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, started.Id);
+                    if (shell == IntPtr.Zero) throw new InvalidOperationException("no handle to the new copy");
+                    pid = started.Id;
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    if (besideExplorer)
+                    {
+                        Log($"Could not start Roda again ({ex.Message}) beside Explorer.");
+                        TellStopped();
+                        return false;
+                    }
+                    Log($"Could not start Roda again ({ex.Message}): Explorer started.");
+                    SignInHistory.RecordExplorer(history);
+                    StartExplorer();
+                    return false;
+                }
+            }
             while (true)
             {
                 WaitForEnd(shell, pid);
@@ -173,21 +214,25 @@ namespace Roda
                     return 0;
                 }
                 int code = unchecked((int)exitCode);
-
-                if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0)
+                if (leave.WaitOne(0))
                 {
                     RecordWell();
                     return 0;
                 }
 
                 // 2816A: an end on purpose (/quit, the developer channel's quit, "End task") leaves the rescue panel, never an
-                // empty screen. The wait below also lets a sign-out that has only just begun show itself (SM_SHUTTINGDOWN).
+                // empty screen. The wait below also lets a sign-out that has only just begun show itself.
                 bool onPurpose = code == IntentionalExitCode;
-                int other = WaitForOtherRoda(TakeOverWait);
-                if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0)
+                bool leavingAtOnce = SessionIsEnding;
+                int other = leavingAtOnce ? 0 : WaitForOtherRoda(TakeOverWait);
+                if (leavingAtOnce || SessionIsEnding)
                 {
-                    if (onPurpose) RecordWell();
-                    return 0;
+                    if (leavingAtOnce || onPurpose) RecordWell();
+                    WaitUntilCalledOff();
+                    Log("The sign-out or shutdown was called off: starting Roda again.");
+                    if (!besideExplorer && WindowsAppsHost.AnotherShell()) return 0;
+                    if (!StartRoda("/restart=true")) return 0;
+                    continue;
                 }
 
                 WatchdogStep step = WatchdogStep.Explorer;
@@ -239,8 +284,14 @@ namespace Roda
                 {
                     if (!onPurpose) Log($"Roda ended again (exit code 0x{code:X8}) in safe mode: the rescue panel.");
                     RescueChoice choice = RescuePanel.Show(RodaPaths.LogsFolder);
+                    while (choice == RescueChoice.Leaving)
+                    {
+                        SpinWait.SpinUntil(() => SessionIsEnding, TimeSpan.FromSeconds(10));   // shutdown.exe has only just been asked
+                        WaitUntilCalledOff();
+                        Log("The sign-out or shutdown was called off: the rescue panel again.");
+                        choice = RescuePanel.Show(RodaPaths.LogsFolder);
+                    }
                     Log($"Rescue panel: {choice}.");
-                    if (choice == RescueChoice.Leaving) return 0;
                     if (choice == RescueChoice.Explorer)
                     {
                         if (!onPurpose) SignInHistory.RecordExplorer(history);
@@ -252,32 +303,21 @@ namespace Roda
                 }
                 else if (safe) Log($"Roda ended unexpectedly (exit code 0x{code:X8}) again soon after: starting it in safe mode.");
                 else Log($"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
-                try
-                {
-                    // /restart=true: no second run of the startup programs, and no second watchdog. The unexpected end tells
-                    // the new copy so (3057A); a start from the rescue panel does not.
-                    string args = safe ? "/restart=true " + SafeMode.Argument
-                        : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + Program.AfterErrorArgument;
-                    using var started = Process.Start(new ProcessStartInfo(ExePath, args) { UseShellExecute = false });
-                    if (started == null) throw new InvalidOperationException("no process");
-                    shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, started.Id);
-                    if (shell == IntPtr.Zero) throw new InvalidOperationException("no handle to the new copy");
-                    pid = started.Id;
-                }
-                catch (Exception ex)
-                {
-                    if (besideExplorer)
-                    {
-                        Log($"Could not start Roda again ({ex.Message}) beside Explorer.");
-                        TellStopped();
-                        return 0;
-                    }
-                    Log($"Could not start Roda again ({ex.Message}): Explorer started.");
-                    SignInHistory.RecordExplorer(history);
-                    StartExplorer();
-                    return 0;
-                }
+                // /restart=true: no second run of the startup programs. The unexpected end tells the new copy so (3057A); a
+                // start from the rescue panel does not.
+                string args = safe ? "/restart=true " + SafeMode.Argument
+                    : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + Program.AfterErrorArgument;
+                if (!StartRoda(args)) return 0;
             }
+        }
+
+        private static bool SessionIsEnding => GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
+
+        /// <summary>Windows asks each program before it ends the session, and Roda ends at the question. When another program has
+        /// unsaved work the person can still stay ("Cancel"); otherwise Windows ends this process while it waits here.</summary>
+        private static void WaitUntilCalledOff()
+        {
+            while (SessionIsEnding) Thread.Sleep(250);
         }
 
         /// <summary>The one message beside Explorer (card 2828): Roda will not start again by itself.</summary>

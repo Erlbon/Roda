@@ -6,11 +6,11 @@
 
 #if !RODAPE
 using System;
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using ManagedShell.Common.Logging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -63,7 +63,7 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Reel: no engine: " + ex.Message);
+                ShellLogger.Warning("Reel: no engine: " + ex.Message);
                 Content = new TextBlock
                 {
                     Text = $"Edge's web engine (WebView2) could not be started: {ex.Message}",

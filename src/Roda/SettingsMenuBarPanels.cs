@@ -116,12 +116,11 @@ namespace Roda
 
             pnlRodaMenu.Children.Add(new TextBlock { Text = "Roda's own entries:", Margin = new Thickness(5, 6, 5, 2) });
             var ticks = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
-            // the extensions' own entries are hidden by their header (MenuBar skips a header in RodaMenuHidden); the
-            // Settings page has no IRodaApplication, so the known ones are listed here
-            string[] extensionEntries = { "Find files..." };
-            foreach (string id in MenuBar.MenuBar.RodaMenuCommandIds.Where(x => !string.IsNullOrEmpty(x)).Concat(extensionEntries))
+            // the extensions' own entries are hidden by their header (MenuBar skips a header in RodaMenuHidden)
+            foreach ((string id, string name) in MenuBar.MenuBar.RodaMenuCommandIds
+                .Select(id => _commandService.Commands.FirstOrDefault(c => c.Identifier == id)).Where(c => c != null).Select(c => (c.Identifier, c.Label))
+                .Concat(_rodaApplication.RodaMenu.Select(x => (x.Header, x.Header))))
             {
-                string name = extensionEntries.Contains(id) ? id : MenuBar.MenuBar.RodaMenuCommandName(id);
                 var tick = new CheckBox { Content = new Label { Content = name }, MinWidth = 170, Margin = new Thickness(0, 1, 6, 1) };
                 tick.IsChecked = !_settings.RodaMenuHidden.Contains(id);
                 string captured = id;
@@ -221,6 +220,7 @@ namespace Roda
                 MenuBarScreenMode mode = MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon);
                 double w = screen.Bounds.Width * scale - 4, h = screen.Bounds.Height * scale - 4;
                 var face = new Grid { Width = w, Height = h };
+                var box = new DecoBorder { Child = face };
                 // an outline on the page's own background, so the theme's text stays readable (live check, 6 Dec 2026)
                 var outline = new Rectangle { StrokeThickness = 1.5, Fill = Brushes.Transparent, RadiusX = 3, RadiusY = 3 };
                 outline.SetResourceReference(Shape.StrokeProperty, "SettingsText");
@@ -239,13 +239,13 @@ namespace Roda
                     string device = screen.DeviceName;
                     void next() => _settings.MenuBarScreenModes = MenuBarScreenModes.Set(_settings.MenuBarScreenModes, device, MenuBarScreenModes.Next(mode));
                     face.MouseLeftButtonUp += (s, e) => next();
-                    IconFrame.MakeKeyboardButton(face, next, string.Format(AutoTranslate.Text("Screen {0}: change the menu bar"), n),
+                    IconFrame.MakeKeyboardButton(box, next, string.Format(AutoTranslate.Text("Screen {0}: change the menu bar"), n),
                         focused => outline.SetResourceReference(Shape.StrokeProperty, focused ? "RodaBarAmber" : "SettingsText"));
-                    System.Windows.Automation.AutomationProperties.SetItemStatus(face, mode == MenuBarScreenMode.Full ? AutoTranslate.Text("Full bar") : mode == MenuBarScreenMode.Short ? AutoTranslate.Text("Short bar") : AutoTranslate.Text("No bar"));
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(box, mode == MenuBarScreenMode.Full ? AutoTranslate.Text("Full bar") : mode == MenuBarScreenMode.Short ? AutoTranslate.Text("Short bar") : AutoTranslate.Text("No bar"));
                 }
-                Canvas.SetLeft(face, (screen.Bounds.Left - left) * scale + 2);
-                Canvas.SetTop(face, (screen.Bounds.Top - top) * scale + 2);
-                canvas.Children.Add(face);
+                Canvas.SetLeft(box, (screen.Bounds.Left - left) * scale + 2);
+                Canvas.SetTop(box, (screen.Bounds.Top - top) * scale + 2);
+                canvas.Children.Add(box);
             }
             pnlScreens.Children.Add(canvas);
         }

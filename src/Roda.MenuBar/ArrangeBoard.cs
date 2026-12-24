@@ -9,7 +9,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -149,28 +148,11 @@ namespace Roda.MenuBar
         };
 
 #if !RODAPE
-        /// <summary>The menus that are on the bar, in the saved order.</summary>
-        private List<(string Id, string Name)> Menus()
-        {
-            var shown = new Dictionary<string, (bool On, string Name)>
-            {
-                [MenuBarItemOrder.Programs] = (_settings.EnableProgramsMenu, DisplayString.sProgramsMenu),
-                [MenuBarItemOrder.Places] = (_settings.EnablePlacesMenu, DisplayString.sPlacesMenu),
-                [MenuBarItemOrder.Machines] = (_settings.EnableMachinesMenu, "Machines"),
-                [MenuBarItemOrder.Tasks] = (_settings.EnableTaskMenu, "Tasks"),
-                [MenuBarItemOrder.SettingsMenu] = (_settings.EnableSettingsMenu, "Settings")
-            };
-            return MenuBarItemOrder.Parse(_settings.MenuBarItemOrder).Where(id => shown.TryGetValue(id, out var menu) && menu.On)
-                .Select(id => (id, shown[id].Name)).ToList();
-        }
-
         private void AddMenus()
         {
-            var menus = Menus();
+            var menus = MenuBarItemSwitches.Menus(_settings);
             var chips = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-            var wheel = new WheelMark { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            wheel.SetResourceReference(WheelMark.InkProperty, "RodaBarText");
-            wheel.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");
+            var wheel = new WheelMark("RodaBarText") { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             chips.Children.Add(new Border
             {
                 Child = wheel, Width = 36, Height = _showNames ? 30 : 36, Margin = new Thickness(0, 0, 4, 4), Opacity = 0.4,
@@ -180,10 +162,8 @@ namespace Roda.MenuBar
             {
                 int at = i;
                 var (id, name) = menus[i];
-                FrameworkElement icon = id == MenuBarItemOrder.Tasks ? new LoadBars() : IconSets.Icon(id);
-                icon.SetResourceReference(TextElement.ForegroundProperty, "RodaBarText");
                 double size = _showNames ? 16 : 20;
-                chips.Children.Add(Chip(new Viewbox { Child = icon, Width = size, Height = size }, id, name, BarOnly, Row.Menus, chip => OpenMenuBox(chip, menus, at)));
+                chips.Children.Add(Chip(new Viewbox { Child = MenuBarItemSwitches.MenuIcon(id), Width = size, Height = size }, id, name, BarOnly, Row.Menus, chip => OpenMenuBox(chip, menus, at)));
             }
             AddZone("Menus on the left", chips, (zone, e) => DraggedMenu(e, menus) != null, (zone, e) =>
             {

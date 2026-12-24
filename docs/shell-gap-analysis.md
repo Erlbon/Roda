@@ -41,10 +41,10 @@ Status words:
 | Be the logon shell (Winlogon `Shell`), switch back | Has | `ShellSwitch.cs` | - |
 | Run the Run/RunOnce keys and Startup folders | Part | ManagedShell `StartupRunner`. 13 Dec: Edge's Run entry ran; Windows Security's tray program (machine Run key) was not running after sign-in. 16 Dec: no fix for that in the code; the Startup list window (PRs #319-#329) shows and turns off entries, it does not start them. VM re-test | - |
 | Signal "shell ready" to Windows | Has | `ShellHelper.SetShellReadyEvent` | - |
-| Restart after a crash, fall back to Explorer | Part | `Watchdog.cs` is now a ladder: restart, safe mode, then a rescue panel (`RescuePanel.cs`), then Explorer; a crash is also counted when Windows restarts Roda first (63c65e36), which fits the 13 Dec symptom (two kills 12 s apart, no Explorer). Shift at sign-in starts Explorer (not retried). 19 Dec: tried in the VM 18 Dec (round 2820 below): one kill restarts Roda, a second soon after brings up the rescue panel, and Explorer starts when chosen. Still open: Shift at sign-in, which needs a real keyboard | 482 |
+| Restart after a crash, fall back to Explorer | Part | `Watchdog.cs` is now a ladder: restart, safe mode, then a rescue panel (`RescuePanel.cs`), then Explorer; a crash is also counted when Windows restarts Roda first (63c65e36), which fits the 13 Dec symptom (two kills 12 s apart, no Explorer). Shift at sign-in starts Explorer (not retried). 19 Dec: tried in the VM 18 Dec (round 2820 below): one kill restarts Roda, a second soon after brings up the rescue panel, and Explorer starts when chosen. Still open: Shift at sign-in, which needs a real keyboard. 24 Dec: killed once, Roda is ready again after 9 s (VM round of 24 Dec below) | 482 |
 | Replace a bar that hangs (not crashed) | Part | Built 14 Dec: `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, so the ladder takes over. It does not replace one bar alone. Not tried live | 934 |
 | Broadcast `TaskbarCreated` so tray icons come back | Has | ManagedShell notification area (not re-read 16 Dec) | - |
-| Lock, sign out, sleep, hibernate, restart, shut down | Has | System menu, ManagedShell `PowerHelper`/`ShellHelper`. 19 Dec: VM 18 Dec (Z03), typed in the search: sign out, restart and shut down each ask first and work | 483 |
+| Lock, sign out, sleep, hibernate, restart, shut down | Has | System menu, ManagedShell `PowerHelper`/`ShellHelper`. 19 Dec: VM 18 Dec (Z03), typed in the search: sign out, restart and shut down each ask first and work. 24 Dec: called off on Windows' screen because a program has unsaved work, each of the three left no shell; fixed in PR 630 and tried in the VM (round of 24 Dec below) | 483 |
 | Switch user | Has | 16 Dec: "Switch user" in the Roda menu's This PC box and typed in the search ("switch user", "bytt bruker"); it goes to the sign-in screen and keeps the session. 19 Dec: VM 18 Dec (Z04), it went to the sign-in screen and back to the same bars; programs staying open was not tried | 885 |
 | Alt+F4 on the desktop opens Shut down | Part | Code is there (`Desktop.xaml.cs`, from Cairo); untested, so one box on every press is not shown | 901 |
 | Ctrl+Alt+Del screen, UAC prompts | Has | Windows' own (Winlogon, consent.exe); not the shell's job | - |
@@ -82,7 +82,7 @@ Status words:
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| One button per window, state, close | Has | RodaBar, plus own EnumWindows sweep; a "flat entries" option (PR #334). End task on the button's menu since 16 Dec (871) | - |
+| One button per window, state, close | Has | RodaBar, plus own EnumWindows sweep; a "flat entries" option (PR #334). End now on the button's menu since 16 Dec (871; "End task" until 24 Dec) | - |
 | Not-responding and attention states | Has | `IsHungAppWindow`, HSHELL_FLASH | - |
 | Bar on every screen, windows per screen | Has | ManagedShell 0.0.374 | 491, 907 |
 | Reserve screen space (app bar) | Has | ManagedShell app bar (not re-read 16 Dec) | - |
@@ -93,7 +93,7 @@ Status words:
 | Middle-click new copy, Ctrl+Shift as admin | Part | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. VM 17 Dec (E01): Notepad works, both ways. On a File Explorer window no new window opened, but Roda started a stray explorer.exe (parent Roda, no window), which ran RunOnce and popped up a cmd.exe window. Fixed in code 17 Dec (File Explorer and Store windows now start nothing, also for Shift+Win+N and the administrator line). VM 17 Dec, by keyboard only: Shift+Win+1 on an Explorer window started nothing visible (no cmd window, no new window) while Shift+Win+2 on Notepad opened a second copy; the middle-click itself and the process list are not yet checked, so the row stays Part | 868 |
 | Drag a file over a button | Part | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. VM 17 Dec (E03): the button part works and nothing is dropped. The Show desktop part could not be tried: with the status rail on the right the bar has no Show desktop button (it is a right-click on the Desktop 1 button since 16 Dec), so the drag only works where the bar shows its own foot | 869 |
 | Progress strip and overlay badge (`ITaskbarList3`) | Has | 16 Dec: the window bar's buttons show a progress strip (green, yellow paused, red error) and the program's badge on the icon, from ManagedShell's window record. VM 17 Dec (E04, a classic console window, Roda as the logon shell): the strip showed amber, red and pale, then green, and the badge dot on the icon, in 36 screenshots. The tooltip text was not checked. A Windows Terminal window gets nothing from a script that sets progress on the hidden console window (the script's limit, not Roda's) | 870 |
-| End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. VM 17 Dec (E02): Move and Size work, Size and Move are greyed when maximised, End task ended Notepad with unsaved text at once with no question, and on File Explorer the line is shown greyed | 871 |
+| End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. 24 Dec: the line is "End now", as in the Tasks window (3963A), under a double line with "Unsaved work is lost", and when Windows refuses, Roda asks to try as administrator. VM 24 Dec: all of it works, and "Close" lets Notepad ask about its text. VM 17 Dec (E02): Move and Size work, Size and Move are greyed when maximised, End task ended Notepad with unsaved text at once with no question, and on File Explorer the line is shown greyed | 871 |
 | Thumbnail previews and peek | Part | 19 Dec: resting on a window-bar button shows the window's live picture with its title and state (tried in a test VM on one screen; released; RodaPE keeps the text tip). No peek (full-size preview) | 931, 3260A, 3261A |
 | Thumbnail toolbar buttons (play/pause in preview) | Missing | Not decided; the previews they would sit in are built (3260A) | - |
 | Minimise animation into the button | Missing | Decided | 872 |
@@ -326,6 +326,56 @@ read "Explorer running: False" at 19:43). Same limits: screenshots with keys inj
 
 Not tried: Win+L, anything needing the mouse (middle click, drag, right-click menus), Task View's own keys once open,
 the touch keyboard, a second screen, Z01 to Z04.
+
+## VM round of 24 Dec (the design review's fixes, PR 630)
+
+Roda as the logon shell in the `Roda-Test` VM (one screen, 1024x768, no network, no sound device), builds 0.4.1715 to
+0.4.1733 of the pull request's branch. Clicks and keys were sent through Hyper-V or by a helper in the session; the
+verdicts are read from pictures, Roda's logs and the files afterwards. What failed was fixed on the branch and tried
+again, and the table says how the last try went. "Before" was seen in the VM on a build without the fix, except where
+it says [I]: read in the code.
+
+| Case | Before | With PR 630 |
+| --- | --- | --- |
+| Shut down, restart or sign out from Roda's menu with unsaved text in Notepad, then Cancel on Windows' screen | A black screen: the text was safe, but no Roda and nothing to start it with | Roda is back after 5 to 9 s, the text is still there |
+| The same from the rescue panel | A black screen | The panel is back within 1.5 s |
+| Shut down for real | Not timed | Off 11 s after Roda's own question, 15 s after the rescue panel's |
+| Ctrl+Alt+Del, Shut down, with the rescue panel up | The panel held it up, still after 28 s | Only the program with unsaved text holds it up |
+| The rescue panel after `/quit` with Notepad in use | Behind Notepad | On top, and Notepad keeps the keyboard |
+| "Explorer for now", and Explorer by itself after half a minute | A second Roda came up beside Explorer | Explorer alone |
+| "Start Roda again" and "Run a program" on the panel | Not compared | Work |
+| Roda killed | Not compared | Ready again after 9 s |
+| Roda's folder moved, same drive, from Settings | The window that moves it ended with an error before it began [I]; that fixed, the rescue panel covered it and the move stopped | Moved, Roda back about half a minute after the press, never an empty screen. 1,173 files, the same names and sizes but for logs and lists written since. The logon shell and the parts list name the new place |
+| The move called off, to another drive letter (`subst`) | Not compared | Roda back in about 7 s, nothing left of the copy |
+| The same move with a file this account may not read | The move stopped | The file stays, the window and a note in the log name it, the rest moves |
+| "New password" | In the clipboard history's file as plain text | Not in the history or its backup, off the clipboard after 30 s; what is copied meanwhile is left alone |
+| "Close" and "End now" on a window button | "End task" ended Notepad at once (17 Dec) | Close lets the program ask, End now ends it at once and says so, and a program run as administrator gives Roda's question, then Windows' |
+| By keyboard: Programs, Machines, Files, the desktop list, Night light, Keep awake, the power plans, Timers and alarms | Not compared | Lines, headings, buttons and choices are reached and seen, Space and Enter press them, Esc closes |
+| The Windows key | Not compared | Opens Programs (one screen) |
+| Switched-on buttons in the seven themes, Dark's amber hover, the information stamp in Wood Light, the dialogs in Metal Dark | Not compared in the VM | Can be read; the hover shows |
+| Norwegian: the status panel's clock card, the wheel's theme names, the question before a shutdown | Partly English; the days "On" and "To" read "På" and "Til" | Norwegian |
+
+Not tried: Roda beside Explorer (in the VM it was the shell; that it comes back there too after a called-off shutdown
+is read in the code), a second screen (the Windows key there, a room made live), a sound device, the download question
+(no network), a real second drive, Cancel in the three seconds Roda's own files are copied, "Show" on a Tailscale computer, the saved
+keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
+Restart and Show what happened; RodaPE.
+
+Seen and left as it was, since main has it too:
+
+- Glass: the open status panel's blur covers the menu bar from the panel's edge to the clock.
+- An alarm typed as "0730" is refused without a word, and a timer's length typed before Esc stays in its box.
+- In a room on the only screen the clock is cut off until the next minute after a start.
+- "New machine" opens without the keyboard in "Name", and a remote machine's editor has an empty row.
+- The Settings menu mixes two languages for a moment after a start; its "Results" and "Pinned" stay English, as do
+  sentences on the AI page.
+- The bell's tooltip comes up in the screen's corner while the data room is there.
+- Settings, Look: the "Icons:" box stands 8 pixels off the others.
+- Names for a screen reader, missing or English: the rows in Programs and in the bell, the status panel's Sleep, Sign
+  out, Restart and Shut down, the desktop's icons, the boxes and "More" buttons in Machines, and every name set inside a
+  list's template. "On the rail" in the tray list is saved by a click only, not by a screen reader's toggle.
+- The keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on button, a chosen card), and
+  tooltips are Windows' white box in every theme: choices of look.
 
 ## The Explorer-hosted list
 

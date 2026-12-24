@@ -47,6 +47,20 @@ namespace Roda.Settings.Tests
             Assert.Equal(new[] { "notes.txt" }, top.Files.Select(f => f.Name).ToArray());
         }
 
+        // 24 Dec 2026: the Files menu left such a folder out, though it can be opened
+        [Fact]
+        public void A_folder_with_nothing_in_it_is_told_from_one_that_only_weighs_nothing()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "New folder"));
+            Put(@"Marks\empty.txt", 0, DateTime.Now);
+            Put(@"Taxes\bank.pdf", 500, DateTime.Now);
+
+            FolderWalk walk = FilesScan.Walk(_root, 3, CancellationToken.None);
+
+            Assert.Equal(new[] { Path.Combine(_root, "New folder") }, walk.Empty);
+            Assert.Equal(0, walk.Sizes[Path.Combine(_root, "Marks")]);
+        }
+
         [Fact]
         public void A_junction_is_not_followed_out_of_the_folder()
         {

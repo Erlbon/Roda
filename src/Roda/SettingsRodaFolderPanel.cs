@@ -49,9 +49,9 @@ namespace Roda
             pnlRodaFolder.Children.Add(new TextBlock
             {
                 Text = DisplayString.Translate("Roda itself, your settings, machines, QEMU, Android apps and Spokes are kept here."),
-                Margin = new Thickness(5, 0, 5, 2), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8,
+                Margin = new Thickness(5, 0, 5, 2), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8,
             });
-            _txtRodaFolderStatus = new TextBlock { Margin = new Thickness(5, 0, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8 };
+            _txtRodaFolderStatus = new TextBlock { Margin = new Thickness(5, 0, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 };
             pnlRodaFolder.Children.Add(_txtRodaFolderStatus);
             showRodaFolder();
 #endif
@@ -140,9 +140,13 @@ namespace Roda
                 await Task.Run(() => RodaFolderMove.CopyFolder(system, copy, progress, token));
                 var start = new ProcessStartInfo(Path.Combine(copy, "Roda.exe")) { UseShellExecute = false };
                 foreach (string a in new[] { "/move-folder", from, to }) start.ArgumentList.Add(a);
-                Process.Start(start)?.Dispose();
+                _btnRodaFolderCancel.Visibility = Visibility.Collapsed;
+                _txtRodaFolderStatus.Text = T("Starting...");
+                using var mover = Process.Start(start);
+                await Task.Run(() => mover.WaitForInputIdle(60000));   // its window is up: no empty screen in between
             }
-            catch (Exception e) when (e is OperationCanceledException || e is IOException || e is UnauthorizedAccessException || e is System.ComponentModel.Win32Exception)
+            catch (Exception e) when (e is OperationCanceledException || e is IOException || e is UnauthorizedAccessException || e is System.ComponentModel.Win32Exception
+                || e is InvalidOperationException)   // the copy ended at once
             {
                 if (!(e is OperationCanceledException)) ShellLogger.Warning($"Roda folder: Roda could not be copied to {copy}: {e.Message}");
                 if (Directory.Exists(copy)) RodaFolderMove.Delete(copy);
@@ -159,6 +163,7 @@ namespace Roda
             }
             ShellLogger.Info($"Roda folder: {copy} moves the rest of {from} to {to}; this copy closes");
             _languageDrawn = _settings.Language; // the Roda that takes over draws it; no restart from the old folder
+            Watchdog.EndWithRoda();
             _rodaApplication.ExitRoda();
         }
 
@@ -203,7 +208,7 @@ namespace Roda
             }
 
             RodaFolderHandover.AfterMove(from, to);
-            foreach (string f in left) ShellLogger.Warning($"Roda folder: left in the old place (another account's): {f}");
+            foreach (string f in left) ShellLogger.Warning($"Roda folder: left in the old place (this account may not read it): {f}");
 
             _rodaApplication.RestartRoda();
         }

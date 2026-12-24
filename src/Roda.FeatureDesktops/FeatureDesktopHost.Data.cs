@@ -6,8 +6,8 @@
 #if !RODAPE
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
+using ManagedShell.Common.Logging;
 
 namespace Roda.FeatureDesktops
 {
@@ -39,7 +39,7 @@ namespace Roda.FeatureDesktops
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine("Feature desktops: the Data room: " + ex.Message);
+                    ShellLogger.Warning("Feature desktops: the Data room: " + ex.Message);
                     _dataWindows.Remove(d);
                 }
             }
@@ -48,7 +48,7 @@ namespace Roda.FeatureDesktops
         private void CloseData(FeatureDesktop d)
         {
             if (!_dataWindows.Remove(d, out DataRoomWindow w)) return;
-            try { w.Close(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: closing the Data room: " + ex.Message); }
+            try { w.Close(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing the Data room: " + ex.Message); }
         }
 
         private void CloseAllData()

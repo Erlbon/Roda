@@ -251,7 +251,7 @@ namespace Roda.MenuBarExtensions
         {
             string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
             return !TrayDoublesNow.IsDouble(icon)
-                && !TrayRoomIcons.Visible(false, null, true, TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key), TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key));
+                && !TrayRoomIcons.Visible(false, null, true, TrayList.RoomOf(key), TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key));
         }
 
         private void ShowDots()

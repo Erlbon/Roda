@@ -28,7 +28,7 @@ namespace Roda
         RodaSafe,
         /// <summary>Explorer, chosen or by itself after half a minute.</summary>
         Explorer,
-        /// <summary>The PC is signing out, restarting or shutting down: nothing more to do.</summary>
+        /// <summary>The PC is signing out, restarting or shutting down. The watchdog shows the panel again if that is called off.</summary>
         Leaving
     }
 
@@ -76,7 +76,6 @@ namespace Roda
             _test = test;
             Text = "Roda";
             StartPosition = FormStartPosition.CenterScreen;
-            TopMost = true;
             ControlBox = false;
             ShowInTaskbar = true;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -128,8 +127,16 @@ namespace Roda
             ShowCount();
             _timer.Tick += (_, _) => { if (--_left <= 0) { _timer.Stop(); Done(RescueChoice.Explorer); } else ShowCount(); };
             _timer.Start();
-            FormClosing += (_, e) => { if (!_mayClose) e.Cancel = true; };   // no way to close it into an empty screen
-            Shown += (_, _) => Activate();
+            FormClosing += (_, e) =>
+            {
+                if (e.CloseReason == CloseReason.WindowsShutDown) _choice = RescueChoice.Leaving;
+                else if (!_mayClose) e.Cancel = true;   // no way to close it into an empty screen
+            };
+            Shown += (_, _) =>
+            {
+                Activate();
+                TopMost = true;   // not earlier: Windows opens the window of a program that was never in use behind the others, and there a TopMost set before it is lost for good
+            };
         }
 
         private static string T(string english)

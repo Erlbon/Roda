@@ -5,8 +5,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
+using ManagedShell.Common.Logging;
 
 namespace Roda.FeatureDesktops
 {
@@ -69,7 +69,7 @@ namespace Roda.FeatureDesktops
 
                 ShowPlaying(sessions, paths);
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: media: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: media: " + ex.Message); }
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]

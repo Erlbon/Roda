@@ -50,6 +50,13 @@ namespace Roda.MenuBarExtensions
             _popup.IsOpen = true;
         }
 
+        /// <summary>The room the icon belongs to; null when it has none, or one that cannot be made (yet), whose bar would never show it.</summary>
+        internal static string RoomOf(string key)
+        {
+            string room = TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key);
+            return FeatureDesktopHost.IsBuilt(room) ? room : null;
+        }
+
         internal static ItemsControl Rows(SystemTray host)
         {
             var row = new FrameworkElementFactory(typeof(TrayRow));
@@ -71,11 +78,6 @@ namespace Roda.MenuBarExtensions
             public static readonly DependencyProperty HostProperty = DependencyProperty.Register("Host", typeof(SystemTray), typeof(TrayRow),
                 new PropertyMetadata(null, (d, e) => ((TrayRow)d)._icon.Host = (SystemTray)e.NewValue));
 
-            private static readonly string[] Rooms =
-            {
-                FeatureKinds.Media, FeatureKinds.Games, FeatureKinds.Ai, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Machine, FeatureKinds.Data
-            };
-
             private readonly SystemTrayIcon _icon = new SystemTrayIcon { InList = true, VerticalAlignment = VerticalAlignment.Center };
             private readonly ComboBox _room = new ComboBox { MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             private readonly CheckBox _tick = new CheckBox { Content = "On the rail", VerticalAlignment = VerticalAlignment.Center };
@@ -96,7 +98,7 @@ namespace Roda.MenuBarExtensions
                 _tick.SetResourceReference(Control.ForegroundProperty, "SearchTitleText");
                 _room.ToolTip = "The room whose bar shows this icon";
                 _room.Items.Add(new ComboBoxItem { Content = "Main tray", Tag = "" });
-                foreach (string kind in Rooms) _room.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(kind), Tag = kind });
+                foreach (string kind in FeatureDesktopHost.AllKinds.Where(FeatureDesktopHost.IsBuilt)) _room.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(kind), Tag = kind });
                 SetColumn(name, 1); SetColumn(_room, 2); SetColumn(_tick, 3);
                 Children.Add(_icon); Children.Add(name); Children.Add(_room); Children.Add(_tick);
 
@@ -115,7 +117,7 @@ namespace Roda.MenuBarExtensions
                 if (icon == null) return;
                 Visibility = TrayDoublesNow.IsDouble(icon) ? Visibility.Collapsed : Visibility.Visible;
                 string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
-                string room = TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key) ?? "";
+                string room = RoomOf(key) ?? "";
                 _loading = true;
                 _room.SelectedItem = _room.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == room) ?? _room.Items[0];
                 _tick.IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key);

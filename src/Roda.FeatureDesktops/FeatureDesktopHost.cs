@@ -11,7 +11,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -220,11 +219,11 @@ namespace Roda.FeatureDesktops
 
         private void GiveEverythingBack()
         {
-            try { StopScreenDesktops(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: screen desktops on exit: " + ex.Message); }
-            try { GiveAllFramesBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: frames on exit: " + ex.Message); }
-            try { GiveAllDesktopsBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: desktops on exit: " + ex.Message); }
-            try { AllFullSpeedBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: speed on exit: " + ex.Message); }
-            try { StopMedia(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: media on exit: " + ex.Message); }
+            try { StopScreenDesktops(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: screen desktops on exit: " + ex.Message); }
+            try { GiveAllFramesBack(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: frames on exit: " + ex.Message); }
+            try { GiveAllDesktopsBack(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: desktops on exit: " + ex.Message); }
+            try { AllFullSpeedBack(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: speed on exit: " + ex.Message); }
+            try { StopMedia(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: media on exit: " + ex.Message); }
         }
 
         private void End()
@@ -400,7 +399,7 @@ namespace Roda.FeatureDesktops
                     bar.Show();
                     _bars.Add(bar);
                 }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: no bar on " + s.Screen.DeviceName + ": " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: no bar on " + s.Screen.DeviceName + ": " + ex.Message); }
             }
             BuildWalls();
         }
@@ -420,7 +419,7 @@ namespace Roda.FeatureDesktops
                     wall.Show();
                     _walls.Add(wall);
                 }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: no wallpaper on " + s.Screen.DeviceName + ": " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: no wallpaper on " + s.Screen.DeviceName + ": " + ex.Message); }
             }
         }
 
@@ -439,7 +438,7 @@ namespace Roda.FeatureDesktops
             foreach (FeatureWallpaper w in _walls)
             {
                 try { w.Place(); }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: placing a wallpaper: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: placing a wallpaper: " + ex.Message); }
             }
         }
 
@@ -455,13 +454,13 @@ namespace Roda.FeatureDesktops
             foreach (FeatureBar b in _bars)
             {
                 try { b.CloseBar(); }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: closing a bar: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing a bar: " + ex.Message); }
             }
             _bars.Clear();
             foreach (FeatureWallpaper w in _walls)
             {
                 try { w.CloseWallpaper(); }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: closing a wallpaper: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing a wallpaper: " + ex.Message); }
             }
             _walls.Clear();
         }
@@ -580,7 +579,7 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Feature desktops: figures: " + ex.Message);
+                ShellLogger.Warning("Feature desktops: figures: " + ex.Message);
                 return new[] { "Memory and processor could not be read" };
             }
         }
@@ -847,7 +846,7 @@ namespace Roda.FeatureDesktops
                         break;
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: window event: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: window event: " + ex.Message); }
         }
 
         /// <param name="arrange">False for the safety scan, which arranges once at its end.</param>
@@ -908,7 +907,7 @@ namespace Roda.FeatureDesktops
                 ForgetLeftCannotMove();
                 if (!_arranging) ArrangeAll();
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: safety scan: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: safety scan: " + ex.Message); }
         }
 
         private string FirstFreeMonitor(List<FeatureDesktop> present) =>
@@ -1203,7 +1202,7 @@ namespace Roda.FeatureDesktops
                     src.Freeze();
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: icon of " + path + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: icon of " + path + ": " + ex.Message); }
             _icons[path] = src;
             return src;
         }

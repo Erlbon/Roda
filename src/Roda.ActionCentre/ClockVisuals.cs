@@ -1,4 +1,5 @@
 using Roda.Clock;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -375,12 +376,16 @@ namespace Roda.ActionCentre
         public void Show(DateTime anyDayOfMonth)
         {
             _month = new DateTime(anyDayOfMonth.Year, anyDayOfMonth.Month, 1);
-            _title.Text = ClockCalendars.GregorianMonth(_month.Month) + " " + _month.Year;
+            _title.Text = _month.ToString("MMMM yyyy", StatusClock.Culture);
             _days.Children.Clear();
 
             Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
             for (int i = 0; i < 7; i++)
-                Add(new TextBlock { Text = DayHeads[i], Opacity = 0.7, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, i + 1);
+            {
+                var dayHead = new TextBlock { Text = AutoTranslate.Text(DayHeads[i]), Opacity = 0.7, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center };
+                AutoTranslate.SetKeep(dayHead, true);   // Norwegian for We and Th is On and To: AutoTranslate takes those for English
+                Add(dayHead, 0, i + 1);
+            }
 
             int offset = ((int)_month.DayOfWeek + 6) % 7;   // Monday first
             DateTime first = _month.AddDays(-offset);
@@ -440,7 +445,7 @@ namespace Roda.ActionCentre
 
             var named = new List<string>(events);
             named.AddRange(tasks);
-            var tip = new List<string> { d.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) };
+            var tip = new List<string> { d.ToString("dddd d MMMM yyyy", StatusClock.Culture) };
             if (holiday != null) tip.Add(holiday);
             tip.AddRange(named);
             cell.ToolTip = string.Join("\n", tip);

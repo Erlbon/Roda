@@ -5,7 +5,6 @@
 
 #if !RODAPE
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -13,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using ManagedShell.Common.Logging;
 using Roda.Common.Garrio;
 
 namespace Roda.FeatureDesktops
@@ -54,7 +54,7 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Facebook sign-in: no engine: " + ex.Message);
+                ShellLogger.Warning("Facebook sign-in: no engine: " + ex.Message);
                 Content = new TextBlock
                 {
                     Text = $"Edge's web engine (WebView2) could not be started: {ex.Message}",
@@ -76,7 +76,7 @@ namespace Roda.FeatureDesktops
                 Session = session;
                 Close();
             }
-            catch (Exception ex) { Debug.WriteLine("Facebook sign-in: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Facebook sign-in: " + ex.Message); }
         }
     }
 }

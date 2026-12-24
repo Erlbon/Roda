@@ -8,7 +8,7 @@ using Xunit;
 namespace Roda.Settings.Tests
 {
     /// <summary>
-    /// 12 Dec 2026: a style must target the same type as the style it is based on. RodaMenuInnerBorderStyle moved to
+    /// 12 Dec 2026: a style must target the type of the style it is based on, or one derived from it. RodaMenuInnerBorderStyle moved to
     /// DecoBorder (2722, 2723) while the tray balloon's style, based on it, still targeted Border; WPF threw on every
     /// layout of the menu bar and Roda 0.4.871 crashed in a loop. The build cannot see this; this test can.
     /// </summary>
@@ -36,6 +36,11 @@ namespace Roda.Settings.Tests
             return t;
         }
 
+        /// <summary>WPF takes a ListViewItem's style based on a ListBoxItem's, since the one derives from the other.</summary>
+        private static bool Derives(string target, string from) => WpfControl(from)?.IsAssignableFrom(WpfControl(target)) == true;
+
+        private static Type WpfControl(string name) => typeof(System.Windows.Controls.ListView).Assembly.GetType("System.Windows.Controls." + name);
+
         [Fact]
         public void Every_style_targets_the_type_of_the_style_it_is_based_on()
         {
@@ -60,7 +65,7 @@ namespace Roda.Settings.Tests
 
             var wrong = new List<string>();
             foreach (var s in styles.Where(s => s.BasedOn != null && s.Target != null))
-                foreach (var b in byKey[s.BasedOn].Where(b => b.Target != null && b.Target != s.Target))
+                foreach (var b in byKey[s.BasedOn].Where(b => b.Target != null && b.Target != s.Target && !Derives(s.Target, b.Target)))
                     wrong.Add($"{Path.GetFileName(s.File)}:{s.Line} {s.Key ?? "(no key)"} targets {s.Target}, " +
                               $"but {b.Key} ({Path.GetFileName(b.File)}:{b.Line}) targets {b.Target}");
 

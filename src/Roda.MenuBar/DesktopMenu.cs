@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using ManagedShell.Common.Helpers;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.VirtualDesktops;
 
 namespace Roda.MenuBar
@@ -112,7 +113,7 @@ namespace Roda.MenuBar
 
         private Brush Accent => (_root.TryFindResource("RodaAccent") as Brush) ?? Fore;
 
-        private void UpdateHeader()
+        internal void UpdateHeader()
         {
             // a screen with desktops of its own steps through those; the main screen through Windows' (2344A)
             IReadOnlyList<DesktopInfo> own = ScreenDesktops.Current?.RowFor(_screenDevice);
@@ -211,7 +212,7 @@ namespace Roda.MenuBar
             foreach (DesktopDot dot in dots)
             {
                 var ball = new Ellipse { Width = 7, Height = 7, Fill = Tint(Fore, 0.6), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-                var hit = new Border { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
+                var hit = new DecoBorder { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
                 string tip = DesktopButtonLogic.DotTip(dot.DisplayName);
                 hit.ToolTip = tip;
                 AutomationProperties.SetName(hit, tip);
@@ -242,7 +243,7 @@ namespace Roda.MenuBar
                 VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
                 Opacity = enabled ? 0.85 : IconFrame.DisabledOpacity,
             };
-            var hit = new Border { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
+            var hit = new DecoBorder { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
             string tip = left ? "Previous desktop" : "Next desktop";
             hit.ToolTip = tip;
             AutomationProperties.SetName(hit, tip);
@@ -307,12 +308,11 @@ namespace Roda.MenuBar
             try { counts = _service.WindowCounts(h => ScreenDesktops.Current?.RowFor(System.Windows.Forms.Screen.FromHandle(h).DeviceName) == null); }
             catch { counts = new Dictionary<Guid, int>(); }
             Brush fore = (_root.TryFindResource("RodaBarText") as Brush) ?? Brushes.White;
-            Brush back = (_root.TryFindResource("MenuBarBackground") as Brush) ?? Brushes.Black;
 
             IReadOnlyList<ScreenDesktopGroup> groups = ScreenDesktops.Current?.Groups(_screenDevice) ?? Array.Empty<ScreenDesktopGroup>();
             if (groups.Count < 2)
             {
-                AddWindowsDesktops(counts, fore, back, false);
+                AddWindowsDesktops(counts, fore, false);
                 // 3931: with one desktop for all screens there are no screen blocks, but each screen still has its line, for its room button
                 var screens = Roda.ActionCentre.ScreenRoles.Screens?.Invoke();
                 if (screens != null && screens.Count > 1)
@@ -332,7 +332,7 @@ namespace Roda.MenuBar
                 {
                     string device = group.Device;
                     _root.Items.Add(ScreenLine(ScreenText(group.Screen, group.Main, group.Here), device, room: false));
-                    List<MenuItem> others = group.Main ? AddWindowsDesktops(counts, fore, back, true) : AddScreenDesktops(group, fore, back);
+                    List<MenuItem> others = group.Main ? AddWindowsDesktops(counts, fore, true) : AddScreenDesktops(group, fore);
                     // Windows' desktops are shown on no screen until picked, so their list carries no screen's name; the plus on
                     // the line is the place to make a desktop (Erlend, 21 Dec 2026)
                     Action add = group.Main ? () => _service.Create(switchTo: true) : () => ScreenDesktops.Current?.New(device);
@@ -386,7 +386,6 @@ namespace Roda.MenuBar
                     fillRooms(menu, device);
                     if (menu.Items.Count > 0) menu.IsOpen = true;
                 });
-                rooms.Visibility = Visibility.Hidden;
                 DockPanel.SetDock(rooms, Dock.Right);
                 row.Children.Add(rooms);
             }
@@ -395,7 +394,6 @@ namespace Roda.MenuBar
             bool hidden = Roda.Taskbar.RodaBar.IsDesktopShownOn(device);
             UIElement showDesktop = RowButton("M1,1.5 H11 V10.5 H1 Z M8,1.5 V10.5", hidden ? "Restore desktop" : "Show desktop", Fore,
                 Roda.Taskbar.RodaBar.HasBars ? null : "The window bar is off.", () => _commands.InvokeCommand("ShowDesktop", ("Screen", device)));
-            showDesktop.Visibility = hidden ? Visibility.Visible : Visibility.Hidden;
             DockPanel.SetDock(showDesktop, Dock.Right);
             row.Children.Add(showDesktop);
             // the only place to make a desktop on a screen (Erlend, 21 Dec 2026)
@@ -403,30 +401,27 @@ namespace Roda.MenuBar
             if (add != null)
             {
                 plus = RowButton("M6,1 V11 M1,6 H11", "New desktop on this screen", Fore, addBlocked, add);
-                plus.Visibility = Visibility.Hidden;
                 DockPanel.SetDock(plus, Dock.Right);
                 row.Children.Add(plus);
             }
             row.Children.Add(new TextBlock { Text = text, Opacity = 0.65, FontSize = 12, FontWeight = FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
             var line = new MenuItem { Header = row, StaysOpenOnClick = true };
-            void marks(bool on)
+            WhilePointedAt(line, on =>
             {
                 showDesktop.Visibility = on || hidden ? Visibility.Visible : Visibility.Hidden;
                 if (plus != null) plus.Visibility = on ? Visibility.Visible : Visibility.Hidden;
                 if (rooms != null) rooms.Visibility = on ? Visibility.Visible : Visibility.Hidden;
-            }
-            line.MouseEnter += (s, e) => marks(true);
-            line.MouseLeave += (s, e) => marks(false);
+            });
             return line;
         }
 
         /// <summary>One desktop in the list. 3922D: a pencil and a cross at the right end of the row, shown while it is
         /// pointed at, rename and close that desktop; <paramref name="blocked"/> says why it cannot be closed, or is null.
         /// 3920A: <paramref name="shownThere"/> marks the desktop another screen shows.</summary>
-        private MenuItem Row(DesktopInfo d, int windows, Brush fore, Brush back, bool shownThere, Action rename, Action close, string blocked)
+        private MenuItem Row(DesktopInfo d, int windows, Brush fore, bool shownThere, Action rename, Action close, string blocked)
         {
             var row = new DockPanel { LastChildFill = true, MinWidth = 300 };
-            var icon = DesktopIcon.Make(d.Number, d.IsCurrent, fore, back);
+            var icon = DesktopIcon.Make(d.Number, d.IsCurrent, "RodaBarText", "MenuBarBackground");
             icon.Margin = new Thickness(0, 0, 8, 0);
             DockPanel.SetDock(icon, Dock.Left);
             row.Children.Add(icon);
@@ -446,39 +441,47 @@ namespace Roda.MenuBar
             row.Children.Add(name);
             var item = new MenuItem { Header = row, Tag = d };
             // Hidden, not Collapsed: keeps the width, so the row does not jump
-            void show(bool on) => closeButton.Visibility = renameButton.Visibility = on ? Visibility.Visible : Visibility.Hidden;
-            show(false);
-            item.MouseEnter += (s, e) => show(true);
-            item.MouseLeave += (s, e) => show(false);
-            item.GotKeyboardFocus += (s, e) => show(true);
-            item.LostKeyboardFocus += (s, e) => show(false);
+            WhilePointedAt(item, on => closeButton.Visibility = renameButton.Visibility = on ? Visibility.Visible : Visibility.Hidden);
             return item;
+        }
+
+        /// <summary>Shows a row's buttons while the pointer or the keyboard is on the row or on one of them (Tab goes to them).</summary>
+        private static void WhilePointedAt(MenuItem row, Action<bool> show)
+        {
+            show(false);
+            row.MouseEnter += (s, e) => show(true);
+            row.MouseLeave += (s, e) => show(row.IsKeyboardFocusWithin);
+            row.IsKeyboardFocusWithinChanged += (s, e) => show(row.IsKeyboardFocusWithin || row.IsMouseOver);
         }
 
         private UIElement RowButton(string shape, string tip, Brush fore, string blocked, Action action)
         {
             var glyph = new Path { Data = Geometry.Parse(shape), Stroke = fore, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Width = 12, Height = 12, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             bool on = blocked == null;
-            var hit = new Border { Width = 24, Height = 22, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = on ? Cursors.Hand : Cursors.Arrow, Child = glyph, Opacity = on ? 0.8 : 0.3, ToolTip = on ? tip : blocked };
+            var hit = new DecoBorder { Width = 24, Height = 22, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = on ? Cursors.Hand : Cursors.Arrow, Child = glyph, Opacity = on ? 0.8 : 0.3, ToolTip = on ? tip : blocked };
             AutomationProperties.SetName(hit, tip);
             hit.MouseEnter += (s, e) => { if (on) { hit.Opacity = 1; hit.Background = Tint(fore, 0.18); } };
             hit.MouseLeave += (s, e) => { if (on) { hit.Opacity = 0.8; hit.Background = Brushes.Transparent; } };
+            void run()
+            {
+                _root.IsSubmenuOpen = false;
+                try { action(); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: " + tip + ": " + ex.Message); }
+            }
             // handled, so the row itself is not clicked (which would switch to the desktop)
             hit.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
             hit.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                if (!on) return;
-                _root.IsSubmenuOpen = false;
-                try { action(); }
-                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: " + tip + ": " + ex.Message); }
+                if (on) run();
             };
+            if (on) IconFrame.MakeKeyboardButton(hit, run, tip);
             return hit;
         }
 
         /// <summary>Adds the desktop the main screen displays (all of them with <paramref name="underScreen"/> false) and
         /// returns the others, which the caller lists under "Virtual Desktops".</summary>
-        private List<MenuItem> AddWindowsDesktops(Dictionary<Guid, int> counts, Brush fore, Brush back, bool underScreen)
+        private List<MenuItem> AddWindowsDesktops(Dictionary<Guid, int> counts, Brush fore, bool underScreen)
         {
             var others = new List<MenuItem>();
             foreach (DesktopInfo d in _service.Desktops)
@@ -487,7 +490,7 @@ namespace Roda.MenuBar
                 DesktopInfo target = d;
                 string blocked = !_service.CanManage ? $"Not available on this Windows (build {_service.WindowsBuild}) yet"
                     : _service.Desktops.Count <= 1 ? "The only desktop cannot be closed" : null;
-                MenuItem item = Row(d, n, fore, back, false, () => RenameWindows(target), () => CloseWindows(target, n), blocked);
+                MenuItem item = Row(d, n, fore, false, () => RenameWindows(target), () => CloseWindows(target, n), blocked);
                 item.ToolTip = d.IsCurrent ? "The desktop you are on" : DesktopButtonLogic.DotTip(d.DisplayName);
                 item.Click += (s, e) => _service.Switch(target);
                 // 2871A, 3924B: a row shows what is on its desktop's screen, at the PC as in a remote session
@@ -499,7 +502,7 @@ namespace Roda.MenuBar
             return others;
         }
 
-        private List<MenuItem> AddScreenDesktops(ScreenDesktopGroup group, Brush fore, Brush back)
+        private List<MenuItem> AddScreenDesktops(ScreenDesktopGroup group, Brush fore)
         {
             var others = new List<MenuItem>();
             foreach (ScreenDesktopLine line in group.Desktops)
@@ -508,7 +511,7 @@ namespace Roda.MenuBar
                 ScreenDesktopLine shown = line;
                 string blocked = ScreenDesktops.Current?.CloseTarget(d.Id) == null ? "The only desktop on this screen cannot be closed" : null;
                 // 3920A: what another screen shows is marked, no longer greyed
-                MenuItem item = Row(d, line.Windows, fore, back, d.IsCurrent && !group.Here, () => RenameScreenDesktop(d), () => CloseScreenDesktop(shown), blocked);
+                MenuItem item = Row(d, line.Windows, fore, d.IsCurrent && !group.Here, () => RenameScreenDesktop(d), () => CloseScreenDesktop(shown), blocked);
                 item.ToolTip = !d.IsCurrent ? DesktopButtonLogic.DotTip(d.DisplayName) : group.Here ? "The desktop you are on" : "Shown on that screen now";
                 item.Click += (s, e) => ScreenDesktops.Current?.Show(d.Id, _screenDevice);
                 ShowPictureOver(item, () => ShowPicture(shown.Seen, shown.Screen));
@@ -545,14 +548,16 @@ namespace Roda.MenuBar
         private void CloseScreenDesktop(ScreenDesktopLine line)
         {
             DesktopInfo to = ScreenDesktops.Current?.CloseTarget(line.Desktop.Id);
-            if (to == null) return;
-            string question = DesktopLogic.CloseQuestion(line.Desktop.DisplayName, line.Windows, to.DisplayName);
-            _root.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (question != null && MessageBox.Show(question, "Close desktop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-                ScreenDesktops.Current?.Close(line.Desktop.Id);
-            }));
+            if (to != null) AskToClose(DesktopLogic.CloseQuestion(line.Desktop.DisplayName, line.Windows, to.DisplayName), () => ScreenDesktops.Current?.Close(line.Desktop.Id));
         }
+
+        /// <summary>A desktop with windows on it closes after a yes; one without (no question) at once. After the menu has closed.</summary>
+        private void AskToClose(string question, Action close) => _root.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (question == null) { close(); return; }
+            string title = AutoTranslate.Text("Close desktop");
+            RodaMessage.ShowOkCancel(AutoTranslate.Text(question), title, RodaMessageImage.Default, title, null, result => { if (result == true) close(); });
+        }));
 
         private void ShowPicture(IReadOnlyList<IntPtr> windows, System.Windows.Rect? of = null)
         {
@@ -596,13 +601,7 @@ namespace Roda.MenuBar
         private void CloseWindows(DesktopInfo d, int n)
         {
             DesktopInfo to = _service.FallbackFor(d);
-            if (to == null) return;
-            string question = DesktopLogic.CloseQuestion(d.DisplayName, n, to.DisplayName);
-            _root.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (question != null && MessageBox.Show(question, "Close desktop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-                _service.Close(d);
-            }));
+            if (to != null) AskToClose(DesktopLogic.CloseQuestion(d.DisplayName, n, to.DisplayName), () => _service.Close(d));
         }
 
         // ---- developer tools: "/ctl desktops ..." (1804A) ----

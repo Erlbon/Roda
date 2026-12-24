@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using ManagedShell;
 using Microsoft.Win32;
 
@@ -270,7 +271,7 @@ namespace Roda.ActionCentre
                 _panel.SetLines(_lines, _windows.Foreground);
                 _listDirty = false;
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("App bar: reading the programs: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("App bar: reading the programs: " + ex.Message); }
         }
 
         /// <summary>Once a second (2690A): the foreground note, the list and the panel's place when the fast check is
