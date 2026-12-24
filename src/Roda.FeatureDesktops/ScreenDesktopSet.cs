@@ -33,7 +33,8 @@ namespace Roda.FeatureDesktops
         /// <summary>Screen → the desktop it shows; kept while the screen is away, for its return.</summary>
         public Dictionary<string, Guid> Shown { get; set; } = new Dictionary<string, Guid>();
         public List<HiddenWindow> Hidden { get; set; } = new List<HiddenWindow>();
-        /// <summary>Windows' desktops after the first → their numbers.</summary>
+        /// <summary>Windows' desktops after the first → their numbers. One that stands for a screen in a remote session
+        /// (2870A) has that screen's number.</summary>
         public Dictionary<Guid, int> Windows { get; set; } = new Dictionary<Guid, int>();
         /// <summary>Windows Roda put on every Windows desktop (2344A), to be given back.</summary>
         public List<long> Pinned { get; set; } = new List<long>();
@@ -62,11 +63,23 @@ namespace Roda.FeatureDesktops
 
         public bool AnyHere => _here.Count > 0;
 
-        /// <summary>Gives every screen (in place order, 2341C) a desktop to show. A screen that is gone keeps its
-        /// desktops, numbers and windows' places for its return (2348A, 1969B).</summary>
-        public void Sync(IReadOnlyList<string> screens)
+        /// <summary>As of the last <see cref="Sync"/> there was a screen beside the main one, a room or not.</summary>
+        internal bool AnyScreens { get; private set; }
+
+        /// <summary>Gives every screen but the main one (in place order, 2341C) a desktop to show, a room too, so each
+        /// screen has its own number. A screen that is gone keeps its desktops, numbers and windows' places for its return
+        /// (2348A, 1969B).</summary>
+        public void Sync(IReadOnlyList<string> screens, IReadOnlyCollection<string> rooms = null, string main = null)
         {
-            _here = new HashSet<string>(screens);
+            AnyScreens = screens.Count > 0;
+            _here = new HashSet<string>(screens.Except(rooms ?? Array.Empty<string>()));
+            // when a remote session ends another screen is the main one for some seconds: the main screen's own number is
+            // free again, or the screens would end up with 1, 2, 3 and 5
+            if (main != null && Row(main) is { Count: 1 } row && row[0].Name == "" && Hidden.All(w => w.Desktop != row[0].Id))
+            {
+                Desktops.Remove(row[0]);
+                Shown.Remove(main);
+            }
             foreach (string screen in screens)
                 if (ShownOn(screen) == null) Shown[screen] = (Row(screen).FirstOrDefault() ?? Add(screen)).Id;
         }

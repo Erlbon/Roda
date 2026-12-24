@@ -302,6 +302,7 @@ namespace Roda.Common.Localization
             { "sKeys_Calendar", "Open the calendar" },
             { "sKeys_ActionCentre", "Open the status panel" },
             { "sKeys_Clipboard", "Open clipboard history" },
+            { "sKeys_EmojiPanel", "Open the emoji panel" },
             { "sKeys_DesktopOverlay", "The desktop overlay" },
             { "sKeys_GrabArea", "Screen grabber: an area" },
             { "sKeys_GrabWindow", "Screen grabber: the window in front" },

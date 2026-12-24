@@ -28,34 +28,20 @@ Italic, Bold Italic). Made by the Braille Institute of America. Roda's fixed-wid
 Mono Project Authors. The licence's full text is `src/Roda.Common/Fonts/AtkinsonHyperlegibleMono-OFL.txt`, which is also
 copied beside the program. The fonts are not changed and are not sold on their own; the name is the font's, not Roda's.
 
-## ManagedShell (MIT)
+## Noto Emoji (SIL Open Font License 1.1)
+
+Source: Google Fonts, the family Noto Emoji at weight 300 (Light), version 3.006, the static file Google's font server
+(`fonts.gstatic.com`) delivers; the family and its licence are in https://github.com/google/fonts, `ofl/notoemoji`.
+Made by Google. The pictures of Roda's emoji panel since 24 Dec 2026 (4270A), drawn in one colour that follows the theme:
+in `src/Roda.Common/Fonts`, built into Roda.Common.dll in the desktop build. Copyright 2013 Google LLC. The licence's full
+text is `src/Roda.Common/Fonts/NotoEmoji-OFL.txt`, which is also copied beside the program. The font is not changed and is
+not sold on its own; the name Noto Emoji is the font's, not Roda's.
+
+## ManagedShell (Apache 2.0)
 
 Source: https://github.com/cairoshell/ManagedShell (NuGet package `ManagedShell`). Used across Roda's shell, menu bar,
-taskbar, and dynamic desktop projects.
-
-```
-MIT License
-
-Copyright (c) ManagedShell contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+taskbar, and dynamic desktop projects. Its licence is the Apache License 2.0, the same text as Roda's own `LICENSE`. It
+names no copyright holder and has no NOTICE file.
 
 ## NABIZ (MIT)
 
@@ -690,6 +676,36 @@ dots) is used as it is for the light/dark button, in `src/Roda.Common/Icons/Thin
 MIT License
 
 Copyright (c) 2020-2026 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+## Emojibase (MIT)
+
+Source: https://github.com/milesj/emojibase, `packages/data/nb/compact.raw.json` and `packages/data/en/compact.raw.json`
+as of commit 8527c935c8a4aaa87e6c2baaed0b34a2835e2822 (16 Oct 2026). The emoji's names and search words in Norwegian and
+in English, for Roda's emoji panel since 24 Dec 2026 (4270A): in `src/Roda.Common/Emoji`, built into Roda.Common.dll in
+the desktop build. The files are not changed.
+
+```
+MIT License
+
+Copyright (c) 2017-2019 Miles Johnson
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
