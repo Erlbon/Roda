@@ -611,7 +611,7 @@ namespace Roda.Search.Shell
                 _rows.Add(new SearchRow
                 {
                     Kind = SearchRowKind.Settings,
-                    Title = page.Name,
+                    Title = page.ShownName,
                     Subtitle = page.Path.Length > 0 ? page.Path : "Windows Settings",
                     ToolTip = page.Target,
                     Payload = page

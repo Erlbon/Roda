@@ -361,21 +361,29 @@ is read in the code), a second screen (the Windows key there, a room made live),
 keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
 Restart and Show what happened; RodaPE.
 
-Seen and left as it was, since main has it too:
+Seen and left then, since main had it too. All but the last two points have been fixed since (24 Dec), from reading the
+code; none of it has been looked at on a screen again:
 
-- Glass: the open status panel's blur covers the menu bar from the panel's edge to the clock.
-- An alarm typed as "0730" is refused without a word, and a timer's length typed before Esc stays in its box.
-- In a room on the only screen the clock is cut off until the next minute after a start.
-- "New machine" opens without the keyboard in "Name", and a remote machine's editor has an empty row.
-- The Settings menu mixes two languages for a moment after a start; its "Results" and "Pinned" stay English, as do
-  sentences on the AI page.
-- The bell's tooltip comes up in the screen's corner while the data room is there.
-- Settings, Look: the "Icons:" box stands 8 pixels off the others.
+- Glass: the open status panel's blur covered the menu bar from the panel's edge to the clock. The panel's window begins
+  under the bar now. It was cut off there before, and Windows' blur does not heed the cut.
+- An alarm typed as "0730" was refused without a word, and a timer's length typed before Esc stayed in its box. "0730",
+  "730", "7.30" and "7" are understood; what cannot be used is said under the boxes; Esc empties them.
+- In a room on the only screen the clock was cut off after a start: it stood on the border between the menu bar and the
+  room's own bar. It keeps to the menu bar's line.
+- "New machine" opened without the keyboard in "Name", and a remote machine's editor had an empty row.
+- The Settings menu mixed two languages for a moment after a start; its "Results" and "Pinned" stayed English, as did
+  sentences on the AI page. The menu's texts are translated as they are made.
+- The bell's tooltip came up in the screen's corner while the data room was there. PR 630 had cured it already: the
+  room's chosen tab grew at every layout, so Roda was never done laying out and a tooltip never got its place. Tried
+  with the room's window alone: with the old line the tooltip stands at 0,0, now at the pointer.
+- Settings, Look: the "Icons:" box stood 8 pixels off the others.
 - Names for a screen reader, missing or English: the rows in Programs and in the bell, the status panel's Sleep, Sign
   out, Restart and Shut down, the desktop's icons, the boxes and "More" buttons in Machines, and every name set inside a
-  list's template. "On the rail" in the tray list is saved by a click only, not by a screen reader's toggle.
-- The keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on button, a chosen card), and
-  tooltips are Windows' white box in every theme: choices of look.
+  list's template. "On the rail" in the tray list was saved by a click only, not by a screen reader's toggle.
+- Not fixed, found with the names: other buttons and lines whose words stand beside an icon have no name either, among
+  them the desktop button, the folder menus, the program panel's lines and a room's programs.
+- Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
+  button, a chosen card), and tooltips are Windows' white box in every theme.
 
 ## The Explorer-hosted list
 

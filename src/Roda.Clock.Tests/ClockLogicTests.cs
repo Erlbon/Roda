@@ -484,6 +484,22 @@ namespace Roda.Clock.Tests
             Assert.Equal("Tea 4 min", ClockRequests.PresetText(TimeSpan.FromMinutes(4), "Tea"));
         }
 
+        [Theory]
+        [InlineData("07:30", "07:30")]
+        [InlineData("7.30", "07:30")]
+        [InlineData("7,30", "07:30")]
+        [InlineData("0730", "07:30")]
+        [InlineData("730", "07:30")]
+        [InlineData(" 7 ", "07:00")]
+        [InlineData("2359", "23:59")]
+        [InlineData("", null)]
+        [InlineData("tea", null)]
+        [InlineData("24:00", null)]
+        [InlineData("0760", null)]
+        [InlineData("07300", null)]
+        public void AnAlarmsTimeIsReadAsPeopleTypeIt(string typed, string time) =>
+            Assert.Equal(time, ClockAlarm.Parse("Work|" + typed)?.Time.ToString(@"hh\:mm"));
+
         [Fact]
         public void EggsFromTheSettingsLengths()
         {

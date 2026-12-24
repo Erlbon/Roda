@@ -30,6 +30,7 @@ namespace Roda.MenuBar
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Topmost = true;
             _box.Text = text ?? "";
+            AutomationProperties.SetName(_box, question);
             var ok = new Button { Content = L("OK"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => DialogResult = true;
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
@@ -204,6 +205,7 @@ namespace Roda.MenuBar
             panel.Children.Add(buttons);
             Content = panel;
             ShowRows();
+            Loaded += (s, e) => _name.Focus();
         }
 
         // 2913A: links to the makers' download pages; Roda downloads nothing. The list is a file beside Roda.
@@ -614,15 +616,6 @@ namespace Roda.MenuBar
             _mac.Text = editing?.MacAddress ?? "";
             _mac.ToolTip = L("Learned automatically on your local network, or type it as 00:11:22:33:44:55");
             _wakeFirst.IsChecked = editing?.WakeBeforeConnect == true;
-
-            AutomationProperties.SetName(_name, L("Name in Roda"));
-            AutomationProperties.SetName(_address, L("Address"));
-            AutomationProperties.SetName(_user, L("User name"));
-            AutomationProperties.SetName(_protocol, L("Connect with"));
-            AutomationProperties.SetName(_gateway, L("Gateway"));
-            AutomationProperties.SetName(_screens, L("Screens"));
-            AutomationProperties.SetName(_mac, L("MAC address"));
-            AutomationProperties.SetName(_wakeRelay, L("Wake through"));
 
             // 2563A: Screens picker (this screen, all screens, or picked on a drawing)
             _screens.Items.Add(L("This screen"));

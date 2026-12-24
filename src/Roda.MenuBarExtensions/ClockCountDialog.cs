@@ -110,8 +110,7 @@ namespace Roda.MenuBarExtensions
             string time = (_time.Text ?? "").Trim();
             if (time.Length > 0)
             {
-                if (!TimeSpan.TryParseExact(time, new[] { @"h\:mm", @"hh\:mm", @"h\.mm", @"hh\.mm" }, CultureInfo.InvariantCulture, out TimeSpan t)
-                    || t >= TimeSpan.FromDays(1))
+                if (!ClockRequests.TryTimeOfDay(time, out TimeSpan t))
                 {
                     Problem("The time is not a time of day (write it as 14:30), or leave it empty.");
                     return;

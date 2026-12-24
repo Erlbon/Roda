@@ -99,10 +99,10 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")]
         private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
 
-        /// <summary>Shows only the window's pixels from <paramref name="offset"/> across <paramref name="width"/>, from
-        /// <paramref name="top"/> down; the rest neither draws nor takes clicks. The system owns the region once it is set.</summary>
-        public static void Clip(IntPtr hwnd, int offset, int top, int width, int height) =>
-            SetWindowRgn(hwnd, CreateRectRgn(offset, top, offset + width, height), true);
+        /// <summary>Shows only the window's pixels from <paramref name="offset"/> across <paramref name="width"/>; the rest
+        /// neither draws nor takes clicks. The system owns the region once it is set.</summary>
+        public static void Clip(IntPtr hwnd, int offset, int width, int height) =>
+            SetWindowRgn(hwnd, CreateRectRgn(offset, 0, offset + width, height), true);
 
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOMOVE = 0x0002;

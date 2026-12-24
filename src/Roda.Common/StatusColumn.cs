@@ -17,6 +17,14 @@ namespace Roda.Common
         /// <summary>The open panel: the rail and the content (320 DIP) on its right.</summary>
         public const double PanelWidth = 380;
 
+        /// <summary>The menu bar's height (1803A; was 23).</summary>
+        public const double MenuBarHeight = 29;
+
+        /// <summary>How tall the time's plate at the corner is, with <paramref name="bars"/> DIP of bars along the screen's
+        /// top: the menu bar's own line, not a room's bar under it too (the time stood on the border between the two, half
+        /// covered); 24 where no bar lies there.</summary>
+        public static double TimeHeight(double bars) => Math.Max(24, Math.Min(MenuBarHeight, bars));
+
         /// <summary>The most the menu bar's right side may hold (2615A): its items never grow past this.</summary>
         public const double HeadWidth = 380;
 

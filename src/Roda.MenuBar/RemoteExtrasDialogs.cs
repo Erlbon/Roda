@@ -205,6 +205,7 @@ namespace Roda.MenuBar
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 420 };
             panel.Children.Add(new TextBlock { Text = L("Gateways saved in Roda (no passwords are kept):"), TextWrapping = TextWrapping.Wrap });
+            AutomationProperties.SetName(_list, Title);
             panel.Children.Add(_list);
 
             var removeBtn = new Button { Content = L("Remove selected"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(8, 3, 8, 3) };
@@ -225,6 +226,7 @@ namespace Roda.MenuBar
                 ctl.Margin = new Thickness(0, 3, 0, 3);
                 Grid.SetRow(ctl, r);
                 Grid.SetColumn(ctl, 1);
+                AutomationProperties.SetName(ctl, label);
                 grid.Children.Add(ctl);
             }
             Row(0, L("Name"), _name);
