@@ -107,6 +107,10 @@ namespace Roda.ActionCentre
         /// leaves the panel for a window of its own.</summary>
         void SetPlace(AndroidTile app, AndroidPlace place);
 
+        /// <summary>The panel ends (Roda quits, or the panel is turned off): every docked app gets its own window back and keeps
+        /// running, rather than staying hidden with nothing to show it.</summary>
+        void LeaveDocks();
+
         void ClearCache(AndroidTile app);
 
         /// <summary>Asks first.</summary>

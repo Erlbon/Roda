@@ -120,7 +120,12 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   engine's Back bar, 40 DIP under the display.
 - The room shows the app with a thin line above it: "All apps", "Open in its own window" and "Stop".
 - The window bar and the panel's list keep a button for a hidden docked window (`Roda.Interop.DockedWindows`); a press opens
-  the panel on that app.
+  the panel on that app, and keeps it open for the usual 5 seconds of a manual opening (`AppBarHost.ShowDocked`), so it does not
+  close under the press when the pointer has just left it.
+- When the panel ends (Roda quits, or the panel is turned off) every docked app gets its own window back, as after "Open in its
+  own window" (`IAndroidRoom.LeaveDocks`); otherwise a hidden app would run with nothing to show it. Not a card: found in the
+  virtual machine on 24 Dec 2026. A Roda that crashes or is ended from outside cannot do this, and an app left hidden that way
+  stays hidden (adopting it from its `--docked` command line is not written).
 - "Open in its own window" on a running docked app posts the window message `AesopFenestra.Undock` (registered by name) to its
   window; Aesop Fenestra gives it its title bar back and stops treating it as docked (item 8 below). The choice is remembered
   per app (`AndroidPlaces` in the settings).

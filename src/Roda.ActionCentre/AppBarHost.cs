@@ -97,7 +97,8 @@ namespace Roda.ActionCentre
         private bool ShowDocked(IntPtr window)
         {
             if (_panel == null || !_panel.ShowDocked(window)) return false;
-            if (!_panel.IsShown) Open(manual: true);
+            if (_panel.IsShown) _trigger.OpenManually(DateTime.Now);   // the pointer left the panel for the bar: it must not close under the press
+            else Open(manual: true);
             return true;
         }
 

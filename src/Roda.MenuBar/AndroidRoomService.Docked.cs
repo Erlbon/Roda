@@ -178,20 +178,26 @@ namespace Roda.MenuBar
         /// <summary>"Open in its own window" on an app that runs docked (4243A): it keeps running and gets its title bar back. A
         /// style bit set from outside does nothing, so Aesop Fenestra is told by a window message; the window comes forward
         /// and the panel closes, as for an app started in a window of its own.</summary>
-        private void LeaveDock(AndroidTile app)
+        private void LeaveDock(string package)
         {
             IntPtr window;
             lock (_gate)
             {
-                if (!_docked.TryGetValue(app.Package, out DockedRun run) || run.Window == IntPtr.Zero) return;
+                if (!_docked.TryGetValue(package, out DockedRun run) || run.Window == IntPtr.Zero) return;
                 window = run.Window;
-                _docked.Remove(app.Package);
-                if (_shown == app.Package) _shown = null;
+                _docked.Remove(package);
+                if (_shown == package) _shown = null;
             }
             PostMessage(window, RegisterWindowMessage(AesopFenestraArgs.UndockMessage), IntPtr.Zero, IntPtr.Zero);
             SetWindowPos(window, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040);   // HWND_NOTOPMOST; no move, no size, no activation, show
             ToFront(window);
-            Refresh();
+        }
+
+        public void LeaveDocks()
+        {
+            string[] packages;
+            lock (_gate) packages = _docked.Keys.ToArray();
+            foreach (string package in packages) LeaveDock(package);
         }
 
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
@@ -234,7 +240,11 @@ namespace Roda.MenuBar
                 if (t != null) t.Place = place;
             }
             app.Place = place;
-            if (place == AndroidPlace.OwnWindow && IsDockedRunning(app.Package)) LeaveDock(app);
+            if (place == AndroidPlace.OwnWindow && IsDockedRunning(app.Package))
+            {
+                LeaveDock(app.Package);
+                Refresh();
+            }
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }

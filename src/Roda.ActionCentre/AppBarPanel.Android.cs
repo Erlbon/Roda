@@ -41,9 +41,7 @@ namespace Roda.ActionCentre
                 PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
                 if (_android != null)
                 {
-                    // the docked app keeps running, hidden; its button in the window bar brings the panel back (4241A)
-                    IntPtr docked = _android.DockedWindow;
-                    if (docked != IntPtr.Zero) Native.HideWindow(docked);
+                    _android.LeaveDocks();
                     _android.Changed -= OnAndroidChanged;
                     _android.StoreChanged -= OnStoreChanged;
                     _android = null;
