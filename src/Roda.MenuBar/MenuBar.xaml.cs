@@ -751,6 +751,7 @@ namespace Roda.MenuBar
         private void Window_LocationChanged(object sender, EventArgs e)
         {
             setShadowPosition();
+            PositionChanged?.Invoke(sender, e);
         }
 
         protected override void CustomClosing()
@@ -935,6 +936,8 @@ namespace Roda.MenuBar
         #endregion
         
         #region IMenuExtraHost
+        public event EventHandler PositionChanged;
+
         public IntPtr GetHandle()
         {
             return Handle;

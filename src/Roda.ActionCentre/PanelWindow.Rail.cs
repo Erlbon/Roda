@@ -25,6 +25,9 @@ namespace Roda.ActionCentre
 
         public IntPtr RailHandle => _hwnd;
 
+        /// <summary>Raised when the rail has been placed, moved, opened or closed, so <see cref="RailBounds"/> may differ.</summary>
+        public static event EventHandler RailMoved;
+
         /// <summary>The bars are always-on-top windows too, and they come in front of the rail's ends when they take the
         /// focus or open a popup of their own (the window list lifts its bar with it). Each bar says when its place in
         /// the stacking order changed, and the rail goes back on top.</summary>

@@ -220,6 +220,7 @@ namespace Roda.ActionCentre
             _slideStart = DateTime.UtcNow;
             _sliding = true;
             _slideTimer.Start();
+            RailMoved?.Invoke(this, EventArgs.Empty);   // RailBounds is the open or the closed place from now on
         }
 
         /// <summary>Shows the window where it belongs now (open or closed), or hides it while it has stepped aside.</summary>
@@ -235,6 +236,7 @@ namespace Roda.ActionCentre
             if (!IsVisible) Show();
             PlaceAt(XFor(IsShown ? 1 : 0));
             FollowClock(IsShown ? 1 : 0);
+            RailMoved?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>The time's plate spans the open content column (3120B). On the menu bar's line it spans the whole open
