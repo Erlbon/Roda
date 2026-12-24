@@ -75,7 +75,7 @@ namespace Roda.ActionCentre
                     strip.Show();
                     Strips.Add(strip);
                 }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(_owner + ": no strip on " + s.DeviceName + ": " + ex.Message); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning(_owner + ": no strip on " + s.DeviceName + ": " + ex.Message); }
             }
         }
 
@@ -84,7 +84,7 @@ namespace Roda.ActionCentre
             foreach (EdgeStrip strip in Strips)
             {
                 try { strip.CloseStrip(); }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(_owner + ": closing a strip: " + ex.Message); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning(_owner + ": closing a strip: " + ex.Message); }
             }
             Strips.Clear();
             Current = null;

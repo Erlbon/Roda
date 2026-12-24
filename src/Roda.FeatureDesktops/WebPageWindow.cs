@@ -18,6 +18,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -159,7 +160,7 @@ namespace Roda.FeatureDesktops
                 if (_environment != null && (_environment.IsFaulted || _environment.IsCanceled))
                     _environment = null;
                 if (_closed) return;
-                Debug.WriteLine("Web page: no engine: " + ex.Message);
+                ShellLogger.Warning("Web page: no engine: " + ex.Message);
                 ShowOffline($"{Page.Shown} cannot be shown", $"Edge's web engine (WebView2) could not be started: {ex.Message}", retry: false);
                 return;
             }
@@ -173,7 +174,7 @@ namespace Roda.FeatureDesktops
             core.PermissionRequested += OnPermissionRequested;
             core.ContextMenuRequested += OnContextMenuRequested;
             core.FaviconChanged += async (s, e) => await ReadIcon();
-            core.ProcessFailed += (s, e) => { Debug.WriteLine("Web page: engine process failed: " + e.ProcessFailedKind); TryAgainSoon(); };
+            core.ProcessFailed += (s, e) => { ShellLogger.Warning("Web page: engine process failed: " + e.ProcessFailedKind); TryAgainSoon(); };
             _view.ZoomFactor = Page.Zoom > 0.2 && Page.Zoom < 5 ? Page.Zoom : 1.0;
             _view.ZoomFactorChanged += (s, e) => { Page.Zoom = Math.Round(_view.ZoomFactor, 2); ZoomChanged?.Invoke(this); };
             SetSeen(_seen);
@@ -226,7 +227,7 @@ namespace Roda.FeatureDesktops
             {
                 using Process p = Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
             }
-            catch (Exception ex) { Debug.WriteLine("Web page: could not open " + address + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Web page: a link did not open: " + ex.Message); }
         }
 
         #endregion
@@ -320,7 +321,7 @@ namespace Roda.FeatureDesktops
                         "(function(){var e=document.activeElement;return !!e&&(e.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName));})()");
                     typing = r == "true";
                 }
-                catch (Exception ex) { Debug.WriteLine("Web page: typing check: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Web page: typing check: " + ex.Message); }
             }
             if (WebRules.ReloadDue(Page.ReloadMinutes, _lastLoaded, DateTime.Now, typing)) Reload();
         }
@@ -360,7 +361,7 @@ namespace Roda.FeatureDesktops
             _seen = seen;
             if (_view.CoreWebView2 == null) return;
             try { _view.CoreWebView2.MemoryUsageTargetLevel = seen ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low; }
-            catch (Exception ex) { Debug.WriteLine("Web page: memory level: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Web page: memory level: " + ex.Message); }
         }
 
         public bool Seen => _seen;
@@ -381,7 +382,7 @@ namespace Roda.FeatureDesktops
                 SiteIcon = img;
                 IconChanged?.Invoke(this);
             }
-            catch (Exception ex) { Debug.WriteLine("Web page: icon: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Web page: icon: " + ex.Message); }
         }
 
         #endregion
@@ -429,12 +430,12 @@ namespace Roda.FeatureDesktops
             _askDeferral = null;
             _asking = null;
             _askStrip.Visibility = Visibility.Collapsed;
-            try { d?.Complete(); } catch (Exception ex) { Debug.WriteLine("Web page: answer: " + ex.Message); }
+            try { d?.Complete(); } catch (Exception ex) { ShellLogger.Warning("Web page: answer: " + ex.Message); }
             if (_asks.Count > 0)
             {
                 CoreWebView2PermissionRequestedEventArgs next = _asks.Dequeue();
                 try { _askDeferral = next.GetDeferral(); ShowAsk(next); }
-                catch (Exception ex) { Debug.WriteLine("Web page: next question: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Web page: next question: " + ex.Message); }
             }
         }
 
@@ -476,12 +477,12 @@ namespace Roda.FeatureDesktops
                     {
                         try { Clipboard.SetDataObject(Address ?? "", true); break; }
                         catch (System.Runtime.InteropServices.ExternalException) when (i < 5) { System.Threading.Thread.Sleep(60); }
-                        catch (Exception ex) { Debug.WriteLine("Web page: copy: " + ex.Message); break; }
+                        catch (Exception ex) { ShellLogger.Warning("Web page: copy: " + ex.Message); break; }
                     }
                 }));
                 e.MenuItems.Insert(Math.Min(3, e.MenuItems.Count), copy);
             }
-            catch (Exception ex) { Debug.WriteLine("Web page: menu: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Web page: menu: " + ex.Message); }
         }
     }
 }

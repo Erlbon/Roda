@@ -100,7 +100,7 @@ namespace Roda.MenuBarExtensions
             {
                 _icon.Opacity = 0.45;
                 Tip("Battery (could not be read)");
-                System.Diagnostics.Debug.WriteLine("Battery item: " + ex.Message);
+                ManagedShell.Common.Logging.ShellLogger.Warning("Battery item: " + ex.Message);
             }
         }
     }

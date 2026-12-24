@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
+using ManagedShell.Common.Logging;
 
 namespace Roda.FeatureDesktops
 {
@@ -81,7 +82,7 @@ namespace Roda.FeatureDesktops
             {
                 RoInitialize(1);   // multithreaded; already so is fine
                 _manager = RequestManager();
-                if (_manager == IntPtr.Zero) { Debug.WriteLine("Feature desktops: Windows' media controls not reachable"); return; }
+                if (_manager == IntPtr.Zero) { ShellLogger.Warning("Feature desktops: Windows' media controls not reachable"); return; }
 
                 string last = null;
                 while (!_stop)
@@ -95,12 +96,12 @@ namespace Roda.FeatureDesktops
                     {
                         last = key;
                         try { Changed?.Invoke(now); }
-                        catch (Exception ex) { Debug.WriteLine("Feature desktops: media changed: " + ex.Message); }
+                        catch (Exception ex) { ShellLogger.Warning("Feature desktops: media changed: " + ex.Message); }
                     }
                     _wake.WaitOne(1000);
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: media controls: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: media controls: " + ex.Message); }
             finally
             {
                 if (_manager != IntPtr.Zero) Marshal.Release(_manager);

@@ -19,6 +19,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 
 namespace Roda.FeatureDesktops
@@ -92,7 +93,7 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Feature desktops: page " + p.Address + ": " + ex.Message);
+                ShellLogger.Warning("Feature desktops: page " + p.Shown + ": " + ex.Message);
                 _open.Remove(o);
             }
         }
@@ -116,7 +117,7 @@ namespace Roda.FeatureDesktops
                 if (o.Window != null) o.Window.Close();
                 else if (o.BrowserWindow != IntPtr.Zero && IsWindow(o.BrowserWindow)) PostMessage(o.BrowserWindow, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: closing a page: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing a page: " + ex.Message); }
         }
 
         private void CloseAllPages()
@@ -144,7 +145,7 @@ namespace Roda.FeatureDesktops
                     using RegistryKey k = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + file);
                     if (k?.GetValue(null) is string path && File.Exists(path.Trim('"'))) return path.Trim('"');
                 }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: App Paths: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: App Paths: " + ex.Message); }
             }
             return null;
         }
@@ -170,12 +171,12 @@ namespace Roda.FeatureDesktops
         private void LaunchInBrowser(OpenPage o)
         {
             var (_, path) = PagesBrowser();
-            if (path == null) { Debug.WriteLine("Feature desktops: no browser for " + o.Page.Address); return; }
+            if (path == null) { ShellLogger.Warning("Feature desktops: no browser for " + o.Page.Shown); return; }
             o.BrowserPath = path;
             o.Before = new HashSet<IntPtr>(TopWindows().Where(w => IsBrowserWindow(w, path)));
             o.Launched = DateTime.Now;
             try { using var p = Process.Start(new ProcessStartInfo(path, WebRules.AppWindowArguments(o.Page.Address)) { UseShellExecute = false }); }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: starting the browser: " + ex.Message); return; }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: starting the browser: " + ex.Message); return; }
             if (_claimTimer == null)
             {
                 _claimTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(400) };

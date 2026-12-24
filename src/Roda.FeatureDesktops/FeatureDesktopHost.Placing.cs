@@ -13,8 +13,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
+using ManagedShell.Common.Logging;
 
 namespace Roda.FeatureDesktops
 {
@@ -61,7 +61,7 @@ namespace Roda.FeatureDesktops
                     WinApi.Place(h, Rect(want), after, stack);
                     if (cut > 0) WinApi.ClipTop(h, cut);   // the region follows the new size
                 }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: could not place a window: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: could not place a window: " + ex.Message); }
             }
         }
 
@@ -84,7 +84,7 @@ namespace Roda.FeatureDesktops
                 if (!_strips.TryGetValue(d, out StripWindow strip)) _strips[d] = strip = new StripWindow(this);
                 strip.Show(Rect(plan.Strip), plan.Slots.Select(Rect).ToList(), windows.Skip(1).Select(w => w.ToInt64()).ToList());
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: the strip: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: the strip: " + ex.Message); }
         }
 
         /// <summary>The strip window of a desktop while it shows, else zero.</summary>
@@ -95,7 +95,7 @@ namespace Roda.FeatureDesktops
         {
             if (!_strips.Remove(d, out StripWindow strip)) return;
             try { strip.Close(); strip.Dispose(); }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: closing a strip: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing a strip: " + ex.Message); }
         }
 
         private void CloseStrips()
@@ -136,7 +136,7 @@ namespace Roda.FeatureDesktops
                         ? "It runs as administrator, so Windows does not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile."
                         : "Windows did not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile.");
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: note: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: note: " + ex.Message); }
         }
 
         /// <summary>Forgets a window Roda could not move once it is gone or off every feature screen.</summary>
@@ -153,7 +153,7 @@ namespace Roda.FeatureDesktops
         {
             if (!_cannotMove.Remove(h)) return;
             try { NoteGone?.Invoke(NoteKey(h)); }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: note gone: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: note gone: " + ex.Message); }
         }
 
         private void ForgetAllCannotMove()

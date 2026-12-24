@@ -20,6 +20,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using ManagedShell.Common.Logging;
 using Roda.Ai;
 using Roda.Common.Fanum;
 
@@ -37,7 +38,7 @@ namespace Roda.FeatureDesktops
         public bool Matches(string programPath, string appId)
         {
             try { return IsAiApp(AiHub.Profiles.ForWindow(programPath, appId)); }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: AI profiles: " + ex.Message); return false; }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI profiles: " + ex.Message); return false; }
         }
 
         /// <summary>The AI apps as a list for the wallpaper's installed programs (2302A).</summary>
@@ -115,7 +116,7 @@ namespace Roda.FeatureDesktops
                 {
                     foreach (FeatureBar bar in _bars.Where(b => IsAi(b.Desktop))) { bar.SetQuota(AiQuota(true)); bar.SetJobs(AiJobs(true)); }
                 }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: AI quota: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI quota: " + ex.Message); }
             };
             _quotaTimer.Start();
         }
@@ -140,7 +141,7 @@ namespace Roda.FeatureDesktops
             if (reread || _quotaBar == null || t - _quotaReadAt > TimeSpan.FromSeconds(15))
             {
                 try { _quotaBar = AiQuotaBar.Read(DateTimeOffset.Now); }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: quota file: " + ex.Message); _quotaBar = AiQuotaBar.From(new QuotaReading { Note = "The quota file cannot be read." }, DateTimeOffset.Now); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: quota file: " + ex.Message); _quotaBar = AiQuotaBar.From(new QuotaReading { Note = "The quota file cannot be read." }, DateTimeOffset.Now); }
                 _quotaReadAt = t;
             }
             return _quotaBar;
@@ -157,7 +158,7 @@ namespace Roda.FeatureDesktops
             if (reread || _jobsSnapshot == null || t - _jobsReadAt > TimeSpan.FromSeconds(5))
             {
                 try { _jobsSnapshot = JobQueue.Read(JobQueue.DefaultRoot(), DateTime.Now); }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: job queue: " + ex.Message); _jobsSnapshot = new JobQueueSnapshot { FolderMissing = true }; }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: job queue: " + ex.Message); _jobsSnapshot = new JobQueueSnapshot { FolderMissing = true }; }
                 _jobsReadAt = t;
             }
             return _jobsSnapshot;
@@ -170,9 +171,9 @@ namespace Roda.FeatureDesktops
             try
             {
                 bool ok = allow ? JobQueue.Allow(JobQueue.DefaultRoot(), id, DateTime.Now) : JobQueue.Cancel(JobQueue.DefaultRoot(), id, DateTime.Now);
-                if (!ok) Debug.WriteLine("Feature desktops: job " + id + " is not in the queue any more");
+                if (!ok) ShellLogger.Warning("Feature desktops: job " + id + " is not in the queue any more");
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
             JobQueueSnapshot s = AiJobs(true);
             foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
         }
@@ -181,8 +182,8 @@ namespace Roda.FeatureDesktops
         /// again), and every Code bar shows the queue again.</summary>
         private void AiJobRerun(string id)
         {
-            try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) Debug.WriteLine("Feature desktops: job " + id + " cannot be run again"); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
+            try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) ShellLogger.Warning("Feature desktops: job " + id + " cannot be run again"); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
             JobQueueSnapshot s = AiJobs(true);
             foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
         }
@@ -250,7 +251,7 @@ namespace Roda.FeatureDesktops
                 _reported.RemoveWhere(k => !IsWindow(new IntPtr(k)));
                 if (_bars.Any(b => IsAi(b.Desktop))) ArrangeSoon();   // the icons and their state dots
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: AI session: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI session: " + ex.Message); }
         }));
 
         /// <summary>The AI bar's icons (2149A): sessions by state, then AI windows with no session; six at most.</summary>
@@ -279,7 +280,7 @@ namespace Roda.FeatureDesktops
                 string path = Native.ProgramPath(w, out uint pid);
                 ClientProfile p = null;
                 try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid)); }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: AI profile of a window: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI profile of a window: " + ex.Message); }
                 return new AiWindowInfo { Hwnd = w.ToInt64(), Client = p?.Id, ClientName = p?.Name, Title = WinApi.Title(w) };
             }).ToList();
             return BarIcons.All(AiHub.Sessions.All, infos, DateTime.Now, id => AiHub.Profiles.Find(id)?.Name);

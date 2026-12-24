@@ -90,6 +90,30 @@ namespace Roda.Settings.Tests
             finally { ManagedShell.Common.Logging.ShellLogger.Severity = before; }
         }
 
+        [Fact]
+        public void A_warning_that_comes_again_within_a_minute_is_left_out_but_never_a_crash()
+        {
+            var written = new System.Collections.Generic.List<ManagedShell.Common.Logging.LogEventArgs>();
+            var filter = new RepeatedErrorLogFilter(new Recorder(written));
+            var before = ManagedShell.Common.Logging.ShellLogger.Severity;
+            try
+            {
+                ManagedShell.Common.Logging.ShellLogger.Severity = ManagedShell.Common.Logging.LogSeverity.Info;
+                var start = new DateTime(2026, 12, 24, 9, 0, 0);
+                void Send(int second, string text, ManagedShell.Common.Logging.LogSeverity severity = ManagedShell.Common.Logging.LogSeverity.Warning) =>
+                    filter.Log(this, new ManagedShell.Common.Logging.LogEventArgs(severity, text, null, start.AddSeconds(second)));
+
+                Send(0, "no sound device");
+                Send(2, "no sound device");
+                Send(2, "no battery");
+                Send(61, "no sound device");
+                Send(62, "crash", ManagedShell.Common.Logging.LogSeverity.Fatal);
+                Send(63, "crash", ManagedShell.Common.Logging.LogSeverity.Fatal);
+                Assert.Equal(new[] { "no sound device", "no battery", "no sound device", "crash", "crash" }, written.ConvertAll(w => w.Message));
+            }
+            finally { ManagedShell.Common.Logging.ShellLogger.Severity = before; }
+        }
+
         private sealed class Recorder : ManagedShell.Common.Logging.ILog
         {
             private readonly System.Collections.Generic.List<ManagedShell.Common.Logging.LogEventArgs> _into;

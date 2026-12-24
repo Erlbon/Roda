@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
 
 namespace Roda.ActionCentre
 {
@@ -60,7 +61,7 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("SurfaceGlass: menu blur not set: " + ex.Message);
+                ShellLogger.Warning("SurfaceGlass: menu blur not set: " + ex.Message);
             }
         }
 
@@ -84,7 +85,7 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("SurfaceGlass: blur not set: " + ex.Message);
+                ShellLogger.Warning("SurfaceGlass: blur not set: " + ex.Message);
             }
         }
     }
