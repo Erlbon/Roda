@@ -97,6 +97,23 @@ namespace Roda.Common
             if (host.IsLoaded) Refresh(host);
         }
 
+        /// <summary>Two of WPF's own keys put right in all of Roda. Called once at start, before Roda's first window.
+        /// Space presses a button in a menu as Enter does: WPF's own Space takes the mouse while it is held and then lets the keyboard
+        /// go in a menu, so the next key did nothing. A CheckBox is left alone: it takes no Enter.
+        /// Esc is no letter to find a line by: in a list, or a closed list box, WPF searched for it, found it in every line and chose the first.</summary>
+        public static void InstallKeys()
+        {
+            EventManager.RegisterClassHandler(typeof(ButtonBase), UIElement.PreviewKeyDownEvent, new KeyEventHandler((s, e) =>
+            {
+                var button = (ButtonBase)s;
+                if (e.Key != Key.Space || e.OriginalSource != button || !KeyboardNavigation.GetAcceptsReturn(button) || FocusManager.GetFocusScope(button) is not MenuBase) return;
+                e.Handled = true;
+                if (e.IsRepeat) return;
+                button.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+            }));
+            EventManager.RegisterClassHandler(typeof(ItemsControl), UIElement.TextInputEvent, new TextCompositionEventHandler((s, e) => { if (e.Text == "\u001b") e.Handled = true; }));
+        }
+
         /// <summary>Lets an icon that is not a Button take the keyboard: Tab reaches it, the focus frame (RodaIconFocusLine) shows
         /// and Enter or Space does what a click does. The host's tooltip becomes its screen-reader name. An icon with a right-click menu passes <paramref name="contextMenu"/>:
         /// the Apps key (the menu key) and Shift+F10 do what a right click does.</summary>
@@ -154,23 +171,6 @@ namespace Roda.Common
                 host.IsChecked = host.IsChecked != true;
                 host.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
             };
-        }
-
-        /// <summary>Two of WPF's own keys put right in all of Roda. Called once at start, before Roda's first window.
-        /// Space presses a button in a menu as Enter does: WPF's own Space takes the mouse while it is held and then lets the keyboard
-        /// go in a menu, so the next key did nothing. A CheckBox is left alone: it takes no Enter.
-        /// Esc is no letter to find a line by: in a list, or a closed list box, WPF searched for it, found it in every line and chose the first.</summary>
-        public static void InstallKeys()
-        {
-            EventManager.RegisterClassHandler(typeof(ButtonBase), UIElement.PreviewKeyDownEvent, new KeyEventHandler((s, e) =>
-            {
-                var button = (ButtonBase)s;
-                if (e.Key != Key.Space || e.OriginalSource != button || !KeyboardNavigation.GetAcceptsReturn(button) || FocusManager.GetFocusScope(button) is not MenuBase) return;
-                e.Handled = true;
-                if (e.IsRepeat) return;
-                button.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
-            }));
-            EventManager.RegisterClassHandler(typeof(ItemsControl), UIElement.TextInputEvent, new TextCompositionEventHandler((s, e) => { if (e.Text == "\u001b") e.Handled = true; }));
         }
 
         /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>
