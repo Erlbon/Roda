@@ -46,9 +46,7 @@ namespace Roda
         // Windows' own Run box (shell32 ordinal 61); the Explorer shortcut for it needs a running Explorer
         [DllImport("shell32.dll", EntryPoint = "#61", CharSet = CharSet.Unicode)]
         private static extern int RunFileDlg(IntPtr owner, IntPtr icon, string workDir, string title, string prompt, uint flags);
-        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
-        private const int GW_OWNER = 4, GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, HWND_TOPMOST = -1;
-        private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
+        private const int GW_OWNER = 4, GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80;
 
         private readonly string _logsFolder;
         private readonly bool _test;
@@ -78,7 +76,6 @@ namespace Roda
             _test = test;
             Text = "Roda";
             StartPosition = FormStartPosition.CenterScreen;
-            TopMost = true;
             ControlBox = false;
             ShowInTaskbar = true;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -138,8 +135,7 @@ namespace Roda
             Shown += (_, _) =>
             {
                 Activate();
-                // refused to a program that was never in use: Windows puts its window behind the one in use, where TopMost no longer holds
-                SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+                TopMost = true;   // not earlier: Windows opens the window of a program that was never in use behind the others, and there a TopMost set before it is lost for good
             };
         }
 
