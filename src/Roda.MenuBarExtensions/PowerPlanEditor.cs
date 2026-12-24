@@ -74,6 +74,7 @@ namespace Roda.MenuBarExtensions
             _all.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
             _simpleLabel.Text = AutoTranslate.Text("Simple");
             _allLabel.Text = AutoTranslate.Text("All settings");
+            System.Windows.Automation.AutomationProperties.SetName(_all, _allLabel.Text);
             _all.Checked += (s, e) => ShowView();
             _all.Unchecked += (s, e) => ShowView();
             _activate.Content = AutoTranslate.Text("Activate");

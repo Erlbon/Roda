@@ -1,9 +1,11 @@
 using Roda.Clock;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -95,7 +97,9 @@ namespace Roda.ActionCentre
                 };
             for (int i = 0; i < 7; i++)
             {
-                _dayButtons[i] = new ToggleButton { Content = Week[i].ToString().Substring(0, 1), ToolTip = Week[i].ToString() };
+                string day = AutoTranslate.Text(Week[i].ToString());
+                _dayButtons[i] = new ToggleButton { Content = day.Substring(0, 1).ToUpper(), ToolTip = day };
+                AutomationProperties.SetName(_dayButtons[i], day);
                 _dayButtons[i].SetResourceReference(StyleProperty, "DayToggle");
             }
 

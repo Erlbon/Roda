@@ -89,7 +89,7 @@ namespace Roda
         private UIElement wheelPictureRow(string theme)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(new TextBlock { Text = theme + ":", MinWidth = 90 });
+            row.Children.Add(new TextBlock { Text = DisplayString.Translate(theme) + ":", MinWidth = 90 });
             var cbo = new ComboBox { IsEditable = false, MinWidth = 260 };
             var choices = new List<string> { DayCycle.FollowTheDay };
             choices.AddRange(DayCycle.PictureKeys);
