@@ -130,6 +130,9 @@ namespace Roda.ActionCentre
         /// <summary>The .ics files' events as they are now: a function from a day to what is on it (1909B).</summary>
         Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents() => day => new string[0];
 
+        /// <summary>Raised when the Google calendars' events changed (read again, signed in or out).</summary>
+        event EventHandler CalendarEventsChanged { add { } remove { } }
+
         /// <summary>The tasks file in use (2550A): the one set in Settings, Clock, else tasks.md in Roda's settings
         /// folder. Empty = no task list.</summary>
         string TasksFile => "";

@@ -34,7 +34,7 @@ namespace Roda.MenuBarExtensions
 
         private void BuildMenu()
         {
-            _month = new ClockMonthView(day => ClockSupport.EventsOn(_events, day), () => _week);
+            _month = new ClockMonthView(day => _eventsOn(day), () => _week);
             monthItem.Header = _month;
 
             var items = new List<object>

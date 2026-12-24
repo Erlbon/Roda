@@ -458,8 +458,8 @@ namespace Roda
         {
             ClockSubHeader("Calendar files", "(.ics, read only; their days are marked and named in the status panel's month view)");
             var line = new StackPanel { Orientation = Orientation.Horizontal };
-            var list = new ListBox { Width = 340, Height = 60, Margin = new Thickness(5, 0, 5, 0) };
-            foreach (string f in _settings.ClockIcsFiles) list.Items.Add(f);
+            var list = new ListBox { Width = 340, Height = 90, Margin = new Thickness(5, 0, 5, 0) };
+            foreach (string f in _settings.ClockIcsFiles) list.Items.Add(IcsListItem(f));
             line.Children.Add(list);
             var buttons = new StackPanel { Orientation = Orientation.Vertical };
             buttons.Children.Add(SmallButton("Add file...", () =>
@@ -481,6 +481,40 @@ namespace Roda
             }));
             line.Children.Add(buttons);
             pnlClock.Children.Add(line);
+#if !RODAPE
+            // 24 Dec 2026: an iCal address, read with the Google calendars every 15 minutes (OnlineCalendars)
+            var addressLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+            var address = new TextBox { Width = 340, Margin = new Thickness(5, 0, 5, 0), VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "An iCal address, as https://... or webcal://..." };
+            var refused = new TextBlock { Text = "Only https:// and webcal:// addresses can be read.", Margin = new Thickness(5, 2, 5, 0), Opacity = 0.75, Visibility = Visibility.Collapsed };
+            addressLine.Children.Add(address);
+            addressLine.Children.Add(SmallButton("Add address", () =>
+            {
+                string a = address.Text.Trim();
+                refused.Visibility = IcsCalendar.AddressUri(a) == null ? Visibility.Visible : Visibility.Collapsed;
+                if (refused.Visibility == Visibility.Visible) return;
+                address.Clear();
+                if (_settings.ClockIcsFiles.Contains(a, StringComparer.Ordinal)) return;
+                _settings.ClockIcsFiles = _settings.ClockIcsFiles.Concat(new[] { a }).ToArray();
+                list.Items.Add(a);
+            }));
+            pnlClock.Children.Add(addressLine);
+            pnlClock.Children.Add(refused);
+#endif
+        }
+
+        /// <summary>An address whose last read gave no calendar says so under it.</summary>
+        private static object IcsListItem(string source)
+        {
+#if !RODAPE
+            if (IcsCalendar.AddressUri(source) != null && OnlineCalendars.CouldNotRead(source))
+            {
+                var item = new StackPanel();
+                item.Children.Add(new TextBlock { Text = source });
+                item.Children.Add(new TextBlock { Text = "No calendar came from this address the last time. Roda tries again.", Opacity = 0.75, MaxWidth = 290, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap });
+                return item;
+            }
+#endif
+            return source;
         }
 
         #endregion

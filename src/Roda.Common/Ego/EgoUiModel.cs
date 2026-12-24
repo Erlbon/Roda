@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 
 namespace Roda.Common.Ego
 {
@@ -15,6 +16,29 @@ namespace Roda.Common.Ego
         string PolicyText);
 
     public sealed record EgoProgramGroup(string ProgramName, EgoItemView[] Items);
+
+    /// <summary>What the last calendar read found wrong with each signed-in account, in the words the You panel shows
+    /// under it. For <see cref="SignInAgain"/> the panel also offers "Sign in again".</summary>
+    public static class GoogleAccountProblems
+    {
+        public const string SignInAgain = "Google no longer accepts this login.";
+
+        /// <summary>Google answers 403 when the Calendar API is off in the project the registration file came from;
+        /// a question, since a 403 can have other causes.</summary>
+        public const string CalendarRefused = "Google refused to show the calendar. Is the Google Calendar API turned on in Google's console?";
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Problems =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Null when the last read went well.</summary>
+        public static string Of(string accountId) => Problems.TryGetValue(accountId, out string problem) ? problem : null;
+
+        public static void Set(string accountId, string problem)
+        {
+            if (problem != null) Problems[accountId] = problem;
+            else Problems.TryRemove(accountId, out _);
+        }
+    }
 
     /// <summary>
     /// Plain-English formatting, program grouping (3861A), profile filtering (3864A),
@@ -83,6 +107,36 @@ namespace Roda.Common.Ego
                 .MinBy(policy => Array.IndexOf(looseToStrict, policy));
         }
 
+        /// <summary>Signed-in accounts and the registration are shown by the Google account section, not as keys to revoke.</summary>
+        public static bool IsAccount(string secretId) => secretId != null && secretId.StartsWith("account/", StringComparison.Ordinal);
+
+        /// <summary>The registration file Google gives for a "Desktop app": client id and secret under "installed". A "Web
+        /// application" file has "web" instead and is refused.</summary>
+        public static bool TryReadGoogleClient(string json, out string clientId, out string clientSecret)
+        {
+            clientId = clientSecret = null;
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                    !doc.RootElement.TryGetProperty("installed", out JsonElement installed) ||
+                    installed.ValueKind != JsonValueKind.Object ||
+                    !installed.TryGetProperty("client_id", out JsonElement id) ||
+                    id.ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(id.GetString()))
+                    return false;
+                clientId = id.GetString();
+                clientSecret = installed.TryGetProperty("client_secret", out JsonElement secret) && secret.ValueKind == JsonValueKind.String
+                    ? secret.GetString()
+                    : null;
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
         public static EgoProgramGroup[] GroupByProgram(EgoSecretMeta[] secrets, EgoGrantInfo[] grants, string profileFilter = "all")
         {
             if (secrets == null || secrets.Length == 0)
@@ -93,6 +147,9 @@ namespace Roda.Common.Ego
             var items = new List<EgoItemView>();
             foreach (EgoSecretMeta s in secrets)
             {
+                if (IsAccount(s.SecretId))
+                    continue;
+
                 string profile = string.IsNullOrWhiteSpace(s.Profile) ? "personal" : s.Profile.Trim().ToLowerInvariant();
                 if (filter != "all" && !string.Equals(profile, filter, StringComparison.Ordinal))
                     continue;
@@ -133,6 +190,10 @@ namespace Roda.Common.Ego
                 "connect" => "tried to connect",
                 "audit.repair" => "repaired the activity log",
                 "grant.reset" => "reset all permissions",
+                "account.set_client" => "saved Google's file",
+                "account.sign_in" => "asked to sign in with Google",
+                "account.token" => "used the Google account",
+                "account.sign_out" => "signed out of Google",
                 _ => entry.Action
             };
             string outcome = entry.Outcome switch
@@ -148,9 +209,13 @@ namespace Roda.Common.Ego
                 "prompt" => "Updated",
                 "decrypt_failed" => "Could not be read",
                 "damaged_end_removed" or "damaged_or_missing" => "Damaged file",
+                "saved" => "Saved",
+                "signed_in" => "Signed in",
+                "sign_in_needed" => "Sign in again",
+                "removed_here_only" => "Google could not be reached",
                 _ => entry.Outcome
             };
-            string what = entry.SecretId == "*" ? "" : " " + entry.SecretId;
+            string what = entry.SecretId == "*" || IsAccount(entry.SecretId) ? "" : " " + entry.SecretId;
             return $"{time} \u00B7 {who} {verb}{what} \u00B7 {outcome}";
         }
 

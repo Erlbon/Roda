@@ -45,6 +45,17 @@ namespace Roda.ActionCentre
         }
 
         private string _egoProfileFilter = "all";
+#if !RODAPE
+        private GoogleAccountSection _google;
+
+        private void FollowGoogleAccount()
+        {
+            _google = new GoogleAccountSection(null, EgoSmallButton);
+            Action changed = () => { if (EgoHost.Visibility == Visibility.Visible) _ = RefreshEgoPanelAsync(); };
+            GoogleAccountSection.Changed += changed;
+            Closed += (s, e) => GoogleAccountSection.Changed -= changed;
+        }
+#endif
 
         /// <summary>
         /// 20 Dec 2026 (cards 3860A-3865A): clicking You on the rail toggles the 320 DIP You / Spoke-Ego view
@@ -166,6 +177,11 @@ namespace Roda.ActionCentre
                     }
                 }
 
+#if !RODAPE
+                FrameworkElement google = await _google.BuildAsync(client, secrets);
+                google.Margin = new Thickness(0, 8, 0, 0);
+                root.Children.Add(google);
+#endif
                 root.Children.Add(BuildPasswordManagerSection());
 
                 // 3863A + 3860A: quiet audit badge + Open full window... + Windows account...

@@ -70,6 +70,34 @@
 
 ---
 
+## 3a. Google sign-in and calendars (24 Dec 2026)
+
+The owner asked for Google account login on 24 Dec 2026 and chose Roda's own Google registration for his account only
+first ("A: just me first"); see `docs/ROADMAP.md`, section 3y. This is item 4 of the list below, for Google, built in
+`Ego.Daemon` so `Ego.Core` stays network-free.
+
+- **Spoke-Ego 0.2.0** (`src/Ego.Daemon/GoogleAccounts.cs`, `PendingSignIn.cs`; contract in Spoke-Ego's
+  `docs/INTERFACE.md`, section 4.5; threats T11 and T12 in `docs/THREAT-MODEL.md`): OAuth 2.0 with PKCE in the
+  person's own browser, answer caught on `127.0.0.1` for five minutes at most. Permissions: the address, and reading
+  the calendar list and events. The refresh token stays in the vault under `account/google/<number>`; no `secret.*`
+  call can read, write or delete `account/*`. Roda gets access tokens that last about an hour (`account.token`).
+  Sign-out revokes at Google. New error codes -32009 (sign in again) and -32010 (Google not reached).
+- **Roda, the Google section** of the You panel and, the same one, of the full Spoke-Ego window
+  (`src/Roda.ActionCentre/GoogleAccountSection.cs`): "Update Spoke-Ego" with an
+  older Ego; "Choose Google's file..." for the registration file Google gives for a "Desktop app" (read by
+  `EgoUiModel.TryReadGoogleClient`, kept in Ego, never in a repository); "Sign in with Google" opens the browser and
+  shows the wheel and the time waited, with Cancel; each signed-in account with Sign out, and "Sign in again" when
+  Google no longer takes the login. Another file can be chosen while no account is signed in. Signed-in accounts and
+  the registration are not listed as keys to revoke.
+- **The clock** (`src/Roda.MenuBarExtensions/OnlineCalendars.cs`): the ticked Google calendars, read only, beside the
+  calendar files and iCal addresses, on one 15-minute timer; Ego connecting, a sign-in or a sign-out reads at once.
+  A 403 from Google Calendar is shown on the account's line (most often the Calendar API is off in Google's console).
+- **Verification (24 Dec 2026):** Spoke-Ego tests 30 of 30 (13:33 to 13:34); Roda's pipe test of the `account.*`
+  calls against the mock Ego in `EgoIntegrationTests.cs`. Not run against the real Google; the VM run is recorded in
+  the pull request.
+
+---
+
 ## 4. Evaluated v2+ Roadmap (Post-v1)
 
 Discussed and prioritized on 20 Dec 2026 (each UI/behaviour change needs decision cards before building):

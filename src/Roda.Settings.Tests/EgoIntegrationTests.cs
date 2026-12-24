@@ -321,8 +321,97 @@ namespace Roda.Settings.Tests
             Assert.Contains("Chat (Spoke-Garrio) read garrio/history-key", line);
             Assert.Contains("Allowed", line);
 
+            string signedIn = EgoUiModel.FormatAuditLine(new EgoAuditEntry(2, now, "roda-shell", "account.sign_in", "account/google/1", "signed_in", "google", "abc", "def"));
+            Assert.Contains("Roda asked to sign in with Google", signedIn);
+            Assert.Contains("Signed in", signedIn);
+            Assert.DoesNotContain("account/", signedIn);
+
             Assert.Contains("Log intact (42 entries)", EgoUiModel.FormatAuditBadge(new EgoAuditVerifyResult(true, 42, null)));
             Assert.Contains("Log changed at entry #7", EgoUiModel.FormatAuditBadge(new EgoAuditVerifyResult(false, 6, 7)));
+        }
+
+        [Fact]
+        public void SignedInAccountsAndTheRegistrationAreNotKeysToRevoke()
+        {
+            var now = DateTimeOffset.UtcNow;
+            var secrets = new[]
+            {
+                new EgoSecretMeta("garrio/history-key", "garrio", "Chat history key", "spoke-garrio", "personal", now, now, 1),
+                new EgoSecretMeta("account/google/1", "account", "someone@example.com", "ego-daemon", "personal", now, now, 1),
+                new EgoSecretMeta("account/google-client", "account", "Google registration", "ego-daemon", "personal", now, now, 1)
+            };
+
+            EgoItemView[] shown = EgoUiModel.GroupByProgram(secrets, Array.Empty<EgoGrantInfo>()).SelectMany(g => g.Items).ToArray();
+
+            Assert.Equal("garrio/history-key", Assert.Single(shown).SecretId);
+        }
+
+        [Fact]
+        public void GoogleRegistrationFile_DesktopAppIsAccepted_WebAppIsRefused()
+        {
+            Assert.True(EgoUiModel.TryReadGoogleClient("{\"installed\":{\"client_id\":\"id-1\",\"client_secret\":\"s-1\",\"project_id\":\"p\"}}", out string id, out string secret));
+            Assert.Equal("id-1", id);
+            Assert.Equal("s-1", secret);
+
+            Assert.True(EgoUiModel.TryReadGoogleClient("{\"installed\":{\"client_id\":\"id-2\"}}", out _, out string noSecret));
+            Assert.Null(noSecret);
+
+            Assert.False(EgoUiModel.TryReadGoogleClient("{\"web\":{\"client_id\":\"id-3\",\"client_secret\":\"s-3\"}}", out _, out _));
+            Assert.False(EgoUiModel.TryReadGoogleClient("not json", out _, out _));
+        }
+
+        [Fact]
+        public async Task GoogleSignIn_OverThePipe_CancelOnTheWaitingConnection_TokenAndSignOut()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+
+            Assert.Contains("accounts", await client.GetCapabilitiesAsync());
+            await client.SetGoogleClientAsync("id-1", "s-1");
+            Assert.Equal(("id-1", "s-1"), daemon.GoogleClient);
+
+            // The panel cancels on the connection that is still waiting for the browser.
+            Assert.StartsWith("https://accounts.google.com/", await client.SignInStartAsync());
+            Task<(string, string)> waiting = client.SignInFinishAsync();
+            await client.SignInCancelAsync();
+            EgoRpcException cancelled = await Assert.ThrowsAsync<EgoRpcException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(EgoRpcException.Refused, cancelled.ErrorCode);
+
+            await client.SignInStartAsync();
+            Task<(string, string)> finish = client.SignInFinishAsync();
+            daemon.GoogleAnswers();
+            Assert.Equal(("account/google/1", "someone@example.com"), await finish.WaitAsync(TimeSpan.FromSeconds(5)));
+
+            Assert.Equal("access-1", await client.GetAccountTokenAsync("account/google/1"));
+            daemon.GoogleDroppedTheSignIn = true;
+            EgoRpcException again = await Assert.ThrowsAsync<EgoRpcException>(() => client.GetAccountTokenAsync("account/google/1"));
+            Assert.Equal(EgoRpcException.SignInAgain, again.ErrorCode);
+
+            Assert.False(await client.SignOutAsync("account/google/1"));
+        }
+
+        [Fact]
+        public async Task GoogleSignIn_ClickedTwiceWhileConnecting_RunsOnce_AndCancelShowsNoFailure()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            var flow = new GoogleSignInFlow();
+            var waiting = new TaskCompletionSource();
+            Func<Task<EgoPipeClient>> connect = async () => { await Task.Delay(100); return await EgoPipeClient.ConnectAsync(pipeName); };
+
+            Task<Exception> first = flow.RunAsync(connect, url => { }, () => waiting.TrySetResult());
+            Task<Exception> second = flow.RunAsync(connect, url => { }, () => { });
+            await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.Delay(200);   // room for a second sign-in's start and finish to reach Ego
+
+            await flow.CancelAsync();
+
+            Assert.Null(await first.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Null(await second.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.False(flow.Waiting);
         }
 
         [Fact]
@@ -513,6 +602,26 @@ namespace Roda.Settings.Tests
                         Assert.True(p.TryGetProperty("meta", out JsonElement meta));
                         Assert.Equal(32, meta.GetProperty("nonce").GetString().Length);
 
+                        if (method == "account.sign_in_finish")
+                        {
+                            // As the real one: answers only when the browser comes back or the sign-in is cancelled.
+                            Task<object> signIn = _signIn.Task;
+                            _ = Task.Run(async () =>
+                            {
+                                object answer = await signIn.ConfigureAwait(false);
+                                await WriteFrameAsync(pipe, answer is int code
+                                    ? (object)new { jsonrpc = "2.0", id, error = new { code, message = "The sign-in was cancelled." } }
+                                    : new { jsonrpc = "2.0", id, result = answer }, ct).ConfigureAwait(false);
+                            });
+                            continue;
+                        }
+
+                        if (method == "account.token" && GoogleDroppedTheSignIn)
+                        {
+                            await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, error = new { code = -32009, message = "Google no longer accepts this sign-in." } }, ct).ConfigureAwait(false);
+                            continue;
+                        }
+
                         if (method == "secret.get") Reads++;
                         if ((method == "secret.get" && (RefusesReading || p.GetProperty("secret_id").GetString() == RefusedId)) || (method == "secret.migrate_batch" && MoveFailures > 0))
                         {
@@ -537,7 +646,12 @@ namespace Roda.Settings.Tests
 
                         object result = method switch
                         {
-                            "ego.ping" => new { protocol_version = 1, caller_id = "roda-shell" },
+                            "ego.ping" => new { protocol_version = 1, caller_id = "roda-shell", capabilities = new[] { "vault", "accounts" } },
+                            "account.set_client" => SetGoogleClient(p),
+                            "account.sign_in_start" => StartSignIn(),
+                            "account.sign_in_cancel" => new { cancelled = _signIn.TrySetResult(-32003) },
+                            "account.token" => new { access_token = "access-1", expires_utc = DateTimeOffset.UtcNow.AddHours(1) },
+                            "account.sign_out" => new { revoked_at_google = false },
                             "secret.set" => HandleSet(p),
                             "secret.get" => HandleGet(p),
                             "secret.exists" => new { exists = _secrets.ContainsKey(p.GetProperty("secret_id").GetString()) },
@@ -581,6 +695,28 @@ namespace Roda.Settings.Tests
                 }
                 return new { migrated = migrated.ToArray(), skipped_existing = skipped.ToArray() };
             }
+
+            private TaskCompletionSource<object> _signIn = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public (string Id, string Secret) GoogleClient { get; private set; }
+
+            public bool GoogleDroppedTheSignIn { get; set; }
+
+            private object SetGoogleClient(JsonElement p)
+            {
+                GoogleClient = (p.GetProperty("client_id").GetString(), p.GetProperty("client_secret").GetString());
+                return new { saved = true };
+            }
+
+            private object StartSignIn()
+            {
+                _signIn.TrySetResult(-32003);   // as the real one: a second start ends the first
+                _signIn = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+                return new { url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=id-1" };
+            }
+
+            /// <summary>The browser comes back from Google with the person signed in.</summary>
+            public void GoogleAnswers() => _signIn.TrySetResult(new { account_id = "account/google/1", email = "someone@example.com" });
 
             private readonly Dictionary<string, DateTimeOffset> _updated = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
 
@@ -668,13 +804,24 @@ namespace Roda.Settings.Tests
                 return body;
             }
 
-            private static async Task WriteFrameAsync(Stream stream, object payload, CancellationToken ct)
+            // A late answer (sign-in, approval) is written beside the loop's own answers: one frame at a time.
+            private readonly SemaphoreSlim _writes = new SemaphoreSlim(1, 1);
+
+            private async Task WriteFrameAsync(Stream stream, object payload, CancellationToken ct)
             {
                 byte[] body = JsonSerializer.SerializeToUtf8Bytes(payload);
                 byte[] header = Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n");
-                await stream.WriteAsync(header, 0, header.Length, ct).ConfigureAwait(false);
-                await stream.WriteAsync(body, 0, body.Length, ct).ConfigureAwait(false);
-                await stream.FlushAsync(ct).ConfigureAwait(false);
+                await _writes.WaitAsync(ct).ConfigureAwait(false);
+                try
+                {
+                    await stream.WriteAsync(header, 0, header.Length, ct).ConfigureAwait(false);
+                    await stream.WriteAsync(body, 0, body.Length, ct).ConfigureAwait(false);
+                    await stream.FlushAsync(ct).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _writes.Release();
+                }
             }
 
             public async ValueTask DisposeAsync()

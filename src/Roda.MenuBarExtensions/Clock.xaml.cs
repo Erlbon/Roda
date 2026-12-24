@@ -31,7 +31,7 @@ namespace Roda.MenuBarExtensions
         private List<WorldClock> _worldClocks = new List<WorldClock>();
         private WorkingWeek _week = new WorkingWeek();
         private ClockCalendar _otherCalendar;
-        private List<IcsEvent> _events = new List<IcsEvent>();
+        private Func<DateTime, IReadOnlyList<string>> _eventsOn = day => new string[0];
         private bool _seconds;
 
         // the drawn faces on the bar, made when first needed
@@ -62,8 +62,20 @@ namespace Roda.MenuBarExtensions
         {
             _settings.PropertyChanged -= Settings_PropertyChanged;
             _settings.PropertyChanged += Settings_PropertyChanged;
+#if !RODAPE
+            OnlineCalendars.Changed -= OnlineEventsChanged;
+            OnlineCalendars.Changed += OnlineEventsChanged;
+#endif
             InitializeClock();
         }
+
+#if !RODAPE
+        private void OnlineEventsChanged() => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            ReadSettings();
+            UpdateTextAndToolTip();
+        }));
+#endif
 
         private void InitializeClock()
         {
@@ -119,7 +131,7 @@ namespace Roda.MenuBarExtensions
             _worldClocks = (_settings.WorldClocks ?? new string[0]).Select(WorldClock.Parse).Where(w => w != null).ToList();
             _week = WorkingWeek.Parse(_settings.WorkingFreeDays);
             _otherCalendar = ClockCalendars.Get(_settings.ClockOtherCalendar) ?? ClockCalendars.Get("Julian");
-            _events = ClockSupport.Events(_settings.ClockIcsFiles);
+            _eventsOn = ClockSupport.EventsOn(_settings.ClockIcsFiles);
             _seconds = (_settings.TimeFormat ?? "").Contains("s");
         }
 
