@@ -1,0 +1,92 @@
+<Window x:Class="Roda.MenuBarExtensions.Emoji.EmojiPanelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        xmlns:loc="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
+        Title="Emoji"
+        AutomationProperties.Name="Emoji"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Width="380"
+        SizeToContent="Height"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        FontFamily="{DynamicResource GlobalFontFamily}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Flyout.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <!-- 4270A: the box is the one the theme's menus draw, as the clipboard window's (3155A). The pictures are drawn by the two EmojiGrids,
+         which Roda.MenuBarExtensions fills in: the tabs' host and the scroll's content. -->
+    <Border x:Name="Box" Style="{DynamicResource RodaMenuBorderStyle}" Margin="0" Effect="{x:Null}">
+        <deco:DecoBorder Style="{DynamicResource RodaMenuInnerBorderStyle}">
+            <deco:FlyoutFrame IconData="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9 10l.01 0 M15 10l.01 0 M9.5 15a3.5 3.5 0 0 0 5 0"
+                              Title="Emoji" ScrollBody="False">
+                <deco:FlyoutFrame.TitleEnd>
+                    <TextBlock Text="Win + ."
+                               FontFamily="{DynamicResource SmallFontFamily}"
+                               FontSize="11"
+                               Foreground="{DynamicResource RodaBarMuted}"
+                               VerticalAlignment="Center" />
+                </deco:FlyoutFrame.TitleEnd>
+                <deco:FlyoutFrame.Foot>
+                    <!-- the names of the emoji or the tab the pointer or the arrow keys are on: Norwegian, then English; names, so never translated -->
+                    <Grid Margin="0,0,6,4" MinHeight="18" loc:AutoTranslate.Keep="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="txtNameNb" FontSize="13" Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock x:Name="txtNameEn" Grid.Column="1" Margin="12,0,0,0" FontFamily="{DynamicResource SmallFontFamily}" FontSize="11"
+                                   Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </Grid>
+                </deco:FlyoutFrame.Foot>
+
+                <StackPanel Margin="8,8,8,4">
+                    <deco:DecoBorder CornerRadius="4"
+                                     Background="{DynamicResource SettingsTextBoxBackground}"
+                                     BorderBrush="{DynamicResource RodaBarLine}"
+                                     BorderThickness="1"
+                                     Margin="0,0,0,6">
+                        <Grid>
+                            <TextBox x:Name="txtSearch"
+                                     Style="{StaticResource RodaSearchBox}"
+                                     Padding="8,5"
+                                     FontSize="13"
+                                     AutomationProperties.Name="Search emoji"
+                                     TextChanged="OnSearchTextChanged" />
+                            <TextBlock x:Name="txtSearchPlaceholder"
+                                       Text="Search: kaffe, coffee, fest, heart"
+                                       Margin="10,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource RodaBarMuted}"
+                                       IsHitTestVisible="False" />
+                        </Grid>
+                    </deco:DecoBorder>
+
+                    <Border x:Name="tabsHost" HorizontalAlignment="Center" Margin="0,0,0,4" />
+
+                    <Grid>
+                        <ScrollViewer x:Name="scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" />
+                        <TextBlock x:Name="txtEmpty"
+                                   Visibility="Collapsed"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource RodaBarMuted}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </deco:FlyoutFrame>
+        </deco:DecoBorder>
+    </Border>
+</Window>

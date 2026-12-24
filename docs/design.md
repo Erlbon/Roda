@@ -188,6 +188,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
 | Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
 | Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
+| Emoji panel | A window under the text caret of the program in front, else the middle of its screen | Emoji in the font's thin lines, in tabs, found by Norwegian and English words; a pick is typed into the program | Win + . | 4270A |
 | Desktop and its overlay | Behind everything | Desktop icons; the overlay to reach them over windows | The overlay's hotkey | - |
 | What is where | A window | A picture of the screen with a numbered label on each part | Setup page, the Roda menu, `--tour` | 2012 |
 
@@ -258,8 +259,10 @@ Microsoft's and to be replaced before a free system (ROADMAP 5): Bahnschrift on 
 glyphs, Consolas for code. Text at 11 px and below is in Atkinson Hyperlegible Next, the Braille Institute's face made
 for reading small (2725; the owner, 11 Dec 2026: "2725: Atkinson Hyperlegible Next", "I think that is a sensible approach";
 PR #120). Also built in and free (SIL Open Font License); `SmallFontFamily` in the themes, `RodaFonts.Small` in code.
-A new small text names it; code text keeps Consolas. Sizes from the theme: 33 large title, 20 medium
-title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
+A new small text names it; code text keeps Consolas. Emoji are Noto Emoji's line version in its thinnest weight (4270A; the
+owner, 24 Dec 2026: "I'd ideally see a thin line version of the emojis"), built in as well (SIL Open Font License): the
+emoji panel draws them as glyph runs in one colour that follows the theme, not as text (`RodaFonts.EmojiFile`). Sizes
+from the theme: 33 large title, 20 medium title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
 
 ## 5. Colours
 

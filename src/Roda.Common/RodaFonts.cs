@@ -26,5 +26,9 @@ namespace Roda.Common
         public const string MonoFamily = "pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Mono, Cascadia Mono, Consolas";
 
         public static readonly FontFamily Mono = new FontFamily(MonoFamily);
+
+        // Roda addition (24 Dec 2026, 4270A): Noto Emoji in its thinnest weight, the emoji panel's line pictures. The file, not a
+        // FontFamily: WPF's text engine cannot draw this font's emoji above U+FFFF, so Emoji.EmojiGlyphs draws them by glyph.
+        public const string EmojiFile = "pack://application:,,,/Roda.Common;component/Fonts/NotoEmoji-Light.ttf";
     }
 }
