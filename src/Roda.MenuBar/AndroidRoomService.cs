@@ -625,8 +625,10 @@ namespace Roda.MenuBar
         {
             AesopFenestra engine = Engine();
             if (engine == null) { OfferAesopFenestra(); return; }
+            RemoveAndroidAppWindow asked = System.Windows.Application.Current.Windows.OfType<RemoveAndroidAppWindow>().FirstOrDefault(q => q.Package == app.Package);
+            if (asked != null) { asked.Activate(); return; }
             bool canKeep = engine.Can(AesopFenestraFeature.KeepData);
-            var w = new RemoveAndroidAppWindow(app.Name, canKeep);
+            var w = new RemoveAndroidAppWindow(app.Package, app.Name, canKeep);
             if (w.ShowDialog() != true) return;
             bool alsoData = w.AlsoData || !canKeep;
             Task.Run(() =>
@@ -742,17 +744,22 @@ namespace Roda.MenuBar
     {
         private readonly CheckBox _alsoData;
 
+        public string Package { get; }
         public bool AlsoData => _alsoData.IsChecked == true;
 
-        public RemoveAndroidAppWindow(string name, bool canKeepData)
+        public RemoveAndroidAppWindow(string package, string name, bool canKeepData)
         {
+            Package = package;
             DialogRows.Dialog(this, L("Remove {0}", name));
             var panel = new StackPanel { Margin = new Thickness(14), MinWidth = 380 };
             panel.Children.Add(new TextBlock { Text = L("Remove {0}?", name), FontWeight = FontWeights.SemiBold });
-            panel.Children.Add(DialogRows.Hint(canKeepData
-                ? L("Its settings and data are kept: adding the app again brings them back. Files it saved in the Android storage stay.")
-                : L("This Aesop Fenestra cannot keep an app's data yet, so its settings and data go too. Files it saved in the Android storage stay.")));
+            string kept = L("Its settings and data are kept: adding the app again brings them back. Files it saved in the Android storage stay.");
+            TextBlock hint = DialogRows.Hint(canKeepData ? kept
+                : L("This Aesop Fenestra cannot keep an app's data yet, so its settings and data go too. Files it saved in the Android storage stay."));
+            panel.Children.Add(hint);
             _alsoData = new CheckBox { Content = L("Also remove its settings and data"), Margin = new Thickness(0, 10, 0, 0), IsChecked = !canKeepData, IsEnabled = canKeepData };
+            _alsoData.Checked += (s, e) => hint.Text = L("Its settings and data are removed too. This cannot be undone. Files it saved in the Android storage stay.");
+            _alsoData.Unchecked += (s, e) => hint.Text = kept;
             panel.Children.Add(_alsoData);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
             var remove = new Button { Content = L("Remove"), MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
