@@ -40,6 +40,7 @@ namespace Roda.MenuBar
         private List<AndroidTile> _apps = new List<AndroidTile>();
         private string _problem;
         private bool _refreshing, _again;
+        private readonly HashSet<string> _opening = new HashSet<string>(StringComparer.Ordinal);
 
         public event EventHandler Changed;
 
@@ -364,6 +365,7 @@ namespace Roda.MenuBar
             }
             AesopFenestra engine = Engine();
             if (engine == null) { OfferAesopFenestra(); return; }
+            lock (_gate) if (!_opening.Add(app.Package)) return;   // the second press of a double-click: two copies would share one data folder
             Task.Run(() =>
             {
                 try
@@ -376,14 +378,27 @@ namespace Roda.MenuBar
                         started.EnableRaisingEvents = true;
                         started.Exited += (s, e) => { started.Dispose(); SayWhyItClosed(app, errorFile); };
                     }
-                    System.Threading.Thread.Sleep(2500);
+                    WaitUntilShown(app);
                     Refresh();   // the running mark
                 }
                 catch (Exception ex)
                 {
                     Ui(() => RodaMessage.Show(L("{0} could not be started: {1}", app.Name, ex.Message), L("Android apps"), RodaMessageImage.Error));
                 }
+                finally { lock (_gate) _opening.Remove(app.Package); }
             });
+        }
+
+        /// <summary>Until the app's window is there, or its program has ended; 30 seconds at most.</summary>
+        private static void WaitUntilShown(AndroidTile app)
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                System.Threading.Thread.Sleep(500);
+                using Process running = RunningApp(app.Package);
+                using Process shown = FindProcess(app);
+                if (running == null || shown != null) return;
+            }
         }
 
         /// <summary>F1: the engine writes why an app could not start, or stopped on an error, to the file it was given.</summary>
