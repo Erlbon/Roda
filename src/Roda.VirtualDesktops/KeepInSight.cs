@@ -120,7 +120,7 @@ namespace Roda.VirtualDesktops
     {
         // in DIP: the strip with the title and the cross, the strip with the grip (and the words when there is something to
         // say), the smallest width, the first picture's largest size, the space to the screen's edge, the corner to pull, the cut corner
-        private const double HeadDip = 24, FootDip = 16, MinWidthDip = 160, FirstWidthDip = 320, FirstHeightDip = 200, MarginDip = 12, GripDip = 10, CutDip = 6;
+        private const double HeadDip = 24, FootDip = 18, MinWidthDip = 160, FirstWidthDip = 320, FirstHeightDip = 200, MarginDip = 12, GripDip = 10, CutDip = 6;
         // no timer at 500 ms or faster (ROADMAP 3af); the copy follows its window's shape, state and end through this one
         private static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
 
@@ -234,6 +234,7 @@ namespace Roda.VirtualDesktops
                 mark.SetResourceReference(Shape.StrokeProperty, "RodaBarLine");
                 grip.Child = mark;
             }
+            Grid.SetRowSpan(grip, 3);
             grip.MouseLeftButtonDown += (s, e) => { e.Handled = true; Begin(Mode.Resize, corner); };
             return grip;
         }
