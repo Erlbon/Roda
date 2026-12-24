@@ -60,6 +60,7 @@ Some parts are separate programs, called Spokes. Each Spoke can be updated witho
 
 | Spoke | What it does |
 |---|---|
+| Spoke-Aedilis | The administration tools of Windows: Services and Events |
 | Spoke-Aliquid | Finds files |
 | Spoke-Capio | Installs and removes programs |
 | Spoke-Fanum | Grabs the screen |

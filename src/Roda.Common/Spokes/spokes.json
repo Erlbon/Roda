@@ -324,6 +324,19 @@
       "neededBy": "The Web Games tab in the Games room"
     },
     {
+      "id": "aedilis",
+      "name": "Spoke-Aedilis",
+      "kind": "spoke",
+      "about": "The administration tools of Windows in one window: Services and Events, with each change asked of Windows as a question of its own. Tasks, Devices and the Registry open Windows' own tool until their pages are built.",
+      "repository": "Erlbon/Spoke-Aedilis",
+      "asset": "Spoke-Aedilis-*-win-x64.zip",
+      "folder": "programs:Spoke-Aedilis",
+      "check": "aedilis.exe",
+      "opens": true,
+      "licence": "Apache-2.0, like Roda; carries System.Management and System.Diagnostics.EventLog (MIT) and the font Jost (SIL Open Font License 1.1)",
+      "neededBy": "Services and Event Viewer in the power tools menu (Win+X)"
+    },
+    {
       "id": "east-delta",
       "name": "East Delta",
       "kind": "program",

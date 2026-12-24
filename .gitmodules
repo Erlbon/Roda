@@ -19,3 +19,6 @@
 [submodule "Spokes/Spoke-Vigil"]
 	path = Spokes/Spoke-Vigil
 	url = https://github.com/Erlbon/Spoke-Vigil.git
+[submodule "Spokes/Spoke-Aedilis"]
+	path = Spokes/Spoke-Aedilis
+	url = https://github.com/Erlbon/Spoke-Aedilis.git
