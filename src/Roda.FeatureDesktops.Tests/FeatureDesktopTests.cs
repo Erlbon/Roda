@@ -300,6 +300,11 @@ namespace Roda.FeatureDesktops.Tests
             var plan = SessionScreens.ToFold(noted, session);
             Assert.Equal(new[] { "LEFT", "RIGHT" }, plan.Select(p => p.Screen.Monitor));
             Assert.Equal(new[] { "Left screen", "Right screen" }, plan.Select(p => p.Name));
+
+            // with numbers at the PC (2340A) the desktops come in that order
+            noted[1].Number = 2;
+            noted[2].Number = 3;
+            Assert.Equal(new[] { "RIGHT", "LEFT" }, SessionScreens.ToFold(noted, session).Select(p => p.Screen.Monitor));
         }
 
         [Fact]
