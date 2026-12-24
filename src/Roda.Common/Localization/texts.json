@@ -4832,6 +4832,7 @@
   "New desktop on this screen": "Nytt skrivebord på denne skjermen",
   "Shown on that screen now": "Vises på den skjermen nå",
   "{0} (desktop {1}). Turn the mouse wheel here to change this screen's desktop.": "{0} (skrivebord {1}). Rull med musehjulet her for å bytte skrivebord på denne skjermen.",
+  "{0} (desktop {1}). Turn the mouse wheel here to change the main screen's desktop.": "{0} (skrivebord {1}). Rull med musehjulet her for å bytte skrivebord på hovedskjermen.",
   "A name for desktop {0}. Empty gives back \"Desktop {1}\".": "Et navn på skrivebord {0}. Tomt felt gir tilbake «Skrivebord {1}».",
   "No window": "Ingen vindu",
   "Show this window on every desktop": "Vis dette vinduet på alle skrivebord",
