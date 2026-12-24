@@ -123,6 +123,7 @@
       "asset": "Spoke-Generalmajor-*-win-x64.zip",
       "folder": "programs:Spoke-Generalmajor",
       "check": "Generalmajor.exe",
+      "opens": true,
       "licence": "Apache-2.0; the programs it starts come with their own licences, and their source is on its release"
     },
     {
@@ -146,6 +147,7 @@
       "asset": "Spoke-Quaero-*-win-x64.zip",
       "folder": "programs:Spoke-Quaero",
       "check": "Quaero.exe",
+      "opens": true,
       "licence": "Apache-2.0; carries DuckDB and ClosedXML (MIT)",
       "neededBy": "CSV/SQL (the Roda menu)"
     },
@@ -182,6 +184,7 @@
       "asset": "Spoke-Sincere-*-win-x64.zip",
       "folder": "programs:Spoke-Sincere",
       "check": "SincereWindow.exe",
+      "opens": true,
       "licence": "Apache-2.0; carries LibreHardwareMonitorLib and other MPL-2.0 code"
     },
     {

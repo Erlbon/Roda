@@ -267,6 +267,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
+        {
+            // Quadrum needs a computer to connect to: started alone it only shows an error
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+        }
+
+        [Fact]
+        public void A_part_that_opens_must_name_a_program()
+        {
+            static string Part(string check) =>
+                "{\"id\":\"a\",\"name\":\"A\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-A\",\"asset\":\"*.zip\",\"folder\":\"programs:Spoke-A\",\"check\":\"" + check + "\",\"opens\":true}";
+            Assert.True(Assert.Single(SpokeList.Parse(List(Part("a.exe")))).Opens);
+            Assert.Empty(SpokeList.Parse(List(Part("a.json"))));
+        }
+
+        [Fact]
         public void A_newer_format_or_an_unreadable_list_is_not_used()
         {
             Assert.Null(SpokeList.Parse("{\"format\":2,\"parts\":[]}"));

@@ -21,6 +21,8 @@
 //                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in the Roda folder's
 //                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
 //         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
+//         "opens": true,                   optional: "check" is a program with a window of its own that starts without
+//                                          options; its row then has an Open button (24 Dec 2026)
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
 //         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
@@ -66,6 +68,8 @@ namespace Roda.Common.Spokes
         public string Asset { get; init; }
         public string Folder { get; init; }
         public string Check { get; init; }
+        /// <summary>True when Check is a program that the person can open by itself: its row has an Open button.</summary>
+        public bool Opens { get; init; }
         public string Data { get; init; }
         /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
         public string Needs { get; init; }
@@ -201,6 +205,7 @@ namespace Roda.Common.Spokes
                 Asset = Str(p, "asset"),
                 Folder = Str(p, "folder"),
                 Check = Str(p, "check"),
+                Opens = p.TryGetProperty("opens", out var opens) && opens.ValueKind == JsonValueKind.True,
                 Data = Str(p, "data"),
                 Needs = Str(p, "needs"),
                 Licence = Str(p, "licence"),
@@ -232,6 +237,7 @@ namespace Roda.Common.Spokes
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
             if (e.Needs != null && (!IdRx.IsMatch(e.Needs) || e.Needs == e.Id)) return null;
             if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;
+            if (e.Opens && !e.Check.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
             return e;
         }
 
