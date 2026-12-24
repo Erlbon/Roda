@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Roda.MenuBar\Roda.MenuBar.csproj" />
     <ProjectReference Include="..\Roda.MenuBarExtensions\Roda.MenuBarExtensions.csproj" />
   </ItemGroup>
 

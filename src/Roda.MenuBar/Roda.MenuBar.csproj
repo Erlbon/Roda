@@ -24,6 +24,10 @@
 		<ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="Roda.Network.Tests" />
+	</ItemGroup>
+
 	<!-- Roda change (12 Dec 2026): the folder and drive buttons and their pop-up are RodaPE's only. The desktop build has
 	     none; drive access is to be built as Roda's own. -->
 	<ItemGroup Condition="'$(RodaPE)'!='true'">

@@ -32,7 +32,11 @@ namespace Roda.MenuBar
                 _desktopMenu = new DesktopMenu(_commandService, Screen.DeviceName, _frontProgramMenu);
                 Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
                 // 15 Dec 2026: left of the desktop button, remote sessions only
-                foreach (var button in new RemoteSessionButtons().Items) _centreMenu.Items.Add(button);
+                foreach (var button in new RemoteSessionButtons().Items)
+                {
+                    button.IsVisibleChanged += (s, e) => queueRoomCheck();   // one comes later, when the client has answered
+                    _centreMenu.Items.Add(button);
+                }
                 _centreMenu.Items.Add(_desktopMenu.Root);   // 2610C: in the middle of the bar, not on the left side
                 if (Screen.Primary)
                 {
