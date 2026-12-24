@@ -46,8 +46,9 @@ namespace Roda
         // Windows' own Run box (shell32 ordinal 61); the Explorer shortcut for it needs a running Explorer
         [DllImport("shell32.dll", EntryPoint = "#61", CharSet = CharSet.Unicode)]
         private static extern int RunFileDlg(IntPtr owner, IntPtr icon, string workDir, string title, string prompt, uint flags);
-        [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr hWnd, bool altTab);
-        private const int GW_OWNER = 4, GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80;
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        private const int GW_OWNER = 4, GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, HWND_TOPMOST = -1;
+        private const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010;
 
         private readonly string _logsFolder;
         private readonly bool _test;
@@ -134,10 +135,11 @@ namespace Roda
                 if (e.CloseReason == CloseReason.WindowsShutDown) _choice = RescueChoice.Leaving;
                 else if (!_mayClose) e.Cancel = true;   // no way to close it into an empty screen
             };
-            Shown += (_, _) =>   // Windows refuses Activate to a program that was never in use, and opens its window behind the others
+            Shown += (_, _) =>
             {
-                SwitchToThisWindow(Handle, true);
-                TopMost = true;
+                Activate();
+                // refused to a program that was never in use: Windows puts its window behind the one in use, where TopMost no longer holds
+                SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
             };
         }
 
