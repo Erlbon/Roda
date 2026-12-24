@@ -12,6 +12,12 @@
                  Roda change (6 Dec 2026, 1915B-1921B): the face on the bar (faceHost, or dateText for the text), the
                  timer mark, the other calendar, counts and world clocks dimmer beside it, and the working-day line
                  under it (Clock.xaml.cs). -->
+            <AutomationProperties.Name>
+                <MultiBinding StringFormat="{}{0} {1}">
+                    <Binding ElementName="dateText" Path="Text" />
+                    <Binding ElementName="extrasText" Path="Text" />
+                </MultiBinding>
+            </AutomationProperties.Name>
             <MenuItem.Header>
                 <Grid>
                     <StackPanel Orientation="Horizontal">

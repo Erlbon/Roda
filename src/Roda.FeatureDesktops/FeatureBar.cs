@@ -374,6 +374,7 @@ namespace Roda.FeatureDesktops
                 }
                 var b = new Button { Content = content, Height = TabHeight, Padding = p.Picture != null ? new Thickness(5, 0, 5, 0) : new Thickness(8, 0, 8, 0), Focusable = false, ToolTip = HoverBox(p) };
                 ToolTipService.SetShowDuration(b, int.MaxValue);
+                Roda.Common.Localization.AccessibleNames.Say(b, p.Name);
                 StyleFlat(b);
                 // the tab: the program, and its X (Erlend, 11 Dec 2026: "a way to close windows from the 2nd top bar")
                 var parts = new StackPanel { Orientation = Orientation.Horizontal };

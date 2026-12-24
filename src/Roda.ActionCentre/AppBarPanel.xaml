@@ -124,7 +124,8 @@
                 <Border x:Name="AndroidFoot" Grid.Row="4" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
                     <StackPanel Margin="-6,6,-6,0">
                         <!-- 4230A: one plain line above "Add app...", no menu -->
-                        <Button x:Name="GetAppsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="GetApps_Click">
+                        <Button x:Name="GetAppsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="GetApps_Click"
+                                AutomationProperties.Name="Get apps from F-Droid" AutomationProperties.HelpText="{Binding Text, ElementName=GetAppsDetail}">
                             <StackPanel>
                                 <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Get apps from F-Droid"/>
                                 <TextBlock x:Name="GetAppsDetail" FontSize="11.5" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Visibility="Collapsed"/>

@@ -361,6 +361,7 @@ namespace Roda.ActionCentre
             var picture = new Button { Style = (Style)FindResource("LineButton"), Content = body, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center,
                                        HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = stage == PhoneRoomStage.Ready,
                                        Margin = new Thickness(0, 0, 0, 6) };
+            Roda.Common.Localization.AccessibleNames.Say(picture, _phone.PhoneName, hint);
             picture.Click += (s, e) => PhoneDo("screen", () => _phone.ShowScreen());
             picture.MouseRightButtonUp += (s, e) =>
             {
@@ -569,6 +570,7 @@ namespace Roda.ActionCentre
             stack.Children.Add(name);
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name };
+            Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
             b.Click += (s, e) => PhoneDo("open " + app.Package, () => _phone.OpenApp(app));
             return b;
         }

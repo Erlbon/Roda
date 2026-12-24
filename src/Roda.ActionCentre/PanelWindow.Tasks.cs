@@ -49,7 +49,7 @@ namespace Roda.ActionCentre
             _tasksView.Children.Add(_taskHint);
 
             var line = new Grid { Height = 28, Margin = new Thickness(0, 6, 0, 0) };
-            _taskBox = Box(null, double.NaN);
+            _taskBox = Box("Add a task", null, double.NaN);
             _taskBox.Margin = new Thickness(0);
             _taskBox.Padding = new Thickness(6, 0, 6, 0);
             WireTyping(_taskBox);
@@ -284,7 +284,7 @@ namespace Roda.ActionCentre
         private void BeginEdit(ClockTask task)
         {
             _taskEditing = task;
-            _taskEditBox = Box(null, double.NaN);
+            _taskEditBox = Box("Edit the task", null, double.NaN);
             _taskEditBox.Height = 22;
             _taskEditBox.Margin = new Thickness(0);
             _taskEditBox.Text = ClockTasks.EditText(task);

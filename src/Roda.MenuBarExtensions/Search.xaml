@@ -5,6 +5,7 @@
              xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common">
     <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
         <MenuItem x:Name="RodaSearchMenu"
+                  AutomationProperties.Name="Search"
                   Visibility="Collapsed"
                   Style="{StaticResource RodaMenuItemRodaSearchMenuStyle}"
                   ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"

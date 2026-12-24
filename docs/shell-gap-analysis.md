@@ -185,7 +185,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Screen grab (Win+Shift+S) | Has | Roda's screen grabber; Win+Shift+T is a text extractor | 3d |
 | Touch keyboard | Missing ⚠ | Explorer's tray button starts it; nothing in Roda. 13 Dec: starting TabTip opened no window the test could see | - |
 | Touch and touchpad gestures | Untested ⚠ | Three- and four-finger gestures are Explorer's | - |
-| Screen reader names on Roda's own controls | Part | `AccessibleNames.cs` names drawing-only buttons and menu headers from their tooltips (cb13e285). Not tried with a screen reader | - |
+| Screen reader names on Roda's own controls | Part | `AccessibleNames.cs` names a button or a menu line by the words it shows, and one with only a drawing by its tooltip (cb13e285, 25 Dec). Not tried with a screen reader | - |
 | Narrator, Magnifier keys | Has | Windows' own | - |
 
 ## 11. Look and settings
@@ -361,8 +361,8 @@ is read in the code), a second screen (the Windows key there, a room made live),
 keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
 Restart and Show what happened; RodaPE.
 
-Seen and left then, since main had it too. All but the last two points have been fixed since (24 Dec), from reading the
-code; none of it has been looked at on a screen again:
+Seen and left then, since main had it too. All but the last two points have been fixed since (24 and 25 Dec), from reading
+the code; none of it has been looked at on a screen again:
 
 - Glass: the open status panel's blur covered the menu bar from the panel's edge to the clock. The panel's window begins
   under the bar now. It was cut off there before, and Windows' blur does not heed the cut.
@@ -380,8 +380,14 @@ code; none of it has been looked at on a screen again:
 - Names for a screen reader, missing or English: the rows in Programs and in the bell, the status panel's Sleep, Sign
   out, Restart and Shut down, the desktop's icons, the boxes and "More" buttons in Machines, and every name set inside a
   list's template. "On the rail" in the tray list was saved by a click only, not by a screen reader's toggle.
-- Not fixed, found with the names: other buttons and lines whose words stand beside an icon have no name either, among
-  them the desktop button, the folder menus, the program panel's lines and a room's programs.
+- Found with the names: other buttons and lines whose words stand beside an icon had no name either, among them the
+  desktop button, the folder menus, the program panel's lines and a room's programs. They are named by the words they show,
+  and the boxes for timers, alarms and tasks have a name (25 Dec). Tried in tests only, not with Narrator.
+- Not fixed, found with those: which one is chosen is not said for the program panel's tabs, the choices in the Settings
+  menu and the desktops in the desktop menu, nor that a program runs; the Data room's tabs and the Settings menu's pinned
+  buttons are no buttons for a screen reader and cannot be reached with the keyboard. A program, an app or a desktop called
+  one of Roda's own words ("Settings") is shown translated in the program panel, the desktop menu and a room's bar; a screen
+  reader is given its own name.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme.
 

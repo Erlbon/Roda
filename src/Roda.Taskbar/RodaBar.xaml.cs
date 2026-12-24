@@ -573,6 +573,7 @@ namespace Roda.Taskbar
         private void UpdateCount()
         {
             txtCount.Text = "(" + _entries.Count + ")";
+            System.Windows.Automation.AutomationProperties.SetName(btnList, AutoTranslate.Text($"Window list ({_entries.Count})"));
             txtListHead.Text = $"Open windows: {_entries.Count}"; // RodaPE change (2 Dec 2026, card 441): the ternary had two equal branches
             txtListEmpty.Visibility = _entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             txtSwitchEmpty.Visibility = txtListEmpty.Visibility;

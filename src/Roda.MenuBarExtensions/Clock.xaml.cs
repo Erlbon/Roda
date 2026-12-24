@@ -140,6 +140,7 @@ namespace Roda.MenuBarExtensions
         private void UpdateBar(DateTime now)
         {
             ClockFace face = _modes.BarFace;
+            dateText.Text = FaceText(face, now);   // hidden under a drawn face, and read by a screen reader all the same
             switch (face)
             {
                 case ClockFace.Round:
@@ -158,7 +159,6 @@ namespace Roda.MenuBarExtensions
                     break;
                 default:
                     ShowFace(null);
-                    dateText.Text = FaceText(face, now);
                     break;
             }
 

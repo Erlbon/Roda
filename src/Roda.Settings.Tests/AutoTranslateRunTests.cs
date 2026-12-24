@@ -7,7 +7,9 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -29,66 +31,38 @@ namespace Roda.Settings.Tests
         {
             string tb = null, button = null, header = null, name = null, helpOfTextButton = null, iconName = null;
             string nameInList = null, helpInList = null, nameOfData = null;
-            Exception failed = null;
-            var thread = new Thread(() =>
+            InNorwegian(() =>
             {
-                string before = AutoTranslate.LanguageShown;
-                try
+                var text = new TextBlock { Text = "Settings" };
+                var menuHeader = new TextBlock { Text = "Window list" };
+                var item = new MenuItem { Header = menuHeader };
+                var menu = new Menu();
+                menu.Items.Add(item);
+                var textButton = new Button { Content = "Show desktop", ToolTip = "Every open window, with full titles." };
+                var drawingButton = new Button { Content = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse("M0,0 L8,8"), Stroke = System.Windows.Media.Brushes.Black }, ToolTip = "Keep the panel open" };
+                // a list's template: a button whose word stands under a drawing, and one named after the row's own data
+                var list = new ItemsControl
                 {
-                    AutoTranslate.LanguageShown = "nb_NO";
-                    AutoTranslate.Install();
-                    AccessibleNames.Install();
-
-                    var text = new TextBlock { Text = "Settings" };
-                    var menuHeader = new TextBlock { Text = "Window list" };
-                    var item = new MenuItem { Header = menuHeader };
-                    var menu = new Menu();
-                    menu.Items.Add(item);
-                    var textButton = new Button { Content = "Show desktop", ToolTip = "Every open window, with full titles." };
-                    var drawingButton = new Button { Content = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse("M0,0 L8,8"), Stroke = System.Windows.Media.Brushes.Black }, ToolTip = "Keep the panel open" };
-                    // a list's template: a button whose word stands under a drawing, and one named after the row's own data
-                    var list = new ItemsControl
-                    {
-                        ItemsSource = new[] { "Settings" },
-                        ItemTemplate = (DataTemplate)XamlReader.Parse(
-                            "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><StackPanel>" +
-                            "<Button ToolTip='Sleep' AutomationProperties.Name='Sleep'><StackPanel><TextBlock Text='Sleep'/></StackPanel></Button>" +
-                            "<Button Content='...'><Button.Style><Style TargetType='Button'><Setter Property='AutomationProperties.Name' Value='{Binding}'/></Style></Button.Style></Button>" +
-                            "</StackPanel></DataTemplate>")
-                    };
-                    var panel = new StackPanel();
-                    foreach (UIElement e in new UIElement[] { text, menu, textButton, drawingButton, list }) panel.Children.Add(e);
-                    var window = new Window
-                    {
-                        Content = panel, Left = -3000, Top = -3000, Width = 300, Height = 300, ShowActivated = false,
-                        WindowStyle = WindowStyle.None, AllowsTransparency = true, Opacity = 0, ShowInTaskbar = false
-                    };
-                    window.Show();
-                    var frame = new DispatcherFrame();
-                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-                    timer.Tick += (s, e) => { timer.Stop(); frame.Continue = false; };
-                    timer.Start();
-                    Dispatcher.PushFrame(frame);
-
-                    tb = text.Text;
-                    button = (string)textButton.Content;
-                    header = menuHeader.Text;
-                    helpOfTextButton = System.Windows.Automation.AutomationProperties.GetHelpText(textButton);
-                    iconName = System.Windows.Automation.AutomationProperties.GetName(drawingButton);
-                    name = System.Windows.Automation.AutomationProperties.GetName(textButton);
-                    var row = (StackPanel)VisualTreeHelper.GetChild(list.ItemContainerGenerator.ContainerFromIndex(0), 0);
-                    nameInList = AutomationProperties.GetName(row.Children[0]);
-                    helpInList = AutomationProperties.GetHelpText(row.Children[0]);
-                    nameOfData = AutomationProperties.GetName(row.Children[1]);
-                    window.Close();
-                }
-                catch (Exception ex) { failed = ex; }
-                finally { AutoTranslate.LanguageShown = before; }
+                    ItemsSource = new[] { "Settings" },
+                    ItemTemplate = (DataTemplate)XamlReader.Parse(
+                        "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><StackPanel>" +
+                        "<Button ToolTip='Sleep' AutomationProperties.Name='Sleep'><StackPanel><TextBlock Text='Sleep'/></StackPanel></Button>" +
+                        "<Button Content='...'><Button.Style><Style TargetType='Button'><Setter Property='AutomationProperties.Name' Value='{Binding}'/></Style></Button.Style></Button>" +
+                        "</StackPanel></DataTemplate>")
+                };
+                Window window = Show(text, menu, textButton, drawingButton, list);
+                tb = text.Text;
+                button = (string)textButton.Content;
+                header = menuHeader.Text;
+                helpOfTextButton = System.Windows.Automation.AutomationProperties.GetHelpText(textButton);
+                iconName = System.Windows.Automation.AutomationProperties.GetName(drawingButton);
+                name = System.Windows.Automation.AutomationProperties.GetName(textButton);
+                var row = (StackPanel)VisualTreeHelper.GetChild(list.ItemContainerGenerator.ContainerFromIndex(0), 0);
+                nameInList = AutomationProperties.GetName(row.Children[0]);
+                helpInList = AutomationProperties.GetHelpText(row.Children[0]);
+                nameOfData = AutomationProperties.GetName(row.Children[1]);
+                window.Close();
             });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the window test hung");
-            Assert.Null(failed);
 
             Assert.Equal("Innstillinger", tb);
             Assert.Equal("Vindusliste", header);
@@ -99,6 +73,95 @@ namespace Roda.Settings.Tests
             Assert.Equal("Hvilemodus", nameInList);
             Assert.Equal("", helpInList);   // the tooltip says the same: not read twice
             Assert.Equal("Settings", nameOfData);   // a program's or a file's name is never translated
+        }
+
+        // Words beside an icon gave a button or a menu line no name: WPF reads its words only when one text is all it holds
+        [Fact]
+        public void A_button_or_a_line_is_named_by_the_words_it_shows_beside_its_icon_as_they_are_now()
+        {
+            InNorwegian(() =>
+            {
+                static string Said(UIElement e) => UIElementAutomationPeer.CreatePeerForElement(e).GetName();
+                static UIElement Icon() => new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = Brushes.Black };
+                static TextBlock AtTheRight(TextBlock text) { DockPanel.SetDock(text, Dock.Right); return text; }
+
+                var count = new TextBlock { Text = "3" };
+                var badge = new Border { Child = count };
+                var jobs = new Button { Content = new StackPanel { Children = { Icon(), new TextBlock { Text = "Tasks" }, badge } } };
+                // the user's own word is bound; what a DockPanel has at its right end is put in first
+                var file = new TextBlock();
+                file.SetBinding(TextBlock.TextProperty, new Binding { Source = "Settings" });
+                var line = new MenuItem { Header = new DockPanel { Children = { AtTheRight(new TextBlock { Text = "12:00" }), AtTheRight(new TextBlock { Text = "4 kB" }), Icon(), file } } };
+                var more = new Button { Content = "More" };
+                var lineWithButton = new MenuItem { Header = new StackPanel { Children = { new TextBlock { Text = "Machines" }, more, new TextBlock { Text = "Programs" } } } };
+                var play = new Button { Content = Icon(), ToolTip = "Pause" };
+                var close = new Button { Content = "×", ToolTip = "Close" };
+                var named = new Button { Content = new StackPanel { Children = { Icon(), new TextBlock { Text = "Tasks" } } } };
+                AutomationProperties.SetName(named, "Jobs");
+                // a program's own name, in a text that is taken for a word of Roda's, under a letter that is its icon
+                var windows = new TextBlock { Text = "3 windows" };
+                var program = new Button { Content = new StackPanel { Children = { new TextBlock { Text = "S" }, new TextBlock { Text = "Settings" }, windows } } };
+                AccessibleNames.Say(program, "Settings", windows);
+
+                Window window = Show(jobs, new Menu { Items = { line, lineWithButton } }, play, close, named, program);
+                Assert.Equal("Oppgaver, 3", Said(jobs));
+                Assert.Equal("Settings, 4 kB, 12:00", Said(line));
+                Assert.Equal("Maskiner", Said(lineWithButton));
+                Assert.Equal("Lukk", Said(close));
+                Assert.Equal("Jobber", Said(named));
+                Assert.Equal("Settings, 3 vinduer", Said(program));
+
+                count.Text = "4";
+                Assert.Equal("Oppgaver, 4", Said(jobs));
+                badge.Visibility = Visibility.Collapsed;
+                Assert.Equal("Oppgaver", Said(jobs));
+                Assert.Equal("Pause", Said(play));
+                play.ToolTip = "Play";
+                Assert.Equal("Spill", Said(play));
+                window.Close();
+            });
+        }
+
+        /// <summary>Runs a test on a WPF thread of its own, with Roda's words in Norwegian.</summary>
+        private static void InNorwegian(Action test)
+        {
+            Exception failed = null;
+            var thread = new Thread(() =>
+            {
+                string before = AutoTranslate.LanguageShown;
+                try
+                {
+                    AutoTranslate.LanguageShown = "nb_NO";
+                    AutoTranslate.Install();
+                    AccessibleNames.Install();
+                    test();
+                }
+                catch (Exception ex) { failed = ex; }
+                finally { AutoTranslate.LanguageShown = before; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the window test hung");
+            Assert.Null(failed);
+        }
+
+        /// <summary>Puts the elements in an invisible window, and gives the words and the names time to come.</summary>
+        private static Window Show(params UIElement[] elements)
+        {
+            var panel = new StackPanel();
+            foreach (UIElement e in elements) panel.Children.Add(e);
+            var window = new Window
+            {
+                Content = panel, Left = -3000, Top = -3000, Width = 300, Height = 300, ShowActivated = false,
+                WindowStyle = WindowStyle.None, AllowsTransparency = true, Opacity = 0, ShowInTaskbar = false
+            };
+            window.Show();
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            timer.Tick += (s, e) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+            return window;
         }
     }
 }

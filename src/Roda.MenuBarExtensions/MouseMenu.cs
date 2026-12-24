@@ -9,7 +9,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -91,7 +90,7 @@ namespace Roda.MenuBarExtensions
             };
             if (OnRail) ring.LayoutTransform = new ScaleTransform(RailScale, RailScale);
             FrameworkElement item = IsKeyboard(d.Kind) ? KeyboardButton(ring) : MouseRing(ring);
-            AutomationProperties.SetName(item, d.Name);
+            Roda.Common.Localization.AccessibleNames.Say(item is Menu menu ? (MenuItem)menu.Items[0] : item, d.Name);   // the line in the menu, not the menu, has the keyboard
             _panel.Children.Add(item);
             _rings.Add((d, ring, item));
         }
