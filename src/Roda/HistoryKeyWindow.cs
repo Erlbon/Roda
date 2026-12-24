@@ -18,7 +18,7 @@ namespace Roda
     public sealed class HistoryKeyWindow : Window
     {
         private const string LostKeyNotice = "If you lose this key, your saved chats cannot be read again. Nobody can get them back, not even Roda. " +
-            "Roda keeps the key on this PC in Windows' Credential Manager. Write it down or keep it in a password manager. " +
+            "Roda keeps the key only on this PC. Write it down or keep it in a password manager. " +
             "This key does not cover WhatsApp's own login file.";
 
         private readonly GarrioSecrets _secrets;
@@ -217,6 +217,13 @@ namespace Roda
         {
             // Saving may wait for Ego while the window keeps working: one press is enough
             _go.IsEnabled = false;
+            // The window may have been opened before Ego was there with the real key
+            if ((_mode == HistoryKeyMode.Make || _mode == HistoryKeyMode.Blank) && _secrets.HistoryKeyHeld)
+            {
+                _problem.Text = "Roda already holds a key. To replace it, use Change key... in Settings, under Chat history.";
+                _problem.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
+                return;
+            }
             switch (_mode)
             {
                 case HistoryKeyMode.Blank:
@@ -231,7 +238,7 @@ namespace Roda
                     {
                         _problem.Text = _secrets.KeyChangeWaits
                             ? "Garrio has not finished the last change of key. Start or update Garrio, and try again."
-                            : "The old key is not the key Roda holds.";
+                            : "The old key is not the key Roda holds, or Spoke-Ego did not hand it out.";
                         _problem.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                         _go.IsEnabled = true;
                         return;
