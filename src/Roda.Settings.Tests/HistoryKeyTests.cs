@@ -112,6 +112,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AChangeKeepsTheOldKeyUntilTheChatsAreMoved_andWaitsForTheOneBeforeIt()
+        {
+            _secrets.SetHistoryKey("the first key");
+            Assert.Null(_secrets.OldHistoryKey);
+            Assert.True(_secrets.ChangeHistoryKey("the first key", "the second key"));
+            Assert.Equal("the first key", _secrets.OldHistoryKey);
+            Assert.False(_secrets.ChangeHistoryKey("the second key", "the third key"));
+            Assert.Equal("the second key", _secrets.HistoryKey);
+
+            _secrets.ForgetOldHistoryKey();
+            Assert.True(_secrets.ChangeHistoryKey("the second key", "the third key"));
+            _secrets.ForgetHistoryKey();
+            Assert.Null(_secrets.OldHistoryKey);
+        }
+
+        [Fact]
         public void ThereIsNoKeyToChangeAfterForgettingOrChoosingABlank()
         {
             Assert.False(_secrets.ChangeHistoryKey("", "a brand new key"));
