@@ -1621,7 +1621,7 @@
   "Strong.": "Sterk.",
   "The key Roda holds does not open your archives. Type the right one. It replaces the one Roda holds.": "Nøkkelen Roda har, åpner ikke arkivene dine. Skriv inn riktig nøkkel. Den erstatter den Roda har.",
   "The key does not cover WhatsApp's own login file, which Garrio keeps unencrypted.": "Nøkkelen dekker ikke WhatsApps egen innloggingsfil, som Garrio oppbevarer ukryptert.",
-  "The old key is not the key Roda holds.": "Den gamle nøkkelen er ikke den Roda har.",
+  "The old key is not the key Roda holds, or Spoke-Ego did not hand it out.": "Den gamle nøkkelen er ikke den Roda har, eller Spoke-Ego ga den ikke ut.",
   "The stored key does not open your archives. Enter the right one.": "Den lagrede nøkkelen åpner ikke arkivene dine. Skriv inn riktig nøkkel.",
   "The two keys are not the same.": "De to nøklene er ikke like.",
   "This key does not cover WhatsApp's own login file.": "Denne nøkkelen dekker ikke WhatsApps egen innloggingsfil.",

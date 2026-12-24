@@ -262,7 +262,7 @@ namespace Roda
                 case HistoryKeyMode.Change:
                     if (!_secrets.ChangeHistoryKey(_old.Value, _key.Value))
                     {
-                        _problem.Text = "The old key is not the key Roda holds.";
+                        _problem.Text = "The old key is not the key Roda holds, or Spoke-Ego did not hand it out.";
                         _problem.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                         _go.IsEnabled = true;
                         return;
