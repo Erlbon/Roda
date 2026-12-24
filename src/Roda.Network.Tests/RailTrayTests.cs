@@ -13,6 +13,8 @@ using System.Windows.Threading;
 using ManagedShell.Interop;
 using ManagedShell.WindowsTray;
 using Roda.ActionCentre;
+using Roda.Application.Interfaces;
+using Roda.Application.Structs;
 using Roda.Common;
 using Roda.MenuBarExtensions;
 using Xunit;
@@ -28,17 +30,17 @@ namespace Roda.Network.Tests
     [Collection(nameof(RailTrayTests))]
     public class RailTrayTests
     {
-        private static void OnSta(Action act)
+        internal static void OnSta(Action act)
         {
             Exception failed = null;
             var thread = new Thread(() => { try { act(); } catch (Exception ex) { failed = ex; } });
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
-            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the tray test hung");
+            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the test hung");
             Assert.Null(failed);
         }
 
-        private static T Find<T>(DependencyObject at) where T : DependencyObject
+        internal static T Find<T>(DependencyObject at) where T : DependencyObject
         {
             if (at is T found) return found;
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(at); i++)
@@ -46,16 +48,50 @@ namespace Roda.Network.Tests
             return null;
         }
 
-        [Fact]
-        public void The_rails_tray_is_built_and_its_list_has_working_rows_one_below_the_other_and_a_second_row_of_icons_gets_room_and_a_balloon_becomes_an_alert() => OnSta(() =>
+        private static NotificationArea NewArea()
         {
             // the styles the tray and its icons take from the theme as they are made
             var app = System.Windows.Application.Current ?? new System.Windows.Application();
             app.Resources["RodaSystrayExpanderStyle"] = new Style(typeof(ToggleButton));
             app.Resources["RodaMenuBorderStyle"] = new Style(typeof(Border));
             app.Resources["NotifyIconBalloonPopupInnerBorder"] = new Style(typeof(Border));
-            var area = new NotificationArea(Array.Empty<string>(), new TrayService(), new ExplorerTrayService());
-            // its icon lists, as Initialize makes them, without the tray window that call would also make
+            return new NotificationArea(Array.Empty<string>(), new TrayService(), new ExplorerTrayService());
+        }
+
+        /// <summary>A menu bar, or the rail, that can move: the tray asks it where it is when it tells Windows.</summary>
+        private sealed class MovingHost : IMenuBar
+        {
+            public event EventHandler PositionChanged;
+            public bool Primary = true;
+            private MenuBarDimensions _where;
+
+            public IntPtr GetHandle() => IntPtr.Zero;
+            public bool GetIsPrimaryDisplay() => Primary;
+            public MenuBarDimensions GetDimensions() => _where;
+            public void PeekDuringAutoHide(int msToPeek = 1000) { }
+
+            public void MoveTo(int edge, double left, double top, double width, double height)
+            {
+                _where = new MenuBarDimensions { ScreenEdge = edge, DpiScale = 1.5, Left = left, Top = top, Width = width, Height = height };
+                PositionChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>Where a program that asks Windows for the notification area (ABM_GETTASKBARPOS) is told it is: edge, then rectangle.</summary>
+        private static string Where(NotificationArea area)
+        {
+            var asked = new NativeMethods.APPBARDATAV2();
+            area.FillTrayHostSizeData(ref asked);
+            return $"{asked.uEdge}: {asked.rc.Left},{asked.rc.Top},{asked.rc.Right},{asked.rc.Bottom}";
+        }
+
+        [Fact]
+        public void The_rails_tray_is_built_and_its_list_has_working_rows_one_below_the_other_and_a_second_row_of_icons_gets_room_and_a_balloon_becomes_an_alert() => OnSta(() =>
+        {
+            var area = NewArea();
+            // its icon lists, as Initialize makes them, without the tray window that call would also make. Only this test
+            // makes them: ManagedShell has one TrayIcons list for every NotificationArea, and a view of it belongs to the
+            // thread that made it
             typeof(NotificationArea).GetMethod("prepareCollections", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(area, null);
 
             var tray = new SystemTray(null, area, new Settings { EnableSysTray = false }, vertical: true);
@@ -153,6 +189,43 @@ namespace Roda.Network.Tests
                 Assert.Equal(new[] { 0x402, 0x405 }, heard);
             }
             finally { typeof(ActionCentreHost).GetField("_instance", Private).SetValue(null, null); }
+        });
+
+        [Fact]
+        public void A_tray_tells_Windows_where_its_host_is_when_it_loads_and_each_time_the_host_moves_and_stops_when_it_is_unloaded() => OnSta(() =>
+        {
+            var area = NewArea();
+            var rail = new MovingHost();
+            rail.MoveTo(2, 600, 0, 40, 500);   // ABE_RIGHT, at a scale of 150 %
+            var tray = new SystemTray(rail, area, new Settings { EnableSysTray = false }, vertical: true);
+            Assert.StartsWith("1: 0,0,", Where(area));   // until it loads: ManagedShell's strip along the top of the screen
+
+            tray.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            Assert.Equal("2: 900,0,960,750", Where(area));
+
+            rail.MoveTo(2, 500, 100, 40, 400);
+            Assert.Equal("2: 750,150,810,750", Where(area));
+
+            tray.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+            rail.MoveTo(2, 100, 0, 40, 100);
+            Assert.Equal("2: 750,150,810,750", Where(area));   // an old tray, left behind when the bar made its items again, says nothing
+        });
+
+        [Fact]
+        public void A_menu_bars_tray_on_a_screen_that_is_not_the_main_one_leaves_the_place_to_the_main_screens_tray() => OnSta(() =>
+        {
+            var area = NewArea();
+            var bar = new MovingHost { Primary = false };
+            var tray = new SystemTray(bar, area, new Settings { EnableSysTray = false });
+            string untold = Where(area);
+
+            tray.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            bar.MoveTo(1, 0, 0, 800, 24);
+            Assert.Equal(untold, Where(area));
+
+            bar.Primary = true;   // the screens were arranged again: this one is the main screen now
+            bar.MoveTo(1, 0, 0, 1024, 24);
+            Assert.Equal("1: 0,0,1536,36", Where(area));
         });
     }
 }

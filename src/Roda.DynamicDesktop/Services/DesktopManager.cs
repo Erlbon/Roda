@@ -96,6 +96,7 @@ namespace Roda.DynamicDesktop.Services
             };
             _windowManager.ScreensChanged += ScreensChanged;
             _windowManager.TaskbarCreated += TaskbarCreated;
+            _windowManager.WorkAreaChanged += WorkAreaChanged;
 
             // 1995D 1998B 2032: Roda's wheel wallpaper through the day. As the shell Roda's desktop draws it; beside
             // Explorer (or with no shell window) Windows shows it.
@@ -205,7 +206,6 @@ namespace Roda.DynamicDesktop.Services
                 return;
 
             DesktopWindow = new Desktop(this, _rodaApplication, _shellManager.FullScreenHelper, _commandService, _settings);
-            DesktopWindow.WorkAreaChanged += WorkAreaChanged;
             DesktopWindow.Show();
         }
 
@@ -233,7 +233,6 @@ namespace Roda.DynamicDesktop.Services
                 return;
 
             DesktopWindow.grid.Children.Clear();
-            DesktopWindow.WorkAreaChanged -= WorkAreaChanged;
 
             DesktopWindow.AllowClose = true;
             DesktopWindow.Close();
@@ -357,7 +356,6 @@ namespace Roda.DynamicDesktop.Services
             // create native shell window; we must pass a native window's handle to SetShellWindow
             ShellWindow = new ShellWindow();
             ShellWindow.WallpaperChanged += WallpaperChanged;
-            ShellWindow.WorkAreaChanged += WorkAreaChanged;
             Roda.Interop.TheDesktop.Own = ShellWindow.Handle;
 
             if (ShellWindow.IsShellWindow)
@@ -373,7 +371,6 @@ namespace Roda.DynamicDesktop.Services
                 return;
 
             ShellWindow.WallpaperChanged -= WallpaperChanged;
-            ShellWindow.WorkAreaChanged -= WorkAreaChanged;
             ShellWindow?.Dispose();
             ShellWindow = null;
             Roda.Interop.TheDesktop.Own = IntPtr.Zero;
@@ -607,6 +604,7 @@ namespace Roda.DynamicDesktop.Services
                 _windowManager.DwmChanged -= DwmChanged;
                 _windowManager.ScreensChanged -= ScreensChanged;
                 _windowManager.TaskbarCreated -= TaskbarCreated;
+                _windowManager.WorkAreaChanged -= WorkAreaChanged;
             }
 
             TeardownDesktop();

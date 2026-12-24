@@ -26,6 +26,7 @@ namespace Roda.Infrastructure.Services
         public event EventHandler<WindowManagerEventArgs> DwmChanged;
         public event EventHandler<WindowManagerEventArgs> ScreensChanged;
         public event EventHandler<EventArgs> TaskbarCreated;
+        public event EventHandler<EventArgs> WorkAreaChanged;
 
         public bool IsSettingDisplays
         {
@@ -113,8 +114,10 @@ namespace Roda.Infrastructure.Services
         {
             IsSettingDisplays = true;
 
-            DisplaySetup(WindowManagerEventReason.FirstRun);
             _taskbarCreatedMonitor = new TaskbarCreatedMonitor(this);
+            DisplaySetup(WindowManagerEventReason.FirstRun);
+            // Defer handling TaskbarCreated until after we have sent our own TaskbarCreated message
+            _taskbarCreatedMonitor.HandleTaskbarCreated = true;
 
             hasCompletedInitialDisplaySetup = true;
             IsSettingDisplays = false;
@@ -150,22 +153,27 @@ namespace Roda.Infrastructure.Services
         {
             ResetScreenCache();
 
-            if (ScreenState.Count == Screen.AllScreens.Length)
+            if (SameScreens(ScreenState, AppBarScreen.FromAllScreens()))
             {
-                bool same = true;
-                for (int i = 0; i < Screen.AllScreens.Length; i++)
-                {
-                    Screen current = Screen.AllScreens[i];
-                    if (!(ScreenState[i].Bounds == current.Bounds && ScreenState[i].DeviceName == current.DeviceName && ScreenState[i].Primary == current.Primary))
-                    {
-                        same = false;
-                        break;
-                    }
-                }
+                _logger.LogDebug("No display changes");
+                return false;
+            }
 
-                if (same)
+            return true;
+        }
+
+        // a screen can keep its bounds and name and still get another HMONITOR, which the taskbar's per-monitor buttons follow
+        internal static bool SameScreens(List<AppBarScreen> known, List<AppBarScreen> current)
+        {
+            if (known.Count != current.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < current.Count; i++)
+            {
+                if (!(known[i].Bounds == current[i].Bounds && known[i].DeviceName == current[i].DeviceName && known[i].Primary == current[i].Primary && known[i].HMonitor == current[i].HMonitor))
                 {
-                    _logger.LogDebug("No display changes");
                     return false;
                 }
             }
@@ -406,6 +414,8 @@ namespace Roda.Infrastructure.Services
             private readonly WindowManager _windowManagerRef;
             private static readonly int WM_TASKBARCREATEDMESSAGE = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
+            public bool HandleTaskbarCreated;
+
             public TaskbarCreatedMonitor(WindowManager windowManagerRef)
             {
                 _windowManagerRef = windowManagerRef;
@@ -414,7 +424,7 @@ namespace Roda.Infrastructure.Services
 
             protected override void WndProc(ref Message m)
             {
-                if (m.Msg == WM_TASKBARCREATEDMESSAGE)
+                if (m.Msg == WM_TASKBARCREATEDMESSAGE && HandleTaskbarCreated)
                 {
                     _windowManagerRef._app.Dispatch(() => {
                         try
@@ -426,6 +436,13 @@ namespace Roda.Infrastructure.Services
                         {
                             _windowManagerRef._logger.LogWarning($"Error handling TaskbarCreated message on TaskbarCreatedMonitor: {ex.Message}");
                         }
+                    });
+                }
+                else if (m.Msg == (int)NativeMethods.WM.SETTINGCHANGE && m.WParam == (IntPtr)NativeMethods.SPI.SETWORKAREA)
+                {
+                    _windowManagerRef._app.Dispatch(() =>
+                    {
+                        _windowManagerRef.WorkAreaChanged?.Invoke(this, EventArgs.Empty);
                     });
                 }
 
