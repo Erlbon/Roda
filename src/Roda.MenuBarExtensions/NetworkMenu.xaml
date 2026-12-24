@@ -74,7 +74,7 @@
                     <!-- 3139B (15 Dec 2026): airplane mode, a row with a switch -->
                     <DockPanel Margin="0,0,6,6">
                         <CheckBox Name="airplaneSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaSwitch}" VerticalAlignment="Center"
-                                  Click="airplaneSwitch_Click" AutomationProperties.Name="Airplane mode" />
+                                  AutomationProperties.Name="Airplane mode" />
                         <TextBlock Text="Airplane mode" VerticalAlignment="Center" Foreground="{DynamicResource RodaBarText}"
                                    FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" ToolTip="Switch every radio off at once: Wi-Fi, Bluetooth and the rest" />
                     </DockPanel>

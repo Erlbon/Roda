@@ -416,11 +416,7 @@ namespace Roda.MenuBarExtensions.Clipboard
         private void OnFilterImagesClick(object sender, RoutedEventArgs e) { _filter = ClipboardFilter.Images; UpdateFilterChips(); RefreshList(selectFirst: true); }
         private void OnFilterFilesClick(object sender, RoutedEventArgs e) { _filter = ClipboardFilter.Files; UpdateFilterChips(); RefreshList(selectFirst: true); }
 
-        private void OnPauseClick(object sender, RoutedEventArgs e)
-        {
-            _service.Store.IsPaused = swCapture.IsChecked != true;
-            UpdatePauseButton();
-        }
+        private void OnPauseChanged(object sender, RoutedEventArgs e) => _service.Store.IsPaused = swCapture.IsChecked != true;
 
         private void OnClearAllClick(object sender, RoutedEventArgs e)
         {
