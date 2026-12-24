@@ -53,6 +53,11 @@ namespace Roda.Services
                     // program in front gets the letter
                     foreach (Key key in new[] { Key.Z, Key.N, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.OemPeriod })
                         new HotKey(key, HotKeyModifier.Win | HotKeyModifier.NoRepeat, null);
+
+#if !RODAPE
+                    // 24 Dec 2026, 4270A: Win+. opens Roda's own emoji panel (the held key above gives way to it)
+                    new HotKey(Key.OemPeriod, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => Roda.MenuBarExtensions.Emoji.EmojiPanelWindow.Toggle(), true, Roda.Common.Localization.DisplayString.sKeys_EmojiPanel);
+#endif
                 });
             }
         }

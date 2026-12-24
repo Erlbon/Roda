@@ -58,7 +58,7 @@ namespace Roda.FeatureDesktops
             _mine = mine ?? (h => true);
             _desktops = DesktopService.Start();
             _set = ScreenDesktopSet.FromText(Read(file));
-            _desktops.Numberer = ids => Active ? _set.WindowsNumbers(ids) : null;
+            _desktops.Numberer = ids => Numbered ? _set.WindowsNumbers(ids) : null;
             _desktops.RodasPins = _set.Pinned;
             _desktops.Changed += OnWindowsDesktop;
             _onForeground = OnForeground;
@@ -78,7 +78,13 @@ namespace Roda.FeatureDesktops
             }
         }
 
-        private bool Possible => Enabled && _desktops.CanManage && !System.Windows.Forms.SystemInformation.TerminalServerSession;
+        private static bool Remote => System.Windows.Forms.SystemInformation.TerminalServerSession;
+
+        private bool Possible => Enabled && _desktops.CanManage && !Remote;
+
+        /// <summary>Windows' desktops share their numbers with the screens' (2340A); in a remote session when one has got a
+        /// number already, so it is the same there as at the PC.</summary>
+        private bool Numbered => Enabled && _desktops.CanManage && (Remote ? _set.Windows.Count > 0 : _set.AnyScreens);
 
         public bool Active => Possible && _set.AnyHere;
 
@@ -88,6 +94,21 @@ namespace Roda.FeatureDesktops
         private string Own(ScreenSpot s) => Active && s is { Main: false, Room: false } && _set.Shown.ContainsKey(s.Key) ? s.Key : null;
 
         private string Own(string device) => Own(Spot(device));
+
+        private ScreenDesktop NumberedDesktop(ScreenSpot s) => Possible && s is { Main: false } ? _set.ShownOn(s.Key) : null;
+
+        public DesktopInfo RoomDesktop(string device) =>
+            Spot(device) is { Room: true } s && NumberedDesktop(s) is ScreenDesktop d ? Info(d, true) : null;
+
+        /// <summary>The number of the desktop the screen shows, a room's too; 0 for the main screen or when off.</summary>
+        public int NumberOf(string device) => NumberedDesktop(Spot(device))?.Number ?? 0;
+
+        /// <summary>2870A: a Windows desktop that stands for a screen in a remote session gets the screen's number.</summary>
+        public void StandFor(Guid windowsDesktop, int number)
+        {
+            _set.Windows[windowsDesktop] = number;
+            Save();
+        }
 
         /// <summary>Screens, rooms or the tick changed: give every screen a desktop, and give back what has none.</summary>
         public void Refresh()
@@ -102,11 +123,11 @@ namespace Roda.FeatureDesktops
                 else
                 {
                     // 2341C: top row first, left to right
-                    List<string> screens = _screens().Where(s => !s.Main && !s.Room)
+                    List<string> screens = _screens().Where(s => !s.Main)
                         .OrderBy(s => s.Bounds.Top).ThenBy(s => s.Bounds.Left).Select(s => s.Key).ToList();
-                    _set.Sync(screens);
                     // a room sends its screen's windows elsewhere (1963B): they are ordinary windows from then on
                     HashSet<string> rooms = _screens().Where(s => s.Room).Select(s => s.Key).ToHashSet();
+                    _set.Sync(screens, rooms, _screens().FirstOrDefault(s => s.Main)?.Key);
                     foreach (HiddenWindow w in _set.Hidden.ToList())
                     {
                         ScreenDesktop d = _set.Find(w.Desktop);
