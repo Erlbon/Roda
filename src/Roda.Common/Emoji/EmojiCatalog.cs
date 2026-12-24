@@ -94,7 +94,8 @@ namespace Roda.Common.Emoji
             texts.Where(_byText.ContainsKey).Select(t => _byText[t]);
 
         /// <summary>The emoji whose words each start with every word typed, best first. A word of the name counts before a
-        /// search word, and a whole word before the start of one; the order of Unicode's own list settles the rest.</summary>
+        /// search word, and a whole word before the start of one; of those, the one with the fewest words in its names comes
+        /// first ("red heart" before "heart with arrow"), and the order of Unicode's own list settles the rest.</summary>
         public IEnumerable<EmojiEntry> Search(string query)
         {
             string[] typed = Words(query ?? "").ToArray();
@@ -102,7 +103,7 @@ namespace Roda.Common.Emoji
             return All
                 .Select(e => (Entry: e, Rank: Rank(e, typed)))
                 .Where(x => x.Rank >= 0)
-                .OrderBy(x => x.Rank).ThenBy(x => x.Entry.Order)
+                .OrderBy(x => x.Rank).ThenBy(x => x.Entry.LabelWords.Length).ThenBy(x => x.Entry.Order)
                 .Select(x => x.Entry);
         }
 

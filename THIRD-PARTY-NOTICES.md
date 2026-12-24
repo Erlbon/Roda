@@ -30,7 +30,8 @@ copied beside the program. The fonts are not changed and are not sold on their o
 
 ## Noto Emoji (SIL Open Font License 1.1)
 
-Source: https://github.com/google/fonts, `ofl/notoemoji`, version 3.006, the static Light weight as Google Fonts serves it.
+Source: Google Fonts, the family Noto Emoji at weight 300 (Light), version 3.006, the static file Google's font server
+(`fonts.gstatic.com`) delivers; the family and its licence are in https://github.com/google/fonts, `ofl/notoemoji`.
 Made by Google. The pictures of Roda's emoji panel since 24 Dec 2026 (4270A), drawn in one colour that follows the theme:
 in `src/Roda.Common/Fonts`, built into Roda.Common.dll in the desktop build. Copyright 2013 Google LLC. The licence's full
 text is `src/Roda.Common/Fonts/NotoEmoji-OFL.txt`, which is also copied beside the program. The font is not changed and is
