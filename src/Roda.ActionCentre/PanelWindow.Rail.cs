@@ -134,7 +134,7 @@ namespace Roda.ActionCentre
             if (First<MenuItem>(content) is MenuItem item && item.Header is FrameworkElement header)
             {
                 frame = item; icon = header;
-                if (header is Shape drawing && Roda.Common.IconFrame.HasGlyph) drawing.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
+                if (header is Shape drawing) drawing.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
             }
             else if (First<Path>(content) is Path path && path.Parent is Border border && border.TemplatedParent == null)
             {
@@ -338,17 +338,7 @@ namespace Roda.ActionCentre
             DndIcon.Data = LevelIcon(level);
             DndTitle.Text = LevelName(level);
             DndStatus.Text = LevelText(level);
-            Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            if (Roda.Common.IconFrame.HasGlyph)   // a theme with plates: the drawing on the plate is one colour
-            {
-                DndIcon.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
-                RailAlertCount.SetResourceReference(TextBlock.ForegroundProperty, "RodaIconInk");
-            }
-            else
-            {
-                DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
-                RailAlertCount.Foreground = amber;
-            }
+            DndIcon.SetResourceReference(Shape.StrokeProperty, level == StateLevel.DoNotDisturb ? "RodaIconAmber" : "RodaIconInk");
             Roda.Common.IconFrame.SetSelected(RailAlerts, level == StateLevel.DoNotDisturb || level == StateLevel.Presenting);
             PresentingDot.Fill = AlertItem.Red;
             PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;

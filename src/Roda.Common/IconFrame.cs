@@ -25,7 +25,8 @@ namespace Roda.Common
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
     /// glyph     RodaIconGlyph                       the icon's own colour (the drawing's Foreground, for a theme with plates); a drawing
-    ///                                               points at RodaIconInk, which the theme service defines as RodaIconGlyph or the text colour
+    ///                                               points at RodaIconInk, or at RodaIconAmber while it says something is on, which
+    ///                                               the theme service defines as RodaIconGlyph, or the text colour and amber
     /// lit       RodaIconGlyphHover, RodaIconGlow    the drawing's colour and a halo while hovered or open; nothing unless a theme sets them
     /// disabled  the icon is dimmed to <see cref="DisabledOpacity"/> and takes no hover, press or focus (3283A)
     /// </summary>
@@ -50,9 +51,6 @@ namespace Roda.Common
         /// <summary>An icon that is Windows' own (a tray icon) and cannot take a theme's plate: it uses the fallbacks in the right-hand column.</summary>
         public static readonly DependencyProperty PlainProperty = DependencyProperty.RegisterAttached(
             "Plain", typeof(bool), typeof(IconFrame), new PropertyMetadata(false));
-
-        /// <summary>True while the theme sets <c>RodaIconGlyph</c>: the drawing on a plate takes that colour, not the text colour.</summary>
-        public static bool HasGlyph => Application.Current?.TryFindResource("RodaIconGlyph") != null;
 
         public static bool GetPlain(DependencyObject d) => (bool)d.GetValue(PlainProperty);
         public static void SetPlain(DependencyObject d, bool value) => d.SetValue(PlainProperty, value);
@@ -130,22 +128,24 @@ namespace Roda.Common
             MakeFocusable(host, activate);
             System.Windows.Automation.AutomationProperties.SetName(host, name);
             Brush rest = null;
-            host.GotKeyboardFocus += (s, e) =>
+            host.IsKeyboardFocusedChanged += (s, e) =>   // not GotKeyboardFocus: that one also comes from a button inside the host
             {
-                if (showFocus != null) { showFocus(true); return; }
+                if (showFocus != null) { showFocus(host.IsKeyboardFocused); return; }
                 if (host is not Border border) return;
+                if (!host.IsKeyboardFocused) { border.BorderBrush = rest; return; }
                 rest = border.BorderBrush;
                 if (border.BorderThickness == default) border.BorderThickness = new Thickness(1);
                 border.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
             };
-            host.LostKeyboardFocus += (s, e) =>
-            {
-                if (showFocus != null) { showFocus(false); return; }
-                if (host is Border border) border.BorderBrush = rest;
-            };
         }
 
-        /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>
+        /// <summary>Paints every frame again, once a theme is loaded.</summary>
+        public static void RefreshAll()
+        {
+            foreach (var icon in _entries) Refresh(icon.Key);
+        }
+
+        /// <summary>Paints the frame for the icon's present state. Call it after a template change.</summary>
         public static void Refresh(DependencyObject d)
         {
             if (!(d is FrameworkElement host) || !_entries.TryGetValue(host, out Entry entry)) return;
@@ -176,9 +176,8 @@ namespace Roda.Common
             bool open = GetOpen(host);
             bool pressed = enabled && entry.Pressed && host.IsMouseOver;
             bool hover = enabled && host.IsMouseOver;
-            if (!plain) Light(host, frame, entry, open || pressed || hover);
-
             Brush mark = hover && !open && !pressed ? frame.TryFindResource("RodaIconHoverMark") as Brush : null;
+            if (!plain) Light(host, frame, entry, open || pressed || hover, mark);
             Tint(host, entry, mark);
 
             string fill, line;
@@ -197,10 +196,14 @@ namespace Roda.Common
 
         /// <summary>A theme may light the icon as the power button's brass sign is lit (Erlend, 17 Dec 2026: "the hover effect should be the
         /// same as the one on the power button"): RodaIconGlyphHover is the drawing's colour while lit and RodaIconGlow a halo round the plate.</summary>
-        private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit)
+        private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit, Brush mark)
         {
-            if (lit && frame.TryFindResource("RodaIconGlyphHover") is Brush glyph) host.Resources["RodaIconInk"] = glyph;
-            else host.Resources.Remove("RodaIconInk");
+            Brush glyph = mark ?? (lit ? frame.TryFindResource("RodaIconGlyphHover") as Brush : null);
+            foreach (string ink in new[] { "RodaIconInk", "RodaIconAmber" })
+            {
+                if (glyph != null) host.Resources[ink] = glyph;
+                else host.Resources.Remove(ink);
+            }
 
             if (lit && frame.TryFindResource("RodaIconGlow") is SolidColorBrush glow)
             {
@@ -213,8 +216,8 @@ namespace Roda.Common
         private const double MarkBar = 2;
 
         /// <summary>Option C of 3280D: the glyph takes the mark's colour and nothing else lights. An icon draws its glyph in
-        /// RodaBarText (a path on the rail) or in its menu item's Foreground (the bar), so the host answers for both for as long
-        /// as the pointer is over it.</summary>
+        /// RodaIconInk (<see cref="Light"/>), in RodaBarText or in its menu item's Foreground (the bar), so the host answers for
+        /// all of them for as long as the pointer is over it.</summary>
         private static void Tint(FrameworkElement host, Entry entry, Brush mark)
         {
             if (mark != null && !entry.Tinted)

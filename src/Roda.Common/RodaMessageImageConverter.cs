@@ -22,7 +22,7 @@ namespace Roda.Common
         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             RodaMessageImage imageType = (RodaMessageImage)value;
-            BitmapImage retImage;
+            ImageSource retImage;
 
             switch (imageType)
             {
@@ -66,21 +66,22 @@ namespace Roda.Common
         }
 
         /// <summary>
-        /// Loads and returns the default bitmap image.
+        /// Loads and returns the default image.
         /// </summary>
-        /// <returns>The default Roda icon as a bitmap image.</returns>
-        private BitmapImage GetDefaultImage()
+        /// <returns>The default Roda icon.</returns>
+        private ImageSource GetDefaultImage()
         {
             return GetImage("Resources/dialogIconRoda.png");
         }
-        private BitmapImage GetImage(string uri)
-        {
-            BitmapImage bi = new BitmapImage();
-            bi.BeginInit();
-            bi.UriSource = new Uri(uri, UriKind.RelativeOrAbsolute);
-            bi.EndInit();
 
-            return bi;
+        /// <summary>Roda change (24 Dec 2026): the pictures are black, unseen on a dark dialog, so only their shape is used, in the
+        /// colour of the dialog's text.</summary>
+        private ImageSource GetImage(string uri)
+        {
+            var shape = new BitmapImage(new Uri("pack://application:,,,/Roda.Common;component/" + uri));
+            var ink = (Brush)System.Windows.Application.Current.FindResource("DialogMessageForeground");
+            var area = new RectangleGeometry(new System.Windows.Rect(0, 0, shape.Width, shape.Height));
+            return new DrawingImage(new DrawingGroup { OpacityMask = new ImageBrush(shape), Children = { new GeometryDrawing(ink, null, area) } });
         }
     }
 }

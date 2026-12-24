@@ -914,8 +914,7 @@ namespace Roda
             _model.Rename(account, id, name);
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(NamesFile));
-                File.WriteAllText(NamesFile, System.Text.Json.JsonSerializer.Serialize(_model.Names));
+                Roda.Common.Helpers.AtomicFile.WriteAllText(NamesFile, System.Text.Json.JsonSerializer.Serialize(_model.Names));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -984,8 +983,7 @@ namespace Roda
         {
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(ListFile));
-                File.WriteAllText(ListFile, System.Text.Json.JsonSerializer.Serialize(new ListChoices { Favourites = _model.Favourites.ToList(), Since = _model.Since, Folds = _model.Folds, Order = _model.Order, Rooms = _model.Rooms }));
+                Roda.Common.Helpers.AtomicFile.WriteAllText(ListFile, System.Text.Json.JsonSerializer.Serialize(new ListChoices { Favourites = _model.Favourites.ToList(), Since = _model.Since, Folds = _model.Folds, Order = _model.Order, Rooms = _model.Rooms }));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -1085,8 +1083,7 @@ namespace Roda
             _keptTouches = _model.Touches;
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(ActivityFile));
-                File.WriteAllText(ActivityFile, System.Text.Json.JsonSerializer.Serialize(_model.Touched));
+                Roda.Common.Helpers.AtomicFile.WriteAllText(ActivityFile, System.Text.Json.JsonSerializer.Serialize(_model.Touched));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

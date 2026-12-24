@@ -11,7 +11,8 @@
          category tabs. A category named "Rescue: Repair" is drawn under the section heading "Rescue" with the group
          heading "Repair"; a name without ": " is a section with no group heading. One column per section (the
          Ianitor panel's tabs: Rescue, Temp Work, Install), so the whole menu fits a 768-pixel screen without
-         scrolling. Cairo's special categories (All, Uncategorized, Quick Launch) and empty categories are not shown.
+         scrolling. Cairo's special categories (All, Uncategorized, Quick Launch) and empty categories are not shown (in edit
+         mode an empty one the user made is, so it can be deleted).
          The App Grabber and "Uninstall a Program" buttons are gone (WinPE has neither). Icons beside every heading.
          Roda change (8 Dec 2026, 2375B 2376C): a group named by a freedesktop category (Office, Network...) is a section
          of its own; the sections are stacked in the fewest columns that fit the screen, filled evenly. -->
@@ -512,13 +513,55 @@
                 </Style.Triggers>
             </Style>
 
+            <!-- a heading: a press folds its programs (in edit mode it hides them, on the Install page it ticks them), and so do Enter and
+                 Space. The keyboard shows as on the headings of Machines. -->
+            <Style x:Key="HeadingLine" TargetType="deco:DecoBorder">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Focusable" Value="True" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <EventSetter Event="MouseLeftButtonUp" Handler="heading_MouseLeftButtonUp" />
+                <EventSetter Event="KeyDown" Handler="heading_KeyDown" />
+                <Style.Triggers>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- on the heading of a category the user made (edit mode): rename, move, delete -->
+            <DataTemplate x:Key="OwnCategoryButton">
+                <Border Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding Path=(local:ProgramsMenu.Editing), RelativeSource={RelativeSource Self}}" Value="True" />
+                                        <Condition Binding="{Binding Path=HasOwnCategory}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Button Style="{DynamicResource RodaSegment}" Content="…" FontWeight="Bold" Padding="7,0,5,2" ToolTip="Rename, move or delete this category"
+                            AutomationProperties.Name="Rename, move or delete this category" PreviewMouseLeftButtonDown="ownCategory_PreviewMouseLeftButtonDown"
+                            PreviewMouseLeftButtonUp="ownCategory_Click" Click="ownCategory_Click" />
+                </Border>
+            </DataTemplate>
+
             <!-- One group: a small heading with its icon, then its programs. -->
             <!-- Roda change (8 Dec 2026, 2385A 2389A): in edit mode a finer heading gets a tick (a click hides or shows
                  the group) and takes dropped programs -->
             <DataTemplate x:Key="ProgramsGroupTemplate">
                 <StackPanel Margin="0,0,0,4" Background="Transparent">
-                    <StackPanel Orientation="Horizontal" Margin="4,6,8,2" Visibility="{Binding TitleVisibility}" Background="Transparent"
-                                MouseLeftButtonUp="groupHeading_MouseLeftButtonUp" Cursor="Hand">
+                    <deco:DecoBorder Style="{StaticResource HeadingLine}" Margin="3,5,7,1" Visibility="{Binding TitleVisibility}" AutomationProperties.Name="{Binding Title}">
+                    <StackPanel Orientation="Horizontal">
                         <StackPanel.Opacity>
                             <MultiBinding Converter="{StaticResource EditDim}">
                                 <Binding Path="(local:ProgramsMenu.Editing)" RelativeSource="{RelativeSource Self}" />
@@ -538,7 +581,9 @@
                                    Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" />
                         <TextBlock x:Name="foldCount" Text="{Binding Count, Mode=OneWay}" Margin="8,0,0,0" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center"
                                    Visibility="Collapsed" />
+                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource OwnCategoryButton}" />
                     </StackPanel>
+                    </deco:DecoBorder>
                     <ItemsControl x:Name="rows" ItemsSource="{Binding Category}" Style="{StaticResource ProgramRows}" />
                 </StackPanel>
                 <DataTemplate.Triggers>
@@ -598,8 +643,8 @@
                     </Style>
                 </deco:DecoBorder.Style>
                 <StackPanel Background="Transparent">
-                    <StackPanel Orientation="Horizontal" Margin="4,2,8,2" Background="Transparent" MouseLeftButtonUp="sectionHeading_MouseLeftButtonUp"
-                                Visibility="{Binding HeadingVisibility}" Cursor="Hand">
+                    <deco:DecoBorder Style="{StaticResource HeadingLine}" Margin="3,1,7,1" Visibility="{Binding HeadingVisibility}" AutomationProperties.Name="{Binding Heading}">
+                    <StackPanel Orientation="Horizontal">
                         <StackPanel.Opacity>
                             <MultiBinding Converter="{StaticResource EditDim}">
                                 <Binding Path="(local:ProgramsMenu.Editing)" RelativeSource="{RelativeSource Self}" />
@@ -629,7 +674,9 @@
                         </TextBlock>
                         <TextBlock x:Name="foldCount" Text="{Binding Count, Mode=OneWay}" Margin="8,1,0,0" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center"
                                    Visibility="Collapsed" />
+                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource OwnCategoryButton}" />
                     </StackPanel>
+                    </deco:DecoBorder>
                     <ItemsControl x:Name="groups" ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" />
                     <ContentControl x:Name="webLine" Content="{Binding WebLine}" ContentTemplate="{StaticResource WebLineTemplate}" Focusable="False" Visibility="Collapsed" />
                 </StackPanel>

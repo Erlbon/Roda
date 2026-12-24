@@ -116,12 +116,11 @@ namespace Roda
 
             pnlRodaMenu.Children.Add(new TextBlock { Text = "Roda's own entries:", Margin = new Thickness(5, 6, 5, 2) });
             var ticks = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
-            // the extensions' own entries are hidden by their header (MenuBar skips a header in RodaMenuHidden); the
-            // Settings page has no IRodaApplication, so the known ones are listed here
-            string[] extensionEntries = { "Find files..." };
-            foreach (string id in MenuBar.MenuBar.RodaMenuCommandIds.Where(x => !string.IsNullOrEmpty(x)).Concat(extensionEntries))
+            // the extensions' own entries are hidden by their header (MenuBar skips a header in RodaMenuHidden)
+            foreach ((string id, string name) in MenuBar.MenuBar.RodaMenuCommandIds
+                .Select(id => _commandService.Commands.FirstOrDefault(c => c.Identifier == id)).Where(c => c != null).Select(c => (c.Identifier, c.Label))
+                .Concat(_rodaApplication.RodaMenu.Select(x => (x.Header, x.Header))))
             {
-                string name = extensionEntries.Contains(id) ? id : MenuBar.MenuBar.RodaMenuCommandName(id);
                 var tick = new CheckBox { Content = new Label { Content = name }, MinWidth = 170, Margin = new Thickness(0, 1, 6, 1) };
                 tick.IsChecked = !_settings.RodaMenuHidden.Contains(id);
                 string captured = id;

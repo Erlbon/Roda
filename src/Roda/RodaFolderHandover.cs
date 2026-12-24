@@ -138,8 +138,7 @@ namespace Roda
         {
             RodaFolder.RootOverride = from;   // the language and the settings are still in the old place
             Environment.CurrentDirectory = Path.GetTempPath();   // the old System, where it started, cannot go while it is current
-            var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            return app.Run(new MoveWindow(from, to));
+            return WebAppLauncher.OneWindowApplication().Run(new MoveWindow(from, to));
         }
 
         private static void StartRoda(string folder, string movedFrom)
@@ -180,7 +179,7 @@ namespace Roda
                 panel.Children.Add(_status);
                 panel.Children.Add(_note);
                 panel.Children.Add(_button);
-                ButtonLook.Use(this);
+                SetResourceReference(StyleProperty, "RodaDialogWindow");
                 Content = panel;
                 Loaded += async (s, e) => await Run();
                 Closing += (s, e) =>

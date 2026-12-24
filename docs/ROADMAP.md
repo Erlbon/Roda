@@ -728,7 +728,7 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools;
 | 868 | Middle-click a bar button: new copy (setting: or close); Shift reverses; Ctrl+Shift+click as administrator | small | RetroBar (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 869 | Drag a file over a bar button: that window comes forward; the same on Show desktop | small | RetroBar `DelayedActivationHandler` (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 870 | Progress strip and badge on bar buttons. **Soon** (1625, 5 Dec: "do it soon") | medium | ManagedShell data; RetroBar (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
-| 871 | End task, then Move and Size, on a bar button's menu (never Roda's own process) | small | RetroBar (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
+| 871 | End now ("End task" until 24 Dec 2026), then Move and Size, on a bar button's menu (never Roda's own process) | small | RetroBar (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 872 | Minimise animation into the button (`GetButtonRect`); check `CanMinimize` first. VM test | medium | RetroBar, Cairo branch remove-noactivate (Apache) |
 | 874 | Tray: own icon order by drag, kept; icons of dead programs removed | medium | RetroBar (Apache); Seelen (idea) |
 | 877 | After Explorer restarts: re-initialise the window list, re-read the shell flag | small | RetroBar `ExplorerMonitor` (Apache) |

@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
+using ManagedShell.Common.Logging;
 using Roda.Common.Ego;
 
 namespace Roda.ActionCentre
@@ -41,7 +42,7 @@ namespace Roda.ActionCentre
                 RailUserPicture.Fill = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };   // You, in the rail's corner (2789C)
                 RailUserPicture.Visibility = Visibility.Visible;
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account picture: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: account picture: " + ex.Message); }
         }
 
         private string _egoProfileFilter = "all";
@@ -119,9 +120,13 @@ namespace Roda.ActionCentre
 
                 // 3864A: optional All / Personal / Work filter strip
                 var filters = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-                filters.Children.Add(EgoSmallButton("All", () => { _egoProfileFilter = "all"; _ = RefreshEgoPanelAsync(); }));
-                filters.Children.Add(EgoSmallButton("Personal", () => { _egoProfileFilter = "personal"; _ = RefreshEgoPanelAsync(); }));
-                filters.Children.Add(EgoSmallButton("Work", () => { _egoProfileFilter = "work"; _ = RefreshEgoPanelAsync(); }));
+                foreach (var (text, filter) in new[] { ("All", "all"), ("Personal", "personal"), ("Work", "work") })
+                {
+                    Button b = EgoSmallButton(text, () => { _egoProfileFilter = filter; _ = RefreshEgoPanelAsync(); });
+                    b.SetResourceReference(StyleProperty, "RodaSegment");
+                    if (filter == _egoProfileFilter) b.Tag = "sel";
+                    filters.Children.Add(b);
+                }
                 root.Children.Add(filters);
 
                 EgoSecretMeta[] secrets = await client.ListSecretsMetaAsync();
@@ -279,29 +284,16 @@ namespace Roda.ActionCentre
                     UseShellExecute = true
                 });
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: password manager launch failed: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: password manager launch failed: " + ex.Message); }
         }
 
         private void CopyGeneratedPassword(Button button)
         {
-            string password = PasswordManagers.GeneratePassword();
-            if (!Roda.Common.ClipboardWrite.TrySetText(password))
-                return;
+            TimeSpan keep = TimeSpan.FromSeconds(30);
+            if (!Roda.Common.ClipboardWrite.TrySetSecret(PasswordManagers.GeneratePassword(), keep)) return;
 
-            if (button != null) button.Content = "Copied (30s)";
-            _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => Dispatcher.InvokeAsync(() =>
-            {
-                try
-                {
-                    if (System.Windows.Clipboard.ContainsText() &&
-                        string.Equals(System.Windows.Clipboard.GetText(), password, StringComparison.Ordinal))
-                    {
-                        Roda.Common.ClipboardWrite.Try(() => System.Windows.Clipboard.Clear());
-                    }
-                }
-                catch { }
-                if (button != null) button.Content = "New password";
-            }));
+            button.Content = "Copied (30s)";
+            _ = Task.Delay(keep).ContinueWith(_ => Dispatcher.InvokeAsync(() => button.Content = "New password"));
         }
 
         private async Task InstallPasswordManagerAsync(
@@ -321,7 +313,7 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("Action centre: password manager install failed: " + ex.Message);
+                ShellLogger.Warning("Action centre: password manager install failed: " + ex.Message);
             }
 
             await RefreshEgoPanelAsync();
@@ -348,7 +340,7 @@ namespace Roda.ActionCentre
                     _ = Task.Delay(500).ContinueWith(_ => Dispatcher.InvokeAsync(() => _ = RefreshEgoPanelAsync()));
                 }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: ego-daemon did not start: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: ego-daemon did not start: " + ex.Message); }
         }
 
         private static void OpenWindowsAccountSettings()
@@ -360,7 +352,7 @@ namespace Roda.ActionCentre
                     : new System.Diagnostics.ProcessStartInfo("ms-settings:yourinfo") { UseShellExecute = true };
                 System.Diagnostics.Process.Start(start);
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account settings did not open: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: account settings did not open: " + ex.Message); }
         }
 
         private Button EgoSmallButton(string text, Action click)
@@ -394,7 +386,7 @@ namespace Roda.ActionCentre
                     if (key.GetValue(size) is string path && File.Exists(path)) return path;
                 }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account picture path: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Action centre: account picture path: " + ex.Message); }
             return null;
         }
 

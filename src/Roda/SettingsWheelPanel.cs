@@ -132,7 +132,10 @@ namespace Roda
                         return;
                     }
                 }
+                if (choice == DayCycle.ChoiceFor(_settings.WheelPictures, theme)) return;   // no picture was picked in the file window
                 _settings.WheelPictures = DayCycle.WithChoice(_settings.WheelPictures, theme, choice, false);
+                // the theme in use shows its picture at once, also when the wheel was off
+                if (string.Equals(ThemeNames.ToDisplay(theme), ThemeNames.ToDisplay(_settings.Theme), StringComparison.OrdinalIgnoreCase)) _settings.WheelWallpaper = true;
             };
             row.Children.Add(cbo);
             return row;

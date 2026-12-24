@@ -31,6 +31,8 @@ namespace Roda.Common
     {
         /// <summary>Each subfolder's size in bytes, by its full path; a subfolder the walk had no time for is missing.</summary>
         public Dictionary<string, long> Sizes { get; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>The subfolders with nothing in them, by their full path.</summary>
+        public HashSet<string> Empty { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>The newest files anywhere under the folder, newest first.</summary>
         public List<FileLine> Newest { get; } = new List<FileLine>();
     }
@@ -98,9 +100,17 @@ namespace Roda.Common
                 }
                 if (!done) break;
                 walk.Sizes[sub] = size;
+                if (size == 0 && IsEmpty(sub)) walk.Empty.Add(sub);
             }
             walk.Newest.AddRange(keep);
             return walk;
+        }
+
+        /// <summary>Nothing in the folder, hidden things included. One that may not be read is not called empty.</summary>
+        private static bool IsEmpty(string folder)
+        {
+            try { return !Directory.EnumerateFileSystemEntries(folder).Any(); }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         private static IEnumerable<(string Path, long Length, DateTime Changed, FileAttributes Attributes)> Entries(string folder, bool below)

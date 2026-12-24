@@ -238,12 +238,8 @@ namespace Roda
             Reload();
         }
 
-        private Task<bool> Ask(string message, string title, RodaMessageImage image)
-        {
-            var done = new TaskCompletionSource<bool>();
-            RodaMessage.ShowOkCancel(this, message, title, image, Text("Yes"), Text("Cancel"), result => done.TrySetResult(result == true));
-            return done.Task;
-        }
+        private Task<bool> Ask(string message, string title, RodaMessageImage image) =>
+            RodaMessage.AskAsync(this, message, title, image, Text("Yes"));
 
         private async void TurnOffSelected()
         {

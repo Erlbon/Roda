@@ -2,13 +2,21 @@
 using System;
 using System.Linq;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Common.WindowsSettings;
 using Xunit;
 
 namespace Roda.Settings.Tests
 {
-    public class WindowsSettingsMenuTests
+    [Collection("Language shown")]   // the search reads the names on the screen too
+    public class WindowsSettingsMenuTests : IDisposable
     {
+        private readonly string _before = AutoTranslate.LanguageShown;
+
+        public WindowsSettingsMenuTests() => AutoTranslate.LanguageShown = "en_US";
+
+        public void Dispose() => AutoTranslate.LanguageShown = _before;
+
         private static readonly string[] Categories =
         {
             "Home", "System", "Bluetooth & devices", "Network & internet", "Personalisation", "Apps", "Accounts",
@@ -144,6 +152,15 @@ namespace Roda.Settings.Tests
         {
             var hits = SettingsMenuRules.Search(WindowsSettingsPages.All, "night", PcParts.Unknown);
             Assert.Equal("Night light", hits[0].Page.Name);
+        }
+
+        // 24 Dec 2026: a Norwegian Roda shows "Lyd", and typing it found nothing
+        [Fact]
+        public void Search_findsAPageByTheNameOnTheScreen_andStillByItsEnglishName()
+        {
+            AutoTranslate.LanguageShown = "nb_NO";
+            Assert.Equal("Sound", SettingsMenuRules.Search(WindowsSettingsPages.All, "lyd", PcParts.Unknown)[0].Page.Name);
+            Assert.Equal("Sound", SettingsMenuRules.Search(WindowsSettingsPages.All, "sound", PcParts.Unknown)[0].Page.Name);
         }
 
         [Fact]

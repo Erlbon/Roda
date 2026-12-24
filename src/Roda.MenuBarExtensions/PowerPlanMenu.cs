@@ -128,6 +128,8 @@ namespace Roda.MenuBarExtensions
 
         private void Fill(PowerChoice choice)
         {
+            // the row with the keyboard is drawn again too, and a menu that loses the keyboard closes
+            string pressed = _body.IsKeyboardFocusWithin ? AutomationProperties.GetName((DependencyObject)Keyboard.FocusedElement) : null;
             _body.Children.Clear();
             _body.Children.Add(KeepAwakeRow());
 
@@ -144,13 +146,21 @@ namespace Roda.MenuBarExtensions
             foreach (PowerPlan plan in choice.Others)
             {
                 bool current = choice.Active == plan.Id;
-                var row = (StackPanel)FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
-                row.Cursor = Cursors.Hand;
-                row.Background = Brushes.Transparent;
-                AutomationProperties.SetName(row, plan.Name);
-                row.MouseLeftButtonUp += async (s, e) => await Pick(plan, false);
-                _body.Children.Add(row);
+                FrameworkElement row = FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
+                _body.Children.Add(FlyoutRow.Pressable(row, plan.Name, async () => await Pick(plan, false), closes: true));
             }
+            if (pressed != null) Named(_body, pressed)?.Focus();
+        }
+
+        private static UIElement Named(DependencyObject root, string name)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(root, i);
+                if (child is UIElement { Focusable: true } part && AutomationProperties.GetName(part) == name) return part;
+                if (Named(child, name) is UIElement below) return below;
+            }
+            return null;
         }
 
         /// <summary>Says which power source the pick is for, as Windows keeps a mode for each.</summary>
@@ -166,7 +176,7 @@ namespace Roda.MenuBarExtensions
 
         private FrameworkElement KeepAwakeRow()
         {
-            var grid = new Grid { MinHeight = 36, Background = Brushes.Transparent, Cursor = Cursors.Hand };
+            var grid = new Grid { MinHeight = 36 };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var label = new TextBlock { Text = AutoTranslate.Text("Keep awake"), FontSize = 13, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -176,20 +186,17 @@ namespace Roda.MenuBarExtensions
             var toggle = new CheckBox { IsChecked = KeepAwake.On, IsHitTestVisible = false, IsTabStop = false, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             toggle.SetResourceReference(StyleProperty, "RodaSwitch");
             grid.ToolTip = AutoTranslate.Text("The PC neither sleeps nor turns the screen off while this is on. The plan's own timers are back when it is off.");
-            AutomationProperties.SetName(grid, AutoTranslate.Text("Keep awake"));
-            grid.MouseLeftButtonUp += (s, e) =>
-            {
-                KeepAwake.Set(!KeepAwake.On);
-                toggle.IsChecked = KeepAwake.On;
-                e.Handled = true;
-            };
             Grid.SetColumn(toggle, 1);
             grid.Children.Add(label);
             grid.Children.Add(toggle);
             var line = new Border { Height = 1, Opacity = 0.55 };
             line.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
             var row = new StackPanel();
-            row.Children.Add(grid);
+            row.Children.Add(FlyoutRow.Pressable(grid, AutoTranslate.Text("Keep awake"), () =>
+            {
+                KeepAwake.Set(!KeepAwake.On);
+                toggle.IsChecked = KeepAwake.On;
+            }));
             row.Children.Add(line);
             return row;
         }

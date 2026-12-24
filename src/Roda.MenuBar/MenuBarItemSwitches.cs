@@ -1,8 +1,11 @@
 using Roda.ActionCentre;
 using Roda.Common;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
+using System.Windows.Documents;
 
 namespace Roda.MenuBar
 {
@@ -70,6 +73,31 @@ namespace Roda.MenuBar
                 default: return id;
             }
         }
+
+#if !RODAPE
+        /// <summary>The left side's menus that are on, in the bar's saved order (4212); the Roda menu stands before them.</summary>
+        public static List<(string Id, string Name)> Menus(Settings s)
+        {
+            var shown = new Dictionary<string, (bool On, string Name)>
+            {
+                [MenuBarItemOrder.Programs] = (s.EnableProgramsMenu, DisplayString.sProgramsMenu),
+                [MenuBarItemOrder.Places] = (s.EnablePlacesMenu, DisplayString.sPlacesMenu),
+                [MenuBarItemOrder.Machines] = (s.EnableMachinesMenu, "Machines"),
+                [MenuBarItemOrder.Tasks] = (s.EnableTaskMenu, "Tasks"),
+                [MenuBarItemOrder.SettingsMenu] = (s.EnableSettingsMenu, "Settings")
+            };
+            return MenuBarItemOrder.Parse(s.MenuBarItemOrder).Where(id => shown.TryGetValue(id, out var menu) && menu.On)
+                .Select(id => (id, shown[id].Name)).ToList();
+        }
+
+        /// <summary>The icon of a menu on the left side, as on the bar.</summary>
+        public static FrameworkElement MenuIcon(string id)
+        {
+            FrameworkElement icon = id == MenuBarItemOrder.Tasks ? new LoadBars() : IconSets.Icon(id);
+            icon.SetResourceReference(TextElement.ForegroundProperty, "RodaBarText");
+            return icon;
+        }
+#endif
 
         /// <summary>With the status panel on, the tick says "in the menu bar" (the panel otherwise).</summary>
         private static void PlaceSwitch(MenuBarItemSwitch sw, Settings s, BarObject o)

@@ -711,7 +711,8 @@ namespace Roda.Common.Localization
         public static string sWhatIsWhere_RodaMenu => getString();
         public static string sWhatIsWhere_Programs => getString();
         public static string sWhatIsWhere_Places => getString();
-        public static string sWhatIsWhere_Stacks => getString();
+        public static string sWhatIsWhere_Machines => getString();
+        public static string sWhatIsWhere_Tasks => getString();
         public static string sWhatIsWhere_Search => getString();
         public static string sWhatIsWhere_ScreenGrabber => getString();
         public static string sWhatIsWhere_ActionCentre => getString();

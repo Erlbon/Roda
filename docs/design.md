@@ -177,7 +177,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 
 | Surface | Where | Its job | Opens by | Cards |
 |---|---|---|---|---|
-| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Settings; icon buttons (folders in RodaPE only, 3am) | Always there | 1924A, 2616A |
+| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Tasks, Settings; icon buttons (folders in RodaPE only, 3am) | Always there | 1924A, 2616A |
 | Desktop button | Top, the screen's middle, never moves | The desktop this screen shows (the coin with its number; every screen but the main one has its own, 2340A); dots and arrows for the others; the name part (fixed 150 DIP) shows the program in front, and the desktop's own name while none is | Always there; a left click anywhere opens the list (the desktops, then every screen with its room choices, 16 Dec 2026), a right click on the name part the program's window menu, wheel for next or previous | 2610C, 2611A, 2612B, 3160A-3163B |
 | Front program's name | In the desktop button's name part (since 15 Dec 2026) | The program in front, on the screen where its window is; its window menu, on a right click | Always there (Settings > Menu bar > "Program in front") | 1925A, 3160A-3163B |
 | Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
@@ -303,14 +303,19 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
 | Pinned closed (the status panel) | The pin put in while only the rail shows: the screen's edge does not open the panel, and windows keep the room. The bell and the panel's key still open it, with the pin out until it closes | Pinned closed: the owner, 23 Dec 2026. That the bell and the key still open it: chosen while building, not his ruling |
 | Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
-| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls | 13 Dec 2026 |
+| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, Settings controls, flyout rows, and the headings of the Programs and Machines menus | 13 Dec 2026; the last two 24 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
 
 **Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
 `RodaButton` (an action), `RodaButtonHot` (the one to press now), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
 marks the one shown), `RodaIconButton` (drawn by `IconFrame`) and `RodaLinkButton`. All six follow the states above. A new
 button takes a class; a code-built window with plain buttons calls `ButtonLook.Use(this)`. The list of what was moved onto
-them, and what was left on purpose, is `docs/button-audit-2026-12-21.md`.
+them, and what was left on purpose, is `docs/button-audit-2026-12-21.md`. A `RodaToggle` that is on is filled with the
+accent and writes in the panel's colour (`RodaBarPanel`), the one that can be read on the accent in every theme
+(24 Dec 2026; `IconFrameTests` checks it).
+
+**Lists: one look (24 Dec 2026).** `SettingsListBox`, and for a list with columns `SettingsListView` with `SettingsListHeader`
+(`Default.xaml`). `RodaDialogWindow` and `ButtonLook.Use(this)` give them to a window's plain lists.
 
 **Icons on the rail and the menu bar (3280D to 3285A, 16 Dec 2026).** Every icon there is framed by one class, `IconFrame`
 (`Roda.Common`): the buttons (`StripButton`), the menu items (`FlatMenuButton`, which also frames the menu bar's
@@ -333,8 +338,12 @@ hover and open lines can show; it is taken out of the frame's padding, and an ic
 
 Option C of 3280 (built 16 Dec 2026; Dark, Glass, Light, Metal Dark and Metal Light choose it from 17 Dec, the Wood themes do not): a theme that defines `RodaIconHoverMark` (a solid brush,
 usually `RodaBarAmber`) gets a hover with no plate: the glyph turns that colour and a 2 DIP bar of it runs along the
-frame's foot. The glyph follows if the icon draws in `RodaBarText` (the rail's paths) or in its menu item's foreground
-(the bar's); an icon that fixes its own stroke brush stays as it is. Open, pressed, on and focus look as before.
+frame's foot. Open, pressed, on and focus look as before.
+
+**An icon's colour comes from two keys (24 Dec 2026).** A drawing on the rail or the menu bar points at `RodaIconInk`, or at
+`RodaIconAmber` while it says that something is on or waiting. The theme service defines both for every theme: the theme's
+`RodaIconGlyph` where it has one (Wood Dark's black enamel), else `RodaBarText` and `RodaBarAmber`. `IconFrame` changes both
+on the icon while it is hovered or open. A drawing with a colour of its own follows neither the theme nor the hover.
 
 Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
 focus frame shows, and Enter or Space does what a click does (16 Dec 2026). A program's icon also answers the Apps key (the menu key) and Shift+F10 as a right click: the program's own menu opens beside the icon.
@@ -354,6 +363,8 @@ alert. A tray on the menu bar shows balloons beside the icon.
   marked "(partly translated)" (2009).
 - **Plain words, short lines.** Say what a thing does ("Show desktop", "Window list"). A refusal says what to do next:
   "No room on the menu bar. Move something to the panel first." (2615A).
+- **A name is shown as it was typed.** Menu lines and buttons have no shortcut letters, so an underscore in a desktop's, a
+  folder's or a program's name stays (24 Dec 2026).
 
 ## 8. Menu, panel or window
 
@@ -366,6 +377,13 @@ windows stay on the window bar. How things are built today:
 | Pop-up | One control and its details, opened from a status icon; the icon shows its open frame while it is open (3284A) | On a click outside or on the icon again | The volume pop-up (3ag) |
 | Panel | Things to watch or keep at hand, at a screen edge, full height | When the pointer leaves, unless pinned | Status panel, program panel |
 | Window | Work of its own, with a title bar, on the window bar | When closed | Roda settings, RodaFind, Machines' dialogs, What is where |
+
+A question or a message is Roda's own dialog, `RodaMessage` (`AskAsync` waits for the answer), with the action's name on its
+button; never Windows' box. Windows' box is left only where Roda's look may not be there: a crash, the rescue panel, the
+watchdog, changing the Windows shell, and an APK opened while Roda is not running (24 Dec 2026; `BarLookTests` checks it).
+
+A menu line that loses work stands under the double line, apart from the everyday lines, and says so: the window button's
+"End now", "Unsaved work is lost" (24 Dec 2026; the words are the Tasks window's, 3963A). "Close" stays nearest the pointer.
 
 A sharper rule for new parts is open (section 11).
 
@@ -421,9 +439,10 @@ the review section or card that raised it.
 **Known gaps against this page today** (fixes, not choices):
 
 - "What is where" (`src/Roda/WhatIsWhere.xaml.cs`) was redrawn on 21 Dec 2026 to the bars as they are described on
-  this page (icons only, the desktop button, the left borderline with its tab, the rail, no Show desktop on the window
-  bar), but from this page and not from a capture, and not yet seen on a screen. The Desktop, Settings, program panel
-  and window bar lines are English plus Norwegian only; the other languages fall back to English.
+  this page (the desktop button, the left borderline with its tab, the rail, no Show desktop on the window bar), and
+  since 24 Dec 2026 takes the left menus, their order and their icons from the bar's own list, so a new menu shows up in
+  it. Not yet tried on a screen. The Machines, Tasks, Desktop, Settings, program panel and window bar lines are English
+  plus Norwegian only; the other languages fall back to English.
 - Nothing has been tried with Narrator (section 9).
 
 ## 12. Checking a PR against this page

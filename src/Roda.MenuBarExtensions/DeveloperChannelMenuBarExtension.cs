@@ -20,7 +20,7 @@ namespace Roda.MenuBarExtensions
 
         public override UserControl StartControl(IMenuBar host)
         {
-            var icon = BarObjectUi.CreateIcon(StatusIcons.Terminal, 18, Roda.Common.IconFrame.HasGlyph ? "RodaIconInk" : "RodaBarAmber");   // on a plate the amber is unreadable
+            var icon = BarObjectUi.CreateIcon(StatusIcons.Terminal, 18, "RodaIconAmber");
             var tip = new StackPanel();
             tip.Children.Add(new TextBlock { Text = "Developer channel on", FontWeight = FontWeights.SemiBold });
             tip.Children.Add(new TextBlock { Text = "Any program you run can control Roda through this channel. Click to switch it off." });

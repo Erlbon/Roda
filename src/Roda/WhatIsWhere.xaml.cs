@@ -1,7 +1,6 @@
 ﻿// Roda addition (new file, 6 Dec 2026, 2012 2013). Licensed under the Apache License 2.0. Desktop build only.
 // "What is where": a picture of Roda's screen with a numbered mark on each part, a line for each part, and the keys.
-// Only parts that Roda has and that are switched on are shown, numbered in order. Parts Roda does not have yet (the
-// Machines menu, 1930A; the launcher on Alt+Space, 1629B) get a line here when they are built.
+// Only parts that are switched on are shown, numbered in order.
 // The picture is drawn here in the theme's own colours (so it matches the theme Roda shows); a screenshot of a running
 // Roda can replace DrawScreen later, keeping the marks' places (Part.X, Part.Y on a 1600 x 900 screen).
 // The keys come from HotKeyManager.Listed: the keys Roda holds right now, each described where it is registered.
@@ -14,8 +13,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Roda.ActionCentre;
 using Roda.Common;
 using Roda.Common.Localization;
+using Roda.MenuBar;
 
 namespace Roda
 {
@@ -26,6 +27,7 @@ namespace Roda
         private static WhatIsWhere _open;
 
         private readonly Settings _settings;
+        private readonly List<(string Id, string Name)> _menus;   // the menu bar's left side, after the Roda menu
 
         /// <summary>Opens the window, or brings the open one to the front.</summary>
         public static void ShowOne(Settings settings)
@@ -44,6 +46,7 @@ namespace Roda
         private WhatIsWhere(Settings settings)
         {
             _settings = settings;
+            _menus = MenuBarItemSwitches.Menus(settings);
             InitializeComponent();
             this.KeepInWorkArea();
 
@@ -77,19 +80,48 @@ namespace Roda
             bool menuBar = _settings.EnableMenuBar;
             bool desktop = _settings.EnableDesktop;
             yield return new Part { Text = DisplayString.sWhatIsWhere_RodaMenu, Shown = menuBar, X = 36, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Programs, Shown = menuBar && _settings.EnableProgramsMenu, X = 96, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Places, Shown = menuBar && _settings.EnablePlacesMenu, X = 156, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Settings, Shown = menuBar && _settings.EnableSettingsMenu, X = 216, Y = 62 };
+            for (int i = 0; i < _menus.Count; i++) yield return new Part { Text = TextOf(_menus[i]), Shown = menuBar, X = MenuX(i), Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Desktop, Shown = menuBar, X = W / 2, Y = 62 };
-#if RODAPE
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Stacks, Shown = menuBar, X = 452, Y = 62 };
-#endif
-            yield return new Part { Text = DisplayString.sWhatIsWhere_ScreenGrabber, Shown = menuBar && _settings.EnableScreenGrabber && _settings.EnableMenuExtraScreenGrab, X = 1262, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Search, Shown = menuBar && _settings.EnableMenuExtraSearch, X = 1366, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_ActionCentre, Shown = menuBar && _settings.EnableMenuExtraActionCenter, X = 1570, Y = 62 };
+            yield return Tool(BarObject.Search, DisplayString.sWhatIsWhere_Search, menuBar && SearchOn);
+            yield return Tool(BarObject.Camera, DisplayString.sWhatIsWhere_ScreenGrabber, menuBar && CameraOn);
+            yield return new Part { Text = DisplayString.sWhatIsWhere_ActionCentre, Shown = menuBar && Placements.PanelOn(_settings), X = W - RailW - 26, Y = H - 212 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_AppBar, Shown = _settings.EnableAppBar, X = StripW + 34, Y = H / 2 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_RodaBar, Shown = _settings.EnableTaskbar, X = 560, Y = H - BarH - 26 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Overlay, Shown = desktop, X = 1240, Y = 420 };
+        }
+
+        private static string TextOf((string Id, string Name) menu)
+        {
+            switch (menu.Id)
+            {
+                case MenuBarItemOrder.Programs: return DisplayString.sWhatIsWhere_Programs;
+                case MenuBarItemOrder.Places: return DisplayString.sWhatIsWhere_Places;
+                case MenuBarItemOrder.Machines: return DisplayString.sWhatIsWhere_Machines;
+                case MenuBarItemOrder.Tasks: return DisplayString.sWhatIsWhere_Tasks;
+                case MenuBarItemOrder.SettingsMenu: return DisplayString.sWhatIsWhere_Settings;
+                default: return menu.Name;
+            }
+        }
+
+        private static double MenuX(int menu) => 96 + menu * 60;
+
+        private bool SearchOn => _settings.EnableMenuExtraSearch;
+        private bool CameraOn => _settings.EnableScreenGrabber && _settings.EnableMenuExtraScreenGrab;
+
+        /// <summary>The middle of the search's or the camera's icon: on the rail, or on the menu bar once it is moved there or the
+        /// status panel is off.</summary>
+        private Point PlaceOf(BarObject o)
+        {
+            bool search = o == BarObject.Search;
+            return Placements.InPanel(_settings, o) ? new Point(W - RailW / 2, MenuH + 40 + (search ? 4 : 5) * 54) : new Point(search ? 1460 : 1400, MenuH / 2);
+        }
+
+        private Part Tool(BarObject o, string text, bool shown)
+        {
+            Point at = PlaceOf(o);
+            return Placements.InPanel(_settings, o)
+                ? new Part { Text = text, Shown = shown, X = W - RailW - 26, Y = at.Y }
+                : new Part { Text = text, Shown = shown, X = at.X, Y = 62 };
         }
 
         private void AddLine(Part part, int number)
@@ -132,8 +164,17 @@ namespace Roda
             cvsPicture.Children.Add(t);
         }
 
+        private void IconAt(Point middle, FrameworkElement icon)
+        {
+            const double size = 22;
+            var box = new Viewbox { Child = icon, Width = size, Height = size };
+            Canvas.SetLeft(box, middle.X - size / 2);
+            Canvas.SetTop(box, middle.Y - size / 2);
+            cvsPicture.Children.Add(box);
+        }
+
         /// <summary>Roda's screen, drawn in the theme's colours: the menu bar at the top, the program panel's borderline at the
-        /// left edge, the window bar at the bottom, the status panel's rail at the right, the desktop and one window. The desktop's navigation bar is left out on purpose
+        /// left edge, the window bar at the bottom, the status panel's rail at the right with the time above it, the desktop and one window. The desktop's navigation bar is left out on purpose
         /// (Erlend, 6 Dec 2026: he wants it out of Roda).</summary>
         private void DrawScreen()
         {
@@ -157,13 +198,9 @@ namespace Roda
             // the menu bar
             Rect(0, 0, W, MenuH, back);
             Rect(0, MenuH - 1, W, 1, line);
-            // the menu bar's left side is icons only: the wheel, Programs (a grid), Files (a folder), Settings (a gear)
+            // the menu bar's left side is icons only: the wheel, then the menus that are on
             Text(24, 6, "◎", text, 20, true);
-            for (int i = 0; i < 4; i++) Rect(88 + (i % 2) * 11, 9 + (i / 2) * 11, 8, 8, muted, null, 1);
-            Rect(146, 14, 22, 14, rise, text, 2);
-            Rect(146, 10, 10, 5, rise, text, 1);
-            Text(205, 5, "⚙", text, 20);
-            Text(418, 7, "▤ Projects", text, 17);
+            for (int i = 0; i < _menus.Count; i++) IconAt(new Point(MenuX(i), MenuH / 2), MenuBarItemSwitches.MenuIcon(_menus[i].Id));
             // the desktop button in the middle: an arrow at each end, the desktop's number on a coin, and the program in
             // front in a pill (2610C, 3160A)
             Text(W / 2 - 126, 3, "‹", muted, 24);
@@ -172,11 +209,6 @@ namespace Roda
             Rect(W / 2 - 68, 5, 150, 26, rise, null, 6);
             Text(W / 2 - 40, 7, "Documents", text, 16, true);
             Text(W / 2 + 92, 3, "›", muted, 24);
-            Text(1250, 6, "📷", text, 17);
-            Rect(1300, 6, 140, 24, rise, line, 4);
-            Text(1310, 8, "Search", muted, 15);
-            Text(1462, 7, "Sat 14:05", text, 17);
-            Text(1560, 5, "☰", accent, 19);
 
             // the program panel's borderline: a thin strip at the left edge with a tab on it (3935A)
             Rect(0, MenuH, StripW, H - MenuH - BarH, back);
@@ -193,13 +225,20 @@ namespace Roda
                 Text(44 + i * 190, H - BarH + 16, windows[i], text, 16);
             }
 
-            // the status panel's rail down the right edge, from the menu bar's line to the bottom edge, over the window bar's
-            // end (2788B): icons stacked, the bell with its count, and power in the corner
-            Rect(W - RailW, MenuH, RailW, H - MenuH, back);
-            Rect(W - RailW, MenuH, 1, H - MenuH, line);
-            for (int i = 0; i < 7; i++) Rect(W - RailW + 16, MenuH + 20 + i * 54, 40, 40, rise, line, 8);
-            Rect(W - RailW + 16, H - 150, 40, 40, rise, accent, 8);
-            Rect(W - RailW + 16, H - 96, 40, 40, rise, line, 8);
+            if (Placements.PanelOn(_settings))
+            {
+                // the status panel's rail down the right edge, from the menu bar's line to the bottom edge, over the window bar's
+                // end (2788B): icons stacked, the bell with its count, and power in the corner; the time stands above it (2950)
+                Rect(W - RailW, MenuH, RailW, H - MenuH, back);
+                Rect(W - RailW, MenuH, 1, H - MenuH, line);
+                for (int i = 0; i < 7; i++) Rect(W - RailW + 16, MenuH + 20 + i * 54, 40, 40, rise, line, 8);
+                Rect(W - RailW + 16, H - 150, 40, 40, rise, accent, 8);
+                Rect(W - RailW + 16, H - 96, 40, 40, rise, line, 8);
+                Rect(W - RailW, 0, 1, MenuH, line);
+                Text(W - RailW + 15, 7, "14:05", text, 17);
+            }
+            if (SearchOn) IconAt(PlaceOf(BarObject.Search), BarObjectUi.CreateIcon(BarObject.Search, 22, "RodaBarText"));
+            if (CameraOn) IconAt(PlaceOf(BarObject.Camera), BarObjectUi.CreateIcon(BarObject.Camera, 22, "RodaBarText"));
         }
 
         private void DrawMark(Part part, int number)

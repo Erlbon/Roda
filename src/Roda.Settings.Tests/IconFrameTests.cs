@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
@@ -129,7 +130,33 @@ namespace Roda.Settings.Tests
             });
         }
 
-        // the real theme files, with the picture sources dropped (they live in the Roda assembly, which this project does not reference)
+        // 24 Dec 2026: after a change to or from a Wood theme the icons kept the old theme's plate and colour
+        [Fact]
+        public void An_icon_takes_a_new_themes_plate_and_colour_and_gives_them_back()
+        {
+            OnWpfThread(() =>
+            {
+                Brush brass = Frozen(Colors.Goldenrod), enamel = Frozen(Colors.Black);
+                var frame = new Border();
+                var icon = new Button { Content = frame };
+                var bar = new StackPanel();
+                bar.Children.Add(icon);
+                IconFrame.Attach(icon, frame);
+                Brush own = icon.Foreground;
+
+                foreach (var (key, brush) in new[] { ("RodaIconPlate", brass), ("RodaIconGlyph", enamel), ("RodaIconInk", enamel) }) bar.Resources[key] = brush;
+                IconFrame.Refresh(icon);
+                Assert.Same(brass, frame.Background);
+                Assert.Same(enamel, icon.Foreground);
+
+                bar.Resources.Clear();
+                IconFrame.Refresh(icon);
+                Assert.Equal(Brushes.Transparent, frame.Background);
+                Assert.Same(own, icon.Foreground);
+            });
+        }
+
+        // the real theme files, with the pictures dropped (they live in the Roda assembly, which this project does not reference)
         internal static ResourceDictionary Theme(string file)
         {
             string dir = AppContext.BaseDirectory;
@@ -137,7 +164,82 @@ namespace Roda.Settings.Tests
                 dir = Path.GetDirectoryName(dir);
             Assert.NotNull(dir);
             string xaml = File.ReadAllText(Path.Combine(dir, "Roda", "Themes", file));
-            return (ResourceDictionary)XamlReader.Parse(Regex.Replace(xaml, "ImageSource=\"[^\"]*\"", ""));
+            return (ResourceDictionary)XamlReader.Parse(Regex.Replace(xaml, "ImageSource=\"[^\"]*\"|<BitmapImage [^>]*/>", ""));
+        }
+
+        private static T InTheme<T>(string theme, T control) where T : FrameworkElement
+        {
+            var place = new StackPanel();
+            place.Resources.MergedDictionaries.Add(Theme("Default.xaml"));
+            place.Resources.MergedDictionaries.Add(Theme(theme));
+            place.Children.Add(control);
+            place.Measure(new Size(400, 400));
+            place.Arrange(new Rect(place.DesiredSize));
+            return control;
+        }
+
+        // 24 Dec 2026: a switched-on button's text kept its colour on the accent, 2.4:1 in Metal Light, and no theme reached 4.5:1;
+        // a list's chosen line kept Windows' light grey under the dark themes' light text
+        [Theory]
+        [InlineData("Dark.xaml")]
+        [InlineData("Light.xaml")]
+        [InlineData("Glass.xaml")]
+        [InlineData("Metal Light.xaml")]
+        [InlineData("Metal Dark.xaml")]
+        [InlineData("Wood Light.xaml")]
+        [InlineData("Wood Dark.xaml")]
+        public void What_is_switched_on_or_chosen_can_be_read_in_every_theme(string theme)
+        {
+            OnWpfThread(() =>
+            {
+                var button = new ToggleButton { Content = new TextBlock { Text = "On" }, IsChecked = true };
+                button.SetResourceReference(FrameworkElement.StyleProperty, "RodaToggle");
+                InTheme(theme, button);
+                CanBeRead(((TextBlock)button.Content).Foreground, ((Border)button.Template.FindName("bd", button)).Background);
+
+                var list = new ListView { View = new GridView(), ItemsSource = new[] { "a line" }, SelectedIndex = 0 };
+                list.SetResourceReference(FrameworkElement.StyleProperty, "SettingsListView");
+                InTheme(theme, list);
+                var line = (ListViewItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+                CanBeRead(line.Foreground, line.Background);
+            });
+        }
+
+        private static void CanBeRead(Brush text, Brush ground)
+        {
+            Color ink = ((SolidColorBrush)text).Color, fill = ((SolidColorBrush)ground).Color;
+            byte Seen(byte over, byte under) => (byte)((over * ink.A + under * (255 - ink.A)) / 255);   // Glass's colour lets a little through
+            double a = Luminance(Color.FromRgb(Seen(ink.R, fill.R), Seen(ink.G, fill.G), Seen(ink.B, fill.B))), b = Luminance(fill);
+            double contrast = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+            Assert.True(contrast >= 4.5, $"{contrast:0.0}:1, {ink} on {fill}");
+        }
+
+        private static double Luminance(Color c)
+        {
+            double Linear(byte part) => part <= 10 ? part / 255.0 / 12.92 : Math.Pow((part / 255.0 + 0.055) / 1.055, 2.4);
+            return 0.2126 * Linear(c.R) + 0.7152 * Linear(c.G) + 0.0722 * Linear(c.B);
+        }
+
+        // 24 Dec 2026: a desktop called my_desktop was "mydesktop" in the menu
+        [Fact]
+        public void A_name_keeps_its_underscore_on_a_menu_line_and_a_button()
+        {
+            OnWpfThread(() =>
+            {
+                Assert.Equal("my_desktop", ShownText(InTheme("Dark.xaml", new MenuItem { Header = "my_desktop" })));
+                var button = new Button { Content = "my_desktop" };
+                button.SetResourceReference(FrameworkElement.StyleProperty, "RodaButton");
+                Assert.Equal("my_desktop", ShownText(InTheme("Dark.xaml", button)));
+            });
+        }
+
+        private static string ShownText(DependencyObject under)
+        {
+            if (under is AccessText) return "(an underscore is taken for a shortcut mark)";
+            if (under is TextBlock text && text.Text.Length > 0) return text.Text;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
+                if (ShownText(VisualTreeHelper.GetChild(under, i)) is string found) return found;
+            return null;
         }
 
         [DllImport("user32.dll")]

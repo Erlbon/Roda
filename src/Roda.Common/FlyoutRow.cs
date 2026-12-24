@@ -1,6 +1,9 @@
 // Roda addition (16 Dec 2026, 3151A). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Roda.Common.Localization;
 
 namespace Roda.Common
@@ -27,6 +30,19 @@ namespace Roda.Common
             row.Children.Add(grid);
             row.Children.Add(line);
             return row;
+        }
+
+        /// <summary>A row that is pressed: lighter under the pointer, an amber frame with the keyboard, Enter and Space press it.
+        /// With <paramref name="closes"/> the mouse's press goes on to the menu around the flyout, which closes as after a line of its own.</summary>
+        public static Border Pressable(FrameworkElement row, string name, Action act, bool closes = false)
+        {
+            row.Margin = new Thickness(-1);   // the frame takes no room
+            var button = new Border { Child = row, Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+            button.MouseEnter += (s, e) => button.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            button.MouseLeave += (s, e) => button.Background = Brushes.Transparent;
+            button.MouseLeftButtonUp += (s, e) => { e.Handled = !closes; act(); };
+            IconFrame.MakeKeyboardButton(button, act, name);
+            return button;
         }
 
         private static TextBlock Label(string text, string brush, double size, Thickness margin)

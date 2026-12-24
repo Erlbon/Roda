@@ -7,8 +7,12 @@
 using ManagedShell.Common.Logging;
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace Roda.Common
 {
@@ -57,6 +61,32 @@ namespace Roda.Common
         /// </summary>
         public static bool TrySetText(string text, int tries = DefaultTries, int waitMs = DefaultWaitMs)
             => Try(() => System.Windows.Clipboard.SetDataObject(text ?? "", true), tries, waitMs);
+
+        /// <summary>
+        /// Copies a password or a key, and takes it off the clipboard again after <paramref name="keep"/> unless something
+        /// else was copied meanwhile. Called on the UI thread.
+        /// </summary>
+        public static bool TrySetSecret(string secret, TimeSpan keep)
+        {
+            if (!Try(() => System.Windows.Clipboard.SetDataObject(SecretData(secret), true))) return false;
+            Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+            Task.Delay(keep).ContinueWith(_ => dispatcher.BeginInvoke(new Action(() => Try(() =>
+            {
+                if (System.Windows.Clipboard.GetText() == secret) System.Windows.Clipboard.Clear();
+            }))));
+            return true;
+        }
+
+        /// <summary>The text with the formats that make Windows' clipboard history and cloud sync, and Roda's own history,
+        /// leave it alone (card 3407); each holds a 0.</summary>
+        internal static DataObject SecretData(string secret)
+        {
+            var data = new DataObject();
+            data.SetText(secret);
+            foreach (string format in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" })
+                data.SetData(format, new MemoryStream(new byte[4]));
+            return data;
+        }
 
         /// <summary>
         /// Runs the write, again after a short wait when the clipboard was busy. True when it went through; false

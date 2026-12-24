@@ -514,7 +514,7 @@ namespace Roda.MenuBar
 
                 var target = entry[1];
                 var arguments = entry[2];
-                MenuItem fileItem = RodaMenuLine(null, entry[0].Replace("_", "__"));
+                MenuItem fileItem = RodaMenuLine(null, entry[0]);
                 fileItem.Click += (_sender, _e) => LaunchMenuFileEntry("System menu", target, arguments);
                 RodaMenu.Items.Add(fileItem);
             }
@@ -616,7 +616,7 @@ namespace Roda.MenuBar
                 var label = entry[0];
                 var target = entry[1];
                 var arguments = entry[2];
-                var menuItem = new MenuItem { Header = label.Replace("_", "__") };
+                var menuItem = new MenuItem { Header = label };
                 menuItem.Click += (_sender, _e) => LaunchMenuFileEntry("About menu", target, arguments);
                 AboutMenu.Items.Add(menuItem);
             }
@@ -662,9 +662,11 @@ namespace Roda.MenuBar
         }
 
         #region Programs menu
+        internal bool HasProgramsMenu => _settings.EnableProgramsMenu && !IsFeatureBar;
+
         private void setupProgramsMenu()
         {
-            ProgramsMenu.Visibility = _settings.EnableProgramsMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
+            ProgramsMenu.Visibility = HasProgramsMenu ? Visibility.Visible : Visibility.Collapsed;
         }
 
         internal void OpenProgramsMenu()
@@ -869,6 +871,9 @@ namespace Roda.MenuBar
                         break;
                     case "Theme":
                         PeekDuringAutoHide();
+#if !RODAPE
+                        _desktopMenu?.UpdateHeader();   // it mixes its colours from the theme's
+#endif
                         break;
                     case "MenuBarEdge":
                         PeekDuringAutoHide();

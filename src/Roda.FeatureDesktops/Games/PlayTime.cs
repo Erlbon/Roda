@@ -18,7 +18,7 @@ namespace Roda.FeatureDesktops.Games
         public static PlayTime Load(string file) =>
             new PlayTime(new Dictionary<string, long>(File.Exists(file) ? JsonSerializer.Deserialize<Dictionary<string, long>>(File.ReadAllText(file)) : new Dictionary<string, long>(), StringComparer.OrdinalIgnoreCase));
 
-        public void Save(string file) => File.WriteAllText(file, JsonSerializer.Serialize(_seconds));
+        public void Save(string file) => Roda.Common.Helpers.AtomicFile.WriteAllText(file, JsonSerializer.Serialize(_seconds));
 
         /// <summary>Whole minutes played; 0 for a game not counted yet.</summary>
         public int Minutes(string gamePath) => _seconds.TryGetValue(gamePath, out long s) ? (int)Math.Min(int.MaxValue, s / 60) : 0;

@@ -112,9 +112,6 @@
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarCloseHover}" />
                                 <Setter TargetName="glyph" Property="Stroke" Value="{DynamicResource RodaBarCloseHoverGlyph}" />
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
-                            </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                                 <Setter TargetName="bd" Property="BorderThickness" Value="1.5" />
@@ -531,7 +528,7 @@
 
             <Popup x:Name="listPopup" PlacementTarget="{Binding ElementName=btnList}" Placement="Top" StaysOpen="False"
                    AllowsTransparency="True" Closed="ListPopup_Closed" VerticalOffset="-4">
-                <deco:DecoBorder x:Name="listPanel" Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                <deco:DecoBorder x:Name="listPanel" Background="{DynamicResource RodaBarPanel}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                         Rule="{DynamicResource RodaBarLine}" RuleEdge="Top"
                         CornerRadius="6" Padding="6" Width="460" TextElement.Foreground="{DynamicResource RodaBarText}"
                         TextElement.FontFamily="{DynamicResource GlobalFontFamily}">

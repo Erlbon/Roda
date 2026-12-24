@@ -9,7 +9,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Roda
@@ -74,7 +73,7 @@ namespace Roda
             AutoTranslate.SetKeep(grid, true);   // the app's own name; Roda's words in it are translated here
 
             var called = new TextBlock { FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-            if (state != null) called.Inlines.Add(new Run("\u25CF ") { Foreground = TryFindResource("SettingsTabSelectedMarker") as Brush ?? Brushes.Orange });
+            if (state != null) called.Inlines.Add(NewsDot());
             called.Inlines.Add(new Run(name));
             grid.Children.Add(called);
 

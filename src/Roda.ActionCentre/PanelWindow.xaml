@@ -222,7 +222,7 @@
                                      Margin="0,-1,-4,0" Visibility="Collapsed"/>
                         </Grid>
                         <TextBlock x:Name="RailAlertCount" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center"
-                                   Foreground="{DynamicResource RodaBarAmber}" Visibility="Collapsed"/>
+                                   Foreground="{DynamicResource RodaIconAmber}" Visibility="Collapsed"/>
                     </StackPanel>
                 </Button>
 

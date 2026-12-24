@@ -1,6 +1,7 @@
 // Roda addition (20 Dec 2026, cards 3860A, 3861A, 3863A, 3864A, 3865A). Licensed under the Apache License 2.0.
 // Full "Identities" window opened from the 320 DIP You / Spoke-Ego view in the status panel.
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,7 +19,8 @@ namespace Roda.ActionCentre
         private readonly StackPanel _auditList = new StackPanel();
         private readonly TextBlock _statusLine = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _auditBadge = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-        private string _profileFilter = "all";
+        private readonly Dictionary<string, Button> _filters = new Dictionary<string, Button>();
+        private string _profileFilter;
         private bool _showAuditDetails;
 
         public static void ShowFor(Window owner, string pipeName = null)
@@ -96,9 +98,12 @@ namespace Roda.ActionCentre
 
             // Profile filter strip (3864A)
             var filterRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 10) };
-            filterRow.Children.Add(MakeBtn("All", () => SetFilter("all")));
-            filterRow.Children.Add(MakeBtn("Personal", () => SetFilter("personal")));
-            filterRow.Children.Add(MakeBtn("Work", () => SetFilter("work")));
+            foreach (var (text, filter) in new[] { ("All", "all"), ("Personal", "personal"), ("Work", "work") })
+            {
+                Button b = _filters[filter] = MakeBtn(text, () => SetFilter(filter));
+                b.SetResourceReference(StyleProperty, "RodaSegment");
+                filterRow.Children.Add(b);
+            }
             main.Children.Add(filterRow);
 
             var scroll = new ScrollViewer
@@ -141,12 +146,13 @@ namespace Roda.ActionCentre
             root.Children.Add(frame);
             Content = root;
 
-            Loaded += (s, e) => _ = RefreshAsync();
+            Loaded += (s, e) => SetFilter("all");
         }
 
         private void SetFilter(string filter)
         {
             _profileFilter = filter;
+            foreach (var (name, button) in _filters) button.Tag = name == filter ? "sel" : null;
             _ = RefreshAsync();
         }
 

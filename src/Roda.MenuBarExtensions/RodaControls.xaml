@@ -47,7 +47,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Height="20" Background="Transparent">
-                            <Border x:Name="rail" Height="4" VerticalAlignment="Center" Background="{DynamicResource SearchResultBackground0}" BorderThickness="0,1" />
+                            <Border Height="4" VerticalAlignment="Center" Background="{DynamicResource RodaBarMuted}" Opacity="0.5" />
+                            <Border x:Name="rail" Height="4" VerticalAlignment="Center" BorderThickness="0,1" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Focusable="False" AutomationProperties.Name="Slower">

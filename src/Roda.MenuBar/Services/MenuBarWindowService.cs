@@ -1,10 +1,13 @@
 ﻿using Roda.AppGrabber;
 using Roda.Application.Interfaces;
 using Roda.Common;
+using Roda.Common.Helpers;
 using Roda.Infrastructure.ObjectModel;
 using Roda.Infrastructure.Services;
 using ManagedShell.AppBar;
 using Microsoft.Extensions.Hosting;
+using System;
+using System.Linq;
 
 namespace Roda.MenuBar.Services
 {
@@ -37,8 +40,8 @@ namespace Roda.MenuBar.Services
 
         // Roda addition (7 Dec 2026, 2164A): a screen that becomes a feature desktop gets its short menu bar, and loses
         // it again when it stops being one (unless its own mode keeps a bar there)
-        private void ScreenRoles_Changed(object sender, System.EventArgs e) =>
-            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(ApplyScreenModes));
+        private void ScreenRoles_Changed(object sender, EventArgs e) =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(ApplyScreenModes));
 
         private bool Wanted(AppBarScreen screen) =>
             MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon) != MenuBarScreenMode.Off
@@ -69,6 +72,12 @@ namespace Roda.MenuBar.Services
         }
 
         protected override bool HasWindowsPerScreen => EnableMultiMon || Windows.Count > 1;
+
+        /// <summary>The bar on which a key opens a menu: the pointer's screen's, else the main screen's, else any that has the menu.</summary>
+        internal MenuBar BarForKey(Func<MenuBar, bool> hasMenu) =>
+            Windows.Cast<MenuBar>().Where(hasMenu)
+                .OrderByDescending(bar => CursorHelper.IsCursorOnScreen(bar.Screen)).ThenByDescending(bar => bar.Screen.Primary)
+                .FirstOrDefault();
 
         private RodaAppBarWindow WindowFor(string deviceName)
         {

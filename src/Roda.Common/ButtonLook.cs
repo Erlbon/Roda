@@ -7,9 +7,10 @@ using System.Windows.Shapes;
 namespace Roda.Common
 {
     /// <summary>
-    /// A window or panel built in code that holds buttons or input controls with no style of their own calls <see cref="Use"/>
-    /// once, so every Button is a RodaButton (Buttons.xaml) and every TextBox, PasswordBox, ComboBox, CheckBox and RadioButton
-    /// is the Roda class of Inputs.xaml, instead of Windows' grey box. A control with a style of its own keeps it.
+    /// A window or panel built in code that holds buttons, input controls or lists with no style of their own calls <see cref="Use"/>
+    /// once, so every Button is a RodaButton (Buttons.xaml), every TextBox, PasswordBox, ComboBox, CheckBox and RadioButton
+    /// is the Roda class of Inputs.xaml, and every list has a dialog's colours, instead of Windows' grey and white boxes. A
+    /// control with a style of its own keeps it.
     /// </summary>
     public static class ButtonLook
     {
@@ -21,6 +22,9 @@ namespace Roda.Common
             scope.Resources[typeof(ComboBox)] = Application.Current.FindResource("RodaComboBox");
             scope.Resources[typeof(CheckBox)] = Application.Current.FindResource("RodaCheckBox");
             scope.Resources[typeof(RadioButton)] = Application.Current.FindResource("RodaRadioButton");
+            scope.Resources[typeof(ListBox)] = Application.Current.FindResource("SettingsListBox");
+            scope.Resources[typeof(ListView)] = Application.Current.FindResource("SettingsListView");
+            scope.Resources[typeof(GridViewColumnHeader)] = Application.Current.FindResource("SettingsListHeader");
         }
 
         /// <summary>The close cross for a RodaIconButton, stroked in the bar's text colour.</summary>

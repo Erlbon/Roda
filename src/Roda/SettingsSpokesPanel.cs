@@ -105,7 +105,6 @@ namespace Roda
         // 3922A: two lines (name, then the first line of what it does) and its state beside them; a click opens the rest
         private Border spokeRow(PartEntry part, PartState state, bool greyed)
         {
-            var muted = TryFindResource("SettingsMutedText") as Brush ?? Brushes.Gray;
             var grid = new Grid { Margin = new Thickness(5, 4, 5, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent,
                 ToolTip = DisplayString.Translate("Show its version, size, licence and repository") };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -122,13 +121,13 @@ namespace Roda
             var left = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Top };
             var name = new TextBlock { FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
             if (state.Status == PartStatus.UpdateReady)
-                name.Inlines.Add(new Run("\u25CF ") { Foreground = TryFindResource("SettingsTabSelectedMarker") as Brush ?? Brushes.Orange });
+                name.Inlines.Add(NewsDot());
             name.Inlines.Add(new Run(part.ShownName));
             left.Children.Add(name);
             if (!string.IsNullOrEmpty(part.About))
             {
                 string about = DisplayString.Translate(part.About);
-                left.Children.Add(new TextBlock { Text = about, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = muted, ToolTip = about });
+                left.Children.Add(Muted(new TextBlock { Text = about, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = about }));
             }
             Grid.SetColumn(left, 0);
             grid.Children.Add(left);
@@ -141,7 +140,7 @@ namespace Roda
             var under = new StackPanel { Orientation = Orientation.Vertical };
             if (_spokeProgress.TryGetValue(part.Id, out string progress))
                 under.Children.Add(new TextBlock { Text = progress, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
-            if (_spokeOpen.Contains(part.Id)) under.Children.Add(spokeDetails(part, state, muted));
+            if (_spokeOpen.Contains(part.Id)) under.Children.Add(spokeDetails(part, state));
             Grid.SetRow(under, 1);
             Grid.SetColumnSpan(under, 3);
             grid.Children.Add(under);
@@ -170,6 +169,20 @@ namespace Roda
                 border.BorderThickness = new Thickness(2, 0, 0, 1);
             }
             return border;
+        }
+
+        private static TextBlock Muted(TextBlock text)
+        {
+            text.SetResourceReference(TextBlock.ForegroundProperty, "SettingsMutedText");
+            return text;
+        }
+
+        /// <summary>The dot before a name there is news about.</summary>
+        private static Run NewsDot()
+        {
+            var dot = new Run("\u25CF ");
+            dot.SetResourceReference(TextElement.ForegroundProperty, "SettingsTabSelectedMarker");
+            return dot;
         }
 
         private static string stateText(PartEntry part, PartState s)
@@ -217,13 +230,13 @@ namespace Roda
         }
 
         // 2621A: each name opens a short page: version, size, licence, repository, what in Roda needs it
-        private FrameworkElement spokeDetails(PartEntry part, PartState state, Brush muted)
+        private FrameworkElement spokeDetails(PartEntry part, PartState state)
         {
             var panel = new StackPanel { Margin = new Thickness(12, 4, 0, 2) };
             void line(string label, string value)
             {
                 if (string.IsNullOrEmpty(value)) return;
-                panel.Children.Add(new TextBlock { Text = $"{DisplayString.Translate(label)}: {value}", TextWrapping = TextWrapping.Wrap, Foreground = muted });
+                panel.Children.Add(Muted(new TextBlock { Text = $"{DisplayString.Translate(label)}: {value}", TextWrapping = TextWrapping.Wrap }));
             }
             var manager = SpokeManager.Instance;
             var record = manager.Records.Get(part.Id);
@@ -236,7 +249,7 @@ namespace Roda
             line("Folder", manager.PlaceOf(part).Folder);
             if (part.Repository != null)
             {
-                var repo = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = muted };
+                var repo = Muted(new TextBlock { TextWrapping = TextWrapping.Wrap });
                 repo.Inlines.Add(new Run(DisplayString.Translate("Repository") + ": "));
                 string url = "https://github.com/" + part.Repository;
                 var link = new Hyperlink(new Run("github.com/" + part.Repository)) { ToolTip = url };
@@ -446,12 +459,8 @@ namespace Roda
 #endif
         }
 
-        private Task<bool> askAsync(string message, string title, string ok)
-        {
-            var done = new TaskCompletionSource<bool>();
-            RodaMessage.ShowOkCancel(this, message, title, RodaMessageImage.Default, ok, DisplayString.Translate("Cancel"), result => done.TrySetResult(result == true));
-            return done.Task;
-        }
+        private Task<bool> askAsync(string message, string title, string ok) =>
+            RodaMessage.AskAsync(this, message, title, RodaMessageImage.Default, ok);
 
         /// <summary>3011A: one "Update all" at the foot, the parts first and Roda last; hidden when nothing is ready.</summary>
         private void showUpdateAll()

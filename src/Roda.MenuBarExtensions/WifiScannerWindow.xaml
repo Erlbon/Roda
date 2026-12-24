@@ -10,57 +10,7 @@
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True">
     <Window.Resources>
-        <!-- column headers and rows in the theme's colours (WPF's own are light whatever the theme) -->
-        <Style TargetType="GridViewColumnHeader">
-            <Setter Property="Background" Value="{DynamicResource SettingsTextBoxBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="Padding" Value="6,3,6,3" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridViewColumnHeader">
-                        <Grid>
-                            <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="0,0,1,1" Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                            </Border>
-                            <Thumb Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="8" Margin="0,0,-4,0" Cursor="SizeWE">
-                                <Thumb.Template>
-                                    <ControlTemplate TargetType="Thumb">
-                                        <Border Background="Transparent" />
-                                    </ControlTemplate>
-                                </Thumb.Template>
-                            </Thumb>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="PointRow" TargetType="ListViewItem">
-            <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListViewItem">
-                        <Border Name="Bd" Background="Transparent" Padding="0,2,0,2">
-                            <GridViewRowPresenter />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonPressedBackground}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <Style x:Key="PointRow" TargetType="ListViewItem" BasedOn="{StaticResource SettingsListViewItem}">
             <Style.Triggers>
                 <!-- the connected network's own access points -->
                 <DataTrigger Binding="{Binding Yours}" Value="True">

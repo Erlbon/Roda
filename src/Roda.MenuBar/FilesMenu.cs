@@ -54,6 +54,7 @@ namespace Roda.MenuBar
         private StaAnswer<Top>[] _tops;
         private string[] _topPaths = new string[0];   // the folders _tops answered, in order
         private Dictionary<string, long> _sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        private HashSet<string> _empty = new HashSet<string>();
         private List<FileLine> _recent;
         private DateTime _walked = DateTime.MinValue;
         private bool _walking, _walkStale;
@@ -175,26 +176,28 @@ namespace Roda.MenuBar
             _walking = true;
             try
             {
-                StaAnswer<(Dictionary<string, long>, List<FileLine>)>[] answer = await StaWork.All(new Func<(Dictionary<string, long>, List<FileLine>)>[]
+                StaAnswer<(Dictionary<string, long>, HashSet<string>, List<FileLine>)>[] answer = await StaWork.All(new Func<(Dictionary<string, long>, HashSet<string>, List<FileLine>)>[]
                 {
                     () =>
                     {
                         using var stop = new CancellationTokenSource(WalkLimit);
                         var sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                        var empty = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         var newest = new List<FileLine>();
                         foreach (string folder in Walked())
                         {
                             FolderWalk w = FilesScan.Walk(folder, RecentCount, stop.Token);
                             foreach (var s in w.Sizes) sizes[s.Key] = s.Value;
+                            empty.UnionWith(w.Empty);
                             newest.AddRange(w.Newest);
                         }
-                        return (sizes, newest.GroupBy(f => f.Path, StringComparer.OrdinalIgnoreCase).Select(g => g.First())   // a folder inside another is walked twice
+                        return (sizes, empty, newest.GroupBy(f => f.Path, StringComparer.OrdinalIgnoreCase).Select(g => g.First())   // a folder inside another is walked twice
                             .OrderByDescending(f => f.Changed).Take(RecentCount).ToList());
                     },
                 }, WalkLimit + TimeSpan.FromSeconds(10));
                 _walked = DateTime.Now;
                 if (!answer[0].Answered) return;
-                (_sizes, _recent) = answer[0].Value;
+                (_sizes, _empty, _recent) = answer[0].Value;
                 if (_root.IsSubmenuOpen && !_editing && _tops != null && !(_search?.Text.Length > 0)) Fill(waiting: false);   // not while editing: the menu drawn again under a press would lose it (Done draws it with these)
             }
             catch (Exception ex)
@@ -337,9 +340,8 @@ namespace Roda.MenuBar
             DateTime now = DateTime.Now;
             foreach (string sub in top.Folder.Subfolders)
             {
-                bool known = _sizes.TryGetValue(sub, out long size);
-                if (known && size == 0) continue;   // an empty folder is not worth a line
-                MenuItem line = Item(PathNames.LastPart(sub), known ? UpdateRules.SizeText(size) : null,
+                string holds = _empty.Contains(sub) ? "empty" : _sizes.TryGetValue(sub, out long size) ? UpdateRules.SizeText(size) : null;
+                MenuItem line = Item(PathNames.LastPart(sub), holds,
                     top.Folder.SubfolderChanged.TryGetValue(sub, out DateTime changed) ? FilesScan.WhenText(changed, now) : null, null, sub);
                 line.Icon = IconSets.Icon(IconSets.Places);
                 if (!_editing) line.Click += (s, e) => Open(sub);
