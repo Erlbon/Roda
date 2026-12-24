@@ -321,6 +321,11 @@ namespace Roda.Settings.Tests
             Assert.Contains("Chat (Spoke-Garrio) read garrio/history-key", line);
             Assert.Contains("Allowed", line);
 
+            string signedIn = EgoUiModel.FormatAuditLine(new EgoAuditEntry(2, now, "roda-shell", "account.sign_in", "account/google/1", "signed_in", "google", "abc", "def"));
+            Assert.Contains("Roda asked to sign in with Google", signedIn);
+            Assert.Contains("Signed in", signedIn);
+            Assert.DoesNotContain("account/", signedIn);
+
             Assert.Contains("Log intact (42 entries)", EgoUiModel.FormatAuditBadge(new EgoAuditVerifyResult(true, 42, null)));
             Assert.Contains("Log changed at entry #7", EgoUiModel.FormatAuditBadge(new EgoAuditVerifyResult(false, 6, 7)));
         }

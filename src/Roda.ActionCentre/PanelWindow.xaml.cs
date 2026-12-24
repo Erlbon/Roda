@@ -74,6 +74,9 @@ namespace Roda.ActionCentre
             Refresh();
             UpdatePinLook();
             LoadUser();   // 7 Dec 2026: who is signed in, in the footer (PanelWindow.User.cs)
+#if !RODAPE
+            FollowGoogleAccount();
+#endif
 
             // The movable objects (1761): those placed in the panel; a dragged object may be dropped here (1765).
             BarObjectUi.AcceptDrops(this, BarPlace.Panel, RailSpot);
