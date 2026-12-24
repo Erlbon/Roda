@@ -40,9 +40,10 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 - **Start menu shortcuts (2651A):**
   - one per app in the user's own Start menu, folder "Android apps", with the app's icon;
   - the Windows app ID is `Roda.Android.<package>` (2658A);
-  - arguments: `--prefix "C:\Roda\Android" launch <package>`;
+  - arguments: `--prefix "C:\Roda\Android" launch --size <size> <package>`, with the size Roda's own Open gives (2661B). With
+    an Aesop Fenestra that takes no size, neither has one;
   - the shortcut runs `aesopfenestraw.exe` when it sits beside aesopfenestra.exe;
-  - Roda repairs a missing shortcut when it lists the apps.
+  - when Roda lists the apps, also after a change of size, it writes a shortcut that is missing or has other arguments.
 - **The green mark (2650A):** a small Android-green dot on the icon's corner. It shows on an Android app in the
   Programs menu and on a pinned one in the program panel. An app counts as Android when it is a shortcut in a Start
   menu folder called "Android apps".
@@ -61,13 +62,18 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 - **An app is started once.** Presses on a tile while its app is being started do nothing (`_opening`): two copies would
   share one data folder. Roda brings the window to the front when it is there, since a double-click's second press
   otherwise leaves it behind the others.
+- **The program panel closes when the app is in front** (`ToFront`), also for one that already ran: it lay over the left
+  part of the app's window. It does not close at the press, since the second press of a double-click would then land on
+  what lies behind it. A pinned panel stays, as the windows have their own room beside it.
 - **The question after `Roda.exe /add-apk` (F2, F5).** It is Roda's own message with Yes and No, and it comes to the front:
   the copy of Roda.exe that the double-click starts gives any process the right to set the foreground window before it
   signals the running Roda (`ApkSignal`), and a Roda message with buttons activates itself. Not tried with a real
   double-click in Explorer. `Install` stops at the question; `Add` follows a yes, on a thread of its own.
 - **Refusals from another signer (2667A):** Aesop Fenestra refuses the update, and Roda shows its message with the reason.
 - **Removing (2660B):**
-  - asks with the tick "Also remove its settings and data", unticked;
+  - asks with the tick "Also remove its settings and data", unticked; the text above it says what happens to the data and
+    follows the tick;
+  - asks once per app: another press on Remove brings the open question forward;
   - with an Aesop Fenestra that cannot keep data yet, the tick is set and greyed, and the dialog says so;
   - the shortcut and any pin go.
 - **"Android storage" in Places (2655A):** shown once an app has been added. It opens `C:\Roda\Android\storage`.

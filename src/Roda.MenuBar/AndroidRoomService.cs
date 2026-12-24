@@ -756,6 +756,7 @@ namespace Roda.MenuBar
             string kept = L("Its settings and data are kept: adding the app again brings them back. Files it saved in the Android storage stay.");
             TextBlock hint = DialogRows.Hint(canKeepData ? kept
                 : L("This Aesop Fenestra cannot keep an app's data yet, so its settings and data go too. Files it saved in the Android storage stay."));
+            hint.Width = hint.MaxWidth;   // the window and its buttons stay where they are when the tick changes the words
             panel.Children.Add(hint);
             _alsoData = new CheckBox { Content = L("Also remove its settings and data"), Margin = new Thickness(0, 10, 0, 0), IsChecked = !canKeepData, IsEnabled = canKeepData };
             _alsoData.Checked += (s, e) => hint.Text = L("Its settings and data are removed too. This cannot be undone. Files it saved in the Android storage stay.");
