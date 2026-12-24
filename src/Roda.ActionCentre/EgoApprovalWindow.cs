@@ -53,6 +53,12 @@ namespace Roda.ActionCentre
             UseLayoutRounding = true;
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { e.Handled = true; Choose(EgoApprovalChoice.Deny); } };
 
+            // Spoke-Ego gives up waiting after 60 seconds; an answer after that reaches no one, and a window nobody answered must not stay
+            var limit = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+            limit.Tick += (s, e) => { limit.Stop(); Choose(EgoApprovalChoice.Deny); };
+            Loaded += (s, e) => limit.Start();
+            Closed += (s, e) => limit.Stop();
+
             var root = new Grid();
             if (Application.Current?.TryFindResource("RodaWindowStyle") is Style winStyle)
                 root.Children.Add(new DecoBorder { Style = winStyle });

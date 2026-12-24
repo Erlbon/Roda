@@ -181,6 +181,24 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public async Task AQuestionNobodyAnsweredIsNoAnswer_AndTheConnectionStaysSoNothingAsksAgain()
+        {
+            string pipeName = "Roda.Ego.Unanswered." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName) { NobodyAnswers = true };
+            daemon.Put("garrio/history-key", "the real key", DateTimeOffset.UtcNow);
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            int connected = 0;
+            store.Connected += () => connected++;
+
+            Assert.Null(store.Read("garrio/history-key", "Open chat history archive"));
+            Assert.Null(store.Read("garrio/history-key", "Open chat history archive"));
+
+            Assert.True(store.IsEgoConnected);
+            Assert.Equal(1, connected);   // a dropped connection would have connected again, and that opens the history and asks again
+        }
+
+        [Fact]
         public async Task AMoveThatDidNotFinishIsTriedAgain_AndCredentialManagersKeyCountsMeanwhile()
         {
             string pipeName = "Roda.Ego.Move." + Guid.NewGuid().ToString("N");
@@ -563,6 +581,9 @@ namespace Roda.Settings.Tests
             /// <summary>As the real one after a Deny or a failed Windows Hello.</summary>
             public bool RefusesReading { get; set; }
 
+            /// <summary>As the real one when the question to the person was not answered in time.</summary>
+            public bool NobodyAnswers { get; set; }
+
             /// <summary>The one secret it refuses to hand out.</summary>
             public string RefusedId { get; set; }
 
@@ -643,11 +664,11 @@ namespace Roda.Settings.Tests
                         }
 
                         if (method == "secret.get") Reads++;
-                        if ((method == "secret.get" && (RefusesReading || p.GetProperty("secret_id").GetString() == RefusedId)) || (method == "secret.migrate_batch" && MoveFailures > 0))
+                        if ((method == "secret.get" && (RefusesReading || NobodyAnswers || p.GetProperty("secret_id").GetString() == RefusedId)) || (method == "secret.migrate_batch" && MoveFailures > 0))
                         {
                             if (method == "secret.migrate_batch") MoveFailures--;
                             var error = method == "secret.get"
-                                ? new { code = -32003, message = "Denied" }
+                                ? new { code = NobodyAnswers ? EgoRpcException.SignInTimedOut : -32003, message = "Denied" }
                                 : new { code = -32603, message = "The vault is not ready" };
                             await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, error }, ct).ConfigureAwait(false);
                             continue;

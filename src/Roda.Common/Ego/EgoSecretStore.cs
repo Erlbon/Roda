@@ -146,9 +146,10 @@ namespace Roda.Common.Ego
                 {
                     return Answer(client.GetSecretAsync(secretId, reason));
                 }
-                catch (EgoRpcException ex) when (ex.ErrorCode == -32003 || ex.ErrorCode == -32004)
+                catch (EgoRpcException ex) when (ex.ErrorCode == -32003 || ex.ErrorCode == -32004 || ex.ErrorCode == EgoRpcException.SignInTimedOut)
                 {
-                    // Denied or Windows Hello failed: never silently bypass Ego into legacy store.
+                    // Denied, Windows Hello failed, or nobody answered the question within Ego's time: never silently bypass
+                    // Ego into legacy store, and keep the connection (dropping it made Roda connect again and ask again, each minute).
                     return null;
                 }
                 catch

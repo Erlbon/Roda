@@ -71,9 +71,12 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void OnlyAKeyNeededAndAWrongKeyRaiseAnAlert_andTheWrongKeyOneIsRed()
+        public void OnlyAKeyNeededAKeyNotHandedOutAndAWrongKeyRaiseAnAlert_andTheWrongKeyOneIsRed()
         {
             Assert.False(HistoryKeyRules.AlertFor(GarrioHistoryState.KeyNeeded).Red);
+            var refused = HistoryKeyRules.AlertFor(GarrioHistoryState.KeyRefused);
+            Assert.False(refused.Red);
+            Assert.Equal(HistoryKeyRules.Describe(GarrioHistoryState.KeyRefused, HistoryChoice.Key).Title, refused.Title);
             var wrong = HistoryKeyRules.AlertFor(GarrioHistoryState.WrongKey);
             Assert.True(wrong.Red);
             Assert.True(wrong.SecondForgets);
