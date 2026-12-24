@@ -105,6 +105,7 @@ namespace Roda.VirtualDesktops
         /// <param name="goTo">What a click on the copy does with the window: bring it forward from wherever it is.</param>
         public static void Keep(IntPtr window, Action<IntPtr> goTo)
         {
+            if (!Win32.IsWindow(window)) return;   // closed between the menu and the click: the copy would close itself, and Show on a closed window throws
             if (_copy == null)
             {
                 _copy = new KeepInSightWindow();

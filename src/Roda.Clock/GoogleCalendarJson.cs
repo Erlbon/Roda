@@ -10,16 +10,17 @@ namespace Roda.Clock
     /// <see cref="IcsEvent"/>); timed ones carry dateTime with its offset and are turned into local time.</summary>
     public static class GoogleCalendarJson
     {
-        /// <summary>The ids of the calendars the person has ticked in Google Calendar ("selected").</summary>
-        public static List<string> SelectedCalendars(string json, out string nextPageToken)
+        /// <summary>The ids and names of the calendars the person has ticked in Google Calendar ("selected"); the name is
+        /// the id when Google gives none.</summary>
+        public static List<(string Id, string Name)> SelectedCalendars(string json, out string nextPageToken)
         {
-            var ids = new List<string>();
+            var ids = new List<(string, string)>();
             using JsonDocument doc = JsonDocument.Parse(json);
             foreach (JsonElement item in Items(doc.RootElement))
             {
                 if (item.TryGetProperty("selected", out JsonElement selected) && selected.ValueKind == JsonValueKind.True &&
                     item.TryGetProperty("id", out JsonElement id) && id.ValueKind == JsonValueKind.String)
-                    ids.Add(id.GetString());
+                    ids.Add((id.GetString(), Text(item, "summaryOverride") ?? Text(item, "summary") ?? id.GetString()));
             }
             nextPageToken = NextPage(doc.RootElement);
             return ids;
@@ -31,7 +32,7 @@ namespace Roda.Clock
             using JsonDocument doc = JsonDocument.Parse(json);
             foreach (JsonElement item in Items(doc.RootElement))
             {
-                if (!item.TryGetProperty("start", out JsonElement start) || !TryTime(start, out DateTime from, out bool allDay))
+                if (!item.TryGetProperty("start", out JsonElement start) || !TryTime(start, out DateTime from, out bool allDay) || Declined(item))
                     continue;
                 DateTime to = item.TryGetProperty("end", out JsonElement end) && TryTime(end, out DateTime t, out _)
                     ? t
@@ -46,6 +47,19 @@ namespace Roda.Clock
             }
             nextPageToken = NextPage(doc.RootElement);
             return events;
+        }
+
+        private static string Text(JsonElement item, string name) =>
+            item.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String && v.GetString().Length > 0 ? v.GetString() : null;
+
+        // an event the person turned down in Google is not one they are going to
+        private static bool Declined(JsonElement item)
+        {
+            if (!item.TryGetProperty("attendees", out JsonElement attendees) || attendees.ValueKind != JsonValueKind.Array) return false;
+            foreach (JsonElement a in attendees.EnumerateArray())
+                if (a.TryGetProperty("self", out JsonElement self) && self.ValueKind == JsonValueKind.True && Text(a, "responseStatus") == "declined")
+                    return true;
+            return false;
         }
 
         private static IEnumerable<JsonElement> Items(JsonElement root) =>

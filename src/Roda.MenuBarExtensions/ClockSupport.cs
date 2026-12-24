@@ -29,7 +29,7 @@ namespace Roda.MenuBarExtensions
             var calendars = new List<IcsCalendar>();
             foreach (string f in sources ?? Enumerable.Empty<string>())
             {
-                if (IcsCalendar.AddressUri(f) != null)
+                if (IcsCalendar.AddressUri(f) != null || Roda.Common.Ego.CalendarAddressStore.IsEntry(f))
                 {
 #if !RODAPE
                     calendars.Add(OnlineCalendars.Address(f));

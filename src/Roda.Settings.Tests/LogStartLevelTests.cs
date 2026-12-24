@@ -114,6 +114,27 @@ namespace Roda.Settings.Tests
             finally { ManagedShell.Common.Logging.ShellLogger.Severity = before; }
         }
 
+        [Fact]
+        public void Two_different_errors_with_the_same_text_are_both_written()
+        {
+            var written = new System.Collections.Generic.List<ManagedShell.Common.Logging.LogEventArgs>();
+            var filter = new RepeatedErrorLogFilter(new Recorder(written));
+            var before = ManagedShell.Common.Logging.ShellLogger.Severity;
+            try
+            {
+                ManagedShell.Common.Logging.ShellLogger.Severity = ManagedShell.Common.Logging.LogSeverity.Info;
+                var start = new DateTime(2026, 12, 24, 9, 0, 0);
+                void Send(int second, Exception ex) => filter.Log(this, new ManagedShell.Common.Logging.LogEventArgs(ManagedShell.Common.Logging.LogSeverity.Error, "could not read", ex, start.AddSeconds(second)));
+                var same = new InvalidOperationException("no access");
+
+                Send(0, same);
+                Send(1, same);
+                Send(2, new System.IO.IOException("no access"));
+                Assert.Equal(2, written.Count);
+            }
+            finally { ManagedShell.Common.Logging.ShellLogger.Severity = before; }
+        }
+
         private sealed class Recorder : ManagedShell.Common.Logging.ILog
         {
             private readonly System.Collections.Generic.List<ManagedShell.Common.Logging.LogEventArgs> _into;

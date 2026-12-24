@@ -475,6 +475,9 @@ namespace Roda
                 int i = list.SelectedIndex;
                 if (i < 0 || i >= _settings.ClockIcsFiles.Length) return;
                 var l = _settings.ClockIcsFiles.ToList();
+#if !RODAPE
+                Roda.Common.Ego.CalendarAddressStore.Forget(EgoRuntime.Store, l[i]);   // the address itself is in the secret store
+#endif
                 l.RemoveAt(i);
                 _settings.ClockIcsFiles = l.ToArray();
                 list.Items.RemoveAt(i);
@@ -490,12 +493,22 @@ namespace Roda
             addressLine.Children.Add(SmallButton("Add address", () =>
             {
                 string a = address.Text.Trim();
+                refused.Text = "Only https:// and webcal:// addresses can be read.";
                 refused.Visibility = IcsCalendar.AddressUri(a) == null ? Visibility.Visible : Visibility.Collapsed;
                 if (refused.Visibility == Visibility.Visible) return;
                 address.Clear();
-                if (_settings.ClockIcsFiles.Contains(a, StringComparer.Ordinal)) return;
-                _settings.ClockIcsFiles = _settings.ClockIcsFiles.Concat(new[] { a }).ToArray();
-                list.Items.Add(a);
+                var store = EgoRuntime.Store;
+                if (_settings.ClockIcsFiles.Any(l => (Roda.Common.Ego.CalendarAddressStore.IsEntry(l) ? Roda.Common.Ego.CalendarAddressStore.Read(store, l) : l) == a)) return;
+                string line;
+                try { line = Roda.Common.Ego.CalendarAddressStore.Add(store, a); }
+                catch (Exception)
+                {
+                    refused.Text = "Roda could not keep this address safely, so it was not added. Is Spoke-Ego working?";
+                    refused.Visibility = Visibility.Visible;
+                    return;
+                }
+                _settings.ClockIcsFiles = _settings.ClockIcsFiles.Concat(new[] { line }).ToArray();
+                list.Items.Add(IcsListItem(line));
             }));
             pnlClock.Children.Add(addressLine);
             pnlClock.Children.Add(refused);
@@ -506,10 +519,13 @@ namespace Roda
         private static object IcsListItem(string source)
         {
 #if !RODAPE
-            if (IcsCalendar.AddressUri(source) != null && OnlineCalendars.CouldNotRead(source))
+            bool kept = Roda.Common.Ego.CalendarAddressStore.IsEntry(source);
+            string shown = kept ? AutoTranslate.Text("iCal address at ") + Roda.Common.Ego.CalendarAddressStore.Host(source) + AutoTranslate.Text(" (kept private)") : source;
+            if (kept && !OnlineCalendars.CouldNotRead(source)) return shown;
+            if (OnlineCalendars.IsAddress(source) && OnlineCalendars.CouldNotRead(source))
             {
                 var item = new StackPanel();
-                item.Children.Add(new TextBlock { Text = source });
+                item.Children.Add(new TextBlock { Text = shown });
                 item.Children.Add(new TextBlock { Text = "No calendar came from this address the last time. Roda tries again.", Opacity = 0.75, MaxWidth = 290, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap });
                 return item;
             }

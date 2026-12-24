@@ -33,6 +33,9 @@ namespace Roda.Clock
     {
         public static readonly IcsCalendar Empty = new IcsCalendar(null);
 
+        /// <summary>A broken or hostile calendar (an event every second, for ever) must not give millions of entries.</summary>
+        public const int MaxEventsPerYear = 20000;
+
         private readonly Calendar _calendar;
         private readonly Dictionary<int, List<IcsEvent>> _years = new Dictionary<int, List<IcsEvent>>();
 
@@ -79,21 +82,44 @@ namespace Roda.Clock
             {
                 return _calendar.GetOccurrences<CalendarEvent>(new CalDateTime(from, null, true))
                     .TakeWhile(o => o.Period.StartTime.Value < to)
-                    .Select(o => new IcsEvent
-                    {
-                        Summary = (((CalendarEvent)o.Source).Summary ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim(),
-                        Start = Local(o.Period.StartTime),
-                        End = Local(o.Period.EffectiveEndTime ?? o.Period.StartTime),
-                        AllDay = !o.Period.StartTime.HasTime
-                    })
+                    .Take(MaxEventsPerYear)
+                    .Select(Entry)
                     .ToList();
             }
             catch (Exception)
             {
-                // a rule Ical.Net cannot work out: nothing from this calendar for the year, rather than no month view
-                return new List<IcsEvent>();
+                // a rule or a zone Ical.Net cannot work out: one at a time, so only that event is left out, and never the month view
+                return OneByOne(from, to);
             }
         }
+
+        private List<IcsEvent> OneByOne(DateTime from, DateTime to)
+        {
+            var events = new List<IcsEvent>();
+            foreach (CalendarEvent calendarEvent in _calendar.Events)
+            {
+                try
+                {
+                    events.AddRange(calendarEvent.GetOccurrences(new CalDateTime(from, null, true))
+                        .TakeWhile(o => o.Period.StartTime.Value < to)
+                        .Take(MaxEventsPerYear)
+                        .Select(Entry)
+                        .ToList());
+                }
+                catch (Exception)
+                {
+                }
+            }
+            return events.OrderBy(e => e.Start).Take(MaxEventsPerYear).ToList();
+        }
+
+        private static IcsEvent Entry(Occurrence o) => new IcsEvent
+        {
+            Summary = (((CalendarEvent)o.Source).Summary ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim(),
+            Start = Local(o.Period.StartTime),
+            End = Local(o.Period.EffectiveEndTime ?? o.Period.StartTime),
+            AllDay = !o.Period.StartTime.HasTime
+        };
 
         // A date, or a time with no zone ("floating"), is the same everywhere; a zoned or UTC time is turned into local time.
         private static DateTime Local(CalDateTime t) =>

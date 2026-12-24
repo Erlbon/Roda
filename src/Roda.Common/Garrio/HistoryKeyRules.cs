@@ -127,6 +127,9 @@ namespace Roda.Common.Garrio
                     return new HistoryAlertText { Title = "Chat history is closed: wrong key",
                         Message = "Your chats are not being saved right now.", Red = true,
                         ActionText = "Enter the key...", SecondText = "Forget key...", SecondForgets = true };
+                case GarrioHistoryState.KeyRefused:
+                    HistoryStatus refused = Describe(state, HistoryChoice.Key);   // yellow: the key is kept, and Roda asks again when Spoke-Ego or Garrio starts
+                    return new HistoryAlertText { Title = refused.Title, Message = refused.Text };
                 case GarrioHistoryState.Unreadable:
                     return new HistoryAlertText { Title = "Chat history is closed: a saved file could not be read",
                         Message = "The file is damaged or in use. Your key is not the problem. New chats are lost if Garrio stops.", Red = true };

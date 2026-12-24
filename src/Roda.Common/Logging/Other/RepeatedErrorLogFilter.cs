@@ -73,7 +73,8 @@ namespace Roda.Common.Logging.Other
             lock (_written)
             {
                 foreach (string old in _written.Where(w => (e.Date - w.Value).Duration() >= Repeat).Select(w => w.Key).ToList()) _written.Remove(old);
-                return !_written.TryAdd(e.Message + e.Exception?.Message, e.Date);
+                // the whole exception, not only its text: two different errors may say the same
+                return !_written.TryAdd($"{e.Severity}|{e.Message}|{e.Exception}", e.Date);
             }
         }
 

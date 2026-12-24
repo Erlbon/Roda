@@ -19,6 +19,28 @@ namespace Roda.Settings.Tests
     public sealed class EgoIntegrationTests
     {
         [Fact]
+        public async Task AnOutdatedCopyInCredentialManagerIsDroppedWhenEgoHoldsANewerOne()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            string testPrefix = "Roda/Garrio/ego-old-" + Guid.NewGuid().ToString("N");
+            string legacyKeyTarget = testPrefix + "/history-key";
+            WindowsCredentials.Write(legacyKeyTarget, "old-key");
+            await using var mockDaemon = new MockEgoPipeDaemon(pipeName);
+            mockDaemon.Start();
+            mockDaemon.Put("garrio/history-key", "new-key", DateTimeOffset.UtcNow.AddMinutes(5));
+            try
+            {
+                await using EgoPipeClient client = await EgoPipeClient.ConnectAsync(pipeName);
+
+                await EgoMigrator.MigrateGarrioAsync(client, testPrefix);
+
+                Assert.Null(WindowsCredentials.Read(legacyKeyTarget));   // not left to be sent while Ego is away
+                Assert.Equal("new-key", await client.GetSecretAsync("garrio/history-key"));
+            }
+            finally { WindowsCredentials.Delete(legacyKeyTarget); }
+        }
+
+        [Fact]
         public async Task EgoPipeClient_RoundTrip_Migration_AndLiveRevocation()
         {
             string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
@@ -91,6 +113,69 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AKeyEgoHoldsStillCountsAsHeldWhenEgoIsNotStarted_asInSafeMode()
+        {
+            string missingPipe = "Roda.Ego.Missing." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestSafeMode-" + Guid.NewGuid().ToString("N");
+            string note = EgoMigrator.HeldNote(legacyPrefix + "/Garrio", GarrioSecrets.EgoHistoryKeyId);
+
+            using var store = new EgoSecretStore(missingPipe, legacyPrefix);
+            var secrets = new GarrioSecrets(store);
+            try
+            {
+                Assert.Equal(HistoryChoice.None, secrets.Choice);
+                WindowsCredentials.Write(note, "1");   // what Roda noted when Ego last held the key
+                Assert.False(store.IsEgoConnected);
+                Assert.True(secrets.HistoryKeyHeld);
+                Assert.Equal(HistoryChoice.Key, secrets.Choice);   // so Settings does not offer "Make a key" over it
+            }
+            finally { DeleteAll(legacyPrefix); }
+        }
+
+        [Fact]
+        public void ACalendarAddressIsKeptInTheStore_andTheSettingsLineHoldsOnlyItsHost()
+        {
+            string legacyPrefix = "RodaTestCalendar-" + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore("Roda.Ego.Missing." + Guid.NewGuid().ToString("N"), legacyPrefix);
+            const string address = "https://calendar.example.com/ical/me%40example.com/private-0123456789abcdef/basic.ics";
+            try
+            {
+                string line = CalendarAddressStore.Add(store, address);
+
+                Assert.True(CalendarAddressStore.IsEntry(line));
+                Assert.Equal("calendar.example.com", CalendarAddressStore.Host(line));
+                Assert.DoesNotContain("private-0123456789abcdef", line);
+                Assert.Equal(address, CalendarAddressStore.Read(store, line));
+
+                CalendarAddressStore.Forget(store, line);
+                Assert.Null(CalendarAddressStore.Read(store, line));
+            }
+            finally { DeleteAll(legacyPrefix); }
+        }
+
+        [Fact]
+        public async Task AnAddressSavedWhileEgoWasAwayMovesInWhenEgoIsBack()
+        {
+            string pipeName = "Roda.Ego.CalendarBack." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestCalendarBack-" + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, legacyPrefix);
+            try
+            {
+                string line = CalendarAddressStore.Add(store, "webcal://calendar.example.com/private-abc/basic.ics");
+                Assert.NotNull(WindowsCredentials.Read(store.ToLegacyTarget(CalendarAddressStore.SecretId(line))));
+
+                await using var daemon = new MockEgoPipeDaemon(pipeName);
+                daemon.Start();
+
+                Assert.Equal("webcal://calendar.example.com/private-abc/basic.ics", CalendarAddressStore.Read(store, line));
+                Assert.True(store.IsEgoConnected);
+                Assert.Null(WindowsCredentials.Read(store.ToLegacyTarget(CalendarAddressStore.SecretId(line))));
+                Assert.Equal("webcal://calendar.example.com/private-abc/basic.ics", daemon.Get(CalendarAddressStore.SecretId(line)));
+            }
+            finally { DeleteAll(legacyPrefix); }
+        }
+
+        [Fact]
         public async Task WhatChangedWhileEgoWasAway_WinsWhenItIsBack()
         {
             string pipeName = "Roda.Ego.Away." + Guid.NewGuid().ToString("N");
@@ -158,6 +243,24 @@ namespace Roda.Settings.Tests
             Assert.Null(secrets.HistoryKey);   // the person said no
             Assert.Equal(HistoryChoice.Key, secrets.Choice);   // so "Make a key..." stays off: no new key over the real one
             Assert.Equal("History closed: the key was not handed out", HistoryKeyRules.Describe(GarrioHistoryState.KeyRefused, secrets.Choice).Title);
+        }
+
+        [Fact]
+        public async Task AQuestionNobodyAnsweredIsNoAnswer_AndTheConnectionStaysSoNothingAsksAgain()
+        {
+            string pipeName = "Roda.Ego.Unanswered." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName) { NobodyAnswers = true };
+            daemon.Put("garrio/history-key", "the real key", DateTimeOffset.UtcNow);
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            int connected = 0;
+            store.Connected += () => connected++;
+
+            Assert.Null(store.Read("garrio/history-key", "Open chat history archive"));
+            Assert.Null(store.Read("garrio/history-key", "Open chat history archive"));
+
+            Assert.True(store.IsEgoConnected);
+            Assert.Equal(1, connected);   // a dropped connection would have connected again, and that opens the history and asks again
         }
 
         [Fact]
@@ -415,6 +518,25 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public async Task AGoodSignInClearsTheOldSignInAgainMessage()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            GoogleAccountProblems.Set("account/google/1", GoogleAccountProblems.SignInAgain);
+            var flow = new GoogleSignInFlow();
+            var waiting = new TaskCompletionSource();
+
+            Task<Exception> run = flow.RunAsync(() => EgoPipeClient.ConnectAsync(pipeName), url => { }, () => waiting.TrySetResult());
+            await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.Delay(200);
+            daemon.GoogleAnswers();
+
+            Assert.Null(await run.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Null(GoogleAccountProblems.Of("account/google/1"));
+        }
+
+        [Fact]
         public void PasswordManagers_DetectsInstalledInOrder_AndGeneratesStrongPasswords()
         {
             PasswordManagerInfo[] none = PasswordManagers.DetectAll(_ => false, null);
@@ -543,6 +665,9 @@ namespace Roda.Settings.Tests
             /// <summary>As the real one after a Deny or a failed Windows Hello.</summary>
             public bool RefusesReading { get; set; }
 
+            /// <summary>As the real one when the question to the person was not answered in time.</summary>
+            public bool NobodyAnswers { get; set; }
+
             /// <summary>The one secret it refuses to hand out.</summary>
             public string RefusedId { get; set; }
 
@@ -623,11 +748,11 @@ namespace Roda.Settings.Tests
                         }
 
                         if (method == "secret.get") Reads++;
-                        if ((method == "secret.get" && (RefusesReading || p.GetProperty("secret_id").GetString() == RefusedId)) || (method == "secret.migrate_batch" && MoveFailures > 0))
+                        if ((method == "secret.get" && (RefusesReading || NobodyAnswers || p.GetProperty("secret_id").GetString() == RefusedId)) || (method == "secret.migrate_batch" && MoveFailures > 0))
                         {
                             if (method == "secret.migrate_batch") MoveFailures--;
                             var error = method == "secret.get"
-                                ? new { code = -32003, message = "Denied" }
+                                ? new { code = NobodyAnswers ? EgoRpcException.SignInTimedOut : -32003, message = "Denied" }
                                 : new { code = -32603, message = "The vault is not ready" };
                             await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, error }, ct).ConfigureAwait(false);
                             continue;
@@ -728,6 +853,8 @@ namespace Roda.Settings.Tests
                 _secrets[secretId] = value;
                 _updated[secretId] = updated;
             }
+
+            public string Get(string secretId) => _secrets.TryGetValue(secretId, out string value) ? value : null;
 
             private object HandleListMeta() =>
                 new { items = _updated.Select(u => new { secret_id = u.Key, updated_utc = u.Value }).ToArray() };

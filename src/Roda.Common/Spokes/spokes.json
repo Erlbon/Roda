@@ -159,6 +159,7 @@
       "repository": "Erlbon/Spoke-Ego",
       "asset": "Spoke-Ego-*-win-x64.zip",
       "folder": "programs:Spoke-Ego",
+      "data": "data:Spoke-Ego",
       "check": "ego-daemon.exe",
       "licence": "Apache-2.0, like Roda",
       "neededBy": "You (the status panel), Chat (Spoke-Garrio), Databases (Spoke-Quaero) and Machines"

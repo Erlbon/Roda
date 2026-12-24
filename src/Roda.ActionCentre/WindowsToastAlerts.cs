@@ -157,7 +157,7 @@ namespace Roda.ActionCentre
             {
                 Id = n.Id,
                 AppId = app?.AppUserModelId,
-                App = app?.DisplayInfo.DisplayName ?? Roda.Common.Localization.AutoTranslate.Text("Unknown program"),
+                App = app?.DisplayInfo.DisplayName ?? ToastInfo.UnknownApp,
                 Title = texts.FirstOrDefault() ?? "",
                 Body = string.Join("\n", texts.Skip(1)),
             };

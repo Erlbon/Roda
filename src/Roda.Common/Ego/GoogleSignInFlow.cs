@@ -40,7 +40,10 @@ namespace Roda.Common.Ego
                 wait.Client = client;
                 waiting();
                 open(await client.SignInStartAsync());
-                await client.SignInFinishAsync();
+                (string accountId, _) = await client.SignInFinishAsync();
+                // the old "Google no longer accepts this login" must not stay on screen after a good sign-in (the clock's
+                // next read would clear it, but nothing redraws the panel then)
+                if (accountId != null) GoogleAccountProblems.Set(accountId, null);
                 return null;
             }
             catch (Exception ex)
@@ -63,7 +66,7 @@ namespace Roda.Common.Ego
             {
                 await wait.Client.SignInCancelAsync();
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException)
             {
                 // Ego answers the ended sign-in first, and RunAsync then closes the connection this answer was to come on.
             }

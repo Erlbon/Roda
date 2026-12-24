@@ -107,6 +107,7 @@ namespace Roda.ActionCentre
         private int _forceNext;
         private int _jitter;
         private bool _disposed;
+        private string _noteText;   // what this copy last wrote to the note: a note that says something else is another copy's
         private string _lastError;
         private volatile string[] _notTaken = Array.Empty<string>();
 
@@ -243,12 +244,18 @@ namespace Roda.ActionCentre
         /// <summary>The screen gets the warm ramp (again): false when it would not take it.</summary>
         private bool Warm(ScreenColour screen, Tint tint, bool force)
         {
+            Held previous = null;
             if (_held.TryGetValue(screen.Device, out Held held) && held.Name != screen.Name)
+            {
+                previous = held;
                 _held.Remove(screen.Device);   // another monitor is on that connection now: the old one's ramp is not its
+            }
             if (!_held.TryGetValue(screen.Device, out held))
             {
                 ushort[] normal = _screens.Read(screen.Device);
                 if (normal == null || normal.Length != NightLight.RampLength) return false;
+                if (previous?.LastSet != null && NightLight.Same(normal, previous.LastSet))
+                    normal = previous.Normal;   // the new monitor shows our own warm ramp: that is not its normal; the one we knew is the best there is
                 held = new Held(screen.Name, normal);
                 _held[screen.Device] = held;
                 if (!SaveNote())
@@ -308,7 +315,9 @@ namespace Roda.ActionCentre
             SystemEvents.SessionSwitch -= OnSession;
             _timer?.Dispose();
             _config = new Config(false, 0, 0, null);
-            // a look that hangs in a driver must not hold Roda's end: after three seconds the note does the work
+            // a look that hangs in a driver must not hold Roda's end: after three seconds the note does the work.
+            // Otherwise only what this copy holds is put back: a Roda that restarted itself has a new copy that may already be
+            // warm with a note of its own, and that note is not this copy's to use or to delete.
             if (Monitor.TryEnter(_gate, TimeSpan.FromSeconds(3)))
             {
                 try
@@ -318,6 +327,7 @@ namespace Roda.ActionCentre
                 }
                 catch (Exception ex) { ShellLogger.Error("Night light: " + ex.Message); }
                 finally { Monitor.Exit(_gate); }
+                return;
             }
             _disposed = true;
             PutBack(_screens, _notePath);
@@ -325,8 +335,23 @@ namespace Roda.ActionCentre
 
         // ---- the note ----
 
-        private bool SaveNote() =>
-            WriteNote(_notePath, _held.Select(h => new NoteScreen(h.Key, h.Value.Name, Encode(h.Value.Normal))).ToList());
+        private bool SaveNote()
+        {
+            List<NoteScreen> screens = _held.Select(h => new NoteScreen(h.Key, h.Value.Name, Encode(h.Value.Normal))).ToList();
+            if (screens.Count == 0)
+            {
+                if (_noteText == null) return true;   // this copy never wrote a note
+                try
+                {
+                    if (File.Exists(_notePath) && File.ReadAllText(_notePath) != _noteText) return true;   // another copy's note stays
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                _noteText = null;
+            }
+            else
+                _noteText = JsonSerializer.Serialize(screens);
+            return WriteNote(_notePath, screens);
+        }
 
         private static bool WriteNote(string path, List<NoteScreen> screens)
         {

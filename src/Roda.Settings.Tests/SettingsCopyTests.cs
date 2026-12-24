@@ -37,6 +37,23 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void SaveAgain_takes_a_value_that_was_removed_out_of_the_backups_too()
+        {
+            using var t = new TempDir();
+            string file = Path.Combine(t.Path, "settings.json");
+            string copy = Path.Combine(t.Path, "stick", "settings.json");
+            var sf = new SettingsFile<SampleSettings>(file, new SampleSettings(), () => copy);
+            sf.Settings = new SampleSettings { Theme = "the-secret-address" };
+            sf.Settings = new SampleSettings { Theme = "kept-elsewhere" };
+            Assert.Contains("the-secret-address", File.ReadAllText(file + ".bak"));   // the one earlier copy
+
+            sf.SaveAgain();
+
+            Assert.DoesNotContain("the-secret-address", File.ReadAllText(file + ".bak"));
+            Assert.DoesNotContain("the-secret-address", File.ReadAllText(copy + ".bak"));
+        }
+
+        [Fact]
         public void After_a_reboot_the_copy_wins_over_the_baked_file()
         {
             using var t = new TempDir();

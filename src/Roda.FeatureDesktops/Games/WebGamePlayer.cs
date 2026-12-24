@@ -1,7 +1,7 @@
 // Roda addition (new file, 21 Dec 2026, cards 3950-3954; 3703A, 3706A). Licensed under the Apache License 2.0.
 // One web game in its tab: Edge's web engine (WebView2) shows the package's page from a host name that only this view
-// knows, since the games do not work as file:// pages. Nothing outside the package loads in it; a link that leads out
-// opens in the browser.
+// knows, since the games do not work as file:// pages. No page outside the package is shown in it: a link that leads out
+// opens in the browser. What a game's own page asks for from elsewhere (a picture, a script, a request) is not blocked.
 
 #if !RODAPE
 using System;
