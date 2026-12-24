@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Roda.ActionCentre;
+using Roda.Common.Localization;
 using Roda.Places;
 using Xunit;
 
@@ -462,6 +463,31 @@ namespace Roda.ActionCentre.Tests
 
         private static VigilReport Report(params Finding[] findings) =>
             new VigilReport(Array.Empty<string>(), findings);
+
+        [Fact]
+        public void The_reasons_of_a_finding_are_translated_one_by_one()
+        {
+            string json = Spoke.Vigil.VigilRunner.ToJson(new Spoke.Vigil.VigilReport("live", "this PC", DateTimeOffset.Now, Array.Empty<string>(), new[]
+            {
+                Spoke.Vigil.Finding.Of("startup:run:a", "Startup", Spoke.Vigil.Mark.LookAtThis, "A starts by itself",
+                    new[] { "In Program Files.", "Signed by Acme." }, "Run: a.exe", null),
+            }));
+            string before = AutoTranslate.LanguageShown;
+            try
+            {
+                AutoTranslate.LanguageShown = "nb_NO";
+                Assert.Equal("I Programfiler. Signert av Acme.", Assert.Single(VigilProgram.Parse(json).Findings).Reason);
+            }
+            finally { AutoTranslate.LanguageShown = before; }
+        }
+
+        [Fact]
+        public void What_Vigil_could_not_check_stands_after_the_good_news()
+        {
+            var ok = Assert.Single(VigilRunnerBridge.ToAlerts(new VigilReport(new[] { "Not read: x" }, Array.Empty<Finding>())));
+            Assert.EndsWith(" Not read: x", ok.Message);
+            Assert.NotEqual(" Not read: x", ok.Message);
+        }
 
         [Fact]
         public void The_JSON_vigil_exe_writes_is_read_with_its_marks_notes_and_turn_off_keys()

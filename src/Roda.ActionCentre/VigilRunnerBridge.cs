@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Roda.Common.Localization;
 using Roda.Places;
 
 namespace Roda.ActionCentre
@@ -58,7 +59,7 @@ namespace Roda.ActionCentre
                     Key = "vigil:check",
                     Source = "Vigil",
                     Title = "This PC looks fine",
-                    Message = report.Notes.Count > 0 ? report.Notes[0] : "No suspicious programs, certificates or low drives found.",
+                    Message = string.Join(" ", report.Notes.Prepend("No suspicious programs, certificates or low drives found.").Take(3).Select(AutoTranslate.Text)),
                     Colour = AlertColour.Green,
                     Urgency = AlertUrgency.Normal,
                 });
@@ -106,7 +107,7 @@ namespace Roda.ActionCentre
                     Key = "vigil:boot",
                     Source = "Vigil · Boot time",
                     Title = $"Boot time: {boot.Count} to look at",
-                    Message = string.Join(". ", boot.Select(f => f.Title)) + ".",
+                    Message = string.Join(". ", boot.Select(f => AutoTranslate.Text(f.Title))) + ".",
                     Colour = AlertColour.Yellow,
                     Urgency = AlertUrgency.Normal,
                 });
