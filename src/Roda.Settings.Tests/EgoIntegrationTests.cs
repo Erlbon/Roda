@@ -15,6 +15,7 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    [Collection("Garrio secrets")]
     public sealed class EgoIntegrationTests
     {
         [Fact]

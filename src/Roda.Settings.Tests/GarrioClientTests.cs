@@ -54,6 +54,8 @@ namespace Roda.Settings.Tests
         }
     }
 
+    // One after the other: a changed key is announced to every client in the process, also to the client of another test
+    [Collection("Garrio secrets")]
     public class GarrioClientTests
     {
         private static string NewPipeName() => "Garrio.test." + Guid.NewGuid().ToString("N");
