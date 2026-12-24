@@ -188,17 +188,24 @@ namespace Roda.MenuBarExtensions
             var label = new TextBlock { Text = AutoTranslate.Text("Keep awake"), FontSize = 13, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
-            // The row takes the click and the switch only shows the state: a real switch grabs the mouse on press, which closes a menu flyout before the click completes
-            var toggle = new CheckBox { IsChecked = KeepAwake.On, IsHitTestVisible = false, IsTabStop = false, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+            // The row takes the click and the switch only the keyboard: a real switch grabs the mouse on press, which closes a menu flyout before the click completes
+            var toggle = new CheckBox { IsChecked = KeepAwake.On, IsHitTestVisible = false, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
             toggle.SetResourceReference(StyleProperty, "RodaSwitch");
             grid.ToolTip = AutoTranslate.Text("The PC neither sleeps nor turns the screen off while this is on. The plan's own timers are back when it is off.");
-            AutomationProperties.SetName(grid, AutoTranslate.Text("Keep awake"));
             grid.MouseLeftButtonUp += (s, e) =>
             {
-                KeepAwake.Set(!KeepAwake.On);
-                toggle.IsChecked = KeepAwake.On;
+                toggle.IsChecked = toggle.IsChecked != true;
                 e.Handled = true;
             };
+            AutomationProperties.SetName(toggle, AutoTranslate.Text("Keep awake"));
+            IconFrame.MakeKeyboardSwitch(toggle);
+            void Switched(object s, RoutedEventArgs e)
+            {
+                KeepAwake.Set(toggle.IsChecked == true);
+                toggle.IsChecked = KeepAwake.On;
+            }
+            toggle.Checked += Switched;
+            toggle.Unchecked += Switched;
             Grid.SetColumn(toggle, 1);
             grid.Children.Add(label);
             grid.Children.Add(toggle);
