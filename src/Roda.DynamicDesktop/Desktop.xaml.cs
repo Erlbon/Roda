@@ -46,7 +46,6 @@ namespace Roda.DynamicDesktop
 
         public bool AllowClose;
         public IntPtr Handle;
-        public EventHandler WorkAreaChanged;
 
         private Brush BackgroundBrush { get; set; }
         private Dictionary<uint, string> ContextMenuCommandUIDs = new Dictionary<uint, string>();
@@ -132,12 +131,6 @@ namespace Roda.DynamicDesktop
                         wndPos.UpdateMessage(lParam);
                     }
                 }
-            }
-            else if (msg == (int)NativeMethods.WM.SETTINGCHANGE &&
-                    wParam.ToInt32() == (int)NativeMethods.SPI.SETWORKAREA)
-            {
-                WorkAreaChanged?.Invoke(this, new EventArgs());
-                handled = true;
             }
 
             return IntPtr.Zero;

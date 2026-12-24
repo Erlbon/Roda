@@ -150,6 +150,12 @@ namespace Roda.Common.Ego
                 label = "Chat history key";
                 return true;
             }
+            if (string.Equals(suffix, "history-key-old", StringComparison.Ordinal))
+            {
+                secretId = GarrioSecrets.EgoOldHistoryKeyId;
+                label = "Chat history key before the change";
+                return true;
+            }
             if (string.Equals(suffix, "history-plain-confirmed", StringComparison.Ordinal))
             {
                 secretId = "garrio/history-plain-confirmed";

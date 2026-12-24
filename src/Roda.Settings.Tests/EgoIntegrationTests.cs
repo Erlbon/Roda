@@ -229,6 +229,27 @@ namespace Roda.Settings.Tests
             }
         }
 
+        [Fact]
+        public async Task ARefusedOldKeyClosesHistory_InsteadOfOpeningItWithTheNewKeyAlone()
+        {
+            string id = Guid.NewGuid().ToString("N");
+            string pipeName = "Roda.Ego.Old." + id, garrioPipe = "garrio-test-old-" + id;
+            await using var daemon = new MockEgoPipeDaemon(pipeName) { RefusedId = "garrio/history-key-old" };
+            daemon.Put("garrio/history-key", "the new key", DateTimeOffset.UtcNow);
+            daemon.Put("garrio/history-key-old", "the old key", DateTimeOffset.UtcNow);
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+
+            using var engine = new NamedPipeServerStream(garrioPipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = garrioPipe, Secrets = new GarrioSecrets(store) }, TimeSpan.FromMilliseconds(100));
+            client.Start();
+            await engine.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            using var writer = new StreamWriter(engine) { AutoFlush = true };
+            await writer.WriteLineAsync("{\"event\":\"ready\",\"history_key_change\":true}");
+            await Until(() => client.HistoryState == GarrioHistoryState.KeyRefused);
+        }
+
         private static async Task Until(Func<bool> condition)
         {
             for (int i = 0; i < 200 && !condition(); i++) await Task.Delay(25);
@@ -516,6 +537,9 @@ namespace Roda.Settings.Tests
             /// <summary>As the real one after a Deny or a failed Windows Hello.</summary>
             public bool RefusesReading { get; set; }
 
+            /// <summary>The one secret it refuses to hand out.</summary>
+            public string RefusedId { get; set; }
+
             /// <summary>How many moves from Credential Manager fail before one works.</summary>
             public int MoveFailures { get; set; }
 
@@ -593,7 +617,7 @@ namespace Roda.Settings.Tests
                         }
 
                         if (method == "secret.get") Reads++;
-                        if ((method == "secret.get" && RefusesReading) || (method == "secret.migrate_batch" && MoveFailures > 0))
+                        if ((method == "secret.get" && (RefusesReading || p.GetProperty("secret_id").GetString() == RefusedId)) || (method == "secret.migrate_batch" && MoveFailures > 0))
                         {
                             if (method == "secret.migrate_batch") MoveFailures--;
                             var error = method == "secret.get"
