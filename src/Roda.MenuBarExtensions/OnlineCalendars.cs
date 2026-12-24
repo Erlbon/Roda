@@ -25,6 +25,7 @@ namespace Roda.MenuBarExtensions
         private static readonly HttpClient Http = new HttpClient { MaxResponseContentBufferSize = 10 * 1024 * 1024 };
         private static readonly SemaphoreSlim Wake = new SemaphoreSlim(0);
         private static List<IcsEvent> _google = new List<IcsEvent>();
+        private static Dictionary<string, List<IcsEvent>> _googleByAccount = new Dictionary<string, List<IcsEvent>>(StringComparer.Ordinal);
         private static Dictionary<string, IcsCalendar> _addresses = new Dictionary<string, IcsCalendar>(StringComparer.Ordinal);
         private static HashSet<string> _unread = new HashSet<string>(StringComparer.Ordinal);
         private static int _started;
@@ -95,6 +96,7 @@ namespace Roda.MenuBarExtensions
                 moved.Add(kept);
             }
             Settings.Instance.ClockIcsFiles = moved.ToArray();
+            Settings.Instance.ReplaceBackups();   // settings.json.bak (and the copy's) still hold the plain address until the next save
         }
 
         /// <summary>False when an address could not be reached; its calendar as read before then stays. An address that
@@ -149,7 +151,7 @@ namespace Roda.MenuBarExtensions
             if (!store.IsEgoConnected) return true;
             try
             {
-                var all = new List<IcsEvent>();
+                var byAccount = new Dictionary<string, List<IcsEvent>>(StringComparer.Ordinal);
                 bool tryAgain = false;
                 var meta = await store.UseClientAsync(c => c.ListSecretsMetaAsync("account")).ConfigureAwait(false);
                 foreach (EgoSecretMeta account in meta.Where(m => m.SecretId.StartsWith("account/google/", StringComparison.Ordinal)))
@@ -158,7 +160,7 @@ namespace Roda.MenuBarExtensions
                     {
                         string token = await store.UseClientAsync(c => c.GetAccountTokenAsync(account.SecretId)).ConfigureAwait(false);
                         var (events, failed, transient) = await FetchAsync(token).ConfigureAwait(false);
-                        all.AddRange(events);
+                        byAccount[account.SecretId] = events;
                         tryAgain |= transient;
                         GoogleAccountProblems.Set(account.SecretId, failed.Count == 0 ? null : GoogleAccountProblems.CalendarsLeftOut(failed));
                     }
@@ -171,9 +173,16 @@ namespace Roda.MenuBarExtensions
                         // Asking again every 30 seconds would not change Google's mind.
                         GoogleAccountProblems.Set(account.SecretId, GoogleAccountProblems.CalendarRefused);
                     }
+                    catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is EgoRpcException || ex is System.IO.IOException)
+                    {
+                        // this account could not be read now: what it gave before stays, and the others are not held back by it
+                        tryAgain = true;
+                        if (_googleByAccount.TryGetValue(account.SecretId, out List<IcsEvent> before)) byAccount[account.SecretId] = before;
+                    }
                 }
 
-                _google = all;
+                _googleByAccount = byAccount;
+                _google = byAccount.Values.SelectMany(e => e).ToList();
                 return !tryAgain;
             }
             catch (Exception)

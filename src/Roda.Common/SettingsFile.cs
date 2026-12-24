@@ -134,6 +134,10 @@ namespace Roda.Common
 
         private readonly object _saveLock = new object();
 
+        /// <summary>Saves the same settings once more, so the .bak (and the copy's .bak) hold what the file holds now and
+        /// nothing that was taken out of it by the last change (a secret that moved to the secret store).</summary>
+        public void SaveAgain() => SaveToFile();
+
         private void SaveToFile()
         {
             lock (_saveLock)

@@ -182,6 +182,9 @@ Section "Roda"
   ${If} $OldDir != $INSTDIR
   ${AndIf} $2 == 1
   ${AndIf} $3 != "$OldDir\"
+  ${AndIfNot} ${FileExists} "$OldDir\Home"       ; a Roda folder that holds the owner's things is not only a program folder
+  ${AndIfNot} ${FileExists} "$OldDir\Machines"
+  ${AndIfNot} ${FileExists} "$OldDir\Android"
   ${AndIf} ${FileExists} "$OldDir\Roda.exe"
     DetailPrint "Removing Roda's old copy in $OldDir"
     RMDir /r "$OldDir"
