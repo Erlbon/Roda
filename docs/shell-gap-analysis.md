@@ -11,9 +11,10 @@ release, Roda 0.4.1375 (18 Dec), is older than all of these: a row that says "no
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (19 Dec, evening).** Of 109 shell jobs, Roda has 61, has 26 in part, misses 18, and 4 are still untried
-(earlier on 19 Dec: 57, 28, 20 and 4; 17 Dec: 56, 26, 23 and 4; 16 Dec: 49, 25, 31 and 4; 9 Dec: 40, 15, 50 and 4). The
-change during 19 Dec is Windows' app host, which Roda as the shell now starts itself (PR #473): the Settings app, the
+**Summary (24 Dec).** Of 109 shell jobs, Roda has 63, has 26 in part, misses 16, and 4 are still untried
+(19 Dec, evening: 61, 26, 18 and 4; earlier on 19 Dec: 57, 28, 20 and 4; 17 Dec: 56, 26, 23 and 4; 16 Dec: 49, 25, 31 and 4;
+9 Dec: 40, 15, 50 and 4). The change on 24 Dec is two built jobs, night light and the emoji panel (PRs #622 and #626, on
+main only), which went from Missing to Has. The change during 19 Dec is Windows' app host, which Roda as the shell now starts itself (PR #473): the Settings app, the
 Windows Update and Display links, other programs' toasts on screen and Alt+Tab went to Has, and Snap went from Missing
 to Part. Neither that nor the power-mode change is released: release 0.4.1375 has 57, 27 in part, 21 missing and 4
 untried. Of the 13 Dec risks, the fallback from a crash loop was seen working in a VM on 18 Dec, other programs' toasts
@@ -23,7 +24,7 @@ desktops stays in Part until the rest of it has been tried as the shell.
 
 **The code cannot settle everything.** A row marked "VM re-test" had its status from the 13 Dec VM run, and code since
 then targets it, but only another VM run can show it works. Of the rows still marked Missing, the Explorer-hosted ones
-are Win+X, Task View, Win+. and the touch keyboard.
+are Win+X, Task View and the touch keyboard.
 
 Status words:
 - **Has**: built in Roda (or in Cairo/ManagedShell code Roda carries).
@@ -134,7 +135,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Airplane mode | Has | PR #285: a switch in the Wi-Fi flyout (`QuickSettings.cs`); Windows' own page opens if Windows refuses | - |
 | Bluetooth on/off | Has | PR #281 | 2362A |
 | Battery saver, power mode | Part | 19 Dec: a power plan item on the rail switches Windows' power plans and has a Keep awake switch (tried in the VM 18 Dec). 23 Dec: on a PC with a single plan it switches Windows' power mode (tried in the VM 23 Dec). No battery saver: a Settings link only | 899, 3830A |
-| Night light | Missing | Only a Settings link | - |
+| Night light | Has | Built 24 Dec (PR #622, on main only): in the Brightness menu a switch, a slider for how warm and a slider to dim further than the screen can by itself, on Roda's own evening and night (16 to 04) or on hours set in the menu. Each screen's normal colours come back when warm ends, when the switch goes off, when Roda ends (also by `Environment.Exit`), at the next start and from the watchdog. Tried in the test VM: the Windows calls (set, read back, restore after a killed process) and the menu's controls with real clicks. The VM's screen shows no colour change, so how it looks was not seen. Not tried: a real screen, a screen in HDR (HDR and wide-colour screens are left alone and named in the menu). Windows takes a ramp only down to half, so the warmest is about 3250 K; Windows' own night light is not detected | 4273A |
 | Mobile hotspot | Missing | Not decided; only a Settings link | - |
 | Accessibility toggles | Missing | Not decided; only a Settings link | - |
 | Cast (Win+K), project (Win+P) | Has | Windows' own panels open (13 Dec); Roda registers neither key | 902 |
@@ -178,9 +179,9 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Win, Win+D, E, R, S, I, Pause | Has | `ShellHotKeyService.cs`. 13 Dec: D, E and R worked, I opened Control Panel, S opened the Programs menu; Pause not tried. Win alone and Ctrl+Esc now come through HSHELL_TASKMAN (759b74cb). 19 Dec, evening, with the app host: Win, Ctrl+Esc, D, E, R, I, S and Alt+D worked in a VM, Win and Ctrl+Esc through the keyboard hook; Pause not tried | 499 |
-| Which Win shortcuts Windows still handles | Has | Known (13 Dec): Windows answers A, K and P; Roda answers V, D, E, R, I, S and Shift+S. Since then Roda also holds X, Z, N, Tab, the four arrows and period with no action, so nothing answers them. 19 Dec, evening: the app host takes further keys when it starts (Win+X, Z, Tab, F, G, W, PrtSc and many Win+Ctrl and Win+Alt ones; measured in a VM), so Roda's hold on X, Z and Tab no longer applies. Roda holds its own shortcuts before starting it | 488 |
+| Which Win shortcuts Windows still handles | Has | Known (13 Dec): Windows answers A, K and P; Roda answers V, D, E, R, I, S and Shift+S. Since then Roda also holds X, Z, N, Tab, the four arrows and period with no action, so nothing answers them. 19 Dec, evening: the app host takes further keys when it starts (Win+X, Z, Tab, F, G, W, PrtSc and many Win+Ctrl and Win+Alt ones; measured in a VM), so Roda's hold on X, Z and Tab no longer applies. Roda holds its own shortcuts before starting it. 24 Dec: Win+. now opens Roda's own emoji panel (4270A), so it is no longer a key held with no action | 488 |
 | Clipboard history (Win+V) | Has | Roda's own history (`Roda.Clipboard`, `MenuExtraHotKeyService.cs`); opened in the 13 Dec VM | 902 |
-| Emoji panel (Win+.) | Missing ⚠ | 13 Dec: opened the Programs menu. The key is now held with no action; no panel. 19 Dec, evening: no panel with the app host either, but Roda still holds the key, so this does not show whether the host would open one | - |
+| Emoji panel (Win+.) | Has | Built 24 Dec (PR #626, on main only): Roda's own panel (`EmojiPanelWindow`) opens on Win+. under the text cursor of the program in front, or in the middle of the screen. A search in Norwegian and English, a Recent tab and nine group tabs; the pick is typed into the program in front with Unicode keyboard input. Tried in the test VM with Roda as the shell, in Notepad and in Windows Terminal: the key, search, a pick with Enter, a click and the arrow keys, a joined emoji and a flag, Esc and a click outside. Left out: GIFs, kaomoji, stickers, a skin tone picker and six joined emoji the font has no picture for. Not tried: the owner's own screens (several screens, scaling), a program run as administrator, programs that ignore Unicode keyboard input. Before this: 13 Dec the key opened the Programs menu; 19 Dec, evening, no panel with the app host either | 4270A |
 | Screen grab (Win+Shift+S) | Has | Roda's screen grabber; Win+Shift+T is a text extractor | 3d |
 | Touch keyboard | Missing ⚠ | Explorer's tray button starts it; nothing in Roda. 13 Dec: starting TabTip opened no window the test could see | - |
 | Touch and touchpad gestures | Untested ⚠ | Three- and four-finger gestures are Explorer's | - |
@@ -352,8 +353,9 @@ or the left and right panels, and a right-click menu on the rail.
 
 ## Roadmap for what is left (19 Dec 2026)
 
-A plan, not a schedule: nothing starts until the owner says so. Each of the 48 rows that is not Has is in exactly one
-stage. Sizes are the ones on the cards in `ROADMAP.md`; "-" means no card gives one.
+A plan, not a schedule: nothing starts until the owner says so. Each of the 46 rows that is not Has is in exactly one
+stage. Sizes are the ones on the cards in `ROADMAP.md`; "-" means no card gives one. On 24 Dec night light and the emoji
+panel were built (PRs #622 and #626) and left stage D.
 
 ### Stage A: try what is built (19 rows, no new code)
 
@@ -412,7 +414,7 @@ Most used every day first.
 | 9 | Now Playing on the menu bar | 1927A, small |
 | 10 | Minimise animation into the button | 872, medium |
 
-### Stage D: needs the owner's decision first (10 rows)
+### Stage D: needs the owner's decision first (8 rows)
 
 These can be put on one decision page while A and B run.
 
@@ -420,11 +422,9 @@ These can be put on one decision page while A and B run.
 | --- | --- |
 | Most used on top of the Programs menu | Where does the group go? (878; the counting is built) |
 | Win+X menu | Decided and built (3986A-3992A). VM 22 Dec: Win+X and Esc tried and work; right-click, Tools line, Admin lines, tools and blur not tried |
-| Emoji panel (Win+.) | Build one, or leave the key dead? |
 | Touch keyboard | Start Windows' own, build one, or go without? |
 | Battery saver, power mode | Power mode is decided and built (899). A battery saver switch in Roda, or is the Settings link enough? |
-| Night light | A switch in Roda, or is the Settings link enough, now that it opens? |
-| Mobile hotspot | As night light |
+| Mobile hotspot | A switch in Roda, or is the Settings link enough, now that it opens? |
 | Accessibility toggles | Which, if any? |
 | Wallpaper per screen, slideshow | Wanted at all? |
 | Thumbnail toolbar buttons | Wanted on the previews? |
