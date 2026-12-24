@@ -178,6 +178,7 @@ namespace Roda.Settings.Tests
             Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
 
             // Text made in code: until 24 Dec 2026 all three names gave Windows' own fonts instead.
+            _ = System.Windows.Application.Current;   // wakes the class that makes pack: addresses work; without it this passes only after certain other tests
             static string Face(System.Windows.Media.FontFamily family)
             {
                 new System.Windows.Media.Typeface(family, System.Windows.FontStyles.Normal, System.Windows.FontWeights.Normal, System.Windows.FontStretches.Normal)
