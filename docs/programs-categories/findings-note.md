@@ -34,7 +34,7 @@ The test PC has 144 Start Menu shortcuts (about 100 real programs once help, uni
 | Microsoft Store category | needs the network | a real category ("Productivity", "Music"...) per Store product, from the Store's catalog service | 12 Store apps here (Claude, WhatsApp, Terminal, WinDbg, Unity Hub, NVIDIA, Realtek...). Nothing on disk: the AppxManifest has no category |
 | freedesktop / Flathub categories | offline if baked in | the standard Linux categories (AudioVideo, Development, Graphics, Network, Office, System, Utility, Game) | cross-platform apps here (Firefox, VLC, Blender, Sigil, Git, Python, Opera, Chrome, Inkscape-type) are in Flathub. These could be copied once into Roda's built-in table, with the license noted; no network at run time |
 | Built-in table of well-known apps | yes | whatever we write | grows the 75 names. The best cover for common apps |
-| Nothing | - | - | Erlend's own apps (Dossier, PhotoCraft, WordCraft, PdfCraft, GridCraft, ArtCraft, JustManager, uniTerm, VMCreate) are in no catalog. They could carry their own category (an entry in a file next to the exe, or the shortcut's Description/AppUserModel properties), or be sorted once by hand |
+| Nothing | - | - | The owner's own apps (Dossier, PhotoCraft, WordCraft, PdfCraft, GridCraft, ArtCraft, JustManager, uniTerm, VMCreate) are in no catalog. They could carry their own category (an entry in a file next to the exe, or the shortcut's Description/AppUserModel properties), or be sorted once by hand |
 
 Rough cover on the test PC if combined (folder rules + choco tags + a bigger built-in table): about 80 of the ~100 real programs, all offline. Store categories and winget would add only a few more here, and both need the network.
 

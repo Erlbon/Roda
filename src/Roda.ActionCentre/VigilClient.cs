@@ -1,13 +1,15 @@
 // Roda addition (22 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 // Roda's side of Spoke-Vigil, the PC's watchman: starting vigil.exe and reading its answer. Roda loads none of Vigil's
-// code, so a new Vigil needs no new Roda. The JSON is the one Vigil's README names; fields are only added. Never in RodaPE.
+// code, so a new Vigil needs no new Roda. The JSON is the one Vigil's docs/DEVELOPING.md names; fields are only added. Never in RodaPE.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -39,7 +41,21 @@ namespace Roda.ActionCentre
         public static VigilReport Startup(bool asNew) =>
             asNew ? Run("startup", "--live", "--no-boot", "--new") : Run("startup", "--live", "--no-boot");
 
-        public static VigilReport Parse(string json) => JsonSerializer.Deserialize<VigilReport>(json, Json);
+        public static VigilReport Parse(string json)
+        {
+            var answer = JsonSerializer.Deserialize<Answer>(json, Json);
+            return new VigilReport(answer.Notes, answer.Findings
+                .Select(f => new Finding(f.Id, f.Area, f.Mark, f.Title, InUsersLanguage(f), f.Where, f.Off)).ToList());
+        }
+
+        /// <summary>The joined reason is in no translation table; its parts are. A Vigil before 0.1.0.2 gives no parts.</summary>
+        private static string InUsersLanguage(AnswerFinding f) =>
+            f.Reasons?.Count > 0 ? string.Join(" ", f.Reasons.Select(AutoTranslate.Text)) : f.Reason;
+
+        private sealed record Answer(IReadOnlyList<string> Notes, IReadOnlyList<AnswerFinding> Findings);
+
+        private sealed record AnswerFinding(string Id, string Area, Mark Mark, string Title, string Reason, string Where,
+            TurnOffKey Off = null, IReadOnlyList<string> Reasons = null);
 
         private static VigilReport Run(params string[] args)
         {

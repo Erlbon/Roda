@@ -13,7 +13,7 @@ page disagree, the newer decision wins, and the page is corrected. The desktop b
 differences are in section 10.
 
 **For sessions working on Roda.** Many of the back-and-forth changes came from sessions recommending things from older
-documents in the repository rather than from the recent work (Erlend, 11 Dec 2026: "the sessions have been fighting me
+documents in the repository rather than from the recent work (the owner, 11 Dec 2026: "the sessions have been fighting me
 and recommending wrong things based on the repo, not the work done recently"). So, before recommending anything about
 Roda's look or use:
 
@@ -25,10 +25,10 @@ Roda's look or use:
 
 ## 1. The idea
 
-**The direction** (Erlend, 11 Dec 2026): "we want a streamlined, art deco - inspired look. Friendly, easier to
+**The direction** (the owner, 11 Dec 2026): "we want a streamlined, art deco - inspired look. Friendly, easier to
 navigate by an novice user than Windows or Linux. We want a distinct seperate graphical identity to Windows."
 
-**The first rule: make shit just work (MSJW)** (Erlend, 11 Dec 2026: "Design principles msjw - make shit just work.
+**The first rule: make shit just work (MSJW)** (the owner, 11 Dec 2026: "Design principles msjw - make shit just work.
 Don't be cruel to the user when we can fix events with code."). When Roda can handle something in code, it does, and
 does not hand it to the user:
 
@@ -59,7 +59,7 @@ More tests follow for every part:
 - **Nothing another company owns.** Overlap with other systems, Apple's included, is fine; what a company owns in law
   stays out (below).
 
-**Android as on the phone.** Erlend, 11 Dec 2026: "We need to keep the android experience the same as on the phone.
+**Android as on the phone.** The owner, 11 Dec 2026: "We need to keep the android experience the same as on the phone.
 Msjw". An Android app in Roda behaves as it does on the person's phone: found and installed the way they know, its
 own name and icon, phone-shaped, the back, home and recent-apps moves, its notifications where Roda's notices go,
 updates that happen by themselves, sign-ins and data that stay. Nothing about the engine shows (Aesop Fenestra, Waydroid,
@@ -67,18 +67,18 @@ updates that happen by themselves, sign-ins and data that stay. Nothing about th
 in plain words, never by letting it crash. What this asks of Roda, and where it falls short today: ROADMAP 3ad, "As on
 the phone".
 
-**Roda, Egypt: 1920s by design.** Erlend, 11 Dec 2026: "Roda, Egypt - it is very 1920s by design." Roda is named
+**Roda, Egypt: 1920s by design.** The owner, 11 Dec 2026: "Roda, Egypt - it is very 1920s by design." Roda is named
 after Roda Island in Cairo, as the fork of Cairo Desktop, and art deco had an Egyptian strand of its own after
 Tutankhamun's tomb was opened in 1922: stepped pyramid forms, the sun's rays, lotus and papyrus fans, gold on a dark
 ground. So the name and the look already agree. Sources to draw from, as ornament and never as costume: stepped forms
 (the volume wedge already is one), the sunburst, and the island's own Nilometer, a stepped well around a measuring
 column, which reads like a level meter. Shapes are taken and drawn in Roda's own lines; no pictures or hieroglyphs.
 
-**Corners and ornament (2722, 2723).** Erlend, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
+**Corners and ornament (2722, 2723).** The owner, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
 cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin double lines mark structure: the top of
 a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
 
-**Circles where possible.** Erlend, 11 Dec 2026: "Also note a circular theme where possible". Roda is a wheel, so the
+**Circles where possible.** The owner, 11 Dec 2026: "Also note a circular theme where possible". Roda is a wheel, so the
 circle is its own shape. Round icon buttons were shown on the corners page (2724) and not taken for now: "2724: no
 circles", "I am not sold on round icons yet". The wheel, switches and dials stay round; icon buttons take the cut
 corners like every other box. Open to come back to.
@@ -89,7 +89,7 @@ amber; the type is Jost, drawn after Futura (2720, 2721; PR #118). What pulls ag
 only (2616A; a setting for names beside them is built, off by default, 2680A); the Settings menu follows Windows' own tree and words (3u). How the direction is made concrete is open
 (section 11).
 
-**Borrowed from elementary OS** (Erlend, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental
+**Borrowed from elementary OS** (the owner, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental
 desktop for Linux"). Its principles, not its look and not its code: elementary is GPL, so ideas only (ROADMAP 5). From
 its Human Interface Guidelines (docs.elementary.io/hig, read 11 Dec 2026):
 
@@ -110,7 +110,7 @@ its Human Interface Guidelines (docs.elementary.io/hig, read 11 Dec 2026):
 Where Roda differs from elementary today: sentence case on buttons and menus ("Show desktop", "Window list"), where
 elementary uses title case; three dots ("Add APK...") where elementary uses the single ellipsis character.
 
-**The line with other systems is a legal one** (Erlend, 11 Dec 2026: "as long as it is not a look apple owns legally, I
+**The line with other systems is a legal one** (the owner, 11 Dec 2026: "as long as it is not a look apple owns legally, I
 do not care one bit if we overlap"; this replaces his earlier note the same day that getting too close to other
 systems, mainly Apple's, was the pitfall). Overlap in layout, ideas or style is fine: Roda's menu bar on top, the front
 program's name in bold (1925A), menu-bar items boxed only on hover (2590A) and a status panel on the right all stand
@@ -124,7 +124,7 @@ near macOS, and that is no problem. What stays out is what a company owns:
 When a part leans on a known look, check before it ships. The identity goal against Windows (above) is a choice of
 look, not a legal line, and still holds.
 
-**Old desktops are a source** (Erlend, 11 Dec 2026: "I am a fan of outdated and ancient os desktops and technology.
+**Old desktops are a source** (the owner, 11 Dec 2026: "I am a fan of outdated and ancient os desktops and technology.
 Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the table"). Take a good
 part from an old system and make it Roda's (the stepped wedge of the volume
 control, 3ag, is the example he likes), keeping out what someone still owns (above). Places to look, ideas only unless
@@ -132,7 +132,7 @@ the licence allows more
 (`docs/INSPIRATION.md`, "Old desktops"): BeOS and Haiku, Amiga Workbench, OS/2 Warp's Workplace Shell, RISC OS, SGI's
 IRIX desktop, CDE, GEM, QNX Photon, and old hardware itself (hi-fi meters, dials, stepped controls).
 
-**Depth shows what can be pressed** (Erlend, 11 Dec 2026: "The osx look was always the very best they had, I cannot
+**Depth shows what can be pressed** (the owner, 11 Dec 2026: "The osx look was always the very best they had, I cannot
 fathom why they threw It away", then "yes, add the depth principle" and "I love the depth"). What the old Mac OS X look did best was tell a
 person what they could press without reading or hovering. That serves the novice test above, so Roda keeps it:
 
@@ -149,12 +149,12 @@ Already this way: Metal Light draws its buttons raised, lit from above (`#F2F3F5
 bottom, framed `#9AA0A8`). Free to take under the legal line: the principle. Staying out: Apple's own Aqua drawings,
 pinstripes and brushed-metal textures as Apple made them.
 
-On the bars, depth and flat go together. Erlend, 11 Dec 2026: "The ux review said we should not have buttons in the top
+On the bars, depth and flat go together. The owner, 11 Dec 2026: "The ux review said we should not have buttons in the top
 all the time. So I tried to do that, it only took the folders, but not the system menus. That was the flat part I
 referred to. When hovering, they should have depth". So the menu bar's buttons are flat at rest (2590A: no button shown
 all the time) and raised under the pointer; this is what 2590A meant, not a reversal of it. "They should be flat" (10 Dec)
 meant flat at rest. Flat needs room: "the first flat version had no distance between the icons. It gave me the choice of
-box or bad. There needs to be a minimum width" (Erlend, 11 Dec 2026). So the box is never the cure for crowding; the
+box or bad. There needs to be a minimum width" (the owner, 11 Dec 2026). So the box is never the cure for crowding; the
 minimum width and gap in section 4 are. PR #117 fixes the system menus (Roda, Programs, Places, Machines, Settings), which came back boxed
 whenever the theme was loaded again, and draws the raised and pushed-in looks (theme keys `MenuHeaderButtonRaised` and
 `MenuHeaderButtonSunken`).
@@ -195,8 +195,8 @@ Not surfaces of their own: the menus that open from the menu bar, Roda settings 
 
 ## 2b. The Garrio window: the approved design
 
-Erlend, 21 Dec 2026, of the mockup below: "we can do some adjustments here and there, but in general - that is the approved
-desing". It is the target for the window; a later drawing does not replace it unless Erlend says so. Its names and messages
+The owner, 21 Dec 2026, of the mockup below: "we can do some adjustments here and there, but in general - that is the approved
+desing". It is the target for the window; a later drawing does not replace it unless the owner says so. Its names and messages
 are invented.
 
 ![The approved Garrio window](design/garrio-window.png)
@@ -207,7 +207,7 @@ into order, and each has folders for its groups, Discord's servers, what Messeng
 with nothing for a month; the window stays titled Garrio (3970B); minimise, maximise and close are three small Roda-drawn buttons at the far right,
 flat until the pointer is on them (3971C); a message's bubble, cut at 6 px (3972B), has icons in its upper right corner while the pointer
 is on it: copy, and on your own messages a bin that asks before deleting for everyone (3973B) and, decided 22 Dec 2026, also removes your own message's words, photos and files from the history on this PC (messages others delete stay in history as before); Reply is a folded arrow in its lower right corner (22 Dec 2026, in place of the word beside it); groups are listed under their own "Groups" heading; a pencil beside a chat's name gives it your own name, kept on this PC; one settings button, an icon with no word, opens a menu with the accounts, the
-chat history and "Turn chats off" / "Turn chats on" (3970B), in place of "Accounts" (Erlend: "Yes, that seems more intuitive"). The bottom line says "Powered by libpurple"; a click on libpurple opens "About Garrio" (also in the settings menu): what libpurple is with its homepage and source code, what Garrio builds on and who made it, and what we did ourselves (Erlend, 23 Dec 2026). "Add account" offers WhatsApp, Messenger and Discord only, with a field only for WhatsApp's phone number. An account's light is a circle split in its service's two colours, grey while not signed on, red when something is wrong (3 options drawn, B picked 22 Dec 2026); no logos. Each account row is light, service, your name, and icons for settings, sign out and remove. A Facebook reel or video link gets a play button in its bubble; it plays in a small window of its own, in private, and nothing is fetched from Facebook before the button is pressed (22 Dec 2026). A web address in a message is underlined and opens with a click. Reactions stand as small rounded tags under the bubble, yours with the accent around it. A Discord server lists only the rooms ticked under "Choose rooms..." at the end of its folder; before a choice is made, those already opened (23 Dec 2026, Erlend: "we need to choose the few rooms we actually need"). Decided 23 Dec 2026: your own groups of accounts (Work, Play) stand on a strip at the far left, "All" on top, one button "Groups" at its foot for adding and changing them; the strip, the chat list, the chat's header, the messages and the writing field are separate cut-corner panels in brushed metal, 8 px apart on darker metal, closed up in a small window; each chat shows its last message and time; the drop field shows only while files are dragged. A group can have active hours: a round 24-hour dial with 0 at the top (drag either end of the arc, tick the days), a thin ring round its icon on the strip, never times written there; outside them it rests (dimmed, not counted, out of "All", still open to read) and "One more hour" wakes it. A group turned off signs its accounts off and leaves "All". Removing one keeps its accounts and has an Undo. A photo opens large over the chat, with its neighbours in a strip below, the arrow keys to step and Esc to go back (3975A); a video plays in its message (3974A), and large in that same view, with the ffmpeg that comes with the engine. A WhatsApp call has a window of its own (3976A), which opens when it rings even if the chat window is closed; the phone and camera buttons in the chat's header show only with an engine that has calls. A call from an account in a resting group shows without ringing (23 Dec 2026). "Mute" is not built: Garrio makes no
+chat history and "Turn chats off" / "Turn chats on" (3970B), in place of "Accounts" (the owner: "Yes, that seems more intuitive"). The bottom line says "Powered by libpurple"; a click on libpurple opens "About Garrio" (also in the settings menu): what libpurple is with its homepage and source code, what Garrio builds on and who made it, and what we did ourselves (the owner, 23 Dec 2026). "Add account" offers WhatsApp, Messenger and Discord only, with a field only for WhatsApp's phone number. An account's light is a circle split in its service's two colours, grey while not signed on, red when something is wrong (3 options drawn, B picked 22 Dec 2026); no logos. Each account row is light, service, your name, and icons for settings, sign out and remove. A Facebook reel or video link gets a play button in its bubble; it plays in a small window of its own, in private, and nothing is fetched from Facebook before the button is pressed (22 Dec 2026). A web address in a message is underlined and opens with a click. Reactions stand as small rounded tags under the bubble, yours with the accent around it. A Discord server lists only the rooms ticked under "Choose rooms..." at the end of its folder; before a choice is made, those already opened (23 Dec 2026, the owner: "we need to choose the few rooms we actually need"). Decided 23 Dec 2026: your own groups of accounts (Work, Play) stand on a strip at the far left, "All" on top, one button "Groups" at its foot for adding and changing them; the strip, the chat list, the chat's header, the messages and the writing field are separate cut-corner panels in brushed metal, 8 px apart on darker metal, closed up in a small window; each chat shows its last message and time; the drop field shows only while files are dragged. A group can have active hours: a round 24-hour dial with 0 at the top (drag either end of the arc, tick the days), a thin ring round its icon on the strip, never times written there; outside them it rests (dimmed, not counted, out of "All", still open to read) and "One more hour" wakes it. A group turned off signs its accounts off and leaves "All". Removing one keeps its accounts and has an Undo. A photo opens large over the chat, with its neighbours in a strip below, the arrow keys to step and Esc to go back (3975A); a video plays in its message (3974A), and large in that same view, with the ffmpeg that comes with the engine. A WhatsApp call has a window of its own (3976A), which opens when it rings even if the chat window is closed; the phone and camera buttons in the chat's header show only with an engine that has calls. A call from an account in a resting group shows without ringing (23 Dec 2026). "Mute" is not built: Garrio makes no
 sound or notification to switch off yet.
 
 ## 3. Names
@@ -251,12 +251,12 @@ there and here.
 | Program panel | 260; 440 while an Android app is docked | `AppBarPanel.PanelWidthDip` (1819A, 2665A) |
 | Borderline | 10 | `EdgeStrip.StripWidthDip` (1795A, 2545) |
 
-**Type.** Jost, for text and titles alike (2720: Jost, 2721: same as text; Erlend, 11 Dec 2026; PR #118). It is built
+**Type.** Jost, for text and titles alike (2720: Jost, 2721: same as text; the owner, 11 Dec 2026; PR #118). It is built
 into Roda.Common (SIL Open Font License), so it ships with Roda on any system; Segoe UI and Tahoma stay behind it only
 for characters Jost lacks (`GlobalFontFamily`, `DialogFontFamily`; in code `RodaFonts.Text`). Was Calibri. Still
 Microsoft's and to be replaced before a free system (ROADMAP 5): Bahnschrift on the watch faces, Segoe Fluent Icons for
 glyphs, Consolas for code. Text at 11 px and below is in Atkinson Hyperlegible Next, the Braille Institute's face made
-for reading small (2725; Erlend, 11 Dec 2026: "2725: Atkinson Hyperlegible Next", "I think that is a sensible approach";
+for reading small (2725; the owner, 11 Dec 2026: "2725: Atkinson Hyperlegible Next", "I think that is a sensible approach";
 PR #120). Also built in and free (SIL Open Font License); `SmallFontFamily` in the themes, `RodaFonts.Small` in code.
 A new small text names it; code text keeps Consolas. Sizes from the theme: 33 large title, 20 medium
 title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
@@ -269,7 +269,7 @@ share one look and one set of keys (1794C). "Follow Windows' light/dark setting"
 (1875B, 1876A). Each theme has a see-through step, Off to Strong (1879B; Glass starts at Strong): it covers the bars
 and, since 2880A-2882A (12 Dec 2026), the ground of the system menus, with blur behind. Boxes in a menu stay solid.
 
-**Metal Light is the one in daily use** (Erlend, 11 Dec 2026: "My daily driver lately has been the metal light theme").
+**Metal Light is the one in daily use** (the owner, 11 Dec 2026: "My daily driver lately has been the metal light theme").
 So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
 brushed aluminium bar `#E4E6EA` to `#C3C7CD` with a `#8E949C` edge, raised buttons `#F2F3F5` to `#D3D6DB` framed
 `#9AA0A8`, text `#1D2330`, grey `#5A616C`, and blued steel `#3C5F86` as the accent.
@@ -294,14 +294,14 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | State | How it looks | Card |
 |---|---|---|
 | Rest | Menu bar: flat (no box, no border, 2590A). Window bar: gently raised (`RodaBarRise` + `RodaBarLine`, 2900A) so open windows read immediately as pressable buttons | 2590A, 2900A |
-| Hover | Raised, lit from above (`MenuHeaderButtonRaised`), with the theme's hover frame on both bars, unless the theme sets its own (`RodaIconHover`, below); the window button's close cross shows | 2590A, 2900A, Erlend 11 Dec 2026 (PR #117), 2591A, 3280D |
+| Hover | Raised, lit from above (`MenuHeaderButtonRaised`), with the theme's hover frame on both bars, unless the theme sets its own (`RodaIconHover`, below); the window button's close cross shows | 2590A, 2900A, the owner 11 Dec 2026 (PR #117), 2591A, 3280D |
 | Open (its menu or flyout is open) | Pushed in (`MenuHeaderButtonSunken`), with the open frame, kept while open | 2590A, the depth principle (PR #117) |
 | Switched on (the pin pinned, a timer running, do not disturb, presenting) | The active plate (`RodaBarActive` + `RodaBarLine`) under the accent glyph | 3282A |
 | Active (the window in front) | Its window button gets the accent-topped box (`RodaBarActive` + `RodaBarAmber`), and keeps its close cross | 2591A; `RodaBar.xaml` |
 | Minimised | The whole window button dimmed; no italics | 2595A |
 | Not responding, asking for attention, just opened | States of a window button | `RodaBar.xaml` (questions 110-120) |
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
-| Pinned closed (the status panel) | The pin put in while only the rail shows: the screen's edge does not open the panel, and windows keep the room. The bell and the panel's key still open it, with the pin out until it closes | Pinned closed: Erlend, 23 Dec 2026. That the bell and the key still open it: chosen while building, not his ruling |
+| Pinned closed (the status panel) | The pin put in while only the rail shows: the screen's edge does not open the panel, and windows keep the room. The bell and the panel's key still open it, with the pin out until it closes | Pinned closed: the owner, 23 Dec 2026. That the bell and the key still open it: chosen while building, not his ruling |
 | Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
 | Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls | 13 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |

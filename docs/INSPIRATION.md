@@ -1,6 +1,6 @@
 # Projects to look at for inspiration
 
-Projects Erlend has flagged to look at, and possibly be inspired by. Nothing here is decided.
+Projects the owner has flagged to look at, and possibly be inspired by. Nothing here is decided.
 Licence rule (ROADMAP.md section 5): MIT, BSD and Apache code may be ported with its notice;
 GPL, LGPL and AGPL code is ideas only, or runs as a separate engine (its own .exe and repo).
 
@@ -71,16 +71,16 @@ those are the upcycles, like BitShelter.
 
 ## Other systems' apps on Windows (added 9 Dec 2026)
 
-Erlend remembered "projects for running Mac apps on Windows and Android apps on Windows".
+The owner remembered "projects for running Mac apps on Windows and Android apps on Windows".
 These are the likely ones (found by web search 9 Dec 2026; repos and licences not yet checked):
 
-- WSM, Windows Subsystem for macOS (https://github.com/mxhm11cr/wsm): confirmed by Erlend
+- WSM, Windows Subsystem for macOS (https://github.com/mxhm11cr/wsm): confirmed by the owner
   9 Dec 2026 as the one he meant. Apache-2.0, C++, about 6.2k stars, active (checked 9 Dec
   2026), so its code may be ported with its notice. Runs a headless macOS virtual
   machine in the background and shows its apps as Windows windows, like WSLg; a virtual GPU
   turns Metal into Vulkan. Release 0.2.4 on 4 Dec 2026. Apple's licence terms say macOS
   is for Apple hardware only. What Apple's terms say and what the law lets Apple enforce are
-  not the same thing (Erlend, 9 Dec 2026); not a blocker.
+  not the same thing (the owner, 9 Dec 2026); not a blocker.
 - Uncorked (https://github.com/grubwire/Uncorked): came up in the same search, not looked at.
 - WSA-Next (wesmar, https://github.com/wesmar/wsa-next, MIT for its own code): Android 15 from AOSP
   on Microsoft's WSA 2407 Windows host, which still works; Google Play in its main release. Read
@@ -88,7 +88,7 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
 - WSABuilds (https://github.com/MustardChef/WSABuilds): community builds of the original WSA
   with Google apps and root; its README reports crashes on newer Windows 11 builds.
 - Waydroid (https://github.com/waydroid/waydroid; write-up
-  https://www.opensourceprojects.dev/post/waydroid): confirmed by Erlend 9 Dec 2026 as the
+  https://www.opensourceprojects.dev/post/waydroid): confirmed by the owner 9 Dec 2026 as the
   Android project he meant ("It seems it is linux. Let us see what we can reuse").
   GPL-3.0, Python, about 12.7k stars, release 1.6.3 on 28 May 2026 (checked on GitHub).
   Runs a full Android 13 (LineageOS-based) in a Linux container, not a VM; apps can open as
@@ -100,7 +100,7 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   Android images are mostly Apache-2.0 (from AOSP) with some GPL-2.0 parts. Not checked yet:
   whether WSL 2's kernel can carry what Waydroid needs (Android's binder), which decides WSL
   against a VM. Its docs also name a paid licence as an option.
-- WineDroid (https://github.com/sohzm/winedroid; added 10 Dec 2026, Erlend: "can we utilize
+- WineDroid (https://github.com/sohzm/winedroid; added 10 Dec 2026, the owner: "can we utilize
   something like this?" for Android apps, since the status panel and the program panel are
   "android-adjacent in functionality"). GPL-3.0-only (its LICENSE file says "version 3
   only"; GitHub shows NOASSERTION), Rust, about 545 stars, last push 10 Dec 2026, not
@@ -131,7 +131,7 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   For borrowing Android's own panel design, see the next section.
   Decided 10 Dec 2026, card 2598B: WineDroid is to be **ported to native Windows x64** in a
   fork of our own, as a component: GPL-3.0-only, its own repo and process, an outside engine
-  under Spoke-Quadrum, never a DLL inside Roda (Erlend: "If we want to use it as component,
+  under Spoke-Quadrum, never a DLL inside Roda (the owner: "If we want to use it as component,
   it needs to be B"; A, its Linux build in WSL 2, was not chosen: "To test? We already did
   that"). The work found in its source on 10 Dec 2026 (about 340,000 lines of Rust):
   - the JIT's memory calls (`jit.rs`, Unix `mmap`): small, or the JIT off at first;
@@ -153,7 +153,7 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
 
 ## Android's own panels, taken from its code: AOSP (added 10 Dec 2026)
 
-Erlend, 10 Dec 2026: the status panel and the program panel are "android-adjacent in
+The owner, 10 Dec 2026: the status panel and the program panel are "android-adjacent in
 functionality"; "also add the idea about using android gui ideas directly from the code".
 
 The idea: take the GUI ideas straight from Android's source instead of copying them from
@@ -186,7 +186,7 @@ other licences.
 
 ## CSV and SQL client (need, added 9 Dec 2026)
 
-Erlend: "some kind of csv/sql client for the Spoke-Quadro interface against databases. Since
+The owner: "some kind of csv/sql client for the Spoke-Quadro interface against databases. Since
 this is what I work with daily, I would also like it to become good." He will put effort in.
 Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 2026.
 
@@ -203,14 +203,14 @@ Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 
   files, fast on millions of rows, and can attach PostgreSQL, MySQL and SQLite. The engine
   for the CSV half.
 - DuckLake (https://github.com/duckdb/ducklake): MIT, a DuckDB extension, about 3.4k stars,
-  active. Erlend, 9 Dec 2026: "why not put ducklake in it?" Yes. A data lake format: the
+  active. The owner, 9 Dec 2026: "why not put ducklake in it?" Yes. A data lake format: the
   data sits as Parquet files in a plain folder, and a small catalog database (DuckDB, SQLite or
   PostgreSQL) records every change. That gives snapshots and time travel (query a table as it
   was last week), and transactions over many files. Use: an opt-in local "workspace" where
   pulls from databases and saved results are kept as versioned tables (CSV stays the main
   file; see "CSV stays the main local file"). It also links to the
   local versioning need below (versions of data, not just of files).
-  Erlend, 9 Dec 2026: "Ducklake looks like a shoo-in, unless there are reasons not to."
+  the owner, 9 Dec 2026: "Ducklake looks like a shoo-in, unless there are reasons not to."
   No reason not to; five things to design for:
   1. Only DuckDB reads it. Databricks and Snowflake will not open a DuckLake, so sharing
      goes out as Parquet or CSV (both read everywhere).
@@ -226,9 +226,9 @@ Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 
      should pin the DuckDB version and ship the extension itself, so it works offline.
 - Microsoft.Data.SqlClient (https://github.com/dotnet/SqlClient, MIT): SQL Server.
 
-### Drivers for the databases Erlend works with
+### Drivers for the databases the owner works with
 
-Erlend, 9 Dec 2026: "I work with databricks, snowflake, MSSQL, IBM Netezza, Oracle - but
+The owner, 9 Dec 2026: "I work with databricks, snowflake, MSSQL, IBM Netezza, Oracle - but
 anything can happen." So: these five first, and a way in for anything else. Checked on GitHub
 9 Dec 2026.
 
@@ -261,12 +261,12 @@ anything can happen." So: these five first, and a way in for anything else. Chec
 - Harlequin (https://github.com/tconbeer/harlequin): MIT, Python. Terminal SQL IDE on DuckDB.
 - Antares SQL (https://github.com/antares-sql/antares) and Sqlectron
   (https://github.com/sqlectron/sqlectron): MIT, small SQL clients.
-- VisiData (https://github.com/saulpw/visidata): GPL-3.0, Python, ideas only. Erlend: "an
+- VisiData (https://github.com/saulpw/visidata): GPL-3.0, Python, ideas only. The owner: "an
   interesting reference in that regard, but not really bullseye". Ideas: everything from the
   keyboard, a column's frequency table in one key, quick pivots and joins, opens almost any
   file type.
 - Ideas only (GPL or unclear licence): DbGate (GPL-3.0), HeidiSQL (GPL-2.0), Beekeeper
-  Studio, DB Browser for SQLite, SQLiteStudio. SmoothCSV, which Erlend already uses.
+  Studio, DB Browser for SQLite, SQLiteStudio. SmoothCSV, which the owner already uses.
 
 ### Features to aim for
 
@@ -282,7 +282,7 @@ anything can happen." So: these five first, and a way in for anything else. Chec
   table with time travel; CSV files stay as they are.
 - Connections kept in Windows Credential Manager, never in a plain file.
 
-### CSV stays the main local file (Erlend, 9 Dec 2026)
+### CSV stays the main local file (the owner, 9 Dec 2026)
 
 "I like the idea of keeping csv as the main files locally. that suits my idea of thinking."
 Local data lives as CSV files the user can open anywhere. DuckDB queries them in place.
@@ -292,7 +292,7 @@ the work databases and saved results; anything in it can be exported back to CSV
 
 ## Spreadsheet: an Excel alternative (need, added 9 Dec 2026)
 
-Erlend: "We do need some kind of excel alternate". Sits with the CSV and SQL client: the same
+The owner: "We do need some kind of excel alternate". Sits with the CSV and SQL client: the same
 CSV files, opened as a sheet with formulas, or queried with SQL. Licences checked on GitHub
 9 Dec 2026.
 
@@ -326,7 +326,7 @@ CSV files, opened as a sheet with formulas, or queried with SQL. Licences checke
   mirror as GPL-3.0). ONLYOFFICE (AGPL-3.0) and Gnumeric: ideas only. HyperFormula: GitHub
   cannot read its licence (GPL or paid, as far as known), ideas only.
 
-### Direction: ReoGrid + Grist (Erlend, 9 Dec 2026)
+### Direction: ReoGrid + Grist (the owner, 9 Dec 2026)
 
 "Reogrid + Grist is looking like what I want." ReoGrid gives the sheet on screen (C#,
 upcycled); Grist gives the model behind it: typed columns, one formula per column instead of
@@ -345,7 +345,7 @@ column formulas and links go in a small side file next to the CSV.
 
 ## Info screen on an old Android phone: PhoneBox (added 9 Dec 2026)
 
-Erlend: "something I want to approach - to use an old android phone as an infoscreen - like a
+The owner: "something I want to approach - to use an old android phone as an infoscreen - like a
 'info room'".
 
 - Link: https://ersinkoc.github.io/phonebox/ (repo https://github.com/ersinkoc/phonebox)
@@ -372,7 +372,7 @@ Erlend: "something I want to approach - to use an old android phone as an infosc
 
 ## Containers: Kiri, a Docker Desktop replacement (added 9 Dec 2026)
 
-Erlend: "Add Kiri - rust docker desktop replacement".
+The owner: "Add Kiri - rust docker desktop replacement".
 
 - Link: https://github.com/libracoder/kiri (write-up: https://www.opensourceprojects.dev/post/kiri)
 - Licence: Apache-2.0 (checked on GitHub 9 Dec 2026). Its Linux guest kernel is GPL-2.0, and
@@ -394,7 +394,7 @@ Erlend: "Add Kiri - rust docker desktop replacement".
 
 ## Identity: Leapp, for Spoke-Ego (added 9 Dec 2026)
 
-Erlend: "This one seems to be made for the new Spoke-Ego" (ROADMAP.md section 3z).
+The owner: "This one seems to be made for the new Spoke-Ego" (ROADMAP.md section 3z).
 
 - Link: https://github.com/Noovolari/leapp (write-up: https://www.opensourceprojects.dev/post/leapp)
 - Licence: MPL-2.0 (checked on GitHub 9 Dec 2026). MPL is copyleft per file: its own files
@@ -413,7 +413,7 @@ Erlend: "This one seems to be made for the new Spoke-Ego" (ROADMAP.md section 3z
 
 ## Code room: PI-Desktop (added 9 Dec 2026)
 
-Erlend: "This seems to be something like we are doing with Rooms-Code" (the Code room,
+The owner: "This seems to be something like we are doing with Rooms-Code" (the Code room,
 ROADMAP.md 2530A; Spoke-Struo).
 
 - Link: https://github.com/vastsa/PI-Desktop (write-up: https://www.opensourceprojects.dev/post/pi-desktop)
@@ -435,7 +435,7 @@ ROADMAP.md 2530A; Spoke-Struo).
 
 ## Screenshot compression: Caesium (added 9 Dec 2026)
 
-Erlend: "This seems especially well for the compression of screenshots" (Spoke-Percipio).
+The owner: "This seems especially well for the compression of screenshots" (Spoke-Percipio).
 
 - Links: https://github.com/Lymphatus/caesium-image-compressor (the app; write-up
   https://www.opensourceprojects.dev/post/caesium-image-compressor) and
@@ -453,7 +453,7 @@ Erlend: "This seems especially well for the compression of screenshots" (Spoke-P
 
 ## Local versioning system (need, added 9 Dec 2026)
 
-Erlend: "also need for a local versioning system". Both kinds matter; he meant A first.
+The owner: "also need for a local versioning system". Both kinds matter; he meant A first.
 
 ### A. Versions of ordinary files (the one he meant)
 
@@ -463,7 +463,7 @@ like Windows File History or Time Machine. Licences checked on GitHub 9 Dec 2026
 - BitShelter (https://github.com/alexis-/BitShelter): MIT, C#, "Snapshots & Backups for
   Windows", built on Volume Shadow Copy. Small (30 stars), last push April 2024. Same language
   as Roda and permissive, so its code can be ported.
-  Erlend, 9 Dec 2026: "a good fit for our upcycle approach", meaning we take it over and bring it
+  the owner, 9 Dec 2026: "a good fit for our upcycle approach", meaning we take it over and bring it
   back to life. What the README says: a tray Agent plus a Windows service; version history per
   file in Explorer's Previous Versions; snapshots on a flexible schedule; backups to other
   drives (zip/tar, encryption) still half done; .NET 6; "incompatible with Windows 11", and work
@@ -495,7 +495,7 @@ like Windows File History or Time Machine. Licences checked on GitHub 9 Dec 2026
 
 ## Design principles: elementary OS (added 11 Dec 2026)
 
-Erlend, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental desktop for
+The owner, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental desktop for
 Linux. The pitfalls that I see is getting too close to other os's, even if it is an outdated
 look, mainly apple os."
 
@@ -509,11 +509,11 @@ look, mainly apple os."
 
 ## Old desktops (added 11 Dec 2026)
 
-Erlend, 11 Dec 2026: "Note that I am a fan of outdated and ancient os desktops and technology.
+The owner, 11 Dec 2026: "Note that I am a fan of outdated and ancient os desktops and technology.
 Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the
 table." The rule is in `docs/design.md`, section 1: take parts and make them Roda's.
 made Roda's. Overlap with any system is fine; what a company owns in law (names, logos,
-registered designs, its icons, fonts and sounds) stays out (Erlend, 11 Dec 2026).
+registered designs, its icons, fonts and sounds) stays out (the owner, 11 Dec 2026).
 
 Licences below are from memory and are to be checked before any code is ported; until then,
 ideas only.
@@ -540,7 +540,7 @@ ideas only.
 
 ## Program updater: GithubLauncher (added 17 Dec 2026)
 
-Erlend, 17 Dec 2026: "Add this one for ideas for the program updater we have in program menu".
+The owner, 17 Dec 2026: "Add this one for ideas for the program updater we have in program menu".
 Roda's own updater is the Spokes page with `spokes.json` (ROADMAP 3011A: Update, Update all,
 Check now; 2319A and 3342A for the checksum rules).
 
@@ -565,7 +565,7 @@ Check now; 2319A and 3342A for the checksum rules).
 
 ## Program updater: Wintainium (added 17 Dec 2026)
 
-Found in a GitHub search on 17 Dec 2026 for the updater idea above; Erlend picked it from the list.
+Found in a GitHub search on 17 Dec 2026 for the updater idea above; the owner picked it from the list.
 
 - Link: https://github.com/Ay1man2/Wintainium
 - Licence: GPL-3.0 (checked on GitHub 17 Dec 2026), so ideas only for Roda.
@@ -589,7 +589,7 @@ Found in a GitHub search on 17 Dec 2026 for the updater idea above; Erlend picke
 
 ## Program updater: LocalDesktopStore (added 17 Dec 2026)
 
-Found in the same search; Erlend picked it.
+Found in the same search; the owner picked it.
 
 - Link: https://github.com/SysAdminDoc/LocalDesktopStore
 - Licence: MIT (checked on GitHub 17 Dec 2026), so code may be used with its notice.
@@ -611,7 +611,7 @@ Found in the same search; Erlend picked it.
 
 ## Web apps in the Programs menu: Everything (added 21 Dec 2026)
 
-Erlend, 21 Dec 2026: "Add this repo to candidates for download", then, after seeing that these
+The owner, 21 Dec 2026: "Add this repo to candidates for download", then, after seeing that these
 are web apps: "We should at least think of a way to add web apps to the start menu. Either
 marking them or making a second tab." Not a program updater source after all: there is nothing
 to download or compare.
@@ -649,10 +649,10 @@ to download or compare.
 
 ## Rooms with tabs: Slate (added 17 Dec 2026)
 
-Erlend, 17 Dec 2026, on the Games room (Otium): tabs per area (Steam, ScummVM, DOS, ares),
+The owner, 17 Dec 2026, on the Games room (Otium): tabs per area (Steam, ScummVM, DOS, ares),
 each tab with its own library, programs windowed inside their tab, and other programs not
 allowed to take the focus from the active tab (ROADMAP 2530A and section 3ao). Found in a GitHub
-search; Erlend picked it.
+search; the owner picked it.
 
 - Link: https://github.com/divyanshudhruv/slate
 - Licence: GPL-3.0 (checked on GitHub 17 Dec 2026), so ideas only for Roda.
@@ -675,8 +675,8 @@ search; Erlend picked it.
 
 ## Games room: Pavise, background programs while a game runs (added 17 Dec 2026)
 
-Erlend, 17 Dec 2026, the aim for rooms: avoid extra programs that eat RAM and power. Found in
-a GitHub search; Erlend picked it.
+The owner, 17 Dec 2026, the aim for rooms: avoid extra programs that eat RAM and power. Found in
+a GitHub search; the owner picked it.
 
 - Link: https://github.com/dulaiduwang003/Pavise-Game
 - Licence: GPL-3.0 (checked on GitHub 17 Dec 2026), so ideas only for Roda.
@@ -693,7 +693,7 @@ a GitHub search; Erlend picked it.
 
 ## Games room: Vela, a console-style launcher (added 22 Dec 2026)
 
-Erlend, 22 Dec 2026: "can we use some inspiration from this project?" (Games room). Choices
+The owner, 22 Dec 2026: "can we use some inspiration from this project?" (Games room). Choices
 go on the decision page "Roda: ideas from Vela" (cards 3980-3985, outside the repo).
 
 - Link: https://github.com/novaprod/Vela
