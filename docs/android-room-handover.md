@@ -56,7 +56,11 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   `launch --error-file <file>` (a file in the temp folder; never a pipe, since a program whose pipe reader has gone
   stops). Nothing waits on the UI thread. When the app ends and the file holds something, its first line is shown in
   Roda's message ("{0} closed because of an error: {1}") and the whole text goes to Roda's log. Without the word nothing
-  is shown, as before. An app started from its Start menu shortcut still shows nothing (F7, not built).
+  is shown, as before. An app started from its Start menu shortcut has no error file: Aesop Fenestra then shows a box of
+  its own (F7).
+- **An app is started once.** Presses on a tile while its app is being started do nothing (`_opening`): two copies would
+  share one data folder. Roda brings the window to the front when it is there, since a double-click's second press
+  otherwise leaves it behind the others.
 - **The question after `Roda.exe /add-apk` (F2, F5).** It is Roda's own message with Yes and No, and it comes to the front:
   the copy of Roda.exe that the double-click starts gives any process the right to set the foreground window before it
   signals the running Roda (`ApkSignal`), and a Roda message with buttons activates itself. Not tried with a real
@@ -67,9 +71,11 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - with an Aesop Fenestra that cannot keep data yet, the tick is set and greyed, and the dialog says so;
   - the shortcut and any pin go.
 - **"Android storage" in Places (2655A):** shown once an app has been added. It opens `C:\Roda\Android\storage`.
-- **"Get apps from F-Droid" (2669A, 4230A-4235A),** built 23 Dec 2026 against the stand-in below. It has not met a real
-  Aesop Fenestra with the `fdroid` command. `AppBarPanel.Store.cs` draws, `AndroidRoomService.Store.cs` works, and the rules
-  are `StoreRules` in `AndroidRoom.cs`.
+- **"Get apps from F-Droid" (2669A, 4230A-4235A),** built 23 Dec 2026 against the stand-in below. `AppBarPanel.Store.cs`
+  draws, `AndroidRoomService.Store.cs` works, and the rules are `StoreRules` in `AndroidRoom.cs`.
+  - Used in a Windows 11 virtual machine on 24 Dec 2026 with a real Aesop Fenestra (a build of 24 Dec 2026) and F-Droid's own
+    list: the newest list, search, an app's page, OpenCalc got and used, Meditation Timer updated with its data kept, one app
+    removed with its data and one without. Not tried there: a slow or broken line, a second screen, scaling above 100 %.
   - The line at the foot (4230A) says "Needs a newer Aesop Fenestra" when it is too old, and what is being fetched while the
     drawer is shown. A drawer with no apps, or no match, has a button to the same page.
   - The first fetch of F-Droid's list is a press on "Get the list (about 80 MB)". The size is a fixed text: Aesop Fenestra
@@ -88,14 +94,8 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
     having none for the rest of the run.
   - An answer to an older search is dropped. What is being fetched goes on when the page or the panel closes.
   - Each step says what it does and for how long, also when its size is not known, and can be stopped until it installs.
-
-## Not built yet (waiting on Aesop Fenestra, see the contract below)
-
-- **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
-  window" remembered per app. Needs Aesop Fenestra's borderless docked window (item 8).
-- **Updates of the apps from F-Droid (4233A): built against the stand-in.** The rows in "Roda and its parts", the tick and
-  the info page's line were drawn without a window (Metal Light and Dark) on 24 Dec 2026 and looked right. Not met a real
-  Aesop Fenestra. What is there:
+- **Updates of the apps from F-Droid (4233A).** Used in the same virtual machine on 24 Dec 2026: by itself with the tick on,
+  from "Get apps", and from "Roda and its parts".
   - With the tick "Update the apps by itself" at the foot of "Get apps" (on from the start), Roda looks once a day
     (`UpdateLook.cs`, `StoreRules.Look`) and updates the apps. An open app waits until it is closed. Taking the tick away
     stops what Roda began by itself.
@@ -104,6 +104,11 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - Nothing is looked for before F-Droid's list was fetched once by a press.
   - "Check now" looks at F-Droid too. "Roda and its parts" shows the apps with an update (`SettingsAndroidPanel.cs`), and
     "Update all" takes them after the parts and before Roda. An app's info page has "Update to ...".
+
+## Not built yet (waiting on Aesop Fenestra, see the contract below)
+
+- **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
+  window" remembered per app. Needs Aesop Fenestra's borderless docked window (item 8).
 - **Roda's Aesop Fenestra release (2657A):** needs the first release of Erlbon/aesop-fenestra with SHA256SUMS.
 
 ## What Roda asks of Aesop Fenestra (Erlbon/aesop-fenestra)

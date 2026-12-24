@@ -1522,7 +1522,7 @@ Erlend, 10 Dec 2026, on Android apps in the program panel: "I think we might hav
 
 Not choices, written down so they are not asked: a running app's button brings it forward instead of starting it again; a newer APK of an installed app updates it and keeps its data; nothing downloads without a yes (411).
 
-**"Get apps" (2669A), its details decided 23 Dec 2026, cards 4230-4235.** **Built** on Roda's side 23 Dec 2026, the updates (4233A) not finished, against a stand-in for Aesop Fenestra (`dev/aesopfenestra-stand-in`). It needs Aesop Fenestra's `fdroid` command (2653C) to work.
+**"Get apps" (2669A), its details decided 23 Dec 2026, cards 4230-4235.** **Built** on Roda's side 23 Dec 2026 and used in a virtual machine with a real Aesop Fenestra and F-Droid's list on 24 Dec 2026 (`docs/android-room-handover.md`). It needs an Aesop Fenestra with the `fdroid` command (2653C).
 
 | Card | What |
 |---|---|
@@ -1538,7 +1538,7 @@ rule is in `docs/design.md`, section 1). What it asks of the room, against what 
 
 | On the phone | In Roda today | The gap |
 |---|---|---|
-| Apps come from a store: search, tap Install | "Add APK..." (built); a "Get apps" view over F-Droid, open-source apps only (2669A, not built) | Most phone apps are only in Google Play, which is Google's and cannot ship with Roda. Open options to look at: microG (Apache-2.0, an open stand-in for Google's Play services) and a Play client such as Aurora Store (GPL; Google's terms to check first). Not decided |
+| Apps come from a store: search, tap Install | "Add APK..." (built); a "Get apps" view over F-Droid, open-source apps only (2669A, built) | Most phone apps are only in Google Play, which is Google's and cannot ship with Roda. Open options to look at: microG (Apache-2.0, an open stand-in for Google's Play services) and a Play client such as Aurora Store (GPL; Google's terms to check first). Not decided |
 | Google's services behind the apps: push notifications, sign-in, maps | None in Aesop Fenestra; none planned | Many apps fail or never notify without them. microG is the open candidate; how much of it Aesop Fenestra can carry is not known |
 | Apps that check the device (banks, ID apps, some streaming and games) | - | These refuse any device Google has not certified: Aesop Fenestra, Waydroid and WSA without Google's apps alike. They will not run in Roda. MSJW: Roda says so before installing, from the app's store page, not by a crash later |
 | The app's own name and icon | Decided (2658A, 2659A, Aesop Fenestra changes) | Inside Aesop Fenestra; not checked in this repository |
