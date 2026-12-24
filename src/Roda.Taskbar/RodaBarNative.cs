@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -157,34 +156,16 @@ namespace Roda.Taskbar
             PostMessage(h, WM_SYSCOMMAND, (IntPtr)command, IntPtr.Zero);
         }
 
-        // 871: End task ends the window's program at once, as Windows 11's taskbar and Task Manager do (unsaved work is
-        // lost). Never Roda itself, never Explorer (its file windows share one process with the desktop and the
-        // taskbar), never the host of the Store apps (all of them would go).
+        // 871: never Roda itself, never Explorer (its file windows share one process with the desktop and the taskbar),
+        // never the host of the Store apps (all of them would go).
         private static readonly string[] NeverEnd = { "explorer.exe", "ApplicationFrameHost.exe" };
 
-        internal static bool CanEndTask(IntPtr h, string exePath)
+        internal static bool CanEndNow(IntPtr h, string exePath)
         {
             uint pid = GetProcessId(h);
             if (pid == 0 || pid == OwnPid) return false;
             string file = string.IsNullOrEmpty(exePath) ? "" : Path.GetFileName(exePath);
             return !Array.Exists(NeverEnd, n => string.Equals(n, file, StringComparison.OrdinalIgnoreCase));
-        }
-
-        /// <summary>False when Windows refused (a program run as administrator while Roda is not, or one already gone);
-        /// the reason is in <paramref name="error"/>.</summary>
-        internal static bool EndTask(IntPtr h, out string error)
-        {
-            error = null;
-            try
-            {
-                using (var p = Process.GetProcessById((int)GetProcessId(h))) p.Kill();
-                return true;
-            }
-            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
-            {
-                error = ex.Message;
-                return false;
-            }
         }
     }
 }

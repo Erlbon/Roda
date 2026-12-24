@@ -430,7 +430,7 @@ namespace Roda.MenuBar
                 }
                 if (cat.Type != AppCategoryType.Standard || !cat.ShowInMenu || !editing && cat.IsHidden) continue;
                 List<ApplicationInfo> apps = Shown(cat, editing, elsewhere);
-                if (apps.Count == 0) continue;
+                if (apps.Count == 0 && !(editing && IsOwn(cat))) continue;   // an empty one of the user's own can still be deleted
 
                 // Roda addition (8 Dec 2026, 2375B 2376C): a group named by its freedesktop category is a section of its
                 // own, with its finer categories as grey group headings when it has more than eight programs

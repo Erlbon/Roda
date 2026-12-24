@@ -1,7 +1,9 @@
 // Roda addition (10 Dec 2026, the UX review, questions 2590-2595). Small guards for what Erlend decided about the look of
 // the bars, so a later change does not quietly bring the old look back.
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Xunit;
 
 namespace Roda.Settings.Tests
@@ -22,23 +24,29 @@ namespace Roda.Settings.Tests
             return Path.Combine(dir, Path.Combine(parts));
         }
 
+        /// <summary>Roda's own C# files but the tests: the path under src, the file's name and what it says.</summary>
+        private static IEnumerable<(string Rel, string Name, string Text)> CodeFiles()
+        {
+            string root = Path.GetDirectoryName(SrcPath("Roda.sln"));
+            foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
+            {
+                string rel = file.Substring(root.Length + 1);
+                if (!rel.Contains("Tests") && !rel.Contains("\\obj\\") && !rel.Contains("\\bin\\")) yield return (rel, Path.GetFileName(file), File.ReadAllText(file));
+            }
+        }
+
         // 21 Dec 2026: "one uniform look and behaviour per class of button". A file that builds a Button in code either styles
         // it (a Roda.Common/Buttons.xaml class), or builds a window that does (RodaDialogWindow, ButtonLook.Use), or is a
         // Settings page, which sits in SettingsUI's implicit RodaButton style. A new bare window would show Windows' grey box.
         [Fact]
         public void Buttons_built_in_code_get_a_Roda_button_class()
         {
-            string root = Path.GetDirectoryName(SrcPath("Roda.sln"));
             var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel" };   // RescuePanel is Windows Forms
             var styled = new System.Text.RegularExpressions.Regex(@"ButtonLook\.Use|RodaDialogWindow|UseStripStyle|StyleProperty|\bStyle\s*=|\.Style\b");
             var bare = new System.Collections.Generic.List<string>();
-            foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
+            foreach (var (rel, name, text) in CodeFiles())
             {
-                string rel = file.Substring(root.Length + 1);
-                if (rel.Contains("Tests") || rel.Contains("\\obj\\") || rel.Contains("\\bin\\")) continue;
-                string name = Path.GetFileName(file);
                 if (Array.Exists(settingsPages, p => name.StartsWith(p, StringComparison.Ordinal))) continue;
-                string text = File.ReadAllText(file);
                 if (System.Text.RegularExpressions.Regex.IsMatch(text, @"new (Button|ToggleButton)\b") && !styled.IsMatch(text)) bare.Add(rel);
             }
             Assert.True(bare.Count == 0, "Buttons built in code with no Roda button class: " + string.Join(", ", bare));
@@ -63,12 +71,9 @@ namespace Roda.Settings.Tests
                 ("RadioButton", window + @"|RodaRadioButton|SomeTab"),
             };
             var bare = new System.Collections.Generic.List<string>();
-            foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
+            foreach (var (rel, name, text) in CodeFiles())
             {
-                string rel = file.Substring(root.Length + 1);
-                if (rel.Contains("Tests") || rel.Contains("\\obj\\") || rel.Contains("\\bin\\")) continue;
-                if (Array.Exists(settingsPages, p => Path.GetFileName(file).StartsWith(p, StringComparison.Ordinal))) continue;
-                string text = File.ReadAllText(file);
+                if (Array.Exists(settingsPages, p => name.StartsWith(p, StringComparison.Ordinal))) continue;
                 foreach (var (kind, accepted) in kinds)
                     if (System.Text.RegularExpressions.Regex.IsMatch(text, @"new " + kind + @"\b") && !System.Text.RegularExpressions.Regex.IsMatch(text, accepted))
                         bare.Add(rel + " (" + kind + ")");
@@ -83,6 +88,37 @@ namespace Roda.Settings.Tests
                     if (!m.Value.Contains("Style=")) bare.Add(rel + " " + m.Value.Substring(0, Math.Min(50, m.Value.Length)));
             }
             Assert.True(bare.Count == 0, "Input controls with no Roda class: " + string.Join(", ", bare));
+        }
+
+        // 24 Dec 2026: a question or a message is RodaMessage. Windows' grey box is left for where Roda's look may not be there:
+        // a crash, the rescue panel, the watchdog, changing the Windows shell, and an APK opened while Roda is not running.
+        [Fact]
+        public void Roda_asks_in_its_own_dialog_not_in_Windows_box()
+        {
+            var windowsBox = new[] { "ApkSignal.cs", "RescuePanel.cs", "RodaApplication.xaml.cs", "ShellSwitch.cs", "Watchdog.cs" };
+            string elsewhere = string.Join(", ", CodeFiles().Where(f => f.Text.Contains("MessageBox.Show") && !windowsBox.Contains(f.Name)).Select(f => f.Rel));
+            Assert.True(elsewhere == "", "MessageBox.Show (use RodaMessage): " + elsewhere);
+        }
+
+        // 24 Dec 2026: the window that moves Roda's folder made an Application with no styles, so it stopped with an error
+        [Fact]
+        public void A_window_shown_without_the_desktop_gets_Rodas_styles()
+        {
+            string elsewhere = string.Join(", ", CodeFiles().Where(f => f.Text.Contains("new System.Windows.Application") && f.Name != "WebAppLauncher.cs").Select(f => f.Rel));
+            Assert.True(elsewhere == "", "An Application of its own (use WebAppLauncher.OneWindowApplication): " + elsewhere);
+        }
+
+        // 24 Dec 2026: Machines and Tasks were missing from "What is where"
+        [Fact]
+        public void What_is_where_has_a_line_for_every_menu_on_the_left_side()
+        {
+            string switches = Src("Roda.MenuBar", "MenuBarItemSwitches.cs"), window = Src("Roda", "WhatIsWhere.xaml.cs");
+            foreach (string id in Roda.Common.MenuBarItemOrder.Default.TakeWhile(id => id != Roda.Common.MenuBarItemOrder.Tray))
+            {
+                string name = typeof(Roda.Common.MenuBarItemOrder).GetFields().Single(f => f.IsLiteral && (string)f.GetRawConstantValue() == id).Name;
+                Assert.Contains("[MenuBarItemOrder." + name + "] =", switches);
+                Assert.Contains("case MenuBarItemOrder." + name + ":", window);
+            }
         }
 
         // 2722 2723 (11 Dec 2026): "Roda deco: 2722: cut · 2723: double lines · 2724: no circles". The bars, menus and
@@ -140,6 +176,17 @@ namespace Roda.Settings.Tests
                 Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-" + weight + ".ttf")), weight);
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
             Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
+
+            // Text made in code: until 24 Dec 2026 all three names gave Windows' own fonts instead.
+            static string Face(System.Windows.Media.FontFamily family)
+            {
+                new System.Windows.Media.Typeface(family, System.Windows.FontStyles.Normal, System.Windows.FontWeights.Normal, System.Windows.FontStretches.Normal)
+                    .TryGetGlyphTypeface(out var face);
+                return face.FamilyNames[System.Globalization.CultureInfo.GetCultureInfo("en-US")];
+            }
+            Assert.Equal("Atkinson Hyperlegible Next", Face(Roda.Common.RodaFonts.Small));
+            Assert.Equal("Jost", Face(Roda.Common.RodaFonts.Text));
+            Assert.Equal("Atkinson Hyperlegible Mono", Face(Roda.Common.RodaFonts.Mono));
 
             // Every 9 to 11 px text in these files names the small face on the same element.
             var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"(9|10|10\\.5|11)\"[^>]*>");

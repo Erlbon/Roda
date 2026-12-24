@@ -1,9 +1,11 @@
 using Roda.Clock;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -57,13 +59,16 @@ namespace Roda.ActionCentre
             var tabs = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(2), Margin = new Thickness(0, 0, 0, 10) };
             tabs.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             tabs.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            var tabGrid = new UniformGrid { Rows = 1 };
+            var tabGrid = new Grid();   // each as wide as its word: four equal parts cut "Stopwatch" and "Stoppeklokke"
             foreach (TimersTab t in new[] { TimersTab.Timer, TimersTab.Stopwatch, TimersTab.Alarms, TimersTab.Counts })
             {
-                var b = new Button { Content = t.ToString() };
+                if (tabGrid.Children.Count > 0) tabGrid.ColumnDefinitions.Add(new ColumnDefinition());
+                tabGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var b = new Button { Content = t.ToString(), Padding = new Thickness(4, 3, 4, 3) };
+                Grid.SetColumn(b, tabGrid.ColumnDefinitions.Count - 1);
                 b.SetResourceReference(StyleProperty, "RodaSegment");
                 TimersTab captured = t;
-                b.Click += (s, e) => { _tab = captured; _otherOpen = false; _eggOpen = false; _editing = null; RefreshTimers(); };
+                b.Click += (s, e) => { _tab = captured; ResetTimersRows(); };
                 _tabButtons[t] = b;
                 tabGrid.Children.Add(b);
             }
@@ -77,21 +82,24 @@ namespace Roda.ActionCentre
             _nameBox = Box("Name (optional)", double.NaN);
             _alarmTime = Box("Time, 07:00", 60);
             _alarmName = Box("Name (optional)", double.NaN);
+            foreach (TextBox box in TypingBoxes) WireTyping(box);
             foreach (TextBox box in new[] { _lengthBox, _nameBox })
                 box.KeyDown += (s, e) =>
                 {
                     if (e.Key == Key.Enter) { StartTypedCountdown(); e.Handled = true; }
-                    else if (e.Key == Key.Escape) { _otherOpen = false; RefreshTimers(); e.Handled = true; }
+                    else if (e.Key == Key.Escape) { ResetTimersRows(); e.Handled = true; }
                 };
             foreach (TextBox box in new[] { _alarmTime, _alarmName })
                 box.KeyDown += (s, e) =>
                 {
                     if (e.Key == Key.Enter) { SaveEditedAlarm(); e.Handled = true; }
-                    else if (e.Key == Key.Escape) { _editing = null; RefreshTimers(); e.Handled = true; }
+                    else if (e.Key == Key.Escape) { ResetTimersRows(); e.Handled = true; }
                 };
             for (int i = 0; i < 7; i++)
             {
-                _dayButtons[i] = new ToggleButton { Content = Week[i].ToString().Substring(0, 1), ToolTip = Week[i].ToString() };
+                string day = AutoTranslate.Text(Week[i].ToString());
+                _dayButtons[i] = new ToggleButton { Content = day.Substring(0, 1).ToUpper(), ToolTip = day };
+                AutomationProperties.SetName(_dayButtons[i], day);
                 _dayButtons[i].SetResourceReference(StyleProperty, "DayToggle");
             }
 
@@ -142,14 +150,17 @@ namespace Roda.ActionCentre
         internal bool TimersBlockOpen => _blockOpen;
         internal string TimersTabName => _tab.ToString();
 
-        /// <summary>Closing the panel leaves the timers on their tab, with the typing rows and the editor shut.</summary>
+        /// <summary>The typing rows and the editor shut, the timers still on their tab, and the keyboard back to the program that had it.</summary>
         private void ResetTimersRows()
         {
             _otherOpen = false;
             _eggOpen = false;
             _editing = null;
+            EndTyping(giveBack: true);
             RefreshTimers();
         }
+
+        private TextBox[] TypingBoxes => new[] { _lengthBox, _nameBox, _alarmTime, _alarmName };
 
         /// <summary>The panel opened or closed: the tick runs only while it shows.</summary>
         private void TimersShownChanged()
@@ -183,6 +194,7 @@ namespace Roda.ActionCentre
             if (_blockOpen)
             {
                 foreach (var pair in _tabButtons) pair.Value.Tag = pair.Key == _tab ? "sel" : null;
+                TextBox typingIn = TypingBoxes.FirstOrDefault(b => b.IsKeyboardFocused);
                 _tabContent.Children.Clear();
                 switch (_tab)
                 {
@@ -191,6 +203,7 @@ namespace Roda.ActionCentre
                     case TimersTab.Counts: BuildCountsTab(); break;
                     default: BuildAlarmsTab(); break;
                 }
+                if (typingIn != null) Keyboard.Focus(typingIn);   // a timer that ends draws the tab again under the typing
             }
 
             BuildLiveCards();
@@ -237,7 +250,7 @@ namespace Roda.ActionCentre
                     }));
                 }
                 row.Children.Add(Chip("Egg...", "Chip", () => { _eggOpen = true; RefreshTimers(); }));
-                row.Children.Add(Chip("Other...", "Chip", () => { _otherOpen = true; RefreshTimers(); _lengthBox.Focus(); }));
+                row.Children.Add(Chip("Other...", "Chip", () => { _otherOpen = true; RefreshTimers(); BeginTyping(_lengthBox); }));
                 _tabContent.Children.Add(row);
                 return;
             }
@@ -260,7 +273,7 @@ namespace Roda.ActionCentre
             if (!ClockRequests.TryLength(_lengthBox.Text, out TimeSpan length))
             {
                 _lengthBox.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
-                _lengthBox.Focus();
+                BeginTyping(_lengthBox);
                 return;
             }
             _lengthBox.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
@@ -443,8 +456,12 @@ namespace Roda.ActionCentre
             _alarmName.Text = alarm.Name;
             for (int i = 0; i < 7; i++) _dayButtons[i].IsChecked = alarm.Days.Contains(Week[i]);
             RefreshTimers();
-            _alarmTime.Focus();
-            _alarmTime.SelectAll();
+            Dispatcher.BeginInvoke(new Action(() =>   // after the right-click menu that asked for it has closed
+            {
+                if (!ReferenceEquals(alarm, _editing)) return;
+                BeginTyping(_alarmTime);
+                _alarmTime.SelectAll();
+            }), DispatcherPriority.Loaded);
         }
 
         /// <summary>2181A: time, optional name, seven day buttons (none = once).</summary>
@@ -461,7 +478,7 @@ namespace Roda.ActionCentre
             var go = Chip(_editingIsNew ? "Add" : "Save", "ChipGo", SaveEditedAlarm);
             DockPanel.SetDock(go, Dock.Right);
             days.Children.Add(go);
-            var dayRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var dayRow = new UniformGrid { Rows = 1 };   // the room the button leaves, whatever its word is
             foreach (ToggleButton b in _dayButtons)
             {
                 (b.Parent as Panel)?.Children.Remove(b);
@@ -480,7 +497,7 @@ namespace Roda.ActionCentre
             if (parsed == null)
             {
                 _alarmTime.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
-                _alarmTime.Focus();
+                BeginTyping(_alarmTime);
                 return;
             }
             _alarmTime.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
@@ -492,7 +509,7 @@ namespace Roda.ActionCentre
                 if (i >= 0) T.Alarms[i] = parsed;
                 else T.Alarms.Add(parsed);
             }
-            _editing = null;
+            ResetTimersRows();
             SaveAlarmsChanged();
         }
 

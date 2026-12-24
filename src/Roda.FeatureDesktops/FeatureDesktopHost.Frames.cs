@@ -7,9 +7,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using ManagedShell.Common.Logging;
 
 namespace Roda.FeatureDesktops
 {
@@ -34,7 +34,7 @@ namespace Roda.FeatureDesktops
                 if (!_cuts.ContainsKey(w) && Native.ClassOf(w) == WinApi.TerminalClass)
                 {
                     _cuts[w] = WinApi.TabRowCut(w);
-                    Debug.WriteLine("Feature desktops: tab row of a terminal clipped: " + _cuts[w] + " px");
+                    ShellLogger.Debug("Feature desktops: tab row of a terminal clipped: " + _cuts[w] + " px");
                 }
                 if (_framesTaken.ContainsKey(w) || KeepFrameClasses.Contains(Native.ClassOf(w))) continue;
                 long style = Native.Style(w);
@@ -70,7 +70,7 @@ namespace Roda.FeatureDesktops
                 Native.SetWindowLongPtr(w, Native.GWL_STYLE, new IntPtr(back));
                 Native.SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, SWP_FRAMEONLY);
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: giving a frame back: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: giving a frame back: " + ex.Message); }
         }
 
         /// <summary>Windows Terminal windows: how much of the top (the tab row) is clipped away; 0 when it was not found.</summary>
@@ -83,7 +83,7 @@ namespace Roda.FeatureDesktops
         {
             if (!_cuts.Remove(w, out int cut) || cut <= 0 || !IsWindow(w)) return;
             try { WinApi.ClipTop(w, 0); }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: giving a tab row back: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: giving a tab row back: " + ex.Message); }
         }
 
         private void GiveAllFramesBack()

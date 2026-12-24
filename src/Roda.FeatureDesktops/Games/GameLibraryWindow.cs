@@ -19,6 +19,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ManagedShell.Common.Logging;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops.Games
@@ -583,7 +584,7 @@ namespace Roda.FeatureDesktops.Games
                     img = b;
                 }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Games: picture " + path + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Games: picture " + path + ": " + ex.Message); }
             if (img != null) cache[path] = img;
             return img;
         }

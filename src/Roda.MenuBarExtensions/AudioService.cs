@@ -8,6 +8,7 @@
 // calls only set a flag and post one job to the UI thread, which re-reads (so an event storm is one job).
 // The COM interface declarations are in CoreAudioInterop.cs.
 
+using ManagedShell.Common.Logging;
 using Roda.Common;
 using Roda.MenuBarExtensions.CoreAudio;
 using System;
@@ -74,7 +75,7 @@ namespace Roda.MenuBarExtensions
             _sink = new Sink(this);
             _enum = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
             try { _enum.RegisterEndpointNotificationCallback(_sink); }
-            catch (Exception ex) { Debug.WriteLine("Volume: no speaker events: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Volume: no speaker events: " + ex.Message); }
             Attach();
         }
 
@@ -111,7 +112,7 @@ namespace Roda.MenuBarExtensions
                     _s._muted = data.bMuted != 0;
                     _s.Post(false, false);
                 }
-                catch (Exception ex) { Debug.WriteLine("Volume: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Volume: " + ex.Message); }
             }
 
             public void OnSessionCreated(IAudioSessionControl NewSession) { _s.Post(false, true); }
@@ -135,7 +136,7 @@ namespace Roda.MenuBarExtensions
                 if (_reattach) { _reattach = false; _resync = false; Attach(); }
                 else if (_resync) { _resync = false; ResyncSpeakers(); }
             }
-            catch (Exception ex) { Debug.WriteLine("Volume: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Volume: " + ex.Message); }
             Changed?.Invoke();
         }
 
@@ -184,11 +185,11 @@ namespace Roda.MenuBarExtensions
             {
                 _available = false;
                 _defaultId = null;
-                Debug.WriteLine("Volume: no default speaker: " + ex.Message);
+                ShellLogger.Warning("Volume: no default speaker: " + ex.Message);
             }
             finally { Release(def); }
             try { ResyncSpeakers(); }
-            catch (Exception ex) { Debug.WriteLine("Volume: speakers: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Volume: speakers: " + ex.Message); }
         }
 
         private void DetachAll()
@@ -258,7 +259,7 @@ namespace Roda.MenuBarExtensions
                     _mgr = Activate<IAudioSessionManager2>(dev);
                     _mgr.RegisterSessionNotification(s._sink);
                 }
-                catch (Exception ex) { Debug.WriteLine("Volume: no programs on " + name + ": " + ex.Message); _mgr = null; }
+                catch (Exception ex) { ShellLogger.Warning("Volume: no programs on " + name + ": " + ex.Message); _mgr = null; }
             }
 
             public void Resync()
@@ -286,7 +287,7 @@ namespace Roda.MenuBarExtensions
                                 owned = true;
                             }
                         }
-                        catch (Exception ex) { Debug.WriteLine("Volume: a program could not be read: " + ex.Message); }
+                        catch (Exception ex) { ShellLogger.Warning("Volume: a program could not be read: " + ex.Message); }
                         finally { if (!owned) Release(c); }
                     }
                     foreach (string gone in Sessions.Keys.Where(k => !seen.Contains(k)).ToList())
@@ -394,7 +395,7 @@ namespace Roda.MenuBarExtensions
                         allMuted[s.Key] &= muted;
                         if (s.Pid != 0 && !row.Pids.Contains(s.Pid)) row.Pids = row.Pids.Concat(new[] { s.Pid }).ToArray();
                     }
-                    catch (Exception ex) { Debug.WriteLine("Volume: a program could not be read: " + ex.Message); }
+                    catch (Exception ex) { ShellLogger.Warning("Volume: a program could not be read: " + ex.Message); }
                 }
             }
             foreach (var r in rows) r.Value.Muted = allMuted[r.Key];
@@ -450,7 +451,7 @@ namespace Roda.MenuBarExtensions
             {
                 Guid ctx = OwnContext;
                 try { s.Volume.SetMasterVolume(percent / 100f, ref ctx); if (percent > 0) s.Volume.SetMute(0, ref ctx); }
-                catch (Exception ex) { Debug.WriteLine("Volume: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Volume: " + ex.Message); }
             }
         }
 
@@ -460,7 +461,7 @@ namespace Roda.MenuBarExtensions
             {
                 Guid ctx = OwnContext;
                 try { s.Volume.SetMute(muted ? 1 : 0, ref ctx); }
-                catch (Exception ex) { Debug.WriteLine("Volume: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Volume: " + ex.Message); }
             }
         }
 
@@ -505,7 +506,7 @@ namespace Roda.MenuBarExtensions
                 catch (Exception ex)
                 {
                     _factory = null;
-                    Debug.WriteLine("Volume: no per-program speaker on this Windows: " + ex.Message);
+                    ShellLogger.Warning("Volume: no per-program speaker on this Windows: " + ex.Message);
                 }
                 return _factory != null;
             }

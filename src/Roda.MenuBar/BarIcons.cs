@@ -49,9 +49,7 @@ namespace Roda.MenuBar
         public static void MakeWheelButton(MenuItem item, string name, bool showName = false)
         {
             if (item == null) return;
-            var mark = new WheelMark { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            mark.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");   // the bar's text colour (2593A)
-            mark.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");   // only the coloured set has one
+            var mark = new WheelMark("MenuItemForeground") { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };   // the bar's text colour (2593A)
             var dot = UpdateDot();
             Made.AddOrUpdate(item, new Parts { Icon = new Grid { Children = { mark, dot } }, Name = name, Dot = dot });
             StyleButton(item, name);

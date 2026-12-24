@@ -377,7 +377,7 @@ namespace Roda.MenuBar
             {
                 var s = snapshot;
                 string when = s.Taken.ToString("d MMM HH:mm");
-                var item = new MenuItem { Header = L("{0}  ({1})", s.Name.Replace("_", "__"), when) };
+                var item = new MenuItem { Header = L("{0}  ({1})", s.Name, when) };
                 if (!s.HasRunningState) item.ToolTip = L("Taken while the machine was off: going back to it needs the machine off.");
                 Add(item, L("Go back to this one..."), () => ConfirmGoBack(m, s), m.State != MachineState.Saved && (s.HasRunningState || m.State == MachineState.Off));
                 Add(item, L("Rename..."), () => RenameSnapshot(m, s));

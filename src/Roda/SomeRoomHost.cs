@@ -127,8 +127,7 @@ namespace Roda
         {
             try
             {
-                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(AreasFile));
-                System.IO.File.WriteAllText(AreasFile, System.Text.Json.JsonSerializer.Serialize(new KeptAreas { Groups = Model.Areas, SignedOff = new List<string>(Model.SignedOffByArea) }));
+                Roda.Common.Helpers.AtomicFile.WriteAllText(AreasFile, System.Text.Json.JsonSerializer.Serialize(new KeptAreas { Groups = Model.Areas, SignedOff = new List<string>(Model.SignedOffByArea) }));
             }
             catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
             {

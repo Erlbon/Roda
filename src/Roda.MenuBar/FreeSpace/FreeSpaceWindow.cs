@@ -486,6 +486,7 @@ namespace Roda.MenuBar.FreeSpace
                     return;
                 }
                 ShellLogger.Info($"Free up space: PEroxide cleaned {result.TotalBytes} bytes on {_drive} ({result.Errors} errors)");
+                File.Delete(outJson);   // an administrator's file: a move of Roda's folder to another drive could not read it
                 long left = await LookAsync();
                 if (left >= 0)
                     _cleanLine.End($"Cleaned {FreeSpaceRules.Size(result.TotalBytes)}. {FreeSpaceRules.Size(left)} more can be cleaned (files in use, or items not ticked).");
@@ -567,7 +568,7 @@ namespace Roda.MenuBar.FreeSpace
 
         private UIElement FolderRow(DiskEntry entry, long biggest)
         {
-            var grid = new Grid { Margin = new Thickness(4, 3, 4, 3) };
+            var grid = new Grid { Margin = new Thickness(3, 2, 3, 2) };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -580,8 +581,7 @@ namespace Roda.MenuBar.FreeSpace
             Grid.SetColumn(size, 2);
             grid.Children.Add(size);
 
-            var row = new Border { Child = grid, Background = Brushes.Transparent, Focusable = !entry.IsSmallFiles };
-            AutomationProperties.SetName(row, $"{name} {size.Text}");
+            var row = new DecoBorder { Child = grid, Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1) };
             if (entry.IsSmallFiles) return row;
             row.Cursor = Cursors.Hand;
             row.ToolTip = entry.IsFolder ? "Go into it" : "Show it in Explorer";
@@ -589,7 +589,7 @@ namespace Roda.MenuBar.FreeSpace
             row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
             void Go() { if (entry.IsFolder) ShowFolder(entry); else OpenInExplorer(entry.Path, select: true); }
             row.MouseLeftButtonUp += (s, e) => Go();
-            row.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) { Go(); e.Handled = true; } };
+            IconFrame.MakeKeyboardButton(row, Go, $"{name} {size.Text}");
             return row;
         }
 

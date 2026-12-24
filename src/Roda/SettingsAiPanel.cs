@@ -9,6 +9,7 @@ using System.Windows.Media;
 #if !RODAPE
 using Roda.Ai;
 using Roda.Common;
+using Roda.Common.Localization;
 using WinForms = System.Windows.Forms;
 #endif
 
@@ -43,15 +44,14 @@ namespace Roda
 
         private Style GroupHeader => TryFindResource("SettingGroupHeader") as Style;
 
-        private TextBlock Note(string text, double left = 5) => new TextBlock
+        private static TextBlock Note(string text, double left = 5) => Muted(new TextBlock
         {
             Text = text,
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 560,
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(left, 2, 5, 6),
-            Foreground = TryFindResource("SettingsMutedText") as Brush ?? Brushes.Gray,
-        };
+        });
 
         private static Button SmallButton(string text, RoutedEventHandler click)
         {
@@ -71,7 +71,7 @@ namespace Roda
                 pnlAi.Children.Add(ClientRow(p));
             foreach (string problem in AiHub.Profiles.Problems)
             {
-                var notRead = new TextBlock { Text = $"Not read: {problem}", TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Margin = new Thickness(5, 2, 5, 2) };
+                var notRead = new TextBlock { Text = $"Not read: {problem}", TextWrapping = TextWrapping.Wrap, MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(5, 2, 5, 2) };
                 notRead.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                 pnlAi.Children.Add(notRead);
             }
@@ -195,15 +195,10 @@ namespace Roda
         {
             string before = ReadOrNull(file);
             ConnectPlan plan = connect ? HookConnector.PlanConnect(p, before, RodaExe) : HookConnector.PlanDisconnect(p, before, RodaExe);
-            if (plan.Refusal != null)
+            if (plan.Refusal != null || !plan.Changes)
             {
-                MessageBox.Show(this, plan.Refusal, (connect ? "Connect " : "Disconnect ") + p.Name, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-            if (!plan.Changes)
-            {
-                MessageBox.Show(this, connect ? $"{p.Name} is connected already; the file is left as it is." : $"The file has none of Roda's lines; it is left as it is.",
-                                (connect ? "Connect " : "Disconnect ") + p.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+                string why = plan.Refusal ?? (connect ? $"{p.Name} is connected already; the file is left as it is." : "The file has none of Roda's lines; it is left as it is.");
+                RodaMessage.Show(AutoTranslate.Text(why), AutoTranslate.Text(connect ? "Connect " : "Disconnect ") + p.Name, RodaMessageImage.Information);
                 return;
             }
             if (!new AiChangeWindow(this, p.Name, file, plan, connect, before != null).ShowDialog().GetValueOrDefault()) return;
@@ -215,7 +210,7 @@ namespace Roda
             catch (Exception ex)
             {
                 ShellLogger.Warning($"AI settings: could not write {file}: {ex.Message}");
-                MessageBox.Show(this, $"Roda could not write {file}:\n{ex.Message}", p.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+                RodaMessage.Show(AutoTranslate.Text($"Roda could not write {file}:\n{ex.Message}"), p.Name, RodaMessageImage.Warning);
             }
         }
 

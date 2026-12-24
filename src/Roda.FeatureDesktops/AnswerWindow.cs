@@ -12,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using ManagedShell.Common.Logging;
 using Roda.Ai;
 using Roda.Common;
 using static Roda.FeatureDesktops.FeatureBar;
@@ -84,7 +85,7 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("Answer window: no engine: " + ex.Message);
+                ShellLogger.Warning("Answer window: no engine: " + ex.Message);
                 if (_closed) return;
                 // Edge's web engine could not start: the answer is still readable, as the text it was written in
                 var plain = new TextBox

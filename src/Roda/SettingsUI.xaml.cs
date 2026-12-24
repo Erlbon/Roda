@@ -683,7 +683,7 @@ namespace Roda
             var body = new StackPanel { Orientation = Orientation.Vertical };
             body.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 3) });
             body.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
-            var card = new Border
+            var card = new DecoBorder
             {
                 Child = body,
                 Padding = new Thickness(10, 8, 10, 10),

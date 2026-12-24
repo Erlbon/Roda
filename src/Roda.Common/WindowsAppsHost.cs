@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
+using Microsoft.Win32.SafeHandles;
 
 namespace Roda.Common
 {
@@ -108,7 +109,7 @@ namespace Roda.Common
             if (host == null) return;
             try
             {
-                host.Kill();
+                TerminateProcess(host.SafeHandle, 1);   // after any other code (Kill gives -1) Windows starts the PC's shell again: Roda, beside Explorer
                 host.WaitForExit(5000);
             }
             catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException) { }   // already ending
@@ -149,6 +150,7 @@ namespace Roda.Common
 
         private const int SM_SHUTTINGDOWN = 0x2000;
 
+        [DllImport("kernel32.dll")] private static extern bool TerminateProcess(SafeProcessHandle process, uint exitCode);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);

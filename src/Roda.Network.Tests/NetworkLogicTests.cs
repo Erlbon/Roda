@@ -635,6 +635,7 @@ namespace Roda.Network.Tests
         /// screen. The window is message-only and WS_EX_NOACTIVATE: it neither takes the keyboard from the program in front nor loses it to one.</summary>
         private static HwndSource HiddenWindow(Menu menu)
         {
+            Roda.Common.IconFrame.InstallKeys();
             var window = new HwndSource(new HwndSourceParameters("keys", 420, 400) { ParentWindow = (System.IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000 })
             {
                 RootVisual = new ContentControl { Focusable = true, Content = menu },   // as in Roda's window: something else is on top, and can take the keyboard
@@ -657,9 +658,13 @@ namespace Roda.Network.Tests
         {
             Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
             var flyout = new PowerPlanFlyout();
-            Task filled = Dispatcher.CurrentDispatcher.Invoke(flyout.ShowAsync);
-            while (!filled.IsCompleted) Pump();
-            filled.GetAwaiter().GetResult();
+            void Draw()
+            {
+                Task filled = Dispatcher.CurrentDispatcher.Invoke(flyout.ShowAsync);
+                while (!filled.IsCompleted) Pump();
+                filled.GetAwaiter().GetResult();
+            }
+            Draw();
 
             var menu = new Menu { Items = { new MenuItem { Header = flyout } } };
             using HwndSource window = HiddenWindow(menu);
@@ -676,6 +681,10 @@ namespace Roda.Network.Tests
                 toggle.Focus();
                 Assert.Equal(new[] { "on", "off", "on", "off", "on" }, new[] { After(Space), After(Space), After(Space), After(Enter), After(Enter) });
                 Assert.Equal("off", After(Space, times: 4));   // held down: one switch, not one for each repeat
+
+                Draw();   // as after a plan is picked
+                var drawn = RailTrayTests.Find<CheckBox>(flyout);
+                Assert.True(drawn != toggle && drawn.IsKeyboardFocused, "the switch drawn in its place has the keyboard");
             }
             finally { Roda.Common.KeepAwake.Set(false); }
         });

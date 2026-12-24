@@ -36,7 +36,7 @@ namespace Roda.ActionCentre
 
         private static TaskStore Store => ClockHub.Tasks;
 
-        /// <summary>True while the task line (or a task's text) has the keyboard: the host keeps the panel open.</summary>
+        /// <summary>True while a box in the panel (the task line, a task's text, a timer's, an alarm's) has the keyboard: the host keeps the panel open.</summary>
         internal bool IsTyping => _typing || _askingCount;   // 2637B: the count window keeps the panel open too
 
         private void BuildTasksView()
@@ -78,7 +78,7 @@ namespace Roda.ActionCentre
 
         private void ShowTasksView(bool show)
         {
-            if (!show) EndTyping(giveBack: true);
+            EndTyping(giveBack: true);   // the page that was typed in, this one or the timers, is going
             _tasksView.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             if (show) RefreshTasks();
         }

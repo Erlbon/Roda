@@ -59,7 +59,7 @@ namespace Roda.DynamicDesktop.InfoStamp
         {
             _rows = rows.ToList();
             _title.Text = title ?? "";
-            bool light = IsLightBackground();
+            bool light = TryFindResource("EnableDarkMode") as bool? == false;
             BorderBrush = new SolidColorBrush(light ? Color.FromArgb(0x1F, 0, 0, 0) : Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
             Brush rule = new SolidColorBrush(light ? Color.FromArgb(0x26, 0, 0, 0) : Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
             Brush track = new SolidColorBrush(light ? Color.FromArgb(0x22, 0, 0, 0) : Color.FromArgb(0x2A, 0xFF, 0xFF, 0xFF));
@@ -190,21 +190,12 @@ namespace Roda.DynamicDesktop.InfoStamp
             return string.Join(Environment.NewLine, lines);
         }
 
-        private bool IsLightBackground()
-        {
-            Brush b = TryFindResource("RodaSurfaceBack") as Brush;
-            Color c = b is SolidColorBrush s ? s.Color
-                : b is GradientBrush g && g.GradientStops.Count > 0 ? g.GradientStops[0].Color
-                : Colors.Black;
-            return (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) > 140;
-        }
-
         private static Brush LevelBrush(StampLevel level, bool light)
         {
             switch (level)
             {
-                case StampLevel.Warn: return new SolidColorBrush(light ? Color.FromRgb(0x9A, 0x5B, 0x00) : Color.FromRgb(0xFF, 0xC4, 0x5A));
-                case StampLevel.Bad: return new SolidColorBrush(light ? Color.FromRgb(0xC0, 0x26, 0x1B) : Color.FromRgb(0xFF, 0x6E, 0x64));
+                case StampLevel.Warn: return new SolidColorBrush(light ? Color.FromRgb(0x6E, 0x46, 0x00) : Color.FromRgb(0xFF, 0xC4, 0x5A));
+                case StampLevel.Bad: return new SolidColorBrush(light ? Color.FromRgb(0x98, 0x26, 0x1C) : Color.FromRgb(0xFF, 0x6E, 0x64));
                 default: return null;
             }
         }

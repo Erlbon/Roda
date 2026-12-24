@@ -89,7 +89,8 @@ namespace Roda.VirtualDesktops
         public static string CloseQuestion(string name, int windows, string fallbackName)
         {
             if (windows <= 0) return null;
-            return $"Close \"{name}\"? Its {WindowCountText(windows)} move to \"{fallbackName}\".";
+            string count = WindowCountText(windows);
+            return windows == 1 ? $"Close \"{name}\"? Its {count} moves to \"{fallbackName}\"." : $"Close \"{name}\"? Its {count} move to \"{fallbackName}\".";
         }
 
         /// <summary>Changes the list in a way worth redrawing?</summary>

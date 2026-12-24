@@ -32,14 +32,14 @@ namespace Roda.MenuBarExtensions
             _hit = new Roda.Common.DecoBorder { Background = Brushes.Transparent, Child = _icon, Cursor = Cursors.Hand, MinWidth = 38, Height = 30, Padding = new Thickness(8, 3, 8, 3) };
             _surface = new VolumeSurface(_hit,
                 (state, muted) => { _icon.Data = Geometry.Parse(StatusIcons.VolumePath(state)); _icon.Opacity = muted ? 0.55 : 1; },
-                tip => { ToolTip = tip; AutomationProperties.SetName(this, tip); },
+                tip => { ToolTip = tip; AutomationProperties.SetName(_hit, tip); },
                 available => _hit.IsEnabled = available);
             IconFrame.Attach(_hit, _hit);
             _hit.MouseLeftButtonUp += (s, e) => _surface.Toggle();
             IconFrame.MakeFocusable(_hit, _surface.Toggle);
             Content = _hit;
             ToolTip = AutoTranslate.Text("Volume");
-            AutomationProperties.SetName(this, AutoTranslate.Text("Volume"));
+            AutomationProperties.SetName(_hit, AutoTranslate.Text("Volume"));
         }
     }
 }

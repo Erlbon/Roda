@@ -164,7 +164,7 @@ namespace Roda.MenuBarExtensions
         {
             if (_notifyIcon == null) return;
             string key = TrayRailIcons.KeyOf(_notifyIcon.Path, _notifyIcon.Title);
-            bool shown = TrayRoomIcons.Visible(InList, Room, Host?.IsRail == true, TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key),
+            bool shown = TrayRoomIcons.Visible(InList, Room, Host?.IsRail == true, TrayList.RoomOf(key),
                                                TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key));
             Visibility = shown && !TrayDoublesNow.IsDouble(_notifyIcon) ? Visibility.Visible : Visibility.Collapsed;
         }

@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Roda.Common.Localization;
 
 namespace Roda.Common.WindowsSettings
 {
@@ -113,8 +114,8 @@ namespace Roda.Common.WindowsSettings
         public static (int Least, int Most) ColumnRange(int chosen) => chosen >= 1 && chosen <= 4 ? (chosen, chosen) : (2, 4);
 
         /// <summary>
-        /// The search line's filter (2043C): every page that opens something, by its name and by Roda's extra words;
-        /// every word typed must match. Best first: names that start with the text, then a word of the name, then the
+        /// The search line's filter (2043C): every page that opens something, by its name (in English and as the menu shows
+        /// it) and by Roda's extra words; every word typed must match. Best first: names that start with the text, then a word of the name, then the
         /// name anywhere, then the extra words and the parents' names. Groups are left out (they open nothing).
         /// </summary>
         public static List<SettingsSearchHit> Search(IEnumerable<SettingsPage> roots, string text, PcParts parts, int max = 40, string[] never = null)
@@ -128,11 +129,10 @@ namespace Roda.Common.WindowsSettings
             foreach (SettingsPage page in Shown(roots, parts))
             {
                 if (page.Kind == SettingsPageKind.Group || NeverShown(page, never)) continue;
-                string name = page.Name.ToLowerInvariant();
                 int worst = -1;
                 foreach (string term in terms)
                 {
-                    int r = RankOf(page, name, term);
+                    int r = RankOf(page, term);
                     if (r < 0) { worst = -1; break; }
                     worst = Math.Max(worst, r);
                 }
@@ -144,7 +144,7 @@ namespace Roda.Common.WindowsSettings
             return hits
                 .Select((h, i) => (h, i))
                 .OrderBy(x => x.h.Rank)
-                .ThenBy(x => x.h.Page.Name.Length)
+                .ThenBy(x => AutoTranslate.Text(x.h.Page.Name).Length)
                 .ThenBy(x => x.i)
                 .Select(x => x.h)
                 .Take(max)
@@ -171,17 +171,28 @@ namespace Roda.Common.WindowsSettings
             }
         }
 
-        private static int RankOf(SettingsPage page, string name, string term)
+        private static int RankOf(SettingsPage page, string term)
         {
-            if (name.StartsWith(term, StringComparison.Ordinal)) return 0;
-            if (name.Split(' ', '&', '-', ',', '(').Any(w => w.StartsWith(term, StringComparison.Ordinal))) return 1;
-            if (name.Contains(term)) return 2;
+            int name = NameRank(page, term);
+            if (name < 3) return name;
             if (page.Words.Any(w => w.Contains(term))) return 3;
             for (SettingsPage p = page.Parent; p != null; p = p.Parent)
             {
-                if (p.Name.ToLowerInvariant().Contains(term)) return 3;
+                if (NameRank(p, term) < 3) return 3;
             }
             return -1;
+        }
+
+        /// <summary>The better of the English name and the one on the screen; 3 when neither holds the text.</summary>
+        private static int NameRank(SettingsPage page, string term) =>
+            Math.Min(NameRank(page.Name, term), NameRank(AutoTranslate.Text(page.Name), term));
+
+        private static int NameRank(string name, string term)
+        {
+            name = name.ToLowerInvariant();
+            if (name.StartsWith(term, StringComparison.Ordinal)) return 0;
+            if (name.Split(' ', '&', '-', ',', '(').Any(w => w.StartsWith(term, StringComparison.Ordinal))) return 1;
+            return name.Contains(term) ? 2 : 3;
         }
 
         // ---- pins (2047A) ----

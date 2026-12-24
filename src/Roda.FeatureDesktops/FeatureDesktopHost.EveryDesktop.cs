@@ -6,8 +6,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
+using ManagedShell.Common.Logging;
 using Roda.VirtualDesktops;
 
 namespace Roda.FeatureDesktops
@@ -29,7 +29,7 @@ namespace Roda.FeatureDesktops
                     if (desktops.IsWindowOnEveryDesktop(w) == true) continue;   // already so: not Roda's to undo
                     if (desktops.SetWindowOnEveryDesktop(w, true)) _everyDesktop.Add(w);
                 }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: on every desktop: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: on every desktop: " + ex.Message); }
             }
             foreach (IntPtr w in _everyDesktop.Where(w => !here.Contains(w)).ToList()) GiveDesktopBack(w);
         }
@@ -39,7 +39,7 @@ namespace Roda.FeatureDesktops
             _everyDesktop.Remove(w);
             if (!IsWindow(w)) return;
             try { DesktopService.Instance?.SetWindowOnEveryDesktop(w, false); }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: giving a desktop back: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: giving a desktop back: " + ex.Message); }
         }
 
         private void GiveAllDesktopsBack()

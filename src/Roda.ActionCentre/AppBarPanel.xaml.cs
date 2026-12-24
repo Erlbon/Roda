@@ -198,7 +198,11 @@ namespace Roda.ActionCentre
                 {
                     seenUnpinned = true;
                     if (Lines.Children.Count > 0)
-                        Lines.Children.Add(new Border { Height = 1, Margin = new Thickness(6, 6, 6, 6), Background = (Brush)TryFindResource("RodaBarLine") });
+                    {
+                        var rule = new Border { Height = 1, Margin = new Thickness(6, 6, 6, 6) };
+                        rule.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
+                        Lines.Children.Add(rule);
+                    }
                 }
                 bool active = foreground != IntPtr.Zero && line.Windows.Any(w => w.Handle == foreground);
                 Lines.Children.Add(MakeProgramLine(line, active));
@@ -206,12 +210,13 @@ namespace Roda.ActionCentre
             }
             if (lines.Count == 0)
             {
-                Lines.Children.Add(new TextBlock
+                var none = new TextBlock
                 {
                     Text = "No programs yet. Drop a program or a shortcut here to pin it.",
                     TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(6, 8, 6, 0),
-                    Foreground = (Brush)TryFindResource("RodaBarMuted"),
-                });
+                };
+                none.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                Lines.Children.Add(none);
             }
         }
 
@@ -240,8 +245,10 @@ namespace Roda.ActionCentre
             if (icon.Source == null)
             {
                 // no icon (yet): a plain cut-corner square, so the names stay in line
-                grid.Children.Add(new Roda.Common.DecoBorder { Width = 22, Height = 22, CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 0, 10, 0),
-                                               Background = (Brush)TryFindResource("RodaBarRise"), BorderBrush = (Brush)TryFindResource("RodaBarLine"), BorderThickness = new Thickness(1) });
+                var square = new Roda.Common.DecoBorder { Width = 22, Height = 22, CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 0, 10, 0), BorderThickness = new Thickness(1) };
+                square.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+                square.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+                grid.Children.Add(square);
             }
             else grid.Children.Add(icon);
             if (line.IsPinned && line.Pinned.IsAndroid) grid.Children.Add(AndroidMark(new Thickness(0, 0, 8, 0)));   // 2650A

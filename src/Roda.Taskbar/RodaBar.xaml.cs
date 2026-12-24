@@ -21,6 +21,8 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Roda.Application.Interfaces;
 using Roda.Common;
+using Roda.Common.Localization;
+using Roda.InfoStamp;
 using Roda.Infrastructure.ObjectModel;
 using ManagedShell;
 using ManagedShell.AppBar;
@@ -866,8 +868,14 @@ namespace Roda.Taskbar
             // Roda addition (12 Dec 2026): a new copy as administrator (Windows asks; also Ctrl+Shift+click, 868)
             menu.Items.Add(MenuEntry("Start a new copy as administrator", "IconApp", RunAsAdministrator.CanRun(entry.ExePath),
                 () => RunAsAdministrator.Start(entry.ExePath)));
+            // 871 3963A: the words of the Tasks window, where "End task" asks the program first. Close stays nearest the pointer.
+            var doubleLine = new Separator();
+            doubleLine.SetResourceReference(StyleProperty, "RodaMenuDoubleLine");
+            menu.Items.Add(doubleLine);
+            MenuItem end = MenuEntry("End now", "IconEndTask", RodaBarNative.CanEndNow(entry.Handle, entry.ExePath), () => EndNow(entry));
+            end.InputGestureText = AutoTranslate.Text("Unsaved work is lost");
+            menu.Items.Add(end);
             menu.Items.Add(new Separator());
-            menu.Items.Add(MenuEntry("End task", "IconEndTask", RodaBarNative.CanEndTask(entry.Handle, entry.ExePath), () => EndTask(entry)));
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
             TakeFocus();
@@ -897,10 +905,14 @@ namespace Roda.Taskbar
         }
 #endif
 
-        private static void EndTask(RodaBarEntry entry)
+        private static void EndNow(RodaBarEntry entry)
         {
-            if (!RodaBarNative.EndTask(entry.Handle, out string error))
-                ShellLogger.Warning($"RodaBar: Windows refused to end {entry.FileName} ({error}; a program run as administrator, while Roda is not?)");
+            uint pid = RodaBarNative.GetProcessId(entry.Handle);
+            RunningTask task = TaskList.Take().Find(t => t.Pid == pid);
+            if (task == null || TaskActions.EndNow(task, false) != EndResult.Denied) return;   // null: it ended while the menu was open
+            RodaMessage.ShowOkCancel(AutoTranslate.Text("Windows would not let Roda end this task. Try as administrator?"), AutoTranslate.Text("End now"),
+                RodaMessageImage.Warning, AutoTranslate.Text("Try as administrator"), null,
+                answer => { if (answer == true) TaskActions.EndAsAdministrator(new[] { task }); });
         }
 
         #region Keep on top (RodaPE addition, 3 Dec 2026)

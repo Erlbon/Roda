@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading;
 using Roda.Common;
 using Roda.Places;
@@ -58,13 +60,16 @@ namespace Roda.Settings.Tests
             Directory.CreateDirectory(Path.Combine(old, "Logs"));
             File.WriteAllText(Path.Combine(old, "Logs", "12-13-2026.log"), "log");
             File.WriteAllText(Path.Combine(old, "info-stamp.json"), "w11ppi");
+            Directory.CreateDirectory(Path.Combine(old, "Spoke-Ego"));
+            File.WriteAllText(Path.Combine(old, "Spoke-Ego", "vault.json"), "vault");
             File.WriteAllText(Path.Combine(old, "busy.txt"), "busy");
             using (new FileStream(Path.Combine(old, "busy.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
-                RodaPaths.MoveInto(old, home, "info-stamp.json");
+                RodaPaths.MoveInto(old, home, "info-stamp.json", "Spoke-Ego");
 
             Assert.Equal("{\"a\":1}", File.ReadAllText(Path.Combine(home, "settings.json")));
             Assert.Equal("log", File.ReadAllText(Path.Combine(home, "Logs", "12-13-2026.log")));
             Assert.Equal("w11ppi", File.ReadAllText(Path.Combine(old, "info-stamp.json")));   // W11PPI reads it there
+            Assert.Equal("vault", File.ReadAllText(Path.Combine(old, "Spoke-Ego", "vault.json")));   // and Spoke-Ego its vault
             Assert.True(File.Exists(Path.Combine(old, "busy.txt")));
             Assert.False(File.Exists(Path.Combine(old, "settings.json")));
         }
@@ -143,6 +148,28 @@ namespace Roda.Settings.Tests
             Assert.Equal("top", File.ReadAllText(Path.Combine(to, "top.txt")));
             Assert.False(Directory.Exists(from));
             Assert.Equal(m.Bytes, last);
+        }
+
+        // One file an administrator's run had made stopped the whole move to another drive (found in the VM).
+        [Fact]
+        public void A_file_this_account_may_not_read_stays_and_the_rest_moves()
+        {
+            string from = Temp("from"), to = Path.Combine(Temp("dest"), "Roda");
+            string work = Path.Combine(from, "Home", "me", "FreeSpace");
+            Directory.CreateDirectory(work);
+            File.WriteAllText(Path.Combine(work, "look.json"), "look");
+            var locked = new FileInfo(Path.Combine(work, "clean.json"));
+            File.WriteAllText(locked.FullName, "clean");
+            var rules = locked.GetAccessControl();
+            rules.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.ReadData, AccessControlType.Deny));
+            locked.SetAccessControl(rules);
+
+            var left = RodaFolderMove.Move(from, to, RodaFolderMove.Measure(from), null, CancellationToken.None, copy: true);
+
+            Assert.Equal(new[] { locked.FullName }, left);
+            Assert.Equal(new[] { locked.FullName }, Directory.GetFiles(from, "*", SearchOption.AllDirectories));
+            Assert.Equal(new[] { Path.Combine(to, "Home", "me", "FreeSpace", "look.json") }, Directory.GetFiles(to, "*", SearchOption.AllDirectories));
+            Assert.Throws<UnauthorizedAccessException>(() => RodaFolderMove.CopyFolder(from, Path.Combine(to, "System"), null, CancellationToken.None));   // Roda itself comes whole or not at all
         }
 
         [Fact]

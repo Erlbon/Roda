@@ -17,13 +17,13 @@ namespace Roda.FeatureDesktops
         private readonly TextBox _name = new TextBox { Width = 320 };
         private readonly CheckBox _browser = new CheckBox { Content = "My browser (my sign-ins and extensions)" };
         private readonly ComboBox _reload = new ComboBox { Width = 160 };
-        private readonly TextBlock _error = new TextBlock { Foreground = System.Windows.Media.Brushes.Firebrick, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0) };
+        private readonly TextBlock _error = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0) };
 
         public WebPageDialog(WebPage page, string title)
         {
             _page = page;
             Title = title;
-            Roda.Common.ButtonLook.Use(this);
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -153,7 +153,7 @@ namespace Roda.FeatureDesktops
         private void ShowError(string text, bool checking = false)
         {
             _error.Text = text;
-            _error.Foreground = checking ? System.Windows.SystemColors.GrayTextBrush : System.Windows.Media.Brushes.Firebrick;
+            _error.SetResourceReference(TextBlock.ForegroundProperty, checking ? "SettingsMutedText" : "SettingsBad");
             _error.Visibility = Visibility.Visible;
         }
 

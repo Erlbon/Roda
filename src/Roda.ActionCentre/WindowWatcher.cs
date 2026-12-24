@@ -11,6 +11,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using ManagedShell;
 using ManagedShell.WindowsTasks;
 
@@ -80,7 +81,7 @@ namespace Roda.ActionCentre
                     }
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("App bar: reading ManagedShell's windows: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("App bar: reading ManagedShell's windows: " + ex.Message); }
 
             var handles = new List<IntPtr>(managed.Keys);
             foreach (IntPtr h in FindTaskbarWindows())

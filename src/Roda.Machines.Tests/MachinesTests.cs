@@ -557,6 +557,27 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "Work" }, byTag.AllTags);
         }
 
+        // 24 Dec 2026: Enter took the first line, whatever was typed
+        [Fact]
+        public void EnterTakesTheMachineWhoseNameFitsTheSearchBest()
+        {
+            var snap = new MachinesSnapshot { VirtualMachines = { M(MachineKind.HyperV, "Old Debian"), M(MachineKind.HyperV, "Debian test"), M(MachineKind.HyperV, "Debian") } };
+            string Best(string typed) => MachinesPanelModel.BestMatch(View(snap, new PanelQuery { Search = typed }), typed)?.Machine.InternalName;
+            Assert.Equal("Debian", Best("debian"));
+            Assert.Equal("Debian test", Best("debian t"));
+            Assert.Equal("Old Debian", Best("old"));
+            Assert.Null(Best("zebra"));
+            Assert.Null(Best(""));   // nothing typed: Enter starts nothing
+        }
+
+        [Fact]
+        public void ASearchOpensAFoldedBoxItFindsSomethingIn()
+        {
+            var data = new MachinesData { FoldedBoxes = { "Outgoing" } };
+            Assert.True(MachinesPanelModel.Build(Snap(), data, null).Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
+            Assert.False(MachinesPanelModel.Build(Snap(), data, new PanelQuery { Search = "pi" }).Boxes.Single().Folded);
+        }
+
         [Fact]
         public void AToZIsOneSortedList()
         {

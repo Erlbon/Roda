@@ -338,7 +338,7 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Action centre: time status failed: " + ex.Message);
+                ManagedShell.Common.Logging.ShellLogger.Warning("Action centre: time status failed: " + ex.Message);
                 return null;
             }
         }

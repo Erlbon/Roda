@@ -138,8 +138,7 @@ namespace Roda
         {
             RodaFolder.RootOverride = from;   // the language and the settings are still in the old place
             Environment.CurrentDirectory = Path.GetTempPath();   // the old System, where it started, cannot go while it is current
-            var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            return app.Run(new MoveWindow(from, to));
+            return WebAppLauncher.OneWindowApplication().Run(new MoveWindow(from, to));
         }
 
         private static void StartRoda(string folder, string movedFrom)
@@ -180,8 +179,10 @@ namespace Roda
                 panel.Children.Add(_status);
                 panel.Children.Add(_note);
                 panel.Children.Add(_button);
-                ButtonLook.Use(this);
+                SetResourceReference(StyleProperty, "RodaDialogWindow");
+                _bar.SetResourceReference(StyleProperty, "RodaProgressBar");
                 Content = panel;
+                SourceInitialized += (s, e) => WindowsMode.SetTitleBar(new System.Windows.Interop.WindowInteropHelper(this).Handle, dark: true);   // as its colours: no theme is loaded here
                 Loaded += async (s, e) => await Run();
                 Closing += (s, e) =>
                 {
@@ -235,7 +236,7 @@ namespace Roda
                     return;
                 }
 
-                var notes = (left ?? new List<string>()).Select(f => $"Left in the old place (another account's): {f}").ToList();
+                var notes = left.Select(f => $"Left in the old place (this account may not read it): {f}").ToList();
                 string oldSystem = Path.Combine(_from, RodaFolder.SystemName);
                 // The new Roda starts first: if it cannot, both copies stay and nothing is deleted (card 3427)
                 try
@@ -262,7 +263,15 @@ namespace Roda
                 }
                 WriteNotes(notes);
                 _working = false;
-                Close();
+                var files = left.Where(File.Exists).Select(f => Path.GetRelativePath(_from, f)).ToList();   // the folders were named before the move
+                if (files.Count == 0)
+                {
+                    Close();
+                    return;
+                }
+                _status.Text = T("Roda is moved to {0}. Still in {1}, because this account may not read it: {2}", _to, _from, string.Join(", ", files));
+                _note.Text = "";
+                _button.Content = T("Close");
             }
 
             /// <summary>After a cancel or an error: the old Roda starts again, and this copy deletes itself once it ended.</summary>

@@ -623,12 +623,12 @@ namespace Roda.MenuBar
 
         public void ClearCache(AndroidTile app) => RunAndRefresh(app, e => e.ClearCache(app.Package), L("The cache of {0} could not be cleared: {1}"));
 
-        public void ClearData(AndroidTile app)
-        {
-            if (MessageBox.Show(L("Clear the data of {0}? Its settings, accounts and files inside the app are deleted. This cannot be undone.", app.Name), L("Android apps"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-            RunAndRefresh(app, e => e.ClearData(app.Package), L("The data of {0} could not be cleared: {1}"));
-        }
+        public void ClearData(AndroidTile app) =>
+            RodaMessage.ShowOkCancel(L("Clear the data of {0}? Its settings, accounts and files inside the app are deleted. This cannot be undone.", app.Name), L("Android apps"),
+                RodaMessageImage.Warning, L("Clear data"), null, result =>
+                {
+                    if (result == true) RunAndRefresh(app, e => e.ClearData(app.Package), L("The data of {0} could not be cleared: {1}"));
+                });
 
         /// <summary>2660B: asks, keeping the app's data unless "Also remove its settings and data" is ticked.</summary>
         public void Remove(AndroidTile app)

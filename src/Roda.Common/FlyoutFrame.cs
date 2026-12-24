@@ -110,17 +110,7 @@ namespace Roda.Common
             // the menu round a flyout closes on any click that nothing in it has taken: on a name, beside a slider, on an empty part
             MouseLeftButtonUp += (s, e) => e.Handled = true;
 #if !RODAPE
-            // In a menu, a WPF button that lets the mouse go hands the keyboard to the window, where Esc does nothing. Space takes the mouse as a click
-            // does, and with the pointer somewhere else it even closes the menu: so Space presses a button, a switch or a choice as Enter does a button
-            PreviewKeyDown += (s, e) =>
-            {
-                if ((e.Key != Key.Space && e.Key != Key.Enter) || e.OriginalSource is not ButtonBase button || FocusManager.GetFocusScope(button) is not MenuBase) return;
-                e.Handled = true;
-                if (e.IsRepeat) return;   // held down: one press
-                KeyboardNavigation.SetAcceptsReturn(button, true);   // a CheckBox and a RadioButton leave Enter alone without it
-                button.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, Key.Enter) { RoutedEvent = KeyDownEvent });
-            };
-            // after a click the keyboard goes back into the menu, to the item round the flyout
+            // in a menu, a WPF button hands the keyboard to the window after a click (after a key: IconFrame.InstallKeys): back into the menu, to the item round the flyout
             LostMouseCapture += (s, e) =>
             {
                 if (e.OriginalSource is not ButtonBase || Keyboard.FocusedElement is not Visual window || VisualTreeHelper.GetParent(window) != null) return;

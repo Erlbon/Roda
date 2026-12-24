@@ -2,11 +2,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using Roda.Common;
 using Roda.VirtualDesktops.Native;
 
@@ -74,7 +74,7 @@ namespace Roda.VirtualDesktops
             _timer.Start();
             _foregroundProc = OnForegroundEvent;
             if (SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT) == IntPtr.Zero)
-                Debug.WriteLine("Virtual desktops: no foreground event, the 2 s timer only");
+                ShellLogger.Warning("Virtual desktops: no foreground event, the 2 s timer only");
         }
 
         private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
@@ -104,7 +104,7 @@ namespace Roda.VirtualDesktops
                 return;
             }
             if (TryFull()) return;
-            Debug.WriteLine("Virtual desktops: the full interface is not available, using the published part: " + LastProblem);
+            ShellLogger.Warning("Virtual desktops: the full interface is not available, using the published part: " + LastProblem);
             _backend = _public != null ? new PublicBackend(() => CurrentFromWindows(_public)) : null;
             _fullTries = 30;
         }
@@ -241,7 +241,7 @@ namespace Roda.VirtualDesktops
         /// <summary>Explorer restarted (the connection is gone) or Windows changed underneath: connect again soon.</summary>
         private void Lost(Exception ex)
         {
-            Debug.WriteLine("Virtual desktops: reading failed, connecting again: " + ex.Message);
+            ShellLogger.Warning("Virtual desktops: reading failed, connecting again: " + ex.Message);
             LastProblem = ex.Message;
             _backend = null;
             _retryAt = DateTime.UtcNow.AddSeconds(2);
@@ -258,7 +258,7 @@ namespace Roda.VirtualDesktops
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Virtual desktops: " + what + ": " + ex.Message);
+                ShellLogger.Warning("Virtual desktops: " + what + ": " + ex.Message);
                 LastProblem = what + ": " + ex.Message;
                 return fallback;
             }

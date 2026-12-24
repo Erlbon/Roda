@@ -54,7 +54,7 @@ namespace Roda
             foreach (string theme in _themeService.GetThemes())
                 pictures.Children.Add(wheelPictureRow(theme));
 
-            _txtWheelNow = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Margin = new Thickness(5, 4, 5, 8), Opacity = 0.8 };
+            _txtWheelNow = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(5, 4, 5, 8), Opacity = 0.8 };
             pnlWheel.Children.Add(_txtWheelNow);
             showWheelNow();
 
@@ -89,7 +89,7 @@ namespace Roda
         private UIElement wheelPictureRow(string theme)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(new TextBlock { Text = theme + ":", MinWidth = 90 });
+            row.Children.Add(new TextBlock { Text = DisplayString.Translate(theme) + ":", MinWidth = 90 });
             var cbo = new ComboBox { IsEditable = false, MinWidth = 260 };
             var choices = new List<string> { DayCycle.FollowTheDay };
             choices.AddRange(DayCycle.PictureKeys);
@@ -132,7 +132,10 @@ namespace Roda
                         return;
                     }
                 }
+                if (choice == DayCycle.ChoiceFor(_settings.WheelPictures, theme)) return;   // no picture was picked in the file window
                 _settings.WheelPictures = DayCycle.WithChoice(_settings.WheelPictures, theme, choice, false);
+                // the theme in use shows its picture at once, also when the wheel was off
+                if (string.Equals(ThemeNames.ToDisplay(theme), ThemeNames.ToDisplay(_settings.Theme), StringComparison.OrdinalIgnoreCase)) _settings.WheelWallpaper = true;
             };
             row.Children.Add(cbo);
             return row;

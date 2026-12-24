@@ -95,7 +95,7 @@ namespace Roda.MenuBarExtensions
         {
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
             var style = (Style)new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.Common;component/Flyout.xaml") }["FlyoutButton"];
-            var edit = new Button { Style = style, Margin = new Thickness(0, 0, 8, 0), Content = AutoTranslate.Text("Edit plans…") };
+            var edit = new Button { Style = style, Content = AutoTranslate.Text("Edit plans…") };
             OnRelease(edit, () => EditRequested?.Invoke());
             var open = new Button { Style = style, Content = AutoTranslate.Text("Open Windows' power settings") };
             OnRelease(open, () =>
@@ -123,7 +123,7 @@ namespace Roda.MenuBarExtensions
             PowerChoice choice = await Task.Run(PowerPlans.ReadChoice);
             if (choice == null) return;
             Changed?.Invoke(choice);
-            Fill(choice);
+            IconFrame.KeepKeyboard(_body, () => Fill(choice));
         }
 
         private void Fill(PowerChoice choice)
@@ -144,11 +144,13 @@ namespace Roda.MenuBarExtensions
             foreach (PowerPlan plan in choice.Others)
             {
                 bool current = choice.Active == plan.Id;
-                var row = (StackPanel)FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
-                row.Cursor = Cursors.Hand;
-                row.Background = Brushes.Transparent;
-                AutomationProperties.SetName(row, plan.Name);
+                FrameworkElement line = FlyoutRow.Create(plan.Name, current ? AutoTranslate.Text("In use") : null);
+                line.Margin = new Thickness(-1);   // the keyboard's frame takes no room
+                var row = new DecoBorder { Child = line, Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+                row.MouseEnter += (s, e) => row.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+                row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
                 row.MouseLeftButtonUp += async (s, e) => await Pick(plan, false);
+                IconFrame.MakeKeyboardButton(row, async () => await Pick(plan, false), plan.Name);
                 _body.Children.Add(row);
             }
         }
@@ -227,12 +229,12 @@ namespace Roda.MenuBarExtensions
             {
                 bars.ColumnDefinitions.Add(new ColumnDefinition());
                 int index = i;
-                var step = new Border { Height = firstHeight + stepHeight * i, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Bottom, Cursor = Cursors.Hand, Focusable = true, ToolTip = tips[i] };
+                var step = new DecoBorder { Height = firstHeight + stepHeight * i, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Bottom, Cursor = Cursors.Hand, ToolTip = tips[i] };
                 step.SetResourceReference(Border.BackgroundProperty, i < lit ? "RodaAccent" : rise);
-                step.SetResourceReference(Border.BorderBrushProperty, i < lit ? "RodaAccent" : line);
-                AutomationProperties.SetName(step, labels[i]);
+                void Edge(bool keyboard) => step.SetResourceReference(Border.BorderBrushProperty, keyboard ? text : index < lit ? "RodaAccent" : line);   // amber would not show: the accent is the same colour
+                Edge(false);
                 step.MouseLeftButtonUp += (s, e) => pick(index);
-                step.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) { e.Handled = true; pick(index); } };
+                IconFrame.MakeKeyboardButton(step, () => pick(index), labels[i], Edge);
                 var label = new TextBlock { Text = labels[i], FontSize = 12, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, i == current ? text : muted);
                 label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");

@@ -28,7 +28,7 @@
                     <deco:DecoBorder x:Name="bd" CornerRadius="4" SnapsToDevicePixels="True"
                                      Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                      BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                           TextElement.Foreground="{TemplateBinding Foreground}" />
                     </deco:DecoBorder>
                     <ControlTemplate.Triggers>
@@ -98,7 +98,7 @@
                     <deco:DecoBorder x:Name="bd" CornerRadius="4" SnapsToDevicePixels="True"
                                      Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                      BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                           TextElement.Foreground="{TemplateBinding Foreground}" />
                     </deco:DecoBorder>
                     <ControlTemplate.Triggers>
@@ -113,13 +113,15 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaAccent}" />
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
-                            <Setter TargetName="bd" Property="TextElement.Foreground" Value="{DynamicResource RodaBarBack}" />
+                            <!-- on the control: the text's own binding to Foreground wins over what the border hands down -->
+                            <Setter Property="Foreground" Value="{DynamicResource RodaBarPanel}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="bd" Property="Opacity" Value="0.5" />
@@ -144,7 +146,7 @@
                     <deco:DecoBorder x:Name="bd" CornerRadius="4" SnapsToDevicePixels="True"
                                      Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                      BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"
                                           TextElement.Foreground="{TemplateBinding Foreground}" />
                     </deco:DecoBorder>
                     <ControlTemplate.Triggers>

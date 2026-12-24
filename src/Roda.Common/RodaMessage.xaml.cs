@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -224,7 +225,7 @@ namespace Roda.Common
         /// Roda addition (7 Dec 2026): as ShowOkCancel, but centred over <paramref name="owner"/> (CenterScreen put the
         /// update question on whichever screen held the mouse, away from the Settings window that asked).
         /// </summary>
-        public static void ShowOkCancel(Window owner, string message, string title, RodaMessageImage image, string OkButtonText, string CancelButtonText, DialogResultDelegate resultCallback)
+        public static RodaMessage ShowOkCancel(Window owner, string message, string title, RodaMessageImage image, string OkButtonText, string CancelButtonText, DialogResultDelegate resultCallback)
         {
             RodaMessage msgDialog = new RodaMessage();
             msgDialog.Message = message;
@@ -241,6 +242,20 @@ namespace Roda.Common
             }
 
             msgDialog.Show();
+            return msgDialog;
+        }
+
+        /// <summary>
+        /// Roda addition (24 Dec 2026): ShowOkCancel as a question to await. True for the OK button; false for Cancel and
+        /// for a question that was closed without an answer (Alt+F4, or its owner closed).
+        /// </summary>
+        public static Task<bool> AskAsync(Window owner, string message, string title, RodaMessageImage image, string okButtonText)
+        {
+            var answer = new TaskCompletionSource<bool>();
+            RodaMessage dialog = ShowOkCancel(owner, message, title, image, okButtonText, null, result => answer.TrySetResult(result == true));
+            // a button closes the dialog before it answers, so "closed" waits its turn behind the button
+            dialog.Closed += (s, e) => dialog.Dispatcher.BeginInvoke(new Action(() => answer.TrySetResult(false)));
+            return answer.Task;
         }
 
         /// <summary>

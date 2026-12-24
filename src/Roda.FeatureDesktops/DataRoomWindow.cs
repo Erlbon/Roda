@@ -16,6 +16,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ManagedShell.Common.Logging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -67,7 +68,7 @@ namespace Roda.FeatureDesktops
             Width = 800;
             Height = 600;
             Background = Ground;
-            FontFamily = new FontFamily("Jost, Segoe UI");
+            FontFamily = Roda.Common.RodaFonts.Text;
             Roda.Common.ButtonLook.Use(this);
 
             var root = new DockPanel { LastChildFill = true };
@@ -92,6 +93,7 @@ namespace Roda.FeatureDesktops
             PreviewKeyDown += OnKey;
             Closed += (s, e) => { foreach (WebView2 v in _views.Values) { try { v.Dispose(); } catch { } } _views.Clear(); };
             Build();
+            Loaded += (s, e) => Show(false);
         }
 
         #region Rows
@@ -237,7 +239,7 @@ namespace Roda.FeatureDesktops
         private static void OpenInBrowser(string address)
         {
             try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); }
-            catch (Exception ex) { Debug.WriteLine("Data room: the browser: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Data room: the browser: " + ex.Message); }
         }
 
         private async Task ShowView(DataEnvironment env, string address = null)
@@ -265,7 +267,7 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Data room: " + env.Address + ": " + ex.Message);
+                ShellLogger.Warning("Data room: " + env.Shown + ": " + ex.Message);
                 Note("The page could not be opened here: " + ex.Message, "Open in my browser", () => OpenInBrowser(env.Address));
             }
         }
@@ -419,7 +421,7 @@ namespace Roda.FeatureDesktops
                 _chosen = chosen;
                 _line = line;
                 Margin = new Thickness(0, 0, 2, 0);
-                Children.Add(_shape);
+                Children.Add(new Canvas { Children = { _shape } });   // its line, half outside the tab, must not make the tab grow at each layout
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 3, 10, 3) };
                 row.Children.Add(new TextBlock { Text = text, Foreground = Ink, FontWeight = chosen ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
                 if (pencil)
@@ -462,6 +464,7 @@ namespace Roda.FeatureDesktops
         public DataToolsDialog()
         {
             Title = "Command-line tools";
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -483,7 +486,7 @@ namespace Roda.FeatureDesktops
             if (path == null)
             {
                 var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Not found. Get it here"));
-                link.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(tool.DownloadPage) { UseShellExecute = true }); } catch (Exception ex) { Debug.WriteLine("Data room: " + ex.Message); } };
+                link.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(tool.DownloadPage) { UseShellExecute = true }); } catch (Exception ex) { ShellLogger.Warning("Data room: " + ex.Message); } };
                 line.Inlines.Add(link);
                 return;
             }
@@ -508,7 +511,7 @@ namespace Roda.FeatureDesktops
         private readonly TextBox _address = new TextBox { Width = 320 };
         private readonly ComboBox _openIn = new ComboBox { Width = 160 };
         private readonly ComboBox _kind = new ComboBox { Width = 160 };
-        private readonly TextBlock _error = new TextBlock { Foreground = Brushes.Firebrick, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0) };
+        private readonly TextBlock _error = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0) };
         private readonly bool _askAddress, _askOpenIn, _askKind;
 
         /// <param name="address">null: not asked.</param>
@@ -517,7 +520,8 @@ namespace Roda.FeatureDesktops
         public DataEntryDialog(string title, string name, string address, bool? inBrowser, string kind)
         {
             Title = title;
-            Roda.Common.ButtonLook.Use(this);
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            _error.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
             _askAddress = address != null;
             _askOpenIn = inBrowser != null;
             _askKind = kind != null;

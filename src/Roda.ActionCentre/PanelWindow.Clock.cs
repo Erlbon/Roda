@@ -1,4 +1,5 @@
 using Roda.Clock;
+using Roda.Common.Localization;
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -62,7 +63,8 @@ namespace Roda.ActionCentre
 
         /// <summary>The card's head line: the name of the page the four tabs are on (15 Dec 2026, Erlend: the date is already
         /// on the page). Written again when the page changes (ShowBlockView resets the shown day).</summary>
-        private void ShowHeadPage() => BlockDate.Text = StatusClock.HeadPage(_blockView);
+        // translated here: the text fills the rest of its row, so a new page does not change its size, which is what AutoTranslate goes by
+        private void ShowHeadPage() => BlockDate.Text = AutoTranslate.Text(StatusClock.HeadPage(_blockView));
 
         private void BlockFold_Click(object sender, RoutedEventArgs e) => SetBlockFolded(!_blockFolded);
 

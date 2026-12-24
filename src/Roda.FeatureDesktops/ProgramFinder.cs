@@ -13,6 +13,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 
 namespace Roda.FeatureDesktops
@@ -84,7 +85,7 @@ namespace Roda.FeatureDesktops
                     string p = (k?.GetValue(null) as string)?.Trim('"');
                     if (!string.IsNullOrEmpty(p) && File.Exists(p)) return p;
                 }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: App Paths " + file + ": " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Feature desktops: App Paths " + file + ": " + ex.Message); }
             }
             return null;
         }
@@ -114,11 +115,11 @@ namespace Roda.FeatureDesktops
                             if (!string.IsNullOrEmpty(target) && target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(target))
                                 map.TryAdd(System.IO.Path.GetFileName(target), target);
                         }
-                        catch (Exception ex) { Debug.WriteLine("Feature desktops: shortcut " + lnk + ": " + ex.Message); }
+                        catch (Exception ex) { ShellLogger.Warning("Feature desktops: shortcut " + lnk + ": " + ex.Message); }
                     }
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: Start menu: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: Start menu: " + ex.Message); }
             finally { if (shell != null) Marshal.FinalReleaseComObject(shell); }
             return map;
         }
@@ -147,7 +148,7 @@ namespace Roda.FeatureDesktops
                     map[family] = app;
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: Store packages: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: Store packages: " + ex.Message); }
             return map;
         }
 
@@ -164,7 +165,7 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("Feature desktops: manifest in " + packageFolder + ": " + ex.Message);
+                ShellLogger.Warning("Feature desktops: manifest in " + packageFolder + ": " + ex.Message);
                 return null;
             }
         }
@@ -179,7 +180,7 @@ namespace Roda.FeatureDesktops
                 else
                     Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + p.AppUserModelId) { UseShellExecute = true })?.Dispose();
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: could not start " + p.Program?.Name + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: could not start " + p.Program?.Name + ": " + ex.Message); }
         }
 
         private static readonly Dictionary<string, ImageSource> _icons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
@@ -201,7 +202,7 @@ namespace Roda.FeatureDesktops
                     Marshal.ReleaseComObject(f);
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: icon of " + p.ShellName + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: icon of " + p.ShellName + ": " + ex.Message); }
             finally { if (bmp != IntPtr.Zero) DeleteObject(bmp); }
             _icons[key] = src;
             return src;

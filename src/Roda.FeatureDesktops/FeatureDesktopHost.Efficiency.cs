@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using ManagedShell.Common.Logging;
 
 namespace Roda.FeatureDesktops
 {
@@ -92,7 +93,7 @@ namespace Roda.FeatureDesktops
                 SetProcessInformation(h, ProcessPowerThrottling, ref state, Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>());
                 if (before != 0 && GetPriorityClass(h) == IDLE_PRIORITY_CLASS) SetPriorityClass(h, before);
             }
-            catch (Exception ex) { Debug.WriteLine("Feature desktops: full speed back for " + pid + ": " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Feature desktops: full speed back for " + pid + ": " + ex.Message); }
             finally { Native.CloseHandle(h); }
         }
 

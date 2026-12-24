@@ -1,8 +1,10 @@
 // Roda addition (16 Dec 2026, 3280D, 3281C, 3282A, 3283A, 3284A, 3285A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -25,7 +27,8 @@ namespace Roda.Common
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
     /// glyph     RodaIconGlyph                       the icon's own colour (the drawing's Foreground, for a theme with plates); a drawing
-    ///                                               points at RodaIconInk, which the theme service defines as RodaIconGlyph or the text colour
+    ///                                               points at RodaIconInk, or at RodaIconAmber while it says something is on, which
+    ///                                               the theme service defines as RodaIconGlyph, or the text colour and amber
     /// lit       RodaIconGlyphHover, RodaIconGlow    the drawing's colour and a halo while hovered or open; nothing unless a theme sets them
     /// disabled  the icon is dimmed to <see cref="DisabledOpacity"/> and takes no hover, press or focus (3283A)
     /// </summary>
@@ -50,9 +53,6 @@ namespace Roda.Common
         /// <summary>An icon that is Windows' own (a tray icon) and cannot take a theme's plate: it uses the fallbacks in the right-hand column.</summary>
         public static readonly DependencyProperty PlainProperty = DependencyProperty.RegisterAttached(
             "Plain", typeof(bool), typeof(IconFrame), new PropertyMetadata(false));
-
-        /// <summary>True while the theme sets <c>RodaIconGlyph</c>: the drawing on a plate takes that colour, not the text colour.</summary>
-        public static bool HasGlyph => Application.Current?.TryFindResource("RodaIconGlyph") != null;
 
         public static bool GetPlain(DependencyObject d) => (bool)d.GetValue(PlainProperty);
         public static void SetPlain(DependencyObject d, bool value) => d.SetValue(PlainProperty, value);
@@ -98,6 +98,25 @@ namespace Roda.Common
             if (host.IsLoaded) Refresh(host);
         }
 
+        /// <summary>Two of WPF's own keys put right in all of Roda. Called once at start, before Roda's first window.
+        /// In a menu, a WPF button that lets the mouse go hands the keyboard to the window, where Esc does nothing. Space takes the mouse as a
+        /// click does, and with the pointer somewhere else it even closes the menu: so there Space presses a button, a switch or a choice as
+        /// Enter does a button.
+        /// Esc is no letter to find a line by: in a list, or a closed list box, WPF searched for it, found it in every line and chose the first.</summary>
+        public static void InstallKeys()
+        {
+            EventManager.RegisterClassHandler(typeof(ButtonBase), UIElement.PreviewKeyDownEvent, new KeyEventHandler((s, e) =>
+            {
+                var button = (ButtonBase)s;
+                if ((e.Key != Key.Space && e.Key != Key.Enter) || e.OriginalSource != button || FocusManager.GetFocusScope(button) is not MenuBase) return;
+                e.Handled = true;
+                if (e.IsRepeat) return;   // held down: one press
+                KeyboardNavigation.SetAcceptsReturn(button, true);   // a CheckBox and a RadioButton leave Enter alone without it
+                button.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, e.InputSource, e.Timestamp, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+            }));
+            EventManager.RegisterClassHandler(typeof(ItemsControl), UIElement.TextInputEvent, new TextCompositionEventHandler((s, e) => { if (e.Text == "\u001b") e.Handled = true; }));
+        }
+
         /// <summary>Lets an icon that is not a Button take the keyboard: Tab reaches it, the focus frame (RodaIconFocusLine) shows
         /// and Enter or Space does what a click does. The host's tooltip becomes its screen-reader name. An icon with a right-click menu passes <paramref name="contextMenu"/>:
         /// the Apps key (the menu key) and Shift+F10 do what a right click does.</summary>
@@ -105,6 +124,7 @@ namespace Roda.Common
         {
             host.Focusable = true;
             host.FocusVisualStyle = null;
+            if (host is DecoBorder box) box.Press = activate;
             host.Loaded += (s, e) => Localization.AccessibleNames.Apply(host);
             host.GotKeyboardFocus += (s, e) => Localization.AccessibleNames.Apply(host);
             host.KeyDown += (s, e) =>
@@ -130,19 +150,39 @@ namespace Roda.Common
             MakeFocusable(host, activate);
             System.Windows.Automation.AutomationProperties.SetName(host, name);
             Brush rest = null;
-            host.GotKeyboardFocus += (s, e) =>
+            host.IsKeyboardFocusedChanged += (s, e) =>   // not GotKeyboardFocus: that one also comes from a button inside the host
             {
-                if (showFocus != null) { showFocus(true); return; }
+                if (showFocus != null) { showFocus(host.IsKeyboardFocused); return; }
                 if (host is not Border border) return;
+                if (!host.IsKeyboardFocused) { border.BorderBrush = rest; return; }
                 rest = border.BorderBrush;
                 if (border.BorderThickness == default) border.BorderThickness = new Thickness(1);
                 border.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
             };
-            host.LostKeyboardFocus += (s, e) =>
+        }
+
+        /// <summary>Draws a part anew. Had the keyboard been in it, the element in the same place gets it back; otherwise the next
+        /// Tab starts from the top, and a menu that loses the keyboard closes.</summary>
+        public static void KeepKeyboard(FrameworkElement part, Action draw)
+        {
+            int at = Stops(part).FindIndex(stop => stop.IsKeyboardFocused);
+            draw();
+            if (at < 0) return;
+            part.UpdateLayout();   // the content of a ScrollViewer is not in the tree before this
+            List<UIElement> stops = Stops(part);
+            if (stops.Count > 0) stops[Math.Min(at, stops.Count - 1)].Focus();
+        }
+
+        private static List<UIElement> Stops(DependencyObject part)
+        {
+            var stops = new List<UIElement>();
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(part); i++)
             {
-                if (showFocus != null) { showFocus(false); return; }
-                if (host is Border border) border.BorderBrush = rest;
-            };
+                DependencyObject child = VisualTreeHelper.GetChild(part, i);
+                if (child is UIElement { Focusable: true } stop) stops.Add(stop);
+                stops.AddRange(Stops(child));
+            }
+            return stops;
         }
 
         /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>
@@ -176,9 +216,8 @@ namespace Roda.Common
             bool open = GetOpen(host);
             bool pressed = enabled && entry.Pressed && host.IsMouseOver;
             bool hover = enabled && host.IsMouseOver;
-            if (!plain) Light(host, frame, entry, open || pressed || hover);
-
             Brush mark = hover && !open && !pressed ? frame.TryFindResource("RodaIconHoverMark") as Brush : null;
+            if (!plain) Light(host, frame, entry, open || pressed || hover, mark);
             Tint(host, entry, mark);
 
             string fill, line;
@@ -195,12 +234,22 @@ namespace Roda.Common
             else Paint(frame, Border.BorderBrushProperty, line, plain);
         }
 
+        /// <summary>Paints every frame again, once a theme is loaded.</summary>
+        public static void RefreshAll()
+        {
+            foreach (var icon in _entries) Refresh(icon.Key);
+        }
+
         /// <summary>A theme may light the icon as the power button's brass sign is lit (Erlend, 17 Dec 2026: "the hover effect should be the
         /// same as the one on the power button"): RodaIconGlyphHover is the drawing's colour while lit and RodaIconGlow a halo round the plate.</summary>
-        private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit)
+        private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit, Brush mark)
         {
-            if (lit && frame.TryFindResource("RodaIconGlyphHover") is Brush glyph) host.Resources["RodaIconInk"] = glyph;
-            else host.Resources.Remove("RodaIconInk");
+            Brush glyph = mark ?? (lit ? frame.TryFindResource("RodaIconGlyphHover") as Brush : null);
+            foreach (string ink in new[] { "RodaIconInk", "RodaIconAmber" })
+            {
+                if (glyph != null) host.Resources[ink] = glyph;
+                else host.Resources.Remove(ink);
+            }
 
             if (lit && frame.TryFindResource("RodaIconGlow") is SolidColorBrush glow)
             {
@@ -213,8 +262,8 @@ namespace Roda.Common
         private const double MarkBar = 2;
 
         /// <summary>Option C of 3280D: the glyph takes the mark's colour and nothing else lights. An icon draws its glyph in
-        /// RodaBarText (a path on the rail) or in its menu item's Foreground (the bar), so the host answers for both for as long
-        /// as the pointer is over it.</summary>
+        /// RodaIconInk (<see cref="Light"/>), in RodaBarText or in its menu item's Foreground (the bar), so the host answers for
+        /// all of them for as long as the pointer is over it.</summary>
         private static void Tint(FrameworkElement host, Entry entry, Brush mark)
         {
             if (mark != null && !entry.Tinted)
