@@ -39,6 +39,8 @@
         <Geometry x:Key="IconMove">M8,1.5 v13 M1.5,8 h13 M6,3.5 l2,-2 l2,2 M6,12.5 l2,2 l2,-2 M3.5,6 l-2,2 l2,2 M12.5,6 l2,2 l-2,2</Geometry>
         <Geometry x:Key="IconSize">M2.5,2.5 h7 v7 h-7 z M9.5,9.5 l4,4 M10.5,13.5 h3 v-3</Geometry>
         <Geometry x:Key="IconEndTask">M5.5,1.5 h5 l4,4 v5 l-4,4 h-5 l-4,-4 v-5 z M5.5,5.5 l5,5 M10.5,5.5 l-5,5</Geometry>
+        <!-- 4264A (24 Dec 2026): Keep in sight (a window, with a small copy of it in the corner) -->
+        <Geometry x:Key="IconSight">M1.5,3.5 h13 v9 h-13 z M8,7.5 h5.5 v4 h-5.5 z</Geometry>
         <Style x:Key="RodaBarGlyph" TargetType="Path">
             <Setter Property="Stroke" Value="{DynamicResource RodaBarText}" />
             <Setter Property="StrokeThickness" Value="1.4" />
