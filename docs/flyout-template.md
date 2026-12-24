@@ -66,6 +66,8 @@ the flyout's top is level with its icon, moved up until it fits. Under the bar i
 
 ## Opening and closing [Q 3153]
 - Click on another icon: the flyout closes and that icon acts, in one click. Click on empty ground, or Esc, closes.
+- A click inside a flyout never closes it, unless what was clicked does so itself (the cross, a menu line, a button that
+  opens something). `FlyoutFrame` takes the clicks nothing else has: left to itself, the menu round it closes on them.
 - No flyout opens on hover except the Clock card's, and that one uses the same frame.
 - Keyboard: a flyout takes the keyboard when it opens (arrow keys move over the rows, Enter picks, Esc closes, Tab goes
   through the controls); the one that has a search box focuses it. Focus goes back to where it was on close.
