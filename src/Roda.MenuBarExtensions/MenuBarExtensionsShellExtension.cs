@@ -117,6 +117,9 @@ namespace Roda.MenuBarExtensions
             _rodaApplication.Dispatch(() => ScreenGrabService.Start(_settings));
 
 #if !RODAPE
+            // Roda addition (24 Dec 2026, 4273A): night light, the Brightness menu's switch. It puts the screens' normal
+            // colours back at every end of Roda (Stop below, the process exit, the note at the next start).
+            Roda.ActionCentre.NightLightService.Start(_settings);
             // Roda change (5 Dec 2026, 1760A-1778): the action centre panel (desktop build; RodaPE keeps hiding the
             // Windows Action Center item, 1530A). Started before the menu bar extensions are added, so the menu-bar
             // button finds it.
@@ -403,6 +406,7 @@ namespace Roda.MenuBarExtensions
         public void Stop()
         {
 #if !RODAPE
+            Roda.ActionCentre.NightLightService.Stop();
             Clipboard.ClipboardService.Stop();
             _settings.PropertyChanged -= ActionCentreSettingChanged;
             StopActionCentre();

@@ -1276,7 +1276,7 @@
       "approver": "",
       "link": "",
       "effort": "large",
-      "notes": "Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first\nState: Not built\nMissing: No MsRdpEx / AxMsTsc code",
+      "notes": "Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first\nState: Part built\nMissing: The window is built in Spoke-Quadrum (Devolutions.MsRdpEx). Not built: a window of Roda's own on FreeRDP's core (2107A)\nWaits on: The trial of IronRDP (4251A)",
       "history": [
         {
           "when": "2026-12-16 14:00",
