@@ -359,7 +359,7 @@ namespace Roda.MenuBar
                 {
                     IntPtr h = p.MainWindowHandle;
                     if (IsIconic(h)) ShowWindow(h, 9);   // SW_RESTORE
-                    SetForegroundWindow(h);
+                    ToFront(h);
                     return;
                 }
             }
@@ -397,9 +397,17 @@ namespace Roda.MenuBar
                 System.Threading.Thread.Sleep(500);
                 using Process running = RunningApp(app.Package);
                 using Process shown = FindProcess(app);
-                if (shown != null) SetForegroundWindow(shown.MainWindowHandle);   // after a double-click Windows opens it behind the others
+                if (shown != null) ToFront(shown.MainWindowHandle);   // after a double-click Windows opens it behind the others
                 if (running == null || shown != null) return;
             }
+        }
+
+        /// <summary>The app's window in front, and the program panel off it. The panel closes only now, not at the press: the
+        /// second press of a double-click would land on what lies behind it. A pinned one has its own room on the screen.</summary>
+        private static void ToFront(IntPtr window)
+        {
+            SetForegroundWindow(window);
+            Ui(() => { if (AppBarHost.Instance is { Pinned: false } bar) bar.ClosePanel(); });
         }
 
         /// <summary>F1: the engine writes why an app could not start, or stopped on an error, to the file it was given.</summary>
