@@ -21,15 +21,8 @@ namespace Roda.ActionCentre
         private const string GoogleClientId = "account/google-client";
         private const string GoogleAccountPrefix = "account/google/";
 
-        private sealed class GoogleWait
-        {
-            public EgoPipeClient Client;
-            public DateTime Started = DateTime.UtcNow;
-            public bool Cancelled;
-            public TextBlock Elapsed;
-        }
-
-        private GoogleWait _googleWait;
+        private readonly GoogleSignInFlow _googleSignIn = new GoogleSignInFlow();
+        private TextBlock _googleElapsed;
         private string _googleNote;
 
         private async Task<FrameworkElement> BuildGoogleSectionAsync(EgoPipeClient client, EgoSecretMeta[] secrets)
@@ -42,7 +35,7 @@ namespace Roda.ActionCentre
             EgoSecretMeta[] accounts = secrets.Where(s => s.SecretId.StartsWith(GoogleAccountPrefix, StringComparison.Ordinal)).ToArray();
             if (!(await client.GetCapabilitiesAsync()).Contains("accounts"))
                 box.Children.Add(GoogleLine("Update Spoke-Ego to sign in with Google."));
-            else if (_googleWait != null)
+            else if (_googleSignIn.Waiting)
                 AddGoogleWaiting(box);
             else if (accounts.Length > 0)
                 foreach (EgoSecretMeta account in accounts)
@@ -78,11 +71,11 @@ namespace Roda.ActionCentre
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 4) };
             row.Children.Add(new RodaWheel { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0) });
-            _googleWait.Elapsed = new TextBlock { Text = GoogleElapsed(_googleWait), FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
-            row.Children.Add(_googleWait.Elapsed);
+            _googleElapsed = new TextBlock { Text = GoogleElapsed(_googleSignIn.Started), FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(_googleElapsed);
             box.Children.Add(row);
             box.Children.Add(GoogleLine("Finish signing in, in your browser"));
-            box.Children.Add(EgoSmallButton("Cancel", () => _ = GoogleCancelAsync()));
+            box.Children.Add(EgoSmallButton("Cancel", () => _ = _googleSignIn.CancelAsync()));
         }
 
         private void AddGoogleAccount(StackPanel box, EgoSecretMeta account)
@@ -114,9 +107,9 @@ namespace Roda.ActionCentre
             box.Children.Add(row);
         }
 
-        private static string GoogleElapsed(GoogleWait wait)
+        private static string GoogleElapsed(DateTime started)
         {
-            TimeSpan t = DateTime.UtcNow - wait.Started;
+            TimeSpan t = DateTime.UtcNow - started;
             return $"{(int)t.TotalMinutes}:{t.Seconds:00}";
         }
 
@@ -166,49 +159,27 @@ namespace Roda.ActionCentre
             });
         }
 
-        /// <summary>Holds its own connection open: Ego answers sign_in_finish only when the person has signed in.</summary>
         private async Task GoogleSignInAsync()
         {
-            if (_googleWait != null) return;
             _googleNote = null;
-            EgoPipeClient client = await EgoPipeClient.TryConnectAsync(timeoutMs: 250);
-            if (client == null)
-            {
-                _googleNote = "Spoke-Ego is not running.";
-                await RefreshEgoPanelAsync();
-                return;
-            }
-
-            var wait = _googleWait = new GoogleWait { Client = client };
             var tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            tick.Tick += (s, e) => { if (wait.Elapsed != null) wait.Elapsed.Text = GoogleElapsed(wait); };
+            tick.Tick += (s, e) => { if (_googleElapsed != null && _googleSignIn.Waiting) _googleElapsed.Text = GoogleElapsed(_googleSignIn.Started); };
             tick.Start();
-            _ = RefreshEgoPanelAsync();
+            Exception failure;
             try
             {
-                string url = await client.SignInStartAsync();
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-                await client.SignInFinishAsync();
-            }
-            catch (Exception ex)
-            {
-                if (!wait.Cancelled) _googleNote = GoogleFailure(ex);   // a cancelled wait ends with an error from Ego, not a failure
+                failure = await _googleSignIn.RunAsync(
+                    () => EgoPipeClient.TryConnectAsync(timeoutMs: 250),
+                    url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }),
+                    () => _ = RefreshEgoPanelAsync());
             }
             finally
             {
                 tick.Stop();
-                _googleWait = null;
-                await client.DisposeAsync();
             }
+            if (failure != null)
+                _googleNote = failure == GoogleSignInFlow.NotRunning ? "Spoke-Ego is not running." : GoogleFailure(failure);
             await RefreshEgoPanelAsync();
-        }
-
-        private async Task GoogleCancelAsync()
-        {
-            GoogleWait wait = _googleWait;
-            if (wait == null) return;
-            wait.Cancelled = true;
-            await wait.Client.SignInCancelAsync();
         }
     }
 }

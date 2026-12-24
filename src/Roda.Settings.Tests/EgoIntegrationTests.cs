@@ -366,6 +366,28 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public async Task GoogleSignIn_ClickedTwiceWhileConnecting_RunsOnce_AndCancelShowsNoFailure()
+        {
+            string pipeName = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            var flow = new GoogleSignInFlow();
+            var waiting = new TaskCompletionSource();
+            Func<Task<EgoPipeClient>> connect = async () => { await Task.Delay(100); return await EgoPipeClient.ConnectAsync(pipeName); };
+
+            Task<Exception> first = flow.RunAsync(connect, url => { }, () => waiting.TrySetResult());
+            Task<Exception> second = flow.RunAsync(connect, url => { }, () => { });
+            await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.Delay(200);   // room for a second sign-in's start and finish to reach Ego
+
+            await flow.CancelAsync();
+
+            Assert.Null(await first.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Null(await second.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.False(flow.Waiting);
+        }
+
+        [Fact]
         public void PasswordManagers_DetectsInstalledInOrder_AndGeneratesStrongPasswords()
         {
             PasswordManagerInfo[] none = PasswordManagers.DetectAll(_ => false, null);
@@ -553,9 +575,10 @@ namespace Roda.Settings.Tests
                         if (method == "account.sign_in_finish")
                         {
                             // As the real one: answers only when the browser comes back or the sign-in is cancelled.
+                            Task<object> signIn = _signIn.Task;
                             _ = Task.Run(async () =>
                             {
-                                object answer = await _signIn.Task.ConfigureAwait(false);
+                                object answer = await signIn.ConfigureAwait(false);
                                 await WriteFrameAsync(pipe, answer is int code
                                     ? (object)new { jsonrpc = "2.0", id, error = new { code, message = "The sign-in was cancelled." } }
                                     : new { jsonrpc = "2.0", id, result = answer }, ct).ConfigureAwait(false);
@@ -657,6 +680,7 @@ namespace Roda.Settings.Tests
 
             private object StartSignIn()
             {
+                _signIn.TrySetResult(-32003);   // as the real one: a second start ends the first
                 _signIn = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
                 return new { url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=id-1" };
             }
