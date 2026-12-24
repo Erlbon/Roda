@@ -203,19 +203,19 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "east-delta" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "east-delta" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
             Assert.Equal("programs:Spoke-Ego", ego.Folder);
             Assert.Equal("ego-daemon.exe", ego.Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Ego-0.1.0-win-x64.zip", ego.Asset));
-            var phoneBox = list[22];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
+            var phoneBox = list[23];                                            // 3663A 3664A: the agent zip, with scrcpy's adb
             Assert.Equal("scrcpy", phoneBox.Needs);
             Assert.True(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-x64.zip", phoneBox.Asset));
             Assert.False(ReleaseRules.NameFits("PhoneBoxAgent-0.11.6-win-arm64.zip", phoneBox.Asset));
             Assert.False(ReleaseRules.NameFits("PhoneBox-0.11.6-win-x64-setup.exe", phoneBox.Asset));
-            var dosBox = list[21];                                              // 3383A: the Windows x64 zip of DOSBox Staging 0.83.1's release
+            var dosBox = list[22];                                              // 3383A: the Windows x64 zip of DOSBox Staging 0.83.1's release
             Assert.True(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1.zip", dosBox.Asset));
             Assert.False(ReleaseRules.NameFits("dosbox-staging-windows-x64-v0.83.1-setup.exe", dosBox.Asset));
             Assert.Equal(PartKind.Spoke, list[0].Kind);                         // Spoke-Capio, a part of its own (23 Dec 2026)
@@ -257,6 +257,29 @@ namespace Roda.Settings.Tests
             Assert.Equal("programs:Spoke-Quadrum", list[10].Folder);
             Assert.Equal("Quadrum.exe", list[10].Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Quadrum-0.1.0-win-x64.zip", list[10].Asset));
+            var sincere = list[14];
+            Assert.Equal(PartKind.Spoke, sincere.Kind);
+            Assert.Equal("Erlbon/Spoke-Sincere", sincere.Repository);
+            Assert.Equal("programs:Spoke-Sincere", sincere.Folder);             // its own setup's record is "Sincere" too
+            Assert.Equal("SincereWindow.exe", sincere.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Sincere-0.1.0.2-win-x64.zip", sincere.Asset));
+            Assert.False(ReleaseRules.NameFits("SincereSetup-0.1.0.2.exe", sincere.Asset));
+        }
+
+        [Fact]
+        public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
+        {
+            // Quadrum needs a computer to connect to: started alone it only shows an error
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+        }
+
+        [Fact]
+        public void A_part_that_opens_must_name_a_program()
+        {
+            static string Part(string check) =>
+                "{\"id\":\"a\",\"name\":\"A\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-A\",\"asset\":\"*.zip\",\"folder\":\"programs:Spoke-A\",\"check\":\"" + check + "\",\"opens\":true}";
+            Assert.True(Assert.Single(SpokeList.Parse(List(Part("a.exe")))).Opens);
+            Assert.Empty(SpokeList.Parse(List(Part("a.json"))));
         }
 
         [Fact]
