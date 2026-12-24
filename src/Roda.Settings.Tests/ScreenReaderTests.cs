@@ -45,5 +45,17 @@ namespace Roda.Settings.Tests
             }
             Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         }
+
+        /// <summary>A page has no DataContext for a moment when a settings card takes it over, and a tick bound to that goes off there. With work on
+        /// Unchecked this switched "A desktop for each screen" off as its card opened: such a tick is bound with a Source of its own.</summary>
+        [Fact]
+        public void A_tick_with_work_on_it_is_not_bound_to_the_DataContext()
+        {
+            Assert.Empty(from file in Directory.EnumerateFiles(BarTextsTests.SourceFolder(), "*.xaml", SearchOption.AllDirectories)
+                         where !Regex.IsMatch(file, "[\\\\/](obj|bin)[\\\\/]")
+                         from Match tag in Regex.Matches(File.ReadAllText(file), $"<({Ticked})\\b[^>]*>")
+                         where Regex.IsMatch(tag.Value, "\\s(Checked|Unchecked)=\"") && Regex.IsMatch(tag.Value, "\\sIsChecked=\"\\{Binding(?![^\"]*\\bSource=)")
+                         select $"{Path.GetFileName(file)}: {tag.Value}");
+        }
     }
 }

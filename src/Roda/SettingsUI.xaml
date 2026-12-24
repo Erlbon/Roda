@@ -804,8 +804,9 @@
                                   Style="{StaticResource SettingsSwitch}">
                             <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarMultiMon)}" />
                         </CheckBox>
-                        <!-- Roda addition (21 Dec 2026, 3931): the tick that used to be in the desktop list; shown only with a second screen, never in RodaPE -->
-                        <CheckBox IsChecked="{Binding Path=ScreenDesktops, Mode=OneWay}" Checked="chkScreenDesktops_Changed" Unchecked="chkScreenDesktops_Changed"
+                        <!-- Roda addition (21 Dec 2026, 3931): the tick that used to be in the desktop list; shown only with a second screen, never in RodaPE.
+                             With a Source of its own: a page has no DataContext for a moment when a card takes it over, and the box went off there, and the setting with it -->
+                        <CheckBox IsChecked="{Binding Path=ScreenDesktops, Source={x:Static Settings:Settings.Instance}, Mode=OneWay}" Checked="chkScreenDesktops_Changed" Unchecked="chkScreenDesktops_Changed"
                                   Name="chkScreenDesktops"
                                   Style="{StaticResource SettingsSwitch}">
                             <Label Content="A desktop for each screen" />

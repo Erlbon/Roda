@@ -411,7 +411,8 @@ are `AccessibleBorder`: a button named by the window's title that does a left cl
 Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line
 through `MenuTick.OnTick`, never on `Click`: a screen reader's own toggle raises none (4281, 4290). Code that shows a state
 raises them too, so set the tick before the handlers are attached, or under a flag: opening a window changes nothing.
-`ScreenReaderTests` fails when something with a tick works on `Click`.
+A tick that is bound and does work gets a `Source` of its own: a page loses its DataContext when a settings card takes it over.
+`ScreenReaderTests` fails when something with a tick works on `Click`, or is bound without one.
 
 **Speed.** An idle Roda stays under the limit in ROADMAP 3af (2698A): 80 UI-thread wake-ups a second, 100 for all
 threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel open. Measured with the wake-up counter
