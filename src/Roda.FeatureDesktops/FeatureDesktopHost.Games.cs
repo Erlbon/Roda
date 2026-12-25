@@ -333,7 +333,7 @@ namespace Roda.FeatureDesktops
         /// the store's address; Valve documents openurl, not a name for the store's front page).</summary>
         internal const string SteamStoreLink = "steam://openurl/https://store.steampowered.com/";
 
-        /// <summary>The games bar's programs (Erlend, 8 Dec 2026: "We need to open steam and install games from there. It
+        /// <summary>The games bar's programs (the owner, 8 Dec 2026: "We need to open steam and install games from there. It
         /// was not present in the game desktop"). Steam comes first and is always there while Steam is on the PC: its
         /// open windows, or one faint "Steam" button that opens it; then "Store", which opens Steam's store to buy and
         /// install games; then the running games. Roda still only opens Steam's links: Steam does the installing.</summary>

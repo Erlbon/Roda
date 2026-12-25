@@ -30,7 +30,7 @@ namespace Roda.MenuBar
     /// before the menu shows, and the menu had two languages for a moment.</summary>
     internal sealed class SettingsMenu
     {
-        // Roda addition (7 Dec 2026, 2049A): no card number in the text people see (Erlend, 7 Dec 2026)
+        // Roda addition (7 Dec 2026, 2049A): no card number in the text people see (the owner, 7 Dec 2026)
         private const string ShellReason = "Windows Settings cannot open while Roda is the shell";
 
         /// <summary>The Settings gear on the 16 x 16 grid: eight teeth from radius 5.1 to 7.1 around (8, 8), a hole of
@@ -63,7 +63,7 @@ namespace Roda.MenuBar
             var header = new StackPanel { Orientation = Orientation.Horizontal };
             // a small cog, drawn like the other left-side menus' icons; shown when the theme shows them.
             // Roda change (11 Dec 2026, 2616A "Settings (a gear)"): an eight-tooth gear outline with a hole. The old
-            // mark, a ring with eight rays, read as a sun; Erlend: "that sun icon ... is totally inadequate. Get a gear there".
+            // mark, a ring with eight rays, read as a sun; the owner: "that sun icon ... is totally inadequate. Get a gear there".
             var icon = new Path
             {
                 Data = Geometry.Parse(GearData),

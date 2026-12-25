@@ -181,7 +181,7 @@ namespace Roda.FeatureDesktops
 
         #endregion
 
-        /// <summary>11 Dec 2026, Erlend: Roda Settings (and Roda's other windows with a title bar) may be on a feature
+        /// <summary>11 Dec 2026, the owner: Roda Settings (and Roda's other windows with a title bar) may be on a feature
         /// desktop. One that was in front of the kind's windows before a layout is in front of them after it.</summary>
         private static void KeepRodaWindowsInFront(FeatureDesktop d, List<IntPtr> topDownBefore, List<IntPtr> laidOut)
         {

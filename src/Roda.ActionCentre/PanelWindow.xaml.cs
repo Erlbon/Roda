@@ -338,7 +338,7 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>7 Dec 2026: the panel's buttons are flat; one that is switched on (the pin, do not disturb, the open
-        /// timers block) looks pushed. Erlend: "keep all flat default, and then show as pushed when they are selected".</summary>
+        /// timers block) looks pushed. The owner: "keep all flat default, and then show as pushed when they are selected".</summary>
         private static void SetSelected(Button button, bool on) => Roda.Common.IconFrame.SetSelected(button, on);
 
         private void RailPin_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.TogglePin();

@@ -51,7 +51,7 @@ namespace Roda.FeatureDesktops
             Machine => "Machine",
             Hardware => "Hardware",
             Web => "Web page",
-            Ai => "Code",   // shown as Code (Erlend, 11 Dec 2026); the saved id stays "ai"
+            Ai => "Code",   // shown as Code (the owner, 11 Dec 2026); the saved id stays "ai"
             Games => "Games",
             Data => "Data",
             _ => kind,

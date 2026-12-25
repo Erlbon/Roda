@@ -53,7 +53,7 @@ namespace Roda.MenuBar
         private PlacementMode? _powerToolsBelow;
 
         /// <summary>Under the Roda button (the right-click), or, for Win+X and the Tools line, in the middle of the screen
-        /// the pointer is on (22 Dec 2026, Erlend). The menu is this bar's item's drop-down, so the middle is set by moving
+        /// the pointer is on (22 Dec 2026, the owner). The menu is this bar's item's drop-down, so the middle is set by moving
         /// its popup; where the theme's menu has no such popup it opens under the button.</summary>
         private void openPowerTools(bool centred)
         {

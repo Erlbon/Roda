@@ -37,7 +37,7 @@ namespace Roda.Common
         }
 
         /// <summary>Pinned panels and bars take their strip out of the work area; a window being dragged is pushed back out
-        /// of any such strip it reaches into (Erlend, 21 Dec 2026: "you should not be able to drag it under the rail when
+        /// of any such strip it reaches into (the owner, 21 Dec 2026: "you should not be able to drag it under the rail when
         /// the rail is pinned"). A side the work area leaves free is not limited, so a window can still be dragged on to
         /// the next screen or half off the screen's open edge.</summary>
         public static Rect PushOutOfReserved(Rect window, Rect bounds, Rect work)

@@ -49,7 +49,7 @@ namespace Roda.Taskbar
         private static readonly TimeSpan[] IconTryAfter = { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10) };
 
         private readonly ShellManager _shellManager;
-        // Roda change (5 Dec 2026, 1621B, Erlend): the pinned programs (card 489) are removed from RodaBar, with the
+        // Roda change (5 Dec 2026, 1621B, the owner): the pinned programs (card 489) are removed from RodaBar, with the
         // Programs list it read them from; git history keeps the code.
         private readonly Settings _settings;
         private readonly ObservableCollection<RodaBarEntry> _entries = new ObservableCollection<RodaBarEntry>();
@@ -1014,7 +1014,7 @@ namespace Roda.Taskbar
             if ((btnSwitch.IsChecked == true) != switchPopup.IsOpen) SwitchToggle_Click(sender, e);
         }
 
-        /// <summary>Question 118 (Erlend, 1 Dec: "a"): the Switch overlay, opened by its button only. Alt+Tab is left
+        /// <summary>Question 118 (the owner, 1 Dec: "a"): the Switch overlay, opened by its button only. Alt+Tab is left
         /// to Windows; taking it over would need a keyboard hook in the shell ("later, when we do a fullscale Roda").</summary>
         private void SwitchToggle_Click(object sender, RoutedEventArgs e)
         {
@@ -1094,7 +1094,7 @@ namespace Roda.Taskbar
             return true;
         }
 
-        /// <summary>Show desktop on one screen only (16 Dec 2026, Erlend: a right-click on the desktop button, "should only
+        /// <summary>Show desktop on one screen only (16 Dec 2026, the owner: a right-click on the desktop button, "should only
         /// minimize the monitor it is on"): minimises that screen's windows, a second use brings the same ones back. Kept
         /// apart from Win+D's state. Called on the UI thread; false when no bar is open on that screen.</summary>
         public static bool IsDesktopShownOn(string screenDevice) =>

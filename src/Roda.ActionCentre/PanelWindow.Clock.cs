@@ -61,7 +61,7 @@ namespace Roda.ActionCentre
 
         private void BlockTimers_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Timers);
 
-        /// <summary>The card's head line: the name of the page the four tabs are on (15 Dec 2026, Erlend: the date is already
+        /// <summary>The card's head line: the name of the page the four tabs are on (15 Dec 2026, the owner: the date is already
         /// on the page). Written again when the page changes (ShowBlockView resets the shown day).</summary>
         // translated here: the text fills the rest of its row, so a new page does not change its size, which is what AutoTranslate goes by
         private void ShowHeadPage() => BlockDate.Text = AutoTranslate.Text(StatusClock.HeadPage(_blockView));
@@ -162,7 +162,7 @@ namespace Roda.ActionCentre
             UpdateClockCard(now);   // 2634A: an open hover card follows the clock
             if (_blockFolded)
             {
-                // one line: the menu bar clock's own text and nothing beside it (Erlend, 10 Dec 2026), written again
+                // one line: the menu bar clock's own text and nothing beside it (the owner, 10 Dec 2026), written again
                 // when it reads differently; or the small face chosen in Settings (2633A)
                 UpdateFoldedLine(now);
                 return;

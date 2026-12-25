@@ -24,7 +24,7 @@ namespace Roda
         /// <summary>Where the engine's program is, installed or not.</summary>
         public static string EnginePath => (_options ??= GarrioOptions.Load()).ExePath;
 
-        /// <summary>3247B/3B (Erlend, 16 Dec 2026: "resource-light, not done by starting all services before they are needed"):
+        /// <summary>3247B/3B (the owner, 16 Dec 2026: "resource-light, not done by starting all services before they are needed"):
         /// nothing connects until SoMe is first opened. Until then the menu line only asks, with two cheap file checks,
         /// whether there is an engine to start (its program) or one already running (its pipe).</summary>
         public static bool EngineThere
