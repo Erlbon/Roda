@@ -18,7 +18,8 @@ namespace Roda.Common.Loading
     {
         private const string Class = "Roda start cover";
         private const int WS_POPUP = unchecked((int)0x80000000);
-        private const int WS_EX_LAYERED = 0x80000, SW_SHOWNOACTIVATE = 4, LWA_ALPHA = 2;
+        private const int WS_EX_LAYERED = 0x80000, LWA_ALPHA = 2;
+        internal const int SW_SHOWNOACTIVATE = 4;
         private const int SM_XVIRTUALSCREEN = 76, SM_YVIRTUALSCREEN = 77, SM_CXVIRTUALSCREEN = 78, SM_CYVIRTUALSCREEN = 79;
 
         private readonly IntPtr _module = GetModuleHandleW(null);
@@ -98,18 +99,17 @@ namespace Roda.Common.Loading
         private static extern IntPtr CreateWindowExW(int exStyle, string kind, string title, int style, int x, int y, int width, int height,
             IntPtr parent, IntPtr menu, IntPtr module, IntPtr data);
         [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr window);
-        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int how);
+        [DllImport("user32.dll")] internal static extern bool ShowWindow(IntPtr window, int how);
         [DllImport("user32.dll")] private static extern bool UpdateWindow(IntPtr window);
         [DllImport("user32.dll")] private static extern bool SetLayeredWindowAttributes(IntPtr window, int key, byte alpha, int flags);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     }
 
-    /// <summary>The windows on the screens that the cover would hide: every window of another program, and those of Roda's that
-    /// ask or tell something. Roda's bars and its desktop, which come up under the cover, are none, and neither is Windows' host
-    /// for its own apps.</summary>
+    /// <summary>The windows that end the cover: every window of another program but Windows' host for its own apps, and every one
+    /// of Roda's that is no tool window. Roda's bars, its desktop and its alerts are tool windows before they show.</summary>
     internal sealed class WindowsToSee
     {
-        private const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, DWMWA_CLOAKED = 14;
+        private const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, DWMWA_CLOAKED = 14;
         private readonly HashSet<IntPtr> _seen = new HashSet<IntPtr>();
 
         /// <summary>One that was not there at the last look ("program, kind of window"), or null.</summary>
@@ -129,7 +129,7 @@ namespace Roda.Common.Loading
                         string program = ProgramOf(process);
                         if (WindowsAppsHost.IsAnotherShell(program)) found = program + ", " + name;
                     }
-                    else if (Asks(window, name.ToString()))
+                    else if ((GetWindowLongW(window, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) == 0)
                     {
                         _seen.Add(window);
                         found = "Roda, " + name;
@@ -139,11 +139,6 @@ namespace Roda.Common.Loading
             }, IntPtr.Zero);
             return found;
         }
-
-        // Windows' message box, or a window with a button of its own in the window bar. The bars and the desktop have none from
-        // the moment they are made; that they are tool windows is set a little after some of them show.
-        private static bool Asks(IntPtr window, string kind) =>
-            kind == "#32770" || (GetWindowLongW(window, GWL_EXSTYLE) & (WS_EX_APPWINDOW | WS_EX_TOOLWINDOW)) == WS_EX_APPWINDOW;
 
         // Windows keeps windows of its own apps ready that are "visible" and cloaked, and programs have ones of no size
         private static bool IsOnScreen(IntPtr window) =>

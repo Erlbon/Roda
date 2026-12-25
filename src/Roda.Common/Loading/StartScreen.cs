@@ -20,10 +20,10 @@ namespace Roda.Common.Loading
 {
     public static class StartScreen
     {
-        private const int LongestMs = 20000;
+        internal const int LongestMs = 20000;
         private const double PartOfScreen = 0.4;
         private const double WithName = 1.36, NameTop = 1.1, NameSize = 0.2, NameSpacing = 0.027;   // parts of the wheel's size
-        private const int WS_POPUP = unchecked((int)0x80000000), WS_VISIBLE = 0x10000000;
+        private const int WS_POPUP = unchecked((int)0x80000000);
         private const int WS_EX_TOPMOST = 0x8, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
         internal const int ExStyle = WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
 
@@ -73,7 +73,7 @@ namespace Roda.Common.Loading
             {
                 PositionX = x,
                 PositionY = y - (height - size) / 2,
-                WindowStyle = visible ? WS_POPUP | WS_VISIBLE : WS_POPUP,
+                WindowStyle = WS_POPUP,   // made visible, WPF gives it the keyboard
                 ExtendedWindowStyle = ExStyle,
                 UsesPerPixelOpacity = true,
             };
@@ -132,6 +132,7 @@ namespace Roda.Common.Loading
                 timer.Tick += (s, e) => Frame();
                 timer.Start();
                 Frame();
+                if (visible) StartCover.ShowWindow(source.Handle, StartCover.SW_SHOWNOACTIVATE);
                 Dispatcher.Run();
             }
             if (theme != null) ShellLogger.Info($"Start screen: {covered}, gone after {clock.ElapsedMilliseconds} ms: {end}");

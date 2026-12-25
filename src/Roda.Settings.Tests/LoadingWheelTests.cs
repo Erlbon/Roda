@@ -1,11 +1,13 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Roda.Common.Loading;
 using Roda.Common.Logging;
 using Xunit;
@@ -146,17 +148,21 @@ namespace Roda.Settings.Tests
             Assert.True(GetWindowRect(cover, out RECT at));
             Assert.Equal((GetSystemMetrics(76), GetSystemMetrics(77), GetSystemMetrics(78), GetSystemMetrics(79)), (at.Left, at.Top, at.Right - at.Left, at.Bottom - at.Top));
 
-            IntPtr bar = Window("Static", WS_EX_TOOLWINDOW);   // as Roda's bars and its desktop
+            IntPtr bar = Window("Static", WS_EX_TOOLWINDOW | WS_EX_TOPMOST);   // as Roda's bars and its alerts
             Thread.Sleep(1000);
             Assert.True(thread.IsAlive, start()?.ToString() ?? "ended for a bar");
+            IntPtr below = bar;
+            while (below != IntPtr.Zero && below != cover) below = GetWindow(below, GW_HWNDNEXT);
+            Assert.Equal(cover, below);   // an alert is seen over the colour
             var keyboard = new GUITHREADINFO { Size = Marshal.SizeOf<GUITHREADINFO>() };
             Assert.True(GetGUIThreadInfo(GetWindowThreadProcessId(cover, IntPtr.Zero), ref keyboard));
             Assert.Equal((IntPtr.Zero, IntPtr.Zero), (keyboard.Active, keyboard.Focus));
 
-            IntPtr question = Window("#32770", 0);   // Windows' message box
+            var question = new Window { Width = 300, Height = 100, WindowStyle = WindowStyle.None, ShowInTaskbar = false };
+            question.Show();
             Assert.True(thread.Join(3000), "still there over a question");
             Assert.Null(start());
-            DestroyWindow(question);
+            question.Close();
             DestroyWindow(bar);
         });
 
@@ -175,6 +181,34 @@ namespace Roda.Settings.Tests
             Assert.Null(start());
             DestroyWindow(program);
         });
+
+        [Fact]
+        public void As_the_shell_its_colour_goes_in_time_when_its_own_thread_hangs() => OnHiddenDesktop(desktop =>
+        {
+            Assert.InRange(StartScreen.LongestMs, 1, 20000);
+            StartupMarks.Start();
+            StartHere(desktop, 4000, out var thread);
+            IntPtr cover = CoverWithin(2000);
+            Assert.NotEqual(IntPtr.Zero, cover);
+            using var hangs = new ManualResetEvent(false);
+            using var goOn = new ManualResetEvent(false);
+            Dispatcher its;
+            while ((its = Dispatcher.FromThread(thread)) == null) Thread.Sleep(10);
+            its.BeginInvoke(() => { hangs.Set(); goOn.WaitOne(); });
+            Assert.True(hangs.WaitOne(2000));
+            Assert.Equal(255, Alpha(cover));
+            Thread.Sleep(4500);
+            byte after = Alpha(cover);
+            goOn.Set();
+            Assert.Equal(0, after);
+            Assert.True(thread.Join(5000));
+        });
+
+        private static byte Alpha(IntPtr window)
+        {
+            Assert.True(GetLayeredWindowAttributes(window, out _, out byte alpha, out _));
+            return alpha;
+        }
 
         private static Func<Exception> StartHere(IntPtr desktop, int longestMs, out Thread thread)
         {
@@ -208,7 +242,8 @@ namespace Roda.Settings.Tests
             return window;
         }
 
-        private static void OnHiddenDesktop(Action<IntPtr> act)
+        // one for each test, so that what a failed one leaves behind is not in the next one's way
+        private static void OnHiddenDesktop(Action<IntPtr> act, [CallerMemberName] string name = null)
         {
             // COM gives the first such thread of a process a window, and a thread with a window cannot change its desktop: not ours, then
             using var done = new ManualResetEvent(false);
@@ -223,7 +258,7 @@ namespace Roda.Settings.Tests
             {
                 try
                 {
-                    IntPtr desktop = CreateDesktopW("RodaStartTest", IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
+                    IntPtr desktop = CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
                     Assert.NotEqual(IntPtr.Zero, desktop);
                     Assert.True(SetThreadDesktop(desktop), "no change of desktop: " + Marshal.GetLastWin32Error());
                     act(desktop);
@@ -243,7 +278,10 @@ namespace Roda.Settings.Tests
         [StructLayout(LayoutKind.Sequential)]
         private struct GUITHREADINFO { public int Size, Flags; public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret; public RECT CaretAt; }
 
-        private const uint GENERIC_ALL = 0x10000000, WS_POPUP = 0x80000000, WS_VISIBLE = 0x10000000, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000;
+        private const uint GENERIC_ALL = 0x10000000, WS_POPUP = 0x80000000, WS_VISIBLE = 0x10000000, WS_EX_TOPMOST = 8, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000;
+        private const int GW_HWNDNEXT = 2;
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, int which);
+        [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(IntPtr window, out int key, out byte alpha, out int flags);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool SetThreadDesktop(IntPtr desktop);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowW(string kind, string title);
