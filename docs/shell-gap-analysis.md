@@ -57,7 +57,7 @@ Status words:
 | All programs, desktop and Store apps | Has | Programs menu, AppGrabber, freedesktop categories | 485, 2370C-2389A |
 | Hide, uninstall, reorder | Has | Edit mode (PR #26), "Uninstall..." in the right-click menu | 2383A-2389A |
 | Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
-| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group on top of the menu is not built: the card's place ("above Recently installed") is gone, so where it goes is the owner's choice. VM 17 Dec (E06): programs-used.txt counted Notepad 2 and PowerShell 1 after those starts | 878 |
+| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group in the strip on top of the menu was built 25 Dec 2026 (4320A), not seen running. VM 17 Dec (E06): programs-used.txt counted Notepad 2 and PowerShell 1 after those starts | 878 |
 | Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). VM 17 Dec (E06): "win pow" found Windows PowerShell, "ote" found no program (open-window rows still match inside titles), "note pad" found no Notepad | 879, 880 |
 | MSI-advertised and shell-item shortcuts | Part | 16 Dec: an advertised (Windows Installer) shortcut that names no program file is resolved to the installed program (`AppGrabberService.ResolveAdvertisedShortcut`). Shell-item shortcuts (no file path) are not resolved. Not tried live | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
@@ -599,7 +599,7 @@ These can be put on one decision page while A and B run.
 
 | Row | The question |
 | --- | --- |
-| Most used on top of the Programs menu | Where does the group go? (878; the counting is built) |
+| Most used on top of the Programs menu | Decided and built (4320A, 25 Dec 2026): a second group of icons in the strip. Not tried in a VM |
 | Win+X menu | Decided and built (3986A-3992A). VM 22 Dec: Win+X and Esc tried and work; right-click, Tools line, Admin lines, tools and blur not tried |
 | Touch keyboard | Start Windows' own, build one, or go without? |
 | Battery saver, power mode | Power mode is decided and built (899). A battery saver switch in Roda, or is the Settings link enough? |

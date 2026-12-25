@@ -847,7 +847,7 @@
                             </Style>
                         </Border.Style>
                         <StackPanel>
-                            <TextBlock Text="Most used" Height="20" Padding="4,2,0,0" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource RodaMuted}" />
+                            <TextBlock Text="Most used" Height="26" Padding="4,7,0,0" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource RodaMuted}" />
                             <ItemsControl x:Name="usedList" ItemTemplate="{StaticResource TopTileTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>

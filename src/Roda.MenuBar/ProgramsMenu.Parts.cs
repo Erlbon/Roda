@@ -39,7 +39,7 @@ namespace Roda.MenuBar
 
         #region The icons on top
         private const double TileWidth = 84, TileHeight = 68;
-        private const double UsedHeading = 20, UsedGap = 17;   // Most used: its heading, and the line that parts it from the icons beside it
+        private const double UsedHeading = 26, UsedGap = 17;   // Most used: its heading, and the line that parts it from the icons beside it
         private bool _adding;   // edit mode's plus is on: a click on a program puts it on top
         private List<ApplicationInfo> _top = new List<ApplicationInfo>();
         private List<ProgramsMenuTile> _tiles = new List<ProgramsMenuTile>();
