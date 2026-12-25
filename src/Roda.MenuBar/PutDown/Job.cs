@@ -60,13 +60,14 @@ namespace Roda.MenuBar.PutDown
         /// <summary>When a job was put down, in words of Roda's language: the day's name within the last week, else the date.</summary>
         public static string When(StoredJob stored, DateTime now)
         {
-            if (stored.Job?.Items.Any(i => i.Down) == false) return AutoTranslate.Text("its windows were not seen closed");
             DateTime day = stored.Job?.PutDown ?? stored.Written;
-            if (day.Date == now.Date) return AutoTranslate.Text("put down today");
-            if (day.Date == now.Date.AddDays(-1)) return AutoTranslate.Text("put down yesterday");
+            string time = day.ToString("HH:mm", CultureInfo.InvariantCulture);
             var culture = CultureInfo.GetCultureInfo(AutoTranslate.LanguageShown.Replace('_', '-'));
             string on = day.ToString(day > now.AddDays(-6) ? "dddd" : culture.DateTimeFormat.MonthDayPattern + (day.Year == now.Year ? "" : " yyyy"), culture);
-            return AutoTranslate.Text($"put down on {on}");
+            if (stored.Job?.Items.Any(i => i.Down) == false) return AutoTranslate.Text($"not seen closed, {on} {time}");
+            if (day.Date == now.Date) return AutoTranslate.Text($"put down today, {time}");
+            if (day.Date == now.Date.AddDays(-1)) return AutoTranslate.Text($"put down yesterday, {time}");
+            return AutoTranslate.Text($"put down on {on}, {time}");
         }
     }
 
@@ -82,14 +83,20 @@ namespace Roda.MenuBar.PutDown
 
         /// <summary>The newest first, those that cannot be read too.</summary>
         public List<StoredJob> All() => !Directory.Exists(_folder) ? new List<StoredJob>()
-            : new DirectoryInfo(_folder).EnumerateFiles("*.json").Select(f => new StoredJob(f.FullName, f.LastWriteTime, Read(f.FullName)))
+            : new DirectoryInfo(_folder).EnumerateFiles("*.json").Select(f => new StoredJob(f.FullName, f.LastWriteTime, Read(f.FullName, f.FullName) ?? Read(f.FullName, Before(f.FullName))))
                 .OrderByDescending(j => j.Job?.PutDown ?? j.Written).ToList();
 
-        private static Job Read(string file)
+        /// <summary>AtomicFile's copy of the version before. It holds what the record holds, or more.</summary>
+        private static string Before(string file) => file + ".bak";
+
+        /// <param name="file">The record, whose name must fit the job.</param>
+        /// <param name="from">What is read: the record or the version before.</param>
+        private static Job Read(string file, string from)
         {
+            if (!File.Exists(from)) return null;
             try
             {
-                Job job = JsonSerializer.Deserialize<Job>(File.ReadAllText(file), Options);
+                Job job = JsonSerializer.Deserialize<Job>(File.ReadAllText(from), Options);
                 return !string.IsNullOrWhiteSpace(job?.Name) && job.Items?.Count > 0 && FileOf(Path.GetDirectoryName(file), job.Id) == file && job.Items.All(IsWhole) ? job : null;
             }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
@@ -100,21 +107,22 @@ namespace Roda.MenuBar.PutDown
         }
 
         private static bool IsWhole(JobItem i) =>
-            i is { Place: not null, Window: not null } && !string.IsNullOrEmpty(i.Program) && !string.IsNullOrEmpty(i.ProgramName) && i.Path != null == (i.Kind != JobKind.Program);
+            i is { Place: not null, Window: not null } && WindowRules.IsOnThisPc(i.Program) && !string.IsNullOrEmpty(i.ProgramName)
+            && (i.Kind == JobKind.Program ? i.Path == null : Path.IsPathFullyQualified(i.Path ?? ""));
 
         /// <summary>Writes the job and reads it back; throws when what is on disk is not the job.</summary>
         public void Write(Job job)
         {
             string file = FileOf(_folder, job.Id), text = JsonSerializer.Serialize(job, Options);
             AtomicFile.WriteAllText(file, text);
-            if (File.ReadAllText(file) != text || Read(file) == null) throw new IOException("the record did not read back as it was written");
+            if (File.ReadAllText(file) != text || Read(file, file) == null) throw new IOException("the record did not read back as it was written");
         }
 
         public void Delete(Job job)
         {
             string file = FileOf(_folder, job.Id);
             File.Delete(file);
-            File.Delete(file + ".bak");   // AtomicFile's copy of the version before
+            File.Delete(Before(file));
         }
 
         private static string FileOf(string folder, Guid id) => Path.Combine(folder, id.ToString("N") + ".json");

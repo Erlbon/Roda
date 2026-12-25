@@ -37,6 +37,11 @@ namespace Roda.MenuBar.PutDown
         public IReadOnlyList<string> OwnFiles { get; init; } = Array.Empty<string>();
         /// <summary>When its program started; its files in Windows' list of opened files are newer.</summary>
         public DateTime Started { get; init; }
+        /// <summary>Its program has a window that is not to be put down, on another desktop for example.</summary>
+        public bool AlsoElsewhere { get; init; }
+
+        /// <summary>The running program it belongs to. All Store apps' frames are of one process.</summary>
+        public string Owner => $"{Mark.Process}|{AppId}";
 
         public string ProgramFile => Path.GetFileName(Program);
         public bool IsExplorer => Is("explorer.exe");
@@ -55,11 +60,20 @@ namespace Roda.MenuBar.PutDown
         // a program that is no browser to Windows, as one that was only unpacked
         private static readonly HashSet<string> Browsers = Set("chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore", "chromium", "librewolf", "waterfox", "floorp", "zen", "palemoon", "tor", "arc", "thorium");
         private static readonly HashSet<string> Terminals = Set("putty", "kitty", "mintty", "alacritty", "wezterm-gui", "conemu", "conemu64", "tabby", "hyper", "warp", "mobaxterm", "securecrt");
+        private static readonly HashSet<string> Editors = Set("code", "code - insiders", "vscodium", "codium", "cursor", "windsurf", "trae", "zed", "positron", "rstudio", "fleet", "devenv",
+            "idea64", "pycharm64", "webstorm64", "phpstorm64", "rider64", "clion64", "goland64", "rubymine64", "datagrip64", "rustrover64", "studio64");
         private static readonly HashSet<string> Machines = Set("virtualboxvm", "vmware", "vmplayer");
         // they run what they are given; started alone they do nothing
         private static readonly HashSet<string> Hosts = Set("java", "javaw", "python", "pythonw", "py", "pyw", "node", "dotnet", "electron", "wscript", "mshta", "rundll32", "dllhost", "mmc");
 
         private static HashSet<string> Set(params string[] names) => new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The windows that are to be put down, each told whether its program has others.</summary>
+        internal static List<JobWindow> Chosen(IReadOnlyList<JobWindow> all, Func<JobWindow, bool> here)
+        {
+            HashSet<string> elsewhere = all.Where(w => !here(w)).Select(w => w.Owner).ToHashSet();
+            return all.Where(here).Select(w => w with { AlsoElsewhere = elsewhere.Contains(w.Owner) }).ToList();
+        }
 
         public static PlannedWindow Plan(JobWindow w, IReadOnlyList<OpenedItem> opened) => new PlannedWindow(w, StaysOpen(w), Items(w, opened));
 
@@ -69,8 +83,11 @@ namespace Roda.MenuBar.PutDown
             if (w.AboveRoda) return "It runs as administrator, so Windows does not let Roda ask it.";
             if (w.Browser || Browsers.Contains(name)) return "Roda cannot bring a browser's pages back yet.";
             if (w.Class is "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" || Terminals.Contains(name)) return "A command may be running in it.";
+            if (Editors.Contains(name)) return "It has a terminal of its own, and a command may be running in it.";
             if (name.StartsWith("qemu-", StringComparison.OrdinalIgnoreCase) || Machines.Contains(name)) return "A virtual machine runs in it.";
             if (w.IsExplorer && !w.IsFolderWindow) return "It is Windows' own, and may be copying files.";
+            // Explorer does not end with a window
+            if (w.AlsoElsewhere && !w.IsExplorer) return "Its program has a window in another place too, which could close with it.";
             return w.Blocked ? Box : null;
         }
 
@@ -85,10 +102,15 @@ namespace Roda.MenuBar.PutDown
             };
             if (w.IsFolderWindow && w.Folders.Count > 0) return w.Folders.Select(f => Item(JobKind.Folder, f)).ToList();
             // as the shell, Roda must not start Explorer without a folder
-            if (w.Program.Length == 0 || w.IsExplorer || Hosts.Contains(Path.GetFileNameWithoutExtension(w.ProgramFile))) return Array.Empty<JobItem>();
+            if (!IsOnThisPc(w.Program) || w.IsExplorer || Hosts.Contains(Path.GetFileNameWithoutExtension(w.ProgramFile))) return Array.Empty<JobItem>();
             string file = w.IsFolderWindow ? null : FileOf(w, opened);
             return new[] { file != null ? Item(JobKind.File, file) : Item(JobKind.Program, null) };
         }
+
+        /// <summary>A whole path on a drive of this PC. A record names no program in a shared folder, so none is started from one.</summary>
+        internal static bool IsOnThisPc(string program) =>
+            program?.Length > 3 && char.IsAsciiLetter(program[0]) && program[1] == ':' && Path.IsPathFullyQualified(program) && Path.GetFullPath(program) == program
+            && new DriveInfo(program.Substring(0, 1)).DriveType != DriveType.Network;
 
         /// <summary>The file a window has open: one its program was started with or says is open, and that the title names; or
         /// one Windows noted as opened after the program started, whose full name begins the title. Null when none or more than

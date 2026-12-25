@@ -15,7 +15,7 @@ namespace Roda.MenuBar.PutDown
 
     public sealed class PutDownRun
     {
-        private const string Asked = "asked to close", Closed = "closed", StaysOpen = "stays open", StillOpen = "still open";
+        private const string NotAsked = "not asked yet", Asked = "asked to close", Closed = "closed", StaysOpen = "stays open", StillOpen = "still open";
 
         private readonly IJobWindows _windows;
         private readonly JobStore _store;
@@ -38,7 +38,7 @@ namespace Roda.MenuBar.PutDown
         /// <summary>The list before anything is asked to close.</summary>
         public static List<JobLine> Lines(IEnumerable<PlannedWindow> plan) => plan.SelectMany(p =>
             p.StaysOpen != null || p.Items.Count == 0
-                ? new[] { new JobLine(p.Window.ProgramName, "", p.Window.Title, p.StaysOpen != null ? StaysOpen : "does not come back", p.StaysOpen, false) }
+                ? new[] { new JobLine(p.Window.ProgramName, "", p.Window.Title, p.StaysOpen != null ? StaysOpen : "closes, and does not come back", p.StaysOpen, false) }
                 : p.Items.Select(i => i.Kind == JobKind.Program
                     ? new JobLine(i.Name, "", p.Window.Title, "opens the program, without its file", null, false)
                     : new JobLine(i.Name, i.ProgramName, i.Path, "comes back", null, true))).ToList();
@@ -50,16 +50,29 @@ namespace Roda.MenuBar.PutDown
             return Said(one).SequenceEqual(Said(other));
         }
 
-        /// <summary>Writes the record, then asks the windows. Throws, with nothing asked, when the record cannot be written.</summary>
+        /// <summary>Writes the record, then asks the first window of each program. Throws, with nothing asked, when the record cannot
+        /// be written.</summary>
         public void Begin()
         {
             _store.Write(_job);
-            foreach (PlannedWindow p in _plan)
-            {
-                if (p.StaysOpen != null) _states[p] = (StaysOpen, p.StaysOpen);
-                else if (!_windows.IsOpen(p.Window.Mark)) SetClosed(p);
-                else _states[p] = _windows.Ask(p.Window.Mark) is string why ? (StaysOpen, why) : (Asked, null);
-            }
+            foreach (PlannedWindow p in _plan) _states[p] = p.StaysOpen != null ? (StaysOpen, p.StaysOpen) : (NotAsked, null);
+            AskNext();
+        }
+
+        /// <summary>One window of a program at a time: with several asked at once, its questions could come on top of each other.</summary>
+        private void AskNext()
+        {
+            foreach (IGrouping<string, PlannedWindow> program in Waiting.GroupBy(p => p.Window.Owner).Where(g => g.All(p => _states[p].State == NotAsked)).ToList())
+                foreach (PlannedWindow p in program)
+                {
+                    if (!_windows.IsOpen(p.Window.Mark))
+                    {
+                        SetClosed(p);
+                        continue;
+                    }
+                    _states[p] = _windows.Ask(p.Window.Mark) is string why ? (StaysOpen, why) : (Asked, null);
+                    if (_states[p].State == Asked) break;
+                }
         }
 
         private void SetClosed(PlannedWindow p)
@@ -68,25 +81,32 @@ namespace Roda.MenuBar.PutDown
             foreach (JobItem i in p.Items) i.Down = true;
         }
 
-        private IEnumerable<PlannedWindow> Waiting => _plan.Where(p => _states[p].State == Asked);
+        private IEnumerable<PlannedWindow> Waiting => _plan.Where(p => _states[p].State is NotAsked or Asked);
 
-        /// <summary>Looks which windows are gone; true when none is waited for any more.</summary>
+        /// <summary>Looks which windows are gone, and asks the next ones; true when none is waited for any more.</summary>
         public bool Step()
         {
-            List<PlannedWindow> gone = Waiting.Where(p => !_windows.IsOpen(p.Window.Mark)).ToList();
-            foreach (PlannedWindow p in gone) SetClosed(p);
-            if (gone.Count > 0) Record.Keep(() => _store.Write(_job));
+            if (SetGone()) Record.Keep(() => _store.Write(_job));
+            AskNext();
             if (Waiting.Any()) return false;
             Finish();
             return true;
         }
 
-        /// <summary>The person waits no longer. What was asked stays in the record as not closed: it can still close, a moment later or
+        private bool SetGone()
+        {
+            List<PlannedWindow> gone = Waiting.Where(p => !_windows.IsOpen(p.Window.Mark)).ToList();
+            foreach (PlannedWindow p in gone) SetClosed(p);
+            return gone.Count > 0;
+        }
+
+        /// <summary>The person waits no longer: no other window is asked. What was asked stays in the record as not closed: it can still close, a moment later or
         /// when its question is answered, and is then not lost. Picking up leaves it alone while it is open.</summary>
         public void LeaveRest()
         {
-            if (Step()) return;
-            foreach (PlannedWindow p in Waiting.ToList()) _states[p] = (StillOpen, "If it closes later, the job brings it back all the same.");
+            SetGone();
+            foreach (PlannedWindow p in Waiting.ToList())
+                _states[p] = _states[p].State == Asked ? (StillOpen, "If it closes later, the job brings it back all the same.") : (StaysOpen, "It was not asked to close.");
             Finish();
         }
 
@@ -101,7 +121,7 @@ namespace Roda.MenuBar.PutDown
         public string Outcome => !_job.Items.Any(i => i.Down) ? "Nothing is put down yet."
             : Now.All(l => l.Good) ? "The job is put down." : "The job is put down, but not all of it. The list says what is still open.";
 
-        public List<JobLine> Now => _plan.SelectMany(p => Lines(new[] { p }).Select(l => l with { State = _states[p].State, Note = _states[p].Note, Good = _states[p].State is Asked or Closed })).ToList();
+        public List<JobLine> Now => _plan.SelectMany(p => Lines(new[] { p }).Select(l => l with { State = _states[p].State, Note = _states[p].Note, Good = _states[p].State is NotAsked or Asked or Closed })).ToList();
     }
 
     public sealed class PickUpRun
@@ -137,10 +157,10 @@ namespace Roda.MenuBar.PutDown
             {
                 JobItem item = _items[n];
                 // it was asked to close and did not
-                WindowMark there = !item.Down && open.Any(w => w.Mark == item.Window && WindowRules.Shows(w, item)) ? item.Window
-                    : known.FirstOrDefault(p => (item.Kind == JobKind.Program || p.Items.Any(i => i.Kind == item.Kind && string.Equals(i.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
-                        && WindowRules.SameProgram(p.Window, item) && IsFree(p.Window.Mark, item))?.Window.Mark;
-                if (there != null) Settle(n, there, WasOpen);
+                JobWindow there = (item.Down ? null : open.FirstOrDefault(w => w.Mark == item.Window && WindowRules.Shows(w, item) && IsFree(w, item)))
+                    ?? known.FirstOrDefault(p => (item.Kind == JobKind.Program || p.Items.Any(i => i.Kind == item.Kind && string.Equals(i.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
+                        && WindowRules.SameProgram(p.Window, item) && IsFree(p.Window, item))?.Window;
+                if (there != null) Settle(n, there.Mark, WasOpen);
             }
             for (int n = 0; n < _items.Count; n++)
                 if (_states[n].State == null) _states[n] = _windows.Start(_items[n]) is string why ? (NotBack, why) : (Opening, null);
@@ -148,8 +168,9 @@ namespace Roda.MenuBar.PutDown
 
         private static string Key(WindowMark w, JobItem item) => $"{w.Handle}|{item.Path}";
 
-        private bool IsFree(WindowMark w, JobItem item) =>
-            item.Kind == JobKind.Program ? !_taken.Any(t => t.StartsWith($"{w.Handle}|", StringComparison.Ordinal)) : !_taken.Contains(Key(w, item));
+        /// <summary>A window counts for one item; an Explorer window for each folder it shows in a tab.</summary>
+        private bool IsFree(JobWindow w, JobItem item) =>
+            w.IsExplorer ? !_taken.Contains(Key(w.Mark, item)) : !_taken.Any(t => t.StartsWith($"{w.Mark.Handle}|", StringComparison.Ordinal));
 
         private void Settle(int n, WindowMark window, string state)
         {
@@ -170,8 +191,10 @@ namespace Roda.MenuBar.PutDown
                 if (_states[n].State != Opening) continue;
                 JobItem item = _items[n];
                 if (item.Kind == JobKind.Program && IsOpeningAFileWith(item)) continue;
-                JobWindow window = open.FirstOrDefault(w => Appeared(w, item) && IsFree(w.Mark, item));
-                if (window == null) continue;
+                List<JobWindow> windows = open.Where(w => Appeared(w, item) && IsFree(w, item)).ToList();
+                // a title does not say which of two files of one name it is: they count together, or not at all
+                if (windows.Count == 0 || item.Kind == JobKind.File && windows.Count < OpeningLike(item)) continue;
+                JobWindow window = windows[0];
                 seen.Add(Key(window.Mark, item));
                 if (!_seen.Contains(Key(window.Mark, item))) continue;
                 if (!_before.ContainsKey(window.Mark)) _windows.Place(window.Mark, item.Place);
@@ -183,6 +206,9 @@ namespace Roda.MenuBar.PutDown
 
         private bool IsWaiting => _states.Any(s => s.State == Opening);
 
+        private int OpeningLike(JobItem item) => _items.Where((other, n) => _states[n].State == Opening && other.Kind == JobKind.File
+            && other.Name.Equals(item.Name, StringComparison.OrdinalIgnoreCase) && Path.GetFileName(other.Program).Equals(Path.GetFileName(item.Program), StringComparison.OrdinalIgnoreCase)).Count();
+
         // its window can have only the program's name at first
         private bool IsOpeningAFileWith(JobItem item) =>
             _items.Where((other, n) => _states[n].State == Opening && other.Kind != JobKind.Program && Path.GetFileName(other.Program) == Path.GetFileName(item.Program)).Any();
@@ -191,8 +217,8 @@ namespace Roda.MenuBar.PutDown
         private bool Appeared(JobWindow w, JobItem item)
         {
             if (_before.TryGetValue(w.Mark, out JobWindow old)) return item.Kind != JobKind.Program && WindowRules.Shows(w, item) && !WindowRules.Shows(old, item);
-            // which folder a new window is in is not always known
-            return WindowRules.Shows(w, item) || item.Kind == JobKind.Folder && WindowRules.SameProgram(w, item) && w.IsFolderWindow && w.Folders.Count == 0;
+            // which folder a new Dossier window is in is not always known
+            return WindowRules.Shows(w, item) || item.Kind == JobKind.Folder && WindowRules.SameProgram(w, item) && w.IsFolderWindow && !w.IsExplorer && w.Folders.Count == 0;
         }
 
         /// <summary>The person waits no longer.</summary>

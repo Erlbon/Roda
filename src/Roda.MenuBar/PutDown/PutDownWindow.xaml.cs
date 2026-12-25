@@ -31,10 +31,11 @@ namespace Roda.MenuBar.PutDown
         private readonly IJobWindows _windows;
         private readonly JobStore _store;
         private bool _closed;
-        // windows are being closed or opened: no other job until that has ended
+        // windows are being closed or opened. Until that has ended this window stays, and so no other job is begun
         private bool _running;
-        // the person pressed the button that ends the waiting
+        // the person pressed the button that ends the waiting, or closed the window
         private bool _enough;
+        private bool _closeAfter;
         private Action _main, _other, _leave;
 
         public static void PutDown(string name, DesktopInfo desktop) => ShowOne(w => w.StartPutDown(name, desktop.Id));
@@ -63,11 +64,20 @@ namespace Roda.MenuBar.PutDown
             _store = store;
             InitializeComponent();
             this.KeepInWorkArea();
-            Closed += (s, e) =>
+            Closing += (s, e) =>
             {
-                _closed = true;
+                if (!_running) return;
+                e.Cancel = true;
                 _enough = true;
+                _closeAfter = true;
             };
+            Closed += (s, e) => _closed = true;
+        }
+
+        private void Ended()
+        {
+            _running = false;
+            if (_closeAfter) Close();
         }
 
         private void Buttons(string leave, Action onLeave, string main = null, Action onMain = null, string other = null, Action onOther = null)
@@ -101,7 +111,7 @@ namespace Roda.MenuBar.PutDown
         private async void StartPutDown(string name, Guid desktop)
         {
             Title = $"Put down {name}";
-            About.Text = "What is not saved does not come back. A program that asks to save stays open until you have answered it. Only the file or folder named here comes back, not other tabs of the same window.";
+            About.Text = "Every window here is asked to close, but for those that stay open. Save first: what is not saved does not come back, and some programs close without asking. Only the file or folder named here comes back, not other tabs of the same window.";
             Buttons("Cancel", Close);
             Line.Begin("Looking at the windows...");
             await ShowPlan(name, desktop, "");
@@ -111,7 +121,7 @@ namespace Roda.MenuBar.PutDown
         {
             List<JobWindow> all = _windows.Open();
             HashSet<long> here = Dispatcher.Invoke(() => all.Select(w => w.Mark.Handle).Where(h => DesktopService.Instance.BelongsTo((IntPtr)h, desktop)).ToHashSet());
-            return _windows.Plan(all.Where(w => here.Contains(w.Mark.Handle)));
+            return _windows.Plan(WindowRules.Chosen(all, w => here.Contains(w.Mark.Handle)));
         }
 
         private async Task ShowPlan(string name, Guid desktop, string said)
@@ -162,7 +172,7 @@ namespace Roda.MenuBar.PutDown
             });
             if (fault != null)
             {
-                _running = false;
+                Ended();
                 ShellLogger.Warning("Put down: the record could not be written: " + fault);
                 Line.End("Roda could not write down what is open, so nothing was closed.");
                 Buttons("Close", Close);
@@ -170,13 +180,13 @@ namespace Roda.MenuBar.PutDown
             }
             Line.Step("Waiting for the windows to close. A program may ask you something first.");
             await Follow(run.Step, run.LeaveRest, () => run.Now);
-            _running = false;
+            Ended();
             if (_closed) return;
             Line.End(run.Outcome);
             Buttons("Close", Close);
         }
 
-        /// <summary>Steps until nothing is waited for, or the person has had enough. It goes on to that end when the window is closed.</summary>
+        /// <summary>Steps until nothing is waited for, or the person has had enough.</summary>
         private async Task Follow(Func<bool> step, Action stop, Func<List<JobLine>> now)
         {
             Show(now());
@@ -193,7 +203,7 @@ namespace Roda.MenuBar.PutDown
 
         // ---- picking up ----
 
-        private async void StartPickUp(Job job)
+        internal async void StartPickUp(Job job)
         {
             Title = $"Pick up {job.Name}";
             About.Visibility = Visibility.Collapsed;
@@ -219,7 +229,7 @@ namespace Roda.MenuBar.PutDown
                 Buttons("Close", Close);
                 return;
             }
-            finally { _running = false; }
+            finally { Ended(); }
             if (_closed) return;
             if (run.Left == 0)
             {

@@ -229,17 +229,18 @@ namespace Roda.MenuBar.PutDown
             return new JobPlace(r.Left + screen.WorkingArea.Left - screen.Bounds.Left, r.Top + screen.WorkingArea.Top - screen.Bounds.Top, r.Right - r.Left, r.Bottom - r.Top, shown);
         }
 
+        // each call only leaves word with the window: a program that hangs must not hold Roda
         public void Place(WindowMark window, JobPlace place)
         {
             var h = (IntPtr)window.Handle;
             Rect at = WindowRules.Fit(place, System.Windows.Forms.Screen.AllScreens.OrderByDescending(s => s.Primary)
                 .Select(s => new Rect(s.WorkingArea.X, s.WorkingArea.Y, s.WorkingArea.Width, s.WorkingArea.Height)).ToList());
-            if (PlaceOf(h)?.Shown is JobShown.Maximised or JobShown.Minimised) ShowWindow(h, SW_SHOWNOACTIVATE);
-            SetWindowPos(h, IntPtr.Zero, (int)at.X, (int)at.Y, (int)at.Width, (int)at.Height, SWP_NOZORDER | SWP_NOACTIVATE);
-            if (place.Shown != JobShown.Normal) ShowWindow(h, place.Shown == JobShown.Maximised ? SW_SHOWMAXIMIZED : SW_SHOWMINNOACTIVE);
+            if (PlaceOf(h)?.Shown is JobShown.Maximised or JobShown.Minimised) ShowWindowAsync(h, SW_SHOWNOACTIVATE);
+            SetWindowPos(h, IntPtr.Zero, (int)at.X, (int)at.Y, (int)at.Width, (int)at.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+            if (place.Shown != JobShown.Normal) ShowWindowAsync(h, place.Shown == JobShown.Maximised ? SW_SHOWMAXIMIZED : SW_SHOWMINNOACTIVE);
         }
 
-        private const uint WM_CLOSE = 0x0010, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+        private const uint WM_CLOSE = 0x0010, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_ASYNCWINDOWPOS = 0x4000;
         private const int SW_SHOWMINIMIZED = 2, SW_SHOWMAXIMIZED = 3, SW_SHOWNOACTIVATE = 4, SW_SHOWMINNOACTIVE = 7;
 
         [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -256,7 +257,7 @@ namespace Roda.MenuBar.PutDown
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
         [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
         [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
-        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int how);
+        [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr window, int how);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
         [DllImport("user32.dll")] private static extern bool GetWindowPlacement(IntPtr window, ref WINDOWPLACEMENT place);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
