@@ -108,7 +108,8 @@ namespace Roda.MenuBarExtensions
                 {
                     string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
                     var item = new MenuItem { Header = icon.Title, IsCheckable = true, StaysOpenOnClick = true,
-                                              IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key) };
+                                              IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key),
+                                              IsEnabled = TrayList.RoomOf(key) == null };   // as in the tray list: a room's icon is not on the rail
                     AutoTranslate.SetKeep(item, true);
                     item.OnTick(() => Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, item.IsChecked));
                     menu.Items.Add(item);
