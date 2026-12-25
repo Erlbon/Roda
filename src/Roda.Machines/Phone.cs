@@ -406,7 +406,14 @@ namespace Roda.Machines
     {
         public string Exe { get; }
 
-        public Adb(string exe) { Exe = exe; }
+        private readonly Func<IEnumerable<string>, int, CancellationToken, Task<(bool ok, string output)>> _run;
+
+        /// <param name="run">Runs adb with these arguments; the tests give their own.</param>
+        public Adb(string exe, Func<IEnumerable<string>, int, CancellationToken, Task<(bool ok, string output)>> run = null)
+        {
+            Exe = exe;
+            _run = run ?? ((args, timeoutMs, cancel) => Terminal.RunAsync(exe, args, timeoutMs, cancel));
+        }
 
         /// <summary>adb from the scrcpy part, or on PATH; null when there is none (the part is not added yet).</summary>
         public static Adb Find()
@@ -591,6 +598,34 @@ namespace Roda.Machines
             return PhoneHelper.Parse(output);
         }
 
+        private const string Downloads = "/sdcard/Download/";
+
+        /// <summary>
+        /// Copies a file or a folder to the phone's Downloads (4258A). "adb push" deletes a file that has the name already, so
+        /// the phone is asked for a free name first: "Letter (2).pdf". The name it got there, or why it was not sent.
+        /// </summary>
+        public async Task<(string name, string error)> SendToDownloadsAsync(string serial, string path, CancellationToken cancel = default)
+        {
+            string stem = Directory.Exists(path) ? Path.GetFileName(path) : Path.GetFileNameWithoutExtension(path);
+            string extension = Path.GetFileName(path).Substring(stem.Length);
+            string name = stem + extension;
+            for (int number = 2; ; number++)
+            {
+                var (asked, answer) = await RunAsync(new[] { "-s", serial, "shell", IsTakenCommand(name) }, 15000, cancel).ConfigureAwait(false);
+                string first = (answer ?? "").Split('\n')[0].Trim();
+                if (asked && first == "free") break;
+                if (!asked || first != "taken") return (null, Terminal.LastLine(answer));
+                name = $"{stem} ({number}){extension}";
+            }
+            var (ok, output) = await RunAsync(new[] { "-s", serial, "push", path, Downloads + name }, Timeout.Infinite, cancel).ConfigureAwait(false);
+            // a folder with no files in it: adb makes nothing and says that all went well
+            return ok && !output.Contains(": 0 files pushed", StringComparison.Ordinal) ? (name, null) : (null, Terminal.LastLine(output));
+        }
+
+        /// <summary>The phone's shell reads the name, so it stands in single quotes, and a single quote in it outside them.</summary>
+        private static string IsTakenCommand(string name) =>
+            "[ -e '" + (Downloads + name).Replace("'", @"'\''") + "' ] && echo taken || echo free";
+
         /// <summary>Runs a shell command on the phone and returns its text output (3870A-3877A phone backups).</summary>
         public async Task<(bool ok, string output)> ShellOutputAsync(string serial, string shellCommand, int timeoutMs = 60000, CancellationToken cancel = default) =>
             await RunAsync(new[] { "-s", serial, "shell", shellCommand }, timeoutMs, cancel).ConfigureAwait(false);
@@ -651,41 +686,7 @@ namespace Roda.Machines
             }
         }
 
-        private async Task<(bool ok, string output)> RunAsync(IEnumerable<string> args, int timeoutMs, CancellationToken cancel)
-        {
-            try
-            {
-                var psi = new ProcessStartInfo(Exe)
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    StandardOutputEncoding = Encoding.UTF8,
-                    WorkingDirectory = Path.GetDirectoryName(Exe),
-                };
-                foreach (string a in args) psi.ArgumentList.Add(a);
-                using var p = Process.Start(psi);
-                if (p == null) return (false, null);
-                var output = p.StandardOutput.ReadToEndAsync(cancel);
-                var error = p.StandardError.ReadToEndAsync(cancel);
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-                timeout.CancelAfter(timeoutMs);
-                try { await p.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
-                catch (OperationCanceledException)
-                {
-                    try { p.Kill(true); } catch (InvalidOperationException) { }
-                    cancel.ThrowIfCancellationRequested();
-                    return (false, null);
-                }
-                string text = await output.ConfigureAwait(false) + await error.ConfigureAwait(false);
-                return (p.ExitCode == 0, text);
-            }
-            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is IOException || e is InvalidOperationException)
-            {
-                return (false, null);
-            }
-        }
+        private Task<(bool ok, string output)> RunAsync(IEnumerable<string> args, int timeoutMs, CancellationToken cancel) => _run(args, timeoutMs, cancel);
     }
 
     /// <summary>Android's three buttons under the screen (2741A), as the key codes "adb shell input keyevent" takes.</summary>

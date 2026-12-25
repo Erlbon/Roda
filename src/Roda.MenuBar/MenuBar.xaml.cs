@@ -137,6 +137,7 @@ namespace Roda.MenuBar
             // Roda addition (11 Dec 2026, 2740A): the Phone room, next to it
             try { PhoneRoomService.Start(settings); }
             catch (Exception ex) { ShellLogger.Warning($"MenuBar: the Phone room did not start: {ex.Message}"); }
+            Roda.ActionCentre.SendPlaces.Read = SendPlaceList.ReadAsync;   // 4258A: the drop slot's names
 #endif
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
