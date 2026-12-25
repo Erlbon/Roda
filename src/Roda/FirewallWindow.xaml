@@ -42,6 +42,14 @@
         <ListBox x:Name="Items" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" loc:AutoTranslate.Keep="True"
                  VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
                  TextSearch.TextPath="Name" IsSynchronizedWithCurrentItem="False" KeyboardNavigation.TabNavigation="Continue">
+            <!-- WPF's own template turns white while the list is off, which it is during a change -->
+            <ListBox.Template>
+                <ControlTemplate TargetType="ListBox">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="1">
+                        <ScrollViewer Focusable="False"><ItemsPresenter /></ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </ListBox.Template>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
