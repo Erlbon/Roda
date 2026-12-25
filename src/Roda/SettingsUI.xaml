@@ -1027,6 +1027,23 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <!-- 1854A: the solid colour, and the edges around a picture that does not fill the screen -->
+                        <StackPanel Name="backgroundColourStackPanel"
+                                    Orientation="Horizontal"
+                                    Visibility="Collapsed">
+                            <TextBlock Text="Colour:" />
+                            <Border Name="backgroundColourSwatch"
+                                    Width="48"
+                                    Height="24"
+                                    Margin="0,5,5,5"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource RodaBarLine}" />
+                            <Button Height="24"
+                                    Padding="10,0"
+                                    ToolTip="Fills the screen, or the edges around a picture that does not fill it."
+                                    Click="btnBackgroundColour_Click">Choose colour...</Button>
+                        </StackPanel>
+
                         <!-- Roda change (5 Dec 2026, 1649A, the owner): Cairo's video wallpaper panel is removed -->
 
                     </StackPanel>

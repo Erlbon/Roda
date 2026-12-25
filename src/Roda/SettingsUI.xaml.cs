@@ -17,6 +17,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using Roda.DynamicDesktop.Wallpaper;
 using Roda.Infrastructure.Services;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -175,6 +176,9 @@ namespace Roda
                 case nameof(Settings.EnableMenuBarAutoHide):
                 case nameof(Settings.EnableTaskbarMultiMon):
                     showWhatApplies();
+                    break;
+                case nameof(Settings.DesktopBackgroundType):   // the colour goes when a picture or the wheel is picked (1854A)
+                    selectBackgroundType();
                     break;
             }
         }
@@ -1133,7 +1137,6 @@ namespace Roda
             cboDesktopBackgroundType.Items.Add(windowsDefaultBackgroundItem);
 
             // draw wallpaper
-            string regWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "Wallpaper", "") as string;
             string regWallpaperStyle = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", "") as string;
             string regTileWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", "") as string;
 
@@ -1162,7 +1165,7 @@ namespace Roda
                     break;
             }
 
-            txtWindowsBackgroundPath.Text = regWallpaper;
+            showWindowsPicture();
 
             #endregion
 
@@ -1234,19 +1237,44 @@ namespace Roda
 
                 // Roda change (5 Dec 2026, 1649A, the owner): no video wallpaper (Cairo's "Video" choice is removed)
                 // RodaPE change (5 Dec 2026, the owner): no Bing picture of the day in either build (was desktop-only, card 412)
-
-                var listBoxItems = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().ToList();
-                var listBoxItem = listBoxItems.FirstOrDefault(l => l.Name == _settings.DesktopBackgroundType);
-
-                cboDesktopBackgroundType.SelectedItem = listBoxItem;
             }
-            else
-            {
-                _loadingBackground = true;   // showing the item must not replace the saved type (card 3426)
-                cboDesktopBackgroundType.SelectedItem = windowsDefaultBackgroundItem;
-                _loadingBackground = false;
-                desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
-            }
+
+#if !RODAPE
+            cboDesktopBackgroundType.Items.Add(new ComboBoxItem { Name = Settings.SolidColour, Content = "Solid colour" });   // 1854A
+#endif
+            if (cboDesktopBackgroundType.Items.Count == 1) desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
+            selectBackgroundType();
+        }
+
+        private void showWindowsPicture() => txtWindowsBackgroundPath.Text = WindowsWallpaper.Current();
+
+        private void selectBackgroundType()
+        {
+            _loadingBackground = true;   // showing the item must not replace the saved type (card 3426)
+            cboDesktopBackgroundType.SelectedItem = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().FirstOrDefault(i => i.Name == _settings.DesktopBackgroundType)
+                ?? cboDesktopBackgroundType.Items[0];
+            _loadingBackground = false;
+        }
+
+        /// <summary>1854A: the colour's line is there for a solid colour, and for a picture with edges around it.</summary>
+        private void showBackgroundColour()
+        {
+#if !RODAPE
+            var type = cboDesktopBackgroundType.SelectedItem as ComboBoxItem;
+            ComboBox styles = type?.Tag == rodaImageBackgroundStackPanel ? cboRodaBackgroundStyle : cboWindowsBackgroundStyle;
+            bool edges = (styles.SelectedItem as ComboBoxItem)?.Tag is RodaWallpaperStyle.Fit or RodaWallpaperStyle.Center;
+            backgroundColourStackPanel.Visibility = type?.Name == Settings.SolidColour || edges ? Visibility.Visible : Visibility.Collapsed;
+            backgroundColourSwatch.Background = new System.Windows.Media.SolidColorBrush(WindowsWallpaper.Colour());
+#endif
+        }
+
+        private void btnBackgroundColour_Click(object sender, RoutedEventArgs e)
+        {
+            var now = WindowsWallpaper.Colour();
+            using var picker = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = System.Drawing.Color.FromArgb(now.R, now.G, now.B) };
+            if (picker.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            WindowsWallpaper.SetColour(System.Windows.Media.Color.FromRgb(picker.Color.R, picker.Color.G, picker.Color.B));
+            showBackgroundColour();
         }
 
         private void btnWindowsBackgroundFileBrowse_Click(object sender, RoutedEventArgs e)
@@ -1301,13 +1329,16 @@ namespace Roda
                 windowsImageBackgroundStackPanel.Visibility = (item.Tag == windowsImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 rodaImageBackgroundStackPanel.Visibility = (item.Tag == rodaImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 if (!_loadingBackground) _settings.DesktopBackgroundType = item.Name;
+                showWindowsPicture();
             }
+            showBackgroundColour();
         }
 
         private bool _loadingBackground;
 
         private void cboWindowsBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            showBackgroundColour();
             if (cboWindowsBackgroundStyle.SelectedItem != null)
             {
                 // Stretched { WallpaperStyle = 2; TileWallpaper = 0 }
@@ -1345,6 +1376,9 @@ namespace Roda
                 // since we run here when settings opens, don't set background if nothing changed
                 if (origWallpaperStyle != wallpaperStyle || origTileWallpaper != tileWallpaper)
                 {
+                    showWindowsPicture();
+                    if (txtWindowsBackgroundPath.Text.Length == 0) return;   // hidden by a solid colour (1854A), or none: setting "" would take the picture away
+
                     Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", wallpaperStyle);
                     Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", tileWallpaper);
 
@@ -1357,6 +1391,7 @@ namespace Roda
 
         private void cboRodaBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            showBackgroundColour();
             if (cboRodaBackgroundStyle.SelectedItem != null)
             {
                 int selected = (int)(cboRodaBackgroundStyle.SelectedItem as ComboBoxItem).Tag;

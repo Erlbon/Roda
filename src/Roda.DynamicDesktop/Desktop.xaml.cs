@@ -16,6 +16,7 @@ using System.Windows.Media.Imaging;
 using Roda.Application.Interfaces;
 using Roda.Infrastructure.ObjectModel;
 using Roda.DynamicDesktop.Services;
+using Roda.DynamicDesktop.Wallpaper;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -74,6 +75,7 @@ namespace Roda.DynamicDesktop
             setBackground(waitBriefly: true);
 
             _settings.PropertyChanged += Settings_PropertyChanged;
+            WindowsWallpaper.ColourChanged += ColourChanged;
             // Roda change (5 Dec 2026, 1649A, the owner): no video wallpaper, so nothing to pause for full-screen programs
         }
 
@@ -94,13 +96,6 @@ namespace Roda.DynamicDesktop
         }
 
         private double StampDpiScale() => PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? DpiHelper.DpiScale;
-
-        private void TryAndEat(Action action)
-        {
-            try
-            { action.Invoke(); }
-            catch { }
-        }
 
         #region Window events
         public IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -154,6 +149,7 @@ namespace Roda.DynamicDesktop
         {
             // unsubscribe from things
             _settings.PropertyChanged -= Settings_PropertyChanged;
+            WindowsWallpaper.ColourChanged -= ColourChanged;
             InfoStamp.InfoStampService.Current?.DetachDesktop(stampLayer);
         }
 
@@ -231,11 +227,14 @@ namespace Roda.DynamicDesktop
                     case "DesktopBackgroundType":
                     case "BackgroundImagePath":
                     case "BackgroundImageStyle":
+                        EndFade();   // or the wheel's last picture would lie over the new choice for up to a minute
                         ReloadBackground();
                         break;
                 }
             }
         }
+
+        private void ColourChanged() => ReloadBackground();
         #endregion
 
         #region Size and positioning
@@ -326,7 +325,7 @@ namespace Roda.DynamicDesktop
 
             if (BackgroundBrush != null)
             {
-                Background = BackgroundBrush;
+                ShowBackground();
                 applied?.Invoke();
                 return;
             }
@@ -360,7 +359,7 @@ namespace Roda.DynamicDesktop
             {
                 brush ??= GetRodaBackgroundBrush_Color();
                 BackgroundBrush = brush;
-                Background = brush;
+                ShowBackground();
                 WallpaperLight.Look(() => brush);   // frozen; the bars over it are firmer when it is light (4338A)
             }
             catch (Exception ex)
@@ -370,8 +369,17 @@ namespace Roda.DynamicDesktop
             applied?.Invoke();
         }
 
+        /// <summary>1854A: the colour lies under the picture, and shows at the edges of one that does not fill the screen.</summary>
+        private void ShowBackground()
+        {
+            Background = GetRodaBackgroundBrush_Color();
+            pictureLayer.Background = BackgroundBrush;
+        }
+
         private Brush GetRodaBackgroundBrush(System.Drawing.Size area)
         {
+            if (_settings.DesktopBackgroundType == Settings.SolidColour) return GetRodaBackgroundBrush_Color();
+
             // 1995D 2032: Roda's wheel through the day, while it is on (its picture fills the screen)
             string wheel = _desktopManager.Wheel?.DrawnPicture;
             if (!string.IsNullOrEmpty(wheel))
@@ -388,8 +396,6 @@ namespace Roda.DynamicDesktop
                 // "bingWallpaper" falls through to the Windows background.
                 // Roda change (5 Dec 2026, 1649A, the owner): Cairo's video wallpaper is removed too; a saved
                 // "cairoVideoWallpaper" also falls through to the Windows background.
-                case "colorWallpaper":
-                    return GetRodaBackgroundBrush_Color();
                 case "windowsDefaultBackground":
                 default:
                     return GetRodaBackgroundBrush_Windows(area);
@@ -452,26 +458,7 @@ namespace Roda.DynamicDesktop
 
         private Brush GetRodaBackgroundBrush_Color()
         {
-            int[] regRgb = { 0, 0, 0 };
-
-            TryAndEat(() =>
-            {
-                string regColor = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Colors", "Background", "0 0 0") as string;
-                string[] regRgbStr = regColor.Split(' ');
-
-                if (regRgbStr.Length == 3)
-                {
-                    for (int i = 0; i < regRgbStr.Length; i++)
-                    {
-                        if (int.TryParse(regRgbStr[i], out int color))
-                        {
-                            regRgb[i] = color;
-                        }
-                    }
-                }
-            });
-
-            var plain = new SolidColorBrush(Color.FromRgb((byte)regRgb[0], (byte)regRgb[1], (byte)regRgb[2]));
+            var plain = new SolidColorBrush(WindowsWallpaper.Colour());
             plain.Freeze();   // made off the UI thread (2833)
             return plain;
         }
@@ -582,13 +569,13 @@ namespace Roda.DynamicDesktop
         public void ShowWheel()
         {
             if (_desktopManager.ShellWindow == null) return;
-            Brush old = Background;
+            Brush old = pictureLayer.Background;
             ReloadBackground(() => FadeFrom(old));   // 2833: the new picture is made off the UI thread
         }
 
         private void FadeFrom(Brush old)
         {
-            if (old == null || ReferenceEquals(old, Background)) return;
+            if (old == null || ReferenceEquals(old, pictureLayer.Background)) return;
 
             fadeLayer.BeginAnimation(OpacityProperty, null);
             fadeLayer.Background = old;
@@ -599,11 +586,16 @@ namespace Roda.DynamicDesktop
             fade.Completed += (s, e) =>
             {
                 if (fadeLayer.Background != old) return;   // a newer fade took over
-                fadeLayer.BeginAnimation(OpacityProperty, null);
-                fadeLayer.Visibility = Visibility.Collapsed;
-                fadeLayer.Background = null;
+                EndFade();
             };
             fadeLayer.BeginAnimation(OpacityProperty, fade);
+        }
+
+        private void EndFade()
+        {
+            fadeLayer.BeginAnimation(OpacityProperty, null);
+            fadeLayer.Visibility = Visibility.Collapsed;
+            fadeLayer.Background = null;
         }
         #endregion
 
