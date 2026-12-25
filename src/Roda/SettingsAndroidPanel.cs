@@ -107,7 +107,7 @@ namespace Roda
                     Margin = new Thickness(10, 0, 6, 0),
                     VerticalAlignment = VerticalAlignment.Top,
                 };
-                System.Windows.Automation.AutomationProperties.SetName(b, $"{b.Content}: {name}");
+                System.Windows.Automation.AutomationProperties.SetName(b, $"{b.Content}: {AccessibleNames.Escape(name)}");
                 b.Click += (s, e) => press();
                 Grid.SetColumn(b, 2);
                 grid.Children.Add(b);

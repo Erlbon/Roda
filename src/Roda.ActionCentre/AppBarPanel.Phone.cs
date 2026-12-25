@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -82,7 +83,7 @@ namespace Roda.ActionCentre
 
             if (filesOnly && _phoneView == PhoneRoomRules.BackupView && stage != PhoneRoomStage.Ready)
             {
-                HeadLines(_phone.Backup.MtpPhoneName ?? "Your phone", Text("Files only (no setup)"));
+                HeadLines(_phone.Backup.MtpPhoneName ?? Text("Your phone"), Text("Files only (no setup)"));
                 DrawBackup(stage);
                 PhoneFootLines.Children.Add(FootLine("Back", null, () => { _phoneView = PhoneRoomRules.Screen; RebuildPhone(); }));
             }
@@ -109,9 +110,11 @@ namespace Roda.ActionCentre
             Dispatcher.BeginInvoke(new Action(PlaceDocked), DispatcherPriority.Loaded);   // once the spot has its size
         }
 
+        /// <param name="text">The phone's name, or Roda's words from Text().</param>
         private TextBlock PhoneTitle(string text)
         {
             var t = Plain(text, 16);
+            AutoTranslate.SetKeep(t, true);
             t.FontWeight = FontWeights.SemiBold;
             return t;
         }
@@ -152,7 +155,7 @@ namespace Roda.ActionCentre
 
         private void DrawNoTools()
         {
-            HeadLines("Your phone in Roda", null);
+            HeadLines(Text("Your phone in Roda"), null);
             Para("See your phone here and use its apps with the mouse and keyboard, with its sound on the PC.");
             Para("Roda needs one more part for this: scrcpy, a free program. Nothing is downloaded until you say yes on the next page.", muted: true);
             PhoneBody.Children.Add(MainButton("Get the part...", () => _phone.GetTools()));
@@ -161,7 +164,7 @@ namespace Roda.ActionCentre
 
         private void DrawNoPhone()
         {
-            HeadLines("Your phone in Roda", null);
+            HeadLines(Text("Your phone in Roda"), null);
             Para("See your phone here and use its apps with the mouse and keyboard, with its sound on the PC.");
             if (!string.IsNullOrEmpty(_phone.Status)) Para(_phone.Status, muted: true);
             PhoneBody.Children.Add(MainButton("Add your phone...", () => _phone.StartPairing()));
@@ -214,7 +217,7 @@ namespace Roda.ActionCentre
 
         private void DrawPairing()
         {
-            HeadLines("Add your phone", null);
+            HeadLines(Text("Add your phone"), null);
             // 12 Dec 2026 (the owner: "We need more text ... how to enable developer mode, where the wireless developer
             // mode is located"): each step says where the setting is, and the same Wi-Fi is a step of its own, as it
             // is what a first try stumbles on
@@ -267,7 +270,7 @@ namespace Roda.ActionCentre
 
         private void DrawUnauthorized()
         {
-            HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+            HeadLines(_phone.PhoneName ?? Text("Your phone"), _phone.Status);
             Para("Allow USB debugging on the phone");
             Para("A question is waiting on the phone's screen. Tick Always allow from this computer, then tap Allow.", muted: true);
             DrawFilesOnlyOffer();
@@ -278,7 +281,7 @@ namespace Roda.ActionCentre
             if (stage == PhoneRoomStage.Ready) PhoneHead.Children.Add(NameAndSwitch());
             else
             {
-                HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+                HeadLines(_phone.PhoneName ?? Text("Your phone"), _phone.Status);
                 PhoneSwitch.Children.Add(SwitchBox());
             }
             if (_phoneView == PhoneRoomRules.Screen)
@@ -346,6 +349,7 @@ namespace Roda.ActionCentre
 
             var inner = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             var name = Plain(_phone.PhoneName ?? "", 14);
+            AutoTranslate.SetKeep(name, true);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             inner.Children.Add(name);
@@ -406,7 +410,7 @@ namespace Roda.ActionCentre
         // a row of height; a long name is cut with an ellipsis, the icon going with it
         private FrameworkElement NameAndSwitch()
         {
-            TextBlock title = PhoneTitle(_phone.PhoneName ?? "Your phone");
+            TextBlock title = PhoneTitle(_phone.PhoneName ?? Text("Your phone"));
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             title.VerticalAlignment = VerticalAlignment.Center;
             var link = new Border { Background = Brushes.Transparent, Margin = new Thickness(8, 0, 0, 0),
@@ -570,6 +574,7 @@ namespace Roda.ActionCentre
             stack.Children.Add(name);
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name };
+            AutoTranslate.SetKeep(b, true);
             Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
             b.Click += (s, e) => PhoneDo("open " + app.Package, () => _phone.OpenApp(app));
             return b;

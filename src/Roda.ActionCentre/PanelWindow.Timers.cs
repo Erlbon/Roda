@@ -188,9 +188,9 @@ namespace Roda.ActionCentre
             if (_block == null) return;
             _tickers.Clear();
 
-            // the rail's stopwatch (2953B): there only while something is going, amber with a dot
+            // the rail's stopwatch (2953B): there only while something is going, amber with a dot, hollow while it is only paused
             TimersButton.SetResourceReference(ForegroundProperty, "RodaBarAmber");
-            TimersDot.Visibility = Visibility.Visible;
+            BarButtonItem.ShowTimersMark(T, TimersButton, TimersDot);
             TimersButton.Visibility = T.AnyActive ? Visibility.Visible : Visibility.Collapsed;
             Roda.Common.IconFrame.SetSelected(TimersButton, T.AnyActive);
 
@@ -420,6 +420,7 @@ namespace Roda.ActionCentre
                 var top = new TextBlock();
                 top.Inlines.Add(new System.Windows.Documents.Run(a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture)) { FontSize = 18 });
                 if (!string.IsNullOrEmpty(a.Name)) top.Inlines.Add(new System.Windows.Documents.Run("   " + a.Name) { FontSize = 13 });
+                AutoTranslate.SetKeep(top, true);
                 top.SetResourceReference(TextBlock.ForegroundProperty, a.On ? "RodaBarText" : "RodaBarMuted");
                 text.Children.Add(top);
                 text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(d))), 11, "RodaBarMuted", new Thickness(0)));

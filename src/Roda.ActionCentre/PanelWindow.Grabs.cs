@@ -8,8 +8,10 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -79,9 +81,10 @@ namespace Roda.ActionCentre
             var frame = new Border
             {
                 Width = GrabThumbWidth, Height = GrabThumbHeight, BorderThickness = new Thickness(1),
-                VerticalAlignment = VerticalAlignment.Top, ToolTip = grab.Name,
+                VerticalAlignment = VerticalAlignment.Top,
                 Child = new Image { Source = grab.Thumb, Stretch = Stretch.Uniform }
             };
+            frame.SetBinding(ToolTipProperty, new Binding { Source = grab.Name });
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             if (grab.CopyUncompressed != null || grab.SaveAs != null)
@@ -122,9 +125,10 @@ namespace Roda.ActionCentre
             var text = new StackPanel { Margin = new Thickness(10, 0, 4, 0), VerticalAlignment = VerticalAlignment.Top };
             text.Children.Add(new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(grab.Name) ? "Screen grab" : grab.Name,
+                Text = string.IsNullOrWhiteSpace(grab.Name) ? AutoTranslate.Text("Screen grab") : grab.Name,
                 FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = grab.Name
             });
+            AutoTranslate.SetKeep(text.Children[0], true);
             var when = new TextBlock { Text = PanelGrabRules.WhenText(grab.Taken, now), FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, Margin = new Thickness(0, 1, 0, 0) };
             when.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             text.Children.Add(when);

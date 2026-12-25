@@ -6,11 +6,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -132,6 +135,7 @@ namespace Roda.ActionCentre
             foreach (Button b in Tabs.Children.OfType<Button>())
             {
                 bool on = (string)b.Tag == _room;
+                System.Windows.Automation.AutomationProperties.SetItemStatus(b, on ? Text("Selected") : "");
                 var stack = (StackPanel)b.Content;
                 ((TextBlock)stack.Children[0]).SetResourceReference(TextBlock.ForegroundProperty, on ? "RodaBarText" : "RodaBarMuted");
                 ((TextBlock)stack.Children[0]).FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
@@ -275,12 +279,15 @@ namespace Roda.ActionCentre
                 Text = app.Name, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
+            AutoTranslate.SetKeep(name, true);
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             stack.Children.Add(name);
 
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
-                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? " (running)" : "") };
+                                 HorizontalContentAlignment = HorizontalAlignment.Center };
+            b.SetBinding(ToolTipProperty, new Binding { Source = app.IsRunning ? string.Format(Text("{0} (running)"), app.Name) : app.Name });
             Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, app.IsRunning ? Text("Running") : "");
             b.Click += (s, e) => OpenApp(app);
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, TileMenu(app)); };
             return b;
@@ -538,6 +545,7 @@ namespace Roda.ActionCentre
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             head.Children.Add(icon);
             var name = Plain(app.Name, 16);
+            AutoTranslate.SetKeep(name, true);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             name.Margin = new Thickness(0, 8, 0, 0);
@@ -568,9 +576,14 @@ namespace Roda.ActionCentre
             InfoPage.Children.Add(Heading("Window size"));
             foreach (AndroidTileSize size in new[] { AndroidTileSize.Phone, AndroidTileSize.LargePhone, AndroidTileSize.Tablet })
             {
-                string mark = app.Size == size ? "●  " : "○  ";
-                string detail = !_android.CanSetSize ? "Needs a newer Aesop Fenestra" : app.Size == size ? "Used at the next start" : null;
-                InfoPage.Children.Add(InfoLine(mark + AndroidDrawer.SizeName(size), detail, _android.CanSetSize, () => _android.SetSize(app, size)));
+                bool inUse = app.Size == size;
+                string words = AndroidDrawer.SizeName(size);
+                string detail = !_android.CanSetSize ? "Needs a newer Aesop Fenestra" : inUse ? "Used at the next start" : "";
+                Button line = InfoLine((inUse ? "●  " : "○  ") + Text(words), detail, _android.CanSetSize, () => _android.SetSize(app, size));
+                AutomationProperties.SetName(line, words);   // not the sign drawn before them
+                AutomationProperties.SetHelpText(line, detail);
+                AutomationProperties.SetItemStatus(line, inUse ? Text("Selected") : "");
+                InfoPage.Children.Add(line);
             }
 
             InfoPage.Children.Add(Heading("More"));

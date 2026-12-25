@@ -190,6 +190,7 @@ namespace Roda.Places
                         var (src, dst) = moved[i];
                         if (Directory.Exists(dst)) Directory.Move(dst, src); else File.Move(dst, src);
                     }
+                    LetMeMove(to);
                     throw;
                 }
                 bytesDone?.Report(measure?.Bytes ?? 0);
@@ -212,6 +213,7 @@ namespace Roda.Places
                 catch
                 {
                     foreach (string dst in made) TryDelete(dst, new HashSet<string>());
+                    LetMeMove(to);   // it took the old folder's rules, and whoever called the move off deletes it
                     throw;
                 }
                 // everything has arrived: what cannot be cleared away stays, and does not undo the move

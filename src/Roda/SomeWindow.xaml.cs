@@ -118,6 +118,7 @@ namespace Roda
         private SomeWindow()
         {
             InitializeComponent();
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through Text; the rest are names and messages
             ButtonLook.Use(this);
             this.KeepInWorkArea();
             Title = "Garrio";   // the room is SoMe; what lives in this window is Garrio
@@ -1113,7 +1114,7 @@ namespace Roda
 
         private void Redraw()
         {
-            _banner.Text = _model.Banner ?? "";
+            _banner.Text = Text(_model.Banner ?? "");
             _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
             bool on = _model.Available;
             var open = _model.Selected;
@@ -1208,7 +1209,7 @@ namespace Roda
             foreach (var p in _model.Prompts)
             {
                 var prompt = p;
-                _left.Children.Add(new TextBlock { Text = p.Title, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange, Margin = new Thickness(18, 8, 18, 0) });
+                _left.Children.Add(new TextBlock { Text = Text(p.Title), TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange, Margin = new Thickness(18, 8, 18, 0) });
                 var answer = Btn("Answer...", () => AskPrompt(prompt));
                 answer.HorizontalAlignment = HorizontalAlignment.Left;
                 answer.Margin = new Thickness(18, 3, 0, 0);
@@ -1437,9 +1438,9 @@ namespace Roda
             bool facebook = a.Protocol == SomeRoomModel.Messenger;
             if (a.NeedsAttention)
             {
-                why = a.NeedsPassword && facebook ? (a.PasswordRejected ? a.Error : Text("Sign in to Facebook"))
+                why = a.NeedsPassword && facebook ? (a.PasswordRejected ? Text(a.Error) : Text("Sign in to Facebook"))
                     : a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
-                    : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : a.Error;
+                    : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : Text(a.Error);
                 fix = a.NeedsPassword && facebook ? Btn("Sign in...", () => SignIn(account))
                     : a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
                     : a.LinkQr != null ? Btn("Show code...", () => ShowLinkCode(account))
@@ -2610,6 +2611,7 @@ namespace Roda
         private Window Dialog(string title)
         {
             var dialog = new Window { Title = title, Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            AutoTranslate.SetKeep(dialog, true);   // as this window
             dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
             dialog.SetResourceReference(Window.ForegroundProperty, "MenuItemForeground");
             Roda.Common.ButtonLook.Use(dialog);
@@ -2653,17 +2655,17 @@ namespace Roda
         /// <summary>A login question other than the password: the protocol's own words and fields.</summary>
         private void AskPrompt(SomeRoomModel.Prompt prompt)
         {
-            var dialog = Dialog(prompt.Title);
+            var dialog = Dialog(Text(prompt.Title));
             dialog.Width = 400;
             var panel = new StackPanel { Margin = new Thickness(14) };
             if (prompt.Subtitle.Length > 0)
-                panel.Children.Add(new TextBlock { Text = prompt.Subtitle, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                panel.Children.Add(new TextBlock { Text = Text(prompt.Subtitle), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
             var answers = new List<(SomeRoomModel.Field Field, FrameworkElement Box, Func<object> Read)>();
             foreach (var field in prompt.Fields)
             {
                 if (field.Kind == "label")
                 {
-                    panel.Children.Add(new TextBlock { Text = field.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+                    panel.Children.Add(new TextBlock { Text = Text(field.Label), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
                     continue;
                 }
                 var (box, read) = Input(panel, field.Kind, field.Label, field.Value, field.Choices);
@@ -2717,7 +2719,7 @@ namespace Roda
             if (kind == "choice")
             {
                 var combo = new ComboBox { Margin = margin };
-                foreach (var c in choices) combo.Items.Add(new ComboBoxItem { Content = c.Label, Tag = c.Id });
+                foreach (var c in choices) combo.Items.Add(new ComboBoxItem { Content = Text(c.Label), Tag = c.Id });
                 combo.SelectedIndex = Math.Max(0, choices.FindIndex(c => c.Id == value as string));
                 (box, read) = (combo, () => (combo.SelectedItem as ComboBoxItem)?.Tag as string);
             }
@@ -2761,7 +2763,7 @@ namespace Roda
                         panel.Children.Add(new TextBlock { Text = Text($"Or tap Link with phone number instead and type: {a.LinkCode}"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
                 }
                 else
-                    panel.Children.Add(new TextBlock { Text = a.State == 0 && a.Error.Length > 0 ? a.Error : Text("Waiting for a code..."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                    panel.Children.Add(new TextBlock { Text = a.State == 0 && a.Error.Length > 0 ? Text(a.Error) : Text("Waiting for a code..."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
                 buttons.Children.Add(Btn("New code", () => _model.NewCode(a.Id)));
                 var close = Btn("Close", dialog.Close);

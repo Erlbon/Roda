@@ -6,7 +6,10 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ManagedShell.Common.Logging;
+using Roda.AppGrabber;
 using Roda.Common.Loading;
+using Roda.Common.Localization;
 using Roda.Common;
 using static Roda.Programs.ProgramsText;
 
@@ -33,6 +36,7 @@ namespace Roda.Programs
         private IReadOnlyList<ProgramEntry> _known = Array.Empty<ProgramEntry>();
         private readonly Dictionary<PackageKey, TextBlock> _outcomes = new Dictionary<PackageKey, TextBlock>();
         private readonly RodaWheel _wheel = new RodaWheel { Margin = new Thickness(0, 9, 8, 0), VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };   // 11 Dec 2026
+        private Task<(IReadOnlyList<UninstallEntry> Entries, IReadOnlyList<ApplicationInfo> Programs)> _installed;   // where the icons come from
         private bool _busy;
 
         public static void ShowFor()
@@ -105,6 +109,7 @@ namespace Roda.Programs
         {
             _rows.Children.Clear();
             _outcomes.Clear();
+            _installed = Task.Run<(IReadOnlyList<UninstallEntry>, IReadOnlyList<ApplicationInfo>)>(() => (ProgramUninstaller.ReadEntries(), ProgramsService.InstalledPrograms()));
             IReadOnlyList<UpdateRow> waiting = Waiting;
             IReadOnlyList<UpdateRow> held = UpdateRows.Fold(_updates.Items.Where(u => u.Hold != null));
 
@@ -142,14 +147,22 @@ namespace Roda.Programs
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+            string niceName = UpdateRows.NiceName(p, _known);
+            var icon = new Image { Width = 24, Height = 24, Margin = new Thickness(0, 0, 8, 0) };
+            RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+            _ = ShowIconAsync(icon, p, niceName);
+            var program = new DockPanel { Children = { icon } };
+            grid.Children.Add(program);
+
             var name = new StackPanel();
-            name.Children.Add(new TextBlock { Text = UpdateRows.NiceName(p, _known), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            name.Children.Add(new TextBlock { Text = niceName, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            AutoTranslate.SetKeep(name.Children[0], true);
             var via = new TextBlock { Text = L(UpdateRows.Via(p)), Opacity = 0.7, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = p.Key.ToString() };
             name.Children.Add(via);
             var outcome = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             name.Children.Add(outcome);
             _outcomes[p.Key] = outcome;
-            grid.Children.Add(name);
+            program.Children.Add(name);
 
             var versions = new TextBlock { Text = p.InstalledVersion + "  →  " + p.AvailableVersion, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             if (p.Hold != null) versions.ToolTip = p.Hold.Text;
@@ -172,6 +185,26 @@ namespace Roda.Programs
             Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);
             return grid;
+        }
+
+        /// <summary>The icon comes after its row: Windows' list and the icon files are read on worker threads.</summary>
+        private async Task ShowIconAsync(Image icon, Package p, string name)
+        {
+            var reading = _installed;
+            icon.Source = await Task.Run(async () =>
+            {
+                try
+                {
+                    var installed = await reading;
+                    var (file, program) = UpdateRows.IconOf(p, name, installed.Entries, installed.Programs);
+                    return await UpdateRows.LoadIconAsync(file, program);
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Debug($"Program updates: could not look up the icon of {name}: {ex.Message}");
+                    return await UpdateRows.LoadIconAsync(null, null);
+                }
+            });
         }
 
         private Button Small(string text, Func<Task> act)

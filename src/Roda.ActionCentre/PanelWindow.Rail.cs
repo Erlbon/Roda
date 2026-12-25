@@ -194,7 +194,11 @@ namespace Roda.ActionCentre
             int i = _railObjects.IndexOf(o);
             if (i < 0) return "not on the rail";
             var item = (FrameworkElement)_railItems[i];
-            if (First<MenuItem>(item) is MenuItem menu) { menu.IsSubmenuOpen = open; return "menu"; }
+            if (First<MenuItem>(item) is MenuItem menu)
+            {
+                if (menu.IsSubmenuOpen != open) MenuKeyboard.Toggle(menu);
+                return "menu";
+            }
             if (First<System.Windows.Controls.Primitives.ButtonBase>(item) is System.Windows.Controls.Primitives.ButtonBase button && !Placements.IsPanelButton(o))
             {
                 ((System.Windows.Automation.Provider.IInvokeProvider)System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button)
@@ -282,7 +286,7 @@ namespace Roda.ActionCentre
             double time = StatusColumn.TimeHeight((on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailTop.Height = ContentTop.Height = _barLinePx > 0 ? 0 : time;
             if (_yielded) return;
-            _corner.PlaceOn(on.Bounds, time, scale);
+            _corner.PlaceOn(on.Bounds, time, scale, _barLinePx > 0);
         }
 
         /// <summary>Once a second (the host's slow timer): the time at the corner; and the bar's line again when the bar
@@ -375,7 +379,7 @@ namespace Roda.ActionCentre
                 menu.Items.Add(item);
             }
             PanelColumn.Fit(menu, RailPower);
-            menu.IsOpen = true;
+            MenuKeyboard.Open(menu);
         }
 
         /// <summary>The bell opens a menu of the four levels, each with its icon and its text, the one now on ticked, and
@@ -410,7 +414,7 @@ namespace Roda.ActionCentre
             show.Click += (s, args) => ShowAlerts();
             menu.Items.Add(show);
             PanelColumn.Fit(menu, RailAlerts);
-            menu.IsOpen = true;
+            MenuKeyboard.Open(menu);
         }
 
         /// <summary>Opens or closes the panel; a pinned panel stays open with its pin, and shows the alerts

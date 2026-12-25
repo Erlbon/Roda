@@ -277,9 +277,16 @@ namespace Roda
         private Task openPart(PartEntry part)
         {
             string folder = SpokeManager.Instance.PlaceOf(part).Folder;
+            string workIn = folder;
+            if (part.AsksFolder != null)
+            {
+                var dlg = new Microsoft.Win32.OpenFolderDialog { Title = DisplayString.Translate(part.AsksFolder) };
+                if (dlg.ShowDialog(this) != true) return Task.CompletedTask;
+                workIn = dlg.FolderName;
+            }
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(folder, part.Check)) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(folder, part.Check)) { UseShellExecute = true, WorkingDirectory = workIn })?.Dispose();
                 showSpokeProgress(part.Id, null);
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is System.IO.FileNotFoundException)
@@ -402,7 +409,13 @@ namespace Roda
             if (window.ShowDialog() != true) return;
             if (!await stopIfRunning(part)) return;
             bool alsoData = window.AlsoData;
-            string error = await Task.Run(() => manager.Remove(part, alsoData));   // the part's own uninstaller can take minutes
+            string error = null;
+#if !RODAPE
+            // Struo's scheduled task goes first: it would else look for the scripts every minute
+            if (part.Id == "struo" && System.IO.File.Exists(System.IO.Path.Combine(manager.FolderOf(part) ?? "", "dispatcher", "uninstall.ps1")))
+                error = await Roda.FeatureDesktops.FeatureDesktopHost.AiDispatcherChange(install: false);
+#endif
+            error ??= await Task.Run(() => manager.Remove(part, alsoData));   // the part's own uninstaller can take minutes
             showSpokeProgress(part.Id, error == null
                 ? string.Format(DisplayString.Translate("{0} is removed."), part.ShownName)
                 : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error)));
