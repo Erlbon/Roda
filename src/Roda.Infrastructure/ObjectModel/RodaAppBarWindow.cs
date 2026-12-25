@@ -4,6 +4,7 @@ using ManagedShell.AppBar;
 using ManagedShell.Interop;
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace Roda.Infrastructure.ObjectModel
 {
@@ -46,6 +47,30 @@ namespace Roda.Infrastructure.ObjectModel
                 bar.UpdatePosition();   // as the shell, registering alone does not move it
             }
         }
+
+        // Roda addition (25 Dec 2026, 4276A): Windows 11 does not tell a tool window, which every bar is, that its screen has
+        // got another scale (dotnet/wpf#10422). So the screen is asked, and the bar is sent the message Windows left out:
+        // WPF and ManagedShell both take the scale from it.
+        internal bool HasOldScale => ScreenDpi() is uint dpi && dpi / 96d != DpiScale;
+
+        internal void FollowScale()
+        {
+            if (!HasOldScale) return;
+
+            uint dpi = ScreenDpi().Value;
+            NativeMethods.Rect asItIs = WindowRect;   // UpdatePosition gives it its new size afterwards
+            SendMessage(Handle, (int)NativeMethods.WM.DPICHANGED, (IntPtr)(dpi | dpi << 16), ref asItIs);
+        }
+
+        private uint? ScreenDpi() => GetDpiForMonitor(Screen.HMonitor, MDT_EFFECTIVE_DPI, out uint dpi, out _) == 0 ? dpi : null;
+
+        private const int MDT_EFFECTIVE_DPI = 0;
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint dpiX, out uint dpiY);
+
+        [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+        private static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wParam, ref NativeMethods.Rect lParam);
 
         protected override void SetScreenProperties(ScreenSetupReason reason)
         {

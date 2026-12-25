@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Threading;
 using Roda.Application.Interfaces;
@@ -15,7 +16,6 @@ namespace Roda.Infrastructure.Services
         private bool _isSettingDisplays;
         private bool hasCompletedInitialDisplaySetup;
         private int pendingDisplayEvents;
-        private bool scaleChanged;
         private TaskbarCreatedMonitor _taskbarCreatedMonitor;
         private static readonly object displaySetupLock = new object();
 
@@ -137,10 +137,6 @@ namespace Roda.Infrastructure.Services
             }
             else
             {
-                // Roda change (25 Dec 2026, 4276A): a bar can hear of its new scale while it is being moved for a work area
-                // change. That change's reason was used for both, so the bar kept its old height and was cut off.
-                if (reason == WindowManagerEventReason.DpiChange) scaleChanged = true;
-
                 System.Threading.Interlocked.Increment(ref pendingDisplayEvents);
 
                 if (!IsSettingDisplays)
@@ -195,14 +191,11 @@ namespace Roda.Infrastructure.Services
                 {
                     while (System.Threading.Volatile.Read(ref pendingDisplayEvents) > 0)
                     {
-                        bool newScale = scaleChanged;
-                        scaleChanged = false;
-
                         if (HaveDisplaysChanged())
                         {
                             DisplaySetup(reason);
                         }
-                        else if (reason != WindowManagerEventReason.WorkArea || newScale)
+                        else if (reason != WindowManagerEventReason.WorkArea || _windowServices.Any(s => s.Windows.Any(w => w.HasOldScale)))
                         {
                             // if this is only a DPI change, screens will be the same but we still need to reposition
                             RefreshWindows(new WindowManagerEventArgs

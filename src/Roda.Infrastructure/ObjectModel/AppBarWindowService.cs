@@ -118,6 +118,7 @@ namespace Roda.Infrastructure.ObjectModel
                     if (window != null)
                     {
                         window.Screen = screen;
+                        window.FollowScale();
                         window.UpdatePosition();
                     }
                 }
@@ -125,6 +126,7 @@ namespace Roda.Infrastructure.ObjectModel
             else if (Windows.Count > 0)
             {
                 Windows[0].Screen = AppBarScreen.FromPrimaryScreen();
+                Windows[0].FollowScale();
                 Windows[0].UpdatePosition();
             }
         }
