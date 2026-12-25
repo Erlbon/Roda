@@ -28,6 +28,7 @@ namespace Roda.Search.Shell
     {
         private const int MaxPrograms = 10;
         private const int MaxFiles = 40;
+        private const int MaxJobs = 4;
 
         private static readonly Duration InTime = new Duration(TimeSpan.FromMilliseconds(240));
         private static readonly Duration OutTime = new Duration(TimeSpan.FromMilliseconds(160));
@@ -50,7 +51,7 @@ namespace Roda.Search.Shell
             txtHelpAct.Inlines.Add(new System.Windows.Documents.Run(" timer 25 · stopwatch · until 24.12 · task Call the bank · bri 60."));
 #endif
             _session = new SearchSession(appGrabber, shell, searchStr, lstResults, () => IsOpen, HideView,
-                                         MaxPrograms, MaxFiles, "Centre search");
+                                         MaxPrograms, MaxFiles, "Centre search", MaxJobs);
             calc.Attach(searchStr);
             ShowHelp();
         }
@@ -315,6 +316,8 @@ namespace Roda.Search.Shell
                 _session.Activate(row);
             }
         }
+
+        private void RowButton_Click(object sender, RoutedEventArgs e) => _session.Activate((SearchRow)((FrameworkElement)sender).DataContext);
 
         private void btnClearSearch_Click(object sender, RoutedEventArgs e)
         {

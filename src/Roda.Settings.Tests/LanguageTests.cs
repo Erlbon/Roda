@@ -192,7 +192,7 @@ namespace Roda.Settings.Tests
             Assert.Equal("Close", TextsFile.Translate("en_GB", "Close"));
         }
 
-        private static string SourceFolder()
+        internal static string SourceFolder()
         {
             for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
                 if (File.Exists(Path.Combine(d.FullName, "Roda.sln"))) return d.FullName;
