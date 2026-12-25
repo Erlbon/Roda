@@ -32,12 +32,13 @@ namespace Roda.FeatureDesktops
         [DllImport("kernel32.dll", SetLastError = true)] private static extern bool SetPriorityClass(IntPtr process, uint priority);
 
         /// <summary>The windows that keep full speed on a desktop: the one in front (Front), the large one (strip
-        /// layout), or all of them (Grid).</summary>
+        /// layout), or all of them (Grid, by hand).</summary>
         public static IEnumerable<IntPtr> FullSpeed(FeatureLayout layout, IReadOnlyList<IntPtr> laidOut, IntPtr front, IntPtr large)
         {
             switch (layout)
             {
-                case FeatureLayout.Grid: return laidOut;
+                case FeatureLayout.Grid:
+                case FeatureLayout.ByHand: return laidOut;
                 case FeatureLayout.LargeWithStrip: return large == IntPtr.Zero ? Array.Empty<IntPtr>() : new[] { large };
                 default: return front == IntPtr.Zero ? Array.Empty<IntPtr>() : new[] { front };
             }
