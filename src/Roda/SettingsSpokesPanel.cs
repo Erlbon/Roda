@@ -277,9 +277,16 @@ namespace Roda
         private Task openPart(PartEntry part)
         {
             string folder = SpokeManager.Instance.PlaceOf(part).Folder;
+            string workIn = folder;
+            if (part.AsksFolder != null)
+            {
+                var dlg = new Microsoft.Win32.OpenFolderDialog { Title = DisplayString.Translate(part.AsksFolder) };
+                if (dlg.ShowDialog(this) != true) return Task.CompletedTask;
+                workIn = dlg.FolderName;
+            }
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(folder, part.Check)) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(folder, part.Check)) { UseShellExecute = true, WorkingDirectory = workIn })?.Dispose();
                 showSpokeProgress(part.Id, null);
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is System.IO.FileNotFoundException)
