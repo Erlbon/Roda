@@ -875,7 +875,9 @@ namespace Roda.FeatureDesktops
             }
             if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) { HoldGame(hwnd); PutSteamGameInTab(hwnd, facts.ProgramPath); }
             _dragStart.TryGetValue(hwnd, out string dragStart);
-            WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
+            string free = WindowRule.FreeMonitor(Screens().Select(s => s.MonitorId), present, _lastWorkedMonitor);
+            WindowDecision d = WindowRule.Decide(facts, what, present, _programs, free, dragStart);
+            if (d.Verdict == WindowVerdict.ToLastScreen && Native.IsIconic(hwnd)) return;   // moving it would bring it up: the safety scan moves it once it is
             if (what == WindowEvent.Opened || d.Verdict != WindowVerdict.Stay)
                 ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + " (app id " + (facts.AppId ?? "none") + "): " +
                     "kind=" + (WindowRule.ProgramOf(facts, _programs)?.Kind ?? "none") + ", " + d.Verdict +
@@ -913,9 +915,6 @@ namespace Roda.FeatureDesktops
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: safety scan: " + ex.Message); }
         }
-
-        private string FirstFreeMonitor(List<FeatureDesktop> present) =>
-            Screens().Select(s => s.MonitorId).FirstOrDefault(id => !present.Any(p => string.Equals(p.MonitorId, id, StringComparison.OrdinalIgnoreCase)));
 
         private WindowFacts FactsOf(IntPtr hwnd)
         {
