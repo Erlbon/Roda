@@ -444,6 +444,7 @@ namespace Roda
             chkEnableDesktopMenu.Visibility = Visibility.Collapsed;      // no virtual desktops in RodaPE (2195A)
             chkEnableFrontProgramMenu.Visibility = Visibility.Collapsed; // no front-program menu in RodaPE (1925A)
             txtDesktopReach.Visibility = Visibility.Collapsed;
+            chkEnableFolderStrip.Visibility = Visibility.Collapsed;      // no strip beside Open and Save boxes in RodaPE (4313A)
             // RodaPE change (2 Dec 2026, card 418): the Volume item is not in the PE build, and (1179B) the network item
             // is always on there: the "Menu bar items" list greys both in the PE (MenuBarItemSwitches, 6 Dec 2026)
             // Roda change (4 Dec 2026, 3B): the PE has no Action Center item, so no tick for it

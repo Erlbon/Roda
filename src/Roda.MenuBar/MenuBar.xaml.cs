@@ -931,6 +931,11 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableFrontProgramMenu):    // Roda addition (10 Dec 2026, 1925A)
                         setupFrontProgramMenu();
                         break;
+#if !RODAPE
+                    case nameof(_settings.EnableFolderStrip):         // Roda addition (25 Dec 2026, 4313A)
+                        FolderStrip.FollowSetting();
+                        break;
+#endif
                 }
             }
         }
