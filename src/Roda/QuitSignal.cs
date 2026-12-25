@@ -2,7 +2,7 @@
 // "Roda.exe /quit": asks the Roda running in this Windows session to end the way "Exit Roda..." does, without the
 // question: Explorer's taskbar gets its own setting back, and the watchdog sees an intentional end and does not start
 // Roda again. Killing the process skips all that (found in the live test, 6 Dec 2026: Explorer's taskbars stayed on
-// auto-hide). For scripts and for AI-assisted development (Erlend, 6 Dec 2026).
+// auto-hide). For scripts and for AI-assisted development (the owner, 6 Dec 2026).
 // How: the running Roda waits on a named event in this session; /quit sets it, then waits for Roda's single-instance
 // mutex to come free. Exit codes: 0 Roda ended, 2 no Roda was running, 3 Roda did not end within the wait.
 

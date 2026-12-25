@@ -1,4 +1,4 @@
-// Roda addition (new file, 12 Dec 2026; card 2751A, Erlend's answer A of 12 Dec 2026). Licensed under the Apache License 2.0.
+// Roda addition (new file, 12 Dec 2026; card 2751A, the owner's answer A of 12 Dec 2026). Licensed under the Apache License 2.0.
 // The Code room's quota strip reads the quota file that Spoke-Struo's Claude Code adapter writes
 // (github.com/Erlbon/Spoke-Struo, dispatcher/adapters/claude-statusline.ps1): the 5-hour and the weekly limit of the
 // account the terminal "claude" command is signed in to, taken from Claude Code's status-line feed. The file is

@@ -2,7 +2,7 @@
 // The programs laid out on a feature screen lose their title bars and edges; they get them back when they leave that
 // screen, when the screen stops being a feature desktop, when it is unplugged, and when Roda stops. Store apps keep
 // theirs. Windows Terminal draws its own tab row with its own buttons, so taking the title bar leaves it: it is clipped
-// away with a window region instead (Erlend's A for the AI desktop, 7 Dec 2026; folded into every kind, 2295A) and the
+// away with a window region instead (the owner's A for the AI desktop, 7 Dec 2026; folded into every kind, 2295A) and the
 // whole window given back with the frame.
 
 using System;

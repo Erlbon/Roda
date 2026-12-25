@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
@@ -61,7 +62,7 @@ namespace Roda.FeatureDesktops
                 PlayerFacts started = !_mediaSeen ? null
                     : facts.FirstOrDefault(f => f.Playing && f.OnMediaScreen && !(_wasPlaying.TryGetValue(f.SourceAppId ?? "", out bool was) && was));
                 foreach (PlayerFacts p in OnePlayer.ToPause(started, facts))
-                    _media.Pause(p.SourceAppId);
+                    _media.Send(p.SourceAppId, MediaCommand.Pause);
                 if (started != null) PlayerToLarge(started.SourceAppId, media);
                 _mediaSeen = true;
                 _wasPlaying.Clear();
@@ -120,7 +121,7 @@ namespace Roda.FeatureDesktops
             if (_media == null) return;
             List<string> paths = windows.Select(w => Native.ProgramPath(w, out _)).Where(p => p != null).ToList();
             foreach (MediaSession s in _media.Snapshot.Where(s => s.Playing && BelongsTo(s, paths)))
-                _media.Pause(s.AppId);
+                _media.Send(s.AppId, MediaCommand.Pause);
         }
     }
 }

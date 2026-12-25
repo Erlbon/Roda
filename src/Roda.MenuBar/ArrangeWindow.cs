@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace Roda.MenuBar
 {
     /// <summary>
-    /// "Arrange the menu bar" (18 Dec 2026, Erlend: the bar's right-click menu was "an atrocity", then "E: arrange"): the
+    /// "Arrange the menu bar" (18 Dec 2026, the owner: the bar's right-click menu was "an atrocity", then "E: arrange"): the
     /// bar's items in a window of their own, icons only. The board is <see cref="ArrangeBoard"/>, which the Menu Bar page
     /// shows too, with names.
     /// </summary>

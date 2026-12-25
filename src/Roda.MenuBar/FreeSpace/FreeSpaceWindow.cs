@@ -1,10 +1,10 @@
 // Roda addition (14 Dec 2026, 3070B 3071B 3072A 3073B 3074A). Licensed under the Apache License 2.0, like the rest of
-// this tree. "Free up space on C:", opened by the low-disk alert (1769) in place of Spoke-Generalmajor (Erlend, 14 Dec
+// this tree. "Free up space on C:", opened by the low-disk alert (1769) in place of Spoke-Generalmajor (the owner, 14 Dec
 // 2026: "Generalmajor is not the right tool to link to for cleaning up disks. We need another tool, something that uses
 // peroxide"). Left: what PEroxide's look found, each kind with its size and a tick (PEroxide's own default ticks, 3074A);
 // Clean asks Windows for an administrator once (3073B). Right: the biggest folders, from gdu's lean export (3071B; read
 // only, a click goes in or opens Explorer). A missing PEroxide or gdu is said, logged and fetched at once, with Stop
-// (3072A; Erlend: "if 'clean up space' cannot find peroxide, then it should tell the user/system so").
+// (3072A; the owner: "if 'clean up space' cannot find peroxide, then it should tell the user/system so").
 #if !RODAPE
 using System;
 using System.Collections.Generic;

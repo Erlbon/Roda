@@ -386,7 +386,7 @@ namespace Roda.MenuBarExtensions
             ShellLogger.Debug("Network: dropdown opening");
             if (!_busy) statusText.Visibility = Visibility.Collapsed;
             if (_pending == null && !_pendingHidden) HideKeyPanel();
-            // the list Windows holds already; it scans only on Rescan (Erlend, 14 Dec 2026: "we don't have to scan for
+            // the list Windows holds already; it scans only on Rescan (the owner, 14 Dec 2026: "we don't have to scan for
             // networks unless we hit a button")
             Refresh(true);
             CheckInternet();

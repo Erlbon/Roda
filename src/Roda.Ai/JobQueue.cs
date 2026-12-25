@@ -1,4 +1,4 @@
-// Roda addition (new file, 12 Dec 2026; card 2754B, Erlend's choice "A, Jobs button" of 12 Dec 2026). Licensed under the Apache License 2.0.
+// Roda addition (new file, 12 Dec 2026; card 2754B, the owner's choice "A, Jobs button" of 12 Dec 2026). Licensed under the Apache License 2.0.
 // The Code room's Jobs list reads the queue of Spoke-Struo's job dispatcher (github.com/Erlbon/Spoke-Struo, dispatcher/):
 //   %USERPROFILE%\.spoke-struo\dispatcher\   (the folder STRUO_HOME replaces)
 //     queue\<id>.json     a job that has not started; "needsAllow" with no "allowedAt" = waiting for Allow

@@ -7,7 +7,7 @@ namespace Roda.ActionCentre
     /// <summary>The objects that can sit in the menu bar or in the status panel (1761). Keyboard: 7 Dec 2026.
     /// LightDark, Timers and Dnd (do not disturb): 10 Dec 2026, 2553A, the panel's buttons move like its icons.
     /// New names go at the end; the saved text uses the names, so an old file reads the same.</summary>
-    // 12 Dec 2026 (Erlend: the tray icons, the camera and search "should be inside the status panel"): Tray, Search and
+    // 12 Dec 2026 (the owner: the tray icons, the camera and search "should be inside the status panel"): Tray, Search and
     // Camera move like the rest; their names are the menu bar's item ids (MenuBarItemOrder). Mouse: 2891B (13 Dec 2026).
     // Clipboard: 1643A / 2920A (13 Dec 2026).
     // Presenting: 3055A (14 Dec 2026), a button of its own beside Do not disturb.
@@ -34,7 +34,7 @@ namespace Roda.ActionCentre
     /// Where each object sits. An object is in the panel OR the menu bar, never both (no double icons), and on a fresh
     /// install all are in the panel (1775). Saved as one text: "WiFi=MenuBar;Volume=Panel". An object missing from the
     /// text is in the panel, so a file saved before 2553A keeps the three buttons in the panel.
-    /// The order the rail shows them in (13 Dec 2026, Erlend: "add reordering in the rail") is saved in the same text as
+    /// The order the rail shows them in (13 Dec 2026, the owner: "add reordering in the rail") is saved in the same text as
     /// "Order=Search,Camera,...", only when it differs from <see cref="All"/>; a name missing from it keeps its place in All.
     /// </summary>
     public sealed class Placements

@@ -91,7 +91,7 @@ namespace Roda.ActionCentre
                 catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Action centre: could not make the {o} item on the rail: {ex}"); }
 
                 // Roda change (7 Dec 2026): an object with nothing behind it (the battery on a PC without one) is not
-                // shown; Erlend: "Why are we showing icons with functions we don't have?"
+                // shown; the owner: "Why are we showing icons with functions we don't have?"
                 if (!(live is FrameworkElement content)) continue;
                 // the program icons are a column of their own, as tall as there are icons; the rest fit one slot
                 var slot = o == BarObject.Tray
@@ -361,7 +361,7 @@ namespace Roda.ActionCentre
             else PresentingDot.BeginAnimation(OpacityProperty, null);
         }
 
-        /// <summary>Power, the rail's last item (16 Dec 2026, Erlend: "keep the power button on the rail even when it is
+        /// <summary>Power, the rail's last item (16 Dec 2026, the owner: "keep the power button on the rail even when it is
         /// unfolded"): a popup with Sleep, Sign out, Restart and Shut down, each through Roda's confirmation.</summary>
         private void RailPower_Click(object sender, RoutedEventArgs e)
         {

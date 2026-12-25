@@ -133,7 +133,7 @@ namespace Roda.MenuBarExtensions
         private void ApplyFilter()
         {
             string q = searchStr.Text;
-            // 14 Dec 2026 (Erlend: "we do not have to show 10 languages we do not need"): on the desktop the list shows the
+            // 14 Dec 2026 (the owner: "we do not have to show 10 languages we do not need"): on the desktop the list shows the
             // layouts Windows has loaded for you until something is typed; the search finds every layout. The PE, where
             // any layout may be the one, shows them all.
             List<KeyboardLayoutInfo> shown = string.IsNullOrEmpty(q) && !KeyboardLayoutService.IsWinPE

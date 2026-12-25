@@ -6,7 +6,7 @@ using System.Linq;
 namespace Roda.Common
 {
     /// <summary>
-    /// Which program icons belong to one room only (3700A, Erlend 17 Dec 2026: "ONLY where they are relevant, so some
+    /// Which program icons belong to one room only (3700A, the owner 17 Dec 2026: "ONLY where they are relevant, so some
     /// might just be for a single room"; answer A: in that room's bar). The choice is one text in the settings,
     /// "key=room|key=room", the key being the icon's (TrayRailIcons.KeyOf) and the room a feature kind ("games").
     /// An icon with a room shows in that room's bar and nowhere else but the tray list, which holds every icon.

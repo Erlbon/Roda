@@ -209,7 +209,7 @@ namespace Roda.DynamicDesktop.Services
             DesktopWindow.Show();
         }
 
-        // Roda change (6 Dec 2026, Erlend: "get it the hell out"): Cairo's desktop navigation toolbar (back, up, home,
+        // Roda change (6 Dec 2026, the owner: "get it the hell out"): Cairo's desktop navigation toolbar (back, up, home,
         // browse, forward over the desktop) is deleted, with its Settings tick. The desktop always shows the Desktop
         // folder; a folder opened on it opens in a window.
 

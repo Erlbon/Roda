@@ -1,5 +1,5 @@
 <!-- Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
-     The network item in the menu bar (Erlend, 4 Dec 2026: 1177A, 1178B, 1179B, 1180A, 1181C). The bar shows an icon
+     The network item in the menu bar (the owner, 4 Dec 2026: 1177A, 1178B, 1179B, 1180A, 1181C). The bar shows an icon
      only: Wi-Fi bars, an Ethernet plug, or a crossed-out Wi-Fi. A click opens a dropdown: the link, its address and
      gateway, whether the internet answers, the wired links, and the Wi-Fi networks to join. Built on the pattern of
      KeyboardLayoutMenu.xaml. Additions 1190A-1202A: Renew address, Repair, the step line and sign-in page, Details,

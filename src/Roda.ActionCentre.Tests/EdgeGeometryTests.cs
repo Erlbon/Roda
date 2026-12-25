@@ -7,7 +7,7 @@ namespace Roda.ActionCentre.Tests
     /// <summary>The strips and panel places shared by the action centre (right) and the app bar (left, 1798A, 1799A).</summary>
     public class EdgeGeometryTests
     {
-        // Erlend's desk (6 Dec 2026), as in ScreenEdgesTests.
+        // The owner's desk (6 Dec 2026), as in ScreenEdgesTests.
         private static readonly Rectangle Main = new Rectangle(0, 0, 2560, 1440);
         private static readonly Rectangle Above = new Rectangle(10, -1440, 2560, 1440);
         private static readonly Rectangle Left = new Rectangle(-2560, -14, 2560, 1440);

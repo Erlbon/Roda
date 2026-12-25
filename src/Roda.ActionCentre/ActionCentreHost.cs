@@ -34,7 +34,7 @@ namespace Roda.ActionCentre
         // The pointer at the edge opens it too (below, back since 16 Dec 2026). The slow jobs run on the 1 s timer.
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
-        // 16 Dec 2026 (Erlend: "please re-enable"): the hot edge is back. The pointer resting at the screen's right edge
+        // 16 Dec 2026 (the owner: "please re-enable"): the hot edge is back. The pointer resting at the screen's right edge
         // opens the panel, and a panel the edge opened closes when the pointer has left. A panel opened by the arrow or
         // the pin stays until closed, as 2795B decided. The 100 ms check runs only while it has work: the pointer is over
         // the rail, or an edge-opened panel is open.
@@ -204,7 +204,7 @@ namespace Roda.ActionCentre
                 () => Roda.Common.WhatHappened.OpenOrFolder(Roda.Common.RodaPaths.LogsFolder));
             _panel = new PanelWindow(Center, _options);
             // 13 Dec 2026: the panel stays as it is; the rail is always there, and closing it on Window list or Show
-            // desktop was "inexplicable" (Erlend). Confirmation dialogs open in the screen's middle, clear of the panel.
+            // desktop was "inexplicable" (the owner). Confirmation dialogs open in the screen's middle, clear of the panel.
             _panel.CommandRequested += id => _runCommand?.Invoke(id);
             _panel.PinChanged += OnPinChanged;
             _panel.MouseEnter += (s, e) => StartEdgeCheck();
