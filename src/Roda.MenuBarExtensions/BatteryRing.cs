@@ -36,7 +36,7 @@ namespace Roda.MenuBarExtensions
         public static readonly DependencyProperty FullInkProperty = DependencyProperty.Register(nameof(FullInk), typeof(Brush), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        /// <summary>3210 (16 Dec 2026, Erlend): a theme that sets this (Metal light: 0.40) draws the battery item as a full
+        /// <summary>3210 (16 Dec 2026, the owner): a theme that sets this (Metal light: 0.40) draws the battery item as a full
         /// circle with a wipe in the charge's colour at this strength, and a white battery on top, in place of the ring.
         /// Zero: the ring.</summary>
         public static readonly DependencyProperty DiscTintProperty = DependencyProperty.Register(nameof(DiscTint), typeof(double), typeof(BatteryRing),
@@ -47,7 +47,7 @@ namespace Roda.MenuBarExtensions
         public Brush GoodInk { get => (Brush)GetValue(GoodInkProperty); set => SetValue(GoodInkProperty, value); }
         public Brush FullInk { get => (Brush)GetValue(FullInkProperty); set => SetValue(FullInkProperty, value); }
         public int? Percent { get => (int?)GetValue(PercentProperty); set => SetValue(PercentProperty, value); }
-        /// <summary>While charging the unfilled part of the ring is blue, not grey (Erlend, 16 Dec 2026).</summary>
+        /// <summary>While charging the unfilled part of the ring is blue, not grey (the owner, 16 Dec 2026).</summary>
         public bool Charging { get => (bool)GetValue(ChargingProperty); set => SetValue(ChargingProperty, value); }
         public Brush Ink { get => (Brush)GetValue(InkProperty); set => SetValue(InkProperty, value); }
         public Brush WarnInk { get => (Brush)GetValue(WarnInkProperty); set => SetValue(WarnInkProperty, value); }
@@ -107,7 +107,7 @@ namespace Roda.MenuBarExtensions
 
         private double BlinkOpacity => (double)GetValue(BlinkOpacityProperty);
 
-        /// <summary>At 5 % or less the last piece fades out and in, 1.6 s a cycle (Erlend, 16 Dec 2026, mockup B); it runs only then and only while the ring is shown.</summary>
+        /// <summary>At 5 % or less the last piece fades out and in, 1.6 s a cycle (the owner, 16 Dec 2026, mockup B); it runs only then and only while the ring is shown.</summary>
         private void UpdateBlink()
         {
             if (Pieces && IsLoaded && Percent is <= BlinkAt)
@@ -174,7 +174,7 @@ namespace Roda.MenuBarExtensions
             if (disc && Glyph != null)
             {
                 // on the disc the glyph is drawn half way between the size it had on the ring and the size at which its outer
-                // points touch the disc (Erlend, 18 Dec 2026, from the rendered mockups)
+                // points touch the disc (the owner, 18 Dec 2026, from the rendered mockups)
                 (glyphCentre, double reach) = Reach(Glyph);
                 scale = (_size / 2 - 2) / reach / 2 + scale / 2;
             }

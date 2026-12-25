@@ -663,10 +663,10 @@ namespace Roda.Machines.Tests
         [Fact]
         public void ImportDropsThisPcsOwnDomainFromTheUserNameButNotAnotherDomain()
         {
-            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain(Environment.UserDomainName + @"\Erlend"));
-            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain(Environment.MachineName + @"\Erlend"));
-            Assert.Equal(@"OTHER\Erlend", RemoteImport.WithoutOwnDomain(@"OTHER\Erlend"));
-            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain("Erlend"));
+            Assert.Equal("Owner", RemoteImport.WithoutOwnDomain(Environment.UserDomainName + @"\Owner"));
+            Assert.Equal("Owner", RemoteImport.WithoutOwnDomain(Environment.MachineName + @"\Owner"));
+            Assert.Equal(@"OTHER\Owner", RemoteImport.WithoutOwnDomain(@"OTHER\Owner"));
+            Assert.Equal("Owner", RemoteImport.WithoutOwnDomain("Owner"));
         }
 
         [Fact]
@@ -741,7 +741,7 @@ namespace Roda.Machines.Tests
             Assert.Equal("TailRemote", line.Marks.Single());
         }
 
-        // Erlend, 23 Dec 2026: "where do we show the remote connections we are connected to?"
+        // The owner, 23 Dec 2026: "where do we show the remote connections we are connected to?"
         [Fact]
         public void OtherComputersAreGroupedByConnectedReachableAndSavedAndTheOfflineOnesAreFolded()
         {

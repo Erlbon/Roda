@@ -248,8 +248,8 @@ namespace Roda
             return Encoding.UTF8.GetString(bytes.ToArray()).TrimEnd('\r');
         }
 
-        /// <summary>On the window thread: "waiting for you" becomes an action-centre alert, and goes when the session
-        /// moves on or ends.</summary>
+        /// <summary>On the window thread: a session that waits stands under "Waiting for you" in the status panel (4262A),
+        /// and goes when it moves on or ends.</summary>
         private static void OnChanged(AiStateChange c)
         {
             var host = Roda.ActionCentre.ActionCentreHost.Instance;
@@ -262,16 +262,17 @@ namespace Roda
             if (c.StartedWaiting && host != null)
             {
                 long hwnd = c.Session.Hwnd;
+                string client = AiHub.Profiles.Find(c.Session.Client)?.Name ?? c.Session.Client ?? "AI";
                 var alert = host.Center.Post(new Roda.ActionCentre.Alert
                 {
                     Key = key,
                     Source = "AI",
-                    Group = AiHub.Profiles.Find(c.Session.Client)?.Name ?? c.Session.Client ?? "AI",
-                    Title = c.Session.Name + " is waiting for you",
-                    Message = (AiHub.Profiles.Find(c.Session.Client)?.Name ?? c.Session.Client ?? "An AI session") + " needs an answer.",
+                    Group = client,
+                    Title = c.Session.Name,
+                    Message = $"{client} waits for your answer",
                     Colour = Roda.ActionCentre.AlertColour.Blue,
-                    ActionText = hwnd != 0 ? "Show it" : null,
-                    Act = hwnd != 0 ? () => BringForward(hwnd) : null,
+                    WaitingSince = c.Session.Since,
+                    Open = hwnd != 0 ? () => BringForward(hwnd) : null,
                 });
                 if (alert != null) _waitingAlerts[key] = alert.Id;
             }

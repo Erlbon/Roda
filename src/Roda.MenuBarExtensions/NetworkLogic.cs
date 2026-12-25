@@ -2,7 +2,7 @@
 // The plain rules behind the menu-bar network item (NetworkMenu), kept apart from the Windows calls so they can be
 // tested: which Wi-Fi networks can be joined, the profile Windows is given, signal bars, bands, how a wired link is
 // named, and what a failed check means.
-// Decided by Erlend on 4 Dec 2026: 1177A, 1178B, 1179B, 1180A, 1181C; additions 1190A-1202A.
+// Decided by the owner on 4 Dec 2026: 1177A, 1178B, 1179B, 1180A, 1181C; additions 1190A-1202A.
 // The Wi-Fi scanner's rules (13 Dec 2026, 3032A-3037B): channels, Wi-Fi kinds, security from the beacon, the least
 // crowded channel per band, and the text for Copy and Save. 3038B ("B, follow the region"): only channels Windows'
 // region allows are suggested, radar channels marked. 3039A ("a"): a colour per network name, and names stacked in
@@ -28,7 +28,7 @@ namespace Roda.MenuBarExtensions
     [Flags]
     public enum WifiBand { None = 0, Ghz24 = 1, Ghz5 = 2, Ghz6 = 4 }
 
-    /// <summary>One activity LED under the wired icon (Erlend, 13 Dec 2026): lit while its byte count has moved within the
+    /// <summary>One activity LED under the wired icon (the owner, 13 Dec 2026): lit while its byte count has moved within the
     /// last 3 seconds, so a line in use shows one slow pulse (NetworkMenu.Pulse) instead of a headache-inducing flicker.</summary>
     public sealed class ActivityLed
     {
@@ -658,7 +658,7 @@ namespace Roda.MenuBarExtensions
 
         /// <summary>
         /// The name shown for a wired link. A phone shared over USB (tethering) shows up as a wired adapter:
-        /// Android as "Remote NDIS", an iPhone as "Apple Mobile Device Ethernet" (Erlend, 4 Dec 2026).
+        /// Android as "Remote NDIS", an iPhone as "Apple Mobile Device Ethernet" (the owner, 4 Dec 2026).
         /// </summary>
         public static string WiredLabel(string adapterDescription)
         {

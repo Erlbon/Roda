@@ -1,7 +1,7 @@
-// Roda addition (15 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree. Erlend, 15 Dec 2026:
+// Roda addition (15 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree. The owner, 15 Dec 2026:
 // a button on the top menu bar, left of the desktop chooser, only for remoted users, to get back to the PC they came
 // from when the remote session is full screen and mstsc's own pull-down bar does not appear. Desktop build only.
-// 22 Dec 2026: three icons in its place (Erlend: "fullscreen/minimize, log out and disconnnect").
+// 22 Dec 2026: three icons in its place (the owner: "fullscreen/minimize, log out and disconnnect").
 #if !RODAPE
 using System;
 using System.Runtime.InteropServices;

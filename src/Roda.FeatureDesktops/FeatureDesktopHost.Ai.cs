@@ -107,6 +107,7 @@ namespace Roda.FeatureDesktops
         private void BeginAi()
         {
             AiHub.Sessions.Changed += OnAiSessionChanged;
+            JobQueue.Changed += ShowJobs;   // 4262A: Allow or Deny in the status panel
             SendToAiHook.AiDesktopFront = AiFront;
             // 2751A: the quota file is read again every 30 seconds (and its age drawn again) while a Code bar is up
             _quotaTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(30) };
@@ -124,6 +125,7 @@ namespace Roda.FeatureDesktops
         private void EndAi()
         {
             AiHub.Sessions.Changed -= OnAiSessionChanged;
+            JobQueue.Changed -= ShowJobs;
             if (SendToAiHook.AiDesktopFront == AiFront) SendToAiHook.AiDesktopFront = null;
             _quotaTimer?.Stop();
             _quotaTimer = null;
@@ -164,6 +166,13 @@ namespace Roda.FeatureDesktops
             return _jobsSnapshot;
         }
 
+        /// <summary>Every Code bar shows the queue again, read afresh.</summary>
+        private void ShowJobs()
+        {
+            JobQueueSnapshot s = AiJobs(true);
+            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+        }
+
         /// <summary>2754B: Allow (allow = true) or Cancel for a job in the Jobs list: the job's file changes, and every Code
         /// bar shows the queue again. A job that started in the meantime is left as it is; the list shows where it is now.</summary>
         private void AiJobAction(FeatureBar bar, string id, bool allow)
@@ -174,8 +183,7 @@ namespace Roda.FeatureDesktops
                 if (!ok) ShellLogger.Warning("Feature desktops: job " + id + " is not in the queue any more");
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
-            JobQueueSnapshot s = AiJobs(true);
-            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            ShowJobs();
         }
 
         /// <summary>2984C: Run again for a lost or failed job: it goes back into the queue (an agent prompt waits for Allow
@@ -184,8 +192,7 @@ namespace Roda.FeatureDesktops
         {
             try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) ShellLogger.Warning("Feature desktops: job " + id + " cannot be run again"); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
-            JobQueueSnapshot s = AiJobs(true);
-            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            ShowJobs();
         }
 
         /// <summary>2986C: registers (install) or removes the dispatcher's scheduled task by running Spoke-Struo's install.ps1
@@ -218,8 +225,7 @@ namespace Roda.FeatureDesktops
         {
             try { JobQueue.Enqueue(JobQueue.DefaultRoot(), job, DateTime.Now); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return $"The job could not be saved: {ex.Message}"; }
-            JobQueueSnapshot s = AiJobs(true);
-            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            ShowJobs();
             return null;
         }
 

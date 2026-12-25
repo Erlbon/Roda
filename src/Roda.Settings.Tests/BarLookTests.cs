@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, the UX review, questions 2590-2595). Small guards for what Erlend decided about the look of
+// Roda addition (10 Dec 2026, the UX review, questions 2590-2595). Small guards for what the owner decided about the look of
 // the bars, so a later change does not quietly bring the old look back.
 using System;
 using System.Collections.Generic;
@@ -151,7 +151,7 @@ namespace Roda.Settings.Tests
             foreach (System.Text.RegularExpressions.Match m in buttons) Assert.Contains("Padding=\"0\"", m.Value);
         }
 
-        // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. Erlend: "2720: Jost · 2721: same as text".
+        // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. The owner: "2720: Jost · 2721: same as text".
         [Fact]
         public void Rodas_typeface_is_Jost_and_ships_with_Roda_2720()
         {
@@ -165,7 +165,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "Jost-OFL.txt"));
         }
 
-        // 2725 (11 Dec 2026): text at 11 px and below is in Atkinson Hyperlegible Next. Erlend: "2725: Atkinson
+        // 2725 (11 Dec 2026): text at 11 px and below is in Atkinson Hyperlegible Next. The owner: "2725: Atkinson
         // Hyperlegible Next". Fails if the font goes missing, or a small text in the bars, menus or panel drops it.
         [Fact]
         public void Small_text_is_in_Atkinson_Hyperlegible_Next_2725()
@@ -235,7 +235,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("Value=\"Active\"", button);
         }
 
-        // Roda addition (11 Dec 2026). Erlend: "it only took the folders, but not the system menus ... When hovering, they
+        // Roda addition (11 Dec 2026). The owner: "it only took the folders, but not the system menus ... When hovering, they
         // should have depth". The flat buttons follow a new template (a theme loaded again) and are raised on hover.
         [Fact]
         public void Flat_buttons_stay_flat_after_a_theme_reload_and_are_raised_on_hover_2590A()
@@ -250,7 +250,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("\"MenuHeaderButtonSunken\"", frame);
         }
 
-        // Erlend, 12 Dec 2026, closing cards 2790-2799: "build the thin set". Today's icons keep their drawings and get
+        // The owner, 12 Dec 2026, closing cards 2790-2799: "build the thin set". Today's icons keep their drawings and get
         // one thin line, in the desktop build; RodaPE keeps the lines it had.
         [Fact]
         public void The_bar_and_panel_icons_take_the_thin_line()
@@ -270,7 +270,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("#if RODAPE", Src("Roda.Common", "IconLine.cs"));   // RodaPE keeps its own bars
         }
 
-        // Erlend, 11 Dec 2026: "the first flat version had no distance between the icons. It gave me the choice of box or
+        // The owner, 11 Dec 2026: "the first flat version had no distance between the icons. It gave me the choice of box or
         // bad. There needs to be a minimum width". Flat buttons keep their room; what does not fit folds into ».
         [Fact]
         public void Flat_icon_buttons_keep_a_minimum_width_and_gap()

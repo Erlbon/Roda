@@ -18,7 +18,7 @@ namespace Roda.ActionCentre
     /// <summary>
     /// You, in the rail's corner (2789C), shows who is signed in: Windows' account picture (the one Settings, Accounts,
     /// Your info shows), or the first letter of the name Windows shows for the account; the name is its tooltip.
-    /// Erlend, 7 Dec 2026: "Also a small profile image of the logged in user."
+    /// The owner, 7 Dec 2026: "Also a small profile image of the logged in user."
     /// </summary>
     public partial class PanelWindow
     {

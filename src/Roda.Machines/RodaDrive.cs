@@ -1,5 +1,5 @@
 // Roda addition (10 Dec 2026, 2642B). Licensed under the Apache License 2.0, like the rest of this tree.
-// Roda's large files live in a folder at the root of the system drive (Erlend: "the point is that it should be in the
+// Roda's large files live in a folder at the root of the system drive (the owner: "the point is that it should be in the
 // root"): C:\Roda\Machines, C:\Roda\QEMU, C:\Roda\Drivers. Roda sets their permissions itself (Roda.Places'
 // RodaFolderAccess): C:\Roda and Machines shared, a machine's folder private, QEMU and Drivers program folders.
 using System;

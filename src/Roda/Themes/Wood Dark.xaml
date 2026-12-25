@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
-  Wood Dark, "Mahogany" (Roda, 16 Dec 2026, Erlend's request): Metal Dark's layout in wood colours: the bar #67433A to
+  Wood Dark, "Mahogany" (Roda, 16 Dec 2026, the owner's request): Metal Dark's layout in wood colours: the bar #67433A to
   #3F2923 to #34221D with a #815448 edge, buttons #754C42 to #52352E framed #8A594D, light text #F1E8E5, grey
   #C6A39B. The highlight is copper #DCA791. Status colours are unchanged.
   Loaded on top of the base layer (Default.xaml, Roda's shape); every key Light.xaml sets is set here too.
@@ -106,7 +106,7 @@
 
     <!-- RodaBar, the action centre and the app bar -->
     <ImageBrush x:Key="RodaBarBack" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkMenu.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,320,320" Stretch="Fill" />
-    <!-- 3281C (16 Dec 2026): every rail and menu-bar icon sits on a polished brass plate (Erlend: no outline, just the glow when lit) -->
+    <!-- 3281C (16 Dec 2026): every rail and menu-bar icon sits on a polished brass plate (the owner: no outline, just the glow when lit) -->
     <LinearGradientBrush x:Key="RodaIconPlate" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FFD8B558" Offset="0" />
         <GradientStop Color="#FFE9CB72" Offset="0.3" />
@@ -114,7 +114,7 @@
         <GradientStop Color="#FF9A762A" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush Color="Transparent" x:Key="RodaIconPlateLine" />
-    <!-- lit as the power button's brass sign is: amber glass with the lamp behind it, the drawing in cream with a glow, a halo round the plate (17 Dec 2026, Erlend) -->
+    <!-- lit as the power button's brass sign is: amber glass with the lamp behind it, the drawing in cream with a glow, a halo round the plate (17 Dec 2026, the owner) -->
     <RadialGradientBrush x:Key="RodaIconHover" Center="0.45,0.46" GradientOrigin="0.45,0.46" RadiusX="0.62" RadiusY="0.7">
         <GradientStop Color="#FF9A5210" Offset="0" />
         <GradientStop Color="#FF70380A" Offset="0.5" />
@@ -161,7 +161,7 @@
     <SolidColorBrush Color="#FFE5645A" x:Key="RodaBarBatteryLow" />
     <SolidColorBrush Color="#FF5DBB63" x:Key="RodaBarBatteryGood" />
     <SolidColorBrush Color="#FF4DA3E8" x:Key="RodaBarBatteryFull" />
-    <!-- the battery as a big glyph with the charge colour as its backlight, as in the light themes (16 Dec 2026, Erlend) -->
+    <!-- the battery as a big glyph with the charge colour as its backlight, as in the light themes (16 Dec 2026, the owner) -->
     <sys:Double x:Key="RodaBarBatteryDiscTint">0.85</sys:Double>
     <SolidColorBrush Color="#FFF0C8C8" x:Key="RodaBarHungText" />
     <SolidColorBrush Color="#FF5A4220" x:Key="RodaBarAttention" />

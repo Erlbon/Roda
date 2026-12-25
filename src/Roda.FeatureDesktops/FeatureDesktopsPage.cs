@@ -135,6 +135,7 @@ namespace Roda.FeatureDesktops
         {
             FeatureLayout.Grid => "Grid",
             FeatureLayout.LargeWithStrip => "One large with a strip",
+            FeatureLayout.ByHand => "By hand",
             _ => "The one in front fills it",
         };
 
@@ -193,7 +194,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Kind", kind));
 
             ComboBox layout = Menu(d != null);
-            foreach (FeatureLayout l in new[] { FeatureLayout.Front, FeatureLayout.Grid, FeatureLayout.LargeWithStrip })
+            foreach (FeatureLayout l in Enum.GetValues<FeatureLayout>())
                 layout.Items.Add(new ComboBoxItem { Content = LayoutName(l), Tag = l });
             layout.SelectedIndex = (int)(d?.Layout ?? FeatureKinds.DefaultLayout(kindNow));
             layout.SelectionChanged += (o, e) =>

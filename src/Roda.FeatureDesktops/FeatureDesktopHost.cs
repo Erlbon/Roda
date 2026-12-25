@@ -415,6 +415,7 @@ namespace Roda.FeatureDesktops
                 try
                 {
                     var wall = new FeatureWallpaper(s.Screen, d, WallpaperPrograms(d));
+                    wall.ProgramWanted += (w, p) => StartIn(w.Desktop, p.Program.Name, () => ProgramFinder.Start(p));
                     wall.MenuWanted += (w, p) => OpenMenu(m => FillDesktopMenu(w.Desktop, m));
                     wall.Show();
                     _walls.Add(wall);
@@ -493,7 +494,7 @@ namespace Roda.FeatureDesktops
                     ImageSource icon = ProgramFinder.Icon(p, 16);
                     if (icon != null) item.Icon = new Image { Source = icon, Width = 16, Height = 16 };
                     InstalledProgram captured = p;
-                    item.Click += (s, e) => ProgramFinder.Start(captured);
+                    item.Click += (s, e) => StartIn(d, captured.Program.Name, () => ProgramFinder.Start(captured));
                     start.Items.Add(item);
                 }
                 if (start.Items.Count == 0) start.Items.Add(new MenuItem { Header = "No player from the list is installed", IsEnabled = false });
@@ -524,11 +525,11 @@ namespace Roda.FeatureDesktops
             menu.Items.Add(stop);
         }
 
-        /// <summary>2148B, 2299A: the three layouts with their pictures, the one in use ticked; then the strip's side
+        /// <summary>2148B, 2299A: the layouts with their pictures, the one in use ticked; then the strip's side
         /// (2147C). The same list under the layout button and under Layout in the menu.</summary>
         private void FillLayoutLines(FeatureDesktop d, ItemsControl menu)
         {
-            foreach (FeatureLayout l in new[] { FeatureLayout.Front, FeatureLayout.Grid, FeatureLayout.LargeWithStrip })
+            foreach (FeatureLayout l in Enum.GetValues<FeatureLayout>())
             {
                 var item = new MenuItem { Header = Layouts.Name(l), IsCheckable = true, IsChecked = d.Layout == l, Icon = FeatureBar.LayoutPicture(l, 12) };
                 FeatureLayout chosen = l;
@@ -563,7 +564,7 @@ namespace Roda.FeatureDesktops
                 IntPtr large = LargeOf(d);
                 bool? playing = null;
                 string path = Native.ProgramPath(hwnd, out _);
-                MediaSession s = _media?.Snapshot.FirstOrDefault(x => path != null && OnePlayer.Belongs(x.AppId, path, _programs) && (x.Playing || x.Paused));
+                Roda.Common.MediaSession s = _media?.Snapshot.FirstOrDefault(x => path != null && OnePlayer.Belongs(x.AppId, path, _programs) && (x.Playing || x.Paused));
                 if (s != null) playing = s.Playing;
                 string state = ProgramFigures.StateLine(new ProgramState
                 {
@@ -667,7 +668,7 @@ namespace Roda.FeatureDesktops
             foreach (MenuItem item in KindItems(deviceName)) menu.Items.Add(item);
         }
 
-        /// <summary>3931 (21 Dec 2026, Erlend): one screen's room choices, or the room's own menu where it already is one;
+        /// <summary>3931 (21 Dec 2026, the owner): one screen's room choices, or the room's own menu where it already is one;
         /// opened from the room button on the screen's line in the desktop button's list.</summary>
         public void FillRooms(ItemsControl menu, string deviceName)
         {
@@ -970,6 +971,41 @@ namespace Roda.FeatureDesktops
 
         #region Layout (1987A, 2153B, 1938D, 2297A)
 
+        private readonly Dictionary<FeatureDesktop, HandPlaces> _hand = new Dictionary<FeatureDesktop, HandPlaces>();   // 4260A
+        private DrawPlaceWindow _drawing;
+
+        private HandPlaces HandOf(FeatureDesktop d)
+        {
+            if (!_hand.TryGetValue(d, out HandPlaces h)) _hand[d] = h = new HandPlaces();
+            return h;
+        }
+
+        /// <summary>Starts something in a room. By hand (4260A) its place is drawn first; it starts with or without one.</summary>
+        private void StartIn(FeatureDesktop d, string name, Action start)
+        {
+            if (d.Layout != FeatureLayout.ByHand)
+            {
+                start();
+                return;
+            }
+            if (_drawing != null) return;   // one program at a time
+            _drawing = new DrawPlaceWindow(AreaOf(d, Screens().First(s => string.Equals(s.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase)).Screen), name, place =>
+            {
+                _drawing = null;
+                HandOf(d).Draw(place, DateTime.Now);
+                start();
+            });
+            _drawing.Show();
+            _drawing.Activate();
+        }
+
+        /// <summary>The area under the bars: the screen's work area already ends under the menu bar and the room's bar.</summary>
+        private static Box AreaOf(FeatureDesktop d, AppBarScreen screen)
+        {
+            System.Drawing.Rectangle wa = d.HideBars ? screen.Bounds : screen.WorkingArea;
+            return new Box(wa.Left, wa.Top, wa.Width, wa.Height);
+        }
+
         private void ArrangeSoon()
         {
             _arrangeSoon.Stop();
@@ -1018,6 +1054,7 @@ namespace Roda.FeatureDesktops
                 foreach (FeatureDesktop gone in _orders.Keys.Where(k => !present.Contains(k)).ToList())
                 {
                     _orders.Remove(gone);
+                    _hand.Remove(gone);
                     CloseStrip(gone);
                 }
                 foreach (FeatureDesktop d in present)
@@ -1053,11 +1090,12 @@ namespace Roda.FeatureDesktops
                     List<IntPtr> windows = order.All.Select(k => new IntPtr(k)).ToList();
                     laidOutAll.UnionWith(windows);
 
-                    // the area under the bars: the screen's work area already ends under the menu bar and this bar
-                    System.Drawing.Rectangle wa = d.HideBars ? s.Screen.Bounds : s.Screen.WorkingArea;
-                    var area = new Box(wa.Left, wa.Top, wa.Width, wa.Height);
+                    Box area = AreaOf(d, s.Screen);
                     LayoutPlan plan = Layouts.Compute(d.Layout, area, windows.Count, d.StripSideInUse, FeatureKinds.StripFraction(d.Kind),
                         s.Screen.Bounds.Width, s.Screen.Bounds.Height);
+                    if (d.Layout == FeatureLayout.ByHand)
+                        plan.Tiles.AddRange(HandOf(d).For(order.All, area, w => BoxOf(WinApi.VisibleRect(new IntPtr(w))), w => IsWindow(new IntPtr(w)), DateTime.Now));
+                    else _hand.Remove(d);
                     // 1938D: no title bars or edges here; before the sizes are set. On a Web page desktop Roda's windows
                     // have none, and the browser's app window keeps the title bar it draws itself (taking the style
                     // bits off left it drawn anyway, live test 7 Dec 2026)
@@ -1068,7 +1106,7 @@ namespace Roda.FeatureDesktops
                     KeepRodaWindowsInFront(d, top, windows);
 
                     IntPtr large = windows.Count > 0 ? windows[0] : IntPtr.Zero;
-                    if (d.Layout != FeatureLayout.Grid && !web) behind.UnionWith(order.Behind);
+                    if (!Layouts.Spread(d.Layout) && !web) behind.UnionWith(order.Behind);
 #if !RODAPE
                     if (web)
                     {

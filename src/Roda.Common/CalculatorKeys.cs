@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Roda.Common
 {
     /// <summary>
-    /// Roda addition (11 Dec 2026, 1629B): the keys of the pocket calculator in the centre search (Erlend: "This one
+    /// Roda addition (11 Dec 2026, 1629B): the keys of the pocket calculator in the centre search (the owner: "This one
     /// is better for me. I had one of these", a white pocket calculator with black keys, red clear keys and blue
     /// memory keys). The search field is the calculator's tape: a key changes the field's text, and the display shows
     /// what the text comes to (Calculator). Memory and OFF live here, for as long as Roda runs.

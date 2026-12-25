@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -90,7 +91,7 @@ namespace Roda.ActionCentre
                 catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Action centre: could not make the {o} item on the rail: {ex}"); }
 
                 // Roda change (7 Dec 2026): an object with nothing behind it (the battery on a PC without one) is not
-                // shown; Erlend: "Why are we showing icons with functions we don't have?"
+                // shown; the owner: "Why are we showing icons with functions we don't have?"
                 if (!(live is FrameworkElement content)) continue;
                 // the program icons are a column of their own, as tall as there are icons; the rest fit one slot
                 var slot = o == BarObject.Tray
@@ -296,10 +297,19 @@ namespace Roda.ActionCentre
             _corner.Tick();
         }
 
-        /// <summary>The number of alerts showing, under the bell; nothing when there are none.</summary>
+        /// <summary>The alerts showing, without those that wait for an answer, which have a number of their own (4262A).</summary>
+        private int ShownAlerts => _center.Visible.Count(a => a.WaitingSince == null);
+
+        /// <summary>The number of alerts showing, under the bell, and the amber number of what waits for an answer on it
+        /// (4262A); nothing when there are none.</summary>
         private void ShowAlertCount()
         {
-            int count = _center.Visible.Count;
+            int waiting = _center.Waiting.Count;
+            RailWaitingCount.Text = waiting.ToString(CultureInfo.CurrentCulture);
+            RailWaiting.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
+            RailWaitingTip.Text = waiting == 1 ? "1 question is waiting for you" : $"{waiting} questions are waiting for you";
+            RailWaitingTip.Visibility = RailWaiting.Visibility;
+            int count = ShownAlerts;
             RailAlertCount.Text = count.ToString(CultureInfo.CurrentCulture);
             RailAlertCount.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ShowBellLevel();
@@ -351,7 +361,7 @@ namespace Roda.ActionCentre
             else PresentingDot.BeginAnimation(OpacityProperty, null);
         }
 
-        /// <summary>Power, the rail's last item (16 Dec 2026, Erlend: "keep the power button on the rail even when it is
+        /// <summary>Power, the rail's last item (16 Dec 2026, the owner: "keep the power button on the rail even when it is
         /// unfolded"): a popup with Sleep, Sign out, Restart and Shut down, each through Roda's confirmation.</summary>
         private void RailPower_Click(object sender, RoutedEventArgs e)
         {
@@ -395,7 +405,7 @@ namespace Roda.ActionCentre
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Separator());
-            int count = _center.Visible.Count;
+            int count = ShownAlerts;
             var show = new MenuItem { Header = count > 0 ? $"Show alerts ({count})" : "Show alerts" };
             show.Click += (s, args) => ShowAlerts();
             menu.Items.Add(show);
