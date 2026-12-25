@@ -49,8 +49,9 @@ namespace Roda.AppGrabber
         private const string PackagesKey = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
         /// <summary>Every entry of Windows' list of installed programs (both registry views, the machine's and the
-        /// user's), leaving out Windows' own parts and updates.</summary>
-        public static List<UninstallEntry> ReadEntries()
+        /// user's), leaving out Windows' own parts and updates; with <paramref name="everything"/> those too, and the ones
+        /// without a name or an uninstaller.</summary>
+        public static List<UninstallEntry> ReadEntries(bool everything = false)
         {
             var entries = new List<UninstallEntry>();
             foreach (var (hive, view) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32),
@@ -69,19 +70,23 @@ namespace Roda.AppGrabber
                             if (k == null) continue;
                             string display = k.GetValue("DisplayName") as string;
                             string uninstall = k.GetValue("UninstallString") as string;
-                            if (string.IsNullOrWhiteSpace(display) || string.IsNullOrWhiteSpace(uninstall)) continue;
-                            if (k.GetValue("SystemComponent") is int sc && sc == 1) continue;
-                            if (k.GetValue("ParentKeyName") != null) continue;   // updates of another entry
-                            if (entries.Any(e => e.KeyName == name && e.DisplayName == display)) continue;   // the same key seen through both views
+                            if (!everything)
+                            {
+                                if (string.IsNullOrWhiteSpace(display) || string.IsNullOrWhiteSpace(uninstall)) continue;
+                                if (k.GetValue("SystemComponent") is int sc && sc == 1) continue;
+                                if (k.GetValue("ParentKeyName") != null) continue;   // updates of another entry
+                                if (entries.Any(e => e.KeyName == name && e.DisplayName == display)) continue;   // the same key seen through both views
+                            }
                             entries.Add(new UninstallEntry
                             {
                                 KeyName = name,
-                                DisplayName = display.Trim(),
+                                DisplayName = display?.Trim(),
                                 Publisher = (k.GetValue("Publisher") as string)?.Trim(),
-                                UninstallString = uninstall.Trim(),
+                                UninstallString = uninstall?.Trim(),
                                 InstallLocation = k.GetValue("InstallLocation") as string,
                                 DisplayIcon = k.GetValue("DisplayIcon") as string,
-                                IsMsi = k.GetValue("WindowsInstaller") is int wi && wi == 1
+                                IsMsi = k.GetValue("WindowsInstaller") is int wi && wi == 1,
+                                OfUser = hive == RegistryHive.CurrentUser
                             });
                         }
                         catch (Exception ex)

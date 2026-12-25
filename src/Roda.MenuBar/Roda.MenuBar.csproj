@@ -47,6 +47,12 @@
 		<Compile Remove="WhereWasIWindow.xaml.cs" />
 	</ItemGroup>
 
+	<!-- the leftovers of uninstalled programs and their quarantine (4278A) are the desktop build's, as uninstalling is -->
+	<ItemGroup Condition="'$(RodaPE)'=='true'">
+		<Page Remove="LeftoversWindow.xaml;QuarantineWindow.xaml" />
+		<Compile Remove="LeftoversWindow.xaml.cs;QuarantineWindow.xaml.cs" />
+	</ItemGroup>
+
 	<!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Add recommended programs" in the Programs menu (desktop build) -->
 	<ItemGroup Condition="'$(RodaPE)'!='true'">
 		<ProjectReference Include="..\Roda.Programs\Roda.Programs.csproj" />

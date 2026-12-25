@@ -57,8 +57,8 @@ namespace Roda.Common
 
         /// <summary>Once per run. 2775A: a Roda that runs from its folder's System moves %LOCALAPPDATA%\Roda and
         /// %APPDATA%\Roda into Home\&lt;account&gt; while Home has no settings yet (W11PPI's info-stamp.json and Spoke-Ego's
-        /// vault stay: their own programs read them there). Then, when there are still no settings and
-        /// %LOCALAPPDATA%\Cairo Desktop has some, they are copied over. Never throws.</summary>
+        /// vault stay: their own programs read them there; and the quarantine, which is on the drive its things came from).
+        /// Then, when there are still no settings and %LOCALAPPDATA%\Cairo Desktop has some, they are copied over. Never throws.</summary>
         public static void MigrateDataFolderOnce()
         {
             lock (_migrateLock)
@@ -76,7 +76,7 @@ namespace Roda.Common
                         Roda.Places.RodaFolder.EnsureHome();
                         if (!File.Exists(newSettings))
                         {
-                            MoveInto(Roda.Places.RodaFolder.OldLocalData, newFolder, "info-stamp.json", "Spoke-Ego");
+                            MoveInto(Roda.Places.RodaFolder.OldLocalData, newFolder, "info-stamp.json", "Spoke-Ego", "Quarantine");
                             MoveInto(Roda.Places.RodaFolder.OldRoamingData, newFolder);
                         }
                     }

@@ -703,6 +703,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+## Bulk Crap Uninstaller (Apache 2.0)
+
+Source: https://github.com/BCUninstaller/Bulk-Crap-Uninstaller, version 6.3, the folder `source/UninstallTools/Junk`. Copyright 2017
+Marcin Szeniak. In Roda: `src/Roda.AppGrabber/LeftoverSearch.cs` (25 Dec 2026, 4278A) uses its list of the registry values that hold a
+program's folder, with a few names added, and looks one step down in a maker's folder as it does. The rest is Roda's own. Its licence is
+the Apache License 2.0, the same text as Roda's own `LICENSE`. Its NOTICE file says that it is a free open-source project hosted on
+GitHub, with Marcin Szeniak as project manager and lead developer, at https://github.com/Klocman/Bulk-Crap-Uninstaller. Nothing of its
+folder ObjectListView (GPL 3.0) is used.
+
 ## Emojibase (MIT)
 
 Source: https://github.com/milesj/emojibase, `packages/data/nb/compact.raw.json` and `packages/data/en/compact.raw.json`

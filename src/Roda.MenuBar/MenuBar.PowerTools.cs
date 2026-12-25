@@ -123,6 +123,7 @@ namespace Roda.MenuBar
             PowerCommand("OpenStartupList", "Startup list");
             PowerCommand("OpenPrinters", "Printers");
             PowerCommand("OpenFirewall", "Firewall");
+            PowerCommand("OpenQuarantine", "Quarantine");
             PowerCommand("ShowRunDialog", "Run");
             PowerTool("Resource Monitor", "resmon.exe");
             PowerTool("Performance Monitor", "perfmon.msc");
