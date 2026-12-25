@@ -1,9 +1,12 @@
-﻿using ManagedShell.Interop;
+﻿using ManagedShell.AppBar;
+using ManagedShell.Interop;
 using System;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using Roda.DynamicDesktop.Services;
+using Roda.Infrastructure.ObjectModel;
 using ManagedShell.Common.Helpers;
 
 namespace Roda.DynamicDesktop
@@ -25,6 +28,7 @@ namespace Roda.DynamicDesktop
 
         public void ResetPosition()
         {
+            ScreenScale.Follow(Handle, VisualTreeHelper.GetDpi(this).DpiScaleX, AppBarScreen.FromPrimaryScreen().HMonitor);   // 4276A
             Rect posRect = _desktopManager.GetUsableDesktopRect();
 
             int swp = (int)NativeMethods.SetWindowPosFlags.SWP_NOZORDER | (int)NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE;

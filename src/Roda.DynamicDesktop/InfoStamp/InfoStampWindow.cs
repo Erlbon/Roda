@@ -4,8 +4,10 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using Roda.InfoStamp;
+using Roda.Infrastructure.ObjectModel;
 using NativeMethods = ManagedShell.Interop.NativeMethods;
 using WinForms = System.Windows.Forms;
 
@@ -63,6 +65,7 @@ namespace Roda.DynamicDesktop.InfoStamp
         {
             _view.Show(title, rows);
             if (!IsVisible) Show();
+            ScreenScale.Follow(_handle, VisualTreeHelper.GetDpi(this).DpiScaleX, AppBarScreen.FromScreen(screen).HMonitor);   // 4276A
             UpdateLayout();
 
             // in physical pixels, relative to the desktop layer, which starts at the virtual screen's corner

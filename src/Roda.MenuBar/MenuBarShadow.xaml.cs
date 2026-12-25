@@ -1,6 +1,5 @@
 ﻿using ManagedShell.Interop;
 using System;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Roda.Application.Interfaces;
@@ -19,7 +18,6 @@ namespace Roda.MenuBar
         private readonly MenuBar _menuBar;
         private readonly IWindowManager _windowManager;
 
-        private double DpiScale = 1;
         public bool IsClosing;
         public bool AllowClose;
 
@@ -39,32 +37,13 @@ namespace Roda.MenuBar
         {
             if (_menuBar != null)
             {
-                double desiredHeight = 14;
-                double desiredTop = _menuBar.AppBarEdge == ManagedShell.AppBar.AppBarEdge.Top ? _menuBar.Top + _menuBar.ActualHeight : _menuBar.Top - desiredHeight;
-                double desiredLeft = _menuBar.Left;
-                double desiredWidth = _menuBar.ActualWidth;
-
-                if (DpiScale != _menuBar.DpiScale)
-                {
-                    // we want to always match the menu bar DPI for correct positioning
-                    long newDpi = (int)(_menuBar.DpiScale * 96) & 0xFFFF | (int)(_menuBar.DpiScale * 96) << 16;
-
-                    NativeMethods.Rect newRect = new NativeMethods.Rect
-                    {
-                        Top = (int)(desiredTop * _menuBar.DpiScale),
-                        Left = (int)(desiredLeft * _menuBar.DpiScale),
-                        Bottom = (int)((desiredTop + desiredHeight) * _menuBar.DpiScale),
-                        Right = (int)((desiredLeft + desiredWidth) * _menuBar.DpiScale)
-                    };
-                    IntPtr newRectPtr = Marshal.AllocHGlobal(Marshal.SizeOf(newRect));
-                    Marshal.StructureToPtr(newRect, newRectPtr, false);
-                    NativeMethods.SendMessage(Handle, (int)NativeMethods.WM.DPICHANGED, (IntPtr)newDpi, newRectPtr);
-                    Marshal.FreeHGlobal(newRectPtr);
-                }
-                else
-                {
-                    NativeMethods.SetWindowPos(Handle, IntPtr.Zero, Convert.ToInt32(desiredLeft * DpiScale), Convert.ToInt32(desiredTop * DpiScale), Convert.ToInt32(desiredWidth * DpiScale), Convert.ToInt32(desiredHeight * DpiScale), (int)NativeMethods.SetWindowPosFlags.SWP_NOZORDER | (int)NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE);
-                }
+                // Roda change (25 Dec 2026, 4276A): from the bar's place in pixels; WPF's own numbers for it are still the old
+                // ones when the scale has just changed
+                ScreenScale.Follow(Handle, VisualTreeHelper.GetDpi(this).DpiScaleX, _menuBar.Screen.HMonitor);
+                NativeMethods.Rect bar = _menuBar.WindowRect;
+                int height = Convert.ToInt32(14 * _menuBar.DpiScale);
+                int top = _menuBar.AppBarEdge == ManagedShell.AppBar.AppBarEdge.Top ? bar.Bottom : bar.Top - height;
+                NativeMethods.SetWindowPos(Handle, IntPtr.Zero, bar.Left, top, bar.Width, height, (int)NativeMethods.SetWindowPosFlags.SWP_NOZORDER | (int)NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE);
 
                 if (_menuBar.AppBarEdge == ManagedShell.AppBar.AppBarEdge.Bottom && ShadowImage.RenderTransform != _verticalFlipTransform)
                 {
@@ -84,11 +63,6 @@ namespace Roda.MenuBar
             {
                 handled = true;
                 return (IntPtr)HTTRANSPARENT;
-            }
-            else if (msg == (int)NativeMethods.WM.DPICHANGED)
-            {
-                DpiScale = (wparam.ToInt32() & 0xFFFF) / 96d;
-                SetPosition();
             }
             else
             {

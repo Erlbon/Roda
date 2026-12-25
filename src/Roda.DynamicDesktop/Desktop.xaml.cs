@@ -249,6 +249,8 @@ namespace Roda.DynamicDesktop
 
         public void ResetPosition()
         {
+            // Roda addition (25 Dec 2026, 4276A): the icons stand on the main screen, so its scale is theirs
+            ScreenScale.Follow(Handle, VisualTreeHelper.GetDpi(this).DpiScaleX, AppBarScreen.FromPrimaryScreen().HMonitor);
             setSize();
             setGridPosition();
             InfoStamp.InfoStampService.Current?.Layout();

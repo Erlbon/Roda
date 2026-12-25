@@ -727,10 +727,9 @@ namespace Roda.MenuBar
         {
             var changed = base.UpdatePosition();
 
-            if (changed)
-            {
-                setShadowPosition();
-            }
+            // Roda change (25 Dec 2026, 4276A): not only when it says it moved. On a smaller scale the bar's greatest height
+            // has made it smaller already, and the shadow stayed where it was.
+            setShadowPosition();
 
             return changed;
         }
