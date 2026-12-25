@@ -77,7 +77,10 @@ namespace Roda.MenuBarExtensions
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e) => Dispatcher.InvokeAsync(async () =>
         {
-            if (AtRest) await ReadAsync();
+            if (!AtRest) return;
+            List<LiveScreen> screens = await Task.Run(_control.Read);
+            // Windows tells of more than the screens here: what has not been tried yet stays as long as they stand as before
+            if (AtRest && (screens == null || !ScreenSets.SameSetup(screens.Select(s => s.State), _now))) Show(screens);
         });
 
         private async Task ReadAsync()
@@ -110,6 +113,8 @@ namespace Roda.MenuBarExtensions
             Waiting.Visibility = _change.Waiting ? Visibility.Visible : Visibility.Collapsed;
             Choices.Visibility = Hint.Visibility = _change.Waiting ? Visibility.Collapsed : Visibility.Visible;
             Choices.IsEnabled = Map.IsEnabled = AtRest && _wanted.Count > 0;
+            _clock.IsEnabled = _change.Waiting;
+            ShowTimeLeft();
         }
 
         // ---- the screens ----
@@ -319,8 +324,6 @@ namespace Roda.MenuBarExtensions
             string words = await WorkAsync("Changing the screens...", () => _change.Try(wanted));
             Line.End(words);
             if (!_change.Waiting) return;
-            _clock.Start();
-            ShowTimeLeft();
             WorkAreaFit.Fit(this);   // the screen it stood on may be smaller now, or stand elsewhere
             Activate();
             BackNow.Focus();   // not Keep: a key pressed blindly must not keep a picture nobody can see
@@ -330,7 +333,6 @@ namespace Roda.MenuBarExtensions
 
         private async void Keep_Click(object sender, RoutedEventArgs e)
         {
-            _clock.Stop();
             Line.End(await WorkAsync("Keeping the screens like this...", _change.Keep));
         }
 
@@ -338,19 +340,22 @@ namespace Roda.MenuBarExtensions
 
         private async Task BackAsync()
         {
-            _clock.Stop();
-            bool? back = await WorkAsync("Putting the screens back...", _change.GoBack);
-            if (back != null) await WentBackAsync(back.Value);
+            WayBack back = await WorkAsync("Putting the screens back...", _change.GoBack);
+            if (back != WayBack.Nothing) await WentBackAsync(back);
             else if (_closeWhenBack) Close();   // the time ran out, or Windows had not taken the change
         }
 
-        private async Task WentBackAsync(bool back)
+        private async Task WentBackAsync(WayBack back)
         {
-            _clock.Stop();
+            if (back == WayBack.NotYet)   // the change tries again, and tells
+            {
+                if (!_busy) Line.End(ScreenChange.Words(back));
+                return;
+            }
             if (!_busy) await ReadAsync();
             WorkAreaFit.Fit(this);
-            Line.End(back ? "The screens are back as they were." : "The screens went back, but not everything is as it was.");
-            if (_closeWhenBack && back) Close();
+            Line.End(ScreenChange.Words(back));
+            if (_closeWhenBack && back == WayBack.Back) Close();
             _closeWhenBack = false;
         }
 

@@ -113,7 +113,7 @@ namespace Roda.Clock
         {
             // the service is started on demand and is often stopped; /resync then fails with 0x80070426
             var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-                                            "/c net start w32time >nul 2>&1 & w32tm /resync")
+                                            $@"/c {Environment.SystemDirectory}\net.exe start w32time >nul 2>&1 & {Environment.SystemDirectory}\w32tm.exe /resync")
             {
                 UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden
             };

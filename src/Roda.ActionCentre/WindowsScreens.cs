@@ -62,27 +62,29 @@ namespace Roda.ActionCentre
             return error != 0 ? error : Set(active.Paths, active.Modes, SDC_APPLY);
         }
 
-        public void PlaceSaved() => SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_USE_DATABASE_CURRENT);
+        public int PlaceSaved() => SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_USE_DATABASE_CURRENT);
 
         public int Save() => Active() is { } active ? Set(active.Paths, active.Modes, SDC_APPLY | SDC_SAVE_TO_DATABASE) : ERROR_GEN_FAILURE;
 
-        public bool SetScale(string id, int percent)
+        public int SetScale(string id, int percent)
         {
-            if (Find(id) is not { } path) return false;
+            if (Find(id) is not { } path) return ScreenChange.AccessDenied;   // it was there a moment ago: worth another try, as when Windows refuses all
             var asked = new SCALE_GET { header = Header(GET_SCALE, Marshal.SizeOf<SCALE_GET>(), path.source.adapter, path.source.id) };
-            if (DisplayConfigGetDeviceInfo(ref asked) != 0) return false;
-            if (!Scales(asked.min, asked.now, asked.max).Offered.Contains(percent)) return false;
+            int error = DisplayConfigGetDeviceInfo(ref asked);
+            if (error != 0) return error;
+            if (!Scales(asked.min, asked.now, asked.max).Offered.Contains(percent)) return ERROR_NOT_SUPPORTED;
             var set = new VALUE { header = Header(SET_SCALE, Marshal.SizeOf<VALUE>(), path.source.adapter, path.source.id), value = Array.IndexOf(ScaleSteps, percent) + asked.min };
-            return DisplayConfigSetDeviceInfo(ref set) == 0 && Scale(path).Now == percent;
+            error = DisplayConfigSetDeviceInfo(ref set);
+            return error != 0 ? error : Scale(path).Now == percent ? 0 : ERROR_GEN_FAILURE;
         }
 
-        public bool SetHdr(string id, bool on)
+        public int SetHdr(string id, bool on)
         {
-            if (Find(id) is not { } path) return false;
+            if (Find(id) is not { } path) return ScreenChange.AccessDenied;
             var info = new WindowsScreenColours.ADVANCED_COLOR_2 { header = Header(15, Marshal.SizeOf<WindowsScreenColours.ADVANCED_COLOR_2>(), path.target.adapter, path.target.id) };
             int question = WindowsScreenColours.DisplayConfigGetDeviceInfo(ref info) == 0 ? SET_HDR : SET_ADVANCED_COLOUR;
             var set = new VALUE { header = Header(question, Marshal.SizeOf<VALUE>(), path.target.adapter, path.target.id), value = on ? 1 : 0 };
-            return DisplayConfigSetDeviceInfo(ref set) == 0;
+            return DisplayConfigSetDeviceInfo(ref set);
         }
 
         // ---- which screen is which ----
@@ -104,20 +106,23 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>Each monitor's own identity: maker, model and serial number from what the monitor tells about itself, so it is the
-        /// same screen on another cable. Two that say the same, and one that says nothing, are known by where they are connected.</summary>
+        /// same screen on another cable. One that gives no serial number is known by where it is connected as well, always, so that it
+        /// does not become another screen when its twin is pulled out. So are two that give the same number.</summary>
         internal static List<string> Identities(IReadOnlyList<(string Path, byte[] Edid)> monitors)
         {
             List<string> own = monitors.Select(m => OwnIdentity(m.Edid)).ToList();
-            return monitors.Select((m, i) => own[i] == null ? m.Path : own.Count(o => o == own[i]) > 1 ? own[i] + " " + m.Path : own[i]).ToList();
+            return monitors.Select((m, i) => own[i] == null || own.Count(o => o == own[i]) > 1 ? m.Path : own[i]).ToList();
         }
 
+        /// <summary>Null when there is no serial number in it.</summary>
         private static string OwnIdentity(byte[] edid)
         {
             if (edid == null || edid.Length < 128) return null;
+            string serial = "";
             string id = Convert.ToHexString(edid, 8, 8);   // maker, model and serial number
             for (int at = 54; at <= 108; at += 18)   // four blocks of text and timings; the serial number as text has the mark FF
-                if (edid[at] == 0 && edid[at + 1] == 0 && edid[at + 3] == 0xFF) id += " " + Encoding.ASCII.GetString(edid, at + 5, 13).Trim();
-            return id;
+                if (edid[at] == 0 && edid[at + 1] == 0 && edid[at + 3] == 0xFF) serial += Encoding.ASCII.GetString(edid, at + 5, 13).Trim();
+            return serial == "" && BitConverter.ToUInt32(edid, 12) is 0 or 0x01010101 ? null : $"{id} {serial}";   // 01010101: what makers put for none
         }
 
         private static byte[] Edid(string monitorPath)
@@ -187,7 +192,7 @@ namespace Roda.ActionCentre
         private const uint SDC_USE_DATABASE_CURRENT = 0x0F, SDC_USE_SUPPLIED_DISPLAY_CONFIG = 0x20, SDC_VALIDATE = 0x40, SDC_APPLY = 0x80, SDC_SAVE_TO_DATABASE = 0x200;
         private const uint NO_MODE = 0xFFFFFFFF, PROGRESSIVE = 1, SCALING_PREFERRED = 128;
         private const uint DM_INTERLACED = 2;
-        private const int ENUM_CURRENT_SETTINGS = -1, ERROR_GEN_FAILURE = 31;
+        private const int ENUM_CURRENT_SETTINGS = -1, ERROR_GEN_FAILURE = 31, ERROR_NOT_SUPPORTED = 50;
 
         [StructLayout(LayoutKind.Sequential)] private struct SCALE_GET { public HEADER header; public int min, now, max; }
         [StructLayout(LayoutKind.Sequential)] private struct VALUE { public HEADER header; public int value; }

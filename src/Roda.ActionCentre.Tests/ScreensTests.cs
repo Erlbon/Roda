@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -12,7 +13,7 @@ namespace Roda.ActionCentre.Tests
     public class ScreensTests : IDisposable
     {
         private readonly string _folder = Directory.CreateTempSubdirectory("roda-screens-").FullName;
-        private string Note => Path.Combine(_folder, "screens-note.json");
+        private string[] Notes => Directory.GetFiles(_folder);
 
         public void Dispose() => Directory.Delete(_folder, true);
 
@@ -26,7 +27,9 @@ namespace Roda.ActionCentre.Tests
             public List<ScreenState> Now, Saved;
             public int Error;
             public bool RefusesScale;
+            public int Denied;   // so many ways back find that Windows lets nothing be changed
             public Action<string> OnGuard = _ => { };
+            public Action OnWayBack = () => { };
 
             public FakeScreens(params ScreenState[] screens) { Now = screens.ToList(); Saved = screens.ToList(); }
 
@@ -34,27 +37,39 @@ namespace Roda.ActionCentre.Tests
 
             public int Place(IReadOnlyList<ScreenState> screens)
             {
+                if (Denied > 0)
+                {
+                    Denied--;
+                    return ScreenChange.AccessDenied;
+                }
                 if (Error == 0) Take(screens);
                 return Error;
             }
 
-            public void PlaceSaved() => Take(Saved);
+            public int PlaceSaved()
+            {
+                OnWayBack();
+                if (Denied > 0) return ScreenChange.AccessDenied;
+                Take(Saved);
+                return 0;
+            }
+
             public int Save() { Saved = Now.ToList(); return 0; }
-            public bool SetScale(string id, int percent) => !RefusesScale && Change(id, s => s with { Scale = percent });
-            public bool SetHdr(string id, bool on) => Change(id, s => s with { Hdr = on });
+            public int SetScale(string id, int percent) => RefusesScale ? 87 : Change(id, s => s with { Scale = percent });
+            public int SetHdr(string id, bool on) => Change(id, s => s with { Hdr = on });
 
             private void Take(IReadOnlyList<ScreenState> places) =>
                 Now = Now.Select(s => places.FirstOrDefault(p => p.Id == s.Id) is { } p ? p with { Scale = s.Scale, Hdr = s.Hdr } : s).ToList();
 
-            private bool Change(string id, Func<ScreenState, ScreenState> to)
+            private int Change(string id, Func<ScreenState, ScreenState> to)
             {
                 Now = Now.Select(s => s.Id == id ? to(s) : s).ToList();
-                return true;
+                return 0;
             }
         }
 
         private ScreenChange Change(FakeScreens screens, double seconds = 60) =>
-            new ScreenChange(screens, Note, id => { screens.OnGuard(id); return true; }, TimeSpan.FromSeconds(seconds));
+            new ScreenChange(screens, _folder, note => { screens.OnGuard(note); return true; }, TimeSpan.FromSeconds(seconds));
 
         private static readonly ScreenState Left = Screen("left", 0, 0, 2560, 1440, 125, false), Right = Screen("right", 2560, 0);
         private static readonly List<ScreenState> Wanted = new List<ScreenState> { Left with { Width = 1920, Height = 1080, Scale = 100, Hdr = true }, Right with { X = 1920 } };
@@ -67,7 +82,7 @@ namespace Roda.ActionCentre.Tests
             var screens = new FakeScreens(Left, Right);
             ScreenChange change = Change(screens, 0.2);
             using var up = new ManualResetEventSlim();
-            bool? back = null;
+            WayBack back = WayBack.Nothing;
             change.TimeUp += b => { back = b; up.Set(); };
 
             Assert.Equal("", change.Try(Wanted));
@@ -75,10 +90,10 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(new[] { Left, Right }, screens.Saved);   // until it is kept, a restart brings the old places back
 
             Assert.True(up.Wait(TimeSpan.FromSeconds(10)));
-            Assert.True(back);
+            Assert.Equal(WayBack.Back, back);
             Assert.Equal(new[] { Left, Right }, screens.Now);
             Assert.False(change.Waiting);
-            Assert.False(File.Exists(Note));
+            Assert.Empty(Notes);
         }
 
         [Fact]
@@ -88,12 +103,12 @@ namespace Roda.ActionCentre.Tests
             ScreenChange change = Change(screens);
             change.Try(Wanted);
             Assert.Equal("", change.Keep());
-            Assert.Null(change.GoBack());
+            Assert.Equal(WayBack.Nothing, change.GoBack());
             Assert.Equal(Wanted, screens.Now);
             Assert.Equal(Wanted.Select(s => s.X), screens.Saved.Select(s => s.X));
 
             change.Try(new List<ScreenState> { Left, Right });
-            Assert.True(change.GoBack());
+            Assert.Equal(WayBack.Back, change.GoBack());
             Assert.Equal(Wanted, screens.Now);
         }
 
@@ -105,14 +120,14 @@ namespace Roda.ActionCentre.Tests
             Assert.Contains("87", change.Try(Wanted));
             Assert.False(change.Waiting);
             Assert.Equal(new[] { Left, Right }, screens.Now);
-            Assert.False(File.Exists(Note));
+            Assert.Empty(Notes);
 
             screens.Error = 0;
             screens.RefusesScale = true;
             Assert.Contains("100 %", change.Try(Wanted));
             Assert.True(change.Waiting);
             Assert.Equal(125, screens.Now[0].Scale);
-            Assert.True(change.GoBack());
+            Assert.Equal(WayBack.Back, change.GoBack());
             Assert.Equal(new[] { Left, Right }, screens.Now);
         }
 
@@ -123,7 +138,7 @@ namespace Roda.ActionCentre.Tests
             ScreenChange change = Change(screens);
             change.Try(Wanted);
             screens.Now.RemoveAt(1);
-            Assert.False(change.GoBack());   // not all is as it was, and the window says so
+            Assert.Equal(WayBack.Partly, change.GoBack());   // not all is as it was, and the window says so
             Assert.Equal(new[] { Left }, screens.Now);
         }
 
@@ -133,7 +148,100 @@ namespace Roda.ActionCentre.Tests
             var screens = new FakeScreens(Left, Right) { Saved = { [1] = Right with { X = -1920 } } };
             ScreenChange change = Change(screens);
             change.Try(Wanted);
-            Assert.True(change.GoBack());
+            Assert.Equal(WayBack.Back, change.GoBack());
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+        }
+
+        [Fact]
+        public void A_way_back_that_Windows_denies_is_tried_until_it_works()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens);
+            using var up = new ManualResetEventSlim();
+            change.TimeUp += b => { if (b != WayBack.NotYet) up.Set(); };
+            change.Try(Wanted);
+            screens.Denied = 2;
+            Assert.Equal(WayBack.NotYet, change.GoBack());
+            Assert.True(change.Waiting);
+            Assert.Single(Notes);
+            Assert.NotEqual("", change.Keep());   // the time is over
+            Assert.True(up.Wait(TimeSpan.FromSeconds(10)));
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+            Assert.Empty(Notes);
+
+            string note = null;
+            screens.OnGuard = n => note = n;
+            Change(screens).Try(Wanted);
+            screens.Denied = 1;
+            ScreenChange.Guard(screens, note, _ => true, TimeSpan.FromMinutes(1));
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+            Assert.Empty(Notes);
+        }
+
+        [Fact]
+        public void A_copy_that_dies_on_the_way_back_leaves_the_note_and_the_next_start_puts_scale_and_HDR_back()
+        {
+            var screens = new FakeScreens(Left, Right);
+            string note = null;
+            screens.OnGuard = n => note = n;
+            Change(screens).Try(Wanted);
+            screens.OnWayBack = () => throw new InvalidOperationException("signed out");
+            Assert.Throws<InvalidOperationException>(() => ScreenChange.Guard(screens, note, _ => true, TimeSpan.FromMinutes(1)));
+            Assert.Single(Notes);
+
+            ScreenChange.PutBackAtStart(screens, _folder);
+            Assert.Equal((125, false), (screens.Now[0].Scale, screens.Now[0].Hdr));
+            Assert.Empty(Notes);
+        }
+
+        [Fact]
+        public void An_old_note_does_not_undo_what_was_set_later_and_a_note_with_a_living_second_copy_is_left_to_it()
+        {
+            var screens = new FakeScreens(Left, Right);
+            string note = null;
+            screens.OnGuard = n => note = n;
+            Change(screens).Try(Wanted);
+            ScreenChange.Guard(screens, note, _ =>
+            {
+                ScreenChange.PutBackAtStart(screens, _folder);
+                Assert.Equal(Wanted, screens.Now);
+                return true;
+            }, TimeSpan.FromMinutes(1));
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+
+            Change(screens).Try(Wanted);
+            ScreenState later = Wanted[0] with { Width = 1280, Height = 720, Scale = 150 };
+            screens.Now[0] = later;
+            ScreenChange.PutBackAtStart(screens, _folder);
+            Assert.Equal(later with { Hdr = false }, screens.Now[0]);   // HDR was still as tried
+            Assert.Empty(Notes);
+        }
+
+        [Fact]
+        public void Keep_and_the_way_back_never_both_happen()
+        {
+            var screens = new FakeScreens(Left, Right);
+            string note = null;
+            screens.OnGuard = n => note = n;
+            ScreenChange roda = Change(screens);
+            roda.Try(Wanted);
+            Task<string> keep = null;
+            screens.OnWayBack = () =>
+            {
+                keep = Task.Run(roda.Keep);
+                Assert.False(keep.Wait(300));   // the second copy has the note
+            };
+            ScreenChange.Guard(screens, note, _ => true, TimeSpan.FromMinutes(1));
+            Assert.NotEqual("", keep.Result);
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+
+            screens.OnWayBack = () => { };
+            ScreenChange change = Change(screens, 0.5);
+            using var up = new ManualResetEventSlim();
+            change.TimeUp += b => { if (b == WayBack.Back) up.Set(); };
+            change.Try(Wanted);
+            using (new FileStream(note, FileMode.Open, FileAccess.Read, FileShare.Read)) Assert.NotEqual("", change.Keep());   // the note cannot be deleted
+            Assert.True(up.Wait(TimeSpan.FromSeconds(10)));
             Assert.Equal(new[] { Left, Right }, screens.Now);
         }
 
@@ -141,7 +249,7 @@ namespace Roda.ActionCentre.Tests
         public void Nothing_is_changed_when_the_second_copy_of_Roda_does_not_start()
         {
             var screens = new FakeScreens(Left, Right);
-            var change = new ScreenChange(screens, Note, _ => false, TimeSpan.FromSeconds(60));
+            var change = new ScreenChange(screens, _folder, _ => false, TimeSpan.FromSeconds(60));
             Assert.NotEqual("", change.Try(Wanted));
             Assert.False(change.Waiting);
             Assert.Equal(new[] { Left, Right }, screens.Now);
@@ -153,12 +261,12 @@ namespace Roda.ActionCentre.Tests
             foreach (bool gone in new[] { true, false })
             {
                 var screens = new FakeScreens(Left, Right);
-                string id = null;
-                screens.OnGuard = change => id = change;
+                string note = null;
+                screens.OnGuard = n => note = n;
                 ScreenChange roda = Change(screens);
                 roda.Try(Wanted);
 
-                ScreenChange.Guard(screens, Note, id, wait => { Thread.Sleep(1); return gone; }, gone ? TimeSpan.FromMinutes(1) : TimeSpan.FromMilliseconds(50));
+                ScreenChange.Guard(screens, note, wait => { Thread.Sleep(1); return gone; }, gone ? TimeSpan.FromMinutes(1) : TimeSpan.FromMilliseconds(50));
                 Assert.Equal(new[] { Left, Right }, screens.Now);
                 Assert.NotEqual("", roda.Keep());   // a Roda that wakes up again must not say that the change is kept
             }
@@ -168,16 +276,16 @@ namespace Roda.ActionCentre.Tests
         public void The_second_copy_leaves_a_kept_change_and_a_later_change_alone()
         {
             var screens = new FakeScreens(Left, Right);
-            var ids = new List<string>();
-            screens.OnGuard = ids.Add;
+            var notes = new List<string>();
+            screens.OnGuard = notes.Add;
             ScreenChange roda = Change(screens);
             roda.Try(Wanted);
             roda.Keep();
-            ScreenChange.Guard(screens, Note, ids[0], _ => true, TimeSpan.FromMinutes(1));
+            ScreenChange.Guard(screens, notes[0], _ => true, TimeSpan.FromMinutes(1));
             Assert.Equal(Wanted, screens.Now);
 
             roda.Try(new List<ScreenState> { Left, Right });
-            ScreenChange.Guard(screens, Note, ids[0], _ => true, TimeSpan.FromMinutes(1));
+            ScreenChange.Guard(screens, notes[0], _ => true, TimeSpan.FromMinutes(1));
             Assert.Equal(new[] { Left, Right }, screens.Now);
             Assert.True(roda.Waiting);
         }
@@ -245,6 +353,10 @@ namespace Roda.ActionCentre.Tests
             Assert.NotEqual(ids[0], WindowsScreens.Identities(new[] { ("port 1", Edid(1, "A2")) })[0]);
             Assert.Equal(4, ids.Distinct().Count());
             Assert.Equal("port 4", ids[3]);
+
+            var twins = new[] { ("port 1", Edid(3, "")), ("port 2", Edid(3, "")) };   // no serial number
+            Assert.Equal(2, WindowsScreens.Identities(twins).Distinct().Count());
+            Assert.Equal(WindowsScreens.Identities(twins)[0], WindowsScreens.Identities(new[] { twins[0] })[0]);   // the other one pulled out
         }
 
         [Fact]

@@ -3,9 +3,11 @@
 // waits for a person or for Roda's windows:
 //  - the time runs on a thread of its own, so a Roda whose windows stand still goes back all the same;
 //  - how the screens stood is written down first, and a second small copy of Roda is started ("/screens-back"). It puts them
-//    back when Roda has ended, or has not said how it went after 25 seconds;
+//    back when Roda has ended, or has not said how it went 25 seconds after the change;
 //  - Windows does not save the change until it is kept, so a restart brings the old places and resolutions back. Scale and HDR it
 //    saves at once: the next Roda start finds the note and puts those back.
+// The note is there for as long as the change is neither kept nor gone back. Whoever keeps it or goes back holds the file open
+// alone meanwhile and deletes it last, so only one of the two happens, and a copy that dies on the way leaves the note behind.
 // Everything here blocks: call it off the UI thread.
 
 using System;
@@ -20,64 +22,67 @@ using Roda.Common;
 
 namespace Roda.ActionCentre
 {
-    /// <summary>What the change asks of Windows. The real one is <see cref="WindowsScreens"/>; the tests give their own.</summary>
+    /// <summary>What the change asks of Windows. The real one is <see cref="WindowsScreens"/>; the tests give their own. The
+    /// numbers are 0, or Windows' error number.</summary>
     public interface IScreenControl
     {
         /// <summary>The screens in use, or null when Windows does not say.</summary>
         List<LiveScreen> Read();
 
-        /// <summary>Places and resolutions, for all of the screens in use, until Windows restarts. 0, or Windows' error number.</summary>
+        /// <summary>Places and resolutions, for all of the screens in use, until Windows restarts.</summary>
         int Place(IReadOnlyList<ScreenState> screens);
 
         /// <summary>The places and resolutions Windows has saved for the screens that are connected now.</summary>
-        void PlaceSaved();
+        int PlaceSaved();
 
-        /// <summary>Windows saves the places and resolutions as they are now. 0, or Windows' error number.</summary>
+        /// <summary>Windows saves the places and resolutions as they are now.</summary>
         int Save();
 
-        /// <summary>False when the screen did not end up at that scale.</summary>
-        bool SetScale(string id, int percent);
+        /// <summary>Also an error when Windows took it and the screen still has another scale.</summary>
+        int SetScale(string id, int percent);
 
-        bool SetHdr(string id, bool on);
+        int SetHdr(string id, bool on);
     }
+
+    /// <summary>How the way back went. Partly: back, but a screen is gone or Windows refused something for good. NotYet: Windows did
+    /// not let it happen now (likely so while its lock screen or an administrator question shows), and it is tried again.</summary>
+    public enum WayBack { Nothing, Back, Partly, NotYet }
 
     public sealed class ScreenChange
     {
-        private const string Switch = "/screens-back";
+        internal const int AccessDenied = 5;
+        private const string Switch = "/screens-back", NoteName = "screens-note-";
         private static readonly TimeSpan KeepTime = TimeSpan.FromSeconds(15), GuardTime = TimeSpan.FromSeconds(25);
-        private static string WindowsNote => Path.Combine(RodaPaths.DataFolder, "screens-note.json");
 
-        private sealed record Note(string Change, List<ScreenState> Before);
+        private sealed record Note(List<ScreenState> Before, IReadOnlyList<ScreenState> Tried);
 
         private readonly object _gate = new object();
         private readonly IScreenControl _screens;
-        private readonly string _notePath;
+        private readonly string _folder;
         private readonly Func<string, bool> _startGuard;
         private readonly TimeSpan _time;
         private readonly Timer _timer;
-        private List<ScreenState> _before;   // while a change waits to be kept
+        private string _note;   // the file, while a change waits
+        private List<ScreenState> _before;
         private bool _placed;
         private long _ends;
 
-        /// <summary>The time ran out and the screens went back. True when they stand as they did. Raised on a thread of its own.</summary>
-        public event Action<bool> TimeUp;
+        /// <summary>The time ran out. Raised on a thread of its own, and once more after each try while the answer is NotYet.</summary>
+        public event Action<WayBack> TimeUp;
 
-        public ScreenChange() : this(new WindowsScreens(), WindowsNote, StartGuard, KeepTime) { }
+        public ScreenChange() : this(new WindowsScreens(), RodaPaths.DataFolder, StartGuard, KeepTime) { }
 
-        internal ScreenChange(IScreenControl screens, string notePath, Func<string, bool> startGuard, TimeSpan time)
+        internal ScreenChange(IScreenControl screens, string folder, Func<string, bool> startGuard, TimeSpan time)
         {
             _screens = screens;
-            _notePath = notePath;
+            _folder = folder;
             _startGuard = startGuard;
             _time = time;
-            _timer = new Timer(_ =>
-            {
-                if (GoBack() is bool back) TimeUp?.Invoke(back);
-            });
+            _timer = new Timer(_ => Tick());
         }
 
-        /// <summary>A change is on the screens and not yet kept.</summary>
-        public bool Waiting => _before != null;
+        /// <summary>A change is on the screens, neither kept nor gone back.</summary>
+        public bool Waiting => _note != null;
 
         public TimeSpan Left => TimeSpan.FromMilliseconds(Math.Max(0, _ends - Environment.TickCount64));
 
@@ -89,25 +94,26 @@ namespace Roda.ActionCentre
             {
                 List<ScreenState> before = States(_screens);
                 if (!ScreenSets.SameScreens(before, wanted)) return "The screens are not the same as a moment ago. Nothing was changed.";
-                string change = Guid.NewGuid().ToString("N");
-                if (!WriteNote(new Note(change, before)) || !_startGuard(change))
+                string note = Path.Combine(_folder, $"{NoteName}{Guid.NewGuid():N}.json");
+                if (!OnDisk(() => Write(note, new Note(before, wanted))) || !_startGuard(note))
                 {
-                    DropNote();
+                    OnDisk(() => File.Delete(note));
                     return "Roda could not make sure of the way back. Nothing was changed.";
                 }
-                _placed = !SamePlaces(before, wanted);
+                (_note, _before, _placed) = (note, before, !SamePlaces(before, wanted));
+                StartTime();
                 int error = _placed ? _screens.Place(wanted) : 0;
                 if (error != 0)
+                    return GoBack() == WayBack.Back ? $"Windows did not take it (error {error}). Nothing was changed." : $"Windows did not take it (error {error}), and the screens do not stand as they did.";
+                List<string> left = ScaleAndHdr(_screens, wanted).Left;
+                if (!File.Exists(note))   // it took so long that the second copy went back: undo what was set after that
                 {
-                    bool back = PutBack(_screens, before);
-                    DropNote();
-                    return back ? $"Windows did not take it (error {error}). Nothing was changed." : $"Windows did not take it (error {error}), and the screens do not stand as they did.";
+                    _note = null;
+                    return Words(PutBack(_screens, before));
                 }
-                List<string> left = ScaleAndHdr(_screens, wanted);
-                _before = before;
-                _ends = Environment.TickCount64 + (long)_time.TotalMilliseconds;
-                _timer.Change(_time, Timeout.InfiniteTimeSpan);
-                return string.Join("\n", left);
+                OnDisk(() => File.SetLastWriteTimeUtc(note, DateTime.UtcNow));   // the second copy counts its time from here
+                StartTime();
+                return string.Join("\n", left.Distinct());
             }
         }
 
@@ -116,59 +122,126 @@ namespace Roda.ActionCentre
         {
             lock (_gate)
             {
-                if (_before == null || !File.Exists(_notePath))   // the note is gone when the other copy of Roda has put the screens back
+                while (Waiting && Left > TimeSpan.Zero)
                 {
-                    _before = null;
-                    return "The time was out, and the screens had gone back.";
+                    try
+                    {
+                        using FileStream claim = Claim(_note);
+                        if (claim == null)   // the second copy has put the screens back
+                        {
+                            _note = null;
+                            break;
+                        }
+                        File.Delete(_note);
+                    }
+                    catch (Exception ex) when (IsDisk(ex))   // the second copy is at it, or another program looks at the file
+                    {
+                        Thread.Sleep(50);
+                        continue;
+                    }
+                    _note = null;
+                    int error = _placed ? _screens.Save() : 0;
+                    return error == 0 ? "" : $"The screens stay like this until Windows restarts: Windows did not save it (error {error}).";
                 }
-                _timer.Change(Timeout.Infinite, Timeout.Infinite);
-                DropNote();
-                _before = null;
-                int error = _placed ? _screens.Save() : 0;
-                return error == 0 ? "" : $"The screens stay like this until Windows restarts: Windows did not save it (error {error}).";
+                return "The time was out. The screens were not kept.";
             }
         }
 
-        /// <summary>True when the screens stand as they did before the change, null when no change was waiting.</summary>
-        public bool? GoBack()
+        /// <summary>Ends the time. When the answer is NotYet it is tried again until it works, and <see cref="TimeUp"/> tells.</summary>
+        public WayBack GoBack()
         {
             lock (_gate)
             {
-                if (_before == null) return null;
-                _timer.Change(Timeout.Infinite, Timeout.Infinite);
-                bool back = PutBack(_screens, _before);
-                DropNote();
-                _before = null;
+                if (!Waiting) return WayBack.Nothing;
+                _ends = Environment.TickCount64;
+                WayBack back = GoBack(_screens, _note);
+                if (back == WayBack.Nothing) back = Compare(_screens, _before);   // the second copy was first
+                if (back != WayBack.NotYet) _note = null;
                 return back;
             }
         }
 
+        public static string Words(WayBack back) => back switch
+        {
+            WayBack.Back => "The screens are back as they were.",
+            WayBack.Partly => "The screens went back, but not everything is as it was.",
+            _ => "Windows does not let Roda put the screens back now. Roda tries again until it does.",
+        };
+
+        private void StartTime()
+        {
+            _ends = Environment.TickCount64 + (long)_time.TotalMilliseconds;
+            _timer.Change(100, Timeout.Infinite);
+        }
+
+        private void Tick()
+        {
+            WayBack back;
+            lock (_gate)
+            {
+                if (!Waiting) return;
+                back = Left > TimeSpan.Zero ? WayBack.Nothing : GoBack();
+                if (Waiting) _timer.Change(back == WayBack.NotYet ? 1000 : 100, Timeout.Infinite);
+            }
+            if (back != WayBack.Nothing) TimeUp?.Invoke(back);
+        }
+
         // ---- the way back ----
 
-        private static bool PutBack(IScreenControl screens, List<ScreenState> before)
+        /// <summary>For the change with this note. Nothing: the note is gone, so the change is kept or has gone back.</summary>
+        private static WayBack GoBack(IScreenControl screens, string note)
         {
+            try
+            {
+                using FileStream claim = Claim(note);
+                if (claim == null) return WayBack.Nothing;
+                WayBack back = PutBack(screens, JsonSerializer.Deserialize<Note>(claim).Before);
+                if (back != WayBack.NotYet) File.Delete(note);
+                return back;
+            }
+            catch (Exception ex) when (IsDisk(ex)) { return WayBack.NotYet; }   // the other copy is at it, or another program looks at the file
+        }
+
+        private static WayBack PutBack(IScreenControl screens, List<ScreenState> before)
+        {
+            if (screens.Read() == null) return WayBack.NotYet;
+            int error = 0;
             if (!SamePlaces(States(screens), before))
             {
                 // Windows' own saved places first: they fit whatever is connected now, also when a screen was pulled out meanwhile
-                screens.PlaceSaved();
+                error = screens.PlaceSaved();
                 List<ScreenState> now = States(screens);
-                if (ScreenSets.SameScreens(now, before) && !SamePlaces(now, before)) screens.Place(before);
+                if (ScreenSets.SameScreens(now, before) && !SamePlaces(now, before) && screens.Place(before) == 0) error = 0;
             }
-            ScaleAndHdr(screens, before);
-            return ScreenSets.SameSetup(States(screens), before);
+            return error != 0 || ScaleAndHdr(screens, before).Denied ? WayBack.NotYet : Compare(screens, before);
         }
 
-        /// <summary>Scale and HDR for each screen that is there and has another; one line for each that Windows did not take.</summary>
-        private static List<string> ScaleAndHdr(IScreenControl screens, IReadOnlyList<ScreenState> wanted)
+        private static WayBack Compare(IScreenControl screens, List<ScreenState> before) => ScreenSets.SameSetup(States(screens), before) ? WayBack.Back : WayBack.Partly;
+
+        /// <summary>Scale and HDR for each screen that is there and has another; one line for each that Windows did not take. Denied:
+        /// Windows lets nothing be changed now.</summary>
+        private static (List<string> Left, bool Denied) ScaleAndHdr(IScreenControl screens, IEnumerable<ScreenState> wanted)
         {
             var left = new List<string>();
+            bool denied = false;
             foreach ((ScreenState s, ScreenState now) in WithNow())
-                if (s.Hdr is bool hdr && now.Hdr != hdr && !screens.SetHdr(s.Id, hdr)) left.Add($"{s.Name}: Windows did not change HDR.");
+                if (s.Hdr is bool hdr && now.Hdr != hdr) Check(screens.SetHdr(s.Id, hdr), $"{s.Name}: Windows did not change HDR.");
             foreach ((ScreenState s, ScreenState now) in WithNow())
-                if (s.Scale != 0 && now.Scale != s.Scale && !screens.SetScale(s.Id, s.Scale)) left.Add($"{s.Name}: Windows did not take a scale of {s.Scale} %, so the scale was left.");
-            return left;
+                if (s.Scale != 0 && now.Scale != s.Scale) Check(screens.SetScale(s.Id, s.Scale), $"{s.Name}: Windows did not take a scale of {s.Scale} %, so the scale was left.");
+            return (left, denied);
 
-            List<(ScreenState, ScreenState)> WithNow() => wanted.Join(States(screens), s => s.Id, s => s.Id, (s, now) => (s, now)).ToList();
+            void Check(int error, string words)
+            {
+                if (error == 0) return;
+                left.Add(words);
+                denied |= error == AccessDenied;
+            }
+
+            List<(ScreenState, ScreenState)> WithNow()
+            {
+                if (screens.Read() == null) Check(AccessDenied, "Windows does not say how the screens stand.");
+                return wanted.Join(States(screens), s => s.Id, s => s.Id, (s, now) => (s, now)).ToList();
+            }
         }
 
         private static List<ScreenState> States(IScreenControl screens) => (screens.Read() ?? new List<LiveScreen>()).Select(s => s.State).ToList();
@@ -176,33 +249,47 @@ namespace Roda.ActionCentre
         private static bool SamePlaces(IEnumerable<ScreenState> a, IEnumerable<ScreenState> b) =>
             ScreenSets.SameSetup(a.Select(s => s with { Scale = 0, Hdr = null }), b.Select(s => s with { Scale = 0, Hdr = null }));
 
-        private bool WriteNote(Note note)
+        // ---- the note ----
+
+        private static void Write(string path, Note note)
+        {
+            using var file = new FileStream(path, FileMode.CreateNew);
+            JsonSerializer.Serialize(file, note);
+            file.Flush(true);   // the PC may go off with the change on the screens
+        }
+
+        /// <summary>The note, held so that nobody else can open it (an IOException when somebody has). Null when it is gone.</summary>
+        private static FileStream Claim(string note)
+        {
+            try { return new FileStream(note, FileMode.Open, FileAccess.Read, FileShare.Delete); }   // Delete: the holder itself deletes it
+            catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException) { return null; }
+        }
+
+        private static bool IsDisk(Exception ex) => ex is IOException || ex is UnauthorizedAccessException;
+
+        private static bool OnDisk(Action act)
         {
             try
             {
-                File.WriteAllText(_notePath, JsonSerializer.Serialize(note));
+                act();
                 return true;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            catch (Exception ex) when (IsDisk(ex))
             {
-                ShellLogger.Warning($"Screens: the note could not be written: {ex.Message}");
+                ShellLogger.Warning($"Screens: the note on disk: {ex.Message}");
                 return false;
             }
         }
 
-        private void DropNote()
-        {
-            try { File.Delete(_notePath); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { ShellLogger.Warning($"Screens: the note could not be deleted: {ex.Message}"); }
-        }
-
         // ---- the second copy of Roda ----
 
-        private static bool StartGuard(string change)
+        private static string GuardName(string note) => @"Local\Roda-" + Path.GetFileNameWithoutExtension(note);
+
+        private static bool StartGuard(string note)
         {
             try
             {
-                using Process guard = Process.Start(new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false, ArgumentList = { Switch, Environment.ProcessId.ToString(), change } });
+                using Process guard = Process.Start(new ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false, ArgumentList = { Switch, Environment.ProcessId.ToString(), note } });
                 return guard != null;
             }
             catch (System.ComponentModel.Win32Exception ex)
@@ -212,7 +299,7 @@ namespace Roda.ActionCentre
             }
         }
 
-        /// <summary>True when the command line is "/screens-back &lt;process&gt; &lt;change&gt;"; Main then ends.</summary>
+        /// <summary>True when the command line is "/screens-back &lt;process&gt; &lt;note&gt;"; Main then ends.</summary>
         public static bool TryRunFromCommandLine(string[] args)
         {
             int at = Array.IndexOf(args, Switch);
@@ -221,31 +308,29 @@ namespace Roda.ActionCentre
             Process roda = null;
             try { roda = Process.GetProcessById(id); }
             catch (ArgumentException) { }   // it has ended already
-            using (roda) Guard(new WindowsScreens(), WindowsNote, args[at + 2], wait => roda == null || roda.WaitForExit(wait), GuardTime);
+            using (roda) Guard(new WindowsScreens(), args[at + 2], wait => roda == null || roda.WaitForExit(wait), GuardTime);
             return true;
         }
 
         /// <summary>Waits until the change is settled (its note is gone), Roda has ended or the time is out. In the last two cases
-        /// the screens go back.</summary>
-        internal static void Guard(IScreenControl screens, string notePath, string change, Func<int, bool> rodaEnded, TimeSpan time)
+        /// the screens go back, and it does not end before that has worked.</summary>
+        internal static void Guard(IScreenControl screens, string note, Func<int, bool> rodaEnded, TimeSpan time)
         {
+            using var atWork = new Mutex(false, GuardName(note));
             var clock = Stopwatch.StartNew();
-            while (clock.Elapsed < time && !rodaEnded(250))
-                if (!IsAbout(notePath, change)) return;
-            if (IsAbout(notePath, change)) PutBack(screens, notePath);
-        }
-
-        private static bool IsAbout(string notePath, string change)
-        {
-            try { return File.Exists(notePath) && ReadNote(notePath).Contains(change); }
-            catch (IOException) { return File.Exists(notePath); }   // Roda is deleting it, or another program looks at it
-        }
-
-        // Roda deletes the note when the change is kept, and must not be stopped by the other copy reading it
-        private static string ReadNote(string notePath)
-        {
-            using var reader = new StreamReader(new FileStream(notePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-            return reader.ReadToEnd();
+            DateTime made = default;
+            while (File.Exists(note))
+            {
+                DateTime written = File.GetLastWriteTimeUtc(note);
+                if (written != made)   // Roda marks the note when Windows has made the change
+                {
+                    made = written;
+                    clock.Restart();
+                }
+                if (!rodaEnded(250) && clock.Elapsed < time) continue;
+                if (GoBack(screens, note) != WayBack.NotYet) return;
+                Thread.Sleep(1000);
+            }
         }
 
         /// <summary>For Roda's start: a note that is still there means that the PC or Roda went off while a change was not yet kept.</summary>
@@ -253,19 +338,37 @@ namespace Roda.ActionCentre
         {
             try
             {
-                if (File.Exists(WindowsNote)) PutBack(new WindowsScreens(), WindowsNote);
+                PutBackAtStart(new WindowsScreens(), RodaPaths.DataFolder);
             }
-            catch (Exception ex)   // Roda's start must go on whatever the file holds
+            catch (Exception ex)   // Roda's start must go on whatever the files hold
             {
                 ShellLogger.Error("Screens: could not put the screens back: " + ex.Message);
             }
         }
 
-        internal static void PutBack(IScreenControl screens, string notePath)
+        /// <summary>Only a scale and an HDR that are still the tried ones: the note may be old, and what the person has set since then
+        /// stays. Places and resolutions are Windows' own saved ones by now.</summary>
+        internal static void PutBackAtStart(IScreenControl screens, string folder)
         {
-            string text = ReadNote(notePath);
-            File.Delete(notePath);
-            PutBack(screens, JsonSerializer.Deserialize<Note>(text).Before);
+            foreach (string path in Directory.GetFiles(folder, NoteName + "*.json"))
+            {
+                if (Mutex.TryOpenExisting(GuardName(path), out Mutex atWork))   // its second copy still runs and does all of it
+                {
+                    atWork.Dispose();
+                    continue;
+                }
+                using FileStream claim = Claim(path);
+                if (claim == null) continue;
+                try
+                {
+                    Note note = JsonSerializer.Deserialize<Note>(claim);
+                    List<ScreenState> now = States(screens);
+                    bool StillTried(ScreenState s, Func<ScreenState, object> what) => Equals(what(note.Tried.First(t => t.Id == s.Id)), now.Where(n => n.Id == s.Id).Select(what).FirstOrDefault());
+                    if (ScaleAndHdr(screens, note.Before.Select(s => s with { Scale = StillTried(s, t => t.Scale) ? s.Scale : 0, Hdr = StillTried(s, t => t.Hdr) ? s.Hdr : null }).ToList()).Denied) continue;
+                }
+                catch (JsonException) { }   // cut short while it was written, so the change was never made
+                File.Delete(path);
+            }
         }
     }
 }
