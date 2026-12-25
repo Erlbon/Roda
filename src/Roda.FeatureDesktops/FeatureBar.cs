@@ -114,6 +114,12 @@ namespace Roda.FeatureDesktops
         /// <summary>A window on the bar is to be closed: its X, a middle click, or Close on its right-click menu.</summary>
         public event Action<FeatureBar, IntPtr> ClosePicked;
 
+        /// <summary>4311A: "Draw its place again" on a program's right-click menu, with the program's name.</summary>
+        public event Action<FeatureBar, IntPtr, string> DrawAgainPicked;
+
+        /// <summary>Whether that line shows for a window, asked each time the menu opens.</summary>
+        public Func<IntPtr, bool> CanDrawAgain { get; set; }
+
         /// <summary>Called when the desktop's menu opens, to fill it.</summary>
         public event Action<FeatureBar, ContextMenu> MenuOpening;
 
@@ -386,7 +392,7 @@ namespace Roda.FeatureDesktops
                 IntPtr hwnd = p.Window;
                 Action click = p.Click;
                 b.Click += (s, e) => { if (click != null) click(); else ProgramPicked?.Invoke(this, hwnd); };
-                if (hwnd != IntPtr.Zero) AddClose(tab, parts, hwnd, p.Picture == null);
+                if (hwnd != IntPtr.Zero) AddClose(tab, parts, hwnd, p.Name, p.Picture == null);
                 _programs.Children.Add(tab);
             }
         }
@@ -396,7 +402,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The ways to close a window from its tab. The X is as high as the tab. The
         /// Code desktop's small marks get no X (one window may hold several sessions, and a slip would end them all):
         /// there it is the right-click menu or a middle click.</summary>
-        private void AddClose(Border tab, StackPanel parts, IntPtr hwnd, bool x)
+        private void AddClose(Border tab, StackPanel parts, IntPtr hwnd, string name, bool x)
         {
             if (x)
             {
@@ -408,7 +414,10 @@ namespace Roda.FeatureDesktops
             }
             var item = new MenuItem { Header = "Close window" };
             item.Click += (s, e) => ClosePicked?.Invoke(this, hwnd);
-            tab.ContextMenu = new ContextMenu { Items = { item } };
+            var draw = new MenuItem { Header = "Draw its place again" };
+            draw.Click += (s, e) => DrawAgainPicked?.Invoke(this, hwnd, name);
+            tab.ContextMenu = new ContextMenu { Items = { draw, item } };
+            tab.ContextMenuOpening += (s, e) => draw.Visibility = CanDrawAgain(hwnd) ? Visibility.Visible : Visibility.Collapsed;
             tab.MouseUp += (s, e) =>
             {
                 if (e.ChangedButton != System.Windows.Input.MouseButton.Middle) return;
