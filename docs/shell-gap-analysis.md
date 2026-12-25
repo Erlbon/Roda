@@ -88,7 +88,7 @@ Status words:
 | Reserve screen space (app bar) | Has | ManagedShell app bar (not re-read 16 Dec) | - |
 | Show desktop | Has | RodaBar, Win+D; a right-click on the button minimises only that screen's windows (659c72f9) | 499, 876 |
 | Window switcher | Has | RodaBar Switch, Window list | - |
-| Auto-hide | Part | Built 25 Dec 2026, off at first, not yet seen in a running Roda. "Hide only when needed" is decided, not built | 867, 933 |
+| Auto-hide | Part | Built 25 Dec 2026, off at first, not yet seen in a running Roda. "Hide only when needed" is built as a third choice (25 Dec 2026), not yet seen in a running Roda | 867, 933 |
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
 | Middle-click new copy, Ctrl+Shift as admin | Part | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. VM 17 Dec (E01): Notepad works, both ways. On a File Explorer window no new window opened, but Roda started a stray explorer.exe (parent Roda, no window), which ran RunOnce and popped up a cmd.exe window. Fixed in code 17 Dec (File Explorer and Store windows now start nothing, also for Shift+Win+N and the administrator line). VM 17 Dec, by keyboard only: Shift+Win+1 on an Explorer window started nothing visible (no cmd window, no new window) while Shift+Win+2 on Notepad opened a second copy; the middle-click itself and the process list are not yet checked, so the row stays Part | 868 |
 | Drag a file over a button | Part | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. VM 17 Dec (E03): the button part works and nothing is dropped. The Show desktop part could not be tried: with the status rail on the right the bar has no Show desktop button (it is a right-click on the Desktop 1 button since 16 Dec), so the drag only works where the bar shows its own foot | 869 |
@@ -622,7 +622,7 @@ Most used every day first.
 
 | Order | Row | Card, size |
 | --- | --- | --- |
-| 1 | "Hide only when needed" (auto-hide is built) | 933, medium |
+| 1 | "Hide only when needed" (auto-hide is built). Built 25 Dec 2026, waits for a try in the VM | 933, medium |
 | 2 | Own tray icon order, dead icons removed | 874, medium |
 | 3 | Bluetooth pairing and connecting | 2362A, - |
 | 4 | Sign for microphone, camera, location in use | 935A, 1926B, small to medium |
