@@ -263,7 +263,7 @@ namespace Roda.DynamicDesktop
                     handled = true;
                     break;
                 case CommonContextMenuVerb.Delete:
-                    handled = FileInUse.HoldsUpDelete(items[0].Path);
+                    handled = FileInUse.TakesOverDelete(items[0].Path);
                     break;
                 default:
                     // handle Roda actions

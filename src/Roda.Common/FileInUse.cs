@@ -11,6 +11,7 @@ using System.Windows.Threading;
 using ManagedShell.Common.Helpers;
 using ManagedShell.ShellFolders;
 using ManagedShell.ShellFolders.Enums;
+using Roda.Common.Loading;
 using Roda.Common.Localization;
 using Roda.InfoStamp;
 
@@ -20,48 +21,56 @@ namespace Roda.Common
     /// Roda nothing, so Roda looks first: a file that a program holds is not handed to Windows, and Roda's box names the program.</summary>
     public static class FileInUse
     {
-        internal sealed record Found(string[] Free, string[] Held, List<FileHolder> Holders);
+        public static void Delete(string file) => Run(new[] { file }, null);
 
-        public static void Delete(string file) => Run(new[] { file }, true, files => ShellHelper.SendToRecycleBin(files[0]));
+        public static void Move(string[] files, string folder) => Run(Leaving(files, folder), folder);
 
-        public static void Move(string[] files, string folder) =>
-            Run(Leaving(files, folder), false, free => new FileOperationWorker().PerformOperation(FileOperation.Move, free, folder));
-
-        /// <summary>For Windows' own menu, which deletes by itself: true when the file is held and Roda's box came instead.</summary>
-        public static bool HoldsUpDelete(string file)
+        /// <summary>For Windows' own menu, which deletes by itself: true when the file is held and Roda does it instead. Only the
+        /// quick look is done here, on the window's thread.</summary>
+        public static bool TakesOverDelete(string file)
         {
-            Found found = Look(new[] { file }, true);
-            if (found.Held.Length == 0) return false;
-            Show(found, true, () => Delete(file));
+            if (!FileHolders.Stopped(file, true)) return false;
+            Delete(file);
             return true;
         }
 
-        private static async void Run(string[] files, bool delete, Action<string[]> operation)
+        /// <param name="folder">Where the files go; null: they are deleted.</param>
+        private static async void Run(string[] files, string folder)
         {
-            Found found = await Task.Run(() => Look(files, delete));
-            if (found.Free.Length > 0) operation(found.Free);
-            if (found.Held.Length > 0) Show(found, delete, () => Run(found.Held, delete, operation));
+            string[] held = await Task.Run(() => Held(files, folder));
+            string[] free = files.Except(held).ToArray();
+            if (free.Length > 0) HandToWindows(free, folder);
+            if (held.Length == 0) return;
+            Task<List<FileHolder>> naming = Task.Run(() => FileHolders.Of(held));   // about 0.1 s for each file
+            await Task.WhenAny(naming, Task.Delay(500));
+            if (naming.IsCompleted && naming.Result.Count == 0) HandToWindows(held, folder);   // nobody is named: Windows' own box says what it knows
+            else Show(held, folder, naming);
+        }
+
+        private static void HandToWindows(string[] files, string folder)
+        {
+            if (folder == null) ShellHelper.SendToRecycleBin(files[0]);
+            else new FileOperationWorker().PerformOperation(FileOperation.Move, files, folder);
         }
 
         /// <summary>The files that do not lie in the folder already: an icon dropped beside itself goes nowhere.</summary>
         internal static string[] Leaving(string[] files, string folder) =>
             files.Where(f => !Path.Combine(folder, Path.GetFileName(f)).Equals(f, StringComparison.OrdinalIgnoreCase)).ToArray();
 
-        internal static Found Look(string[] files, bool delete)
-        {
-            var stopping = files.ToDictionary(f => f, f => FileHolders.Stopping(f, delete));
-            string[] held = files.Where(f => stopping[f].Count > 0).ToArray();
-            return new Found(files.Except(held).ToArray(), held, held.SelectMany(f => stopping[f]).DistinctBy(h => (h.Task.Pid, h.Task.Title)).ToList());
-        }
+        internal static string[] Held(string[] files, string folder) => files.Where(f => FileHolders.Stopped(f, folder == null || IsOnAnotherDrive(f, folder))).ToArray();
 
-        private static void Show(Found found, bool delete, Action again)
+        /// <summary>A move to another drive is a copy, and then a delete.</summary>
+        internal static bool IsOnAnotherDrive(string file, string folder) =>
+            !string.Equals(Path.GetPathRoot(file), Path.GetPathRoot(folder), StringComparison.OrdinalIgnoreCase);
+
+        private static void Show(string[] held, string folder, Task<List<FileHolder>> naming)
         {
-            bool one = found.Held.Length == 1;
+            bool one = held.Length == 1;
             string says = one
-                ? string.Format(AutoTranslate.Text(delete ? "\"{0}\" was not deleted: a program has it open." : "\"{0}\" was not moved: a program has it open."), Path.GetFileName(found.Held[0]))
-                : string.Format(AutoTranslate.Text("{0} files were not moved: programs have them open."), found.Held.Length);
+                ? string.Format(AutoTranslate.Text(folder == null ? "\"{0}\" was not deleted: a program has it open." : "\"{0}\" was not moved: a program has it open."), Path.GetFileName(held[0]))
+                : string.Format(AutoTranslate.Text("{0} files were not moved: programs have them open."), held.Length);
             RodaMessage.ShowControl(says, AutoTranslate.Text(one ? "This file is in use" : "These files are in use"), RodaMessageImage.Warning,
-                new FileInUseList(found, delete), AutoTranslate.Text("Try again"), null, answer => { if (answer == true) again(); });
+                new FileInUseList(held, folder, naming), AutoTranslate.Text("Try again"), null, answer => { if (answer == true) Run(held, folder); });
         }
     }
 
@@ -71,45 +80,59 @@ namespace Roda.Common
         // a double-click on End task must not be End now as well
         private static readonly TimeSpan BeforeEndNow = TimeSpan.FromSeconds(2);
 
-        private readonly string[] _files;
-        private readonly bool _delete;
-        private readonly Dictionary<int, (DateTime At, bool HasWindow)> _asked = new Dictionary<int, (DateTime, bool)>();
+        private readonly Dictionary<int, (DateTime At, string Note)> _asked = new Dictionary<int, (DateTime, string)>();
         private readonly StackPanel _rows = new StackPanel();
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private List<FileHolder> _holders;
+        private bool _held = true;
         private string _drawn;
 
-        public FileInUseList(FileInUse.Found found, bool delete)
+        public FileInUseList(string[] files, string folder, Task<List<FileHolder>> naming)
         {
-            _files = found.Held;
-            _delete = delete;
-            _holders = found.Holders;
             Focusable = true;
             Margin = new Thickness(0, 12, 0, 0);
             Content = new ScrollViewer { Content = _rows, MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _timer.Tick += async (s, e) =>
             {
                 _timer.Stop();
-                _holders = (await Task.Run(() => FileInUse.Look(_files, _delete))).Holders;
+                (_held, _holders) = await Task.Run(() =>
+                {
+                    string[] held = FileInUse.Held(files, folder);
+                    return (held.Length > 0, held.Length > 0 ? FileHolders.Of(held) : new List<FileHolder>());
+                });
                 Draw();
                 if (IsLoaded) _timer.Start();
             };
-            Loaded += (s, e) => _timer.Start();
+            Loaded += (s, e) => { if (_holders != null) _timer.Start(); };
             Unloaded += (s, e) => _timer.Stop();
+            Name(naming);
+        }
+
+        private async void Name(Task<List<FileHolder>> naming)
+        {
+            var wait = new WaitLine();
+            if (!naming.IsCompleted)
+            {
+                wait.Begin(AutoTranslate.Text("Finding out which program it is"));
+                _rows.Children.Add(wait);
+            }
+            _holders = await naming;
+            wait.End("");
             Draw();
+            if (IsLoaded) _timer.Start();
         }
 
         private bool MayEndNow(int pid) => DateTime.UtcNow - _asked[pid].At > BeforeEndNow;
 
         private void Draw()
         {
-            string now = string.Join(" ", _holders.Select(h => h.Task.Pid + (_asked.ContainsKey(h.Task.Pid) ? "asked" + MayEndNow(h.Task.Pid) : "")));
+            string now = _held + string.Join(" ", _holders.Select(h => h.Task.Pid + (_asked.TryGetValue(h.Task.Pid, out var how) ? "asked" + MayEndNow(h.Task.Pid) + how.Note : "")));
             if (now == _drawn) return;
             _drawn = now;
             _rows.Children.Clear();
             foreach (FileHolder holder in _holders) _rows.Children.Add(Row(holder));
             if (_holders.Count == 0)
-                _rows.Children.Add(Text(AutoTranslate.Text("Nothing is in the way any more. Press Try again."), "DialogFontFamily", "LargeFontSize"));
+                _rows.Children.Add(Text(AutoTranslate.Text(_held ? "Still in use. Windows does not say by which program." : "Nothing is in the way any more. Press Try again."), "DialogFontFamily", "LargeFontSize"));
         }
 
         private DockPanel Row(FileHolder holder)
@@ -121,13 +144,12 @@ namespace Roda.Common
                 EndRisk.Core => "This is part of Windows. Ending it would stop Windows, so Roda does not offer it.",
                 EndRisk.Roda => "This is Roda itself.",
                 EndRisk.System => "This is a Windows service or system task. The Tasks window can end it.",
-                _ when !asked => null,
-                _ => how.HasWindow ? "Asked to close. End now stops it at once; unsaved work is lost."
-                    : "This program has no window to close. Use End now to stop it; unsaved work is lost.",
+                _ when holder.IsExplorer => "This is a folder window, or Windows' own desktop. Close the folder window, then press Try again.",
+                _ => how.Note,
             };
 
             var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
-            if (holder.Risk == EndRisk.Normal)
+            if (holder.Risk == EndRisk.Normal && !holder.IsExplorer)
             {
                 string label = AutoTranslate.Text(asked ? "End now" : "End task");
                 var end = new Button { Content = label, IsEnabled = !asked || MayEndNow(task.Pid), Margin = new Thickness(12, 0, 0, 0) };
@@ -157,9 +179,16 @@ namespace Roda.Common
         {
             if (!_asked.ContainsKey(task.Pid))
             {
-                Window.GetWindow(this).Topmost = false;   // the program may ask about unsaved work
-                _asked[task.Pid] = (DateTime.UtcNow, TaskActions.EndGently(task));
+                _asked[task.Pid] = (DateTime.UtcNow, null);
                 Draw();
+                // the program comes in front, and the second click of a double-click must not land in its question
+                var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(System.Windows.Forms.SystemInformation.DoubleClickTime) };
+                wait.Tick += (s, e) =>
+                {
+                    wait.Stop();
+                    if (IsLoaded) AskToClose(task);
+                };
+                wait.Start();
             }
             else if (TaskActions.EndNow(task, false) == EndResult.Denied)
             {
@@ -167,6 +196,18 @@ namespace Roda.Common
                     RodaMessageImage.Warning, AutoTranslate.Text("Try as administrator"), null,
                     answer => { if (answer == true) TaskActions.EndAsAdministrator(new[] { task }); });
             }
+        }
+
+        private void AskToClose(RunningTask task)
+        {
+            if (!TaskList.Take().Exists(t => t.Pid == task.Pid && t.Started == task.Started)) return;   // it has ended: the next look takes its row away
+            Window.GetWindow(this).Topmost = false;
+            TaskWindows.BringToFront(task.Pid);   // what it asks about unsaved work must be seen
+            string note = TaskActions.EndGently(task) ? "Asked to close. End now stops it at once; unsaved work is lost."
+                : TaskWindows.Read().WithWindow.Contains(task.Pid) ? "Windows would not let Roda ask this program to close. End now stops it at once; unsaved work is lost."
+                : "This program has no window to close. Use End now to stop it; unsaved work is lost.";
+            _asked[task.Pid] = (_asked[task.Pid].At, note);
+            Draw();
         }
     }
 }

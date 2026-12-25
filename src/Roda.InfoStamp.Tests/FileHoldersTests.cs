@@ -25,18 +25,19 @@ namespace Roda.InfoStamp.Tests
             using Process program = Start("cmd.exe", $"/c ping -n 60 127.0.0.1 > \"{held}\"");
             try
             {
-                Assert.True(SpinWait(() => FileHolders.Stopping(held, true).Any(h => h.Task.Name.Equals("ping", StringComparison.OrdinalIgnoreCase))));
-                Assert.All(FileHolders.Stopping(held, false), h => Assert.Equal(EndRisk.Normal, h.Risk));
+                Assert.True(SpinWait(() => FileHolders.Of(new[] { free, held }).Any(h => h.Task.Name.Equals("ping", StringComparison.OrdinalIgnoreCase))));
+                Assert.All(FileHolders.Of(new[] { held }), h => Assert.Equal(EndRisk.Normal, h.Risk));
+                Assert.True(FileHolders.Stopped(held, false));
                 Assert.True(File.Exists(held));
-                Assert.Empty(FileHolders.Stopping(free, true));
-                Assert.Empty(FileHolders.Stopping(_folder, true));   // Windows does not answer for folders
+                Assert.False(FileHolders.Stopped(free, true));
+                Assert.False(FileHolders.Stopped(_folder, true));   // Windows does not answer for folders
             }
             finally
             {
                 program.Kill(true);
                 program.WaitForExit();
             }
-            Assert.True(SpinWait(() => FileHolders.Stopping(held, true).Count == 0));
+            Assert.True(SpinWait(() => !FileHolders.Stopped(held, true)));
         }
 
         [Fact]
@@ -47,15 +48,16 @@ namespace Roda.InfoStamp.Tests
             using Process program = Start(file, "-n 60 127.0.0.1");
             try
             {
-                Assert.Equal(program.Id, Assert.Single(FileHolders.Stopping(file, true)).Task.Pid);
-                Assert.Empty(FileHolders.Stopping(file, false));
+                Assert.True(FileHolders.Stopped(file, true));
+                Assert.False(FileHolders.Stopped(file, false));
+                Assert.Equal(program.Id, Assert.Single(FileHolders.Of(new[] { file })).Task.Pid);
             }
             finally
             {
                 program.Kill();
                 program.WaitForExit();
             }
-            Assert.True(SpinWait(() => FileHolders.Stopping(file, true).Count == 0));
+            Assert.True(SpinWait(() => !FileHolders.Stopped(file, true)));
         }
 
         private static bool SpinWait(Func<bool> until) => System.Threading.SpinWait.SpinUntil(until, TimeSpan.FromSeconds(10));

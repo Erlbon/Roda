@@ -10,7 +10,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Roda.InfoStamp
 {
-    public sealed record FileHolder(RunningTask Task, EndRisk Risk);
+    public sealed record FileHolder(RunningTask Task, EndRisk Risk, bool IsExplorer);
 
     /// <summary>The programs that keep a file from being deleted or moved. Windows' Restart Manager names them; it is only asked, never
     /// told to end or restart anything. It answers for files, not for folders.</summary>
@@ -23,7 +23,8 @@ namespace Roda.InfoStamp
         private const int SharingViolation = 32;
         private const int MoreData = 234;
         private const int SessionKeyLength = 33;
-        private const int RmCritical = 1000;
+        private const int RmService = 3;
+        private const int RmExplorer = 4;
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]
         private struct RmProcessInfo
@@ -46,15 +47,16 @@ namespace Roda.InfoStamp
         [DllImport("rstrtmgr.dll")] private static extern int RmGetList(uint session, out uint needed, ref uint count, [In, Out] RmProcessInfo[] list, out uint rebootReasons);
         [DllImport("rstrtmgr.dll")] private static extern int RmEndSession(uint session);
 
-        /// <summary>Who stops this file from being deleted (or moved); empty when nobody does, and when Windows does not say who.</summary>
-        public static List<FileHolder> Stopping(string file, bool delete)
+        /// <summary>Does a program stop this file from being deleted (or moved)? Quick; <see cref="Of"/>, which names the programs, is not.</summary>
+        public static bool Stopped(string file, bool delete)
         {
-            if (Refused(file)) return Of(file);
+            if (Refused(file)) return true;
             // a running program's own file can be opened for deleting and can be moved, but Windows does not delete it
-            if (delete && Path.GetExtension(file).Equals(".exe", StringComparison.OrdinalIgnoreCase))
-                return Of(file).Where(h => string.Equals(TaskFiles.Of(h.Task.Pid), file, StringComparison.OrdinalIgnoreCase)).ToList();
-            return new List<FileHolder>();
+            return delete && Path.GetExtension(file).Equals(".exe", StringComparison.OrdinalIgnoreCase)
+                && TaskList.Take().Any(t => t.Name.Equals(Path.GetFileNameWithoutExtension(file), StringComparison.OrdinalIgnoreCase) && RunsFrom(t, file));
         }
+
+        private static bool RunsFrom(RunningTask task, string file) => string.Equals(TaskFiles.Of(task.Pid), file, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Asks Windows for the file as a delete or a move does, and changes nothing.</summary>
         private static bool Refused(string file)
@@ -63,23 +65,25 @@ namespace Roda.InfoStamp
             return handle.IsInvalid && Marshal.GetLastWin32Error() == SharingViolation;
         }
 
-        private static List<FileHolder> Of(string file)
+        /// <summary>The programs that hold the stopped files; empty when Windows does not say who.</summary>
+        public static List<FileHolder> Of(string[] files)
         {
             var holders = new List<FileHolder>();
             List<RunningTask> tasks = TaskList.Take();
-            foreach (RmProcessInfo info in Ask(file))
+            foreach (RmProcessInfo info in Ask(files).DistinctBy(i => i.Pid))
             {
                 RunningTask task = tasks.Find(t => t.Pid == info.Pid && t.Started == DateTime.FromFileTime(info.Started));
                 if (task == null) continue;   // it ended in the meantime
                 task.Title = info.AppName;
                 EndRisk risk = TaskActions.Classify(task, Environment.ProcessId);
-                // Windows calls the program that asks critical too
-                holders.Add(new FileHolder(task, info.ApplicationType == RmCritical && risk != EndRisk.Roda ? EndRisk.Core : risk));
+                if (info.ApplicationType == RmService && risk == EndRisk.Normal) risk = EndRisk.System;   // a service of the user's own session
+                holders.Add(new FileHolder(task, risk, info.ApplicationType == RmExplorer));
             }
-            return holders;
+            // files that are only stopped because they run: who else reads them is not in the way
+            return files.Any(Refused) ? holders : holders.Where(h => files.Any(f => RunsFrom(h.Task, f))).ToList();
         }
 
-        private static RmProcessInfo[] Ask(string file)
+        private static RmProcessInfo[] Ask(string[] files)
         {
             uint session;
             try
@@ -92,7 +96,7 @@ namespace Roda.InfoStamp
             }
             try
             {
-                if (RmRegisterResources(session, 1, new[] { file }, 0, IntPtr.Zero, 0, IntPtr.Zero) != 0) return Array.Empty<RmProcessInfo>();
+                if (RmRegisterResources(session, (uint)files.Length, files, 0, IntPtr.Zero, 0, IntPtr.Zero) != 0) return Array.Empty<RmProcessInfo>();
                 var list = new RmProcessInfo[8];
                 while (true)
                 {
