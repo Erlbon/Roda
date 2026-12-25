@@ -190,11 +190,19 @@ namespace Roda.AppGrabber.Tests
         {
             string real = Folder("Elsewhere");
             Folder(@"Elsewhere\Old Player");
-            foreach (string link in new[] { @"Roaming\OldPlayer", "Programs" })
+            string[] links = { @"Roaming\OldPlayer", "Programs" };
+            foreach (string link in links)
                 using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Dir(link)}\" \"{real}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })) p.WaitForExit();
             Assert.True(Directory.Exists(Dir(@"Programs\Old Player")));
 
-            Assert.Empty(Find());
+            try
+            {
+                Assert.Empty(Find());
+            }
+            finally
+            {
+                foreach (string link in links) Directory.Delete(Dir(link));   // deleting the folders above may not
+            }
         }
 
         [Fact]
@@ -277,38 +285,22 @@ namespace Roda.AppGrabber.Tests
         }
 
         [Theory]
-        [InlineData(RegistryOptions.None)]
-        [InlineData(RegistryOptions.Volatile)]   // a key that is kept cannot be made in one that is not: what was deleted cannot be written again
-        public void The_record_of_a_key_that_did_not_go_is_dropped_only_when_the_key_is_whole(RegistryOptions options)
+        [InlineData(5, true)]
+        [InlineData(7, false)]   // written by someone else meanwhile
+        public void After_a_deletion_that_stopped_the_record_goes_only_when_the_key_is_whole(int volume, bool whole)
         {
-            string path = _keys.Substring(5) + @"\OldPlayer", stays = path + @"\stays";
-            foreach (string name in new[] { path, path + @"\goes first", stays })
-                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(name, true, options)) k.SetValue("Volume", 5);
+            using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 5);
+            Key(@"OldPlayer\below").Dispose();
             KeyTree before = KeyTree.Read(_keys + @"\OldPlayer");
-            string me = WindowsIdentity.GetCurrent().User.Value;
-            SetRights(stays, $"D:P(A;;KRSD;;;{me})");   // may be read and deleted, but RegistryKey opens it for writing first
-            try
-            {
-                Assert.NotNull(_quarantine.Take(Find().Single()));
+            Assert.Null(_quarantine.Take(Find().Single()));
+            using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", volume);   // what the deletion left
 
-                bool whole = KeyTree.Read(_keys + @"\OldPlayer").IsSameAs(before);
-                Assert.Equal(options == RegistryOptions.None, whole);
-                List<QuarantineItem> kept = _quarantine.List();
-                if (whole) Assert.Empty(kept);
-                else Assert.True(kept.Single().Record.Key.IsSameAs(before));
-            }
-            finally
-            {
-                SetRights(stays, $"D:P(A;;KA;;;{me})");
-            }
-        }
+            Assert.NotNull(Quarantine.MakeWhole(_quarantine.List().Single().Folder, _keys + @"\OldPlayer", before));
 
-        private static void SetRights(string key, string rights)
-        {
-            var security = new RegistrySecurity();
-            security.SetSecurityDescriptorSddlForm(rights, AccessControlSections.Access);
-            using RegistryKey k = Registry.CurrentUser.OpenSubKey(key, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions);
-            k.SetAccessControl(security);
+            Assert.Equal(whole, KeyTree.Read(_keys + @"\OldPlayer").IsSameAs(before));
+            List<QuarantineItem> kept = _quarantine.List();
+            if (whole) Assert.Empty(kept);
+            else Assert.True(kept.Single().Record.Key.IsSameAs(before));
         }
 
         [Fact]

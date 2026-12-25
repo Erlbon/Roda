@@ -92,16 +92,22 @@ namespace Roda.AppGrabber
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
                 ShellLogger.Warning($"Quarantine: {leftover.Path} could not be deleted: {ex.Message}");
+                return MakeWhole(item, leftover.Path, key);
             }
+        }
+
+        /// <summary>After a deletion that stopped: part of the key may be gone. Its record goes only when all of the key is there again.</summary>
+        internal static string MakeWhole(string item, string path, KeyTree key)
+        {
             try
             {
-                key.Write(leftover.Path);   // part of it may be gone
+                key.Write(path);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                ShellLogger.Warning($"Quarantine: {leftover.Path} could not be written again: {ex.Message}");
+                ShellLogger.Warning($"Quarantine: {path} could not be written again: {ex.Message}");
             }
-            if (!IsAt(leftover.Path, key)) return "Only part of it could be taken. All of it is in the quarantine: put it back from there.";
+            if (!IsAt(path, key)) return "Only part of it could be taken. All of it is in the quarantine: put it back from there.";
             Drop(item);
             return "Windows did not let it go, so it was left.";
         }

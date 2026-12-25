@@ -16,7 +16,7 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <Button x:Name="OpenQuarantine" Content="Open the quarantine" Margin="0,0,8,0" Visibility="Collapsed" Click="OpenQuarantine_Click" />
                 <Button x:Name="Again" Content="Look again" Margin="0,0,8,0" Visibility="Collapsed" Click="Again_Click" />
-                <Button x:Name="Take" Margin="0,0,8,0" Visibility="Collapsed" Click="Take_Click" />
+                <Button x:Name="Take" Content="Put in quarantine" Margin="0,0,8,0" Visibility="Collapsed" Click="Take_Click" />
                 <Button x:Name="Leave" MinWidth="80" IsCancel="True" Content="Close" Click="Leave_Click" />
             </StackPanel>
             <load:WaitLine x:Name="Line" Margin="8,0,12,0" MinHeight="26" />
@@ -38,7 +38,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <CheckBox VerticalAlignment="Center" AutomationProperties.Name="{Binding Spoken}" IsChecked="{Binding Ticked}" IsEnabled="{Binding CanTick}" />
+                                        <CheckBox Style="{DynamicResource RodaCheckBox}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Spoken}" IsChecked="{Binding Ticked}" IsEnabled="{Binding CanTick}" />
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <DockPanel>
                                                 <TextBlock Text="{Binding Kind}" Opacity="0.7" Margin="0,0,8,0" />

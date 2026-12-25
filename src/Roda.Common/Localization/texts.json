@@ -4022,6 +4022,7 @@
   "The search failed, so Roda cannot tell what was left behind.": "Søket mislyktes, så Roda vet ikke hva som ligger igjen.",
   "Windows still has {0} in its list, so the uninstaller may not be done. Nothing was looked for there.": "Windows har fortsatt {0} i listen sin, så avinstalleringen er kanskje ikke ferdig. Der ble det ikke lett etter noe.",
   "Roda found nothing that was left behind.": "Roda fant ingen rester.",
+  "Put in quarantine": "Legg i karantene",
   "Put {0} in quarantine": "Legg {0} i karantene",
   "Leave them all": "La alt ligge",
   "Looking once more, and putting them aside...": "Ser etter en gang til, og legger dem til side...",
