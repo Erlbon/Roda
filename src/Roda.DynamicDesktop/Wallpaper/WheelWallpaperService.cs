@@ -39,14 +39,22 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// <summary>Roda's desktop shows this picture (null: its usual background), fading over a minute.</summary>
         public Action<string> Draw;
 
-        /// <summary>Windows shows its picture (true), or hides it and shows the colour (false). A test puts its own here.</summary>
-        public Action<bool> ShowPicture = WindowsWallpaper.ShowPicture;
+        // Windows, as the four things asked of it here; a test puts its own in their place
+        /// <summary>Windows shows its picture (true), or hides it and shows the colour (false). Returns false when it did
+        /// not: only Explorer does it, so never as the shell.</summary>
+        public Func<bool, bool> ShowPicture = WindowsWallpaper.ShowPicture;
 
-        /// <summary>The picture Windows shows now; empty while it is hidden. A test puts its own here.</summary>
+        /// <summary>The picture Windows shows now; empty while it is hidden.</summary>
         public Func<string> Picture = WindowsWallpaper.Current;
+
+        /// <summary>A picture with its style and tiling becomes Windows' picture; works with and without Explorer.</summary>
+        public Action<string, string, string> SetBack = WindowsWallpaper.SetBack;
+
+        public Func<bool> Slideshow = WindowsWallpaper.IsSlideshow;
 
         private string _lastSeen;          // Windows' wallpaper as Roda last saw or set it
         private bool _colour;              // a solid colour is the wallpaper now (1854A)
+        private bool _told = true;         // Windows did as ShowPicture last asked
         private bool _started;
         private bool _pickedElsewhere;     // the wheel goes off because the user picked a picture: nothing is put back
         private DispatcherTimer _watch;    // looks at Windows' picture every 10 seconds (CheckPicked)
@@ -69,7 +77,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (_started) return;
             _started = true;
             _colour = _settings.DesktopBackgroundType == Settings.SolidColour;
-            _lastSeen = _colour ? WindowsWallpaper.Chosen() : WindowsWallpaper.Current();
+            _lastSeen = Chosen();
             _clock.ShareChanged += ShareChanged;
             _settings.PropertyChanged += Settings_PropertyChanged;
             SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
@@ -77,6 +85,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             _watch.Tick += (s, e) => CheckPicked();
             _watch.Start();
             ShellLogger.Info($"WheelWallpaper: {(IsOn ? "on" : "off")}, {DayCycle.ShareName(_clock.Share)}, {(DrawsItself() ? "Roda draws it" : "Windows shows it")}; Windows' wallpaper is {_lastSeen}");
+            if (!_asShell) CatchUp();
             if (IsOn) Apply(tookOver: true);
         }
 
@@ -106,7 +115,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             string now = Picture();
             if (DayCycle.SamePath(path, now)) { _lastSeen = now; return; }
 
-            KeepBefore(now);
+            KeepBefore(now, tookOver);
             _lastSeen = path;   // before the change, so Windows' own notice of it is not taken for a pick (2039A)
             ShellLogger.Info($"WheelWallpaper: Windows' wallpaper set to {path} (was {now})");
             WindowsWallpaper.Set(path);
@@ -122,12 +131,76 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
         }
 
-        /// <summary>Keeps Windows' picture for when the wheel goes off. One that is kept stays, and no picture is none to keep.</summary>
-        private void KeepBefore(string now)
+        /// <summary>Keeps Windows' picture for when the wheel or the colour goes. One that is kept gives way only to the
+        /// user's own picture, seen as the wheel or the colour takes over.</summary>
+        private void KeepBefore(string now, bool tookOver)
         {
-            if (!string.IsNullOrEmpty(_settings.WallpaperBefore) || string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now)) return;
+            if (string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now)) return;
+            if (!string.IsNullOrEmpty(_settings.WallpaperBefore) && !(tookOver && IsUsers(now))) return;
             _settings.WallpaperBefore = WindowsWallpaper.Before(now);
             ShellLogger.Info($"WheelWallpaper: kept Windows' wallpaper before the wheel: {_settings.WallpaperBefore}");
+        }
+
+        private bool WheelTicked => DayCycle.IsOn(_settings.WheelWallpaper, _asShell);   // on, or under a colour
+
+        private string KeptPath => DayCycle.ParseBefore(_settings.WallpaperBefore).Path;
+
+        // asked of Explorer only: as the shell Windows cannot say
+        private string Chosen() => _colour && !_asShell && Slideshow() ? "slideshow" : Picture();
+
+        private bool IsWheels(string picture) => !string.IsNullOrEmpty(picture)
+            && (WheelPictureFiles.IsWheelPicture(picture) || (_settings.WheelPictures ?? "").Contains(picture, StringComparison.OrdinalIgnoreCase));
+
+        // Windows names its own copy, TranscodedWallpaper, for a moment after a colour (observed on Windows 11)
+        private bool IsUsers(string picture) => !string.IsNullOrEmpty(picture) && !IsWheels(picture)
+            && !DayCycle.IsUnder(picture, _w11ppiFolder) && Path.GetFileName(picture) != "TranscodedWallpaper";
+
+        /// <summary>
+        /// 1854A: beside Explorer, what was chosen while Roda was the shell reaches Windows here. The settings are shared,
+        /// and as the shell Windows could not be told. Run at the start, and again while Explorer does not answer.
+        /// </summary>
+        private void CatchUp()
+        {
+            string now = Picture();
+            if (!_colour)
+            {
+                _told = WheelTicked || !File.Exists(KeptPath) || ShowPicture(true);
+                return;
+            }
+            if (string.IsNullOrEmpty(now))   // hidden already
+            {
+                _told = true;
+                return;
+            }
+            if (IsUsers(now) && IsUsers(KeptPath) && !DayCycle.SamePath(now, KeptPath) && Chosen() == now)
+            {
+                PickedOverColour(now);   // while Roda was closed
+                return;
+            }
+            KeepBefore(now, tookOver: true);
+            _told = ShowPicture(false);
+        }
+
+        /// <summary>The kept picture is Windows' picture again, when Windows names none, or still the wheel's.</summary>
+        private void GiveBack()
+        {
+            string now = Picture();
+            var (path, style, tile) = DayCycle.ParseBefore(_settings.WallpaperBefore);
+            bool lost = string.IsNullOrEmpty(now) || !WheelTicked && IsWheels(now) && !DayCycle.SamePath(now, path);
+            if (!lost || !File.Exists(path)) return;
+            _lastSeen = path;
+            ShellLogger.Info($"WheelWallpaper: Windows' wallpaper set back to {path} (style {style}, tile {tile}; it was {now})");
+            SetBack(path, style, tile);
+        }
+
+        /// <summary>The kept picture is let go once Windows names the user's picture itself. As the shell it stays: Explorer
+        /// may still hide the picture, which is seen only beside it.</summary>
+        private void LetGo()
+        {
+            if (_asShell || !_told || string.IsNullOrEmpty(_settings.WallpaperBefore)) return;
+            string now = Picture();
+            if (IsUsers(now) || DayCycle.SamePath(now, KeptPath)) _settings.WallpaperBefore = null;
+            else GiveBack();
         }
 
         private void TurnOff()
@@ -137,6 +210,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                 ShellLogger.Info("WheelWallpaper: off; Roda's desktop shows its usual background");
                 DrawnPicture = null;
                 Draw?.Invoke(null);
+                GiveBack();   // the wheel's picture is Windows' own when it was turned on beside Explorer
                 return;
             }
 
@@ -156,7 +230,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
             _lastSeen = path;
             ShellLogger.Info($"WheelWallpaper: off; Windows' wallpaper set back to {path} (style {style}, tile {tile})");
-            WindowsWallpaper.SetBack(path, style, tile);
+            SetBack(path, style, tile);
             Alert("wheel:off", "Your wallpaper is back", $"Roda's wheel is off; Windows shows {path} again.", null, null);
         }
 
@@ -171,7 +245,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 case nameof(Settings.WheelWallpaper):
                     if (IsOn) Apply(tookOver: true);
-                    else if (!DayCycle.IsOn(_settings.WheelWallpaper, _asShell)) TurnOff();   // on, but a colour lies over it: it comes when the colour goes
+                    else if (!WheelTicked) TurnOff();   // on, but a colour lies over it: it comes when the colour goes
                     break;
                 case nameof(Settings.DesktopBackgroundType):
                     ColourOnOrOff();
@@ -189,10 +263,10 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (colour == _colour) return;
             _colour = colour;
             ShellLogger.Info($"WheelWallpaper: a solid colour is {(colour ? "the wallpaper; the picture is kept" : "no longer the wallpaper; the picture is back")}");
-            if (colour) KeepBefore(Picture());   // before it is hidden: Windows names no picture then, and may be late to after
-            else if (_settings.WheelWallpaper != true) _settings.WallpaperBefore = null;
-            ShowPicture(!colour);
-            _lastSeen = colour ? WindowsWallpaper.Chosen() : Picture();
+            if (colour) KeepBefore(Picture(), tookOver: true);   // before it is hidden: Windows names no picture then, and may be late to after
+            _told = ShowPicture(!colour);
+            _lastSeen = Chosen();
+            if (!colour && !_told) GiveBack();   // hidden beside Explorer, and Roda is the shell now
             if (IsOn) Apply(tookOver: true);
         }
 
@@ -206,14 +280,19 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// <summary>
         /// Looks at what Windows shows. Windows' Settings (IDesktopWallpaper) changes the picture without telling the
         /// running programs (observed on Windows 11), so this runs every 10 seconds while the wheel or a solid colour is
-        /// on, as well as on Windows' notice.
+        /// on, as well as on Windows' notice. Public for the tests.
         /// </summary>
-        private void CheckPicked()
+        public void CheckPicked()
         {
             try
             {
-                if (!IsOn && !_colour) return;
-                string now = _colour ? WindowsWallpaper.Chosen() : WindowsWallpaper.Current();
+                if (!_told && !_asShell) CatchUp();
+                if (!IsOn && !_colour)
+                {
+                    LetGo();
+                    return;
+                }
+                string now = Chosen();
                 if (_colour && string.IsNullOrEmpty(now)) return;   // no picture in Windows either: nothing was picked
                 bool picked = DayCycle.PickedElsewhere(now, _lastSeen, _w11ppiFolder) && !WheelPictureFiles.IsWheelPicture(now);
                 _lastSeen = now;
@@ -221,13 +300,7 @@ namespace Roda.DynamicDesktop.Wallpaper
 
                 if (_colour)
                 {
-                    ShellLogger.Info($"WheelWallpaper: a picture was picked in Windows ({now}); the solid colour goes (1854A)");
-                    if (DayCycle.IsOn(_settings.WheelWallpaper, _asShell))   // the wheel under the colour goes too, or it would cover the pick
-                    {
-                        _pickedElsewhere = true;
-                        _settings.WheelWallpaper = false;
-                    }
-                    _settings.DesktopBackgroundType = Settings.WindowsBackground;
+                    PickedOverColour(now);
                     return;
                 }
 
@@ -243,6 +316,17 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 ShellLogger.Error($"WheelWallpaper: {ex.Message}");
             }
+        }
+
+        private void PickedOverColour(string now)
+        {
+            ShellLogger.Info($"WheelWallpaper: a picture was picked in Windows ({now}); the solid colour goes (1854A)");
+            if (WheelTicked)   // the wheel under the colour goes too, or it would cover the pick
+            {
+                _pickedElsewhere = true;
+                _settings.WheelWallpaper = false;
+            }
+            _settings.DesktopBackgroundType = Settings.WindowsBackground;
         }
 
         private static void Alert(string key, string title, string message, string actionText, Action act)
@@ -288,29 +372,32 @@ namespace Roda.DynamicDesktop.Wallpaper
         }
 
         /// <summary>Windows shows its picture, or hides it and shows the colour. It keeps the picture: one for each screen,
-        /// how it fits, a slideshow. Setting a picture anywhere shows it again (Microsoft's documentation of Enable).</summary>
-        public static void ShowPicture(bool show) => Ask(w => w.Enable(show));
+        /// how it fits, a slideshow. Setting a picture anywhere shows it again (Microsoft's documentation of Enable).
+        /// Returns false when Windows did not: as the shell there is no Explorer to do it.</summary>
+        public static bool ShowPicture(bool show) => Ask(w => w.Enable(show));
 
-        /// <summary>What was chosen in Windows: the picture, or "slideshow", whose pictures change by themselves.</summary>
-        public static string Chosen()
+        /// <summary>A slideshow was chosen in Windows; its pictures change by themselves.</summary>
+        public static bool IsSlideshow()
         {
             const uint Slideshow = 2;   // DSS_SLIDESHOW: a slideshow is configured
             bool slideshow = false;
             Ask(w => slideshow = (w.GetStatus() & Slideshow) != 0);
-            return slideshow ? "slideshow" : Current();
+            return slideshow;
         }
 
-        private static void Ask(Action<IDesktopWallpaper> call, [CallerMemberName] string caller = "")
+        private static bool Ask(Action<IDesktopWallpaper> call, [CallerMemberName] string caller = "")
         {
             try
             {
                 var wallpaper = (IDesktopWallpaper)new DesktopWallpaperClass();
                 try { call(wallpaper); }
                 finally { Marshal.ReleaseComObject(wallpaper); }
+                return true;
             }
             catch (Exception e)
             {
                 ShellLogger.Warning($"WheelWallpaper: {caller} failed: {e.Message}");
+                return false;
             }
         }
 

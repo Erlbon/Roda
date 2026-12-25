@@ -51,7 +51,7 @@ namespace Roda.Common
         /// <summary>Turns the wheel on; a solid colour gives way.</summary>
         public void PickWheel()
         {
-            WheelWallpaper = true;   // first, so the colour leaves the kept picture (WallpaperBefore) to the wheel
+            WheelWallpaper = true;
             if (DesktopBackgroundType == SolidColour) DesktopBackgroundType = WindowsBackground;
         }
 

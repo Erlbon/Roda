@@ -213,18 +213,61 @@ namespace Roda.Settings.Tests
             }
         }
 
+        // 1854A: a stand-in for Windows. Only Explorer hides and shows the picture; Windows names none while it is hidden.
+        // As the shell a picture can be set, and Windows names it, but whether Explorer still hides it later is not known:
+        // here it does.
+        private sealed class FakeWindows
+        {
+            public string File, Named;
+            public bool Hidden;
+
+            public WheelWallpaperService Start(RodaSettings settings, bool asShell)
+            {
+                var service = new WheelWallpaperService(settings, new DayClock(() => At(12)), asShell)
+                {
+                    DrawsItself = () => asShell,
+                    Picture = () => Named,
+                    Slideshow = () => false,
+                    ShowPicture = show =>
+                    {
+                        if (asShell) return false;
+                        Hidden = !show;
+                        Named = show ? File : "";
+                        return true;
+                    },
+                    SetBack = (path, style, tile) =>
+                    {
+                        File = Named = path;
+                        if (!asShell) Hidden = false;
+                    },
+                };
+                service.Start();
+                return service;
+            }
+
+            public void Shows(string picture)
+            {
+                Assert.Equal(picture, Named);
+                Assert.False(Hidden);
+            }
+        }
+
+        // files that are there; the stand-in only names them
+        private static readonly string Mine = typeof(DayCycleTests).Assembly.Location, Another = typeof(RodaSettings).Assembly.Location;
+
         // 1854A: Windows hides its picture for a solid colour and shows it again after, and the wheel is back where it was
         [Fact]
         public void A_solid_colour_hides_the_picture_and_leaving_it_brings_back_what_was_there()
         {
-            var shown = new List<bool>();
+            var windows = new FakeWindows { File = Mine, Named = Mine };
             var settings = new RodaSettings { WheelWallpaper = false };
-            using var service = new WheelWallpaperService(settings, new DayClock(() => At(12)), asShell: false) { ShowPicture = shown.Add };
-            service.Start();
+            using var service = windows.Start(settings, asShell: false);
 
             settings.DesktopBackgroundType = RodaSettings.SolidColour;
+            Assert.True(windows.Hidden);
             settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
-            Assert.Equal(new[] { false, true }, shown);
+            windows.Shows(Mine);
+            service.CheckPicked();
             Assert.Null(settings.WallpaperBefore);
 
             var wheel = new RodaSettings { WheelWallpaper = true, DesktopBackgroundType = RodaSettings.SolidColour };
@@ -242,16 +285,86 @@ namespace Roda.Settings.Tests
         [Fact]
         public void The_wheel_ticked_over_a_solid_colour_keeps_the_picture_from_before_the_colour()
         {
-            const string mine = "D:/Pictures/mine.jpg";
-            string windows = mine;
+            var windows = new FakeWindows { File = Mine, Named = Mine };
             var settings = new RodaSettings { WheelWallpaper = false };
-            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, "D:/Pictures/no such picture.jpg", false);
-            using var service = new WheelWallpaperService(settings, new DayClock(() => At(12)), asShell: false) { ShowPicture = _ => windows = "", Picture = () => windows };
-            service.Start();
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, NoSuchPicture, false);
+            using var service = windows.Start(settings, asShell: false);
 
             settings.DesktopBackgroundType = RodaSettings.SolidColour;
             settings.PickWheel();
-            Assert.Equal(mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
+            service.CheckPicked();
+            Assert.Equal(Mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
+        }
+
+        private const string NoSuchPicture = "D:/Pictures/no such picture.jpg";
+
+        // 1854A: the settings are shared by Roda beside Explorer and Roda as the shell, where Windows cannot hide or show a
+        // picture (the call fails). Whichever way the two are crossed, the picture is not lost.
+        [Fact]
+        public void A_colour_chosen_beside_Explorer_and_left_as_the_shell_gives_the_picture_back_in_both()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false };
+            using (windows.Start(settings, asShell: false)) settings.DesktopBackgroundType = RodaSettings.SolidColour;
+
+            using (var shell = windows.Start(settings, asShell: true))
+            {
+                settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+                shell.CheckPicked();
+                Assert.Equal(Mine, windows.Named);
+                Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+                Assert.Equal(Mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
+            }
+
+            using var beside = windows.Start(settings, asShell: false);
+            windows.Shows(Mine);
+            beside.CheckPicked();
+            Assert.Null(settings.WallpaperBefore);
+        }
+
+        [Fact]
+        public void A_colour_chosen_as_the_shell_is_shown_beside_Explorer_and_the_picture_comes_back_after_it()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false };
+            using (windows.Start(settings, asShell: true)) settings.DesktopBackgroundType = RodaSettings.SolidColour;
+            windows.Shows(Mine);
+
+            using var beside = windows.Start(settings, asShell: false);
+            Assert.True(windows.Hidden);
+            beside.CheckPicked();
+            Assert.Equal(RodaSettings.SolidColour, settings.DesktopBackgroundType);
+            settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+            windows.Shows(Mine);
+        }
+
+        [Fact]
+        public void Another_picture_picked_while_Roda_was_closed_ends_the_colour()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false };
+            using (windows.Start(settings, asShell: false)) settings.DesktopBackgroundType = RodaSettings.SolidColour;
+            windows.File = windows.Named = Another;
+            windows.Hidden = false;
+
+            using var again = windows.Start(settings, asShell: false);
+            windows.Shows(Another);
+            Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+            again.CheckPicked();
+            Assert.Null(settings.WallpaperBefore);
+        }
+
+        // the wheel's picture is Windows' own picture when it was turned on beside Explorer
+        [Fact]
+        public void The_wheel_turned_on_beside_Explorer_and_off_as_the_shell_gives_the_picture_back()
+        {
+            var windows = new FakeWindows { File = NoSuchPicture, Named = NoSuchPicture };
+            var settings = new RodaSettings { WheelWallpaper = true, WallpaperBefore = DayCycle.BeforeText(Mine, "6", "0") };
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, NoSuchPicture, false);
+            using var shell = windows.Start(settings, asShell: true);
+
+            settings.WheelWallpaper = false;
+            Assert.Equal(Mine, windows.Named);
         }
 
         private static DateTime At(int hour, int minute, int second) => new DateTime(2026, 12, 7, hour, minute, second);
