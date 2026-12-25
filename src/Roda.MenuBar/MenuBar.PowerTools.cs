@@ -93,9 +93,8 @@ namespace Roda.MenuBar
             _powerTools.Items.Clear();
 
             _powerTools.Items.Add(RodaMenuTitle("Command line"));
-            string terminal = TerminalPath();
-            PowerTool("Terminal", terminal);
-            PowerTool("Terminal (Admin)", terminal, true);
+            PowerTool("Terminal", TerminalPath());
+            PowerTool("Terminal (Admin)", AdministratorTerminal(), true);
             string prompt = Path.Combine(Environment.SystemDirectory, "cmd.exe");
             PowerTool("Windows PowerShell", WindowsPowerShell);
             PowerTool("Windows PowerShell (Admin)", WindowsPowerShell, true);
@@ -211,13 +210,24 @@ namespace Roda.MenuBar
             }
         }
 
-        /// <summary>Windows Terminal where it is installed, else PowerShell.</summary>
         private static string WindowsPowerShell => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
 
+        private static string StoreAliases => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps");
+
+        /// <summary>Windows Terminal where it is installed, else PowerShell.</summary>
         private static string TerminalPath()
         {
-            string wt = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
+            string wt = Path.Combine(StoreAliases, "wt.exe");
             return File.Exists(wt) ? wt : WindowsPowerShell;
+        }
+
+        /// <summary>The same for an administrator: the installed app by its id, not wt.exe, because the user can write to that
+        /// folder. Windows Terminal starts itself as administrator this way too.</summary>
+        private static string AdministratorTerminal()
+        {
+            string app = new[] { "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe" }
+                .FirstOrDefault(package => File.Exists(Path.Combine(StoreAliases, package, "wt.exe")));
+            return app == null ? WindowsPowerShell : @"shell:AppsFolder\" + app + "!App";
         }
     }
 }
