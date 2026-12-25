@@ -33,6 +33,7 @@ namespace Roda.Common
         public const string Dnd = "Dnd";
         public const string Presenting = "Presenting";   // 3055A (14 Dec 2026), beside Dnd
         public const string PowerPlan = "PowerPlan";   // 3830A (18 Dec 2026), after the battery
+        public const string NowPlaying = "NowPlaying";   // 1927A (25 Dec 2026); the desktop build only
 
         // 4212 (23 Dec 2026): the left side's menus. The Roda menu is always first, so it has no id.
         public const string Programs = "Programs";
@@ -53,7 +54,7 @@ namespace Roda.Common
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
             Programs, Places, Machines, SettingsMenu, Tasks,
-            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
+            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, NowPlaying, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
 #endif
         };
 

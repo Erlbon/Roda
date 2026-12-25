@@ -121,6 +121,15 @@ namespace Roda.Common
 #endif
         }
 
+        /// <summary>A button that acts when the mouse is released. A pressed button takes the mouse, and inside a menu's flyout that closes the flyout before the click
+        /// completes, so the button never fires. The keyboard still presses it.</summary>
+        public static void OnRelease(Button button, System.Action act)
+        {
+            button.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
+            button.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
+            button.Click += (s, e) => act();
+        }
+
         /// <summary>The flyout that a menu's line or a pop-up's box holds, by itself or in a control of its own.</summary>
         internal static FlyoutFrame In(object holder) => holder switch
         {

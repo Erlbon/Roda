@@ -96,9 +96,9 @@ namespace Roda.MenuBarExtensions
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
             var style = (Style)new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.Common;component/Flyout.xaml") }["FlyoutButton"];
             var edit = new Button { Style = style, Content = AutoTranslate.Text("Edit plans…") };
-            OnRelease(edit, () => EditRequested?.Invoke());
+            FlyoutFrame.OnRelease(edit, () => EditRequested?.Invoke());
             var open = new Button { Style = style, Content = AutoTranslate.Text("Open Windows' power settings") };
-            OnRelease(open, () =>
+            FlyoutFrame.OnRelease(open, () =>
             {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:powersleep") { UseShellExecute = true }); }
                 catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Power plan item: could not open the power settings: " + ex.Message); }
@@ -107,15 +107,6 @@ namespace Roda.MenuBarExtensions
             foot.Children.Add(edit);
             foot.Children.Add(open);
             Content = new FlyoutFrame { IconData = BarObjectUi.IconData(BarObject.PowerPlan), Title = "Power plan", ShowClose = true, Body = _body, Foot = foot, Credit = new CreditLine { Credit = "PowerPlanHub" } };
-        }
-
-        /// <summary>A button that acts when the mouse is released. A pressed button takes the mouse, and inside a menu's flyout that closes the flyout before the click
-        /// completes, so the button never fires (the Keep awake row has the same cure). The keyboard still presses it.</summary>
-        private static void OnRelease(Button button, Action act)
-        {
-            button.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
-            button.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
-            button.Click += (s, e) => act();
         }
 
         public async Task ShowAsync()

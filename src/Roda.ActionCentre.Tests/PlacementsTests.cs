@@ -68,7 +68,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(new[]
             {
                 BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
-                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, Placements.All);
@@ -167,7 +167,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(new[]
             {
                 BarObject.WiFi, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
-                BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+                BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, p.In(BarPlace.Panel));

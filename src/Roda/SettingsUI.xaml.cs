@@ -443,6 +443,7 @@ namespace Roda
             chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)
             chkEnableMachinesMenu.Visibility = Visibility.Collapsed;     // no Machines menu in RodaPE (1930A)
             chkEnableTaskMenu.Visibility = Visibility.Collapsed;         // no Tasks menu in RodaPE
+            chkNowPlayingTitleOnHover.Visibility = Visibility.Collapsed; // no Now Playing item in RodaPE
             chkEnableSettingsMenu.Visibility = Visibility.Collapsed;     // no Settings menu in RodaPE (2050)
             chkEnableDesktopMenu.Visibility = Visibility.Collapsed;      // no virtual desktops in RodaPE (2195A)
             chkEnableFrontProgramMenu.Visibility = Visibility.Collapsed; // no front-program menu in RodaPE (1925A)

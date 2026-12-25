@@ -12,7 +12,8 @@ namespace Roda.ActionCentre
     // Clipboard: 1643A / 2920A (13 Dec 2026).
     // Presenting: 3055A (14 Dec 2026), a button of its own beside Do not disturb.
     // PowerPlan: 3830A (18 Dec 2026), the stepped dial for Windows' power plan; Keep awake is its flyout's top switch (3831).
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, PowerPlan }
+    // NowPlaying: 1927A (25 Dec 2026), what plays on the screen the item is on.
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, PowerPlan, NowPlaying }
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -43,7 +44,7 @@ namespace Roda.ActionCentre
         public static readonly BarObject[] All =
         {
             BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
-            BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+            BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying,
             BarObject.Tray,
             BarObject.Dnd, BarObject.Presenting
         };

@@ -386,6 +386,7 @@ namespace Roda.FeatureDesktops
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
+                    bar.PlayerPressed += (appId, what) => _media?.Send(appId, what);   // 1927A
 #if !RODAPE   // RoomTray is declared in the console code, which RodaPE leaves out
                     bar.RoomTray = RoomTray?.Invoke(d.Kind);   // 3700A
 #endif

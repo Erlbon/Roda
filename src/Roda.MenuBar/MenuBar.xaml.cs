@@ -455,7 +455,7 @@ namespace Roda.MenuBar
 
         private void SetupMenuBarExtensions()
         {
-            // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only
+            // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only (1927A: and Now Playing)
             // 3952A: a thin double line between two groups
             Placements placed = Placements.Parse(_settings.ActionCentrePlacements);
             string lastGroup = null;

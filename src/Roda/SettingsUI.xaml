@@ -791,6 +791,15 @@
                                            Text="Roda menu, Programs, Files, Machines and Settings." />
                             </StackPanel>
                         </CheckBox>
+                        <CheckBox IsChecked="{Binding Path=NowPlayingTitleOnHover, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkNowPlayingTitleOnHover"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <StackPanel>
+                                <Label Content="Now playing: the title only when pointed at" />
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="The menu bar then shows the note sign alone, as the status panel does." />
+                            </StackPanel>
+                        </CheckBox>
                         <CheckBox IsChecked="{Binding Path=EnableMenuBarAutoHide, UpdateSourceTrigger=PropertyChanged}"
                                   Name="chkEnableMenuBarAutoHide"
                                   Style="{StaticResource SettingsSwitch}">

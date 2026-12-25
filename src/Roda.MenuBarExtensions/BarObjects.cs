@@ -41,6 +41,7 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Bluetooth: return new BluetoothMenu();
                 case BarObject.Brightness: return new BrightnessMenu();
                 case BarObject.PowerPlan: return new PowerPlanMenu();   // 3830A (18 Dec 2026)
+                case BarObject.NowPlaying: return new NowPlayingMenu();   // 1927A; hidden while nothing plays on its screen
                 case BarObject.Mouse: return Settings.Instance.EnableMenuExtraMouse ? new MouseMenu() : null;
                 // 1643A, 2920A (13 Dec 2026): clipboard history button (rail by default, movable to menu bar)
                 case BarObject.Clipboard: return Settings.Instance.EnableClipboardHistory ? ClipboardButton() : null;

@@ -139,7 +139,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Mobile hotspot | Missing | Not decided; only a Settings link | - |
 | Accessibility toggles | Missing | Not decided; only a Settings link | - |
 | Cast (Win+K), project (Win+P) | Has | Windows' own panels open (13 Dec); Roda registers neither key | 902 |
-| Media controls (now playing) | Part | `MediaSessions.cs` on the media desktop only. 19 Dec: a Now Playing item on the menu bar is decided (1927A), not built | 3m, 1927A |
+| Media controls (now playing) | Has | `MediaSessions.cs`: the media desktop, the window bar's pictures (4265A) and, 25 Dec, the Now Playing item in the status panel or on the menu bar (1927A). Not seen in a running Roda | 3m, 1927A |
 | Volume and brightness pop-up on the keys | Untested ⚠ | Explorer draws it. 13 Dec: volume up showed nothing, but Roda's volume button was greyed, so not conclusive | 902 |
 | Windows' own Quick Settings panel | Has | Opens with Win+A and `ms-availablenetworks:` (13 Dec); no Roda code | 890 |
 
@@ -587,7 +587,7 @@ Most used every day first.
 | 6 | "This file is in use", with End task | 918, medium |
 | 7 | Shell-item shortcuts in the Programs menu | 883, small |
 | 8 | Tailscale and headscale in the network item | 3y, medium |
-| 9 | Now Playing on the menu bar | 1927A, small |
+| 9 | Now Playing on the menu bar (built 25 Dec 2026) | 1927A, small |
 | 10 | Minimise animation into the button | 872, medium |
 
 ### Stage D: needs the owner's decision first (7 rows)
