@@ -164,7 +164,7 @@ namespace Roda
                 {
                     if (_loadingStamp) return;
                     // a click on a half-ticked group ticks all its rows on
-                    bool show = groupBox.IsChecked != false;
+                    bool show = StampRows.GroupShownAfterToggle(_settings.InfoStampHiddenRows, kinds.Select(k => k.Key), groupBox.IsChecked);
                     string next = StampRows.WithKinds(_settings.InfoStampHiddenRows, kinds.Select(k => k.Key), show);
                     _settings.InfoStampHiddenRows = next.Length == 0 ? null : next;
                     syncGroups();
