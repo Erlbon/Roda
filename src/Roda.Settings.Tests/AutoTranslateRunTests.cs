@@ -85,7 +85,6 @@ namespace Roda.Settings.Tests
             InNorwegian(() =>
             {
                 static UIElement Drawing() => new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = Brushes.Black };
-                static string NameOf(UIElement e) => UIElementAutomationPeer.CreatePeerForElement(e).GetName();
 
                 var name = new TextBlock { Text = "Settings" };
                 AutoTranslate.SetKeep(name, true);
@@ -97,11 +96,11 @@ namespace Roda.Settings.Tests
 
                 Window window = Show(program, picture, rodas);
                 Assert.Equal("Settings", name.Text);
-                Assert.Equal("Settings", NameOf(program));
+                Assert.Equal("Settings", Said(program));
                 Assert.Equal("Machines", AutomationProperties.GetHelpText(program));
-                Assert.Equal("Settings", NameOf(picture));
+                Assert.Equal("Settings", Said(picture));
                 Assert.Equal("Settings", TipShownOn(picture));
-                Assert.Equal("Innstillinger", NameOf(rodas));
+                Assert.Equal("Innstillinger", Said(rodas));
                 Assert.Equal("Innstillinger", TipShownOn(rodas));
                 window.Close();
             });
