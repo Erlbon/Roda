@@ -40,6 +40,8 @@ namespace Roda.ActionCentre
         /// <summary>Stepped aside for a full-screen program on its screen.</summary>
         private bool _yielded;
 
+        private readonly DropSlotWindow _dropSlot;
+
         /// <summary>The time at the screen's top-right corner (2950), above the panel.</summary>
         private readonly CornerClock _corner;
 
@@ -54,7 +56,7 @@ namespace Roda.ActionCentre
             InitializeComponent();
             if (OnLeft) MirrorLayout();
             Rail.ContextMenuOpening += (s, e) => { if (Rail.ContextMenu != null) PanelColumn.Fit(Rail.ContextMenu, Rail); };
-            Rail.FootFrom = RailAlerts;   // the bell, You and power are one group against the bottom edge
+            Rail.FootFrom = RailDrop;   // the drop slot, the bell, You and power are one group against the bottom edge
 #if RODAPE
             LightDarkButton.Visibility = Visibility.Collapsed;   // 1887C: Windows PE has no light/dark mode to switch
 #endif
@@ -79,6 +81,11 @@ namespace Roda.ActionCentre
             FollowGoogleAccount();
 #endif
 
+            // Files, text and links go into the drop slot (4257A); it comes first, since AcceptDrops refuses all but bar objects.
+            _dropSlot = new DropSlotWindow(new DropSlot(System.IO.Path.Combine(RodaPaths.DataFolder, "drop-slot.dat")), RailDrop);
+            _dropSlot.AcceptDrops(this);
+            LocationChanged += (s, e) => _dropSlot.PlaceBesideRail();
+            IsVisibleChanged += (s, e) => { if (!IsVisible) _dropSlot.Hide(); };   // the rail steps aside for a full-screen program
             // The movable objects (1761): those placed in the panel; a dragged object may be dropped here (1765).
             BarObjectUi.AcceptDrops(this, BarPlace.Panel, RailSpot);
             // 2553A (10 Dec 2026): the three buttons move the same two ways as the icons (right-click, drag). They are
@@ -102,6 +109,7 @@ namespace Roda.ActionCentre
                 host.PlacementsChanged -= onPlacementsChanged;
                 center.Changed -= onCenterChanged;
                 _center.Changed -= onRefresh;
+                _dropSlot.End();
             };
             ShowAlertCount();
             TickRailClock();
@@ -342,6 +350,8 @@ namespace Roda.ActionCentre
         private static void SetSelected(Button button, bool on) => Roda.Common.IconFrame.SetSelected(button, on);
 
         private void RailPin_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.TogglePin();
+
+        private void RailDrop_Click(object sender, RoutedEventArgs e) => _dropSlot.Toggle();
 
         private void UpdatePinLook()
         {

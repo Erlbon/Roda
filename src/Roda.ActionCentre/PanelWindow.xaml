@@ -208,6 +208,9 @@
                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-4,0" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
+                <!-- 4257A (25 Dec 2026): the drop edge's slot, here while something is kept in it (DropSlotWindow) -->
+                <Button x:Name="RailDrop" Style="{StaticResource StripButton}" Margin="0,4,0,0" Visibility="Collapsed"
+                        Click="RailDrop_Click" ToolTip="What you have dropped at the edge" AutomationProperties.Name="Keep here"/>
                 <!-- 16 Dec 2026 (Erlend: "I want the alarm bell to have four different states that you choose on click"): the
                      bell and the Do not disturb / Presenting button are one. A click opens a menu of Full Alert, Quiet Alert,
                      Do not disturb and Presentation Mode, and Show alerts; the icon shows the level (Presentation Mode adds
