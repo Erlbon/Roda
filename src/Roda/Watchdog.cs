@@ -88,10 +88,6 @@ namespace Roda
             return true;
         }
 
-        /// <summary>This sign-in had a watchdog before this start: Windows (AutoRestartShell) started Roda again,
-        /// without /restart=true, after a restart or a crash (card 2821).</summary>
-        internal static bool StartedAgain { get; private set; }
-
         /// <summary>A watchdog is running in this session (it counts Roda's unexpected ends).</summary>
         internal static bool IsWatching
         {
@@ -137,11 +133,7 @@ namespace Roda
                 return true;
             }
 
-            if (IsWatching)
-            {
-                if (logon) StartedAgain = true;
-                return false;
-            }
+            if (IsWatching) return false;
 
             if (logon && !SafeMode.On && SignInHistory.EndedInExplorer(SignInHistory.DefaultFile) >= SignInHistory.ExplorerSignInsBeforeSafeMode)
             {
@@ -308,8 +300,7 @@ namespace Roda
                 }
                 else if (safe) Log($"Roda ended unexpectedly (exit code 0x{code:X8}) again soon after: starting it in safe mode.");
                 else Log($"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
-                // /restart=true: no second run of the startup programs. The unexpected end tells the new copy so (3057A); a
-                // start from the rescue panel does not.
+                // The unexpected end tells the new copy so (3057A); a start from the rescue panel does not.
                 string args = safe ? "/restart=true " + SafeMode.Argument
                     : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + Program.AfterErrorArgument;
                 if (!StartRoda(args)) return 0;
@@ -425,6 +416,7 @@ namespace Roda
                 WindowsAppsHost.HandOver(() =>
                 {
                     using var p = Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false });
+                    if (WindowsAppsHost.StopProblem != null) Log($"Windows apps: {WindowsAppsHost.StopProblem}");
                 });
             }
             catch (Exception ex)
