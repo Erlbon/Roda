@@ -383,13 +383,19 @@ the code. The first eight (PR 646) were then seen to work, in the round of 25 De
 - Found with the names: other buttons and lines whose words stand beside an icon had no name either, among them the
   desktop button, the folder menus, the program panel's lines and a room's programs. They are named by the words they show,
   and the boxes for timers, alarms and tasks have a name (25 Dec). Tried in tests only, not with Narrator.
-- Not fixed, found with those: which one is chosen is not said for the program panel's tabs, the choices in the Settings
-  menu and the desktops in the desktop menu, nor that a program runs; the Data room's tabs and the Settings menu's pinned
-  buttons are no buttons for a screen reader and cannot be reached with the keyboard. A program, an app or a desktop called
-  one of Roda's own words ("Settings") is shown translated in the program panel, the desktop menu and a room's bar; a screen
-  reader is given its own name.
+- Found with those: only the drawing said which one is chosen of the program panel's tabs, the choices in the Settings menu
+  and the desktops in the desktop menu, and that a program or an Android app runs; a screen reader is told now. The Data
+  room's tabs, their pencils and "+", and the Settings menu's pinned buttons were only drawn; they are buttons that Tab
+  reaches. Tried in those windows alone, with key presses and a program that reads the screen as a screen reader does; not in
+  a running Roda and not with Narrator. The program panel still cannot be reached without the mouse: design.md, section 11.
+- Not fixed, found with those: a program, an app or a desktop called one of Roda's own words ("Settings") is shown translated
+  in the program panel, the desktop menu and a room's bar; a screen reader is given its own name. A menu line that is ticked
+  because it is the one in use (an Android app's window size, the clock's faces, a program's category) does not tell a screen
+  reader so.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
-  button, a chosen card), and tooltips are Windows' white box in every theme.
+  button, a chosen card), and tooltips are Windows' white box in every theme. The Data room is light in every theme: in the
+  dark ones the keyboard's frame is faint there and "+ place" is dark blue on a dark button, and in Glass the words on its
+  other buttons can hardly be seen.
 
 ## VM round of 25 Dec (PR 646)
 

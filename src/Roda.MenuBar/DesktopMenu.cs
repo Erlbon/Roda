@@ -441,6 +441,7 @@ namespace Roda.MenuBar
             row.Children.Add(name);
             var item = new MenuItem { Header = row, Tag = d };
             AccessibleNames.Say(item, d.DisplayName, name.Children.OfType<TextBlock>().Skip(1).Append(count).ToArray());
+            AutomationProperties.SetItemStatus(item, d.IsCurrent && !shownThere ? AutoTranslate.Text("Selected") : "");
             // Hidden, not Collapsed: keeps the width, so the row does not jump
             WhilePointedAt(item, on => closeButton.Visibility = renameButton.Visibility = on ? Visibility.Visible : Visibility.Hidden);
             return item;
