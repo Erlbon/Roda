@@ -361,6 +361,7 @@ namespace Roda.DynamicDesktop
                 brush ??= GetRodaBackgroundBrush_Color();
                 BackgroundBrush = brush;
                 Background = brush;
+                WallpaperLight.Look(() => brush);   // frozen; the bars over it are firmer when it is light (4338A)
             }
             catch (Exception ex)
             {

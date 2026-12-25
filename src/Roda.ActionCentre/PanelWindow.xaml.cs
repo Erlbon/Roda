@@ -194,6 +194,7 @@ namespace Roda.ActionCentre
             Refresh();
             IsShown = true;
             UpdatePinLook();
+            SetResourceReference(BackgroundProperty, "RodaPanelBack");   // open it lies over the windows (4338A)
             Roda.Common.StatusColumn.Set(true, _options.Pinned);
             TimersShownChanged();   // the live cards tick only while the panel shows
             ClockBlockShownChanged();   // so does the big clock; the month view is read again
@@ -219,6 +220,7 @@ namespace Roda.ActionCentre
             IsShown = false;
             UpdatePinLook();
             if (_foldChoice.Count > 0) { _foldChoice.Clear(); Refresh(); }
+            SetResourceReference(BackgroundProperty, "RodaSurfaceBack");
             Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
             ClockBlockShownChanged();

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -135,8 +136,8 @@ namespace Roda.Common.Localization
             }
             TranslateToolTip(fe);
             // 10 Dec 2026 (W2): the names a screen reader speaks are Roda's words too
-            TranslateName(fe, System.Windows.Automation.AutomationProperties.NameProperty);
-            TranslateName(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
+            TranslateShown(fe, System.Windows.Automation.AutomationProperties.NameProperty);
+            TranslateShown(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
         }
 
         private static void TranslateTextBlock(TextBlock tb)
@@ -148,8 +149,14 @@ namespace Roda.Common.Localization
                 TranslateProperty(tb, TextBlock.TextProperty);
                 return;
             }
-            foreach (Inline inline in tb.Inlines) TranslateInline(inline);
+            List<Inline> runs = Runs(tb);
+            if (runs.Count == 0) TranslateShown(tb, TextBlock.TextProperty);   // plain text from its template or its style
+            foreach (Inline inline in runs) TranslateInline(inline);
         }
+
+        /// <summary>Not the Inlines property: asking for it makes WPF lay out every window of Roda's at once, for each text, and the
+        /// Settings menu took seconds to open.</summary>
+        private static List<Inline> Runs(DependencyObject text) => LogicalTreeHelper.GetChildren(text).OfType<Inline>().ToList();
 
         private static void TranslateInline(Inline inline)
         {
@@ -160,7 +167,7 @@ namespace Roda.Common.Localization
                     if (!ReferenceEquals(t, run.Text) && t != run.Text) run.Text = t;
                     break;
                 case Span span:
-                    foreach (Inline child in span.Inlines) TranslateInline(child);
+                    foreach (Inline child in Runs(span)) TranslateInline(child);
                     break;
             }
         }
@@ -192,9 +199,10 @@ namespace Roda.Common.Localization
             if (t != s) d.SetValue(p, t);
         }
 
-        /// <summary>A name is often set in a list's template or a style, where it is no local value. The texts above are read
-        /// as local values only: what a template hands on from its owner (a TemplateBinding) may be a name out of the user's data.</summary>
-        private static void TranslateName(FrameworkElement fe, DependencyProperty p)
+        /// <summary>A name, like a TextBlock's text, is often set in a template or a style, where it is no local value. A content, a
+        /// header and a title are read as local values only (<see cref="TranslateProperty"/>): what a template hands on from its
+        /// owner may be a name out of the user's data.</summary>
+        private static void TranslateShown(FrameworkElement fe, DependencyProperty p)
         {
             if (BindingOperations.IsDataBound(fe, p)) return;
             string s = (string)fe.GetValue(p), t = Text(s);

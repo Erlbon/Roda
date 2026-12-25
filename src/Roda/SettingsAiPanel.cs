@@ -150,7 +150,7 @@ namespace Roda
                 Text = p.State.LinesText(RodaExe),
                 IsReadOnly = true,
                 FontFamily = new FontFamily("Consolas"),
-                FontSize = 11,
+                FontSize = RodaFonts.SmallSize,
                 TextWrapping = TextWrapping.NoWrap,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -366,7 +366,7 @@ namespace Roda
         {
             Text = s,
             FontFamily = new FontFamily("Consolas"),
-            FontSize = 12,
+            FontSize = RodaFonts.NoteSize,
             Background = back,
             Foreground = fore,
             Padding = new Thickness(4, 0, 4, 0),

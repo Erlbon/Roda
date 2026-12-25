@@ -183,7 +183,7 @@ namespace Roda
             Brush rise = B("RodaBarRise", "#FF1E2535");
             Brush active = B("RodaBarActive", "#FF2A3448");
             Brush text = B("RodaBarText", "#FFD8DDE6");
-            Brush muted = B("RodaBarMuted", "#FF8A93A5");
+            Brush muted = B("RodaBarMuted", "#FFABB5C5");
             Brush accent = B("RodaBarAmber", "#FFE8A33D");
 
             // the desktop
