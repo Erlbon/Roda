@@ -1,8 +1,15 @@
 // Roda addition (14 Dec 2026, card 3094A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using ManagedShell.Common.Enums;
+using ManagedShell.Common.Helpers;
+using Roda.AppGrabber;
+using Roda.Common;
 
 namespace Roda.Programs
 {
@@ -17,7 +24,7 @@ namespace Roda.Programs
         public IEnumerable<Package> All => new[] { Main }.Concat(Twins);
     }
 
-    /// <summary>What the Program updates window shows for each update: a clean name, where it comes from, one line per program.</summary>
+    /// <summary>What the Program updates window shows for each update: a clean name, its icon, where it comes from, one line per program.</summary>
     public static class UpdateRows
     {
         private static readonly string[] TwinSuffixes = { ".install", ".portable" };
@@ -46,6 +53,42 @@ namespace Roda.Programs
                 ? string.Equals(e.Choco, id, StringComparison.OrdinalIgnoreCase)
                 : string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));
             return entry?.Name ?? CleanName(package.Name);
+        }
+
+        /// <summary>Where the icon of a program comes from: the file that Windows' list of installed programs names for it, and the
+        /// program of the Start menu, for an entry that names none (most Windows installer packages) and for a Store app.</summary>
+        internal static (string File, ApplicationInfo Program) IconOf(Package package, string name, IReadOnlyList<UninstallEntry> entries, IReadOnlyList<ApplicationInfo> programs)
+        {
+            // Capio's id is "ARP\Machine\X64\Mozilla Firefox" (the entry's key), "MSIX\Claude_1_x64__pzs8sxrjxfjjc" or "Chocolatey\7zip"
+            string[] id = package.LocalId.Split('\\', 4);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { name, CleanName(package.Name) };
+            UninstallEntry entry = id is ["ARP", _, _, string key]
+                ? entries.FirstOrDefault(e => e.KeyName.Equals(key, StringComparison.OrdinalIgnoreCase))
+                : entries.FirstOrDefault(e => names.Contains(CleanName(e.DisplayName)));
+            if (entry != null) names.Add(CleanName(entry.DisplayName));
+
+            string file = UninstallFinder.CleanPath(entry?.DisplayIcon);
+            if (Path.GetExtension(file)?.ToLowerInvariant() is not (".exe" or ".ico")) file = null;   // a DLL shows only the sign for a DLL
+            return (file, programs.FirstOrDefault(p => !p.IsHelper && (p.IsStoreApp
+                ? id is ["MSIX", string full] && ProgramUninstaller.IsPackageOf(full, p.Target)
+                : names.Contains(CleanName(p.Name)))));
+        }
+
+        /// <summary>The icon from <see cref="IconOf"/>, or the plain one a program without an icon gets in the Programs menu. Read on
+        /// Roda's icon worker (2833).</summary>
+        internal static async Task<ImageSource> LoadIconAsync(string file, ApplicationInfo program)
+        {
+            static ImageSource Frozen(ImageSource icon)
+            {
+                if (icon?.CanFreeze == true) icon.Freeze();
+                return icon;
+            }
+            ImageSource icon = null;
+            if (file != null)
+                icon = await IconWork.Shared.Run(IconWork.KindOf(file), () => Frozen(IconImageConverter.GetImageFromHIcon(IconHelper.GetIconByFilename(file, IconSize.Large), false))).ConfigureAwait(false);
+            if (icon == null && program != null)
+                icon = await IconWork.Shared.Run(program.IconKind, () => Frozen(program.GetIconImageSource(IconSize.Large, false))).ConfigureAwait(false);
+            return icon ?? Frozen(IconImageConverter.GetDefaultIcon());
         }
 
         /// <summary>"via winget" or "via Chocolatey".</summary>
