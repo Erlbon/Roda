@@ -631,9 +631,9 @@ namespace Roda.Network.Tests
 
         private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
-        /// <summary>The menu in a window of its own, with the keyboard. The flyout is the menu item's header here: its popup would show on the
+        /// <summary>The menu (or any control) in a window of its own, with the keyboard. The flyout is the menu item's header here: its popup would show on the
         /// screen. The window is message-only and WS_EX_NOACTIVATE: it neither takes the keyboard from the program in front nor loses it to one.</summary>
-        private static HwndSource HiddenWindow(Menu menu)
+        private static HwndSource HiddenWindow(UIElement menu)
         {
             Roda.Common.IconFrame.InstallKeys();
             var window = new HwndSource(new HwndSourceParameters("keys", 420, 400) { ParentWindow = (System.IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000 })
@@ -713,6 +713,46 @@ namespace Roda.Network.Tests
             }
             Press(window, Escape);
             Assert.False(menu.IsKeyboardFocusWithin, "Esc did not close the menu");
+        });
+
+        /// <summary>A page that a tick builds anew, as the feature desktops' page and Some's groups do, leaves the keyboard on the tick with the old
+        /// controls. It must go to the new tick, so Space works again, and a redraw must take it from nowhere else.</summary>
+        [Fact]
+        public void A_page_built_anew_by_a_tick_keeps_the_keyboard_in_its_place_and_takes_it_from_nothing_else() => RailTrayTests.OnSta(() =>
+        {
+            bool on = false;
+            var page = new StackPanel();
+            var elsewhere = new Button();
+            void Draw()
+            {
+                page.Children.Clear();
+                var tick = new CheckBox { IsChecked = on };
+                RoutedEventHandler changed = (s, e) => { on = tick.IsChecked == true; Roda.Common.KeyboardPlace.Keep(page, Draw); };
+                tick.Checked += changed;
+                tick.Unchecked += changed;
+                page.Children.Add(new TextBlock());
+                page.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { tick } });
+                page.Children.Add(new Button());
+            }
+            Draw();
+            using HwndSource window = HiddenWindow(new StackPanel { Children = { page, elsewhere } });
+            var first = RailTrayTests.Find<CheckBox>(page);
+            first.Focus();
+            foreach (bool expected in new[] { true, false, true })
+            {
+                Press(window, Space);
+                var now = RailTrayTests.Find<CheckBox>(page);
+                Assert.Equal((expected, true), (now.IsChecked == true, now.IsKeyboardFocused));
+            }
+            Assert.NotSame(first, RailTrayTests.Find<CheckBox>(page));
+
+            elsewhere.Focus();
+            Roda.Common.KeyboardPlace.Keep(page, Draw);
+            Assert.True(elsewhere.IsKeyboardFocused, "a redraw took the keyboard from a control outside the page");
+
+            page.Children[2].Focus();
+            Roda.Common.KeyboardPlace.Keep(page, () => { page.Children.Clear(); page.Children.Add(new TextBlock()); });   // the place is gone: no crash
+            Assert.Single(page.Children);
         });
 
         /// <summary>A flyout shows the radio's state each time it opens, and that must never work the radio. A person's flip does, also with a
