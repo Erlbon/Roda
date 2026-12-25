@@ -6,8 +6,9 @@
 // its dates and rights; what is in use cannot be renamed and stays. That is why it must be on the quarantine's own drive. A key
 // is deleted only after its record is on the disk and reads the same as the key. Nothing in here is deleted by itself.
 //
-// Delete for good (card 4318A) first renames Folder to Deleting, in one step and only when nothing in it is in use. So Folder is
-// always whole, and Deleting is what a deletion that stopped has left. The record goes last.
+// Delete for good (card 4318A) first renames Folder to Deleting, in one step. Windows refuses that while a file in it is open, but not
+// while a program in it runs, so each file is asked for too, and the name goes back when one cannot go. So Folder is always
+// whole, and Deleting is what a deletion that stopped has left. The record goes last.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -198,6 +199,7 @@ namespace Roda.AppGrabber
         /// for the translation table.</summary>
         public string DeleteForGood(QuarantineItem item)
         {
+            const string nothingDeleted = "Nothing was deleted: something in it is in use, or you may not delete it. All of it is still here.";
             string deleting = DeletingOf(item.Folder);
             if (!Directory.Exists(item.Folder)) return NotHere;
             if (IsLinked(item.Folder)) return BehindLink;
@@ -205,30 +207,38 @@ namespace Roda.AppGrabber
             if (item.StillThere && !IsAt(item.Record.From, item.Record.Key)) return "It is no longer at its old place as it was, so nothing was deleted.";
             try
             {
-                if (Directory.Exists(ContentOf(item.Folder))) Directory.Move(ContentOf(item.Folder), deleting);
+                if (Directory.Exists(ContentOf(item.Folder)))
+                {
+                    Directory.Move(ContentOf(item.Folder), deleting);
+                    if (!ForAll(LongDirectory(deleting), LeftoverPlaces.CanDelete))
+                    {
+                        Directory.Move(deleting, ContentOf(item.Folder));
+                        return nothingDeleted;
+                    }
+                }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 ShellLogger.Warning($"Quarantine: {item.Folder} was not deleted: {ex.Message}");
-                return "Nothing was deleted: something in it is in use, or you may not delete it. All of it is still here.";
+                return nothingDeleted;
             }
-            bool all = (!Directory.Exists(deleting) || DeleteAll(LongDirectory(deleting))) && DeleteAll(LongDirectory(item.Folder));
+            bool all = (!Directory.Exists(deleting) || ForAll(LongDirectory(deleting), LeftoverPlaces.DeleteOne)) && ForAll(LongDirectory(item.Folder), LeftoverPlaces.DeleteOne);
             return all ? null : "Not all of it could be deleted: something in it is in use, or you may not delete it. What is left is still here.";
         }
 
         // written this way Windows takes a path of any length, and a name that ends in a dot or a space as it is
         private static DirectoryInfo LongDirectory(string path) => new DirectoryInfo(@"\\?\" + path);
 
-        /// <summary>Deletes a file, or a folder with all that is in it. A link is deleted itself and never gone into. What cannot be
-        /// deleted is left, and the rest goes: false then.</summary>
-        private static bool DeleteAll(FileSystemInfo what)
+        /// <summary>Does it for a file, or for all that is in a folder and then for the folder. A link is never gone into. Where it fails the
+        /// rest is still done, but not the folders around it: false then.</summary>
+        private static bool ForAll(FileSystemInfo what, Func<FileSystemInfo, bool> one)
         {
             bool all = true;
             if (what is DirectoryInfo folder && (what.Attributes & FileAttributes.ReparsePoint) == 0)
             {
                 try
                 {
-                    foreach (FileSystemInfo below in folder.GetFileSystemInfos()) all &= DeleteAll(below);
+                    foreach (FileSystemInfo below in folder.GetFileSystemInfos()) all &= ForAll(below, one);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
@@ -236,7 +246,7 @@ namespace Roda.AppGrabber
                     return false;
                 }
             }
-            return all && LeftoverPlaces.DeleteOne(what.FullName);
+            return all && one(what);
         }
 
         private static QuarantineRecord ReadRecord(string item)

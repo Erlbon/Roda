@@ -169,15 +169,21 @@ namespace Roda.AppGrabber
 
         /// <summary>Deletes one file, empty folder or link; of a link only the link itself. A read-only one goes too, and its mark is not
         /// taken off first: a file elsewhere that shares its data (a hard link) has the same mark.</summary>
-        internal static bool DeleteOne(string path)
+        internal static bool DeleteOne(FileSystemInfo what) => Mark(what, DeleteIt | 2 /* FILE_DISPOSITION_FLAG_POSIX_SEMANTICS: its name is gone at once */);
+
+        /// <summary>True when <see cref="DeleteOne"/> could delete it now. A file is marked to go when it is closed, and the mark is taken off
+        /// again before that: only this way does Windows tell of a program that runs from it. A folder cannot be marked while something is in it.</summary>
+        internal static bool CanDelete(FileSystemInfo what) => what is DirectoryInfo ? MayMove(what.FullName) : Mark(what, DeleteIt, 0);
+
+        private static bool Mark(FileSystemInfo what, params int[] marks)
         {
-            using SafeFileHandle handle = CreateFileW(path, 0x10000 /* DELETE */, ShareAll, IntPtr.Zero, OpenExisting, FolderToo | TheLinkItself, IntPtr.Zero);
-            int how = 1 | 2 | 0x10;   // FILE_DISPOSITION_FLAG_DELETE, _POSIX_SEMANTICS (its name is gone at once), _IGNORE_READONLY_ATTRIBUTE
-            if (!handle.IsInvalid && SetFileInformationByHandle(handle, FileDispositionInfoEx, ref how, sizeof(int))) return true;
-            ShellLogger.Warning($"Quarantine: {path} could not be deleted: {Marshal.GetLastPInvokeErrorMessage()}");
+            using SafeFileHandle handle = CreateFileW(what.FullName, 0x10000 /* DELETE */, ShareAll, IntPtr.Zero, OpenExisting, FolderToo | TheLinkItself, IntPtr.Zero);
+            if (!handle.IsInvalid && marks.All(mark => SetFileInformationByHandle(handle, FileDispositionInfoEx, ref mark, sizeof(int)))) return true;
+            ShellLogger.Warning($"Quarantine: {what.FullName} cannot be deleted: {Marshal.GetLastPInvokeErrorMessage()}");
             return false;
         }
 
+        private const int DeleteIt = 1 | 0x10;   // FILE_DISPOSITION_FLAG_DELETE, _IGNORE_READONLY_ATTRIBUTE
         private const int FileDispositionInfoEx = 21;
         private const int ShareAll = 7, OpenExisting = 3, FolderToo = 0x02000000 /* FILE_FLAG_BACKUP_SEMANTICS */, TheLinkItself = 0x00200000 /* FILE_FLAG_OPEN_REPARSE_POINT */;
 

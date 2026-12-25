@@ -462,6 +462,36 @@ namespace Roda.AppGrabber.Tests
         }
 
         [Fact]
+        public void With_a_running_program_in_it_nothing_is_deleted()
+        {
+            string folder = Folder(@"Roaming\OldPlayer");
+            Folder(@"Roaming\OldPlayer\below");
+            File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), Path.Combine(folder, "below", "running.exe"));
+            Assert.Null(_quarantine.Take(Find().Single()));
+            QuarantineItem item = _quarantine.List().Single();
+            string content = Path.Combine(item.Folder, "Folder");
+
+            // it waits for a line that never comes
+            using (var p = Process.Start(new ProcessStartInfo(Path.Combine(content, "below", "running.exe"), "/q /k") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true }))
+            {
+                try
+                {
+                    Assert.StartsWith("Nothing was deleted", _quarantine.DeleteForGood(item));
+                    Assert.False(p.HasExited);
+                }
+                finally
+                {
+                    p.Kill();
+                    p.WaitForExit();
+                }
+            }
+
+            Assert.Equal(item, _quarantine.List().Single());
+            Assert.Equal(4, Directory.GetFileSystemEntries(content, "*", SearchOption.AllDirectories).Length);
+            Assert.Null(_quarantine.PutBack(item));
+        }
+
+        [Fact]
         public void A_deletion_that_stopped_halfway_says_so_and_can_be_finished()
         {
             Folder(@"Roaming\OldPlayer");
@@ -477,6 +507,9 @@ namespace Roda.AppGrabber.Tests
                 at.SetAccessControl(rights);
             }
             Change("Folder", r => r.AddAccessRule(closed));
+            Assert.StartsWith("Nothing was deleted", _quarantine.DeleteForGood(item));
+            Assert.True(File.Exists(Path.Combine(item.Folder, "Folder", "a file.txt")));
+            Directory.Move(Path.Combine(item.Folder, "Folder"), Path.Combine(item.Folder, "Deleting"));   // as when Roda is ended on the way
 
             string said = _quarantine.DeleteForGood(item);
             QuarantineItem left = _quarantine.List().Single();
