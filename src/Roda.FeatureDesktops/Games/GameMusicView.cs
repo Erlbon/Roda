@@ -157,7 +157,9 @@ namespace Roda.FeatureDesktops.Games
             {
                 var tick = new CheckBox { IsChecked = !_source.Skipped(_game, sound), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0), ToolTip = "Play this track in the list" };
                 tick.SetResourceReference(StyleProperty, "RodaCheckBox");
-                tick.Click += (s, e) => _source.Skip(_game, sound, tick.IsChecked != true);
+                RoutedEventHandler tickChanged = (s, e) => _source.Skip(_game, sound, tick.IsChecked != true);   // not Click: a screen reader's toggle raises none
+                tick.Checked += tickChanged;
+                tick.Unchecked += tickChanged;
                 row.Children.Add(tick);
             }
             var pencil = new Button { Content = Icon(PencilIcon), Width = 28, Height = 26, ToolTip = "Rename" };

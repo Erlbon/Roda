@@ -67,13 +67,15 @@ namespace Roda.FeatureDesktops
                 _reload.IsEnabled = !inBrowser;
                 _reload.ToolTip = inBrowser ? reloadWhy : null;
             }
-            _browser.Click += (s, e) => ShowReload();
+            _browser.Checked += (s, e) => ShowReload();   // not Click: a screen reader's toggle raises none
+            _browser.Unchecked += (s, e) => ShowReload();
             ShowReload();
 
             var hint = new TextBlock { Text = "Unticked, the page opens in Roda's own window. Ticked, in your browser's app window.", Opacity = 0.65, TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Margin = new Thickness(0, 2, 0, 0) };
             var reloadHint = new TextBlock { Text = reloadWhy, Opacity = 0.65, TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Margin = new Thickness(0, 2, 0, 0) };
             reloadHint.Visibility = _browser.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            _browser.Click += (s, e) => reloadHint.Visibility = _browser.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            _browser.Checked += (s, e) => reloadHint.Visibility = Visibility.Visible;
+            _browser.Unchecked += (s, e) => reloadHint.Visibility = Visibility.Collapsed;
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };

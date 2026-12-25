@@ -75,7 +75,10 @@ namespace Roda.MenuBar
 
             // 2970B: the Edit toggle is made like the Programs menu's
             _editToggle.SetResourceReference(StyleProperty, "RodaToggle");
-            Press(_editToggle, ToggleEdit);
+            _editToggle.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the mouse as Press does it; Space and a screen reader's toggle act through Checked below
+            _editToggle.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; ToggleEdit(); };
+            _editToggle.Checked += EditToggled;
+            _editToggle.Unchecked += EditToggled;
             AutomationProperties.SetName(_editToggle, L("Edit the panel"));
             DockPanel.SetDock(_editToggle, Dock.Right);
             top.Children.Add(_editToggle);
@@ -302,6 +305,11 @@ namespace Roda.MenuBar
         }
 
         // ---- Edit mode (2970B): a click on a line opens its editor under it, one line at a time ----
+
+        private void EditToggled(object sender, RoutedEventArgs e)
+        {
+            if ((_editToggle.IsChecked == true) != _editing) ToggleEdit();   // ShowEdit ticks it from _editing: that is no new toggle
+        }
 
         private void ToggleEdit()
         {

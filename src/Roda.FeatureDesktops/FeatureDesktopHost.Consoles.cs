@@ -777,7 +777,7 @@ namespace Roda.FeatureDesktops
             folders.Items.Add(add);
             menu.Items.Add(folders);
             var covers = new MenuItem { Header = "Download covers", IsCheckable = true, IsChecked = ConsoleLibrary.Covers == true };
-            covers.Click += (s, e) => AnswerCovers(covers.IsChecked);
+            covers.OnTick(() => AnswerCovers(covers.IsChecked));
             menu.Items.Add(covers);
         }
 

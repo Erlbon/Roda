@@ -23,6 +23,7 @@ using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
 using Microsoft.Win32;
+using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
@@ -509,7 +510,7 @@ namespace Roda.FeatureDesktops
             FillLayoutLines(d, layouts);
             menu.Items.Add(layouts);
             var hide = new MenuItem { Header = "Hide Roda's bars here", IsCheckable = true, IsChecked = d.HideBars };
-            hide.Click += (s, e) => SetHideBars(d, hide.IsChecked);
+            hide.OnTick(() => SetHideBars(d, hide.IsChecked));
             menu.Items.Add(hide);
             menu.Items.Add(new Separator());
             if (OpenSettings != null)
@@ -531,7 +532,7 @@ namespace Roda.FeatureDesktops
             {
                 var item = new MenuItem { Header = Layouts.Name(l), IsCheckable = true, IsChecked = d.Layout == l, Icon = FeatureBar.LayoutPicture(l, 12) };
                 FeatureLayout chosen = l;
-                item.Click += (s, e) => SetLayout(d, chosen);
+                item.OnTick(() => SetLayout(d, chosen));
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Separator());
@@ -539,7 +540,7 @@ namespace Roda.FeatureDesktops
             {
                 var item = new MenuItem { Header = words, IsCheckable = true, IsChecked = d.StripSideInUse == side, IsEnabled = d.Layout == FeatureLayout.LargeWithStrip };
                 StripSide chosen = side;
-                item.Click += (s, e) => SetStripSide(d, chosen);
+                item.OnTick(() => SetStripSide(d, chosen));
                 menu.Items.Add(item);
             }
         }

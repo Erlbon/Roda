@@ -459,14 +459,14 @@
             <Border x:Name="foot" DockPanel.Dock="Right" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0">
             <DockPanel LastChildFill="False">
             <ToggleButton x:Name="btnDesktop" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
-                          Click="ShowDesktop_Click" AllowDrop="True" DragOver="ShowDesktop_DragOver" DragLeave="DragEnded" ToolTip="Minimise every window; click again to bring them back.">
+                          Checked="ShowDesktop_Changed" Unchecked="ShowDesktop_Changed" AllowDrop="True" DragOver="ShowDesktop_DragOver" DragLeave="DragEnded" ToolTip="Minimise every window; click again to bring them back.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconDesktop}" Style="{StaticResource RodaBarGlyph}" />
                     <TextBlock x:Name="nameDesktop" Text="Show desktop" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
             <ToggleButton x:Name="btnList" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
-                          Click="ListToggle_Click" ToolTip="Every open window, with full titles.">
+                          Checked="ListToggle_Changed" Unchecked="ListToggle_Changed" ToolTip="Every open window, with full titles.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconList}" Style="{StaticResource RodaBarGlyph}" />
                     <TextBlock x:Name="nameList" Text="Window list" Margin="6,0,0,0" VerticalAlignment="Center" />
@@ -476,7 +476,7 @@
             </ToggleButton>
 
             <ToggleButton x:Name="btnSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
-                          Click="SwitchToggle_Click" ToolTip="Every open window as a big tile; click one to switch to it.">
+                          Checked="SwitchToggle_Changed" Unchecked="SwitchToggle_Changed" ToolTip="Every open window as a big tile; click one to switch to it.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" />
                     <TextBlock x:Name="nameSwitch" Text="Switch" Margin="6,0,0,0" VerticalAlignment="Center" />

@@ -132,7 +132,9 @@ namespace Roda
                 _key = Field(_mode == HistoryKeyMode.Change ? "New key" : "Key");
                 _again = Field("Again");
                 var show = new CheckBox { Content = "Show", Margin = new Thickness(0, 4, 0, 4) };
-                show.Click += (s, e) => { _key.Reveal = _again.Reveal = show.IsChecked == true; if (_old != null) _old.Reveal = show.IsChecked == true; };
+                RoutedEventHandler showChanged = (s, e) => { _key.Reveal = _again.Reveal = show.IsChecked == true; if (_old != null) _old.Reveal = show.IsChecked == true; };
+                show.Checked += showChanged;   // not Click: a screen reader's toggle raises none
+                show.Unchecked += showChanged;
                 _stack.Children.Add(show);
                 _stack.Children.Add(_problem);
 
@@ -165,7 +167,8 @@ namespace Roda
 
             if (_mode == HistoryKeyMode.Blank || _mode == HistoryKeyMode.Make || _mode == HistoryKeyMode.Change)
             {
-                _tick.Click += (s, e) => Refresh();
+                _tick.Checked += (s, e) => Refresh();
+                _tick.Unchecked += (s, e) => Refresh();
                 _stack.Children.Add(_tick);
             }
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };

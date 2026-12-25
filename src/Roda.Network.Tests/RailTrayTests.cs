@@ -5,6 +5,8 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
@@ -226,6 +228,32 @@ namespace Roda.Network.Tests
             bar.Primary = true;   // the screens were arranged again: this one is the main screen now
             bar.MoveTo(1, 0, 0, 1024, 24);
             Assert.Equal("1: 0,0,1536,36", Where(area));
+        });
+
+        [Fact]
+        public void The_trays_arrow_turns_once_for_a_screen_readers_toggle_and_once_for_a_click_and_the_setting_folds_it_again() => OnSta(() =>
+        {
+            var settings = new Settings { EnableSysTray = false };
+            var tray = new SystemTray(new MovingHost(), NewArea(), settings);
+            tray.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            var arrow = (ToggleButton)tray.FindName("btnToggle");
+            var others = (UIElement)tray.FindName("UnpinnedItems");
+            var promoted = (UIElement)tray.FindName("PromotedItems");
+            void ScreenReader() => ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(arrow).GetPattern(PatternInterface.Toggle)).Toggle();
+            void Click() => typeof(ButtonBase).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(arrow, null);   // where a click and Space end
+            void IsOpen(bool open)
+            {
+                Assert.Equal(open ? Visibility.Visible : Visibility.Collapsed, others.Visibility);
+                Assert.Equal(open ? Visibility.Collapsed : Visibility.Visible, promoted.Visibility);
+            }
+
+            IsOpen(false);
+            ScreenReader(); IsOpen(true);
+            Click(); IsOpen(false);
+            Click(); IsOpen(true);
+            settings.SysTrayAlwaysExpanded = true; IsOpen(true);
+            settings.SysTrayAlwaysExpanded = false; IsOpen(false);
+            ScreenReader(); IsOpen(true);   // the arrow was folded with the list, so one toggle opens it
         });
     }
 }

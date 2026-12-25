@@ -1,5 +1,6 @@
 // Roda addition. Licensed under the Apache License 2.0, like the rest of this tree.
 using Roda.Clock;
+using Roda.Common;
 using Roda.Common.Localization;
 using System;
 using System.Linq;
@@ -203,7 +204,7 @@ namespace Roda.ActionCentre
             menu.Items.Add(minimal);
             menu.Items.Add(new Separator());
             var dial24 = new FaceLine { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
-            dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; Update(DateTime.Now); };
+            dial24.OnTick(() => { _options.ClockDial24 = dial24.IsChecked; Update(DateTime.Now); });
             menu.Items.Add(dial24);
             menu.IsOpen = true;
         }

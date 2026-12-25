@@ -711,7 +711,9 @@ namespace Roda.ActionCentre
                 };
                 cb.SetResourceReference(StyleProperty, "RodaCheckBox");
                 System.Windows.Automation.AutomationProperties.SetName(cb, Text(name));
-                cb.Click += (s, e) => PhoneDo(name, () => _phone.ToggleBackupCategory(capturedFlag));
+                RoutedEventHandler changed = (s, e) => PhoneDo(name, () => _phone.ToggleBackupCategory(capturedFlag));   // not Click: a screen reader's toggle raises none
+                cb.Checked += changed;
+                cb.Unchecked += changed;
                 PhoneBody.Children.Add(cb);
             }
 

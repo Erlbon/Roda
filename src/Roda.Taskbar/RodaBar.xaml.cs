@@ -404,7 +404,7 @@ namespace Roda.Taskbar
                     _hiddenByShowDesktop.Clear();
                 }
                 // card 499: every bar shows the shared Show-desktop state
-                if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count == 0) btnDesktop.IsChecked = false;
+                btnDesktop.IsChecked = _hiddenByShowDesktop.Count > 0;
             }
             catch (Exception ex)
             {
@@ -955,6 +955,13 @@ namespace Roda.Taskbar
             return item;
         }
 
+        // The code sets these three buttons' ticks itself, from the real state, after their work (a list opened or closed, windows hidden or restored):
+        // only a tick that differs from that state was taken by the user (mouse, Space or a screen reader's toggle), so only that works the button.
+        private void ListToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if ((btnList.IsChecked == true) != listPopup.IsOpen) ListToggle_Click(sender, e);
+        }
+
         private void ListToggle_Click(object sender, RoutedEventArgs e)
         {
             // The click that closed the popup (StaysOpen=False) must not open it again at once.
@@ -1000,6 +1007,11 @@ namespace Roda.Taskbar
         {
             _popupClosedAt = DateTime.Now;
             btnList.IsChecked = false;
+        }
+
+        private void SwitchToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if ((btnSwitch.IsChecked == true) != switchPopup.IsOpen) SwitchToggle_Click(sender, e);
         }
 
         /// <summary>Question 118 (Erlend, 1 Dec: "a"): the Switch overlay, opened by its button only. Alt+Tab is left
@@ -1065,7 +1077,10 @@ namespace Roda.Taskbar
         }
 
         /// <summary>Question 119A: minimise every window; a second click brings back the same ones.</summary>
-        private void ShowDesktop_Click(object sender, RoutedEventArgs e) => ToggleShowDesktop(this);
+        private void ShowDesktop_Changed(object sender, RoutedEventArgs e)
+        {
+            if ((btnDesktop.IsChecked == true) != (_hiddenByShowDesktop.Count > 0)) ToggleShowDesktop(this);
+        }
 
         /// <summary>Roda change (2 Dec 2026, card 499, question 452A): Win+D does what the Show-desktop button does.
         /// Called on the UI thread. Returns false when no bar is open (the taskbar is switched off).</summary>
