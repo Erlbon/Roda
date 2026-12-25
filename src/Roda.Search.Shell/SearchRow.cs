@@ -1,3 +1,4 @@
+using Roda.Common.Localization;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,7 +20,8 @@ namespace Roda.Search.Shell
     // Settings: a Windows Settings page (881, 16 Dec 2026), Payload = the Roda.Common.WindowsSettings.SettingsPage
     public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Job, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings, Guide }
 
-    /// <summary>One row in the search box's list.</summary>
+    /// <summary>One row in the search box's list. The list shows its texts bound, where AutoTranslate does not reach, so Roda's own words
+    /// are put in the chosen language where the row is made; the names of programs, files, windows and machines never are.</summary>
     public sealed class SearchRow : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
@@ -54,8 +56,11 @@ namespace Roda.Search.Shell
         public bool IsMessage => Kind == SearchRowKind.Message;
         public bool CanActivate => Kind != SearchRowKind.Header && Kind != SearchRowKind.Message;
 
-        public static SearchRow Header(string title) => new SearchRow { Kind = SearchRowKind.Header, Title = title };
-        public static SearchRow Message(string title) => new SearchRow { Kind = SearchRowKind.Message, Title = title };
+        public static SearchRow Header(string title) => new SearchRow { Kind = SearchRowKind.Header, Title = AutoTranslate.Text(title) };
+        public static SearchRow Message(string title) => new SearchRow { Kind = SearchRowKind.Message, Title = AutoTranslate.Text(title) };
+
+        /// <summary>What a screen reader calls the row.</summary>
+        public override string ToString() => string.IsNullOrEmpty(Subtitle) ? Title : $"{Title}, {Subtitle}";
     }
 
     /// <summary>Picks the look of a row: group title, message, or a clickable item.</summary>

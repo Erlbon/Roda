@@ -1,5 +1,6 @@
 using Roda.ActionCentre;
 using Roda.Clock;
+using Roda.Common;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -47,11 +48,12 @@ namespace Roda.MenuBarExtensions
                 (_worldSeparator = new Separator()),
                 new Separator(),
                 Item("Synchronise time", SetTimeNow),
-                (_pinItem = Item("Pin the box", () => _settings.ClockBoxPinned = !_settings.ClockBoxPinned)),
+                (_pinItem = Item("Pin the box", null)),
                 new Separator(),
             };
             _timersItem.ToolTip = "Opens the status panel at its countdown timer, stopwatch and alarms";
-            _pinItem.IsCheckable = false;
+            _pinItem.IsCheckable = true;
+            _pinItem.OnTick(() => _settings.ClockBoxPinned = _pinItem.IsChecked);
 
             foreach (ClockFace f in ClockFaceModes.Faces)
                 items.Add(FaceItem(f));

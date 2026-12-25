@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using Roda.Common;
 using Roda.Common.Localization;
 using Roda.VirtualDesktops;
 
@@ -126,8 +127,8 @@ namespace Roda.ActionCentre
             // the same two lines as the menu bar's front-program menu (W3): EveryDesktopLines
             foreach (EveryDesktopLine line in EveryDesktopLines.Build(service, windows[0].Handle, windows.Count == 1, programName, manage))
             {
-                MenuItem mi = Item(line.Text, line.Enabled, line.Toggle);
-                mi.IsChecked = line.Checked;
+                var mi = new MenuItem { Header = line.Text, IsEnabled = line.Enabled, IsCheckable = true, IsChecked = line.Checked };
+                mi.OnTick(() => line.Set(mi.IsChecked));
                 items.Add(mi);
             }
         }

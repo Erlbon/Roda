@@ -286,6 +286,7 @@ namespace Roda
             public string Name => Item.Name;
             public string Where => Item.Where;
             public string Reason => Item.Reason;
+            public override string ToString() => $"{Name}, {MarkText}";   // what a screen reader calls its row
         }
 
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

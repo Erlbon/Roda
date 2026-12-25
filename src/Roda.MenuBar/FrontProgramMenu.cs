@@ -289,8 +289,8 @@ namespace Roda.MenuBar
             string program = ProgramNameOf(h);
             foreach (EveryDesktopLine line in EveryDesktopLines.Build(service, h, windowLine: true, string.IsNullOrWhiteSpace(program) ? null : program, manage))
             {
-                MenuItem mi = Action(line.Text, line.Toggle, line.Enabled);
-                mi.IsChecked = line.Checked;
+                var mi = new MenuItem { Header = line.Text, IsEnabled = line.Enabled, IsCheckable = true, IsChecked = line.Checked };
+                mi.OnTick(() => line.Set(mi.IsChecked));
                 if (!manage) { mi.ToolTip = move.ToolTip; ToolTipService.SetShowOnDisabled(mi, true); }
                 _menu.Items.Add(mi);
             }

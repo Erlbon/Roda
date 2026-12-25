@@ -277,6 +277,7 @@ namespace Roda.ActionCentre
             if (active) b.SetResourceReference(BackgroundProperty, "RodaBarRise");
             b.SetBinding(ToolTipProperty, new Binding { Source = ToolTipFor(line) });   // bound, so the name in it is not looked up
             Roda.Common.Localization.AccessibleNames.Say(b, line.Name);   // not the numbers of the desktops, drawn at its end
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, active ? Text("In front") : line.IsRunning ? Text("Running") : "");
             b.Click += (s, e) =>
             {
                 // 868: Ctrl+Shift+click starts a copy as administrator, as on Windows' own taskbar

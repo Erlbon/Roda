@@ -171,11 +171,11 @@ namespace Roda.MenuBar
             AddDots(model.Right, model.HiddenRight);
             _header.Children.Add(Arrow(left: false, model.CanGoNext));
             // with desktops on several screens the numbers are not 1 to N, so "of N" would mislead
-            string about = room != null
+            string about = AutoTranslate.Text(room != null
                 ? $"{room.DisplayName} (desktop {room.Number}). Turn the mouse wheel here to change the main screen's desktop."
                 : ScreenDesktops.Current?.Active == true || _service.Desktops.Any(d => d.Number > _service.Desktops.Count)
                 ? $"{current.DisplayName} (desktop {current.Number}). Turn the mouse wheel here to change this screen's desktop."
-                : $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.";
+                : $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.");
             _rootTip.Content = about;
             AutomationProperties.SetName(_root, about);
         }
@@ -445,6 +445,7 @@ namespace Roda.MenuBar
             row.Children.Add(name);
             var item = new MenuItem { Header = row, Tag = d };
             AccessibleNames.Say(item, d.DisplayName, name.Children.OfType<TextBlock>().Skip(1).Append(count).ToArray());
+            AutomationProperties.SetItemStatus(item, d.IsCurrent && !shownThere ? AutoTranslate.Text("Selected") : "");
             // Hidden, not Collapsed: keeps the width, so the row does not jump
             WhilePointedAt(item, on => closeButton.Visibility = renameButton.Visibility = on ? Visibility.Visible : Visibility.Hidden);
             return item;

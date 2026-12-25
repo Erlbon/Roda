@@ -822,7 +822,7 @@ namespace Roda.MenuBar
 
                 var more = new Button { Content = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = L("More") };
                 more.SetResourceReference(StyleProperty, "RodaSegment");
-                AutomationProperties.SetName(more, m.DisplayName + ": " + L("More"));
+                AutomationProperties.SetName(more, AccessibleNames.Escape(m.DisplayName) + ": " + L("More"));
                 Press(more, () => ShowMachineMenu(m, more));
                 Put(grid, more, 5);
             }

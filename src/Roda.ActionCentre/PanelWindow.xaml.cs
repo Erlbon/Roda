@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -298,17 +299,18 @@ namespace Roda.ActionCentre
 
         private void Refresh()
         {
+            // a text set again is not seen by AutoTranslate while its block keeps its size, so these are put in the chosen language here
             DateTime now = DateTime.Now;
             RefreshWaiting(now);
             if (_showHistory)
             {
                 var items = _center.History.Select(h => AlertItem.FromHistory(h, now)).ToList();
                 AlertList.ItemsSource = items;
-                ListTitle.Text = "History";
-                ClearButton.Content = items.Count > 0 ? "Clear history" : null;
-                EmptyText.Text = "Nothing in the history yet.";
+                ListTitle.Text = AutoTranslate.Text("History");
+                ClearButton.Content = AutoTranslate.Text(items.Count > 0 ? "Clear history" : null);
+                EmptyText.Text = AutoTranslate.Text("Nothing in the history yet.");
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                HistoryLink.Content = "< Back to alerts";
+                HistoryLink.Content = AutoTranslate.Text("< Back to alerts");
             }
             else
             {
@@ -317,11 +319,11 @@ namespace Roda.ActionCentre
                     .Select(g => AlertItem.FromActive(g.First(), now, _foldChoice.TryGetValue(g.First().Id, out bool open) ? open : (bool?)null, g.Count()))
                     .ToList();
                 AlertList.ItemsSource = items;
-                ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
-                ClearButton.Content = ShownAlerts > 0 ? "Dismiss all" : null;
-                EmptyText.Text = "No alerts.";
+                ListTitle.Text = AutoTranslate.Text(items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})");
+                ClearButton.Content = AutoTranslate.Text(ShownAlerts > 0 ? "Dismiss all" : null);
+                EmptyText.Text = AutoTranslate.Text("No alerts.");
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                HistoryLink.Content = "History";
+                HistoryLink.Content = AutoTranslate.Text("History");
             }
 
             ShowAlertCount();
@@ -357,9 +359,9 @@ namespace Roda.ActionCentre
         private void UpdatePinLook()
         {
             bool on = Roda.Common.StatusColumn.PinIsIn(IsShown, _options.Pinned, _options.PinnedClosed);
-            RailPin.ToolTip = _options.Pinned ? "Unpin: give the room back to the windows"
+            RailPin.ToolTip = AutoTranslate.Text(_options.Pinned ? "Unpin: give the room back to the windows"
                 : on ? "Unpin: the screen's edge opens the panel again"
-                : IsShown ? "Keep the panel open" : "Keep the panel closed";
+                : IsShown ? "Keep the panel open" : "Keep the panel closed");
             SetSelected(RailPin, on);
             SetPinLook(RailPinIcon, on);
         }

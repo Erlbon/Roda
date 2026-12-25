@@ -282,7 +282,7 @@ namespace Roda.ActionCentre
             double time = StatusColumn.TimeHeight((on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailTop.Height = ContentTop.Height = _barLinePx > 0 ? 0 : time;
             if (_yielded) return;
-            _corner.PlaceOn(on.Bounds, time, scale);
+            _corner.PlaceOn(on.Bounds, time, scale, _barLinePx > 0);
         }
 
         /// <summary>Once a second (the host's slow timer): the time at the corner; and the bar's line again when the bar

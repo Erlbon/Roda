@@ -413,8 +413,9 @@ A sharper rule for new parts is open (section 11).
 
 **Keyboard.** A line or a heading that is pressed but is no Button is a `DecoBorder` given to `IconFrame.MakeKeyboardButton`:
 Tab or the arrow keys reach it, an accent border shows it, Enter and Space press it, and a screen reader calls it a button.
-So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026). Space does in a
-menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
+So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026), the Data room's
+tabs with their pencils and "+", and the Settings menu's pins, which Tab reaches from the search line (25 Dec 2026). Space does
+in a menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
 
 **Screen readers.** Every button and menu line needs a name for a screen reader. WPF reads a button's words only where one
 text is all it holds; words beside or under an icon give none. `AccessibleNames` names such a button by the words it shows,
@@ -424,9 +425,20 @@ A name given by hand stays: an `AutomationProperties.Name`, in English; it is tr
 that holds a whole panel. A name out of the user's data (a program, a file, a desktop) is never looked up in the language
 tables: bind it in the XAML, and in code give it with `AccessibleNames.Say(button, name)`, since a text set in code is looked up
 where it is shown. `Say` is also for a button that has a letter or a number as its icon: it is told which texts are the rest of
-the name. A text box needs a name as well: its tooltip is only its help.
+the name. A text box needs a name as well: its tooltip is only its help. A box with no name of its own is called by the words
+before it in its row, a text or a tick. A row of a list box is read by its class's `ToString()`, so that says the row's words;
+a plain `ItemsControl` has no rows for a screen reader (the switch in `Directory.Build.props`), only what they hold. On a
+button whose content is plain text, a name out of the user's data goes through `AccessibleNames.Escape`: WPF drops its first
+"_" (all 25 Dec 2026).
 Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
+A weight, a colour, a line or a dot says nothing to a screen reader. What is chosen, runs or is in front is given on the button
+or the menu line with `AutomationProperties.SetItemStatus`, and an empty text when it is not (25 Dec 2026). Translate it there,
+`AutoTranslate.Text("Selected")`: a status is not translated where it is shown, as a name is.
+A menu line ticked because it is the one in use, of several, needs nothing: `AccessibleNames` gives every line that has a tick
+and is not `IsCheckable` that status. A line that is turned on and off is `IsCheckable`, and is then a switch to a screen
+reader. A sign drawn in the text ("✓", "●") is read out as it stands: give the name without it, and the status by hand. A box
+in a `Grid` gets the words before it with `AutomationProperties.SetLabeledBy`.
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
 Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line
 through `MenuTick.OnTick`, never on `Click`: a screen reader's own toggle raises none (4281, 4290). Code that shows a state
