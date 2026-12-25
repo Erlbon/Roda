@@ -206,6 +206,7 @@ namespace Roda.MenuBar
 #if !RODAPE
             iconifyLeftSide();   // Roda addition (10 Dec 2026, 2616A)
             orderLeftSide();
+            FolderStrip.Start();   // Roda addition (25 Dec 2026, 4254A): folders beside other programs' Open and Save boxes
 #endif
         }
 
@@ -791,6 +792,7 @@ namespace Roda.MenuBar
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
             closeFrontProgramMenu();   // 1925A
             closeCentre();   // 2613A
+            FolderStrip.Stop();   // 4254A
 #endif
         }
 
