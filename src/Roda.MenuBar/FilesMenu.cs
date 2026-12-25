@@ -360,7 +360,7 @@ namespace Roda.MenuBar
                 if (drive.IsStick && !_editing) place.Child = TakeOutButton(drive);
                 Right(place);
             }
-            var says = new TextBlock { Text = drive.Says, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0), FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            var says = new TextBlock { Text = drive.Says, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0), FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
             AutoTranslate.SetKeep(says, true);
             says.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             if (drive.State == DriveAnswer.Ready) says.Width = 74;
