@@ -110,6 +110,9 @@ namespace Roda.Common
             }
         }
 
+        /// <summary>What did not go well in the last Stop, or null. For the caller's own log: Roda's is not open yet at either call.</summary>
+        public static string StopProblem { get; private set; }
+
         /// <summary>Ends the component. Needed before Explorer starts: while another process holds the shell window,
         /// Explorer opens a file window instead of becoming the shell.</summary>
         public static void Stop()
@@ -123,6 +126,7 @@ namespace Roda.Common
                 host.WaitForExit(5000);
             }
             catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException) { }   // already ending
+            StopProblem = StartupOnce.HostEnded();
         }
 
         private static void Watch()

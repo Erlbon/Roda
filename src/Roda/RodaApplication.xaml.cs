@@ -1,4 +1,5 @@
-﻿using Roda.Application.Interfaces;
+﻿using Roda.ActionCentre;
+using Roda.Application.Interfaces;
 using Roda.Common;
 using Roda.Common.Localization;
 using ManagedShell.Common.Helpers;
@@ -15,17 +16,14 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Roda.Infrastructure.Options;
 using Roda.Infrastructure.Services;
 using ManagedShell.Common.SupportingClasses; // Required for StartupRunner; excluded from debug builds
-using Microsoft.Extensions.Options; // Required for StartupRunner; excluded from debug builds
 
 namespace Roda
 {
     public partial class RodaApplication : System.Windows.Application, IRodaApplication
     {
         private readonly ILogger<RodaApplication> _logger;
-        private readonly IOptionsMonitor<CommandLineOptions> _options;
         private readonly IInitializationService _initializationService;
         private readonly Settings _settings;
 
@@ -37,12 +35,10 @@ namespace Roda
         }
 
         public RodaApplication(IHost host, ILogger<RodaApplication> logger,
-            IOptionsMonitor<CommandLineOptions> options,
             IInitializationService initializationService, Settings settings)
         {
             Host = host;
             _logger = logger;
-            _options = options;
             _initializationService = initializationService;
             _settings = settings;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -235,29 +231,39 @@ namespace Roda
             }));
 
 #if !DEBUG
-            // login items only necessary if Explorer didn't start them
-            bool isRestart = false;
-
-            try
+            // login items only necessary if nobody started them in this session, an earlier Roda included
+            if (EnvironmentHelper.IsAppRunningAsShell)
             {
-                isRestart = _options.CurrentValue.Restart;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError("Unable to read restart command line option: {Message}", ex.Message); // RodaPE change (card 423): no format-string use of the message
-            }
-
-#if !RODAPE
-            isRestart |= Watchdog.StartedAgain;
-#endif
-
-            if (EnvironmentHelper.IsAppRunningAsShell && !isRestart)
-            {
-                StartupRunner runner = new StartupRunner();
-                runner.Run();
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        StartupOnce.Run(
+                            () =>
+                            {
+                                _logger.LogInformation("Startup programs: started by Roda.");
+                                new StartupRunner().Run();
+                            },
+                            StartStartupFolders);
+                    }
+                    catch (Exception ex) { _logger.LogError(ex, "Startup programs: not started: {Message}", ex.Message); }   // nobody waits for this task
+                });
             }
 #endif
         }
+
+#if !DEBUG
+        private void StartStartupFolders()
+        {
+            _logger.LogInformation("Startup programs: the Startup folders by Roda, the rest by Windows.");
+            foreach (StartupEntry entry in StartupSnapshot.ReadLive())
+            {
+                if (entry.IsRegistry || !ShellHelper.IsFileVisible(entry.FilePath)) continue;
+                try { Process.Start(new ProcessStartInfo(entry.FilePath) { UseShellExecute = true })?.Dispose(); }
+                catch (Exception ex) { _logger.LogWarning("Startup programs: {File} did not start: {Message}", entry.FilePath, ex.Message); }
+            }
+        }
+#endif
 
         // RodaPE change (2 Dec 2026, card 430): OnSessionEnding and OnExit both ran the exit routine as async void, so it
         // ran twice, the process could end before it finished, and an error there was reported as a crash. Now it runs

@@ -807,9 +807,8 @@ namespace Roda.DynamicDesktop
 
             if (fileNames != null && _desktopManager.DesktopLocation != null && _fileWorker != null)
             {
-                _fileWorker.PerformOperation(isDropMove ? FileOperation.Move : FileOperation.Copy, 
-                    fileNames, 
-                    _desktopManager.DesktopLocation.Path);
+                if (isDropMove) FileInUse.Move(fileNames, _desktopManager.DesktopLocation.Path);
+                else _fileWorker.PerformOperation(FileOperation.Copy, fileNames, _desktopManager.DesktopLocation.Path);
 
                 e.Handled = true;
             }
