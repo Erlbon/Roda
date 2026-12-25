@@ -760,6 +760,27 @@ namespace Roda.Network.Tests
             Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
         }
 
+        /// <summary>The bar under a sound (RodaSeekBar) is a slider, so a click, the arrow keys and a screen reader move it. It is drawn as the
+        /// progress bar was: filled from the left in proportion to the place, inside its frame.</summary>
+        [Fact]
+        public void The_seek_bar_is_filled_in_proportion_to_its_place() => RailTrayTests.OnSta(() =>
+        {
+            _ = System.Windows.Application.Current ?? new System.Windows.Application();   // for the pack address below
+            var bar = new Slider { Width = 200, Height = 8, Maximum = 1 };
+            bar.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new System.Uri("pack://application:,,,/Roda.Common;component/Buttons.xaml") });
+            foreach (string brush in new[] { "RodaBarRise", "RodaBarLine", "RodaAccent", "RodaBarAmber" }) bar.Resources[brush] = System.Windows.Media.Brushes.Gray;
+            bar.Style = (Style)bar.FindResource("RodaSeekBar");
+            foreach (double place in new[] { 0, 0.25, 1 })
+            {
+                bar.Value = place;
+                bar.Measure(new Size(200, 8));
+                bar.Arrange(new Rect(0, 0, 200, 8));
+                bar.UpdateLayout();
+                var fill = ((Track)bar.Template.FindName("PART_Track", bar)).DecreaseRepeatButton;
+                Assert.Equal(198 * place, fill.ActualWidth, 1);   // the 200 wide bar less its 1 px frame on each side
+            }
+        });
+
         /// <summary>A flyout sits in a menu, and a menu closes on a click that nothing in it takes: beside a slider, on its name.</summary>
         [Fact]
         public void A_click_in_a_flyout_does_not_reach_the_menu_around_it() => RailTrayTests.OnSta(() =>
