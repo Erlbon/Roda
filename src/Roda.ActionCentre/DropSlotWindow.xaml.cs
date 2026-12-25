@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -61,7 +62,8 @@ namespace Roda.ActionCentre
 
     /// <summary>
     /// The drop edge (4257A): a drag held over the status panel opens this slot beside the rail, and what is let go there or in
-    /// the slot is kept. The icon on the rail is there while something is kept, and opens the slot again.
+    /// the slot is kept. The icon on the rail is there while something is kept, and opens the slot again. Files let go on the name of
+    /// a device are sent there (4258A) and not kept.
     /// </summary>
     public partial class DropSlotWindow : Window
     {
@@ -72,6 +74,15 @@ namespace Roda.ActionCentre
 
         /// <summary>A drag that only passes over the rail opens the slot; this closes it when the drag has left both.</summary>
         private readonly DispatcherTimer _dragLeft = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+
+        /// <summary>A phone wakes and a PC is switched off while the slot stands open.</summary>
+        private readonly DispatcherTimer _lookAgain = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+
+        private CancellationTokenSource _sending;
+        private bool _looking;
+        /// <summary>A send ended while the slot was closed: its icon stays until the slot has shown how it went.</summary>
+        private bool _unseen;
+        private Button _marked;
 
         private bool _openedByDrag, _draggingOut, _ending;
         private DropRow _pressed;
@@ -90,7 +101,22 @@ namespace Roda.ActionCentre
             _dragLeft.Tick += (s, e) => { _dragLeft.Stop(); if (_openedByDrag) Hide(); };
             _slot.Changed += OnSlotChanged;
             SizeChanged += (s, e) => PlaceBesideRail();
-            IsVisibleChanged += (s, e) => ShowRailButton();
+            _lookAgain.Tick += (s, e) => _ = LookForPlacesAsync();
+            IsVisibleChanged += (s, e) =>
+            {
+                if (IsVisible)
+                {
+                    _unseen = false;
+                    _lookAgain.Start();
+                    _ = LookForPlacesAsync();
+                }
+                else
+                {
+                    _lookAgain.Stop();
+                    if (_sending == null) Sending.Visibility = Visibility.Collapsed;
+                }
+                ShowRailButton();
+            };
             KeyDown += (s, e) => { if (e.Key == Key.Escape) Hide(); };
             ShowRows();
             ShowRailButton();
@@ -104,10 +130,11 @@ namespace Roda.ActionCentre
             Activate();
         }
 
-        /// <summary>The status panel is closing for good. Any other close (Alt+F4) only hides the slot.</summary>
+        /// <summary>The status panel is closing for good, and a send with it. Any other close (Alt+F4) only hides the slot.</summary>
         public void End()
         {
             _ending = true;
+            _sending?.Cancel();
             Close();
         }
 
@@ -136,15 +163,32 @@ namespace Roda.ActionCentre
             target.AllowDrop = true;
             target.PreviewDragOver += (s, e) =>
             {
+                if (OverPlaces(e, out Button place))
+                {
+                    Mark(place);
+                    _dragLeft.Stop();
+                    return;
+                }
+                Mark(null);
                 if (!Answer(e)) return;
                 _dragLeft.Stop();
                 if (IsVisible) return;
                 _openedByDrag = true;
                 Open();
             };
-            target.PreviewDragLeave += (s, e) => _dragLeft.Start();
+            target.PreviewDragLeave += (s, e) => { Mark(null); _dragLeft.Start(); };
             target.PreviewDrop += (s, e) =>
             {
+                if (OverPlaces(e, out Button place))
+                {
+                    Mark(null);
+                    if (place == null) return;
+                    _dragLeft.Stop();
+                    _openedByDrag = false;
+                    if (_draggingOut) e.Effects = DragDropEffects.None;   // out of the slot's own list: only what a program takes leaves it
+                    _ = SendAsync((SendPlace)place.DataContext, (string[])e.Data.GetData(DataFormats.FileDrop));
+                    return;
+                }
                 if (!Answer(e)) return;
                 _dragLeft.Stop();
                 _openedByDrag = false;
@@ -163,6 +207,82 @@ namespace Roda.ActionCentre
             e.Handled = true;
             return e.Effects != DragDropEffects.None;
         }
+
+        /// <summary>A drag over the names is answered here: files, on a device that can be reached, while nothing else is sent.</summary>
+        private bool OverPlaces(DragEventArgs e, out Button place)
+        {
+            place = null;
+            if (!(e.OriginalSource is Visual over) || !PlacesBox.IsAncestorOf(over)) return false;
+            if (_sending == null && e.Data.GetDataPresent(DataFormats.FileDrop))
+                for (DependencyObject up = over; up != PlacesBox && place == null; up = VisualTreeHelper.GetParent(up)) place = up as Button;
+            e.Effects = place == null ? DragDropEffects.None
+                : e.AllowedEffects.HasFlag(DragDropEffects.Copy) ? DragDropEffects.Copy : DropSlot.Answer(e.AllowedEffects);
+            e.Handled = true;
+            return true;
+        }
+
+        private void Mark(Button place)
+        {
+            if (_marked == place) return;
+            if (_marked != null) _marked.Tag = null;
+            if (place != null) place.Tag = "on";
+            _marked = place;
+        }
+
+        private async Task LookForPlacesAsync()
+        {
+            if (SendPlaces.Read == null || _looking) return;
+            _looking = true;
+            try
+            {
+                Task<IReadOnlyList<SendPlace>> reading = SendPlaces.Read();
+                if (!reading.IsCompleted && !Places.HasItems)
+                {
+                    Looking.Begin(SendPlaces.T("Looking for your devices"));
+                    Looking.Visibility = SendArea.Visibility = Visibility.Visible;
+                }
+                IReadOnlyList<SendPlace> places = await reading;
+                // only a change is drawn anew: a drag or the keyboard can be on a name
+                if (!places.Select(p => (p.Name, p.State, p.Address)).SequenceEqual(Places.Items.Cast<SendPlace>().Select(p => (p.Name, p.State, p.Address))))
+                    Places.ItemsSource = places;
+            }
+            finally
+            {
+                _looking = false;
+                Looking.End("");
+                Looking.Visibility = Visibility.Collapsed;
+                SendArea.Visibility = Places.HasItems || Sending.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        private void Place_Click(object sender, RoutedEventArgs e)
+        {
+            string[] files = List.SelectedItems.Cast<DropRow>().Where(r => r.Item.Kind == DropKind.File).Select(r => r.Item.Value).ToArray();
+            if (files.Length > 0) _ = SendAsync((SendPlace)((Button)sender).DataContext, files);
+            else
+            {
+                Sending.End(SendPlaces.T("Choose the files to send first."));
+                Sending.Visibility = Visibility.Visible;
+            }
+        }
+
+        private async Task SendAsync(SendPlace place, IReadOnlyList<string> files)
+        {
+            using var sending = new CancellationTokenSource();
+            _sending = sending;
+            Places.IsEnabled = false;
+            Sending.Begin("");
+            Sending.Visibility = StopSending.Visibility = Visibility.Visible;
+            string said = await SendPlaces.SendAsync(place, files, Sending.Step, sending.Token);
+            _sending = null;
+            Places.IsEnabled = true;
+            Sending.End(said);
+            StopSending.Visibility = Visibility.Collapsed;
+            _unseen = !IsVisible;
+            ShowRailButton();
+        }
+
+        private void StopSending_Click(object sender, RoutedEventArgs e) => _sending.Cancel();
 
         private void Open()
         {
@@ -183,7 +303,7 @@ namespace Roda.ActionCentre
 
         private void ShowRailButton()
         {
-            _railButton.Visibility = IsVisible || _slot.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _railButton.Visibility = IsVisible || _slot.Items.Count > 0 || _sending != null || _unseen ? Visibility.Visible : Visibility.Collapsed;
             IconFrame.SetOpen(_railButton, IsVisible);
             _railButton.UpdateLayout();
         }

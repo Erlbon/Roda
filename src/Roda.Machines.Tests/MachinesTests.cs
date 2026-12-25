@@ -696,6 +696,38 @@ namespace Roda.Machines.Tests
             Assert.Null(Tailscale.ParsePeers(null));
         }
 
+        // 4258A: files go only to one's own machines, whatever the others are called
+        [Fact]
+        public void OnlyMachinesOfTheSameOwnerAreMine()
+        {
+            var peers = Tailscale.ParsePeers(@"{""BackendState"":""Running"",""Self"":{""UserID"":7001},""Peer"":{
+                ""a"":{""HostName"":""laptop"",""DNSName"":""laptop.example.ts.net."",""UserID"":7001,""Online"":true,""TaildropTarget"":1,""TailscaleIPs"":[""100.64.0.5""]},
+                ""b"":{""HostName"":""laptop"",""DNSName"":""laptop-1.other.ts.net."",""UserID"":7002,""Online"":true,""TaildropTarget"":1,""TailscaleIPs"":[""100.64.0.6""]},
+                ""c"":{""HostName"":""server"",""UserID"":7001,""Tags"":[""tag:shared""],""Online"":true,""TailscaleIPs"":[""100.64.0.7""]},
+                ""d"":{""HostName"":""unknown"",""Online"":true,""TailscaleIPs"":[""100.64.0.8""]},
+                ""e"":{""HostName"":""tv"",""UserID"":7001,""Online"":true,""TaildropTarget"":7,""TailscaleIPs"":[""100.64.0.9""]}}}");
+            Assert.Equal(new[] { "100.64.0.5", "100.64.0.9" }, peers.Where(p => p.Mine).Select(p => p.Addresses[0]));
+            Assert.Equal(new[] { true, false }, peers.Where(p => p.Mine).Select(p => p.TakesFiles));
+            Assert.DoesNotContain(Tailscale.ParsePeers(TailnetJson), p => p.Mine);   // no owner given: not taken for one's own
+        }
+
+        [Theory]
+        [InlineData("100.64.0.5", "100.64.0.5:")]
+        [InlineData("fd7a::5", "[fd7a::5]:")]
+        public async Task AFileGoesToTailscaleAsOneArgumentAndAFailureIsToldInItsWords(string address, string target)
+        {
+            const string path = @"D:\Papers\-Kari's blåbær, 100% ""sure"".txt";
+            var peer = new TailscalePeer { HostName = "laptop", Addresses = { address } };
+            string[] sent = null;
+            var answer = (true, "");
+            Task<(string name, string error)> Send() => Tailscale.SendFileAsync(peer, path, default, (args, timeout, cancel) => { sent = args.ToArray(); return Task.FromResult(answer); });
+
+            Assert.Null((await Send()).error);
+            Assert.Equal(new[] { "file", "cp", path, target }, sent);
+            answer = (false, "# warning: laptop is not replying; trying anyway\ncan't send to laptop: peer is offline\n");
+            Assert.Equal((null, "can't send to laptop: peer is offline"), await Send());
+        }
+
         [Theory]
         [InlineData("nas", true)]
         [InlineData("NAS:2222", true)]
