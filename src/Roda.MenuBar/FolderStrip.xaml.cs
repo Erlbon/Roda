@@ -19,10 +19,10 @@ namespace Roda.MenuBar
     public partial class FolderStrip : Window
     {
         /// <summary>A folder in words.</summary>
-        public sealed class Line
+        public sealed class FolderLine
         {
             private readonly DialogFolder _folder;
-            public Line(DialogFolder folder) => _folder = folder;
+            public FolderLine(DialogFolder folder) => _folder = folder;
             public string From => DisplayString.Translate(_folder.From);
             public string Path => _folder.Path;
             public string Name => PathNames.LastPart(_folder.Path);
@@ -78,7 +78,7 @@ namespace Roda.MenuBar
             InitializeComponent();
             _box = box;
             Frame.IconData = "M3 6h6l2 2h10v11H3z";
-            Folders.ItemsSource = folders.Select(f => new Line(f)).ToList();
+            Folders.ItemsSource = folders.Select(f => new FolderLine(f)).ToList();
 
             _handle = new WindowInteropHelper(this).EnsureHandle();
             SetWindowLongPtr(_handle, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(_handle, GWL_EXSTYLE).ToInt64() | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW));
@@ -133,10 +133,18 @@ namespace Roda.MenuBar
         {
             if (_going) return;
             _going = true;
-            Refused.Visibility = Visibility.Collapsed;
-            string folder = ((Line)((FrameworkElement)sender).DataContext).Path;
-            bool went = await Task.Run(() => _box.GoTo(folder));
-            Refused.Visibility = went ? Visibility.Collapsed : Visibility.Visible;
+            Line.Visibility = Visibility.Collapsed;
+            string folder = ((FolderLine)((FrameworkElement)sender).DataContext).Path;
+            Task<bool> going = Task.Run(() => _box.GoTo(folder));
+            // a tenth of a second as a rule; many seconds when the folder's drive is slow or the box asks something
+            if (await Task.WhenAny(going, Task.Delay(300)) != going)
+            {
+                Line.Begin("Going to the folder...");
+                Line.Visibility = Visibility.Visible;
+            }
+            bool went = await going;
+            Line.End("The box did not go to that folder.");
+            Line.Visibility = went ? Visibility.Collapsed : Visibility.Visible;
             _going = false;
         }
 
