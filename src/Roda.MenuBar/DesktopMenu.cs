@@ -181,8 +181,8 @@ namespace Roda.MenuBar
                 : ScreenDesktops.Current?.Active == true || _service.Desktops.Any(d => d.Number > _service.Desktops.Count)
                 ? $"{current.DisplayName} (desktop {current.Number}). Turn the mouse wheel here to change this screen's desktop."
                 : $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.");
-            _rootTip.Content = about;
-            AutomationProperties.SetName(_root, about);
+            _rootTip.SetBinding(ContentControl.ContentProperty, new Binding { Source = about });   // bound, so the name in it is not looked up
+            AccessibleNames.Say(_root, about);
         }
 
         private TextBlock _name;
