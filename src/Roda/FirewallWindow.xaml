@@ -27,7 +27,7 @@
             </StackPanel>
             <load:WaitLine x:Name="Line" Margin="8,0,12,0" MinHeight="26" />
         </DockPanel>
-        <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="8,8,8,0" Opacity="0.7" FontSize="12"
+        <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="8,8,8,0" Opacity="0.7" FontSize="{DynamicResource NoteFontSize}"
                    Text="Store apps and Windows' services are not in the list. A switch is for that one file: a helper program it starts goes by its own rules. Windows asks for administrator rights at each change." />
         <Grid DockPanel.Dock="Top" Margin="16,0,34,4">
             <Grid.ColumnDefinitions>
@@ -50,7 +50,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Back" Background="Transparent" Padding="8,6">
+                                <Border x:Name="Back" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="5,6,8,6">
                                     <Grid ToolTip="{Binding Path}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="26" />
@@ -62,9 +62,9 @@
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <DockPanel>
                                                 <TextBlock Text="{Binding Name}" />
-                                                <TextBlock Text="{Binding Folder}" Opacity="0.6" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                <TextBlock Text="{Binding Folder}" Opacity="0.6" FontSize="{DynamicResource NoteFontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="12,0,0,0" />
                                             </DockPanel>
-                                            <TextBlock x:Name="Note" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="Note" Text="{Binding Note}" FontSize="{DynamicResource NoteFontSize}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         </StackPanel>
                                         <CheckBox Grid.Column="2" Style="{StaticResource RodaSwitch}" FocusVisualStyle="{DynamicResource RodaSwitchFocus}"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding OnlineSpoken}"
@@ -79,10 +79,11 @@
                                         <Setter TargetName="Note" Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListHover}" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonPressedBackground}" />
+                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListChosen}" />
+                                        <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -94,7 +95,7 @@
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="8,12,0,4" />
+                            <TextBlock Text="{Binding Name}" FontSize="{DynamicResource LargeFontSize}" FontWeight="SemiBold" Margin="8,12,0,4" />
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
                 </GroupStyle>

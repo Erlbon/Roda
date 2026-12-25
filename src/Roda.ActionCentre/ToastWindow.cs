@@ -30,9 +30,9 @@ namespace Roda.ActionCentre
 
             var stripe = new Border { Width = 6, Background = AlertItem.ColourBrush(alert.Colour) };
             var text = new StackPanel { Margin = new Thickness(12, 10, 12, 10) };
-            text.Children.Add(Line(alert.Source, 11, "RodaBarMuted"));
-            text.Children.Add(Line(alert.Title, 14, "RodaBarText"));
-            if (!string.IsNullOrEmpty(alert.Message)) text.Children.Add(Line(alert.Message, 12, "RodaBarMuted"));
+            text.Children.Add(Line(alert.Source, Roda.Common.RodaFonts.SmallSize, "RodaBarMuted"));
+            text.Children.Add(Line(alert.Title, Roda.Common.RodaFonts.LargeSize, "RodaBarText"));
+            if (!string.IsNullOrEmpty(alert.Message)) text.Children.Add(Line(alert.Message, Roda.Common.RodaFonts.NoteSize, "RodaBarMuted"));
 
             var row = new DockPanel();
             DockPanel.SetDock(stripe, Dock.Left);

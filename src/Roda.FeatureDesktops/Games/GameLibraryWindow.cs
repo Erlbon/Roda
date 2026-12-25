@@ -49,7 +49,7 @@ namespace Roda.FeatureDesktops.Games
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
         private readonly WrapPanel _row = new WrapPanel { Margin = new Thickness(24, 8, 24, 18) };
         private readonly ScrollViewer _rowScroll;
-        private readonly TextBlock _empty = new TextBlock { Foreground = Text, FontSize = 16, TextWrapping = TextWrapping.Wrap };
+        private readonly TextBlock _empty = new TextBlock { Foreground = Text, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap };
         private readonly StackPanel _emptyButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
         private readonly StackPanel _emptyPanel = new StackPanel();
         private readonly Grid _content;
@@ -170,7 +170,7 @@ namespace Roda.FeatureDesktops.Games
             ShowActivated = false;
             Background = Back;
             Foreground = Text;
-            FontSize = 13;
+            FontSize = Roda.Common.RodaFonts.MediumSize;
             Focusable = true;
 
             var root = new Grid();
@@ -359,7 +359,7 @@ namespace Roda.FeatureDesktops.Games
                 _hero.Children.Add(new Image { Source = logo, MaxHeight = 140, MaxWidth = 520, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
             else
             {
-                var name = new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) };
+                var name = new TextBlock { Text = g.Name, FontSize = Roda.Common.RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) };
                 AutoTranslate.SetKeep(name, true);
                 _hero.Children.Add(name);
             }
@@ -370,7 +370,7 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            var name = new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text };
+            var name = new TextBlock { Text = g.Name, FontSize = Roda.Common.RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Text };
             AutoTranslate.SetKeep(name, true);
             _line.Children.Add(name);
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
@@ -433,7 +433,6 @@ namespace Roda.FeatureDesktops.Games
                 Margin = new Thickness(0, 0, 8, 0),
                 IsEnabled = enabled,
                 Focusable = false,
-                FontWeight = action == GameAction.Play ? FontWeights.SemiBold : FontWeights.Normal,
             };
             b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => ActionAsked?.Invoke(g, action);
@@ -448,7 +447,6 @@ namespace Roda.FeatureDesktops.Games
                 Padding = new Thickness(14, 5, 14, 5),
                 Margin = new Thickness(0, 0, 8, 0),
                 Focusable = false,
-                FontWeight = store ? FontWeights.Normal : FontWeights.SemiBold,
             };
             b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => SteamAsked?.Invoke(store);
@@ -471,7 +469,7 @@ namespace Roda.FeatureDesktops.Games
                     inner = new Border
                     {
                         Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70),
-                        Child = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) },
+                        Child = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) },
                     };
                     AutoTranslate.SetKeep(inner, true);
                 }

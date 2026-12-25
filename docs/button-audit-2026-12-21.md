@@ -11,7 +11,7 @@ keyboard focus is the accent frame (`RodaBarAmber`), disabled is dimmed, corners
 
 | Class | Control | Use | Rest | Selected / on |
 |---|---|---|---|---|
-| `RodaButton` | Button | an action: Edit, Install programs, Check for updates, OK, Cancel | box, `RodaBarRise` + `RodaBarLine` | default button: accent frame |
+| `RodaButton` | Button | an action: Edit, Install programs, Check for updates, OK, Cancel | box, `RodaBarRise` + `RodaBarLine` | default button: accent frame and bold text (4335A) |
 | `RodaButtonHot` | Button | the action to press now | as above, accent text and frame | |
 | `RodaToggle` | ToggleButton | an action that stays on: Edit, a day of an alarm, a filter | as `RodaButton` | accent fill |
 | `RodaSegment` | Button | one of a set (Groups / A to Z, tabs, flat text buttons, rows); `Tag="sel"` marks the one shown | flat | pushed in |
