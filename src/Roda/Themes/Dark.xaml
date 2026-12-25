@@ -5,7 +5,7 @@
   Saved in settings.json as "Default" ("Ianitor" in the PE build) until Ianitor pins a RodaPE built after this
   change (ThemeNames). A saved Default, Cairo, Ianitor, Fade, Flat, Flat Accent, White or MiniMeow is Dark.
   Palette: slate #171C27, slate-dark #12171F, slate-rise #1E2535, line #313B4F, amber #E8A33D; text #E6E9EF,
-  subtext #9AA4B5.
+  subtext #ABB5C5.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -9,14 +9,14 @@
     </ResourceDictionary.MergedDictionaries>
     <Style x:Key="FlyoutButton" TargetType="Button" BasedOn="{StaticResource RodaButton}">
         <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{DynamicResource MediumFontSize}" />
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Padding" Value="11,4,11,4" />
     </Style>
     <!-- the button to press now (a 169.254 address, a sign-in page, Wi-Fi switched off) -->
     <Style x:Key="FlyoutButtonHot" TargetType="Button" BasedOn="{StaticResource RodaButtonHot}">
         <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{DynamicResource MediumFontSize}" />
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Padding" Value="11,4,11,4" />
     </Style>

@@ -18,7 +18,7 @@
     ShowActivated="False"
     Background="{DynamicResource RodaSurfaceBack}"
     FontFamily="{DynamicResource GlobalFontFamily}"
-    FontSize="13.5"
+    FontSize="{DynamicResource MediumFontSize}"
     Foreground="{DynamicResource RodaBarText}">
     <Window.Resources>
         <!-- Roda change (3 Dec 2026): the palette moved to the theme (Themes/Default.xaml has the Ianitor values as
@@ -136,8 +136,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
-                        <Border Background="{DynamicResource RodaBarText}" CornerRadius="6" MinWidth="12" Height="12" Padding="2,0">
-                            <TextBlock Text="{Binding TitleNumber}" FontSize="9" FontWeight="Bold" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarPanel}"
+                        <Border Background="{DynamicResource RodaBarText}" CornerRadius="7" MinWidth="14" Height="14" Padding="2,0">
+                            <TextBlock Text="{Binding TitleNumber}" FontSize="{DynamicResource SmallFontSize}" FontWeight="Bold" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarPanel}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                     </ControlTemplate>
@@ -180,9 +180,9 @@
                         <ContentControl Style="{StaticResource RodaBarTitleNumber}" Margin="0,-6,-6,0" />
                     </Grid>
                     <StackPanel x:Name="texts" Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="13.5" />
+                        <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource MediumFontSize}" />
                         <!-- Roda change (3 Dec 2026, 842B): nothing, the file name or the full path (Settings.RodaBarProgramText). -->
-                        <TextBlock x:Name="file" Text="{Binding ProgramText}" TextTrimming="CharacterEllipsis" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                        <TextBlock x:Name="file" Text="{Binding ProgramText}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" Margin="0,-1,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -341,8 +341,8 @@
                         <ContentControl Style="{StaticResource RodaBarTitleNumber}" Margin="0,-6,-6,0" />
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontSize="13.5" />
-                        <TextBlock Text="{Binding ListMetaText, Mode=OneWay}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontSize="{DynamicResource MediumFontSize}" />
+                        <TextBlock Text="{Binding ListMetaText, Mode=OneWay}" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Button Grid.Column="2" AutomationProperties.Name="Close window" Style="{StaticResource RodaBarCloseButton}" Margin="6,0,0,0" VerticalAlignment="Center"
                             Click="EntryClose_Click" />
@@ -400,10 +400,10 @@
                             <ContentControl Style="{StaticResource RodaBarTitleNumber}" Margin="0,-4,-6,0" />
                         </Grid>
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                   MaxHeight="34" TextAlignment="Center" Margin="0,8,0,0" FontSize="13.5" />
-                        <TextBlock Text="{Binding TileProgramText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                                   MaxHeight="34" TextAlignment="Center" Margin="0,8,0,0" FontSize="{DynamicResource MediumFontSize}" />
+                        <TextBlock Text="{Binding TileProgramText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" />
-                        <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                        <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" />
                     </StackPanel>
                 </Grid>
@@ -450,7 +450,7 @@
     <!-- 1878B (6 Dec 2026): the window carries the colour (RodaSurfaceBack, at the theme's see-through step); a second
          coat here would make a see-through bar solid again -->
     <deco:DecoBorder Rule="{DynamicResource RodaBarLine}" BorderBrush="{DynamicResource RodaBarLine}" Background="Transparent"
-            TextElement.Foreground="{DynamicResource RodaBarText}" TextElement.FontFamily="{DynamicResource GlobalFontFamily}" TextElement.FontSize="13.5">
+            TextElement.Foreground="{DynamicResource RodaBarText}" TextElement.FontFamily="{DynamicResource GlobalFontFamily}" TextElement.FontSize="{DynamicResource MediumFontSize}">
         <!-- the line faces the desktop: along the top edge with the bar at the screen's foot, along the bottom edge at its head -->
         <deco:DecoBorder.Style>
             <Style TargetType="{x:Type deco:DecoBorder}">
@@ -521,7 +521,7 @@
                                 <!-- 2883A (13 Dec 2026): headings stay plain text; accent is kept for active/focus/running -->
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarText}" />
-                                    <TextBlock x:Name="txtSwitchHead" Text="Switch to a window" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
+                                    <TextBlock x:Name="txtSwitchHead" Text="Switch to a window" Margin="7,0,0,0" FontWeight="Bold" FontSize="{DynamicResource LargeFontSize}"
                                                Foreground="{DynamicResource RodaBarText}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </DockPanel>
@@ -552,7 +552,7 @@
                         <Border Margin="4,2,4,6" Padding="0,0,0,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconWindows}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarText}" />
-                                <TextBlock x:Name="txtListHead" Text="Open windows" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
+                                <TextBlock x:Name="txtListHead" Text="Open windows" Margin="7,0,0,0" FontWeight="Bold" FontSize="{DynamicResource LargeFontSize}"
                                            Foreground="{DynamicResource RodaBarText}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
