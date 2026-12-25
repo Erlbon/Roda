@@ -1,6 +1,6 @@
 // Roda addition (new file, 25 Dec 2026, card 4278A). Licensed under the Apache License 2.0.
 // What an uninstalled program left behind: what is offered and what never is, and that what goes to the quarantine comes back
-// as it was. The folders are in the system temp folder and the keys under HKCU\Software\RodaLeftoverTests; each test removes its
+// as it was. The folders are in the system temp folder and the keys under HKCU\Software, named RodaLeftoverTests; each test removes its
 // own. Nothing else on the PC is read or changed.
 using System;
 using System.Collections.Generic;
@@ -289,6 +289,27 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal(before.Access, after.Access);
             Assert.Equal(rightsBelow, RightsBelow());
             Assert.Empty(_quarantine.List());
+        }
+
+        [Fact]
+        public void A_key_directly_under_Software_goes_and_comes_back()
+        {
+            string path = @"HKCU\Software\RodaLeftoverTests-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(path.Substring(5) + @"\below")) k.SetValue("Volume", 5);
+                KeyTree before = KeyTree.Read(path);
+
+                Assert.Null(_quarantine.Take(new Leftover("Old Player", path, true, Sureness.VerySure, "same name as the program")));
+                Assert.Null(KeyTree.Read(path));
+
+                Assert.Null(_quarantine.PutBack(_quarantine.List().Single()));
+                Assert.True(KeyTree.Read(path).IsSameAs(before));
+            }
+            finally
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(path.Substring(5), throwOnMissingSubKey: false);
+            }
         }
 
         [Theory]

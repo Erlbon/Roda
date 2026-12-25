@@ -143,7 +143,8 @@ namespace Roda.AppGrabber
             var (hive, below) = Split(path);
             string[] names = below.Split('\\');
             RegistryKey key;
-            using (hive) key = hive.OpenSubKey(names[0]);
+            // the handle may only read, which is enough to delete a key in it; a RegistryKey that was opened for reading refuses that itself
+            using (hive) key = hive.OpenSubKey(names[0]) is RegistryKey first ? RegistryKey.FromHandle(first.Handle, RegistryView.Registry64) : null;
             for (int i = 1; key != null && i < names.Length; i++)
             {
                 RegistryKey next;
