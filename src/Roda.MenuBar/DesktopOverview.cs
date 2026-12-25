@@ -16,6 +16,8 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
+using Microsoft.Win32;
 using Roda.ActionCentre;
 using Roda.Common;
 using Roda.Common.Localization;
@@ -237,8 +239,22 @@ namespace Roda.MenuBar
         public static void Toggle(string device)
         {
             if (_open != null) { _open.Dismiss(); return; }
-            _open = new DesktopOverview(Screen.AllScreens.FirstOrDefault(s => s.DeviceName == device) ?? Screen.FromPoint(System.Windows.Forms.Cursor.Position));
-            _open.Open();
+            OrClose(() =>
+            {
+                _open = new DesktopOverview(Screen.AllScreens.FirstOrDefault(s => s.DeviceName == device) ?? Screen.FromPoint(System.Windows.Forms.Cursor.Position));
+                _open.Open();
+            });
+        }
+
+        /// <summary>A screen or a desktop can go while it is read: then the overview closes, and the next Win+Tab opens a new one.</summary>
+        private static void OrClose(Action draw)
+        {
+            try { draw(); }
+            catch (Exception ex)
+            {
+                ShellLogger.Error("Overview: closed, it could not be drawn", ex);
+                _open?.CloseOnce();
+            }
         }
 
         private DesktopOverview(Screen screen)
@@ -271,13 +287,21 @@ namespace Roda.MenuBar
             Build();
             _service.Changed += OnChanged;
             ScreenDesktops.Changed += OnChanged;
+            SystemEvents.DisplaySettingsChanged += OnScreensChanged;
+            Deactivated += (s, e) => CloseUnlessInFront();
             Show();
             Place();   // WPF puts a window where it thinks best when it shows it
+            // as for the Programs menu: Windows gives the foreground only to the process behind the latest input, and the Win key
+            // may have been let go in another program since. A key no keyboard has
+            keybd_event(0xFF, 0, 0, IntPtr.Zero);
+            keybd_event(0xFF, 0, KEYEVENTF_KEYUP, IntPtr.Zero);
             Activate();
             _board.TakeKeyboard();
-            // hiding inside the click that took the keyboard would cancel that click
-            Deactivated += (s, e) => Dispatcher.BeginInvoke(new Action(() => { if (!IsActive) CloseOnce(); }), DispatcherPriority.ApplicationIdle);
+            CloseUnlessInFront();   // refused the foreground, it would lie over everything and hear no key
         }
+
+        /// <summary>Later: closing inside the click that took the keyboard would cancel that click.</summary>
+        private void CloseUnlessInFront() => Dispatcher.BeginInvoke(new Action(() => { if (!IsActive) CloseOnce(); }), DispatcherPriority.ApplicationIdle);
 
         private void Place()
         {
@@ -287,13 +311,18 @@ namespace Roda.MenuBar
 
         private double Scale => GetDpiForWindow(_hwnd) / 96.0;
 
-        private void OnChanged(object sender, EventArgs e) => IconFrame.KeepKeyboard(this, Build);
+        private void OnChanged(object sender, EventArgs e) => Rebuild();
+
+        private void Rebuild() => OrClose(() => IconFrame.KeepKeyboard(this, Build));
+
+        private void OnScreensChanged(object sender, EventArgs e) => CloseOnce();
 
         protected override void OnClosed(EventArgs e)
         {
             _open = null;
             _service.Changed -= OnChanged;
             ScreenDesktops.Changed -= OnChanged;
+            SystemEvents.DisplaySettingsChanged -= OnScreensChanged;
             Clear();
             base.OnClosed(e);
         }
@@ -416,6 +445,7 @@ namespace Roda.MenuBar
 
         private void GoTo(IntPtr h)
         {
+            if (!IsWindow(h)) { Rebuild(); return; }   // closed since it was drawn
             OpenWindows.GoTo(h);
             CloseOnce();
         }
@@ -432,10 +462,13 @@ namespace Roda.MenuBar
 
         private void Move(IntPtr h, DesktopInfo to)
         {
-            if (Own) { ScreenDesktops.Current.MoveWindow(h, to.Id); return; }
-            _service.MoveWindow(h, to);
+            if (IsWindow(h))
+            {
+                if (Own) { ScreenDesktops.Current.MoveWindow(h, to.Id); return; }
+                _service.MoveWindow(h, to);
+            }
             // the list of desktops is the same as before, so the service tells nobody
-            IconFrame.KeepKeyboard(this, Build);
+            Rebuild();
         }
 
         /// <summary>The picture of a dragged window goes with the pointer, as small as on a desktop, and over the others.</summary>
@@ -456,12 +489,14 @@ namespace Roda.MenuBar
             ShowPicture(h, new Rect(new Point(pointer.X - small.Width / 2, pointer.Y - small.Height / 2), small));
         }
 
-        private const uint SWP_NOACTIVATE = 0x10;
+        private const uint SWP_NOACTIVATE = 0x10, KEYEVENTF_KEYUP = 2;
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
 
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr h);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extraInfo);
     }
 }
 #endif
