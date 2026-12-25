@@ -47,6 +47,11 @@ namespace Roda.Infrastructure.ObjectModel
             }
         }
 
+        // Roda addition (25 Dec 2026, 4276A)
+        internal bool HasOldScale => ScreenScale.IsOld(DpiScale, Screen.HMonitor);
+
+        internal void FollowScale() => ScreenScale.Follow(Handle, DpiScale, Screen.HMonitor);
+
         protected override void SetScreenProperties(ScreenSetupReason reason)
         {
             WindowManagerEventReason rodaReason;

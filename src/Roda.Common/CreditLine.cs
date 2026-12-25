@@ -25,6 +25,7 @@ namespace Roda.Common
             ["SyncClipboard"] = new("SyncClipboard", "JericX", "https://github.com/Jeric-X/SyncClipboard"),
             ["QRCoder"] = new("QRCoder", "Raffael Herrmann, Shane Krueger", "https://github.com/Shane32/QRCoder"),
             ["PowerPlanHub"] = new("PowerPlanHub", "neonekki", "https://github.com/neonekki/PowerPlanHub"),
+            ["DisplayProfileManager"] = new("DisplayProfileManager", "zac15987", "https://github.com/zac15987/DisplayProfileManager"),
             ["WSA-Next"] = new("WSA-Next", "Marek Wesołowski", "https://github.com/wesmar/wsa-next"),
         };
 

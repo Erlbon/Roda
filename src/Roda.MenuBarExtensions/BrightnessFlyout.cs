@@ -40,6 +40,9 @@ namespace Roda.MenuBarExtensions
         /// <summary>Raised on the UI thread with the screens read, or after one was written.</summary>
         public event Action<List<ScreenMonitor>> Read;
 
+        /// <summary>"Screens" was pressed; the item closes the flyout and opens the window (4276A).</summary>
+        public event Action ScreensRequested;
+
         public BrightnessFlyout()
         {
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
@@ -78,6 +81,9 @@ namespace Roda.MenuBarExtensions
 
             var windowsPage = new Button { Style = (Style)FindResource("FlyoutButton"), HorizontalAlignment = HorizontalAlignment.Left, Content = "Open Windows' Night light settings" };
             windowsPage.Click += (s, e) => OpenWindowsPage();
+            var screens = new Button { Style = (Style)FindResource("FlyoutButton"), Content = "Screens", ToolTip = "Resolution, order and saved sets" };
+            PowerPlanFlyout.OnRelease(screens, () => ScreensRequested?.Invoke());
+            var foot = new WrapPanel { Children = { screens, windowsPage } };
             var body = new StackPanel();
             body.Children.Add(_rows);
             body.Children.Add(night);
@@ -88,7 +94,7 @@ namespace Roda.MenuBarExtensions
                 Title = "Brightness",
                 ShowClose = true,
                 Body = body,
-                Foot = windowsPage,
+                Foot = foot,
                 Credit = new Roda.Common.CreditLine { Credit = "Monitorian" },
             };
             _wait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) => Write(), Dispatcher) { IsEnabled = false };
