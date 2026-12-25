@@ -117,6 +117,7 @@ namespace Roda.Common
 
         private static readonly SecurityIdentifier LocalSystem = new(WellKnownSidType.LocalSystemSid, null);
         private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
+        private static readonly SecurityIdentifier Users = new(WellKnownSidType.BuiltinUsersSid, null);
         private static readonly SecurityIdentifier TrustedInstaller = new("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464");
 
         // Everything that lets a file or folder be changed, replaced or taken over, with the generic forms Windows keeps
@@ -149,6 +150,46 @@ namespace Roda.Common
                 return IsProtected(check) && IsProtected(PathOf(part, TagFile)) && File.ReadAllText(PathOf(part, TagFile)) == tag;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return false; }
+        }
+
+        // ---- a folder for what an administrator step keeps ----------------------------------------------------------------
+
+        /// <summary>For a step that already runs as administrator: the folder <paramref name="name"/> in %ProgramFiles%\Roda,
+        /// made when it is not there, which everyone can read and only administrators and SYSTEM can write. One that somebody
+        /// else made or may write to, or a link, is not used and not repaired, since what lies in it may be theirs: throws.</summary>
+        public static string Locked(string name) => Locked(name, Root, AccessProblemOf, Lock);
+
+        internal static string Locked(string name, string root, Func<string, string> accessProblem, Action<string> lockFolder)
+        {
+            static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+            string folder = Path.Combine(root, name);
+            // the root itself is locked again, as the install step does: the search helper's setup may have made it with the rights of Program Files
+            if (!Directory.Exists(root) || (!IsLink(root) && accessProblem(root) != null)) lockFolder(root);
+            if (!Directory.Exists(folder)) lockFolder(folder);
+            foreach (string path in new[] { root, folder })
+            {
+                string problem = IsLink(path) ? "a link, not a folder" : accessProblem(path);
+                if (problem != null) throw new IOException($"Not done: only administrators may be able to write to {path}, and that is not so: {problem}.");
+            }
+            return folder;
+        }
+
+        private static void Lock(string folder)
+        {
+            var info = new DirectoryInfo(folder);
+            if (info.Exists) info.SetAccessControl(LockedRights());
+            else info.Create(LockedRights());
+        }
+
+        /// <summary>The same rights as Lock-Folder in the elevated script.</summary>
+        internal static DirectorySecurity LockedRights()
+        {
+            var rights = new DirectorySecurity();
+            rights.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            rights.SetOwner(Administrators);
+            foreach (var (sid, right) in new[] { (LocalSystem, FileSystemRights.FullControl), (Administrators, FileSystemRights.FullControl), (Users, FileSystemRights.ReadAndExecute) })
+                rights.AddAccessRule(new FileSystemAccessRule(sid, right, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+            return rights;
         }
 
         // ---- making it ----------------------------------------------------------------------------------------------------

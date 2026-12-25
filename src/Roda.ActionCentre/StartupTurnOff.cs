@@ -2,7 +2,8 @@
 // Turn off, and Undo, for the entries of the Startup list: a Run-key value is taken out of its key, a startup-folder file
 // or a browser add-on (its folder or file) is moved to a quarantine folder, a Windows proxy setting is switched off, a service is set to Disabled, a scheduled task is disabled. Every one is written to a
 // log first, so Undo still works after Roda restarts. Spoke-Vigil only reads; it names where each entry lives.
-// Needs administrator rights for the all-users places, services and most tasks (3226A, the button for that, is not built).
+// Needs administrator rights for the all-users places, services and most tasks (3226A, StartupAdmin). What is turned off
+// with those rights has a list and a quarantine of its own that only administrators can write (4315A).
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -10,8 +11,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security;
+using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
+using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Places;
 
 namespace Roda.ActionCentre
@@ -20,6 +24,10 @@ namespace Roda.ActionCentre
     public sealed class TurnedOff
     {
         public string Id { get; set; }
+        /// <summary>Names this one line of the list; null in a line from before 4315A.</summary>
+        public string Key { get; set; }
+        /// <summary>Whose HKCU it was (a SID): everyone on the PC shares the protected list. Null for what is not in HKCU.</summary>
+        public string User { get; set; }
         public string Kind { get; set; }
         public string Where { get; set; }
         public string Name { get; set; }
@@ -33,8 +41,12 @@ namespace Roda.ActionCentre
 
     public sealed class StartupTurnOffLog
     {
+        /// <summary>The folder in %ProgramFiles%\Roda that holds the list and the files of what was turned off as administrator.</summary>
+        public const string ProtectedPlace = "StartupTurnedOff";
+
         private readonly string _path;
         private readonly List<TurnedOff> _items;
+        private bool _unreadable;
 
         public StartupTurnOffLog(string path)
         {
@@ -43,11 +55,16 @@ namespace Roda.ActionCentre
             if (File.Exists(path))
             {
                 try { _items = JsonSerializer.Deserialize<List<TurnedOff>>(File.ReadAllText(path)) ?? new List<TurnedOff>(); }
-                catch (JsonException) { _items = new List<TurnedOff>(); File.Move(path, path + ".bad", true); }   // kept aside, not overwritten
+                catch (JsonException) { _items = new List<TurnedOff>(); _unreadable = true; }
             }
         }
 
         public static StartupTurnOffLog Default() => new StartupTurnOffLog(RodaFolder.InLocalData("StartupTurnedOff.json"));
+
+        public static StartupTurnOffLog In(string protectedFolder) => new StartupTurnOffLog(Path.Combine(protectedFolder, "list.json"));
+
+        /// <summary>What was turned off as administrator, to show. Only the administrator step writes it.</summary>
+        public static StartupTurnOffLog Protected() => In(Path.Combine(ProtectedFolder.Root, ProtectedPlace));
 
         public IReadOnlyList<TurnedOff> Items => _items;
 
@@ -55,13 +72,19 @@ namespace Roda.ActionCentre
 
         public void Remove(TurnedOff t) { _items.Remove(t); Save(); }
 
-        private void Save() => Roda.Common.Helpers.AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_items));
+        private void Save()
+        {
+            if (_unreadable) File.Move(_path, _path + ".bad", true);   // kept aside, not overwritten
+            _unreadable = false;
+            Roda.Common.Helpers.AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_items));
+        }
     }
 
     public static class StartupTurnOff
     {
         public const string NeedsAdmin = "This needs administrator rights. Start Roda as administrator to turn it off.";
         public const string CloseBrowser = "Close the browser first.";
+        public const string MoveItYourself = "Roda moves files as administrator only out of the startup folder for everyone on this PC. You can move this one away yourself.";
 
         public static bool CanTurnOff(StartupListItem item) => item.OffKind != null;
 
@@ -69,10 +92,66 @@ namespace Roda.ActionCentre
         public static bool IsRiskyDriver(StartupListItem item) =>
             item.OffKind == "service" && (item.OffName == "0" || item.OffName == "1");
 
-        /// <summary>Null when it worked, else what went wrong in plain words.</summary>
-        public static string TurnOff(StartupListItem item, StartupTurnOffLog log, string quarantineFolder)
+        /// <summary>False for a file whose place comes from the user's own folders or settings (a browser's profile, the user's
+        /// startup folder): any program of the user's can point such a path at something else, so it is never moved as administrator.</summary>
+        public static bool AdministratorMay(StartupListItem item, string everyonesStartup) =>
+            item.OffKind == "startup-file" ? string.Equals(Path.GetDirectoryName(item.OffWhere), everyonesStartup, StringComparison.OrdinalIgnoreCase)
+            : !IsBrowserAddOn(item.OffKind);
+
+        public static string EveryonesStartup => Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
+
+        private static string Me()
         {
-            var t = new TurnedOff { Id = item.Id, Kind = item.OffKind, Where = item.OffWhere, Name = item.OffName, Title = item.Name, When = DateTime.Now };
+            using var me = WindowsIdentity.GetCurrent();
+            return me.User.Value;
+        }
+
+        /// <summary>False for an entry in another user's HKCU.</summary>
+        public static bool IsMine(TurnedOff t) => t.User == null || t.User == Me();
+
+        /// <summary>Where an entry of the user's own list stood, for one that only an administrator can put back: such a list is
+        /// never put back from with administrator rights (4315A).</summary>
+        public static string ByHand(TurnedOff t)
+        {
+            var lines = new List<string>
+            {
+                AutoTranslate.Text("Only an administrator can put this back, and it is not in the list that only administrators can write. So Roda does not put it back. You can do it by hand:"),
+                "",
+            };
+            void Line(string english, string value) => lines.Add(AutoTranslate.Text(english) + " " + value);
+            void Value(string key, string name, string data, string kind)
+            {
+                Line("Registry key:", key);
+                Line("Value name:", name);
+                Line("Value data:", data);
+                Line("Value type:", kind);
+            }
+            switch (t.Kind)
+            {
+                case "run-value":
+                case "proxy":
+                    Value(t.Where, t.Name, t.Data, t.Extra);
+                    break;
+                case "service":
+                    Value(@"HKLM\" + ServiceKey(t.Where), "Start", t.Data, nameof(RegistryValueKind.DWord));
+                    break;
+                case "task":
+                    Line("Switch this task on in Windows' Task Scheduler:", t.Where);
+                    break;
+                default:
+                    Line("The file is here now:", t.Extra);
+                    Line("It stood here:", t.Data);
+                    break;
+            }
+            return string.Join(Environment.NewLine, lines);
+        }
+
+        /// <summary>Null when it worked, else what went wrong in plain words.</summary>
+        /// <param name="asAdministrator">The log and the quarantine folder are the protected ones.</param>
+        public static string TurnOff(StartupListItem item, StartupTurnOffLog log, string quarantineFolder, bool asAdministrator = false)
+        {
+            var t = new TurnedOff { Id = item.Id, Key = Guid.NewGuid().ToString("N"), Kind = item.OffKind, Where = item.OffWhere, Name = item.OffName, Title = item.Name, When = DateTime.Now };
+            if (t.Where != null && t.Where.StartsWith("HKCU", StringComparison.Ordinal)) t.User = Me();
             try
             {
                 switch (item.OffKind)
@@ -104,7 +183,8 @@ namespace Roda.ActionCentre
                         t.Data = from;
                         t.Extra = dest;
                         log.Add(t);
-                        Move(from, dest, isFolder);
+                        if (asAdministrator) CopyAndDelete(from, dest);
+                        else Move(from, dest, isFolder);
                         return null;
                     }
                     case "proxy":
@@ -159,8 +239,17 @@ namespace Roda.ActionCentre
             else File.Move(from, to, overwrite: true);
         }
 
+        // A moved file keeps who may write to it and stays open to whoever had it open; a new one gets the rights of its folder.
+        private static void CopyAndDelete(string from, string to)
+        {
+            File.Copy(from, to, overwrite: true);
+            File.SetAttributes(from, FileAttributes.Normal);
+            File.Delete(from);
+        }
+
         /// <summary>Null when it worked, else what went wrong in plain words.</summary>
-        public static string Undo(TurnedOff t, StartupTurnOffLog log)
+        /// <param name="asAdministrator">The entry comes from the protected list.</param>
+        public static string Undo(TurnedOff t, StartupTurnOffLog log, bool asAdministrator = false)
         {
             try
             {
@@ -181,7 +270,8 @@ namespace Roda.ActionCentre
                         if (!isFolder && !File.Exists(t.Extra)) return "The quarantined file could not be found.";
                         if (isFolder && Directory.Exists(t.Data)) return "The browser has put something in the add-on's place; remove that first.";
                         Directory.CreateDirectory(Path.GetDirectoryName(t.Data));
-                        Move(t.Extra, t.Data, isFolder);
+                        if (asAdministrator) CopyAndDelete(t.Extra, t.Data);
+                        else Move(t.Extra, t.Data, isFolder);
                         break;
                     }
                     case "service":
@@ -235,7 +325,9 @@ namespace Roda.ActionCentre
             p.StandardOutput.ReadToEnd();
             p.WaitForExit();
             if (p.ExitCode == 0) return null;
-            return err.Contains("Access is denied", StringComparison.OrdinalIgnoreCase) ? NeedsAdmin : err.Trim();
+            // schtasks tells the reason only in Windows' language, and says "does not exist" of a task it may not show this user:
+            // without the rights every failure may be a matter of rights
+            return Environment.IsPrivilegedProcess ? err.Trim() : NeedsAdmin;
         }
     }
 }

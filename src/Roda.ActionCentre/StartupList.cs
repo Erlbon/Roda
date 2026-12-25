@@ -47,6 +47,7 @@ namespace Roda.ActionCentre
         private readonly string _path;
         private readonly Func<string, string> _fingerprint;
         private List<Kept> _kept = new List<Kept>();
+        private bool _unreadable;
 
         public StartupKeepStore(string path, Func<string, string> fingerprint)
         {
@@ -55,7 +56,7 @@ namespace Roda.ActionCentre
             if (File.Exists(path))
             {
                 try { _kept = JsonSerializer.Deserialize<List<Kept>>(File.ReadAllText(path)) ?? new List<Kept>(); }
-                catch (JsonException) { _kept = new List<Kept>(); File.Move(path, path + ".bad", true); }   // kept aside, not overwritten
+                catch (JsonException) { _kept = new List<Kept>(); _unreadable = true; }   // the administrator step reads this file too: reading moves nothing
             }
         }
 
@@ -91,6 +92,8 @@ namespace Roda.ActionCentre
         {
             _kept.RemoveAll(k => string.Equals(k.Id, id, StringComparison.OrdinalIgnoreCase));
             _kept.Add(new Kept { Id = id, Fingerprint = _fingerprint(where) });
+            if (_unreadable) File.Move(_path, _path + ".bad", true);   // kept aside, not overwritten
+            _unreadable = false;
             Roda.Common.Helpers.AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_kept));
         }
     }

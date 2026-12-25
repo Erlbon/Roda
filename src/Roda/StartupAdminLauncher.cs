@@ -6,8 +6,6 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
-using System.Text.Json;
 using ManagedShell.Common.Logging;
 using Roda.ActionCentre;
 using Roda.Common;
@@ -30,7 +28,7 @@ namespace Roda
             return true;
         }
 
-        /// <summary>Runs one job as administrator and waits. Blocks: call it off the UI thread. For "undo" the id is the turned-off entry's id.</summary>
+        /// <summary>Runs one job as administrator and waits. Blocks: call it off the UI thread. For "undo" the id is the key of a line in the protected list.</summary>
         /// <param name="askingForCopy">Called just before Windows' question for the protected copy, when that has to be made first.</param>
         internal static StartupAdminResult Run(string action, string id, Action askingForCopy)
         {
@@ -45,32 +43,24 @@ namespace Roda
             if (copy.Folder == null)
                 ShellLogger.Warning("Startup list: this Roda has no release on GitHub to check a protected copy against; the administrator step runs Roda.exe from Roda's own folder");
             string token = Guid.NewGuid().ToString("N");
-            string dir = StartupAdmin.AnswerFolder(token);
-            Directory.CreateDirectory(dir);
+            var start = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+            };
+            foreach (string a in new[] { Switch, action, id ?? "", token }) start.ArgumentList.Add(a);
             try
             {
-                var start = new ProcessStartInfo(exe)
-                {
-                    UseShellExecute = true,
-                    Verb = "runas",
-                };
-                foreach (string a in new[] { Switch, action, id ?? "", token }) start.ArgumentList.Add(a);
-                try
+                return StartupAdmin.Ask(token, () =>
                 {
                     using var p = Process.Start(start);
                     p.WaitForExit();
-                }
-                catch (Win32Exception ex) when (ex.NativeErrorCode == CancelledByUser)
-                {
-                    return new StartupAdminResult { Error = NoPermission };
-                }
-                string answer = Path.Combine(dir, "answer.json");
-                if (!File.Exists(answer)) return new StartupAdminResult { Error = "The administrator copy of Roda gave no answer." };
-                return JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(answer));
+                    return p.ExitCode;
+                });
             }
-            finally
+            catch (Win32Exception ex) when (ex.NativeErrorCode == CancelledByUser)
             {
-                try { Directory.Delete(dir, true); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+                return new StartupAdminResult { Error = NoPermission };
             }
         }
     }

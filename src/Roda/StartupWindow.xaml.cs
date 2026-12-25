@@ -193,17 +193,11 @@ namespace Roda
         }
 
         /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
-        private async void AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
+        private async void AskAndRunAsAdministrator(string action, string id, string title)
         {
             if (!await Ask(Text("This needs administrator rights. Do it as administrator now?"), Text(action == "turnoff" ? "Turn off" : "Undo"), RodaMessageImage.Default)) { _message = ""; Reload(); return; }
             StartupAdminResult result = await AsAdministrator(action, id);
-            if (result.Error != null) _message = Text(result.Error);
-            else
-            {
-                if (action == "turnoff") _log.Add(result.Turned);
-                else _log.Remove(_log.Items.First(t => t.Id == turned.Id && t.Where == turned.Where && t.Name == turned.Name));
-                _message = Text(action == "turnoff" ? "Turned off:" : "Put back:") + " " + title + ".";
-            }
+            _message = result.Error != null ? Text(result.Error) : Text(action == "turnoff" ? "Turned off:" : "Put back:") + " " + title + ".";
             Reload();
         }
 
@@ -238,7 +232,8 @@ namespace Roda
         {
             if (_showTurnedOff)
             {
-                _list.ItemsSource = _log.Items.Select(t => new Row(t)).ToList();
+                var asAdministrator = StartupTurnOffLog.Protected().Items.Where(StartupTurnOff.IsMine).Select(t => new Row(t, inProtectedList: true));
+                _list.ItemsSource = _log.Items.Select(t => new Row(t, inProtectedList: false)).Concat(asAdministrator).ToList();
                 _status.Text = _message;
                 UpdateButtons();
                 return;
@@ -271,7 +266,8 @@ namespace Roda
             string error = StartupTurnOff.TurnOff(r.Item, _log, StartupQuarantine.QuarantineFolder);
             if (error == StartupTurnOff.NeedsAdmin)
             {
-                AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name, null);
+                if (StartupTurnOff.AdministratorMay(r.Item, StartupTurnOff.EveryonesStartup)) AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name);
+                else RodaMessage.Show(Text(StartupTurnOff.MoveItYourself) + Environment.NewLine + Environment.NewLine + r.Item.OffWhere, Text("Turn off"), RodaMessageImage.Information);
                 return;
             }
             _message = error != null ? Text(error) : Text("Turned off:") + " " + r.Item.Name + ". " + Text("You can undo it under \"Turned off\".");
@@ -281,10 +277,15 @@ namespace Roda
         private void UndoSelected()
         {
             if (!(_list.SelectedItem is Row r) || r.Turned == null) return;
+            if (r.InProtectedList)
+            {
+                AskAndRunAsAdministrator("undo", r.Turned.Key, r.Turned.Title);
+                return;
+            }
             string error = StartupTurnOff.Undo(r.Turned, _log);
             if (error == StartupTurnOff.NeedsAdmin)
             {
-                AskAndRunAsAdministrator("undo", r.Turned.Id, r.Turned.Title, r.Turned);
+                RodaMessage.Show(StartupTurnOff.ByHand(r.Turned), Text("Undo"), RodaMessageImage.Information);
                 return;
             }
             _message = error != null ? Text(error) : Text("Put back:") + " " + r.Turned.Title + ".";
@@ -294,14 +295,16 @@ namespace Roda
         private sealed class Row
         {
             public Row(StartupListItem item) { Item = item; }
-            public Row(TurnedOff turned)
+            public Row(TurnedOff turned, bool inProtectedList)
             {
                 Turned = turned;
+                InProtectedList = inProtectedList;
                 Item = new StartupListItem { Id = turned.Id, Mark = "Known", Name = turned.Title, Where = turned.Where,
                     Reason = AutoTranslate.Text("Turned off on") + " " + turned.When.ToString("d MMM yyyy HH:mm") };
             }
             public StartupListItem Item { get; }
             public TurnedOff Turned { get; }
+            public bool InProtectedList { get; }
             public string MarkText => Turned != null ? AutoTranslate.Text("Turned off") : AutoTranslate.Text(Item.Mark == "Suspicious" ? "Suspicious" : Item.Mark == "LookAtThis" ? "Look at this" : Item.Mark == "Known" ? "Kept" : "Looks fine");
             public string Name => Item.Name;
             public string Where => Item.Where;
