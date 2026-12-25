@@ -331,10 +331,7 @@ namespace Roda.FeatureDesktops
                     foreach (IntPtr w in windows)
                         if (Native.ShowWindow(w, Native.SW_MINIMIZE)) _minimisedForUnplug.Add(w);
                 }
-                else
-                {
-                    foreach (IntPtr w in windows) _awayForUnplug[w] = gone;
-                }
+                foreach (IntPtr w in windows) _awayForUnplug[w] = gone;
             }
 
             BuildBars(all: false);
@@ -1079,9 +1076,9 @@ namespace Roda.FeatureDesktops
                 foreach (FeatureDesktop gone in _orders.Keys.Where(k => !present.Contains(k)).ToList())
                 {
                     _orders.Remove(gone);
-                    _hand.Remove(gone);
                     CloseStrip(gone);
                 }
+                foreach (FeatureDesktop gone in _hand.Keys.Except(_set.Desktops).ToList()) _hand.Remove(gone);   // kept while a room's screen is away
                 foreach (FeatureDesktop d in present)
                 {
                     var s = screens.First(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
