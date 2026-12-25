@@ -145,7 +145,7 @@ namespace Roda
         {
             string system = Path.Combine(folder, RodaFolder.SystemName);
             var start = new ProcessStartInfo(Path.Combine(system, "Roda.exe")) { UseShellExecute = false, WorkingDirectory = system };
-            start.ArgumentList.Add("/restart=true");   // no second run of the startup programs
+            start.ArgumentList.Add("/restart=true");
             if (movedFrom != null) start.ArgumentList.Add(MovedArg + movedFrom);
             Process.Start(start)?.Dispose();
         }
