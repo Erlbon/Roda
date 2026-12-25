@@ -15,7 +15,7 @@ namespace Roda.Common
     public class FlyoutTitleStrip : StackPanel
     {
         private readonly Path _icon = new Path { StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Width = 24, Height = 24, Stretch = Stretch.None };
-        private readonly TextBlock _title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontSize = 15, FontWeight = FontWeights.SemiBold };
+        private readonly TextBlock _title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold };
         private readonly ContentPresenter _end = new ContentPresenter { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
         private object _custom;
         private bool _close;

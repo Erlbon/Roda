@@ -118,7 +118,7 @@ namespace Roda.ActionCentre
             RoomTitle.Visibility = tabs.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             foreach (string room in tabs)
             {
-                var text = new TextBlock { Text = room, FontSize = 13, Margin = new Thickness(0, 0, 0, 4) };
+                var text = new TextBlock { Text = room, FontSize = Roda.Common.RodaFonts.MediumSize, Margin = new Thickness(0, 0, 0, 4) };
                 var line = new Rectangle { Height = 2, RadiusX = 1, RadiusY = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
                 var stack = new StackPanel();
                 stack.Children.Add(text);
@@ -276,7 +276,7 @@ namespace Roda.ActionCentre
             stack.Children.Add(iconBox);
             var name = new TextBlock
             {
-                Text = app.Name, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = app.Name, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
             AutoTranslate.SetKeep(name, true);
@@ -365,7 +365,7 @@ namespace Roda.ActionCentre
                 _androidDockHooked = true;
                 AndroidView.SizeChanged += (s, e) => { if (_androidDock.Drawn && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) { _drawerDirty = true; RebuildDrawer(); UpdateDock(); } };
             }
-            DockedBody.Child = _androidDock.Draw(Muted("Showing the app...", 12), PlaceAndroidDocked);
+            DockedBody.Child = _androidDock.Draw(Muted("Showing the app...", Roda.Common.RodaFonts.NoteSize), PlaceAndroidDocked);
             Dispatcher.BeginInvoke(new Action(PlaceAndroidDocked), DispatcherPriority.Loaded);   // once the spot has its size
         }
 
@@ -482,10 +482,10 @@ namespace Roda.ActionCentre
             RebuildDrawer();
         }
 
-        private TextBlock Muted(string text, double size = 12) =>
+        private TextBlock Muted(string text, double size = Roda.Common.RodaFonts.NoteSize) =>
             Styled(new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap }, "RodaBarMuted");
 
-        private TextBlock Plain(string text, double size = 13) =>
+        private TextBlock Plain(string text, double size = Roda.Common.RodaFonts.MediumSize) =>
             Styled(new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap }, "RodaBarText");
 
         private static TextBlock Styled(TextBlock t, string key)
@@ -497,8 +497,8 @@ namespace Roda.ActionCentre
         private Button InfoLine(string text, string detail, bool enabled, Action action)
         {
             var stack = new StackPanel();
-            stack.Children.Add(Plain(text, 13));
-            if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, 11.5));
+            stack.Children.Add(Plain(text, Roda.Common.RodaFonts.MediumSize));
+            if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, Roda.Common.RodaFonts.NoteSize));
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 1), IsEnabled = enabled };
             b.Click += (s, e) => AndroidDo(text, action);
             return b;
@@ -514,8 +514,8 @@ namespace Roda.ActionCentre
         private FrameworkElement InfoFact(string text, string value)
         {
             var stack = new StackPanel { Margin = new Thickness(9, 6, 9, 6) };
-            stack.Children.Add(Plain(text, 13));
-            stack.Children.Add(Muted(value, 11.5));
+            stack.Children.Add(Plain(text, Roda.Common.RodaFonts.MediumSize));
+            stack.Children.Add(Muted(value, Roda.Common.RodaFonts.NoteSize));
             return stack;
         }
 
@@ -530,7 +530,7 @@ namespace Roda.ActionCentre
 
         private Border Heading(string text)
         {
-            var t = Styled(new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 12, 8, 4) }, "RodaBarAmber");
+            var t = Styled(new TextBlock { Text = text, FontSize = Roda.Common.RodaFonts.NoteSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 12, 8, 4) }, "RodaBarAmber");
             return new Border { Child = t };
         }
 
@@ -544,14 +544,14 @@ namespace Roda.ActionCentre
             FrameworkElement icon = IconFor(app, 64);
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             head.Children.Add(icon);
-            var name = Plain(app.Name, 16);
+            var name = Plain(app.Name, Roda.Common.RodaFonts.LargeSize);
             AutoTranslate.SetKeep(name, true);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             name.Margin = new Thickness(0, 8, 0, 0);
             head.Children.Add(name);
             if (!string.IsNullOrEmpty(app.Version)) { var v = Muted($"Version {app.Version}"); v.TextAlignment = TextAlignment.Center; head.Children.Add(v); }
-            var pkg = Muted(app.Package, 11); pkg.TextAlignment = TextAlignment.Center;
+            var pkg = Muted(app.Package, Roda.Common.RodaFonts.SmallSize); pkg.TextAlignment = TextAlignment.Center;
             head.Children.Add(pkg);
             InfoPage.Children.Add(head);
 

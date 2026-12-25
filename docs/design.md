@@ -251,6 +251,7 @@ there and here.
 | Status icons (volume, search and the rest) | 24, one thin line of 1.1 (RodaPE 1.9), in the text colour | `StatusIcons.BarSize` (2594A), `IconLine` (2790-2799) |
 | Menu bar wheel | 19, rim and spokes in the thin line | `WheelMark` (12 Dec 2026) |
 | Icon sets | Named icons; the thin set underneath, a chosen set over it; the coloured set is the first to choose beside it | `IconSets`, `Roda.Common/Icons/Thin.xaml` (ROADMAP 3an) |
+| Date and time on the screens without the status panel | At the end of the menu bar, as wide as the words, with a 1 px line on its inner edge; a click opens the clock's menu (4341A; partly undoes 2630C) | `ClockPlate`, shared with the time at the panel's corner |
 | Desktop button coin | 25, the number 15 bold, the name 14.5 bold | 2610C |
 | Status panel, and its head | 380 | `PanelWindow.PanelWidthDip`, `StatusColumn.HeadWidth` |
 | Window bar foot | 150 closed, 380 open or pinned | `StatusColumn` (2614B) |
@@ -269,8 +270,13 @@ for reading small (2725; the owner, 11 Dec 2026: "2725: Atkinson Hyperlegible Ne
 PR #120). Also built in and free (SIL Open Font License); `SmallFontFamily` in the themes, `RodaFonts.Small` in code.
 A new small text names it; code text keeps Consolas. Emoji are Noto Emoji's line version in its thinnest weight (4270A; the
 owner, 24 Dec 2026: "I'd ideally see a thin line version of the emojis"), built in as well (SIL Open Font License): the
-emoji panel draws them as glyph runs in one colour that follows the theme, not as text (`RodaFonts.EmojiFile`). Sizes
-from the theme: 33 large title, 20 medium title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
+emoji panel draws them as glyph runs in one colour that follows the theme, not as text (`RodaFonts.EmojiFile`).
+
+**Text sizes are steps (4337A, 25 Dec 2026):** 11 small, 12 note (hover texts too), 13 medium (the bars' text), 15 large, 20 title,
+33 the largest (the search box, a game's name over its picture). The numbers are in `RodaFonts` (`SmallSize` to
+`LargeTitleSize`); the themes' keys (`SmallFontSize` to `LargeTitleFontSize`) read them from there. A literal size fails
+`BarLookTests`. Outside the steps: drawings (watch faces, the big clock, the pocket calculator, "What is where", posters), the
+timer's digits, and a letter that is sized after its box.
 
 ## 5. Colours
 
@@ -279,26 +285,36 @@ colours come from theme keys, never from a literal in a control. The menu bar, t
 share one look and one set of keys (1794C). "Follow Windows' light/dark setting" picks a theme for each mode
 (1875B, 1876A). Each theme has a see-through step, Off to Strong (1879B; Glass starts at Strong): it covers the bars
 and, since 2880A-2882A (12 Dec 2026), the ground of the system menus, with blur behind. Boxes in a menu stay solid.
+What may lie over a light window, the menus and the open panels, never shows more than the step `ThemeModes.Firm`: 77 percent of
+the theme's colour (4338A, 25 Dec 2026; it takes over from Strong's 50 there). The bars have only the wallpaper behind them:
+they keep the chosen step, and go to the firm one while a dark theme has a wallpaper that is light along its edges
+(`WallpaperLight`).
+
+**Grey text reads (4330A, 25 Dec 2026).** A theme's grey has at least 4.5 to 1 against every ground it is written on, the bars,
+the panels, menus, a hovered and a chosen line. A new ground is checked with the grey, not only with the text.
+
+**Alert colours (4331A, 25 Dec 2026).** `RodaAlertRed`, `RodaAlertYellow`, `RodaAlertGreen`, `RodaAlertBlue` and `RodaAlertNeutral` are
+darker in the light themes than in the dark ones, so the strip and the sign can be seen on a light ground.
 
 **Metal Light is the one in daily use** (the owner, 11 Dec 2026: "My daily driver lately has been the metal light theme").
 So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
 brushed aluminium bar `#E4E6EA` to `#C3C7CD` with a `#8E949C` edge, raised buttons `#F2F3F5` to `#D3D6DB` framed
-`#9AA0A8`, text `#1D2330`, grey `#5A616C`, and blued steel `#3C5F86` as the accent.
+`#9AA0A8`, text `#1D2330`, grey `#4A505B`, and blued steel `#3C5F86` as the accent.
 
 **Dark palette** (`Dark.xaml`): slate `#171C27`, slate-dark `#12171F`, slate-rise `#1E2535`, line `#313B4F`, amber
-`#E8A33D`, text `#E6E9EF`, subtext `#9AA4B5`. Light uses a darker amber (`#8A6410` for `RodaBarAmber`) so it reads on a
+`#E8A33D`, text `#E6E9EF`, subtext `#ABB5C5`. Light uses a darker amber (`#8A6410` for `RodaBarAmber`) so it reads on a
 light ground.
 
 **The accent by theme.** The code calls it `RodaBarAmber` and `RodaAccent`, but it is amber only in Dark (`#E8A33D`),
 Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`) and Metal Dark a light steel blue
 (`#8FB4DE`). What follows is about the accent, whatever its colour.
 
-**What the accent means (2903A, 13 Dec 2026).** The accent means *you are here, keyboard/pointer focus, running/due, or an alert action* — never decorative section headings. Popup and section headings ("Open windows", "Switch to a window", "Left out of the menu") stay bold plain text (`RodaBarText` / `MenuItemForeground`) with a divider line, the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A).
+**What the accent means (2903A, 13 Dec 2026).** The accent means *you are here, keyboard/pointer focus, running/due, or an alert action* — never decorative section headings. Popup and section headings ("Open windows", "Switch to a window", "Left out of the menu") stay bold plain text (`RodaBarText` / `MenuItemForeground`) with a divider line, a box's heading in a menu and its icon too (4336A, 25 Dec 2026), the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A).
 
 - *You are here:* the window in front (its box on the window bar), the selected tab in Roda settings, the selected search row's left marker.
 - *Pointer or keyboard is on it:* the hover, open and keyboard-focus frame of buttons and text boxes, desktop icon hover.
 - *Something is running or due:* active timers, the slowest lap, due tasks, the clock's second hand.
-- *An action:* Undo, the task hint, alert action buttons, "View all results" in search.
+- *An action:* Undo, the task hint, an alert's first button (its other buttons are ordinary ones, 4335A), "View all results" in search.
 
 ## 6. States
 
@@ -314,11 +330,11 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
 | Pinned closed (the status panel) | The pin put in while only the rail shows: the screen's edge does not open the panel, and windows keep the room. The bell and the panel's key still open it, with the pin out until it closes | Pinned closed: the owner, 23 Dec 2026. That the bell and the key still open it: chosen while building, not his ruling |
 | Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
-| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls; a flyout's switch (`RodaSwitch`) and the status panel's alarm switch (`SlideSwitch`) have a button's frame around them instead (`RodaSwitchFocus`, desktop build), since one that is on is all accent colour. A row in the window list and a window in Switch have the hover's ground too | 13 Dec 2026. The switches' frame: 4280B, the owner, 24 Dec 2026 |
+| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls; a flyout's switch (`RodaSwitch`) and the status panel's alarm switch (`SlideSwitch`) have a button's frame around them instead (`RodaSwitchFocus`, desktop build), since one that is on is all accent colour. A row in the window list and a window in Switch have the hover's ground too. The button and tick classes show a second accent frame 4 px outside their own (`RodaKeyFocus`), since one that is on or is the one to press now is accent colour already; only when the keyboard brought the focus | 13 Dec 2026. The switches' frame: 4280B, the owner, 24 Dec 2026. `RodaKeyFocus`: 4332A, 25 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
 
 **Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
-`RodaButton` (an action), `RodaButtonHot` (the one to press now), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
+`RodaButton` (an action), `RodaButtonHot` (the one to press now: the button's own ground with an accent border and semibold text, 4335A), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
 marks the one shown), `RodaIconButton` (drawn by `IconFrame`) and `RodaLinkButton`. All six follow the states above. A new
 button takes a class; a code-built window with plain buttons calls `ButtonLook.Use(this)`. The list of what was moved onto
 them, and what was left on purpose, is `docs/button-audit-2026-12-21.md`. A `RodaToggle` that is on is filled with the
@@ -326,7 +342,12 @@ accent and writes in the panel's colour (`RodaBarPanel`), the one that can be re
 (24 Dec 2026; `IconFrameTests` checks it).
 
 **Lists: one look (24 Dec 2026).** `SettingsListBox`, and for a list with columns `SettingsListView` with `SettingsListHeader`
-(`Default.xaml`). `RodaDialogWindow` and `ButtonLook.Use(this)` give them to a window's plain lists.
+(`Default.xaml`). `RodaDialogWindow` and `ButtonLook.Use(this)` give them to a window's plain lists. The line under the pointer has
+the ground `RodaListHover`; the chosen one `RodaListChosen` and a 3 px accent mark on its left edge, so the two are told apart
+without the colour (4334A, 25 Dec 2026).
+
+**Hover texts (4333A, 25 Dec 2026).** One look for every `ToolTip`: the menus' ground and line, cut corners, 12 px text
+(`Default.xaml`). A hover card with a frame of its own keeps it.
 
 **Icons on the rail and the menu bar (3280D to 3285A, 16 Dec 2026).** Every icon there is framed by one class, `IconFrame`
 (`Roda.Common`): the buttons (`StripButton`), the menu items (`FlatMenuButton`, which also frames the menu bar's
@@ -355,6 +376,9 @@ frame's foot. Open, pressed, on and focus look as before.
 `RodaIconAmber` while it says that something is on or waiting. The theme service defines both for every theme: the theme's
 `RodaIconGlyph` where it has one (Wood Dark's black enamel), else `RodaBarText` and `RodaBarAmber`. `IconFrame` changes both
 on the icon while it is hovered or open. A drawing with a colour of its own follows neither the theme nor the hover.
+A quiet part of a drawing takes `RodaIconMuted`. In Wood Dark the plates are brass, so everything drawn on one is black, the wheel
+included (4339A, 25 Dec 2026; the wheel in the text colour, 2593A, holds in the other themes); its buttons are the
+calmer wood picture (4340A).
 
 Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
 focus frame shows, and Enter or Space does what a click does (16 Dec 2026). A program's icon also answers the Apps key (the menu key) and Shift+F10 as a right click: the program's own menu opens beside the icon.

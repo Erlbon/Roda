@@ -194,11 +194,11 @@
                             <Path Data="{Binding Arc}" StrokeThickness="3">
                                 <Path.Style>
                                     <Style TargetType="Path">
-                                        <Setter Property="Stroke" Value="{DynamicResource RodaBarMuted}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource RodaIconMuted}" />
                                         <Setter Property="Opacity" Value="0.35" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Lit}" Value="True">
-                                                <Setter Property="Stroke" Value="{DynamicResource RodaAccent}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource RodaIconAmber}" />
                                                 <Setter Property="Opacity" Value="1" />
                                             </DataTrigger>
                                         </Style.Triggers>

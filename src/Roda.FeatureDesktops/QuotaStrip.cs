@@ -23,7 +23,7 @@ namespace Roda.FeatureDesktops
         private static readonly Brush Fill = Frozen(Color.FromRgb(0x8A, 0xB4, 0xF8));
         private static readonly Brush High = Frozen(Color.FromRgb(0xF2, 0xB8, 0x4B));   // 80% and over, as the jobs' limit example
 
-        private const double TextSize = 10.5, BarWidth = 40, BarHeight = 5;   // two rows of about 13 px fit the 30 px bar
+        private const double TextSize = Roda.Common.RodaFonts.SmallSize, BarWidth = 40, BarHeight = 5;   // two rows of about 13 px fit the 30 px bar
 
         private string _shown;
 
@@ -125,7 +125,7 @@ namespace Roda.FeatureDesktops
 
         private static TextBlock Text(string s, double right)
         {
-            var t = new TextBlock { Text = s, FontSize = TextSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, right, 0) };
+            var t = new TextBlock { Text = s, FontSize = TextSize, FontFamily = Roda.Common.RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, right, 0) };
             t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             return t;
         }
