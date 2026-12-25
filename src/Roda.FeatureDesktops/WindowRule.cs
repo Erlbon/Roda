@@ -133,6 +133,7 @@ namespace Roda.FeatureDesktops
         {
             if (what == WindowEvent.Moved && !string.IsNullOrEmpty(dragStart) && !Same(dragStart, current))
                 return new WindowDecision { Verdict = WindowVerdict.BackToDragStart, TargetMonitorId = dragStart };
+            if (lastWorked == null) return WindowDecision.Stay;   // only rooms' screens are left
             return new WindowDecision { Verdict = WindowVerdict.ToLastScreen, TargetMonitorId = lastWorked };
         }
 

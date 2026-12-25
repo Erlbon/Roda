@@ -52,14 +52,15 @@ namespace Roda.ActionCentre
             // 7 Dec 2026, 1964B: no strip on a feature desktop's screen (every kind, the AI one too since 2295A, through
             // ScreenRoles)
             ILookup<bool, AppBarScreen> byRoom = screens.ToLookup(s => ScreenRoles.IsFeature(s.DeviceName));
-            foreach (AppBarScreen s in byRoom[true])
-                ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");
             IEnumerable<AppBarScreen> wanted = byRoom[false];
-            if (_panelScreenOnly && wanted.Any())
+            if (_panelScreenOnly)
             {
+                if (!wanted.Any()) wanted = screens;   // only rooms' screens are left: the rail stands on one of them
                 System.Drawing.Rectangle place = Roda.Common.StatusColumn.PanelScreen(wanted.Select(s => s.Bounds), screens.Select(s => s.Bounds), Side == PanelSide.Left);
                 wanted = wanted.Where(s => s.Bounds == place);
             }
+            foreach (AppBarScreen s in byRoom[true].Except(wanted))
+                ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");
             foreach (AppBarScreen s in wanted) BuildOne(s);
             Current = Strips.FirstOrDefault(x => x.Screen.Primary) ?? Strips.FirstOrDefault();
             if (pinned) Current?.SetReservedWidth(panelWidthDip);

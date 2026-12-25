@@ -209,6 +209,19 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void The_screen_last_worked_on_that_is_a_room_now_or_gone_is_not_where_strangers_go() // 1963B
+        {
+            string[] connected = { "MON-C", "MON-A", "MON-B" };
+            Assert.Equal("MON-A", WindowRule.FreeMonitor(connected, Present, "MON-A"));
+            Assert.Equal("MON-C", WindowRule.FreeMonitor(connected, Present, "MON-B"));   // the room
+            Assert.Equal("MON-C", WindowRule.FreeMonitor(connected, Present, "MON-X"));   // unplugged
+
+            string free = WindowRule.FreeMonitor(new[] { "MON-B" }, Present, "MON-A");   // only the room's screen is left
+            Assert.Equal(WindowVerdict.Stay, WindowRule.Decide(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" },
+                WindowEvent.Opened, Present, Programs, free).Verdict);
+        }
+
+        [Fact]
         public void A_stranger_dragged_there_goes_back_to_where_the_drag_began() // 1963B
         {
             WindowDecision d = D(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" }, WindowEvent.Moved, "MON-C");
