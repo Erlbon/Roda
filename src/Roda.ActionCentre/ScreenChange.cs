@@ -1,4 +1,4 @@
-// Roda addition (25 Dec 2026, 4276A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (25 Dec 2026, 4276A; screens off and on 4316A). Licensed under the Apache License 2.0, like the rest of this tree.
 // A change of the screens that goes back by itself unless it is kept. The picture may be gone or unreadable, so nothing here
 // waits for a person or for Roda's windows:
 //  - the time runs on a thread of its own, so a Roda whose windows stand still goes back all the same;
@@ -26,14 +26,17 @@ namespace Roda.ActionCentre
     /// numbers are 0, or Windows' error number.</summary>
     public interface IScreenControl
     {
-        /// <summary>The screens in use, or null when Windows does not say.</summary>
+        /// <summary>The screens that are connected, or null when Windows does not say.</summary>
         List<LiveScreen> Read();
 
-        /// <summary>Places and resolutions, for all of the screens in use, until Windows restarts.</summary>
+        /// <summary>Which screens are on, their places and resolutions, until Windows restarts. All that are on now must be in it.</summary>
         int Place(IReadOnlyList<ScreenState> screens);
 
-        /// <summary>The places and resolutions Windows has saved for the screens that are connected now.</summary>
+        /// <summary>What Windows has saved for the screens that are connected now: which are on, places and resolutions.</summary>
         int PlaceSaved();
+
+        /// <summary>Every connected screen on, as Windows places them.</summary>
+        int LightAll();
 
         /// <summary>Windows saves the places and resolutions as they are now.</summary>
         int Save();
@@ -94,7 +97,8 @@ namespace Roda.ActionCentre
             lock (_gate)
             {
                 List<ScreenState> before = States(_screens);
-                if (!ScreenSets.SameScreens(before, wanted)) return "The screens are not the same as a moment ago. Nothing was changed.";
+                if (ScreenSets.Missing(wanted, before).Count > 0 || ScreenSets.Unknown(wanted, before).Count > 0) return "The screens are not the same as a moment ago. Nothing was changed.";
+                if (wanted.All(s => s.Off)) return "One screen must stay on. Nothing was changed.";
                 string note = Path.Combine(_folder, $"{NoteName}{Guid.NewGuid():N}.json");
                 if (!OnDisk(() => Write(note, new Note(before, wanted))) || !_startGuard(note))
                 {
@@ -209,20 +213,32 @@ namespace Roda.ActionCentre
         {
             if (screens.Read() == null) return WayBack.NotYet;
             int error = PlacesBack(screens, before);
-            bool denied = ScaleAndHdr(screens, before).Denied || error == AccessDenied;
+            bool denied = ScaleAndHdr(screens, before).Denied || error == AccessDenied || AllDark(screens);   // in the dark there is nothing to undo, so no end to it
             if (denied || (error != 0 && ++refusals < MostRefusals)) return WayBack.NotYet;
             return Compare(screens, before);
         }
 
-        /// <summary>Places and resolutions only. 0, or Windows' error number.</summary>
+        /// <summary>Which screens are on, places and resolutions. 0, or Windows' error number.</summary>
         private static int PlacesBack(IScreenControl screens, List<ScreenState> before)
         {
             if (SamePlaces(States(screens), before)) return 0;
             // Windows' own saved places first: they fit whatever is connected now, also when a screen was pulled out meanwhile
             int error = screens.PlaceSaved();
             List<ScreenState> now = States(screens);
-            return ScreenSets.SameScreens(now, before) && !SamePlaces(now, before) && screens.Place(before) == 0 ? 0 : error;
+            if (SamePlaces(now, before)) return 0;
+            bool same = ScreenSets.Missing(before, now).Count == 0 && ScreenSets.Unknown(before, now).Count == 0;
+            if (same || now.Exists(n => n.Off && before.Exists(b => b.Id == n.Id && !b.Off)))   // with other screens, only when one that was on is still dark
+            {
+                List<ScreenState> back = now.Select(n => before.Find(b => b.Id == n.Id) ?? n).ToList();
+                error = screens.Place(same ? back : ScreenLayout.CloseUp(back));
+            }
+            if (!AllDark(screens)) return error;
+            int lit = screens.LightAll();
+            return error != 0 ? error : lit;   // lit for now, and what was refused is tried again
         }
+
+        /// <summary>A screen is connected, and none is on.</summary>
+        private static bool AllDark(IScreenControl screens) => States(screens) is { Count: > 0 } now && now.TrueForAll(s => s.Off);
 
         private static WayBack Compare(IScreenControl screens, List<ScreenState> before) => ScreenSets.SameSetup(States(screens), before) ? WayBack.Back : WayBack.Partly;
 
@@ -248,7 +264,7 @@ namespace Roda.ActionCentre
             List<(ScreenState, ScreenState)> WithNow()
             {
                 if (screens.Read() == null) Check(AccessDenied, "Windows does not say how the screens stand.");
-                return wanted.Join(States(screens), s => s.Id, s => s.Id, (s, now) => (s, now)).ToList();
+                return wanted.Where(s => !s.Off).Join(States(screens).Where(s => !s.Off), s => s.Id, s => s.Id, (s, now) => (s, now)).ToList();
             }
         }
 
@@ -373,10 +389,14 @@ namespace Roda.ActionCentre
                     Note note = JsonSerializer.Deserialize<Note>(claim);
                     List<ScreenState> now = States(screens);
                     if (now.Count == 0) continue;   // Windows does not say how they stand: the note waits for the next start
-                    bool StillTried(ScreenState s, Func<ScreenState, object> what) => Equals(what(note.Tried.First(t => t.Id == s.Id)), now.Where(n => n.Id == s.Id).Select(what).FirstOrDefault());
+                    bool StillTried(ScreenState s, Func<ScreenState, object> what)
+                    {
+                        ScreenState tried = note.Tried.First(t => t.Id == s.Id), at = now.Find(n => n.Id == s.Id && !n.Off);
+                        return tried.Off || at == null ? tried.Off && at == null : Equals(what(tried), what(at));
+                    }
                     // chosen before the places go back: another resolution can give another scale
-                    List<ScreenState> back = note.Before.Select(s => s with { Scale = StillTried(s, t => t.Scale) ? s.Scale : 0, Hdr = StillTried(s, t => t.Hdr) ? s.Hdr : null }).ToList();
-                    int error = SamePlaces(now, note.Tried) ? PlacesBack(screens, note.Before) : 0;
+                    List<ScreenState> back = note.Before.Where(s => !s.Off).Select(s => s with { Scale = StillTried(s, t => t.Scale) ? s.Scale : 0, Hdr = StillTried(s, t => t.Hdr) ? s.Hdr : null }).ToList();
+                    int error = SamePlaces(now, note.Tried) || AllDark(screens) ? PlacesBack(screens, note.Before) : 0;
                     if (ScaleAndHdr(screens, back).Denied || error != 0) continue;
                 }
                 catch (JsonException) { }   // cut short while it was written, so the change was never made

@@ -1,4 +1,4 @@
-// Roda addition (25 Dec 2026, card 4276A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (25 Dec 2026, card 4276A; screens off and on 4316A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The Screens window. Where a screen can stand is ScreenLayout's, the change and its way back are ScreenChange's (both
 // Roda.ActionCentre); this file draws the screens and turns drags, keys and choices into the setup that is wanted.
 using System;
@@ -29,6 +29,7 @@ namespace Roda.MenuBarExtensions
         private readonly ScreenChange _change;
         private readonly Action<string> _saveSets;
         private readonly Dictionary<string, List<ScreenState>> _sets;
+        private readonly Dictionary<string, ScreenState> _known = new Dictionary<string, ScreenState>();   // how each screen last stood: Windows does not tell of one that is off
         private readonly DispatcherTimer _clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         private List<LiveScreen> _live = new List<LiveScreen>();
         private List<ScreenState> _now = new List<ScreenState>(), _wanted = new List<ScreenState>();
@@ -56,6 +57,7 @@ namespace Roda.MenuBarExtensions
             _control = control;
             _change = change;
             _sets = ScreenSets.Read(sets);
+            foreach (ScreenState s in _sets.Values.SelectMany(set => set).OrderByDescending(s => s.Off)) _known[s.Id] = s;   // the sets where it is on have the last word
             _saveSets = saveSets;
             InitializeComponent();
             this.KeepInWorkArea();
@@ -80,7 +82,7 @@ namespace Roda.MenuBarExtensions
             if (!AtRest) return;
             List<LiveScreen> screens = await Task.Run(_control.Read);
             // Windows tells of more than the screens here: what has not been tried yet stays as long as they stand as before
-            if (AtRest && (screens == null || !ScreenSets.SameSetup(screens.Select(s => s.State), _now))) Show(screens);
+            if (AtRest && (screens == null || !ScreenSets.SameSetup(screens.Select(s => s.State), _now) || !ScreenSets.SameScreens(screens.Select(s => s.State), _now))) Show(screens);
         });
 
         private async Task ReadAsync()
@@ -90,17 +92,27 @@ namespace Roda.MenuBarExtensions
 
         internal void Show(List<LiveScreen> screens)
         {
-            if (screens == null)
+            if (screens == null || screens.TrueForAll(s => s.State.Off))
             {
                 Line.End("Windows does not say how the screens stand.");
                 Refresh();
                 return;
             }
-            _live = screens;
-            _now = screens.Select(s => s.State).ToList();
+            // a screen keeps its number when it goes off or on
+            _live = screens.OrderBy(s => _live.FindIndex(l => l.State.Id == s.State.Id) is >= 0 and int at ? at : int.MaxValue).Select(WithKnown).ToList();
+            foreach (LiveScreen s in _live) _known[s.State.Id] = s.State;
+            _now = ScreenLayout.Stand(_live.Select(s => s.State).ToList());
             _wanted = _now;
             if (!_now.Exists(s => s.Id == _chosen)) _chosen = _now.Find(s => s.IsMain)?.Id;
             Refresh();
+        }
+
+        /// <summary>A screen that is off, as it last stood when that is known; its own resolution can still be chosen.</summary>
+        private LiveScreen WithKnown(LiveScreen live)
+        {
+            if (!live.State.Off || !_known.TryGetValue(live.State.Id, out ScreenState known)) return live;
+            return new LiveScreen(known with { Name = live.State.Name, Off = true },
+                live.Modes.Append(new ScreenMode(known.Width, known.Height, known.Hz)).Distinct().ToList(), known.Scale == 0 ? live.Scales : new List<int> { known.Scale });
         }
 
         private ScreenState Chosen => _wanted.Find(s => s.Id == _chosen);
@@ -144,10 +156,11 @@ namespace Roda.MenuBarExtensions
         {
             var words = new StackPanel();
             words.Children.Add(new TextBlock { Text = number.ToString(), FontSize = 28, HorizontalAlignment = HorizontalAlignment.Center });
-            words.Children.Add(new TextBlock { Text = AutoTranslate.Text(screen.Name), TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
+            string shown = AutoTranslate.Text(screen.Name) + (screen.Off ? ", " + AutoTranslate.Text("off") : "");
+            words.Children.Add(new TextBlock { Text = shown, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
             if (screen.IsMain) words.Children.Add(new TextBlock { Text = AutoTranslate.Text("Main screen"), Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
-            var tile = new RadioButton { Style = (Style)Resources["ScreenTile"], Content = words, Width = screen.Width * _zoom, Height = screen.Height * _zoom, IsChecked = screen.Id == _chosen };
-            string name = $"{number}, {AutoTranslate.Text(screen.Name)}, {screen.Width} × {screen.Height}";
+            var tile = new RadioButton { Style = (Style)Resources["ScreenTile"], Content = words, Width = screen.Width * _zoom, Height = screen.Height * _zoom, IsChecked = screen.Id == _chosen, Opacity = screen.Off ? 0.5 : 1 };
+            string name = $"{number}, {shown}, {screen.Width} × {screen.Height}";
             AutomationProperties.SetName(tile, screen.IsMain ? $"{name}, {AutoTranslate.Text("Main screen")}" : name);
             Canvas.SetLeft(tile, _left + screen.X * _zoom);
             Canvas.SetTop(tile, _top + screen.Y * _zoom);
@@ -215,13 +228,23 @@ namespace Roda.MenuBarExtensions
             LiveScreen live = _live.Find(s => s.State.Id == chosen.Id);
             _filling = true;
             ChosenName.Text = $"{_wanted.IndexOf(chosen) + 1}  {AutoTranslate.Text(chosen.Name)}";
+            UseText.Text = AutoTranslate.Text($"{AutoTranslate.Text(chosen.Name)} is in use");
+            bool last = !chosen.Off && _wanted.Count(s => !s.Off) == 1;
+            UseSwitch.IsChecked = !chosen.Off;
+            UseSwitch.IsEnabled = !last && !live.Shared;
+            UseSwitch.ToolTip = last ? "The last screen that is on cannot be switched off" : live.Shared ? "Two screens that show the same picture are switched off in Windows' own page" : null;
             Fill(Resolution, live.Modes.Select(m => (m.Width, m.Height)).Distinct().OrderByDescending(m => m.Width * m.Height), m => $"{m.Width} × {m.Height}", (chosen.Width, chosen.Height));
             Fill(Rate, RatesFor(live, chosen.Width, chosen.Height), hz => $"{hz} Hz", chosen.Hz);
             Fill(ScaleBox, live.Scales, percent => $"{percent} %", chosen.Scale);
+            Resolution.IsEnabled &= !chosen.Off;
+            Rate.IsEnabled &= !chosen.Off;
+            ScaleBox.IsEnabled &= !chosen.Off;
+            HdrSwitch.IsEnabled = !chosen.Off;
             HdrSwitch.IsChecked = chosen.Hdr == true;
+            NoHdr.Text = live.State.Off ? "Not known while the screen is off" : "Not on this screen";
             HdrSwitch.Visibility = chosen.Hdr != null ? Visibility.Visible : Visibility.Collapsed;
             NoHdr.Visibility = chosen.Hdr == null ? Visibility.Visible : Visibility.Collapsed;
-            MainButton.IsEnabled = !chosen.IsMain;
+            MainButton.IsEnabled = !chosen.IsMain && !chosen.Off;
             bool changed = !ScreenSets.SameSetup(_wanted, _now);
             TryButton.IsEnabled = changed;
             SaveAs.IsEnabled = !changed;   // a set holds what has been seen to work
@@ -264,6 +287,11 @@ namespace Roda.MenuBarExtensions
 
         private void WantChosen(ScreenState chosen) => Want(_wanted.Select(s => s.Id == chosen.Id ? chosen : s).ToList());
 
+        private void Use_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!_filling) Want(ScreenLayout.Switch(_wanted, _chosen, UseSwitch.IsChecked == true));
+        }
+
         private void Main_Click(object sender, RoutedEventArgs e) => Want(ScreenLayout.MakeMain(_wanted, _chosen));
 
         // ---- the saved sets ----
@@ -285,8 +313,8 @@ namespace Roda.MenuBarExtensions
         private async Task UseAsync(string name, List<ScreenState> set)
         {
             string shown = AutoTranslate.Text(name);
-            string away = Names(set.Where(s => !_now.Exists(n => n.Id == s.Id))), extra = Names(_now.Where(n => !set.Exists(s => s.Id == n.Id)));
-            if (away.Length > 0) Line.End($"{shown} was saved with a screen that is not in use now: {away}. Nothing was changed.");
+            string away = Names(ScreenSets.Missing(set, _now)), extra = Names(ScreenSets.Unknown(set, _now));
+            if (away.Length > 0) Line.End($"{shown} was saved with a screen that is not connected now: {away}. Nothing was changed.");
             else if (extra.Length > 0) Line.End($"{shown} was saved without a screen that is in use now: {extra}. Nothing was changed.");
             else if (ScreenSets.SameSetup(set, _now)) Want(_now);
             else await TryAsync(set);
@@ -309,7 +337,7 @@ namespace Roda.MenuBarExtensions
 
         private void Save(string name)
         {
-            _sets[name] = _now;
+            _sets[name] = _wanted;   // the same setup as now, with those that are off where the person put them
             _saveSets(ScreenSets.Text(_sets));
             FillSets();
             Line.End($"Saved as {AutoTranslate.Text(name)}.");
@@ -321,6 +349,7 @@ namespace Roda.MenuBarExtensions
 
         private async Task TryAsync(List<ScreenState> wanted)
         {
+            foreach (ScreenState s in wanted.Where(s => s.Off)) _known[s.Id] = s;   // it stays where it is drawn now
             string words = await WorkAsync("Changing the screens...", () => _change.Try(wanted));
             Line.End(words);
             if (!_change.Waiting) return;

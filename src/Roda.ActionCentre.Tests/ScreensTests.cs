@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Roda.ActionCentre.Tests
 {
-    /// <summary>4276A, on made-up screens: where a screen can stand, and above all that a change comes back when nobody keeps it.</summary>
+    /// <summary>4276A and 4316A, on made-up screens: where a screen can stand, and above all that a change comes back when nobody keeps it.</summary>
     public class ScreensTests : IDisposable
     {
         private readonly string _folder = Directory.CreateTempSubdirectory("roda-screens-").FullName;
@@ -28,13 +28,16 @@ namespace Roda.ActionCentre.Tests
             public int Error;
             public bool RefusesScale;
             public bool Refuses;   // the places, for good, and not because of a lock screen
+            public bool NothingSaved;   // Windows has no saved places for the screens that are left
+            public bool RefusesLight;
             public int Denied;   // so many ways back find that Windows lets nothing be changed
             public Action<string> OnGuard = _ => { };
             public Action OnWayBack = () => { };
 
             public FakeScreens(params ScreenState[] screens) { Now = screens.ToList(); Saved = screens.ToList(); }
 
-            public List<LiveScreen> Read() => Now.Select(s => new LiveScreen(s, new List<ScreenMode>(), new List<int>())).ToList();
+            // of a screen that is off, Windows tells neither place nor scale nor HDR
+            public List<LiveScreen> Read() => Now.Select(s => new LiveScreen(s.Off ? s with { X = 0, Y = 0, Scale = 0, Hdr = null } : s, new List<ScreenMode>(), new List<int>())).ToList();
 
             public int Place(IReadOnlyList<ScreenState> screens)
             {
@@ -44,14 +47,22 @@ namespace Roda.ActionCentre.Tests
                     Denied--;
                     return ScreenChange.AccessDenied;
                 }
+                if (ScreenSets.Missing(screens, Now).Count > 0 || ScreenSets.Unknown(screens, Now).Count > 0 || screens.All(s => s.Off)) return 31;
                 if (Error == 0) Take(screens);
                 return Error;
+            }
+
+            public int LightAll()
+            {
+                if (RefusesLight) return 87;
+                Now = Now.Select(s => s with { Off = false }).ToList();
+                return 0;
             }
 
             public int PlaceSaved()
             {
                 OnWayBack();
-                if (Refuses) return 87;
+                if (Refuses || NothingSaved) return 87;
                 if (Denied > 0) return ScreenChange.AccessDenied;
                 Take(Saved);
                 return 0;
@@ -60,12 +71,14 @@ namespace Roda.ActionCentre.Tests
             public int Save() { Saved = Now.ToList(); return 0; }
             public int SetScale(string id, int percent) => RefusesScale ? 87 : Change(id, s => s with { Scale = percent });
             public int SetHdr(string id, bool on) => Change(id, s => s with { Hdr = on });
+            public ScreenState this[string id] => Now.Single(s => s.Id == id);
 
             private void Take(IReadOnlyList<ScreenState> places) =>
                 Now = Now.Select(s => places.FirstOrDefault(p => p.Id == s.Id) is { } p ? p with { Scale = s.Scale, Hdr = s.Hdr } : s).ToList();
 
             private int Change(string id, Func<ScreenState, ScreenState> to)
             {
+                Assert.False(this[id].Off);   // Windows has no scale and no HDR for a screen that is off
                 Now = Now.Select(s => s.Id == id ? to(s) : s).ToList();
                 return 0;
             }
@@ -307,6 +320,175 @@ namespace Roda.ActionCentre.Tests
             ScreenChange.Guard(screens, notes[0], _ => true, TimeSpan.FromMinutes(1));
             Assert.Equal(new[] { Left, Right }, screens.Now);
             Assert.True(roda.Waiting);
+        }
+
+        // ---- a screen off or on (4316A) ----
+
+        /// <summary>The main screen off, and the other one main in its place.</summary>
+        private static List<ScreenState> LeftOff => ScreenLayout.Switch(new List<ScreenState> { Left, Right }, "left", false);
+
+        [Theory]
+        [InlineData("the time runs out")]
+        [InlineData("Roda is gone")]
+        [InlineData("every copy is gone")]
+        public void A_screen_that_was_switched_off_comes_back_on_by_itself(string how)
+        {
+            var screens = new FakeScreens(Left, Right);
+            string note = null;
+            screens.OnGuard = n => note = n;
+            ScreenChange change = Change(screens, how == "the time runs out" ? 0.2 : 60);
+            using var up = new ManualResetEventSlim();
+            change.TimeUp += _ => up.Set();
+            Assert.Equal("", change.Try(LeftOff));
+            Assert.True(screens["left"].Off);
+            Assert.True(screens["right"].IsMain);
+
+            if (how == "the time runs out") Assert.True(up.Wait(TimeSpan.FromSeconds(10)));
+            else if (how == "Roda is gone") ScreenChange.Guard(screens, note, _ => true, TimeSpan.FromMinutes(1));
+            else ScreenChange.PutBackAtStart(screens, _folder);
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+            Assert.Empty(Notes);
+        }
+
+        [Theory]
+        [InlineData(true, false)]    // Windows has nothing saved for the one that is left: Roda places it
+        [InlineData(true, true)]     // and refuses that too: all that is connected comes on
+        [InlineData(false, false)]
+        public void When_the_only_screen_that_is_on_is_pulled_out_the_dark_one_comes_on(bool nothingSaved, bool refusesPlace)
+        {
+            foreach (bool atStart in new[] { false, true })
+            {
+                var screens = new FakeScreens(Left, Right);
+                ScreenChange change = Change(screens);
+                change.Try(LeftOff);
+                screens.Now.RemoveAll(s => s.Id == "right");
+                (screens.NothingSaved, screens.Error) = (nothingSaved, refusesPlace ? 87 : 0);
+                if (atStart) ScreenChange.PutBackAtStart(screens, _folder);
+                else change.GoBack();
+                Assert.False(screens["left"].Off);
+                if (!refusesPlace) Assert.Equal(Left, screens["left"]);
+                foreach (string note in Notes) File.Delete(note);
+            }
+        }
+
+        [Fact]
+        public void As_long_as_every_screen_is_dark_the_way_back_is_never_given_up()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens);
+            change.Try(LeftOff);
+            screens.Now.RemoveAll(s => s.Id == "right");
+            screens.Refuses = screens.RefusesLight = true;
+            for (int tries = 0; tries < ScreenChange.MostRefusals + 5; tries++) Assert.Equal(WayBack.NotYet, change.GoBack());
+            Assert.Single(Notes);
+
+            screens.Refuses = false;
+            change.GoBack();
+            Assert.Equal(new[] { Left }, screens.Now);
+        }
+
+        [Fact]
+        public void One_click_changes_between_two_kept_sets()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens);
+            List<ScreenState> desk = new() { Left, Right with { Off = true } }, tv = ScreenSets.Read(ScreenSets.Text(new() { ["TV"] = LeftOff }))["TV"];
+            foreach (List<ScreenState> set in new[] { tv, desk, tv })
+            {
+                Assert.Equal("", change.Try(set));
+                Assert.Equal("", change.Keep());
+                Assert.True(ScreenSets.SameSetup(set, screens.Now));
+                Assert.True(ScreenSets.SameSetup(set, screens.Saved));   // a restart keeps it
+            }
+            Assert.Equal(125, screens["left"].Scale);
+        }
+
+        [Fact]
+        public void Nothing_is_changed_when_the_screens_of_a_set_are_not_there_or_none_of_them_is_on()
+        {
+            ScreenState third = Screen("third", 4480, 0);
+            foreach (List<ScreenState> set in new[] { new List<ScreenState> { Left, Right, third }, new List<ScreenState> { third }, new List<ScreenState> { Right }, new List<ScreenState> { Left with { Off = true }, Right with { Off = true } } })
+            {
+                var screens = new FakeScreens(Left, Right);
+                ScreenChange change = Change(screens);
+                Assert.NotEqual("", change.Try(set));
+                Assert.False(change.Waiting);
+                Assert.Equal(new[] { Left, Right }, screens.Now);
+                Assert.Empty(Notes);
+            }
+        }
+
+        [Fact]
+        public void A_set_from_before_screens_could_be_off_means_what_it_meant()
+        {
+            const string old = "{'Desk':[{'Id':'left','Name':'left','X':0,'Y':0,'Width':2560,'Height':1440,'Hz':60,'Scale':125,'Hdr':false}]}";
+            List<ScreenState> desk = ScreenSets.Read(old.Replace((char)39, (char)34))["Desk"];
+            Assert.True(ScreenSets.SameSetup(new[] { Left }, desk));
+
+            var screens = new FakeScreens(Left, Right);
+            Assert.NotEqual("", Change(screens).Try(desk));   // it says nothing of the other screen in use, so that one is not switched off
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+        }
+
+        [Fact]
+        public void A_screen_a_set_has_off_can_be_gone_and_on_another_cable_it_is_not_switched_off_unasked()
+        {
+            var alone = new FakeScreens(Right with { X = 0 });
+            Assert.True(ScreenSets.SameSetup(LeftOff, alone.Now));   // in use already
+
+            var moved = new FakeScreens(Left with { Id = "left on another cable" }, Right);   // one with no serial number
+            Assert.NotEqual("", Change(moved).Try(LeftOff));
+            Assert.DoesNotContain(moved.Now, s => s.Off);
+        }
+
+        [Fact]
+        public void The_others_close_up_round_a_screen_that_goes_off_and_the_last_one_stays_on()
+        {
+            var screens = new List<ScreenState> { Screen("a", -1920, 0), Screen("main", 0, 0), Screen("c", 1920, 0) };
+            List<ScreenState> after = ScreenLayout.Switch(screens, "main", false);
+            Assert.True(after[0].IsMain);
+            Assert.Equal((1920, 0), At(after, "c"));
+            Assert.NotEqual((1920, 0), At(after, "main"));   // drawn where there is room
+
+            after = ScreenLayout.Switch(after, "c", false);
+            Assert.False(ScreenLayout.Switch(after, "a", false)[0].Off);
+
+            List<ScreenState> on = ScreenLayout.Switch(ScreenLayout.Switch(screens, "c", false), "c", true);
+            Assert.Equal(screens, on);
+        }
+
+        [Fact]
+        public void Windows_is_asked_for_the_screens_that_are_to_be_on_and_no_other()
+        {
+            DisplayConfig.PATH Way(uint source, uint target, uint sourceMode = uint.MaxValue, uint targetMode = uint.MaxValue) => new DisplayConfig.PATH
+            {
+                source = new DisplayConfig.SOURCE { id = source, modeIndex = sourceMode },
+                target = new DisplayConfig.TARGET { id = target, modeIndex = targetMode, rotation = 1, available = 1 },
+                flags = sourceMode == uint.MaxValue ? 0u : 1u,
+            };
+            // left and right are on, tv is connected and off
+            DisplayConfig.PATH left = Way(0, 10, 1, 0), right = Way(1, 11, 3, 2);
+            var modes = new DisplayConfig.MODE[4];
+            for (uint i = 0; i < 4; i++) modes[i] = new DisplayConfig.MODE { infoType = i % 2 == 0 ? 2u : 1u, id = i, width = 1920, height = 1080 };
+            var seen = new WindowsScreens.Seen(new[] { left, right }, modes,
+                new List<WindowsScreens.Picture> { new("left", "left", "1", new List<int> { 0 }), new("right", "right", "2", new List<int> { 1 }) },
+                new List<WindowsScreens.Idle> { new("tv", "tv", Way(0, 12)) },
+                new[] { left, right, Way(0, 12), Way(1, 12), Way(2, 12) });
+            ScreenState Of(string id, int x, bool off = false, int turn = 0) => Screen(id, x, 0) with { Off = off, Turn = turn };
+
+            var asked = WindowsScreens.Build(seen, new[] { Of("left", 0, true), Of("right", 0), Of("tv", 1920, turn: 2) }, _ => 60).Value;
+            Assert.Equal(new uint[] { 11, 12 }, asked.Paths.Select(p => p.target.id));
+            Assert.Equal(new uint[] { 1, 0 }, asked.Paths.Select(p => p.source.id));   // each with a picture of its own
+            Assert.All(asked.Paths, p => Assert.Equal(1u, p.flags));
+            Assert.Equal((0, 1920), (asked.Modes[asked.Paths[0].source.modeIndex].x, asked.Modes[asked.Paths[1].source.modeIndex].x));
+            Assert.Equal(2u, asked.Modes[asked.Paths[0].target.modeIndex].id);   // its timing is left as it is
+            Assert.Equal((uint.MaxValue, 2u), (asked.Paths[1].target.modeIndex, asked.Paths[1].target.rotation));
+            Assert.Equal(3, asked.Modes.Length);
+
+            Assert.Equal(2u, WindowsScreens.Build(seen, new[] { Of("left", 0), Of("right", 1920), Of("tv", 3840) }, _ => 60).Value.Paths[2].source.id);
+            Assert.Null(WindowsScreens.Build(seen, new[] { Of("left", 0, true), Of("right", 0, true) }, _ => 60));   // never none
+            Assert.Null(WindowsScreens.Build(seen, new[] { Of("left", 0) }, _ => 60));
+            Assert.Null(WindowsScreens.Build(seen, new[] { Of("left", 0), Of("right", 1920), Of("gone", 3840) }, _ => 60));
         }
 
         // ---- where a screen can stand ----

@@ -1,4 +1,4 @@
-// Roda addition (25 Dec 2026, 4276A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (25 Dec 2026, 4276A; screens off and on 4316A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The screens as Windows has them, read and set. Places, resolutions and refresh rates go to Windows in one call, so they
 // change together or not at all. Scale has no official call: how it is read and set, and that a change goes in as one list
 // of all the screens, follow DisplayProfileManager (MIT, see THIRD-PARTY-NOTICES.md).
@@ -16,13 +16,19 @@ namespace Roda.ActionCentre
     public sealed class WindowsScreens : IScreenControl
     {
         /// <summary>One picture on the desktop and the outputs it goes to: more than one when two screens show the same.</summary>
-        private sealed record Picture(string Id, string Name, string Device, List<int> Paths);
+        internal sealed record Picture(string Id, string Name, string Device, List<int> Paths);
+
+        /// <summary>A screen that is connected and not in use, with one of the ways to it.</summary>
+        internal sealed record Idle(string Id, string Name, PATH Path);
+
+        /// <summary>All that Windows has: Possible is every way a picture can go to a connected screen.</summary>
+        internal sealed record Seen(PATH[] Paths, MODE[] Modes, List<Picture> Pictures, List<Idle> Off, PATH[] Possible);
 
         public List<LiveScreen> Read()
         {
-            if (Active() is not { } active) return null;
+            if (Look() is not { } active) return null;
             var screens = new List<LiveScreen>();
-            foreach (Picture picture in Pictures(active.Paths))
+            foreach (Picture picture in active.Pictures)
             {
                 PATH path = active.Paths[picture.Paths[0]];
                 if (path.source.modeIndex >= active.Modes.Length) return null;
@@ -32,35 +38,100 @@ namespace Roda.ActionCentre
                 List<ScreenMode> modes = Modes(picture.Device);
                 var now = new ScreenMode(at.width, at.height, hz);
                 if (!modes.Contains(now)) modes.Add(now);
-                screens.Add(new LiveScreen(new ScreenState(picture.Id, picture.Name, at.x, at.y, at.width, at.height, hz, scale, Hdr(path.target)), modes, scales));
+                screens.Add(new LiveScreen(new ScreenState(picture.Id, picture.Name, at.x, at.y, at.width, at.height, hz, scale, Hdr(path.target)) { Turn = (int)path.target.rotation }, modes, scales, picture.Paths.Count > 1));
+            }
+            foreach (Idle idle in active.Off)
+            {
+                ScreenMode own = OwnMode(idle.Path.target);
+                screens.Add(new LiveScreen(new ScreenState(idle.Id, idle.Name, 0, 0, own.Width, own.Height, own.Hz, 0, null) { Off = true }, new List<ScreenMode> { own }, new List<int>()));
             }
             return screens;
         }
 
         public int Place(IReadOnlyList<ScreenState> screens)
         {
-            if (Active() is not { } active) return ERROR_GEN_FAILURE;
-            foreach (Picture picture in Pictures(active.Paths))
+            if (Look() is not { } seen || Build(seen, screens, CurrentHz) is not { } asked) return ERROR_GEN_FAILURE;
+            uint allow = 0;
+            int error = Set(asked.Paths, asked.Modes, SDC_VALIDATE);
+            if (error != 0 && asked.SwitchedOn)   // better on with a timing Windows finds itself than dark
+            {
+                allow = SDC_ALLOW_CHANGES;
+                error = Set(asked.Paths, asked.Modes, SDC_VALIDATE | allow);
+            }
+            return error != 0 ? error : Set(asked.Paths, asked.Modes, SDC_APPLY | allow);
+        }
+
+        /// <summary>The list for Windows: only the screens that are to be on, since one that is not in it goes off. Null when it cannot be
+        /// made: a screen in use that <paramref name="screens"/> does not know, one that is wanted and not connected, or none to be on.</summary>
+        internal static (PATH[] Paths, MODE[] Modes, bool SwitchedOn)? Build(Seen seen, IReadOnlyList<ScreenState> screens, Func<string, int> currentHz)
+        {
+            var paths = new List<PATH>();
+            var modes = new MODE[seen.Modes.Length + screens.Count];
+            int used = 0;
+            var moved = new Dictionary<uint, uint>();   // a mode's place in Windows' list, and in ours
+            uint Take(uint index)
+            {
+                if (index >= seen.Modes.Length) return NO_MODE;
+                if (!moved.TryGetValue(index, out uint at))
+                {
+                    moved[index] = at = (uint)used++;
+                    Array.Copy(seen.Modes, index, modes, at, 1);   // whole: see MODE
+                }
+                return at;
+            }
+
+            foreach (Picture picture in seen.Pictures)
             {
                 ScreenState wanted = screens.FirstOrDefault(s => s.Id == picture.Id);
-                uint index = active.Paths[picture.Paths[0]].source.modeIndex;
-                if (wanted == null || index >= active.Modes.Length) return ERROR_GEN_FAILURE;
-                ref MODE mode = ref active.Modes[index];
+                if (wanted == null) return null;
+                if (wanted.Off) continue;
+                uint index = Take(seen.Paths[picture.Paths[0]].source.modeIndex);
+                if (index == NO_MODE) return null;
+                ref MODE mode = ref modes[index];
                 bool resized = mode.width != wanted.Width || mode.height != wanted.Height;
-                if (resized || CurrentHz(picture.Device) != wanted.Hz)
-                    foreach (int i in picture.Paths)
-                    {
-                        ref TARGET target = ref active.Paths[i].target;
-                        target.modeIndex = NO_MODE;   // Windows finds the screen's own timing nearest to the rate, and refuses when there is none
-                        target.refresh = new RATIONAL { numerator = (uint)wanted.Hz, denominator = 1 };
-                        target.scanLineOrdering = PROGRESSIVE;
-                        if (resized) target.scaling = SCALING_PREFERRED;
-                    }
+                bool newTiming = resized || currentHz(picture.Device) != wanted.Hz;
+                foreach (int i in picture.Paths)
+                {
+                    PATH path = seen.Paths[i];
+                    path.source.modeIndex = index;
+                    path.target.modeIndex = newTiming ? NO_MODE : Take(path.target.modeIndex);
+                    if (newTiming) AskFor(ref path.target, wanted.Hz);
+                    if (resized) path.target.scaling = SCALING_PREFERRED;
+                    paths.Add(path);
+                }
                 (mode.width, mode.height, mode.x, mode.y) = (wanted.Width, wanted.Height, wanted.X, wanted.Y);
             }
-            int error = Set(active.Paths, active.Modes, SDC_VALIDATE);
-            return error != 0 ? error : Set(active.Paths, active.Modes, SDC_APPLY);
+
+            bool switchedOn = false;
+            foreach (ScreenState wanted in screens.Where(s => !s.Off && !seen.Pictures.Exists(p => p.Id == s.Id)))
+            {
+                if (seen.Off.Find(o => o.Id == wanted.Id) is not { } idle) return null;
+                int way = Array.FindIndex(seen.Possible, p => SameTarget(p, idle.Path) && !paths.Exists(taken => taken.source.id == p.source.id && taken.source.adapter.Equals(p.source.adapter)));
+                if (way < 0) return null;   // the graphics card has no picture left for it
+                PATH path = seen.Possible[way];
+                path.flags |= PATH_ACTIVE;
+                path.source.modeIndex = (uint)used;
+                path.target.modeIndex = NO_MODE;
+                AskFor(ref path.target, wanted.Hz);
+                path.target.scaling = SCALING_PREFERRED;
+                path.target.rotation = wanted.Turn == 0 ? UPRIGHT : (uint)wanted.Turn;
+                modes[used++] = new MODE { infoType = SOURCE_MODE, id = path.source.id, adapter = path.source.adapter, width = wanted.Width, height = wanted.Height, pixelFormat = BITS_32, x = wanted.X, y = wanted.Y };
+                paths.Add(path);
+                switchedOn = true;
+            }
+            if (paths.Count == 0) return null;
+            Array.Resize(ref modes, used);
+            return (paths.ToArray(), modes, switchedOn);
         }
+
+        /// <summary>Windows finds the screen's own timing nearest to the rate, and refuses when there is none.</summary>
+        private static void AskFor(ref TARGET target, int hz)
+        {
+            target.refresh = new RATIONAL { numerator = (uint)hz, denominator = 1 };
+            target.scanLineOrdering = PROGRESSIVE;
+        }
+
+        public int LightAll() => SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_TOPOLOGY_EXTEND);
 
         public int PlaceSaved() => SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_USE_DATABASE_CURRENT);
 
@@ -89,21 +160,30 @@ namespace Roda.ActionCentre
 
         // ---- which screen is which ----
 
+        /// <summary>Only a screen that is on.</summary>
         private static PATH? Find(string id)
         {
-            if (Active() is not { } active) return null;
-            Picture picture = Pictures(active.Paths).Find(p => p.Id == id);
-            return picture == null ? null : active.Paths[picture.Paths[0]];
+            if (Look() is not { } seen) return null;
+            Picture picture = seen.Pictures.Find(p => p.Id == id);
+            return picture == null ? null : seen.Paths[picture.Paths[0]];
         }
 
-        private static List<Picture> Pictures(PATH[] paths)
+        /// <summary>Null when Windows does not say.</summary>
+        private static Seen Look()
         {
-            string[] devices = paths.Select(Device).ToArray();
-            var monitors = paths.Select((p, i) => Monitor(p, devices[i] ?? "")).ToList();
-            List<string> ids = Identities(monitors.Select(m => (m.Path, Edid(m.Path))).ToList());
-            return Enumerable.Range(0, paths.Length).Where(i => devices[i] != null).GroupBy(i => devices[i])
+            if (Active() is not { } active || Possible() is not { } possible) return null;
+            string[] devices = active.Paths.Select(Device).ToArray();
+            var monitors = active.Paths.Select((p, i) => Monitor(p, devices[i] ?? "")).ToList();
+            var off = possible.Where(p => !active.Paths.Any(a => SameTarget(a, p))).GroupBy(p => (p.target.adapter, p.target.id)).Select(g => g.First())
+                .Select(p => (Path: p, Monitor: Monitor(p, ""))).Where(o => o.Monitor.Path != "").ToList();   // no path: a connector the driver calls connected, with no monitor
+            // on and off together, so that a screen is the same one whether its twin is on or off
+            List<string> ids = Identities(monitors.Concat(off.Select(o => o.Monitor)).Select(m => (m.Path, Edid(m.Path))).ToList());
+            List<Picture> pictures = Enumerable.Range(0, devices.Length).Where(i => devices[i] != null).GroupBy(i => devices[i])
                 .Select(g => new Picture(string.Join(" + ", g.Select(i => ids[i])), string.Join(" + ", g.Select(i => monitors[i].Name)), g.Key, g.ToList())).ToList();
+            return new Seen(active.Paths, active.Modes, pictures, off.Select((o, i) => new Idle(ids[devices.Length + i], o.Monitor.Name, o.Path)).ToList(), possible);
         }
+
+        private static bool SameTarget(PATH a, PATH b) => a.target.id == b.target.id && a.target.adapter.Equals(b.target.adapter);
 
         /// <summary>Each monitor's own identity: maker, model and serial number from what the monitor tells about itself, so it is the
         /// same screen on another cable. One that gives no serial number is known by where it is connected as well, always, so that it
@@ -142,6 +222,14 @@ namespace Roda.ActionCentre
             for (int i = 0; EnumDisplaySettingsEx(device, i, ref mode, 0); i++)
                 if (mode.bitsPerPixel == 32 && (mode.displayFlags & DM_INTERLACED) == 0) modes.Add(new ScreenMode(mode.width, mode.height, mode.hz));
             return modes.ToList();
+        }
+
+        /// <summary>The resolution and rate a screen asks for itself: all that can be read of one that is off.</summary>
+        private static ScreenMode OwnMode(TARGET target)
+        {
+            var asked = new PREFERRED { header = Header(GET_PREFERRED, Marshal.SizeOf<PREFERRED>(), target.adapter, target.id) };
+            return DisplayConfigGetDeviceInfo(ref asked) == 0 && asked.width > 0 && asked.refresh.denominator > 0
+                ? new ScreenMode(asked.width, asked.height, (int)Math.Round((double)asked.refresh.numerator / asked.refresh.denominator)) : new ScreenMode(1920, 1080, 60);
         }
 
         private static int CurrentHz(string device)
@@ -187,14 +275,16 @@ namespace Roda.ActionCentre
         }
 
         private const uint ADVANCED_SUPPORTED = 1, ADVANCED_ON = 2, LIMITED = 8, HDR_SUPPORTED = 16, HDR_ON = 32;
-        private const int GET_SCALE = -3, SET_SCALE = -4, SET_ADVANCED_COLOUR = 10, SET_HDR = 16;
+        private const int GET_PREFERRED = 3, GET_SCALE = -3, SET_SCALE = -4, SET_ADVANCED_COLOUR = 10, SET_HDR = 16;
 
-        private const uint SDC_USE_DATABASE_CURRENT = 0x0F, SDC_USE_SUPPLIED_DISPLAY_CONFIG = 0x20, SDC_VALIDATE = 0x40, SDC_APPLY = 0x80, SDC_SAVE_TO_DATABASE = 0x200;
-        private const uint NO_MODE = 0xFFFFFFFF, PROGRESSIVE = 1, SCALING_PREFERRED = 128;
+        private const uint SDC_USE_DATABASE_CURRENT = 0x0F, SDC_USE_SUPPLIED_DISPLAY_CONFIG = 0x20, SDC_VALIDATE = 0x40, SDC_APPLY = 0x80, SDC_SAVE_TO_DATABASE = 0x200, SDC_ALLOW_CHANGES = 0x400, SDC_TOPOLOGY_EXTEND = 4;
+        private const uint NO_MODE = 0xFFFFFFFF, PROGRESSIVE = 1, SCALING_PREFERRED = 128, PATH_ACTIVE = 1, UPRIGHT = 1, SOURCE_MODE = 1, BITS_32 = 4;
         private const uint DM_INTERLACED = 2;
         private const int ENUM_CURRENT_SETTINGS = -1, ERROR_GEN_FAILURE = 31, ERROR_NOT_SUPPORTED = 50;
 
         [StructLayout(LayoutKind.Sequential)] private struct SCALE_GET { public HEADER header; public int min, now, max; }
+        // the screen's own timing: only the refresh rate has a name here
+        [StructLayout(LayoutKind.Explicit, Size = 80)] private struct PREFERRED { [FieldOffset(0)] public HEADER header; [FieldOffset(20)] public int width; [FieldOffset(24)] public int height; [FieldOffset(48)] public RATIONAL refresh; }
         [StructLayout(LayoutKind.Sequential)] private struct VALUE { public HEADER header; public int value; }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -218,6 +308,7 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplaySettingsExW")] private static extern bool EnumDisplaySettingsEx(string device, int number, ref DEVMODE mode, uint flags);
         [DllImport("user32.dll")] private static extern int SetDisplayConfig(uint paths, [In] PATH[] path, uint modes, [In] MODE[] mode, uint flags);
         [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref SCALE_GET info);
+        [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref PREFERRED info);
         [DllImport("user32.dll")] private static extern int DisplayConfigSetDeviceInfo(ref VALUE info);
     }
 }
