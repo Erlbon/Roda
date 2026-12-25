@@ -301,32 +301,210 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void The_administrator_copy_turns_an_entry_off_and_on_and_answers_in_a_file()
+        public void The_administrator_copy_keeps_what_it_turns_off_in_the_protected_folder_and_Undo_reads_only_that_list()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
+            string everyones = Path.Combine(dir, "StartUp"), place = Path.Combine(dir, "protected");
+            Directory.CreateDirectory(everyones);
+            Directory.CreateDirectory(place);
+            try
+            {
+                string file = Path.Combine(everyones, "helper.lnk");
+                File.WriteAllText(file, "x");
+                File.SetAttributes(file, FileAttributes.ReadOnly);
+                var item = new StartupListItem { Id = "startup:x", Name = "helper.lnk", OffKind = "startup-file", OffWhere = file };
+                var list = new StartupListResult { Items = new System.Collections.Generic.List<StartupListItem> { item } };
+                string trouble = null;
+                string Run(string action, string id) => StartupAdmin.Run(action, id, () => list, () => place, _ => trouble, everyones).Error;
+
+                Assert.Null(Run("turnoff", "startup:x"));
+                Assert.False(File.Exists(file));
+                var turned = Assert.Single(StartupTurnOffLog.In(place).Items);
+                Assert.Equal(place, Path.GetDirectoryName(turned.Extra));
+
+                Assert.NotNull(Run("undo", "startup:x"));   // the startup entry's own id names no line of the protected list
+                Assert.False(File.Exists(file));
+                trouble = "writable by somebody";
+                Assert.Equal(trouble, Run("undo", turned.Key));
+                trouble = null;
+                File.WriteAllText(file, "a newer one");
+                Assert.Equal(StartupTurnOff.PlaceTaken, Run("undo", turned.Key));
+                Assert.Equal("a newer one", File.ReadAllText(file));
+                File.Delete(file);
+                Assert.Null(Run("undo", turned.Key));
+                Assert.Equal("x", File.ReadAllText(file));
+                Assert.Empty(StartupTurnOffLog.In(place).Items);
+                Assert.False(File.Exists(turned.Extra));
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void The_administrator_copy_leaves_files_alone_whose_place_the_users_own_programs_can_name()
         {
             string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             try
             {
-                string file = Path.Combine(dir, "helper.lnk");
+                string file = Path.Combine(dir, "x.xpi");
                 File.WriteAllText(file, "x");
-                var item = new StartupListItem { Id = "startup:x", Name = "helper.lnk", OffKind = "startup-file", OffWhere = file };
-                var list = new StartupListResult { Items = new System.Collections.Generic.List<StartupListItem> { item } };
-                var turnedLog = new StartupTurnOffLog(Path.Combine(dir, "turned.json"));
-                StartupAdminResult Run(string action, string id)
+                foreach (var (kind, instead) in new[] { ("extension-file", StartupTurnOff.SwitchItOffInFirefox), ("startup-file", StartupTurnOff.MoveItYourself) })
                 {
-                    string answer = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".json");
-                    StartupAdmin.Run(action, id, answer, () => list, turnedLog, Path.Combine(dir, "q"));
-                    return System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(answer));
+                    var item = new StartupListItem { Id = "e", Name = "x", OffKind = kind, OffWhere = file };
+                    var list = new StartupListResult { Items = new System.Collections.Generic.List<StartupListItem> { item } };
+                    Assert.Equal(instead, StartupAdmin.Run("turnoff", "e", () => list, () => dir, _ => null, Path.Combine(dir, "StartUp")).Error);
+                    Assert.True(File.Exists(file));
                 }
-                var off = Run("turnoff", "startup:x");
-                Assert.Null(off.Error);
-                Assert.False(File.Exists(file));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
 
-                turnedLog.Add(off.Turned);
-                var on = Run("undo", "startup:x");
-                Assert.Null(on.Error);
+        // A file by this name is nowhere on the PC: without the rights, Roda asks for them before it looks.
+        [Fact]
+        public void An_entry_in_everyones_startup_folder_is_never_moved_without_administrator_rights()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+                var item = new StartupListItem { Id = "s", Name = "x", OffKind = "startup-file", OffWhere = Path.Combine(StartupTurnOff.EveryonesStartup, "RodaTest-" + Guid.NewGuid().ToString("N") + ".lnk") };
+                Assert.Equal(StartupTurnOff.NeedsAdmin, StartupTurnOff.TurnOff(item, log, dir));
+                Assert.Empty(log.Items);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void The_default_startup_folder_for_everyone_counts_also_when_the_folder_was_moved()
+        {
+            string moved = Path.Combine(Path.GetTempPath(), "Moved");
+            foreach (string folder in new[] { moved, StartupTurnOff.DefaultEveryonesStartup })
+            {
+                var item = new StartupListItem { OffKind = "startup-file", OffWhere = Path.Combine(folder, "x.lnk") };
+                Assert.True(StartupTurnOff.IsForAdministratorStep(item, moved, runsAsAdministrator: false));
+                Assert.Null(StartupTurnOff.NotAsAdministrator(item, moved));
+            }
+        }
+
+        [Theory]
+        [InlineData("run-value", @"HKLM\Software\Microsoft\Windows\CurrentVersion\Run", true)]
+        [InlineData("service", "Helper", true)]
+        [InlineData("task", @"\Helper", true)]
+        [InlineData("run-value", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", false)]
+        public void A_Roda_that_runs_as_administrator_leaves_what_is_everyones_to_the_administrator_step(string kind, string where, bool isForStep)
+        {
+            var item = new StartupListItem { OffKind = kind, OffWhere = where };
+            Assert.Equal(isForStep, StartupTurnOff.IsForAdministratorStep(item, StartupTurnOff.EveryonesStartup, runsAsAdministrator: true));
+            Assert.False(StartupTurnOff.IsForAdministratorStep(item, StartupTurnOff.EveryonesStartup, runsAsAdministrator: false));
+        }
+
+        [Fact]
+        public void An_alert_whose_turn_off_needs_administrator_rights_offers_the_Startup_list()
+        {
+            var entry = new StartupEntry { IsRegistry = true, RegistryValueName = "Helper" };
+            Assert.Equal("Open the list", AlertSources.CouldNotTurnOffAlert(entry, StartupTurnOff.NeedsAdmin).ActionText);
+            Assert.Null(AlertSources.CouldNotTurnOffAlert(entry, StartupTurnOff.TaskGone).ActionText);
+        }
+
+        [Fact]
+        public void A_damaged_protected_list_is_told_and_nothing_is_turned_off_or_written_over()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string file = Path.Combine(dir, "helper.lnk"), logFile = StartupTurnOffLog.FileIn(dir);
+                File.WriteAllText(file, "x");
+                File.WriteAllText(logFile, "[{\"Id\":");
+                var item = new StartupListItem { Id = "e", Name = "x", OffKind = "startup-file", OffWhere = file };
+                var list = new StartupListResult { Items = new System.Collections.Generic.List<StartupListItem> { item } };
+                foreach (string action in new[] { "turnoff", "undo" })
+                    Assert.Contains("damaged", StartupAdmin.Run(action, "e", () => list, () => dir, _ => null, dir).Error);
                 Assert.True(File.Exists(file));
-                Assert.Empty(turnedLog.Items);
+                Assert.Equal("[{\"Id\":", File.ReadAllText(logFile));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void Undo_does_not_overwrite_a_value_that_came_back_meanwhile()
+        {
+            string sub = @"Software\RodaTest-" + Guid.NewGuid().ToString("N");
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(sub);
+                k.SetValue("Helper", "old.exe");
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+                Assert.Null(StartupTurnOff.TurnOff(new StartupListItem { Id = "h", Name = "Helper", OffKind = "run-value", OffWhere = @"HKCU\" + sub, OffName = "Helper" }, log, dir));
+                k.SetValue("Helper", "new.exe");
+                Assert.Equal(StartupTurnOff.PlaceTaken, StartupTurnOff.Undo(log.Items[0], log));
+                Assert.Equal("new.exe", k.GetValue("Helper"));
+                Assert.Single(log.Items);
+            }
+            finally
+            {
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(sub, false);
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
+        public void An_entry_another_user_turned_off_in_their_own_registry_is_not_put_back_in_mine()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            string sub = @"Software\RodaTest-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                StartupTurnOffLog.In(dir).Add(new TurnedOff { Key = "k", User = "S-1-5-21-1-2-3-1001", Kind = "run-value", Where = @"HKCU\" + sub, Name = "Helper", Data = "h.exe", Extra = "String" });
+                Assert.NotNull(StartupAdmin.Run("undo", "k", null, () => dir, _ => null, dir).Error);
+                Assert.Null(Microsoft.Win32.Registry.CurrentUser.OpenSubKey(sub));
+            }
+            finally
+            {
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(sub, false);
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
+        public void The_window_gets_the_administrator_copys_answer_and_one_that_never_answers_ends_the_wait()
+        {
+            string token = Guid.NewGuid().ToString("N");
+            string language = Roda.Common.Localization.AutoTranslate.LanguageShown;
+            Assert.Equal("Unknown job.", StartupAdmin.Ask(token, () => StartupAdmin.Execute("nothing", "", token, language) ? 0 : 1).Error);
+            Assert.Contains("no answer", StartupAdmin.Ask(token, () => 1).Error);
+        }
+
+        [Fact]
+        public void An_entry_of_the_own_list_that_needs_an_administrator_is_told_with_its_place()
+        {
+            string text = StartupTurnOff.ByHand(new TurnedOff { Kind = "service", Where = "Helper", Data = "2" });
+            Assert.Contains(@"HKLM\SYSTEM\CurrentControlSet\Services\Helper", text);
+            Assert.Contains(" 2", text);
+        }
+
+        [Fact]
+        public void Only_a_task_that_is_there_asks_for_administrator_rights_whatever_the_language()
+        {
+            Assert.Equal(StartupTurnOff.NeedsAdmin, StartupTurnOff.TaskProblem(isThere: true, asAdministrator: false, "FEIL: Ingen tilgang."));
+            Assert.Equal("FEIL: Ingen tilgang.", StartupTurnOff.TaskProblem(isThere: true, asAdministrator: true, "FEIL: Ingen tilgang."));
+
+            // a task by this name is nowhere on the PC
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+                string name = "RodaTest-" + Guid.NewGuid().ToString("N");
+                var item = new StartupListItem { Id = "t", Name = name, OffKind = "task", OffWhere = "\\" + name };
+                Assert.Equal(Environment.IsPrivilegedProcess ? StartupTurnOff.NeedsAdmin : StartupTurnOff.TaskGone, StartupTurnOff.TurnOff(item, log, dir));
+                Assert.Empty(log.Items);
+                Assert.Equal(StartupTurnOff.TaskGone, StartupTurnOff.Undo(new TurnedOff { Kind = "task", Where = "\\" + name }, log));
             }
             finally { Directory.Delete(dir, true); }
         }
@@ -334,22 +512,18 @@ namespace Roda.ActionCentre.Tests
         [Fact]
         public void The_administrator_copy_takes_no_path_from_the_command_line_and_acts_only_on_known_entries()
         {
-            Assert.False(StartupAdmin.Execute("read", "", @"..\..\evil"));
-            Assert.False(StartupAdmin.Execute("read", "", "0123456789abcdef0123456789abcdef")); // no answer folder was made for this token
+            Assert.False(StartupAdmin.Execute("nothing", "", @"..\..\evil", "en_US"));
 
             string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             try
             {
-                string answer = Path.Combine(dir, "answer.json");
                 var list = new StartupListResult { Items = new System.Collections.Generic.List<StartupListItem>() };
-                StartupAdmin.Run("turnoff", "task:made-up", answer, () => list, new StartupTurnOffLog(Path.Combine(dir, "t.json")), Path.Combine(dir, "q"));
-                Assert.NotNull(System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(answer)).Error);
+                Assert.NotNull(StartupAdmin.Run("turnoff", "task:made-up", () => list, () => dir, _ => null, dir).Error);
 
                 var quote = new StartupListItem { Id = "task:x", Name = "x", OffKind = "task", OffWhere = "\\a\" /RU SYSTEM \"b" };
                 list.Items.Add(quote);
-                StartupAdmin.Run("turnoff", "task:x", answer, () => list, new StartupTurnOffLog(Path.Combine(dir, "t.json")), Path.Combine(dir, "q"));
-                Assert.NotNull(System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(answer)).Error);
+                Assert.Contains("cannot be used", StartupAdmin.Run("turnoff", "task:x", () => list, () => dir, _ => null, dir).Error);
             }
             finally { Directory.Delete(dir, true); }
         }

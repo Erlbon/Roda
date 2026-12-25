@@ -249,10 +249,13 @@ namespace Roda.Common
         /// Roda addition (24 Dec 2026): ShowOkCancel as a question to await. True for the OK button; false for Cancel and
         /// for a question that was closed without an answer (Alt+F4, or its owner closed).
         /// </summary>
-        public static Task<bool> AskAsync(Window owner, string message, string title, RodaMessageImage image, string okButtonText)
+        /// <param name="cancelIsDefault">Enter presses Cancel: for what cannot be undone.</param>
+        public static Task<bool> AskAsync(Window owner, string message, string title, RodaMessageImage image, string okButtonText, bool cancelIsDefault = false)
         {
             var answer = new TaskCompletionSource<bool>();
             RodaMessage dialog = ShowOkCancel(owner, message, title, image, okButtonText, null, result => answer.TrySetResult(result == true));
+            dialog.OkButton.IsDefault = !cancelIsDefault;
+            dialog.CancelButton.IsDefault = cancelIsDefault;
             // a button closes the dialog before it answers, so "closed" waits its turn behind the button
             dialog.Closed += (s, e) => dialog.Dispatcher.BeginInvoke(new Action(() => answer.TrySetResult(false)));
             return answer.Task;
