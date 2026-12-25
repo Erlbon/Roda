@@ -278,7 +278,7 @@ namespace Roda.AppGrabber
         }
 
         /// <summary>True when the package with this full name is of the app's family. Some of Windows' own apps have a ResourceId.</summary>
-        internal static bool IsPackageOf(string full, string appUserModelId)
+        public static bool IsPackageOf(string full, string appUserModelId)
         {
             // Name_Version_Architecture_ResourceId_PublisherId
             string package = OftenRemoved.PackageNameOf(appUserModelId);
