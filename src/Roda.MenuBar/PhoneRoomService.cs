@@ -99,6 +99,9 @@ namespace Roda.MenuBar
             }
         }
 
+        /// <summary>The phone while it can be used, else null.</summary>
+        internal Phone PhoneHere { get { lock (_gate) return _stage == PhoneRoomStage.Ready ? _phone : null; } }
+
         public string Status { get { lock (_gate) return _stage == PhoneRoomStage.NoPhone ? _pairingProblem : _status; } }
         public bool Wireless { get { lock (_gate) return _phone?.Wireless ?? false; } }
         public bool[,] PairingCode { get { lock (_gate) return _code; } }
@@ -498,8 +501,7 @@ namespace Roda.MenuBar
         /// <summary>The phone now, when it is ready, with scrcpy; else null.</summary>
         private (Phone phone, string scrcpy) Ready()
         {
-            Phone phone;
-            lock (_gate) phone = _stage == PhoneRoomStage.Ready ? _phone : null;
+            Phone phone = PhoneHere;
             string exe = phone == null ? null : Scrcpy.Find();
             return exe == null ? (null, null) : (phone, exe);
         }

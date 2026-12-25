@@ -112,8 +112,9 @@ namespace Roda.Clock
         public static Task<(bool Ok, string Message)?> SetTimeNowAsync() => Task.Run<(bool, string)?>(() =>
         {
             // the service is started on demand and is often stopped; /resync then fails with 0x80070426
+            // /d /s: only this command, with its outer quotes taken off
             var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-                                            $@"/c {Environment.SystemDirectory}\net.exe start w32time >nul 2>&1 & {Environment.SystemDirectory}\w32tm.exe /resync")
+                                            $@"/d /s /c """"{Environment.SystemDirectory}\net.exe"" start w32time >nul 2>&1 & ""{Environment.SystemDirectory}\w32tm.exe"" /resync""")
             {
                 UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden
             };
