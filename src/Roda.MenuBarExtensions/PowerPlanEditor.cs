@@ -159,6 +159,8 @@ namespace Roda.MenuBarExtensions
                 frame.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
                 frame.MouseLeftButtonUp += async (s, e) => await Choose(p.Id);
                 IconFrame.MakeKeyboardButton(frame, async () => await Choose(p.Id), p.Name);
+                AccessibleNames.Say(frame, p.Name);
+                System.Windows.Automation.AutomationProperties.SetItemStatus(frame, string.Join(", ", new[] { chosen ? AutoTranslate.Text("Selected") : "", inUse.Text }.Where(s => s.Length > 0)));
                 _plansList.Children.Add(frame);
             }
             PowerPlan shown = _plans.First(p => p.Id == _selected);
@@ -259,16 +261,35 @@ namespace Roda.MenuBarExtensions
         {
             var search = new TextBox { Width = 220, Text = _search, Margin = new Thickness(0, 0, 14, 0), ToolTip = AutoTranslate.Text("Search settings") };
             search.TextChanged += (s, e) => { _search = search.Text; ShowTable(); };
+            _table = new StackPanel();
+            var scroll = new ScrollViewer { Content = _table, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
+            void ShowChosen()
+            {
+                foreach (DecoBorder chip in chips.Children)
+                {
+                    bool chosen = (PowerSettingFilter)chip.Tag == _filter;
+                    chip.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(chip, chosen ? AutoTranslate.Text("Selected") : "");
+                }
+            }
             foreach ((PowerSettingFilter filter, string text) in new[] { (PowerSettingFilter.Visible, "Visible"), (PowerSettingFilter.All, "All"), (PowerSettingFilter.Hidden, "Hidden"), (PowerSettingFilter.Modified, "Modified") })
             {
                 PowerSettingFilter f = filter;
-                var chip = new Border { Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, Child = new TextBlock { Text = AutoTranslate.Text(text) } };
+                void Filter()
+                {
+                    _filter = f;
+                    ShowChosen();
+                    ShowTable();
+                    scroll.ScrollToTop();
+                }
+                var chip = new DecoBorder { Tag = f, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, Child = new TextBlock { Text = AutoTranslate.Text(text) } };
                 chip.SetResourceReference(Border.BorderBrushProperty, "SettingsButtonBorder");
-                chip.SetResourceReference(Border.BackgroundProperty, f == _filter ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
-                chip.MouseLeftButtonUp += (s, e) => { _filter = f; _view.Content = AllView(); };
+                chip.MouseLeftButtonUp += (s, e) => Filter();
+                IconFrame.MakeKeyboardButton(chip, Filter, AutoTranslate.Text(text));
                 chips.Children.Add(chip);
             }
+            ShowChosen();
             var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             bar.Children.Add(search);
             bar.Children.Add(chips);
@@ -278,8 +299,6 @@ namespace Roda.MenuBarExtensions
             heads.Children.Add(Head("Plugged in", 1));
             if (_battery) heads.Children.Add(Head("On battery", 2));
 
-            _table = new StackPanel();
-            var scroll = new ScrollViewer { Content = _table, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             var all = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top);
             DockPanel.SetDock(heads, Dock.Top);

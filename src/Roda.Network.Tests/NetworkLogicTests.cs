@@ -816,6 +816,7 @@ namespace Roda.Network.Tests
                 // "Speakers" is a word of Roda's too
                 var speakers = new StackPanel { Children = { VolumeFlyout.SpeakerRow("Speakers", true, false, () => { }), VolumeFlyout.SpeakerRow("Headset", false, true, () => { }) } };
                 LayOut(speakers);
+                Assert.Equal("Speakers", RailTrayTests.Find<Grid>(speakers.Children[0]).Children.OfType<TextBlock>().Last().Text);
                 Assert.Equal(new[] { "Speakers Valgt", "Headset" }, speakers.Children.Cast<UIElement>().Select(row => Said(UIElementAutomationPeer.CreatePeerForElement(row))));
 
                 // the first two are lit, the second is the one in use
@@ -835,18 +836,68 @@ namespace Roda.Network.Tests
             finally { Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US"; }
         });
 
+        private const BindingFlags Inside = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        /// <summary>"In use" stands beside a plan's name and was not read; which plan and which filter is chosen was only a colour, and the
+        /// keyboard went past the filters. The plans are made up, and none is pressed.</summary>
+        [Fact]
+        public void The_power_plans_say_which_is_in_use_and_which_is_chosen_and_the_filters_take_the_keyboard() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var office = new Roda.Common.PowerPlan { Id = System.Guid.NewGuid(), Name = "Office" };
+            var night = new Roda.Common.PowerPlan { Id = System.Guid.NewGuid(), Name = "Night" };
+            var plans = new List<Roda.Common.PowerPlan> { office, night };
+            static string[] Buttons(Panel panel) => panel.Children.OfType<Roda.Common.DecoBorder>().Select(b => Said(UIElementAutomationPeer.CreatePeerForElement(b))).ToArray();
+
+            var flyout = new PowerPlanFlyout();
+            typeof(PowerPlanFlyout).GetMethod("Fill", Inside).Invoke(flyout, new object[] { new Roda.Common.PowerChoice(plans, night.Id, null) });
+            Assert.Equal(new[] { "Office", "Night In use" }, Buttons((Panel)typeof(PowerPlanFlyout).GetField("_body", Inside).GetValue(flyout)));
+
+            var editor = (Window)System.Activator.CreateInstance(typeof(PowerPlanEditor), true);   // never shown, so it reads no plans
+            T Part<T>(string name) => (T)typeof(PowerPlanEditor).GetField(name, Inside).GetValue(editor);
+            void Give(string name, object value) => typeof(PowerPlanEditor).GetField(name, Inside).SetValue(editor, value);
+            void ShowPlans() => typeof(PowerPlanEditor).GetMethod("ShowPlans", Inside).Invoke(editor, null);
+            Give("_plans", plans);
+            Give("_active", night.Id);
+            Give("_selected", office.Id);
+            ShowPlans();
+            Assert.Equal(new[] { "Office Selected", "Night In use" }, Buttons(Part<Panel>("_plansList")));
+            Give("_selected", night.Id);
+            ShowPlans();
+            Assert.Equal(new[] { "Office", "Night Selected, In use" }, Buttons(Part<Panel>("_plansList")));
+
+            var shown = new Roda.Common.PowerSetting { Name = "Shown", GroupName = "One", Ac = 1 };
+            var hidden = new Roda.Common.PowerSetting { Name = "Not shown", GroupName = "One", Ac = 1, Hidden = true };
+            Give("_settings", new List<Roda.Common.PowerSetting> { shown, hidden });
+            Part<CheckBox>("_all").IsChecked = true;
+            var view = (Panel)Part<ContentControl>("_view").Content;
+            var bar = (Panel)view.Children[0];
+            var filters = (Panel)bar.Children[1];
+            Part<ContentControl>("_view").Content = null;
+            using HwndSource window = HiddenWindow(new Menu());   // for its keyboard
+            ((ContentControl)window.RootVisual).Content = view;
+            Pump();
+            Assert.Equal(new[] { "Visible Selected", "All", "Hidden", "Modified" }, Buttons(filters));
+            bar.Children[0].Focus();
+            for (int i = 0; i < 3; i++) Press(window, Tab);
+            Press(window, Enter);
+            Assert.Equal(new[] { "Visible", "All", "Hidden Selected", "Modified" }, Buttons(filters));
+            Assert.True(filters.Children[2].IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
+            Assert.Contains(Part<Panel>("_table").Children.OfType<Grid>(), row => row.Children.OfType<TextBlock>().Any(t => t.Text == "Not shown"));
+            editor.Close();
+        });
+
         [Fact]
         public void The_Tasks_window_says_which_group_it_shows() => RailTrayTests.OnSta(() =>
         {
             Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
-            const BindingFlags inside = BindingFlags.Instance | BindingFlags.NonPublic;
             var window = (Window)System.Activator.CreateInstance(typeof(Roda.MenuBar.TaskWindow), true);   // never shown, so it reads no tasks
-            var tiles = (Panel)typeof(Roda.MenuBar.TaskWindow).GetField("_tiles", inside).GetValue(window);
+            var tiles = (Panel)typeof(Roda.MenuBar.TaskWindow).GetField("_tiles", Inside).GetValue(window);
             var row = (Panel)((ScrollViewer)tiles.Children[1]).Content;
             Button[] groups = row.Children.OfType<Button>().Prepend((Button)tiles.Children[0]).Take(4).ToArray();
             string Chosen() => string.Join(", ", groups.Select(g => Said(UIElementAutomationPeer.CreatePeerForElement(g))));
 
-            typeof(Roda.MenuBar.TaskWindow).GetMethod("Redraw", inside).Invoke(window, null);
+            typeof(Roda.MenuBar.TaskWindow).GetMethod("Redraw", Inside).Invoke(window, null);
             Assert.Equal("Everything Selected, Your programs, Roda, Windows", Chosen());
             groups[2].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             Assert.Equal("Everything, Your programs, Roda Selected, Windows", Chosen());
