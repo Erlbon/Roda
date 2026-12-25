@@ -11,6 +11,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -50,6 +51,7 @@ namespace Roda.MenuBar
 
         private QemuManagerWindow()
         {
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through L; the rest are the user's names
             Title = L("QEMU machines");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             Width = 940;

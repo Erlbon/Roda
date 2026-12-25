@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -51,6 +52,7 @@ namespace Roda.FeatureDesktops.Games
 
             var panel = new StackPanel { MinWidth = 300 };
             panel.Children.Add(new TextBlock { Text = gameName, Foreground = Text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(14, 10, 14, 8), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 });
+            AutoTranslate.SetKeep(panel.Children[0], true);
             Add(panel, "Resume", () => Finish(resume));
             Add(panel, "Close game", () => Finish(closeGame));
             if (SpeakerVolume.Current?.Invoke() is { } level)

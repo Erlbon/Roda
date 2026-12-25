@@ -78,6 +78,34 @@ namespace Roda.Settings.Tests
             Assert.Equal("Settings", nameOfData);   // a program's or a file's name is never translated
         }
 
+        // "Settings" is a program of Windows' as well as a word of Roda's: a name out of the user's data was shown and said as "Innstillinger"
+        [Fact]
+        public void A_name_out_of_the_users_data_is_shown_and_said_as_it_is()
+        {
+            InNorwegian(() =>
+            {
+                static UIElement Drawing() => new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = Brushes.Black };
+
+                var name = new TextBlock { Text = "Settings" };
+                AutoTranslate.SetKeep(name, true);
+                var program = new Button { Content = name };
+                program.SetBinding(FrameworkElement.ToolTipProperty, new Binding { Source = "Machines" });
+                var picture = new Button { Content = Drawing() };
+                picture.SetBinding(FrameworkElement.ToolTipProperty, new Binding { Source = "Settings" });
+                var rodas = new Button { Content = Drawing(), ToolTip = "Settings" };
+
+                Window window = Show(program, picture, rodas);
+                Assert.Equal("Settings", name.Text);
+                Assert.Equal("Settings", Said(program));
+                Assert.Equal("Machines", AutomationProperties.GetHelpText(program));
+                Assert.Equal("Settings", Said(picture));
+                Assert.Equal("Settings", TipShownOn(picture));
+                Assert.Equal("Innstillinger", Said(rodas));
+                Assert.Equal("Innstillinger", TipShownOn(rodas));
+                window.Close();
+            });
+        }
+
         // Words beside an icon gave a button or a menu line no name: WPF reads its words only when one text is all it holds
         [Fact]
         public void A_button_or_a_line_is_named_by_the_words_it_shows_beside_its_icon_as_they_are_now()
@@ -265,12 +293,30 @@ namespace Roda.Settings.Tests
                 WindowStyle = WindowStyle.None, AllowsTransparency = true, Opacity = 0, ShowInTaskbar = false
             };
             window.Show();
+            Wait();
+            return window;
+        }
+
+        private static void Wait()
+        {
             var frame = new DispatcherFrame();
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             timer.Tick += (s, e) => { timer.Stop(); frame.Continue = false; };
             timer.Start();
             Dispatcher.PushFrame(frame);
-            return window;
+        }
+
+        /// <summary>The words in a button's tooltip, opened as WPF opens it: in a ToolTip of its own, bound to the button's.</summary>
+        private static string TipShownOn(Button button)
+        {
+            var tip = new ToolTip { PlacementTarget = button, Opacity = 0 };
+            tip.SetBinding(ContentControl.ContentProperty, new Binding { Source = button, Path = new PropertyPath(FrameworkElement.ToolTipProperty) });
+            tip.IsOpen = true;
+            Wait();
+            DependencyObject part = tip;
+            while (part is not TextBlock) part = VisualTreeHelper.GetChild(part, 0);
+            tip.IsOpen = false;
+            return ((TextBlock)part).Text;
         }
     }
 }

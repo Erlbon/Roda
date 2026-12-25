@@ -95,24 +95,24 @@ namespace Roda.Common.Localization
                 else if (fe.ToolTip is DependencyObject) bound.UpdateTarget();   // the words in a tooltip of its own making change unheard
             }
 
-            string tip = TipText(fe.ToolTip);
+            string tip = Tip(fe);
             if (string.IsNullOrWhiteSpace(tip)) return;
-            tip = AutoTranslate.Text(tip.Trim());
-            string name = AutoTranslate.Text(AutomationProperties.GetName(fe));   // it may still be in English here
+            string name = AutomationProperties.GetName(fe);
+            if (name == tip || AutoTranslate.Text(name) == tip) return;   // the name may still be in English here
             string help = AutomationProperties.GetHelpText(fe);
-            if (name == tip || help == tip || !(string.IsNullOrEmpty(help) || help == given?.Help)) return;
-            AutomationProperties.SetHelpText(fe, tip);
+            if (help == tip || !(string.IsNullOrEmpty(help) || help == given?.Help)) return;
+            fe.SetBinding(AutomationProperties.HelpTextProperty, new Binding { Source = tip });   // bound, so AutoTranslate leaves a name in it alone
             _given.GetOrCreateValue(fe).Help = tip;
         }
 
         /// <summary>Names <paramref name="fe"/> by these texts in it, or by its tooltip while none of them is on the screen. Called for a
         /// button or a line whose other words do not belong in its name: a letter or a number drawn as an icon, a line with buttons in it.
         /// <paramref name="own"/>, said first, is a name out of the user's data (a program, a desktop): it is never looked up in the
-        /// language tables, though the text that shows it on the screen may be.</summary>
+        /// language tables.</summary>
         public static BindingExpressionBase Say(FrameworkElement fe, string own, params TextBlock[] texts)
         {
             // bound, so that a count or a state that changes is read as it is now, and AutoTranslate leaves the name alone
-            var name = new MultiBinding { Converter = new Words(), ConverterParameter = own };
+            var name = new MultiBinding { Converter = new Words { Named = fe }, ConverterParameter = own };
             void Follow(DependencyObject source, DependencyProperty p) => name.Bindings.Add(new Binding { Source = source, Path = new PropertyPath(p) });
             Follow(fe, FrameworkElement.ToolTipProperty);
             foreach (TextBlock text in texts)
@@ -126,16 +126,25 @@ namespace Roda.Common.Localization
         /// <summary>The tooltip, then each text with whether it is on the screen; the parameter is the name out of the user's data.</summary>
         private sealed class Words : IMultiValueConverter
         {
+            public FrameworkElement Named;
+
             public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
             {
                 var said = new List<string>();
                 if (parameter is string own && own.Length > 0) said.Add(own);
                 for (int i = 1; i < values.Length; i += 2)
                     if (values[i] is string text && HasWord(text) && values[i + 1] is true) said.Add(text.Trim());
-                return said.Count > 0 ? string.Join(", ", said) : AutoTranslate.Text(TipText(values[0])?.Trim()) ?? "";
+                return said.Count > 0 ? string.Join(", ", said) : Tip(Named) ?? "";
             }
 
             public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
+        }
+
+        /// <summary>The words of an element's tooltip, as it shows them.</summary>
+        private static string Tip(FrameworkElement fe)
+        {
+            string tip = TipText(fe.ToolTip)?.Trim();
+            return AutoTranslate.ToolTipIsBound(fe) ? tip : AutoTranslate.Text(tip);
         }
 
         /// <summary>False for a sign (← × ...), which a screen reader cannot make a name of.</summary>

@@ -388,8 +388,12 @@ the code. The first eight (PR 646) were then seen to work, in the round of 25 De
   room's tabs, their pencils and "+", and the Settings menu's pinned buttons were only drawn; they are buttons that Tab
   reaches. Tried in those windows alone, with key presses and a program that reads the screen as a screen reader does; not in
   a running Roda and not with Narrator. The program panel still cannot be reached without the mouse: design.md, section 11.
-- Not fixed, found with those: a program, an app or a desktop called one of Roda's own words ("Settings") is shown translated
-  in the program panel, the desktop menu and a room's bar; a screen reader is given its own name.
+- Found with those: with Roda in Norwegian, a name that is one of Roda's words too was shown translated: a program called
+  "Settings", a desktop called "Home", a chat called "Family". Programs (Windows' own too), windows, Android apps, desktops,
+  machines, games, chats, alarms, jobs and what the Data room holds keep their names now, on the screen and for a screen
+  reader, and Roda's sentences around a name are Norwegian (25 Dec). Tried in Norwegian with the program panel, the desktop
+  menu, a room's bar and wallpaper, the games, Machines, the chats and the Data room, each alone on a desktop nobody sees;
+  the rest is read in the code. Not tried in a running Roda or with Narrator. A name in an alert is still translated.
 - Fixed after those (25 Dec): a menu line that is ticked because it is the one in use (an Android app's window size, the
   clock's faces, a program's category) says so, and one that is turned on and off (the clock's "Pin the box", a web app's
   browser, a window or a program on every desktop) is a switch. The Data room's dialog has names on its boxes, and its row of

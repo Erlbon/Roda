@@ -120,8 +120,8 @@ namespace Roda.FeatureDesktops.Tests
             AutoTranslate.LanguageShown = "nb_NO";
             AutoTranslate.Install();
 
-            // two names that are words of Roda's too, and a tab without a name
-            var settings = new DataEnvironment { Name = "Settings", Places = { new DataPlace { Name = "Nightly" }, new DataPlace { Name = "Billing" } } };
+            // three names that are words of Roda's too, and a tab without a name
+            var settings = new DataEnvironment { Name = "Settings", Places = { new DataPlace { Name = "Nightly" }, new DataPlace { Name = "Jobs" } } };
             var work = new DataTab { Name = "Programs", Environments = { settings } };
             var window = new DataRoomWindow(new FeatureDesktop { DataTabs = { work, new DataTab { Kind = DataKinds.Other } } }, () => { });
             var content = (DockPanel)window.Content;   // laid out here, never shown
@@ -135,14 +135,17 @@ namespace Roda.FeatureDesktops.Tests
 
             Assert.Equal("Programs Valgt | Annet | Legg til en fane", Said(0));
             Assert.Equal("Settings Valgt | Endre Settings | Legg til et miljø", Said(1));
+            Assert.Equal("Konsoll | Nightly | Jobs | + sted | Verktøy", Said(2));
+            Assert.Equal(new[] { "Programs", "Annet", "+" }, Words(content.Children[0]));
+            Assert.Equal(new[] { "Settings", "✎", "+ lenke" }, Words(content.Children[1]));
 
             // a place taken away with the keys: the keyboard was lost with the strip that was drawn before
             using (InAHiddenWindow(window))
             {
-                Button nightly = ((StackPanel)content.Children[2]).Children.OfType<Button>().Single(b => (string)b.Content == "Nightly");
+                Button nightly = ((StackPanel)content.Children[2]).Children.OfType<Button>().Single(b => b.Content is TextBlock { Text: "Nightly" });
                 nightly.Focus();
                 ((MenuItem)nightly.ContextMenu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                Assert.Equal("Billing", (Keyboard.FocusedElement as Button)?.Content);
+                Assert.Equal("Jobs", ((Keyboard.FocusedElement as Button)?.Content as TextBlock)?.Text);
             }
 
             ((IInvokeProvider)Buttons(content.Children[0]).ElementAt(1).GetPattern(PatternInterface.Invoke)).Invoke();
@@ -194,6 +197,10 @@ namespace Roda.FeatureDesktops.Tests
             Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the test hung");
             Assert.Null(failed);
         }
+
+        /// <summary>The words that are drawn.</summary>
+        private static IEnumerable<string> Words(DependencyObject under) => under is TextBlock text ? new[] { text.Text }
+            : Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(under)).SelectMany(i => Words(VisualTreeHelper.GetChild(under, i)));
 
         /// <summary>What a screen reader finds as a button and the keyboard stops at.</summary>
         private static IEnumerable<AutomationPeer> Buttons(DependencyObject under)

@@ -13,10 +13,12 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Roda.Common;
+using Roda.Common.Localization;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops.Games
@@ -267,7 +269,9 @@ namespace Roda.FeatureDesktops.Games
                 row.Children.Add(new Image { Source = cover, MaxHeight = 420, MaxWidth = 420, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
             words.Children.Add(new TextBlock { Text = g.System?.Name ?? "Console not known", Foreground = Accent, FontSize = 16, FontWeight = FontWeights.SemiBold });
-            words.Children.Add(new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 });
+            var name = new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
+            AutoTranslate.SetKeep(name, true);
+            words.Children.Add(name);
             row.Children.Add(words);
             _hero.Children.Add(row);
         }
@@ -277,7 +281,9 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
+            var name = new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text };
+            AutoTranslate.SetKeep(name, true);
+            _line.Children.Add(name);
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
             var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
             List<string> parts = FactParts(g, PlayMinutes(g));
@@ -420,7 +426,9 @@ namespace Roda.FeatureDesktops.Games
                 // a drawn card with the name and the console, as for a Steam game without a picture (2248A)
                 var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) };
                 words.Children.Add(new TextBlock { Text = g.System?.Name ?? "?", Foreground = Accent, FontSize = 11 });
-                words.Children.Add(new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+                var name = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap };
+                AutoTranslate.SetKeep(name, true);
+                words.Children.Add(name);
                 inner = new Border { Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70), Child = words };
             }
             var tile = new Border
@@ -433,9 +441,9 @@ namespace Roda.FeatureDesktops.Games
                 BorderBrush = Accent,
                 ClipToBounds = true,
                 Child = inner,
-                ToolTip = g.Name,
                 Cursor = Cursors.Hand,
             };
+            tile.SetBinding(ToolTipProperty, new Binding { Source = g.Name });
             tile.MouseLeftButtonDown += (s, e) =>
             {
                 if (e.ClickCount >= 2 && g.System != null) ActionAsked?.Invoke(g, ConsoleAction.Play);   // 2240B
@@ -443,7 +451,7 @@ namespace Roda.FeatureDesktops.Games
                 e.Handled = true;
             };
             tile.ContextMenu = MenuFor(g);
-            System.Windows.Automation.AutomationProperties.SetName(tile, g.Name);
+            AccessibleNames.Say(tile, g.Name);
             _tiles[g.Path] = tile;
             return tile;
         }
