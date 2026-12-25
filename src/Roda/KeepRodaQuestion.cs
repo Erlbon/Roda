@@ -81,7 +81,7 @@ namespace Roda
 
         private Button Choice(string text, KeepAnswer answer)
         {
-            var button = new Button { Text = text, Size = new Size(200, 32), FlatStyle = FlatStyle.System };
+            var button = new Button { Text = text, AutoSize = true, MinimumSize = LogicalToDeviceUnits(new Size(150, 28)), FlatStyle = FlatStyle.System };
             button.Click += (_, _) => Done(answer);
             return button;
         }
