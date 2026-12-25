@@ -3,6 +3,7 @@
 // it, and the Screens window (WindowsScreens) reads and sets it.
 
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Roda.ActionCentre
@@ -11,14 +12,19 @@ namespace Roda.ActionCentre
     {
         /// <summary>The screens in use: which picture goes to which screen, and the modes they point to. Null when Windows does not
         /// say (a display change in progress).</summary>
-        internal static (PATH[] Paths, MODE[] Modes)? Active()
+        internal static (PATH[] Paths, MODE[] Modes)? Active() => Query(QDC_ONLY_ACTIVE_PATHS);
+
+        /// <summary>Every way a picture can go to a screen that is connected, those in use too. Slower: Windows looks at each connector.</summary>
+        internal static PATH[] Possible() => Query(QDC_ALL_PATHS)?.Paths.Where(p => p.target.available != 0).ToArray();
+
+        private static (PATH[] Paths, MODE[] Modes)? Query(uint which)
         {
             for (int attempt = 0; attempt < 3; attempt++)   // the set of screens can change between the two calls
             {
-                if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, out uint paths, out uint modes) != 0) return null;
+                if (GetDisplayConfigBufferSizes(which, out uint paths, out uint modes) != 0) return null;
                 var path = new PATH[paths];
                 var mode = new MODE[modes];
-                int result = QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, ref paths, path, ref modes, mode, IntPtr.Zero);
+                int result = QueryDisplayConfig(which, ref paths, path, ref modes, mode, IntPtr.Zero);
                 if (result == 0)
                 {
                     Array.Resize(ref path, (int)paths);
@@ -44,7 +50,7 @@ namespace Roda.ActionCentre
             bool known = DisplayConfigGetDeviceInfo(ref target) == 0;
             string name = known ? target.monitorFriendlyDeviceName : "";
             if (string.IsNullOrEmpty(name))
-                name = path.target.outputTechnology == OUTPUT_TECHNOLOGY_INTERNAL ? "Built-in screen" : "Screen " + NumberOf(device);
+                name = path.target.outputTechnology == OUTPUT_TECHNOLOGY_INTERNAL ? "Built-in screen" : ("Screen " + NumberOf(device)).Trim();   // no number while it is off
             return (name, known ? target.monitorDevicePath : "");
         }
 
@@ -57,7 +63,7 @@ namespace Roda.ActionCentre
 
         internal static HEADER Header(int type, int size, LUID adapter, uint id) => new HEADER { type = type, size = (uint)size, adapter = adapter, id = id };
 
-        private const uint QDC_ONLY_ACTIVE_PATHS = 2;
+        private const uint QDC_ALL_PATHS = 1, QDC_ONLY_ACTIVE_PATHS = 2;
         private const int ERROR_INSUFFICIENT_BUFFER = 122;
         private const uint OUTPUT_TECHNOLOGY_INTERNAL = 0x80000000;
 
