@@ -38,16 +38,17 @@ namespace Roda.MenuBar.PutDown
         private bool _closeAfter;
         private Action _main, _other, _leave;
 
-        public static void PutDown(string name, DesktopInfo desktop) => ShowOne(w => w.StartPutDown(name, desktop.Id));
+        /// <param name="withProgress">The windows that show their progress on the taskbar. Called on Roda's own thread.</param>
+        public static void PutDown(string name, DesktopInfo desktop, Func<List<IntPtr>> withProgress) => ShowOne(w => w.StartPutDown(name, desktop.Id), withProgress);
 
-        public static void PickUp(Job job) => ShowOne(w => w.StartPickUp(job));
+        public static void PickUp(Job job) => ShowOne(w => w.StartPickUp(job), () => new List<IntPtr>());
 
-        private static void ShowOne(Action<PutDownWindow> start)
+        private static void ShowOne(Action<PutDownWindow> start, Func<List<IntPtr>> withProgress)
         {
             if (_open is { _running: false }) _open.Close();
             if (_open == null)
             {
-                _open = new PutDownWindow(new PcWindows(WindowsOnAnyDesktop), JobStore.Rodas);
+                _open = new PutDownWindow(new PcWindows(() => OnRodasThread(DesktopService.Instance.WindowsOnAnyDesktop), () => OnRodasThread(withProgress)), JobStore.Rodas);
                 _open.Closed += (s, e) => _open = null;
                 start(_open);
                 _open.Show();
@@ -55,8 +56,8 @@ namespace Roda.MenuBar.PutDown
             _open.Activate();
         }
 
-        // Windows' desktops answer on Roda's own thread
-        private static List<IntPtr> WindowsOnAnyDesktop() => System.Windows.Application.Current.Dispatcher.Invoke(DesktopService.Instance.WindowsOnAnyDesktop);
+        // Windows' desktops and the taskbar's list answer there only
+        private static List<IntPtr> OnRodasThread(Func<List<IntPtr>> read) => System.Windows.Application.Current.Dispatcher.Invoke(read);
 
         internal PutDownWindow(IJobWindows windows, JobStore store)
         {
@@ -122,7 +123,7 @@ namespace Roda.MenuBar.PutDown
             List<JobWindow> all = _windows.Open();
             (HashSet<long> here, bool notAll) = Dispatcher.Invoke(() =>
                 (all.Select(w => w.Mark.Handle).Where(h => DesktopService.Instance.BelongsTo((IntPtr)h, desktop)).ToHashSet(),
-                    all.Any(w => DesktopService.Instance.HasNoDesktop((IntPtr)w.Mark.Handle))));
+                    all.Any(w => w.Class != WindowRules.Ghost && DesktopService.Instance.HasNoDesktop((IntPtr)w.Mark.Handle))));
             return (_windows.Plan(WindowRules.Chosen(all, w => here.Contains(w.Mark.Handle))), notAll);
         }
 
@@ -144,7 +145,7 @@ namespace Roda.MenuBar.PutDown
             NotAll.Visibility = notAll ? Visibility.Visible : Visibility.Collapsed;
             Show(PutDownRun.Lines(plan));
             bool any = PutDownRun.ToKeep(plan).Count > 0;
-            Line.End(any ? said : "There is nothing here that Roda can bring back.");
+            Line.End(any ? said : plan.Any(p => p.Window.FilesMoving) ? WindowRules.FilesMove : "There is nothing here that Roda can bring back.");
             if (any) Buttons("Cancel", Close, "Put down", putDown);
         }
 

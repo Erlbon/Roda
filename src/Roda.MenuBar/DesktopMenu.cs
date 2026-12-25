@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ManagedShell.Common.Helpers;
+using ManagedShell.WindowsTasks;
 using Roda.Common;
 using Roda.Common.Localization;
 using Roda.MenuBar.PutDown;
@@ -32,6 +33,7 @@ namespace Roda.MenuBar
         private readonly MenuItem _root;
         private readonly StackPanel _header;
         private readonly DesktopService _service;
+        private readonly Tasks _tasks;
         private readonly string _screenDevice;
         private bool _wanted = true;
         private DateTime _lastWheel = DateTime.MinValue;
@@ -39,8 +41,9 @@ namespace Roda.MenuBar
 
         public MenuItem Root => _root;
 
-        public DesktopMenu(Roda.Application.Interfaces.ICommandService commands, string screenDevice, FrontProgramMenu front)
+        public DesktopMenu(Roda.Application.Interfaces.ICommandService commands, string screenDevice, FrontProgramMenu front, Tasks tasks)
         {
+            _tasks = tasks;
             _screenDevice = screenDevice;
             _commands = commands;
             _front = front;
@@ -573,8 +576,12 @@ namespace Roda.MenuBar
         private void AskToPutDown(DesktopInfo d) => _root.Dispatcher.BeginInvoke(new Action(() =>
         {
             string name = TextPrompt.Ask("Put down", "A name for this job. You pick it up again by this name.", d.DisplayName);
-            if (name != null) PutDownWindow.PutDown(name.Trim().Length > 0 ? name.Trim() : d.DisplayName, d);
+            if (name != null) PutDownWindow.PutDown(name.Trim().Length > 0 ? name.Trim() : d.DisplayName, d, WithProgress);
         }));
+
+        // there is no list when the window bar is switched off
+        private List<IntPtr> WithProgress() => (_tasks.GroupedWindows?.SourceCollection.Cast<ApplicationWindow>() ?? Enumerable.Empty<ApplicationWindow>())
+            .Where(w => TaskProgress.KindOf((int)w.ProgressState) != ProgressKind.None).Select(w => w.Handle).ToList();
 
         private void AddJobs(Brush fore)
         {

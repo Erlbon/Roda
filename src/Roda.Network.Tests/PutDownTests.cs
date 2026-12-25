@@ -42,6 +42,10 @@ namespace Roda.Network.Tests
             public readonly List<JobPlace> Placed = new List<JobPlace>();
             /// <summary>Programs that ask to save, or show no window when they are started.</summary>
             public readonly HashSet<string> Stubborn = new HashSet<string>();
+            /// <summary>Programs that hide their window and go on.</summary>
+            public readonly HashSet<string> InTheTray = new HashSet<string>();
+            public readonly List<ShownBox> Boxes = new List<ShownBox>();
+            private readonly HashSet<WindowMark> _hidden = new HashSet<WindowMark>();
             public Action OnAsk = () => { };
             public Action OnStart = () => { };
 
@@ -59,14 +63,17 @@ namespace Roda.Network.Tests
             }
 
             public List<JobWindow> Open() => There.ToList();
-            public List<PlannedWindow> Plan(IEnumerable<JobWindow> windows) => windows.Select(w => WindowRules.Plan(w, Array.Empty<OpenedItem>())).ToList();
+            public List<PlannedWindow> Plan(IEnumerable<JobWindow> windows) => windows.Select(w => WindowRules.Plan(WindowRules.Among(w, Boxes), Array.Empty<OpenedItem>())).ToList();
             public bool IsOpen(WindowMark window) => There.Any(w => w.Mark == window);
+            public bool IsHidden(WindowMark window) => _hidden.Contains(window);
 
             public string Ask(WindowMark window)
             {
                 OnAsk();
                 JobWindow asked = There.Single(w => w.Mark == window);
+                if (WindowRules.StaysOpen(WindowRules.Among(asked, Boxes)) is string why) return why;
                 AskedToClose.Add(asked.ProgramFile);
+                if (InTheTray.Contains(asked.ProgramFile)) _hidden.Add(window);
                 if (!Stubborn.Contains(asked.ProgramFile)) There.Remove(asked);
                 return null;
             }
@@ -350,8 +357,100 @@ namespace Roda.Network.Tests
             {
                 plain with { AboveRoda = true }, plain with { Blocked = true }, plain with { Browser = true }, plain with { Class = "ConsoleWindowClass" },
                 plain with { Class = "CASCADIA_HOSTING_WINDOW_CLASS" }, plain with { Program = @"C:\Q\qemu-system-x86_64.exe" }, plain with { Program = @"C:\P\Code.exe" },
-                plain with { Program = @"C:\Windows\explorer.exe", Class = "OperationStatusWindow" },
+                plain with { Program = @"C:\P\javaw.exe" }, plain with { Program = "" }, plain with { Working = true }, plain with { Class = "Ghost" },
             }, w => Assert.NotNull(Stays(w)));
+        }
+
+        [Theory]
+        [InlineData("explorer.exe")]
+        [InlineData("rundll32.exe")]   // a copy of 9001 files was cut off (trial in a virtual machine, 25 Dec 2026)
+        [InlineData("dllhost.exe")]
+        [InlineData("dossier.exe")]
+        [InlineData("notepad.exe")]
+        [InlineData("Roda.exe")]
+        [InlineData("")]               // Windows does not say
+        public void While_Windows_copies_moves_or_deletes_nothing_is_asked_to_close_whichever_program_does_it(string program)
+        {
+            JobWindow copy = _pc.Add(program, "10% complete") with { Class = "OperationStatusWindow" };
+            Assert.NotNull(WindowRules.StaysOpen(copy));   // its own window, by itself
+
+            _pc.There[0] = copy;
+            _pc.Boxes.Add(new ShownBox("OperationStatusWindow", program, 0));
+            _pc.Add("explorer.exe", "Tax", _tax);
+            _pc.Add("excel.exe", "Budget.xlsx - Excel", _budget);
+            _pc.Add("dossier.exe", "Dossier DESK");
+            _pc.Add("mail.exe", "A mail with an attachment");
+            List<PlannedWindow> plan = _pc.Plan(_pc.Open());
+            Assert.All(plan, p => Assert.NotNull(p.StaysOpen));
+            Assert.Empty(PutDownRun.ToKeep(plan));   // then the window has no Put down button
+        }
+
+        [Fact]
+        public void A_copy_that_begins_while_windows_are_being_closed_stops_the_rest()
+        {
+            _pc.Add("excel.exe", "Budget.xlsx - Excel", _budget);
+            _pc.Add("excel.exe", "Book1 - Excel");
+            _pc.Add("explorer.exe", "Tax", _tax);
+            PutDownRun run = Put("Tax");
+            _pc.OnAsk = () => { if (_pc.AskedToClose.Count == 1) _pc.Boxes.Add(new ShownBox("OperationStatusWindow", "rundll32.exe", 0)); };
+            run.Begin();
+            Assert.True(run.Step());
+
+            Assert.Equal(new[] { "excel.exe" }, _pc.AskedToClose);
+            Assert.Equal(new[] { "closed", "stays open", "stays open" }, run.Now.Select(l => l.State));
+            Assert.Equal("Budget.xlsx", Assert.Single(Stored().Items).Name);
+        }
+
+        [Theory]
+        [InlineData("explorer.exe")]
+        [InlineData("rundll32.exe")]
+        [InlineData("dllhost.exe")]
+        public void An_old_style_box_of_Windows_own_can_be_a_copy_too_so_it_and_Explorers_windows_stay_open(string program)
+        {
+            JobWindow box = _pc.Add(program, "Copying...") with { Class = "#32770" };
+            Assert.NotNull(WindowRules.StaysOpen(box));
+
+            var shown = new[] { new ShownBox("#32770", program, 0) };
+            Assert.NotNull(WindowRules.StaysOpen(WindowRules.Among(_pc.Add("explorer.exe", "Tax", _tax), shown)));
+            Assert.Null(WindowRules.StaysOpen(WindowRules.Among(_pc.Add("excel.exe", "Budget.xlsx - Excel", _budget), shown)));
+        }
+
+        [Fact]
+        public void A_window_with_a_box_over_it_stays_open_also_when_the_box_does_not_block_it()
+        {
+            JobWindow window = _pc.Add("paint.exe", "Untitled - Paint"), other = _pc.Add("paint.exe", "Two - Paint");
+            var shown = new[] { new ShownBox("#32770", "paint.exe", window.Mark.Handle) };
+            Assert.NotNull(WindowRules.StaysOpen(WindowRules.Among(window, shown)));
+            Assert.Null(WindowRules.StaysOpen(WindowRules.Among(other, shown)));
+        }
+
+        [Theory]
+        [InlineData("rundll32.exe")]
+        [InlineData("dllhost.exe")]
+        [InlineData("msiexec.exe")]
+        [InlineData("mmc.exe")]
+        [InlineData("fsquirt.exe")]
+        [InlineData("cleanmgr.exe")]
+        [InlineData("7zG.exe")]
+        [InlineData("TeraCopy.exe")]
+        [InlineData("totalcmd64.exe")]
+        [InlineData("ToolSetup-x64.exe")]
+        [InlineData("unins000.exe")]
+        [InlineData("mstsc.exe")]
+        public void A_program_that_can_be_at_work_on_files_stays_open_whatever_its_window_is(string program) =>
+            Assert.NotNull(WindowRules.StaysOpen(_pc.Add(program, "Something") with { Class = "SomeClass" }));
+
+        [Fact]
+        public void A_program_that_goes_on_without_its_window_is_not_called_closed_and_is_still_picked_up()
+        {
+            _pc.Add("mole.exe", "Mole");
+            _pc.InTheTray.Add("mole.exe");
+            PutDownRun run = Put("Tax");
+            run.Begin();
+            Assert.True(run.Step());
+
+            Assert.Equal("still runs", Assert.Single(run.Now).State);
+            Assert.True(Assert.Single(Stored().Items).Down);
         }
 
         [Fact]

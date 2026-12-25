@@ -30,8 +30,12 @@ namespace Roda.MenuBar.PutDown
 
         /// <summary>It has administrator rights and Roda has not, so Windows does not let Roda ask it.</summary>
         public bool AboveRoda { get; init; }
-        /// <summary>It takes no input: a box of its own is open.</summary>
+        /// <summary>It takes no input, or a box of its own is open.</summary>
         public bool Blocked { get; init; }
+        /// <summary>Windows copies, moves or deletes files somewhere, or asks about them.</summary>
+        public bool FilesMoving { get; init; }
+        /// <summary>Its program shows on the taskbar how far it is with something.</summary>
+        public bool Working { get; init; }
         public bool Browser { get; init; }
         /// <summary>The files and folders the program was started with and, for Office, those it says are open.</summary>
         public IReadOnlyList<string> OwnFiles { get; init; } = Array.Empty<string>();
@@ -51,6 +55,11 @@ namespace Roda.MenuBar.PutDown
         private bool Is(string program) => ProgramFile.Equals(program, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>A box or a file window that is on the screen, or on another desktop.</summary>
+    /// <param name="Program">The name of its program's file.</param>
+    /// <param name="Over">The window it belongs to.</param>
+    internal sealed record ShownBox(string Class, string Program, long Over);
+
     /// <summary>What becomes of a window: it stays open, with the reason in English; or it is asked to close, and
     /// <see cref="Items"/>, what is known to be open in it, come back (none: it does not).</summary>
     public sealed record PlannedWindow(JobWindow Window, string StaysOpen, IReadOnlyList<JobItem> Items);
@@ -62,9 +71,21 @@ namespace Roda.MenuBar.PutDown
         private static readonly HashSet<string> Terminals = Set("putty", "kitty", "mintty", "alacritty", "wezterm-gui", "conemu", "conemu64", "tabby", "hyper", "warp", "mobaxterm", "securecrt");
         private static readonly HashSet<string> Editors = Set("code", "code - insiders", "vscodium", "codium", "cursor", "windsurf", "trae", "zed", "positron", "rstudio", "fleet", "devenv",
             "idea64", "pycharm64", "webstorm64", "phpstorm64", "rider64", "clion64", "goland64", "rubymine64", "datagrip64", "rustrover64", "studio64");
-        private static readonly HashSet<string> Machines = Set("virtualboxvm", "vmware", "vmplayer");
-        // they run what they are given; started alone they do nothing
-        private static readonly HashSet<string> Hosts = Set("java", "javaw", "python", "pythonw", "py", "pyw", "node", "dotnet", "electron", "wscript", "mshta", "rundll32", "dllhost", "mmc");
+        private static readonly HashSet<string> Machines = Set("virtualboxvm", "vmware", "vmplayer", "mstsc", "msrdc");
+        // they run what they are given
+        private static readonly HashSet<string> Hosts = Set("java", "javaw", "python", "pythonw", "py", "pyw", "node", "dotnet", "electron", "wscript", "cscript", "mshta");
+        // Windows' own programs that do something for another one, or work on files or disks. A copy can belong to the first two
+        private static readonly HashSet<string> StandIns = Set("rundll32", "dllhost", "svchost", "taskhostw", "conhost", "regsvr32", "msiexec", "wusa", "openwith", "pickerhost", "werfault", "mmc",
+            "fsquirt", "cleanmgr", "dfrgui", "sdclt", "isoburn");
+        private static readonly HashSet<string> Movers = Set("teracopy", "fastcopy", "freefilesync", "7zfm", "7zg", "winrar", "peazip", "bandizip", "winscp", "filezilla", "cyberduck", "rufus", "imgburn",
+            "totalcmd", "totalcmd64", "doublecmd", "dopus", "xyplorer", "freecommander", "onecommander", "multicommander", "explorer++", "files");
+
+        // Windows' window for copying, moving and deleting, with its questions about them, whichever program it belongs to
+        private const string FileWork = "OperationStatusWindow";
+        private const string Dialog = "#32770";
+        /// <summary>Windows' picture of a window whose program does not answer. Asked to close, it offers to end the program.</summary>
+        internal const string Ghost = "Ghost";
+        internal static bool IsBox(string windowClass) => windowClass is FileWork or Dialog;
 
         private static HashSet<string> Set(params string[] names) => new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
 
@@ -77,22 +98,46 @@ namespace Roda.MenuBar.PutDown
 
         public static PlannedWindow Plan(JobWindow w, IReadOnlyList<OpenedItem> opened) => new PlannedWindow(w, StaysOpen(w), Items(w, opened));
 
-        private static string StaysOpen(JobWindow w)
+        /// <summary>The window with what the open boxes say about it.</summary>
+        internal static JobWindow Among(JobWindow w, IReadOnlyCollection<ShownBox> boxes) => w with
+        {
+            // any program can be where the files come from, as a mail with an attachment, so then nothing is closed
+            FilesMoving = boxes.Any(b => b.Class == FileWork),
+            Blocked = w.Blocked || boxes.Any(b => b.Over == w.Mark.Handle || w.IsExplorer && IsWindowsOwn(b.Program)),
+        };
+
+        private static bool IsWindowsOwn(string programFile) =>
+            programFile.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) || StandIns.Contains(Path.GetFileNameWithoutExtension(programFile));
+
+        private static bool IsInstaller(string name) =>
+            name.Contains("setup", StringComparison.OrdinalIgnoreCase) || name.Contains("install", StringComparison.OrdinalIgnoreCase) || name.StartsWith("unins", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Why a window is not to be closed, in English, or null. Asked for the list, and again right before the window is
+        /// asked: a copy can have begun since.</summary>
+        internal static string StaysOpen(JobWindow w)
         {
             string name = Path.GetFileNameWithoutExtension(w.ProgramFile);
+            if (w.FilesMoving || w.Class == FileWork) return FilesMove;
+            if (w.Class == Ghost) return "It does not answer.";
+            if (w.Class == Dialog) return "It is a box that asks something, or shows how far something is.";
+            if (name.Length == 0) return "Windows does not say which program it is.";
             if (w.AboveRoda) return "It runs as administrator, so Windows does not let Roda ask it.";
             if (w.Browser || Browsers.Contains(name)) return "Roda cannot bring a browser's pages back yet.";
             if (w.Class is "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" || Terminals.Contains(name)) return "A command may be running in it.";
             if (Editors.Contains(name)) return "It has a terminal of its own, and a command may be running in it.";
-            if (name.StartsWith("qemu-", StringComparison.OrdinalIgnoreCase) || Machines.Contains(name)) return "A virtual machine runs in it.";
-            if (w.IsExplorer && !w.IsFolderWindow) return "It is Windows' own, and may be copying files.";
+            if (name.StartsWith("qemu-", StringComparison.OrdinalIgnoreCase) || Machines.Contains(name)) return "Another PC runs in it, a virtual one or over the network.";
+            if (w.IsExplorer && !w.IsFolderWindow || StandIns.Contains(name)) return "It is Windows' own, and may be copying files.";
+            if (Movers.Contains(name) || IsInstaller(name)) return "It may be copying or installing files.";
+            if (Hosts.Contains(name)) return "Roda cannot tell what runs in it.";
+            if (w.Working) return "It is busy, and shows how far it is.";
             // Explorer does not end with a window
             if (w.AlsoElsewhere && !w.IsExplorer) return "Its program has a window in another place too, which could close with it.";
             return w.Blocked ? Box : null;
         }
 
-        /// <summary>Why a window with a question of its own open is left alone.</summary>
-        public const string Box = "A box is open in it. Answer that first.";
+        private const string Box = "A box is open in it. Answer that first.";
+
+        public const string FilesMove = "Files are being copied, moved or deleted. Put down again when that has ended.";
 
         private static IReadOnlyList<JobItem> Items(JobWindow w, IReadOnlyList<OpenedItem> opened)
         {

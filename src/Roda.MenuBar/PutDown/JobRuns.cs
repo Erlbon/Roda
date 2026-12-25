@@ -15,7 +15,7 @@ namespace Roda.MenuBar.PutDown
 
     public sealed class PutDownRun
     {
-        private const string NotAsked = "not asked yet", Asked = "asked to close", Closed = "closed", StaysOpen = "stays open", StillOpen = "still open";
+        private const string NotAsked = "not asked yet", Asked = "asked to close", Closed = "closed", StaysOpen = "stays open", StillOpen = "still open", GoesOn = "still runs";
 
         private readonly IJobWindows _windows;
         private readonly JobStore _store;
@@ -41,7 +41,7 @@ namespace Roda.MenuBar.PutDown
                 ? new[] { new JobLine(p.Window.ProgramName, "", p.Window.Title, p.StaysOpen != null ? StaysOpen : "closes, and does not come back", p.StaysOpen, false) }
                 : p.Items.Select(i => i.Kind == JobKind.Program
                     ? new JobLine(i.Name, "", p.Window.Title, "opens the program, without its file", null, false)
-                    : new JobLine(i.Name, i.ProgramName, i.Path, "comes back", null, true))).ToList();
+                    : new JobLine(i.Name, i.ProgramName, i.Path, "comes back", p.Items.Count > 1 ? "This tab comes back as a window of its own." : null, true))).ToList();
 
         /// <summary>Whether two readings say the same: the same windows, and the same comes back.</summary>
         public static bool Same(IEnumerable<PlannedWindow> one, IEnumerable<PlannedWindow> other)
@@ -112,6 +112,8 @@ namespace Roda.MenuBar.PutDown
 
         private void Finish()
         {
+            foreach (PlannedWindow p in _plan.Where(p => _states[p].State == Closed && _windows.IsHidden(p.Window.Mark)))
+                _states[p] = (GoesOn, "Its window is gone, but the program goes on. Picking up starts it again, and most such programs then show their window.");
             var notAsked = _plan.Where(p => _states[p].State == StaysOpen).Select(p => p.Window.Mark).ToHashSet();
             _job.Items.RemoveAll(i => notAsked.Contains(i.Window));
             Record.Keep(() => { if (_job.Items.Count == 0) _store.Delete(_job); else _store.Write(_job); });
@@ -119,7 +121,7 @@ namespace Roda.MenuBar.PutDown
 
         /// <summary>What came of it, in English.</summary>
         public string Outcome => !_job.Items.Any(i => i.Down) ? "Nothing is put down yet."
-            : Now.All(l => l.Good) ? "The job is put down." : "The job is put down, but not all of it. The list says what is still open.";
+            : Now.All(l => l.Good) ? "The job is put down." : "The job is put down, but not all of it. The list says what is still open or runs.";
 
         public List<JobLine> Now => _plan.SelectMany(p => Lines(new[] { p }).Select(l => l with { State = _states[p].State, Note = _states[p].Note, Good = _states[p].State is NotAsked or Asked or Closed })).ToList();
     }

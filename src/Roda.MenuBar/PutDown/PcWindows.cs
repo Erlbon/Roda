@@ -29,7 +29,10 @@ namespace Roda.MenuBar.PutDown
         /// <summary>The window is still there, or a question of its program's is.</summary>
         bool IsOpen(WindowMark window);
 
-        /// <summary>Asks it to close; returns why it was not asked, in English, or null.</summary>
+        /// <summary>It is hidden, and its program goes on.</summary>
+        bool IsHidden(WindowMark window);
+
+        /// <summary>Asks it to close, after another look whether it may be; returns why it was not asked, in English, or null.</summary>
         string Ask(WindowMark window);
 
         /// <summary>Starts the item's program with its file or folder; returns why it did not, in English, or null.</summary>
@@ -40,10 +43,15 @@ namespace Roda.MenuBar.PutDown
 
     internal sealed class PcWindows : IJobWindows
     {
-        private readonly Func<List<IntPtr>> _handles;
+        private readonly Func<List<IntPtr>> _handles, _withProgress;
 
         /// <param name="handles">The windows on every desktop.</param>
-        public PcWindows(Func<List<IntPtr>> handles) => _handles = handles;
+        /// <param name="withProgress">Those that show their progress on the taskbar.</param>
+        public PcWindows(Func<List<IntPtr>> handles, Func<List<IntPtr>> withProgress)
+        {
+            _handles = handles;
+            _withProgress = withProgress;
+        }
 
         public List<JobWindow> Open()
         {
@@ -79,21 +87,43 @@ namespace Roda.MenuBar.PutDown
 
         public List<PlannedWindow> Plan(IEnumerable<JobWindow> windows)
         {
-            WindowsRegistrations registered = WindowsRegistrations.Read();
             List<OpenedItem> opened = OpenedList.Read(OpenedList.WindowsFolder, default);
             List<string> office = null;
-            return windows.Select(w =>
+            return Judged(windows).Select(w =>
             {
                 IEnumerable<string> own = StartedWith(w.Mark.Process);
                 if (w.ProgramFile.ToLowerInvariant() is "winword.exe" or "excel.exe" or "powerpnt.exe") own = own.Concat(office ??= OpenInOffice());
-                return WindowRules.Plan(w with
-                {
-                    AboveRoda = !Environment.IsPrivilegedProcess && WindowInterop.IsElevated((uint)w.Mark.Process) != false,
-                    Blocked = !IsWindowEnabled((IntPtr)w.Mark.Handle),
-                    Browser = registered.For(w.Program)?.Contains("WebBrowser") == true,
-                    OwnFiles = own.ToList(),
-                }, opened);
+                return WindowRules.Plan(w with { OwnFiles = own.ToList() }, opened);
             }).ToList();
+        }
+
+        /// <summary>The windows with what decides whether they may be asked to close, as it is now.</summary>
+        private List<JobWindow> Judged(IEnumerable<JobWindow> windows)
+        {
+            WindowsRegistrations registered = WindowsRegistrations.Read();
+            List<ShownBox> boxes = Boxes();
+            HashSet<int> working = _withProgress().Select(h => (int)WindowInterop.GetProcessId(h)).ToHashSet();
+            return windows.Select(w => WindowRules.Among(w with
+            {
+                AboveRoda = !Environment.IsPrivilegedProcess && WindowInterop.IsElevated((uint)w.Mark.Process) != false,
+                Blocked = !IsWindowEnabled((IntPtr)w.Mark.Handle),
+                Browser = registered.For(w.Program)?.Contains("WebBrowser") == true,
+                Working = working.Contains(w.Mark.Process),
+            }, boxes)).ToList();
+        }
+
+        /// <summary>The boxes and file windows of every program, Roda's too, on every desktop, minimised ones too.</summary>
+        private static List<ShownBox> Boxes()
+        {
+            var found = new List<ShownBox>();
+            EnumWindows((h, _) =>
+            {
+                string windowClass = WindowInterop.GetWindowClassName(h);
+                if (WindowInterop.IsWindowVisible(h) && WindowRules.IsBox(windowClass))
+                    found.Add(new ShownBox(windowClass, Path.GetFileName(WindowInterop.GetProcessImagePath(WindowInterop.GetProcessId(h)) ?? ""), WindowInterop.GetWindow(h, WindowInterop.GW_OWNER).ToInt64()));
+                return true;
+            }, IntPtr.Zero);
+            return found;
         }
 
         private static DateTime StartOf(int pid)
@@ -178,7 +208,7 @@ namespace Roda.MenuBar.PutDown
         public bool IsOpen(WindowMark window)
         {
             var h = (IntPtr)window.Handle;
-            if (!IsWindow(h) || WindowInterop.GetProcessId(h) != window.Process || StartOf(window.Process).Ticks != window.Started) return false;
+            if (!IsThere(window)) return false;
             if (WindowInterop.IsWindowVisible(h)) return true;
             // hidden, not closed: a program that goes on by the clock; or one that asks something first
             bool asks = false;
@@ -191,10 +221,17 @@ namespace Roda.MenuBar.PutDown
             return asks;
         }
 
+        private static bool IsThere(WindowMark window) =>
+            IsWindow((IntPtr)window.Handle) && WindowInterop.GetProcessId((IntPtr)window.Handle) == window.Process && StartOf(window.Process).Ticks == window.Started;
+
+        public bool IsHidden(WindowMark window) => IsThere(window) && !WindowInterop.IsWindowVisible((IntPtr)window.Handle);
+
         public string Ask(WindowMark window)
         {
             var h = (IntPtr)window.Handle;
-            if (!IsWindowEnabled(h)) return WindowRules.Box;
+            JobWindow now = Look(h);
+            if (now?.Mark != window) return null;   // gone meanwhile
+            if (WindowRules.StaysOpen(Judged(new[] { now })[0]) is string why) return why;
             // WM_CLOSE closes only one tab of an Explorer window; its cross and Alt+F4 send this, which closes them all
             bool explorer = WindowInterop.GetWindowClassName(h) == "CabinetWClass";
             return PostMessage(h, explorer ? WM_SYSCOMMAND : WM_CLOSE, explorer ? SC_CLOSE : IntPtr.Zero, IntPtr.Zero) ? null : "Windows did not let Roda ask it.";
