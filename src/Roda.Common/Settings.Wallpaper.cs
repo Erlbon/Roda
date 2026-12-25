@@ -41,6 +41,19 @@ namespace Roda.Common
             set => Set(ref _wallpaperBefore, value);
         }
 
+        // 1854A: the DesktopBackgroundType of a solid colour, and of what Windows shows. The colour itself is Windows' own.
+        public const string SolidColour = "colorWallpaper", WindowsBackground = "windowsDefaultBackground";
+
+        /// <summary>The wheel is the wallpaper now: it is on, and no solid colour lies over it.</summary>
+        public bool WheelShows(bool asShell) => DayCycle.IsOn(WheelWallpaper, asShell) && DesktopBackgroundType != SolidColour;
+
+        /// <summary>Turns the wheel on; a solid colour gives way.</summary>
+        public void PickWheel()
+        {
+            if (DesktopBackgroundType == SolidColour) DesktopBackgroundType = WindowsBackground;
+            WheelWallpaper = true;
+        }
+
         #endregion
     }
 }

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Roda.Common;
+using Roda.DynamicDesktop.Wallpaper;
 using Xunit;
+using RodaSettings = Roda.Common.Settings;
 
 namespace Roda.Settings.Tests
 {
@@ -209,6 +211,29 @@ namespace Roda.Settings.Tests
                 Assert.Equal(theme, t);
                 Assert.Equal(picture, DayCycle.PictureNow(null, t, share));
             }
+        }
+
+        // 1854A: Windows hides its picture for a solid colour and shows it again after, and the wheel is back where it was
+        [Fact]
+        public void A_solid_colour_hides_the_picture_and_leaving_it_brings_back_what_was_there()
+        {
+            var shown = new List<bool>();
+            var settings = new RodaSettings { WheelWallpaper = false };
+            using var service = new WheelWallpaperService(settings, new DayClock(() => At(12)), asShell: false) { ShowPicture = shown.Add };
+            service.Start();
+
+            settings.DesktopBackgroundType = RodaSettings.SolidColour;
+            settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+            Assert.Equal(new[] { false, true }, shown);
+
+            var wheel = new RodaSettings { WheelWallpaper = true, DesktopBackgroundType = RodaSettings.SolidColour };
+            Assert.False(wheel.WheelShows(asShell: true));
+            wheel.DesktopBackgroundType = RodaSettings.WindowsBackground;
+            Assert.True(wheel.WheelShows(asShell: true));
+
+            wheel.DesktopBackgroundType = RodaSettings.SolidColour;
+            wheel.PickWheel();
+            Assert.True(wheel.WheelShows(asShell: true));
         }
 
         private static DateTime At(int hour, int minute, int second) => new DateTime(2026, 12, 7, hour, minute, second);
