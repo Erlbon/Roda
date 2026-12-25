@@ -231,6 +231,17 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void A_window_without_a_file_that_the_person_opened_after_a_failed_pick_up_is_left_where_it_is()
+        {
+            _pc.Stubborn.Add("paint.exe");
+            PickUp(Item(JobKind.Program, "paint.exe", null)).Stop();
+            _pc.Add("paint.exe", "Mine - Paint");
+
+            new PickUpRun(_pc, _store, Stored()).Begin();
+            Assert.Empty(_pc.Placed);
+        }
+
+        [Fact]
         public void The_window_stays_until_the_last_program_is_started_so_no_other_job_can_begin_meanwhile() => RailTrayTests.OnSta(() =>
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
@@ -262,6 +273,10 @@ namespace Roda.Network.Tests
             string file = _store.All()[0].File;
             File.WriteAllText(file, File.ReadAllText(file).Substring(0, 60));
             Assert.Equal("Budget.xlsx", Assert.Single(Stored().Items).Name);
+
+            File.Move(file, file + ".away");   // the power went in the middle of a write
+            Assert.Equal("Budget.xlsx", Assert.Single(Stored().Items).Name);
+            File.Move(file + ".away", file);
 
             File.WriteAllText(file + ".bak", "");
             StoredJob damaged = Assert.Single(_store.All());

@@ -84,10 +84,20 @@ namespace Roda.MenuBar.PutDown
 
         public static JobStore Rodas => new JobStore(Path.Combine(RodaPaths.DataFolder, "PutDown"));
 
-        /// <summary>The newest first, those that cannot be read too.</summary>
-        public List<StoredJob> All() => !Directory.Exists(_folder) ? new List<StoredJob>()
-            : new DirectoryInfo(_folder).EnumerateFiles("*.json").Select(f => new StoredJob(f.FullName, f.LastWriteTime, Read(f.FullName, f.FullName) ?? Read(f.FullName, Before(f.FullName))))
+        /// <summary>The newest first, those that cannot be read too. When the power goes in the middle of a write, only the version
+        /// before can be there.</summary>
+        public List<StoredJob> All()
+        {
+            if (!Directory.Exists(_folder)) return new List<StoredJob>();
+            var folder = new DirectoryInfo(_folder);
+            return folder.EnumerateFiles("*.json").Concat(folder.EnumerateFiles(Before("*.json")).Where(f => !File.Exists(Path.ChangeExtension(f.FullName, null))))
+                .Select(f =>
+                {
+                    string record = f.Extension == ".json" ? f.FullName : Path.ChangeExtension(f.FullName, null);
+                    return new StoredJob(f.FullName, f.LastWriteTime, Read(record, record) ?? Read(record, Before(record)));
+                })
                 .OrderByDescending(j => j.Job?.PutDown ?? j.Written).ToList();
+        }
 
         /// <summary>AtomicFile's copy of the version before. It holds what the record holds, or more.</summary>
         private static string Before(string file) => file + ".bak";
@@ -124,8 +134,8 @@ namespace Roda.MenuBar.PutDown
         public void Delete(Job job)
         {
             string file = FileOf(_folder, job.Id);
+            File.Delete(Before(file));   // first: alone it would bring the job back
             File.Delete(file);
-            File.Delete(Before(file));
         }
 
         private static string FileOf(string folder, Guid id) => Path.Combine(folder, id.ToString("N") + ".json");

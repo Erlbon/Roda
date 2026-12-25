@@ -161,7 +161,8 @@ namespace Roda.MenuBar.PutDown
                     ?? known.FirstOrDefault(p => (item.Kind == JobKind.Program || p.Items.Any(i => i.Kind == item.Kind && string.Equals(i.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
                         && WindowRules.SameProgram(p.Window, item) && IsFree(p.Window, item))?.Window;
                 if (there == null) continue;
-                bool ours = item.OpenBefore?.Contains(there.Mark) == false;
+                // without a file nothing tells the job's window from one the person opened
+                bool ours = item.Path != null && item.OpenBefore?.Contains(there.Mark) == false;
                 if (ours) _windows.Place(there.Mark, item.Place);
                 Settle(n, there.Mark, ours ? Back : WasOpen);
             }
