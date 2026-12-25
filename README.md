@@ -60,6 +60,7 @@ Some parts are separate programs, called Spokes. Each Spoke can be updated witho
 
 | Spoke | What it does |
 |---|---|
+| Spoke-Aedilis | The administration tools of Windows: Services and Events |
 | Spoke-Aliquid | Finds files |
 | Spoke-Capio | Installs and removes programs |
 | Spoke-Fanum | Grabs the screen |
@@ -90,6 +91,9 @@ Roda aims to take one step back to a simpler shell design, and from there take t
 ## For developers
 
 How to build Roda, the RodaPE build, and where the code comes from are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+Roda's goal is a whole Windows desktop from open code. [The open code map](docs/open-code-map.md) shows how far that has
+come, part by part, and how to suggest a project.
 
 ## Credits
 

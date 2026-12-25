@@ -1,4 +1,4 @@
-// Roda addition (new file, 12 Dec 2026; card 2754B, Erlend's choice "A, Jobs button" of 12 Dec 2026). Licensed under the
+// Roda addition (new file, 12 Dec 2026; card 2754B, the owner's choice "A, Jobs button" of 12 Dec 2026). Licensed under the
 // Apache License 2.0.
 // The Code room's Jobs button, on the room's bar left of the quota strip. An amber badge counts the jobs waiting for
 // Allow (a real agent prompt never starts without it). A click opens the list under the bar:

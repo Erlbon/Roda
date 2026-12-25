@@ -2,6 +2,7 @@
 // Code for the menu-bar keyboard layout item. The work is in KeyboardLayoutService.
 
 using ManagedShell.Common.Logging;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -87,7 +88,7 @@ namespace Roda.MenuBarExtensions
             if (_current != null)
             {
                 layoutText.Text = _current.ShortLabel;
-                KeyboardMenu.ToolTip = $"Keyboard: {_current.Name}. Click to change.";
+                KeyboardMenu.ToolTip = AutoTranslate.Text($"Keyboard: {_current.Name}. Click to change.");
                 currentText.Text = $"Now: {_current.Name}  ({_current.WpeutilCode}). Click a layout to switch.";
             }
             else
@@ -95,10 +96,9 @@ namespace Roda.MenuBarExtensions
                 string lang = ((ushort)(hkl.ToInt64() & 0xFFFF)).ToString("X4");
                 layoutText.Text = lang;
                 string layoutCode = hkl.ToInt64().ToString("X8");
-                KeyboardMenu.ToolTip = $"Keyboard: layout {layoutCode}. Click to change.";
+                KeyboardMenu.ToolTip = AutoTranslate.Text($"Keyboard: layout {layoutCode}. Click to change.");
                 currentText.Text = $"Now: layout {layoutCode} (not in the list). Click a layout to switch.";
             }
-            Roda.Common.Localization.AccessibleNames.Apply(KeyboardMenu);
         }
 
         private void KeyboardMenu_SubmenuOpened(object sender, RoutedEventArgs e)
@@ -136,7 +136,7 @@ namespace Roda.MenuBarExtensions
         private void ApplyFilter()
         {
             string q = searchStr.Text;
-            // 14 Dec 2026 (Erlend: "we do not have to show 10 languages we do not need"): on the desktop the list shows the
+            // 14 Dec 2026 (the owner: "we do not have to show 10 languages we do not need"): on the desktop the list shows the
             // layouts Windows has loaded for you until something is typed; the search finds every layout. The PE, where
             // any layout may be the one, shows them all.
             List<KeyboardLayoutInfo> shown = string.IsNullOrEmpty(q) && !KeyboardLayoutService.IsWinPE

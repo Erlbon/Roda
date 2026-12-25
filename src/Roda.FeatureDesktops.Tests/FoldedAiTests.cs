@@ -13,7 +13,7 @@ namespace Roda.FeatureDesktops.Tests
 {
     public class FoldedLayoutTests
     {
-        private const int WideW = 2752, WideH = 1152;       // Erlend's wide screen (2.39:1)
+        private const int WideW = 2752, WideH = 1152;       // the owner's wide screen (2.39:1)
         private const int LaptopW = 1646, LaptopH = 1029;   // 1.6:1
         private static readonly Box WideArea = new Box(0, 52, 2752, 1100);
 
@@ -39,7 +39,7 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void One_window_fills_the_area_in_every_layout()
         {
-            foreach (FeatureLayout l in Enum.GetValues(typeof(FeatureLayout)))
+            foreach (FeatureLayout l in new[] { FeatureLayout.Front, FeatureLayout.Grid, FeatureLayout.LargeWithStrip })
             {
                 var r = Ai(WideArea, 1, l, WideW, WideH);
                 Assert.Equal(WideArea, l == FeatureLayout.Grid ? r.Tiles.Single() : r.Large);

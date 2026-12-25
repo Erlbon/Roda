@@ -31,7 +31,7 @@
     <Copyright>Roda contributors; based on Cairo Desktop, Copyright © 2022 Cairo Development Team</Copyright>
   </PropertyGroup>
 
-  <!-- Roda change (6 Dec 2026, Erlend: "drop x86 and arm64"): Roda is 64-bit only, the plain build included (it was
+  <!-- Roda change (6 Dec 2026, the owner: "drop x86 and arm64"): Roda is 64-bit only, the plain build included (it was
        32-bit). Windows 11 has no 32-bit edition, ARM PCs run x64 programs, and RodaPE runs on 64-bit Windows PE. -->
   <PropertyGroup>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -63,13 +63,15 @@
     <Compile Remove="StartupWindow.xaml.cs;StartupAdminLauncher.cs;Commands\OpenStartupListCommand.cs" />
     <!-- Roda addition (24 Dec 2026, 4277A): the Printers window needs Windows' print service, which the rescue build does not have -->
     <Compile Remove="PrintersWindow.xaml.cs;Commands\OpenPrintersCommand.cs" />
+    <!-- Roda addition (25 Dec 2026, 4275B): the Firewall window is about the installed Windows' own firewall and programs -->
+    <Compile Remove="FirewallWindow.xaml.cs;Commands\OpenFirewallCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3240A): the SoMe window talks to the Garrio engine, which RodaPE does not carry -->
     <Compile Remove="SomeWindow.xaml.cs;ChatVideo.cs;CallMedia.cs;CallWindow.cs;SomeRoomHost.cs;Commands\OpenSomeRoomCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3293B): Find duplicates fetches czkawka through the Spoke Manager, which is read-only in RodaPE -->
     <Compile Remove="Commands\FindDuplicatesCommand.cs" />
     <!-- Roda addition (17 Dec 2026, 3577): the change board is desktop build only; Program.cs registers its command under ENABLEFIRSTRUN -->
     <Compile Remove="BoardWindow.xaml.cs;Commands\OpenChangeBoardCommand.cs" />
-    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml;SomeWindow.xaml;BoardWindow.xaml;PrintersWindow.xaml" />
+    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml;SomeWindow.xaml;BoardWindow.xaml;PrintersWindow.xaml;FirewallWindow.xaml" />
     <Resource Remove="Resources\Welcome\rodaIcon.png" />
   </ItemGroup>
 
@@ -200,9 +202,11 @@
   </ItemGroup>
 
   <!-- Roda addition (22 Dec 2026): otium.exe beside Roda.exe is Roda's starting copy of Spoke-Otium, the same way
-       (OtiumClient). Never in RodaPE. -->
+       (OtiumClient). Never in RodaPE. Roda addition (24 Dec 2026, card 4286A): aedilis.exe is the starting copy of
+       Spoke-Aedilis (the administration tools), the same way. -->
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <ProjectReference Include="..\..\Spokes\Spoke-Otium\src\Otium.Cli\Otium.Cli.csproj" PrivateAssets="compile" />
+    <ProjectReference Include="..\..\Spokes\Spoke-Aedilis\src\Aedilis\Aedilis.csproj" PrivateAssets="compile" />
   </ItemGroup>
 
   <!-- Roda change (4 Dec 2026, Ianitor VM round): the build copies both helpers' .deps.json beside Roda.exe, but
@@ -228,17 +232,19 @@
     </ItemGroup>
   </Target>
 
-  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe and otium.exe (desktop build only) -->
+  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe, otium.exe and aedilis.exe (desktop build only) -->
   <Target Name="RodaPublishProgramsDepsJson" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RodaPE)'!='true'">
     <Error Condition="!Exists('$(OutDir)RodaPrograms.deps.json')" Text="RodaPrograms.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)capio.deps.json')" Text="capio.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)vigil.deps.json')" Text="vigil.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)otium.deps.json')" Text="otium.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)aedilis.deps.json')" Text="aedilis.deps.json is missing in $(OutDir)" />
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json' or '%(Filename)%(Extension)'=='aedilis.deps.json'" />
       <ResolvedFileToPublish Include="$(OutDir)capio.deps.json" RelativePath="capio.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)vigil.deps.json" RelativePath="vigil.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)otium.deps.json" RelativePath="otium.deps.json" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(OutDir)aedilis.deps.json" RelativePath="aedilis.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)RodaPrograms.deps.json" RelativePath="RodaPrograms.deps.json" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>

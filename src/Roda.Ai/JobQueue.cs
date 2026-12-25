@@ -1,4 +1,4 @@
-// Roda addition (new file, 12 Dec 2026; card 2754B, Erlend's choice "A, Jobs button" of 12 Dec 2026). Licensed under the Apache License 2.0.
+// Roda addition (new file, 12 Dec 2026; card 2754B, the owner's choice "A, Jobs button" of 12 Dec 2026). Licensed under the Apache License 2.0.
 // The Code room's Jobs list reads the queue of Spoke-Struo's job dispatcher (github.com/Erlbon/Spoke-Struo, dispatcher/):
 //   %USERPROFILE%\.spoke-struo\dispatcher\   (the folder STRUO_HOME replaces)
 //     queue\<id>.json     a job that has not started; "needsAllow" with no "allowedAt" = waiting for Allow
@@ -108,6 +108,18 @@ namespace Roda.Ai
         public static readonly TimeSpan HeartbeatLimit = TimeSpan.FromMinutes(3);
 
         public const int TodayLimit = 5;
+
+        /// <summary>Raised when Roda put a job in the queue, allowed it or cancelled it, on the thread that did, so every
+        /// place that shows the queue agrees (4262A).</summary>
+        public static event Action Changed;
+
+        /// <summary>4262A: only the jobs that wait for Allow, oldest first.</summary>
+        public static List<JobEntry> Waiting(string root)
+        {
+            List<JobEntry> waiting = Entries(Path.Combine(root, "queue"), root).Where(e => e.State == JobState.Waiting).ToList();
+            waiting.Sort(ByCreated);
+            return waiting;
+        }
 
         public static JobQueueSnapshot Read(string root, DateTime now)
         {
@@ -337,6 +349,7 @@ namespace Roda.Ai
             n["allowedAt"] = now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             WriteAtomic(path, n);
             Log(root, "ALLOW " + id, now);
+            Changed?.Invoke();
             return true;
         }
 
@@ -356,6 +369,7 @@ namespace Roda.Ai
             WriteAtomic(Path.Combine(done, id + ".json"), n);
             File.Delete(path);
             Log(root, "CANCEL " + id, now);
+            Changed?.Invoke();
             return true;
         }
 
@@ -449,6 +463,7 @@ namespace Roda.Ai
             job["timeLimitMinutes"] = j.TimeLimitMinutes ?? 0;
             WriteAtomic(Path.Combine(queue, id + ".json"), job);
             Log(root, "NEW " + id, now);
+            Changed?.Invoke();
             return id;
         }
 
@@ -481,6 +496,7 @@ namespace Roda.Ai
             job["condition"] = null;
             WriteAtomic(Path.Combine(queue, newId + ".json"), job);
             Log(root, "RERUN " + id + " as " + newId, now);
+            Changed?.Invoke();
             return newId;
         }
 

@@ -49,7 +49,7 @@ namespace Roda.ActionCentre
             _tasksView.Children.Add(_taskHint);
 
             var line = new Grid { Height = 28, Margin = new Thickness(0, 6, 0, 0) };
-            _taskBox = Box(null, double.NaN);
+            _taskBox = Box("Add a task", null, double.NaN);
             _taskBox.Margin = new Thickness(0);
             _taskBox.Padding = new Thickness(6, 0, 6, 0);
             WireTyping(_taskBox);
@@ -138,7 +138,7 @@ namespace Roda.ActionCentre
             DockPanel.SetDock(ring, Dock.Left);
             row.Children.Add(ring);
 
-            // the remove sign at the row's end (Erlend, 10 Dec 2026: "an option to remove tasks"): shown while the
+            // the remove sign at the row's end (the owner, 10 Dec 2026: "an option to remove tasks"): shown while the
             // pointer is on the row, so the list stays quiet; the hint line under the list offers Undo
             var remove = new Button
             {
@@ -284,7 +284,7 @@ namespace Roda.ActionCentre
         private void BeginEdit(ClockTask task)
         {
             _taskEditing = task;
-            _taskEditBox = Box(null, double.NaN);
+            _taskEditBox = Box("Edit the task", null, double.NaN);
             _taskEditBox.Height = 22;
             _taskEditBox.Margin = new Thickness(0);
             _taskEditBox.Text = ClockTasks.EditText(task);

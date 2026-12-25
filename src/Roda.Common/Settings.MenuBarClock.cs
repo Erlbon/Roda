@@ -103,6 +103,14 @@ namespace Roda.Common
             set => Set(ref _filesMenuFolders, value);
         }
 
+        // 4254A: the folder last gone to from the Files menu, offered beside other programs' Open and Save boxes; null = none yet.
+        private string _filesMenuLastFolder;
+        public string FilesMenuLastFolder
+        {
+            get => _filesMenuLastFolder;
+            set => Set(ref _filesMenuLastFolder, value);
+        }
+
         #endregion
 
         #region Settings menu (2040A-2051A)
@@ -461,7 +469,7 @@ namespace Roda.Common
             set => Set(ref _statusPanelBlockView, value ?? "Month");
         }
 
-        // The block folded to one line, the menu bar clock's text (Erlend, 10 Dec 2026); its fold sign flips it.
+        // The block folded to one line, the menu bar clock's text (the owner, 10 Dec 2026); its fold sign flips it.
         private bool _statusPanelBlockFolded;
         public bool StatusPanelBlockFolded
         {

@@ -1,6 +1,6 @@
 // Roda addition (10 Dec 2026, 2662A-2669A, ROADMAP 3ad). Licensed under the Apache License 2.0.
 // The program panel holds rooms (2662A, 2663A): Programs, and Android, the first room of its own. The Android room
-// copies Android's own app drawer (Erlend: "copy the menu system from Android"): a search bar, then a grid of app
+// copies Android's own app drawer (the owner: "copy the menu system from Android"): a search bar, then a grid of app
 // icons with the name in small text beneath each, A to Z. The panel only draws it; the work (Aesop Fenestra, shortcuts,
 // dialogs) is done by an IAndroidRoom that Roda registers in AndroidRooms.Current, so this library needs no reference
 // to the engine's code.

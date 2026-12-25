@@ -45,7 +45,7 @@ namespace Roda.MenuBar
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenAppsChanged; // card 427
 
         #region Switching menus on the bar
-        // Roda change (12 Dec 2026, Erlend: "the program menu is super slippery"): while a menu is open, WPF opens the
+        // Roda change (12 Dec 2026, the owner: "the program menu is super slippery"): while a menu is open, WPF opens the
         // menu of every other button the pointer crosses on the bar; on the way from Programs to its right-hand columns
         // that was Places, so Programs vanished. Another button's menu now opens only once the pointer rests on it.
         private const int MenuSwitchDelayMs = 250;
@@ -137,6 +137,7 @@ namespace Roda.MenuBar
             // Roda addition (11 Dec 2026, 2740A): the Phone room, next to it
             try { PhoneRoomService.Start(settings); }
             catch (Exception ex) { ShellLogger.Warning($"MenuBar: the Phone room did not start: {ex.Message}"); }
+            Roda.ActionCentre.SendPlaces.Read = SendPlaceList.ReadAsync;   // 4258A: the drop slot's names
 #endif
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
@@ -206,6 +207,7 @@ namespace Roda.MenuBar
 #if !RODAPE
             iconifyLeftSide();   // Roda addition (10 Dec 2026, 2616A)
             orderLeftSide();
+            FolderStrip.Start();   // Roda addition (25 Dec 2026, 4254A): folders beside other programs' Open and Save boxes
 #endif
         }
 
@@ -791,6 +793,7 @@ namespace Roda.MenuBar
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
             closeFrontProgramMenu();   // 1925A
             closeCentre();   // 2613A
+            FolderStrip.Stop();   // 4254A
 #endif
         }
 

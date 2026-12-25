@@ -1,7 +1,7 @@
 // Roda addition (15 Dec 2026, 3135B). Licensed under the Apache License 2.0.
 // The mouse and keyboard item: one ring on the bar for each mouse or keyboard that answers (Logitech's, and other Bluetooth
 // ones, battery only). A mouse ring opens the pop-up (MouseFlyout); a keyboard ring opens Roda's keyboard settings, kept apart
-// from the mouse (Erlend: "It makes sense to keep them separated"). Hidden while no device answers. The desktop build only.
+// from the mouse (the owner: "It makes sense to keep them separated"). Hidden while no device answers. The desktop build only.
 
 using OpenLogi.Core.DeviceInfo;
 using Roda.ActionCentre;
@@ -9,7 +9,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -91,7 +90,7 @@ namespace Roda.MenuBarExtensions
             };
             if (OnRail) ring.LayoutTransform = new ScaleTransform(RailScale, RailScale);
             FrameworkElement item = IsKeyboard(d.Kind) ? KeyboardButton(ring) : MouseRing(ring);
-            AutomationProperties.SetName(item, d.Name);
+            Roda.Common.Localization.AccessibleNames.Say(item is Menu menu ? (MenuItem)menu.Items[0] : item, d.Name);   // the line in the menu, not the menu, has the keyboard
             _panel.Children.Add(item);
             _rings.Add((d, ring, item));
         }

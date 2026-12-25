@@ -1,5 +1,5 @@
 <!-- Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
-     The Wi-Fi scanner (Erlend, 13 Dec 2026: 3032A-3037B), opened by "Nearby networks..." in the network item. Every
+     The Wi-Fi scanner (the owner, 13 Dec 2026: 3032A-3037B), opened by "Nearby networks..." in the network item. Every
      access point in a list sortable by any column; under it a graph per band of how crowded each channel is; the least
      crowded channel of each band; Copy and Save. In the theme's dialog colours (RodaDialogWindow). -->
 <Window x:Class="Roda.MenuBarExtensions.WifiScannerWindow"

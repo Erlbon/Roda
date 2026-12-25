@@ -8,6 +8,7 @@ namespace Roda.ActionCentre
     internal static class Native
     {
         private const int GWL_EXSTYLE = -20;
+        private const long WS_EX_TRANSPARENT = 0x00000020;
         private const long WS_EX_TOOLWINDOW = 0x00000080;
         private const long WS_EX_NOACTIVATE = 0x08000000;
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
@@ -37,6 +38,22 @@ namespace Roda.ActionCentre
             IntPtr hwnd = new WindowInteropHelper(w).EnsureHandle();
             long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
             SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+            return hwnd;
+        }
+
+        /// <summary>Makes the window one that is only looked at: every click goes to what is behind it, in any program.</summary>
+        public static IntPtr MakeClickThrough(Window w)
+        {
+            IntPtr hwnd = MakeNoActivate(w);
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TRANSPARENT));
+            return hwnd;
+        }
+
+        /// <summary>A tool window is not in Alt+Tab and shows on every desktop. This one can take the focus.</summary>
+        public static IntPtr MakeToolWindow(Window w)
+        {
+            IntPtr hwnd = new WindowInteropHelper(w).EnsureHandle();
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW));
             return hwnd;
         }
 
@@ -79,14 +96,14 @@ namespace Roda.ActionCentre
         public static void HideWindow(IntPtr hwnd) => ShowWindow(hwnd, 0);   // SW_HIDE
 
         [DllImport("user32.dll")]
-        private static extern bool IsWindowVisible(IntPtr hWnd);
+        public static extern bool IsWindowVisible(IntPtr hWnd);
 
         private const long WS_EX_TOPMOST = 0x00000008;
         private const uint SWP_NOZORDER = 0x0004;
 
         /// <summary>Places a window in device pixels, topmost, without activating it. A window that is already shown and
         /// topmost keeps its place in the stack: every move of the rail, the panel or the clock used to lift it over the
-        /// screen grabber's picker, which is topmost too (Erlend, 21 Dec 2026).</summary>
+        /// screen grabber's picker, which is topmost too (the owner, 21 Dec 2026).</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {
             bool settled = IsWindowVisible(hwnd) && (GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0;
@@ -111,7 +128,7 @@ namespace Roda.ActionCentre
         private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
 
         /// <summary>13 Dec 2026: puts the window just above the highest of <paramref name="bars"/> that is above it, and
-        /// leaves it where it is when none is. A menu or tooltip over it stays in front (Erlend: the rail's menus opened
+        /// leaves it where it is when none is. A menu or tooltip over it stays in front (the owner: the rail's menus opened
         /// "underneath" while it put itself on top of everything once a second).</summary>
         public static void RaiseAbove(IntPtr hwnd, System.Collections.Generic.IReadOnlyCollection<IntPtr> bars)
         {

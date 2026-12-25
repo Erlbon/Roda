@@ -19,6 +19,10 @@
       "name": "Spoke-Fanum",
       "kind": "spoke",
       "about": "The screen grabber: grabs an area, a window or the screen, copies or saves it, and reads the text in it.",
+      "jobs": [
+        { "text": "Grab part of the screen", "words": "screenshot capture snip picture cut skjermbilde utklipp", "command": "GrabArea" },
+        { "text": "Copy the text in part of the screen", "words": "read ocr extract lese tekst", "command": "GrabText" }
+      ],
       "repository": "Erlbon/Spoke-Fanum",
       "asset": "Spoke-Fanum-*-win-x64.zip",
       "folder": "programs:Spoke-Fanum",
@@ -32,6 +36,9 @@
       "name": "Spoke-Aliquid",
       "kind": "spoke",
       "about": "The file search: reads the drives' file tables directly and finds files and folders by name as you type.",
+      "jobs": [
+        { "text": "Find duplicate files", "words": "same twice double copies kopier dobbelt", "command": "FindDuplicates" }
+      ],
       "repository": "Erlbon/Spoke-Aliquid",
       "asset": "Spoke-Aliquid-*-win-x64.zip",
       "folder": "programs:Spoke-Aliquid",
@@ -58,6 +65,10 @@
       "name": "Spoke-Vigil",
       "kind": "spoke",
       "about": "The PC's watchman: finds monitoring programs, ways in from outside, added certificates and low disk space. It only reads.",
+      "jobs": [
+        { "text": "Check this PC for monitoring and ways in", "words": "spy security safe scan overvåking sikkerhet sjekk", "command": "CheckThisPc" },
+        { "text": "See what starts by itself", "words": "startup autostart boot slow oppstart treg", "command": "OpenStartupList" }
+      ],
       "repository": "Erlbon/Spoke-Vigil",
       "asset": "Spoke-Vigil-*-win-x64.zip",
       "folder": "programs:Spoke-Vigil",
@@ -119,6 +130,10 @@
       "name": "Spoke-Generalmajor",
       "kind": "spoke",
       "about": "Disk Generalmajor and its tools: partitions, disk space, disk copies and images, lost partitions and files, and wiping.",
+      "jobs": [
+        { "text": "Find what fills a disk", "words": "space full big large folders size plass stor mapper", "arguments": "--tool diskspace" },
+        { "text": "Make, format or resize a partition", "words": "disk drive volume lage formatere stasjon" }
+      ],
       "repository": "Erlbon/Spoke-Generalmajor",
       "asset": "Spoke-Generalmajor-*-win-x64.zip",
       "folder": "programs:Spoke-Generalmajor",
@@ -143,6 +158,9 @@
       "name": "Spoke-Quaero",
       "kind": "spoke",
       "about": "SQL on CSV files: opens a CSV where it lies, runs SQL on it, shows the rows and exports them to CSV or Excel, or saves them as CSV or Parquet for an AI tool.",
+      "jobs": [
+        { "text": "Open a CSV file and run SQL on it", "words": "table query data excel tabell spørring", "command": "OpenQuaero" }
+      ],
       "repository": "Erlbon/Spoke-Quaero",
       "asset": "Spoke-Quaero-*-win-x64.zip",
       "folder": "programs:Spoke-Quaero",
@@ -181,6 +199,9 @@
       "name": "Spoke-Sincere",
       "kind": "spoke",
       "about": "Shows what is in this PC and how it is doing: temperatures, fans, disk health, crashes and hardware errors. It also tests a disk or the processor.",
+      "jobs": [
+        { "text": "See temperatures, fans and disk health", "words": "hardware heat hot cpu temperatur vifte maskinvare varme" }
+      ],
       "repository": "Erlbon/Spoke-Sincere",
       "asset": "Spoke-Sincere-*-win-x64.zip",
       "folder": "programs:Spoke-Sincere",
@@ -193,6 +214,9 @@
       "name": "PEroxide",
       "kind": "program",
       "about": "The cleaner: finds caches, temporary files and old logs, shows what each takes, and deletes only what you tick.",
+      "jobs": [
+        { "text": "Free up space on the Windows drive", "words": "clean cleanup temporary cache delete disk full rydd rydde midlertidige slette", "command": "FreeSpace" }
+      ],
       "repository": "Erlbon/Ianitor",
       "asset": "peroxide-engine*.zip",
       "folder": "drive:PEroxide",
@@ -323,6 +347,19 @@
       "check": "games.json",
       "licence": "MIT (Simon Tatham's Portable Puzzle Collection)",
       "neededBy": "The Web Games tab in the Games room"
+    },
+    {
+      "id": "aedilis",
+      "name": "Spoke-Aedilis",
+      "kind": "spoke",
+      "about": "The administration tools of Windows in one window: Services and Events, with each change asked of Windows as a question of its own. Tasks, Devices and the Registry open Windows' own tool until their pages are built.",
+      "repository": "Erlbon/Spoke-Aedilis",
+      "asset": "Spoke-Aedilis-*-win-x64.zip",
+      "folder": "programs:Spoke-Aedilis",
+      "check": "aedilis.exe",
+      "opens": true,
+      "licence": "Apache-2.0, like Roda; carries System.Management and System.Diagnostics.EventLog (MIT) and the font Jost (SIL Open Font License 1.1)",
+      "neededBy": "Services and Event Viewer in the power tools menu (Win+X)"
     },
     {
       "id": "east-delta",

@@ -756,7 +756,7 @@ namespace Roda.Common
             {
                 Rect r = new Rect(b.X + 0.5, b.Y + 0.5, Math.Max(0, b.Width - 1), Math.Max(0, b.Height - 1));
                 dc.PushGuidelineSet(new GuidelineSet(new[] { b.Left, b.Left + 1, b.Right - 1, b.Right }, new[] { b.Top, b.Top + 1, b.Bottom - 1, b.Bottom }));
-                // 2722 (11 Dec 2026): the boxes take Roda's cut corners, like every menu and panel (Erlend: "2722: cut").
+                // 2722 (11 Dec 2026): the boxes take Roda's cut corners, like every menu and panel (the owner: "2722: cut").
                 // Was a rounded rectangle of 8.
                 dc.DrawGeometry(fill, pen, DecoGeometry.Chamfer(r, new CornerRadius(Corner), new Thickness(0)));
                 dc.Pop();

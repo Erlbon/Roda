@@ -215,7 +215,7 @@ namespace Roda.ActionCentre
         private void DrawPairing()
         {
             HeadLines("Add your phone", null);
-            // 12 Dec 2026 (Erlend: "We need more text ... how to enable developer mode, where the wireless developer
+            // 12 Dec 2026 (the owner: "We need more text ... how to enable developer mode, where the wireless developer
             // mode is located"): each step says where the setting is, and the same Wi-Fi is a step of its own, as it
             // is what a first try stumbles on
             Step(1, "Turn on Developer options", "On the phone, open Settings, then About phone, and tap Build number seven times. On a Samsung, Build number is under Software information. The phone asks for your PIN and then says you are a developer.");
@@ -361,6 +361,7 @@ namespace Roda.ActionCentre
             var picture = new Button { Style = (Style)FindResource("LineButton"), Content = body, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center,
                                        HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = stage == PhoneRoomStage.Ready,
                                        Margin = new Thickness(0, 0, 0, 6) };
+            Roda.Common.Localization.AccessibleNames.Say(picture, _phone.PhoneName, hint);
             picture.Click += (s, e) => PhoneDo("screen", () => _phone.ShowScreen());
             picture.MouseRightButtonUp += (s, e) =>
             {
@@ -371,7 +372,7 @@ namespace Roda.ActionCentre
             PhoneBody.Children.Add(ScreenControls(stage));
         }
 
-        // 14 Dec 2026 (Erlend: "just add the text as two extra icons to the right of the screen control ... text box on
+        // 14 Dec 2026 (the owner: "just add the text as two extra icons to the right of the screen control ... text box on
         // hover"): the Screen view's actions sit as icons after Android's three buttons, their words in the tooltip, so
         // the foot takes no height from the docked screen
         private FrameworkElement ScreenControls(PhoneRoomStage stage)
@@ -399,7 +400,7 @@ namespace Roda.ActionCentre
             return glyph;
         }
 
-        // 14 Dec 2026 (Erlend: "'connected by wifi' is something that should be an icon description"): the phone's
+        // 14 Dec 2026 (the owner: "'connected by wifi' is something that should be an icon description"): the phone's
         // name with a Wi-Fi or USB icon after it, the status line in its tooltip. 18 Dec 2026 (option A on the decision
         // page "Roda: the docked phone screen"): the Screen · Apps switch shares the line, which gives the docked screen
         // a row of height; a long name is cut with an ellipsis, the icon going with it
@@ -569,6 +570,7 @@ namespace Roda.ActionCentre
             stack.Children.Add(name);
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name };
+            Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
             b.Click += (s, e) => PhoneDo("open " + app.Package, () => _phone.OpenApp(app));
             return b;
         }

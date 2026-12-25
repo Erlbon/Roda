@@ -18,6 +18,16 @@ namespace Roda.Common
                             Math.Max(area.Top, Math.Min(window.Y, area.Bottom - height)), width, height);
         }
 
+        /// <summary>Where a window of this size stands beside another, level with its top: at the right, else at the left;
+        /// null when the area has room on neither side.</summary>
+        public static Point? Beside(Rect window, Size size, Rect area, double gap)
+        {
+            double y = Math.Max(area.Top, Math.Min(window.Top, area.Bottom - size.Height));
+            if (window.Right + gap + size.Width <= area.Right) return new Point(window.Right + gap, y);
+            if (window.Left - gap - size.Width >= area.Left) return new Point(window.Left - gap - size.Width, y);
+            return null;
+        }
+
         /// <summary>Call in the constructor: the window opens wholly inside its screen's work area, smaller than its own
         /// minimum where the area is.</summary>
         public static void KeepInWorkArea(this Window window)
@@ -37,7 +47,7 @@ namespace Roda.Common
         }
 
         /// <summary>Pinned panels and bars take their strip out of the work area; a window being dragged is pushed back out
-        /// of any such strip it reaches into (Erlend, 21 Dec 2026: "you should not be able to drag it under the rail when
+        /// of any such strip it reaches into (the owner, 21 Dec 2026: "you should not be able to drag it under the rail when
         /// the rail is pinned"). A side the work area leaves free is not limited, so a window can still be dragged on to
         /// the next screen or half off the screen's open edge.</summary>
         public static Rect PushOutOfReserved(Rect window, Rect bounds, Rect work)

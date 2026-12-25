@@ -28,6 +28,7 @@ namespace Roda.MenuBar
         {
             if (_powerTools != null || !(RodaMenu.Parent is Menu left)) return;
             _powerTools = new MenuItem { Name = "PowerToolsMenu", Width = 1, Opacity = 0, IsHitTestVisible = false, Focusable = false };
+            System.Windows.Automation.AutomationProperties.SetName(_powerTools, "Power tools");
             MenuBoxes.SetOn(_powerTools, true);
             MenuBoxes.SetColumns(_powerTools, 3);
             MenuBoxes.SetMaxColumns(_powerTools, 3);
@@ -53,7 +54,7 @@ namespace Roda.MenuBar
         private PlacementMode? _powerToolsBelow;
 
         /// <summary>Under the Roda button (the right-click), or, for Win+X and the Tools line, in the middle of the screen
-        /// the pointer is on (22 Dec 2026, Erlend). The menu is this bar's item's drop-down, so the middle is set by moving
+        /// the pointer is on (22 Dec 2026, the owner). The menu is this bar's item's drop-down, so the middle is set by moving
         /// its popup; where the theme's menu has no such popup it opens under the button.</summary>
         private void openPowerTools(bool centred)
         {
@@ -92,13 +93,13 @@ namespace Roda.MenuBar
             _powerTools.Items.Clear();
 
             _powerTools.Items.Add(RodaMenuTitle("Command line"));
-            string terminal = TerminalPath();
-            PowerTool("Terminal", terminal);
-            PowerTool("Terminal (Admin)", terminal, true);
-            PowerTool("Windows PowerShell", "powershell.exe");
-            PowerTool("Windows PowerShell (Admin)", "powershell.exe", true);
-            PowerTool("Command Prompt", "cmd.exe");
-            PowerTool("Command Prompt (Admin)", "cmd.exe", true);
+            PowerTool("Terminal", TerminalPath());
+            PowerTool("Terminal (Admin)", AdministratorTerminal(), true);
+            string prompt = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+            PowerTool("Windows PowerShell", WindowsPowerShell);
+            PowerTool("Windows PowerShell (Admin)", WindowsPowerShell, true);
+            PowerTool("Command Prompt", prompt);
+            PowerTool("Command Prompt (Admin)", prompt, true);
 
             _powerTools.Items.Add(RodaMenuTitle("Settings and system"));
             PowerTool("Power Options", "powercfg.cpl");
@@ -108,18 +109,19 @@ namespace Roda.MenuBar
             PowerTool("Network Connections", "ncpa.cpl");
             PowerTool("Device Manager", "devmgmt.msc");
             PowerTool("Disk Management", "diskmgmt.msc");
-            PowerTool("Services", "services.msc");
+            AdminTool("Services", "services", "services.msc");
             PowerTool("Registry Editor", "regedit.exe");
             PowerTool("Task Scheduler", "taskschd.msc");
             PowerTool("Windows Firewall", "wf.msc");
 
             _powerTools.Items.Add(RodaMenuTitle("Monitor and manage"));
             PowerCommand("StartTaskManager", "Task Manager");
-            PowerTool("Event Viewer", "eventvwr.msc");
+            AdminTool("Event Viewer", "events", "eventvwr.msc");
             PowerTool("Computer Management", "compmgmt.msc");
             PowerCommand("CheckThisPc", "Check this PC");
             PowerCommand("OpenStartupList", "Startup list");
             PowerCommand("OpenPrinters", "Printers");
+            PowerCommand("OpenFirewall", "Firewall");
             PowerCommand("ShowRunDialog", "Run");
             PowerTool("Resource Monitor", "resmon.exe");
             PowerTool("Performance Monitor", "perfmon.msc");
@@ -157,6 +159,36 @@ namespace Roda.MenuBar
             _powerTools.Items.Add(line);
         }
 
+        // Roda addition (24 Dec 2026, cards 4274A 4285A): Services and Event Viewer open a page of Spoke-Aedilis (the
+        // administration tools), or come to the page if the Spoke is already open. The Spoke takes its look and language
+        // from Roda's settings file. Where the Spoke is not (RodaPE carries none) or does not start, Windows' own tool opens.
+        private void AdminTool(string label, string page, string windowsTool)
+        {
+            MenuItem line = RodaMenuLine(null, AutoTranslate.Text(label));
+            line.Click += (s, e) => StartAdminTool(page, windowsTool);
+            _powerTools.Items.Add(line);
+        }
+
+        private static void StartAdminTool(string page, string windowsTool)
+        {
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            var part = spokes.Find("aedilis");
+            var place = spokes.PlaceOf(part);
+            if (place.There)
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(Path.Combine(place.Folder, part.Check), $"{page} --settings \"{RodaPaths.SettingsFile}\"") { UseShellExecute = true, WorkingDirectory = place.Folder });
+                    return;
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    // it does not start: Windows' own tool opens below
+                }
+            }
+            StartTool(windowsTool, false);
+        }
+
         private void PowerCommand(string id, string label)
         {
             var info = _commandService.Commands.FirstOrDefault(c => c.Identifier == id);
@@ -178,11 +210,24 @@ namespace Roda.MenuBar
             }
         }
 
+        private static string WindowsPowerShell => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+
+        private static string StoreAliases => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps");
+
         /// <summary>Windows Terminal where it is installed, else PowerShell.</summary>
         private static string TerminalPath()
         {
-            string wt = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
-            return File.Exists(wt) ? wt : "powershell.exe";
+            string wt = Path.Combine(StoreAliases, "wt.exe");
+            return File.Exists(wt) ? wt : WindowsPowerShell;
+        }
+
+        /// <summary>The same for an administrator: the installed app by its id, not wt.exe, because the user can write to that
+        /// folder. Windows Terminal starts itself as administrator this way too.</summary>
+        private static string AdministratorTerminal()
+        {
+            string app = new[] { "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe" }
+                .FirstOrDefault(package => File.Exists(Path.Combine(StoreAliases, package, "wt.exe")));
+            return app == null ? WindowsPowerShell : @"shell:AppsFolder\" + app + "!App";
         }
     }
 }

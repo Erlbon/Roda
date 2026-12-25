@@ -153,7 +153,7 @@ public static class RodaTools
     private static string SourceDir => Path.Combine(RepoRoot, "src");   // 1866A (6 Dec 2026): was "Cairo Desktop"
     private static string Solution => Path.Combine(SourceDir, "Roda.sln");
 
-    // Roda is 64-bit only (6 Dec 2026, Erlend: "drop x86 and arm64"); rodape is the same x64 build with RODAPE defined.
+    // Roda is 64-bit only (6 Dec 2026, the owner: "drop x86 and arm64"); rodape is the same x64 build with RODAPE defined.
     private static string PlatformArgs(string platform) => platform.ToLowerInvariant() switch
     {
         "rodape" => "-p:Platform=x64 -p:RodaPE=true",

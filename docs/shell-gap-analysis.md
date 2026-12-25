@@ -11,8 +11,8 @@ release, Roda 0.4.1375 (18 Dec), is older than all of these: a row that says "no
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (24 Dec).** Of 109 shell jobs, Roda has 63, has 26 in part, misses 16, and 4 are still untried
-(19 Dec, evening: 61, 26, 18 and 4; earlier on 19 Dec: 57, 28, 20 and 4; 17 Dec: 56, 26, 23 and 4; 16 Dec: 49, 25, 31 and 4;
+**Summary (25 Dec).** Of 109 shell jobs, Roda has 63, has 27 in part, misses 15, and 4 are still untried
+(24 Dec: 63, 26, 16 and 4; 19 Dec, evening: 61, 26, 18 and 4; earlier on 19 Dec: 57, 28, 20 and 4; 17 Dec: 56, 26, 23 and 4; 16 Dec: 49, 25, 31 and 4;
 9 Dec: 40, 15, 50 and 4). The change on 24 Dec is two built jobs, night light and the emoji panel (PRs #622 and #626, on
 main only), which went from Missing to Has. The change during 19 Dec is Windows' app host, which Roda as the shell now starts itself (PR #473): the Settings app, the
 Windows Update and Display links, other programs' toasts on screen and Alt+Tab went to Has, and Snap went from Missing
@@ -95,7 +95,7 @@ Status words:
 | Progress strip and overlay badge (`ITaskbarList3`) | Has | 16 Dec: the window bar's buttons show a progress strip (green, yellow paused, red error) and the program's badge on the icon, from ManagedShell's window record. VM 17 Dec (E04, a classic console window, Roda as the logon shell): the strip showed amber, red and pale, then green, and the badge dot on the icon, in 36 screenshots. The tooltip text was not checked. A Windows Terminal window gets nothing from a script that sets progress on the hidden console window (the script's limit, not Roda's) | 870 |
 | End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. 24 Dec: the line is "End now", as in the Tasks window (3963A), under a double line with "Unsaved work is lost", and when Windows refuses, Roda asks to try as administrator. VM 24 Dec: all of it works, and "Close" lets Notepad ask about its text. VM 17 Dec (E02): Move and Size work, Size and Move are greyed when maximised, End task ended Notepad with unsaved text at once with no question, and on File Explorer the line is shown greyed | 871 |
 | Thumbnail previews and peek | Part | 19 Dec: resting on a window-bar button shows the window's live picture with its title and state (tried in a test VM on one screen; released; RodaPE keeps the text tip). No peek (full-size preview) | 931, 3260A, 3261A |
-| Thumbnail toolbar buttons (play/pause in preview) | Missing | Not decided; the previews they would sit in are built (3260A) | - |
+| Thumbnail toolbar buttons (play/pause in preview) | Part | Built 25 Dec, not seen in a running Roda: previous, play or pause, and next under a window's live picture, for programs that play music or video (4265A). A program's own buttons are not shown: the owner chose the three | 4265A, 3260A |
 | Minimise animation into the button | Missing | Decided | 872 |
 | Win+1..9 | Has | 16 Dec: Win+N brings forward or minimises the Nth button's window, Shift+Win+N starts a new copy; only where Roda owns the Win keys. VM 17 Dec (E08, Roda as the shell): Win+1 brought a window forward and minimised it again, Shift+Win+1 opened a new copy, Win+9 did nothing (tried with Terminal windows) | 903 |
 | Mouse wheel on buttons | Missing | Later | 875 |
@@ -185,7 +185,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Screen grab (Win+Shift+S) | Has | Roda's screen grabber; Win+Shift+T is a text extractor | 3d |
 | Touch keyboard | Missing ⚠ | Explorer's tray button starts it; nothing in Roda. 13 Dec: starting TabTip opened no window the test could see | - |
 | Touch and touchpad gestures | Untested ⚠ | Three- and four-finger gestures are Explorer's | - |
-| Screen reader names on Roda's own controls | Part | `AccessibleNames.cs` names drawing-only buttons and menu headers from their tooltips (cb13e285). Not tried with a screen reader | - |
+| Screen reader names on Roda's own controls | Part | `AccessibleNames.cs` names a button or a menu line by the words it shows, and one with only a drawing by its tooltip (cb13e285, 25 Dec). Not tried with a screen reader | - |
 | Narrator, Magnifier keys | Has | Windows' own | - |
 
 ## 11. Look and settings
@@ -361,8 +361,8 @@ is read in the code), a second screen (the Windows key there, a room made live),
 keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
 Restart and Show what happened; RodaPE.
 
-Seen and left then, since main had it too. All but the last two points have been fixed since (24 Dec), from reading the
-code; none of it has been looked at on a screen again:
+Seen and left then, since main had it too. All but the last two points have been fixed since (24 and 25 Dec), from reading
+the code; none of it has been looked at on a screen again:
 
 - Glass: the open status panel's blur covered the menu bar from the panel's edge to the clock. The panel's window begins
   under the bar now. It was cut off there before, and Windows' blur does not heed the cut.
@@ -380,8 +380,14 @@ code; none of it has been looked at on a screen again:
 - Names for a screen reader, missing or English: the rows in Programs and in the bell, the status panel's Sleep, Sign
   out, Restart and Shut down, the desktop's icons, the boxes and "More" buttons in Machines, and every name set inside a
   list's template. "On the rail" in the tray list was saved by a click only, not by a screen reader's toggle.
-- Not fixed, found with the names: other buttons and lines whose words stand beside an icon have no name either, among
-  them the desktop button, the folder menus, the program panel's lines and a room's programs.
+- Found with the names: other buttons and lines whose words stand beside an icon had no name either, among them the
+  desktop button, the folder menus, the program panel's lines and a room's programs. They are named by the words they show,
+  and the boxes for timers, alarms and tasks have a name (25 Dec). Tried in tests only, not with Narrator.
+- Not fixed, found with those: which one is chosen is not said for the program panel's tabs, the choices in the Settings
+  menu and the desktops in the desktop menu, nor that a program runs; the Data room's tabs and the Settings menu's pinned
+  buttons are no buttons for a screen reader and cannot be reached with the keyboard. A program, an app or a desktop called
+  one of Roda's own words ("Settings") is shown translated in the program panel, the desktop menu and a room's bar; a screen
+  reader is given its own name.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme.
 
@@ -472,7 +478,7 @@ Most used every day first.
 | 9 | Now Playing on the menu bar | 1927A, small |
 | 10 | Minimise animation into the button | 872, medium |
 
-### Stage D: needs the owner's decision first (8 rows)
+### Stage D: needs the owner's decision first (7 rows)
 
 These can be put on one decision page while A and B run.
 
@@ -485,7 +491,6 @@ These can be put on one decision page while A and B run.
 | Mobile hotspot | A switch in Roda, or is the Settings link enough, now that it opens? |
 | Accessibility toggles | Which, if any? |
 | Wallpaper per screen, slideshow | Wanted at all? |
-| Thumbnail toolbar buttons | Wanted on the previews? |
 
 ### Stage E: Later, or suggested to close (8 rows)
 

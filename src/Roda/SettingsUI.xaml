@@ -896,6 +896,7 @@
                             </TextBox.Text>
                         </TextBox>
                         <Button Name="btnDesktopHomeSelect"
+                                AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sDesktop_Browse)}"
                                 Click="btnDesktopHomeSelect_Click"
                                 Height="24"
                                 Padding="10,0">...</Button>
@@ -956,7 +957,7 @@
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>
-                    <!-- Roda change (6 Dec 2026, Erlend): the "dynamic desktop navigation toolbar" tick is gone with the toolbar -->
+                    <!-- Roda change (6 Dec 2026, the owner): the "dynamic desktop navigation toolbar" tick is gone with the toolbar -->
 
                     <StackPanel Name="rodaBackgroundSettingsStackPanel"
                                 Orientation="Vertical">
@@ -979,6 +980,7 @@
                                 <TextBox Name="txtWindowsBackgroundPath"
                                          IsReadOnly="True" />
                                 <Button Name="btnWindowsBackgroundFileBrowse"
+                                        AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sInterface_Browse)}"
                                         Height="24"
                                         Padding="10,0"
                                         Click="btnWindowsBackgroundFileBrowse_Click">...</Button>
@@ -1000,6 +1002,7 @@
                                 <TextBox Name="txtRodaBackgroundPath"
                                          IsReadOnly="True" />
                                 <Button Name="btnRodaBackgroundFileBrowse"
+                                        AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sInterface_Browse)}"
                                         Height="24"
                                         Padding="10,0"
                                         Click="btnRodaBackgroundFileBrowse_Click">...</Button>
@@ -1012,7 +1015,7 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Roda change (5 Dec 2026, 1649A, Erlend): Cairo's video wallpaper panel is removed -->
+                        <!-- Roda change (5 Dec 2026, 1649A, the owner): Cairo's video wallpaper panel is removed -->
 
                     </StackPanel>
 
@@ -1379,7 +1382,7 @@
                                 </RadioButton>
                             </StackPanel>
                         </StackPanel>
-                        <!-- 13 Dec 2026 (Erlend): the programs' icons without their colours, on the menu bar or the rail -->
+                        <!-- 13 Dec 2026 (the owner): the programs' icons without their colours, on the menu bar or the rail -->
                         <CheckBox IsChecked="{Binding Path=GreyTrayIcons, UpdateSourceTrigger=PropertyChanged}"
                                   Name="chkGreyTrayIcons">
                             <Label Content="Show the program icons in grey" />

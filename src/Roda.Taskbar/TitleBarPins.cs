@@ -1,5 +1,5 @@
 // Roda addition (new file, 3 Dec 2026). Licensed under the Apache License 2.0.
-// Keep on top from the window's own title bar (Erlend, 3 Dec 2026: 854A, "the pins should live on the window title bars,
+// Keep on top from the window's own title bar (the owner, 3 Dec 2026: 854A, "the pins should live on the window title bars,
 // not the taskbar", then A, "for now": only on the window in front). Roda cannot draw inside another program's title
 // bar, so each pin is a small window of Roda's own, kept just left of the window's minimise button and moved with it.
 // The pin shows on the window in front, and on every window kept on top (those are in front of the rest anyway).

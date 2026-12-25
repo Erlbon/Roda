@@ -4,7 +4,7 @@
      its title and its program's file name, an amber-topped box for the window in front, and states for minimised,
      not responding, asking for attention and just opened. Left: the window count, which opens the window list.
      Right: Switch (big tiles in the middle of the screen), Window list and Show desktop. Every action is a visible button; the right-click menu repeats them.
-     Decided by Erlend on 1 Dec 2026 (questions 110-120). Colours are the Ianitor palette, kept as resources here so
+     Decided by the owner on 1 Dec 2026 (questions 110-120). Colours are the Ianitor palette, kept as resources here so
      a theme can override them. -->
 <objectModel:RodaAppBarWindow
     xmlns:objectModel="clr-namespace:Roda.Infrastructure.ObjectModel;assembly=Roda.Infrastructure"
@@ -373,7 +373,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- One tile in the Switch overlay (question 118, Erlend 1 Dec: "a"): big icon, title, file name, state, X. -->
+        <!-- One tile in the Switch overlay (question 118, the owner 1 Dec: "a"): big icon, title, file name, state, X. -->
         <DataTemplate x:Key="RodaBarTileTemplate" DataType="{x:Type self:RodaBarEntry}">
             <self:AccessibleBorder x:Name="tile" AutomationProperties.Name="{Binding SpokenName}" Width="150" Height="130" Margin="6" CornerRadius="6" Cursor="Hand"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
@@ -458,14 +458,14 @@
                  closed (icons), 380 open or pinned (with their words), Show desktop in the corner; RodaPE: as before. -->
             <Border x:Name="foot" DockPanel.Dock="Right" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0">
             <DockPanel LastChildFill="False">
-            <ToggleButton x:Name="btnDesktop" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
+            <ToggleButton x:Name="btnDesktop" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}" AutomationProperties.Name="Show desktop"
                           Checked="ShowDesktop_Changed" Unchecked="ShowDesktop_Changed" AllowDrop="True" DragOver="ShowDesktop_DragOver" DragLeave="DragEnded" ToolTip="Minimise every window; click again to bring them back.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconDesktop}" Style="{StaticResource RodaBarGlyph}" />
                     <TextBlock x:Name="nameDesktop" Text="Show desktop" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
-            <ToggleButton x:Name="btnList" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
+            <ToggleButton x:Name="btnList" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}" AutomationProperties.Name="Window list"
                           Checked="ListToggle_Changed" Unchecked="ListToggle_Changed" ToolTip="Every open window, with full titles.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconList}" Style="{StaticResource RodaBarGlyph}" />
@@ -475,7 +475,7 @@
                 </StackPanel>
             </ToggleButton>
 
-            <ToggleButton x:Name="btnSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
+            <ToggleButton x:Name="btnSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}" AutomationProperties.Name="Switch"
                           Checked="SwitchToggle_Changed" Unchecked="SwitchToggle_Changed" ToolTip="Every open window as a big tile; click one to switch to it.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" />
@@ -498,7 +498,7 @@
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Margin="6,0,6,8" Padding="0,0,0,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1">
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}" Height="28" Click="SwitchClose_Click"
+                                <Button DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}" Height="28" Click="SwitchClose_Click" AutomationProperties.Name="Close"
                                         ToolTip="Close the switcher (Esc)">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{StaticResource IconClose}" Style="{StaticResource RodaBarGlyph}" />
@@ -552,7 +552,7 @@
                 </deco:DecoBorder>
             </Popup>
 
-            <!-- Roda change (5 Dec 2026, 1621B, Erlend): the pinned programs (card 489) are gone from RodaBar ("if it is
+            <!-- Roda change (5 Dec 2026, 1621B, the owner): the pinned programs (card 489) are gone from RodaBar ("if it is
                  just pinned icons, then forget them"); git history keeps them. The title-bar keep-on-top pin stays. -->
 
             <!-- Middle: the entries, equal width, shrinking together when there are many. -->

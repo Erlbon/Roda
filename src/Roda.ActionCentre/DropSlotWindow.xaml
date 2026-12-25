@@ -1,0 +1,125 @@
+<!-- Roda addition (25 Dec 2026, card 4257A): the drop edge's slot, beside the status panel's rail. A window and not a menu: it
+     stays open while you go and find the place to drag to. Under what is kept: the devices it can be sent to (4258A). -->
+<Window x:Class="Roda.ActionCentre.DropSlotWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        xmlns:load="clr-namespace:Roda.Common.Loading;assembly=Roda.Common"
+        Title="Keep here"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        ResizeMode="NoResize" Width="{x:Static deco:PanelColumn.WidthDip}" SizeToContent="Height"
+        SnapsToDevicePixels="True" UseLayoutRounding="True" FontFamily="{DynamicResource GlobalFontFamily}">
+    <Window.Resources>
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Flyout.xaml" />
+    </Window.Resources>
+    <Border Style="{DynamicResource RodaMenuBorderStyle}" Margin="0" Effect="{x:Null}">
+        <deco:DecoBorder Style="{DynamicResource RodaMenuInnerBorderStyle}">
+            <deco:FlyoutFrame x:Name="Frame" Title="Keep here" ShowClose="True" ScrollBody="False">
+                <deco:FlyoutFrame.Foot>
+                    <WrapPanel x:Name="Foot">
+                        <Button Content="Clear" Style="{StaticResource FlyoutButton}" Click="Clear_Click"
+                                ToolTip="Empties the list. The files stay where they are." />
+                    </WrapPanel>
+                </deco:FlyoutFrame.Foot>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel x:Name="Empty" Margin="14,18,14,20">
+                        <TextBlock Text="Drop files, text or links here" FontSize="13" Foreground="{DynamicResource RodaBarText}" TextWrapping="Wrap" />
+                        <TextBlock Text="Nothing is copied or moved before you drag it out again." FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                                   Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <ListBox x:Name="List" SelectionMode="Extended" Background="Transparent" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Keep here"
+                             PreviewMouseLeftButtonDown="List_PreviewMouseLeftButtonDown" PreviewMouseMove="List_PreviewMouseMove"
+                             PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource FlyoutListItem}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                                <Setter Property="AutomationProperties.HelpText" Value="{Binding Detail}" />
+                                <Setter Property="ToolTip" Value="{Binding Whole}" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <Path DockPanel.Dock="Left" Data="{Binding Icon}" Width="18" Height="18" Stretch="Uniform" Margin="0,0,12,0"
+                                          Stroke="{DynamicResource RodaBarText}" StrokeThickness="1.6" deco:IconLine.Thin="True"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                    <StackPanel>
+                                        <TextBlock x:Name="Name" Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource RodaBarText}" />
+                                        <TextBlock Text="{Binding Detail}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaBarMuted}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Gone}" Value="True">
+                                        <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
+                                        <Setter TargetName="Name" Property="TextDecorations" Value="Strikethrough" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel x:Name="SendArea" Grid.Row="1" Visibility="Collapsed">
+                        <Border Height="1" Background="{DynamicResource RodaBarLine}" />
+                        <TextBlock Text="Send to" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}" Margin="14,10,14,0" />
+                        <TextBlock Text="Drop files on a name, or choose files above and click a name. They get a copy." FontSize="11"
+                                   FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Margin="14,2,14,6" />
+                        <load:WaitLine x:Name="Looking" Visibility="Collapsed" Margin="14,4,14,8" TextElement.Foreground="{DynamicResource RodaBarText}" />
+                        <Border x:Name="PlacesBox" Background="Transparent">
+                            <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <ItemsControl x:Name="Places" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Click="Place_Click" IsEnabled="{Binding Reachable}" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                                                    AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding State}">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="Back" Background="Transparent">
+                                                            <Grid>
+                                                                <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Background="Transparent" />
+                                                                <DockPanel Margin="14,7,12,7">
+                                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                                                                               Foreground="{DynamicResource RodaBarMuted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                                                    <TextBlock x:Name="Name" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                                               Foreground="{DynamicResource RodaBarText}" />
+                                                                </DockPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaBarRise}" />
+                                                            </Trigger>
+                                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                <Setter TargetName="Accent" Property="Background" Value="{DynamicResource RodaBarAmber}" />
+                                                            </Trigger>
+                                                            <!-- a drag is over the name -->
+                                                            <Trigger Property="Tag" Value="on">
+                                                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                                                                <Setter TargetName="Accent" Property="Background" Value="{DynamicResource RodaBarAmber}" />
+                                                            </Trigger>
+                                                            <Trigger Property="IsEnabled" Value="False">
+                                                                <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                        <load:WaitLine x:Name="Sending" Visibility="Collapsed" Margin="14,8,14,10" TextElement.Foreground="{DynamicResource RodaBarText}" />
+                        <Button x:Name="StopSending" Content="Cancel" Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left" Margin="14,0,14,10"
+                                Visibility="Collapsed" Click="StopSending_Click" />
+                    </StackPanel>
+                </Grid>
+            </deco:FlyoutFrame>
+        </deco:DecoBorder>
+    </Border>
+</Window>

@@ -32,6 +32,8 @@ namespace Roda.FeatureDesktops
 
         private static System.Drawing.Rectangle Rect(Box b) => new System.Drawing.Rectangle(b.Left, b.Top, b.Width, b.Height);
 
+        private static Box BoxOf(System.Drawing.Rectangle r) => new Box(r.Left, r.Top, r.Width, r.Height);
+
         private static int Distance(System.Drawing.Rectangle a, Box b) =>
             Math.Max(Math.Max(Math.Abs(a.Left - b.Left), Math.Abs(a.Top - b.Top)), Math.Max(Math.Abs(a.Right - b.Right), Math.Abs(a.Bottom - b.Bottom)));
 
@@ -47,7 +49,7 @@ namespace Roda.FeatureDesktops
             {
                 IntPtr h = windows[i];
                 int cut = TabRowCutOf(h.ToInt64());
-                Box want = Layouts.WithCutAbove(d.Layout == FeatureLayout.Grid ? plan.Tiles[i] : plan.Large, cut);
+                Box want = Layouts.WithCutAbove(Layouts.Spread(d.Layout) ? plan.Tiles[i] : plan.Large, cut);
                 if (!_placed.TryGetValue(h, out Placed p)) _placed[h] = p = new Placed { Target = want };
                 if (p.Target != want) { p.Target = want; p.Tries = 0; }
                 bool off = Distance(WinApi.VisibleRect(h), want) > 4;
@@ -181,7 +183,7 @@ namespace Roda.FeatureDesktops
 
         #endregion
 
-        /// <summary>11 Dec 2026, Erlend: Roda Settings (and Roda's other windows with a title bar) may be on a feature
+        /// <summary>11 Dec 2026, the owner: Roda Settings (and Roda's other windows with a title bar) may be on a feature
         /// desktop. One that was in front of the kind's windows before a layout is in front of them after it.</summary>
         private static void KeepRodaWindowsInFront(FeatureDesktop d, List<IntPtr> topDownBefore, List<IntPtr> laidOut)
         {

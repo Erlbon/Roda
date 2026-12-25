@@ -1,11 +1,11 @@
-// Roda addition (new file, 7 Dec 2026, 2152B and Erlend's ruling of 7 Dec: "a secondary top bar", "one drop-down menu
+// Roda addition (new file, 7 Dec 2026, 2152B and the owner's ruling of 7 Dec: "a secondary top bar", "one drop-down menu
 // per feature desktop"). Licensed under the Apache License 2.0.
-// The feature desktop's own bar: 30 px (22 until 11 Dec 2026, Erlend: "Hard to click") under the menu bar on the feature desktop's screen, a shade darker. Left: the
+// The feature desktop's own bar: 30 px (22 until 11 Dec 2026, the owner: "Hard to click") under the menu bar on the feature desktop's screen, a shade darker. Left: the
 // desktop's menu ("Media ▾"), what is playing, and each running program with its icon and name (the one in front lit);
 // the AI kind shows one icon per session and AI window instead (2149A). Right: one layout button showing the layout in
 // use, which opens the list of the three with their pictures (the AI desktop's 2148B, for every kind: 2299A; the
 // "Hide Roda's bars here" tick moved into the desktop's menu, and the bar is 22 px, as on card 2142). First drawn as in
-// second-bar.html (the roda-media-desktop scratch folder, outside the repo), which Erlend approved on 7 Dec ("build it like the drawing").
+// second-bar.html (the roda-media-desktop scratch folder, outside the repo), which the owner approved on 7 Dec ("build it like the drawing").
 
 using System;
 using System.Collections.Generic;
@@ -292,6 +292,7 @@ namespace Roda.FeatureDesktops
                     Box(0, 0, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, 0, W / 2 - 1, H / 2 - 1);
                     Box(0, H / 2 + 1, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, H / 2 + 1, W / 2 - 1, H / 2 - 1);
                     break;
+                case FeatureLayout.ByHand: Box(0, 0, W * 0.6, H * 0.6); Box(W * 0.35, H * 0.4, W * 0.65, H * 0.6); break;
                 default:
                     Box(0, 0, W * 0.7, H);
                     Box(W * 0.75, 0, W * 0.25, H / 2 - 1); Box(W * 0.75, H / 2 + 1, W * 0.25, H / 2 - 1);
@@ -374,8 +375,9 @@ namespace Roda.FeatureDesktops
                 }
                 var b = new Button { Content = content, Height = TabHeight, Padding = p.Picture != null ? new Thickness(5, 0, 5, 0) : new Thickness(8, 0, 8, 0), Focusable = false, ToolTip = HoverBox(p) };
                 ToolTipService.SetShowDuration(b, int.MaxValue);
+                Roda.Common.Localization.AccessibleNames.Say(b, p.Name);
                 StyleFlat(b);
-                // the tab: the program, and its X (Erlend, 11 Dec 2026: "a way to close windows from the 2nd top bar")
+                // the tab: the program, and its X (the owner, 11 Dec 2026: "a way to close windows from the 2nd top bar")
                 var parts = new StackPanel { Orientation = Orientation.Horizontal };
                 var tab = new Border { Child = parts, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = Brushes.Transparent, Background = Brushes.Transparent };
                 parts.Children.Add(b);

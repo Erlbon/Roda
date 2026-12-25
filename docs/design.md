@@ -184,12 +184,15 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Clock window | A window, centre of the screen | The time on the bar and the panel's clock as they look, with what each shows beside them (Off, Block, Both) and the time format | A click on the time, then "Roda clock"; the other choice there is Windows' date and time. A right click has the four copy lines | 3100 |
 | Status panel | Right side, full height, under the menu bar (3890C) | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned | 2534A, 2613A, 1795A |
 | Program panel | Left side | Decided: a launcher only, with pinned favourites, all programs A to Z, search, folders (2596A). Built today: pinned programs, then open ones with their windows (1798A, 1816A). Rooms as tabs (Android) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
-| Window bar | Bottom | One button per open window, on the screen where the window is | Always there. Resting on a button half a second shows that window's live picture above it (desktop build) | 2536A, 3260A, 3261A |
+| Window bar | Bottom | One button per open window, on the screen where the window is | Always there. Resting on a button half a second shows that window's live picture above it (desktop build), with previous, play or pause, and next under it when its program plays music or video | 2536A, 3260A, 3261A, 4265A |
 | Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
 | Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
 | Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
 | Emoji panel | A window under the text caret of the program in front, else the middle of its screen | Emoji in the font's thin lines, in tabs, found by Norwegian and English words; a pick is typed into the program | Win + . | 4270A |
 | Window kept in sight | A small window above the others, low and to the right on the pointer's screen at first, then where it is put | One window's live picture with its title and a cross; when that window is minimised, hidden or on another desktop, words say so (under the picture, or in its place when there is none) | The window button's menu, Keep in sight; one copy at a time; desktop build only | 4264A |
+| Where was I | A window, centre of the screen | The files and folders opened lately, day by day, from the list Windows keeps; a search line, and Open and Show in folder on each line | The button on the Files menu's Recent box | 4255A |
+| Firewall | A window, centre of the screen | One line per program, with a switch for going online and one for being reached from outside; what Windows' firewall comes to on the network the PC is on now | The Power tools menu, Firewall | 4275B |
+| Folders beside a box | A narrow strip right of another program's Open or Save box, else left of it | Up to three folders: the one in Dossier, the last one from the Files menu, the last one the program used; a click shows it in the box, and Save or Open is left to you | By itself, while the box is the window in front | 4254A |
 | Desktop and its overlay | Behind everything | Desktop icons; the overlay to reach them over windows | The overlay's hotkey | - |
 | What is where | A window | A picture of the screen with a numbered label on each part | Setup page, the Roda menu, `--tour` | 2012 |
 
@@ -404,10 +407,15 @@ Tab or the arrow keys reach it, an accent border shows it, Enter and Space press
 So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026). Space does in a
 menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
 
-**Screen readers.** Every button in the bars needs a name for a screen reader. `AccessibleNames` names a drawing-only
-button by its tooltip, translated; a button that holds one text and nothing else is named by it. Words beside or under an
-icon are not read (`BarTextsTests` takes them for a name all the same), so such a button or line is given an
-`AutomationProperties.Name`, in English; it is translated, in a list's template or a style too (24 Dec 2026).
+**Screen readers.** Every button and menu line needs a name for a screen reader. WPF reads a button's words only where one
+text is all it holds; words beside or under an icon give none. `AccessibleNames` names such a button by the words it shows,
+joined and as they are at that moment, and one that shows only a drawing by its tooltip, translated (25 Dec 2026).
+A name given by hand stays: an `AutomationProperties.Name`, in English; it is translated, in a list's template or a style too
+(24 Dec 2026). Give one in the bars' XAML, where `BarTextsTests` asks for it, and to a button whose words can be hidden or
+that holds a whole panel. A name out of the user's data (a program, a file, a desktop) is never looked up in the language
+tables: bind it in the XAML, and in code give it with `AccessibleNames.Say(button, name)`, since a text set in code is looked up
+where it is shown. `Say` is also for a button that has a letter or a number as its icon: it is told which texts are the rest of
+the name. A text box needs a name as well: its tooltip is only its help.
 Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.

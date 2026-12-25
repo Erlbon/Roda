@@ -8,6 +8,7 @@
              Unloaded="UserControl_Unloaded">
     <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
         <MenuItem x:Name="KeyboardMenu"
+                  AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                   ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
                   SubmenuOpened="KeyboardMenu_SubmenuOpened"
                   ToolTipService.Placement="Bottom">

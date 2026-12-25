@@ -160,7 +160,7 @@ namespace Roda
             Roda.Common.Logging.StartupMarks.Mark("wpf run");   // Roda addition (8 Dec 2026): fine laps (StartupMarks)
             // Roda addition (7 Dec 2026): Roda's own English texts shown in the chosen language (texts.json)
             Roda.Common.Localization.AutoTranslate.Install();
-            Roda.Common.Localization.AccessibleNames.Install();   // 10 Dec 2026 (W2): tooltips become the names a screen reader speaks
+            Roda.Common.Localization.AccessibleNames.Install();   // 10 Dec 2026 (W2): the words and the tooltips of buttons and menu lines become the names a screen reader speaks
             Roda.Common.IconFrame.InstallKeys();
             Roda.SupportingClasses.OwnerOnlyDialogs.Install();
             // 10 Dec 2026 (W1): the status panel's alert list is bound, which AutoTranslate leaves alone, so its items translate themselves
@@ -377,14 +377,14 @@ namespace Roda
             Environment.Exit(ExitCodes.RestartedAfterError);
         }
 
-        // 12 Dec 2026 (Erlend: "If it is not system threatening, showing the message in the panel is enough"): an
+        // 12 Dec 2026 (the owner: "If it is not system threatening, showing the message in the panel is enough"): an
         // error in one part (the screen grabber's picker closing twice) no longer stops Roda for the "Restart Roda?"
         // box. It is logged as before, told in the panel in one plain sentence (2812A), and Roda carries on. The box
         // stays for what threatens Roda itself, for a run of errors that does not stop, and for when the panel is
         // not there to tell it (start-up, RodaPE). The rule is ErrorReport (Roda.ActionCentre).
         private static readonly Roda.ActionCentre.ErrorReport _errorReport = new Roda.ActionCentre.ErrorReport();
 
-        // 2812A (Erlend, 12 Dec 2026): the alert is one plain sentence; the technical text is only behind its button,
+        // 2812A (the owner, 12 Dec 2026): the alert is one plain sentence; the technical text is only behind its button,
         // "Show what happened". The button writes this one error to last-error.txt in Roda's log folder and opens it.
         private void ShowWhatHappened(Exception ex, string part, DateTime when)
         {

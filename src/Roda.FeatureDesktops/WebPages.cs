@@ -71,7 +71,7 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>
-        /// 8 Dec 2026 (Erlend: "vg" became http://vg/, "needs to be a checker here"): the host of a whole address when it
+        /// 8 Dec 2026 (the owner: "vg" became http://vg/, "needs to be a checker here"): the host of a whole address when it
         /// is a bare name with no dot (a machine on the home network, or a site typed without its ending), which must be
         /// looked up before the page is saved; null for localhost, an IP address or a name with a dot.
         /// </summary>

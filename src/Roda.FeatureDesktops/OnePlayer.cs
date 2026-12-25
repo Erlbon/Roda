@@ -28,10 +28,7 @@ namespace Roda.FeatureDesktops
         public static bool Belongs(string appId, string programPath, IEnumerable<IFeatureProgram> programs)
         {
             if (string.IsNullOrEmpty(appId) || string.IsNullOrEmpty(programPath)) return false;
-            string file = System.IO.Path.GetFileName(programPath);
-            if (appId.Equals(file, StringComparison.OrdinalIgnoreCase)
-                || appId.Equals(System.IO.Path.GetFileNameWithoutExtension(file), StringComparison.OrdinalIgnoreCase))
-                return true;
+            if (Roda.Common.MediaSession.IsNamedAfter(appId, programPath)) return true;
             IFeatureProgram p = programs.FirstOrDefault(x => x.Matches(programPath, null));
             return p != null && p.Matches(null, appId);
         }

@@ -364,6 +364,14 @@ The web games on the LittleJS and Puzzles tabs are not part of Roda either: the 
 https://github.com/Erlbon/Roda-Games when the person says yes. They are LittleJS Arcade by Frank Force (MIT) and Simon
 Tatham's Portable Puzzle Collection (MIT); each package carries its licences and credits.
 
+## Spoke-Aedilis (Apache 2.0)
+
+Source: https://github.com/Erlbon/Spoke-Aedilis, in `Spokes/Spoke-Aedilis` (a git submodule). The administration tools:
+the Services and Events pages behind the Services and Event Viewer lines of the power tools menu (`aedilis.exe`, a
+program of its own beside `Roda.exe` since 24 Dec 2026; desktop build only). It brings System.Management and
+System.Diagnostics.EventLog (both MIT, Microsoft) and the typeface Jost (SIL Open Font License 1.1); its notices are in
+`Spokes/Spoke-Aedilis/THIRD-PARTY-NOTICES.md`.
+
 ## SDL3 (zlib)
 
 Source: https://github.com/libsdl-org/SDL, release 3.4.22. `SDL3.dll` comes with Roda beside `Roda.exe`, unchanged from

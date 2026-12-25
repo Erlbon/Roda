@@ -1,5 +1,5 @@
 // Roda addition (new file, 9 Dec 2026). Licensed under the Apache License 2.0.
-// Screen grabs in the status panel (Erlend, 9 Dec 2026, in chat: "should the screengrabs post to the side panel when the
+// Screen grabs in the status panel (the owner, 9 Dec 2026, in chat: "should the screengrabs post to the side panel when the
 // panel is open instead of shown as toasts?"; answers: only while the panel is pinned open on the grab's screen, the
 // last 3 kept, newest on top, in a block of their own above the alerts). Otherwise the screen grabber's corner picture
 // (2218B) shows as before. The panel knows nothing of the grabber: Roda.MenuBarExtensions hands it a PanelGrab.
@@ -51,7 +51,7 @@ namespace Roda.ActionCentre
     /// <summary>The rules for screen grabs in the status panel, kept apart from the window so they can be tested.</summary>
     public static class PanelGrabRules
     {
-        /// <summary>How many grabs the panel keeps (Erlend, 9 Dec 2026: the last 3).</summary>
+        /// <summary>How many grabs the panel keeps (the owner, 9 Dec 2026: the last 3).</summary>
         public const int Keep = 3;
 
         /// <summary>

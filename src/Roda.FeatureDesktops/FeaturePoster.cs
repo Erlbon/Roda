@@ -1,6 +1,6 @@
 // Roda addition (new file, 11 Dec 2026). Licensed under the Apache License 2.0.
 // The feature desktops' posters: a picture for each kind behind the wallpaper's name and programs, so a screen with
-// nothing on it yet looks like something (Erlend: "They look very boring to start with. The Games desktop had a good
+// nothing on it yet looks like something (the owner: "They look very boring to start with. The Games desktop had a good
 // idea - a poster graphic"). The games library has the games' own pictures, and one of these until a game is picked.
 // They are drawn here, as vectors, so they are sharp on every screen, need no picture files and have no one else's rights in them. Drawn once for each kind,
 // frozen and kept: nothing moves, so nothing wakes an idle Roda (W10).
@@ -16,7 +16,7 @@ namespace Roda.FeatureDesktops
     public static class FeaturePoster
     {
         /// <summary>The share of the screen the poster takes, at the top; the rest is left for programs, menus and windows
-        /// (Erlend, 11 Dec 2026: "Only use the top 40%").</summary>
+        /// (the owner, 11 Dec 2026: "Only use the top 40%").</summary>
         public const double Share = 0.4;
 
         /// <summary>The canvas is this high, and as wide as the area's shape asks for, at least <see cref="Least"/>: a wide

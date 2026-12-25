@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 namespace Roda.Common
 {
     /// <summary>What <see cref="ProtectedFolder.EnsureAsync"/> found. Folder: the protected copy to elevate from.
-    /// NoRelease: this release is not on GitHub, so there is nothing to check a copy against (a build of Erlend's own);
+    /// NoRelease: this release is not on GitHub, so there is nothing to check a copy against (a build of the owner's own);
     /// the caller runs as before and says so. Problem: why there is no protected copy; Cancelled: Windows' question was
     /// answered No.</summary>
     public readonly record struct ProtectedCopy(string Folder, bool NoRelease, string Problem, bool Cancelled);
@@ -235,7 +235,7 @@ namespace Roda.Common
         }
 
         // ---- the elevated script ------------------------------------------------------------------------------------------
-        // Kept to .NET calls: no module is loaded from a folder the user can write to (PSModulePath is reset first), and
+        // Kept to .NET calls: no command is taken from a folder the user can write to (AdministratorScript), and
         // nothing is read from the user's folders.
 
         internal static string Script(string part, string tag)
@@ -246,7 +246,7 @@ namespace Roda.Common
         }
 
         internal static string Functions =>
-            "$ErrorActionPreference = 'Stop'\n$env:PSModulePath = Join-Path $PSHOME 'Modules'\n$root = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Roda'\n"
+            AdministratorScript.OnlyWindowsCommands + "\n$ErrorActionPreference = 'Stop'\n$root = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Roda'\n"
             + "$Parts = @{ " + string.Join("; ", Places.Select(p => $"'{p.Name}' = @{{ Folder = '{p.Folder}'; Repo = '{p.Repository}'; Asset = '{p.Asset}'; Check = '{p.Check}' }}")) + " }\n"
             + $"$TagFile = '{TagFile}'\n$ErrorFile = '{ErrorFile}'\n"
             + Body;

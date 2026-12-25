@@ -72,7 +72,7 @@ namespace Roda.Taskbar.Services
 
         protected override void OpenWindow(AppBarScreen screen)
         {
-            // RodaPE change: the RodaPE window bar (RodaBar) in place of Cairo's dock (Erlend, 1 Dec 2026, question 110B).
+            // RodaPE change: the RodaPE window bar (RodaBar) in place of Cairo's dock (the owner, 1 Dec 2026, question 110B).
             // RodaPE change (2 Dec 2026, card 413): Cairo's Taskbar class and its dock parts are deleted (git history keeps them),
             // as is the auto-hide hand-off between bars (only Cairo's Taskbar auto-hid).
             // Roda change (5 Dec 2026, 1621B): no Programs list for RodaBar any more; its pinned programs (card 489) are gone
