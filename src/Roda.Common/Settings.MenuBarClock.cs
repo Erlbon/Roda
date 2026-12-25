@@ -95,7 +95,7 @@ namespace Roda.Common
 
         #region Files menu (3840A-3845A)
 
-        // The Files menu's boxes in order (FilesMenuList keys and folder paths); null = Recent, Documents, Downloads, Desktop.
+        // The Files menu's boxes in order (FilesMenuList keys and folder paths); null = FilesMenuList.Standard.
         private string[] _filesMenuFolders;
         public string[] FilesMenuFolders
         {

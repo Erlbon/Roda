@@ -158,7 +158,7 @@ Detail rows: [section 3am](#3am-decided-no-folder-buttons-on-the-menu-bar-drive-
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| (chat) | Drive access built by Roda itself; perhaps the partitions in the menu bar's vacated space | - | Not built | All of it | Mockups and the owner's choice |
+| (chat) | Perhaps the partitions in the menu bar's vacated space. Drive access itself is built: 4319C, a Drives box in the Files menu and a stick button | - | Not decided | All of it | Mockups and the owner's choice |
 
 ### Section 3aq: The Machines panel (13 Dec 2026, cards 2910-2937)
 
@@ -1823,8 +1823,8 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 
 | Open | What |
 |---|---|
-| Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
-| Partitions | The owner might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
+| Drive access | **Built** 25 Dec 2026 as 4319C, Roda's own: a Drives box in the Files menu, and a stick button on the bar while a stick is in |
+| Partitions | The owner might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first. Since 4319C they have their lines in the Files menu |
 
 ## 3an. Decided: a second icon set the user can choose (12 Dec 2026)
 
