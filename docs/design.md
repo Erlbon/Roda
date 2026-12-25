@@ -405,10 +405,15 @@ Tab or the arrow keys reach it, an accent border shows it, Enter and Space press
 So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026). Space does in a
 menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
 
-**Screen readers.** Every button in the bars needs a name for a screen reader. `AccessibleNames` names a drawing-only
-button by its tooltip, translated; a button that holds one text and nothing else is named by it. Words beside or under an
-icon are not read (`BarTextsTests` takes them for a name all the same), so such a button or line is given an
-`AutomationProperties.Name`, in English; it is translated, in a list's template or a style too (24 Dec 2026).
+**Screen readers.** Every button and menu line needs a name for a screen reader. WPF reads a button's words only where one
+text is all it holds; words beside or under an icon give none. `AccessibleNames` names such a button by the words it shows,
+joined and as they are at that moment, and one that shows only a drawing by its tooltip, translated (25 Dec 2026).
+A name given by hand stays: an `AutomationProperties.Name`, in English; it is translated, in a list's template or a style too
+(24 Dec 2026). Give one in the bars' XAML, where `BarTextsTests` asks for it, and to a button whose words can be hidden or
+that holds a whole panel. A name out of the user's data (a program, a file, a desktop) is never looked up in the language
+tables: bind it in the XAML, and in code give it with `AccessibleNames.Say(button, name)`, since a text set in code is looked up
+where it is shown. `Say` is also for a button that has a letter or a number as its icon: it is told which texts are the rest of
+the name. A text box needs a name as well: its tooltip is only its help.
 Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.

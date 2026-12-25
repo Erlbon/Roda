@@ -273,6 +273,7 @@ namespace Roda.ActionCentre
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = grid, Tag = line, Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 1, 0, 1) };
             if (active) b.SetResourceReference(BackgroundProperty, "RodaBarRise");
             b.ToolTip = ToolTipFor(line);
+            Roda.Common.Localization.AccessibleNames.Say(b, line.Name);   // not the numbers of the desktops, drawn at its end
             b.Click += (s, e) =>
             {
                 // 868: Ctrl+Shift+click starts a copy as administrator, as on Windows' own taskbar
@@ -299,6 +300,7 @@ namespace Roda.ActionCentre
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = text, Tag = w, ToolTip = w.Title,
                                  Padding = new Thickness(40, 2, 8, 2), Margin = new Thickness(0, 0, 0, 1) };
+            Roda.Common.Localization.AccessibleNames.Say(b, w.Title);
             b.Click += (s, e) => GoTo(w);
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, WindowMenu(w)); };
             return b;

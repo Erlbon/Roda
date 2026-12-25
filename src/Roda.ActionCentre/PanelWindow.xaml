@@ -4,6 +4,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
         xmlns:local="clr-namespace:Roda.ActionCentre"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         Width="380" Height="600" Background="{DynamicResource RodaSurfaceBack}"
@@ -244,7 +245,8 @@
                      (16 Dec 2026, the owner: the list "is just an alt-tab alternative"; Show desktop is a right-click on the desktop button).
                      12 Dec 2026 (the owner, A): You and power are only here, open or closed; the content's card with them is gone.
                      You opens the account's settings, as the card did. -->
-                <Button x:Name="RailUser" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click">
+                <Button x:Name="RailUser" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click"
+                        l10n:AutoTranslate.Keep="True" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
                     <Grid Width="30" Height="30">
                         <Rectangle RadiusX="7" RadiusY="7" Fill="{DynamicResource RodaBarActive}"/>
                         <TextBlock x:Name="RailUserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"

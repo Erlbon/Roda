@@ -2,6 +2,7 @@
 // Code for the menu-bar keyboard layout item. The work is in KeyboardLayoutService.
 
 using ManagedShell.Common.Logging;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -84,7 +85,7 @@ namespace Roda.MenuBarExtensions
             if (_current != null)
             {
                 layoutText.Text = _current.ShortLabel;
-                KeyboardMenu.ToolTip = $"Keyboard: {_current.Name}. Click to change.";
+                KeyboardMenu.ToolTip = AutoTranslate.Text($"Keyboard: {_current.Name}. Click to change.");
                 currentText.Text = $"Now: {_current.Name}  ({_current.WpeutilCode}). Click a layout to switch.";
             }
             else
@@ -92,10 +93,9 @@ namespace Roda.MenuBarExtensions
                 string lang = ((ushort)(hkl.ToInt64() & 0xFFFF)).ToString("X4");
                 layoutText.Text = lang;
                 string layoutCode = hkl.ToInt64().ToString("X8");
-                KeyboardMenu.ToolTip = $"Keyboard: layout {layoutCode}. Click to change.";
+                KeyboardMenu.ToolTip = AutoTranslate.Text($"Keyboard: layout {layoutCode}. Click to change.");
                 currentText.Text = $"Now: layout {layoutCode} (not in the list). Click a layout to switch.";
             }
-            Roda.Common.Localization.AccessibleNames.Apply(KeyboardMenu);
         }
 
         private void KeyboardMenu_SubmenuOpened(object sender, RoutedEventArgs e)

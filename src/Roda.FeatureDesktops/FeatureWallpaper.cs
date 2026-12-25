@@ -82,6 +82,7 @@ namespace Roda.FeatureDesktops
                 row.Children.Add(new TextBlock { Text = p.Program.Name, FontSize = 15, Foreground = text, VerticalAlignment = VerticalAlignment.Center });
                 var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = "Start " + p.Program.Name };
                 b.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
+                Roda.Common.Localization.AccessibleNames.Say(b, p.Program.Name);
                 InstalledProgram captured = p;
                 b.Click += (s, e) => ProgramWanted?.Invoke(this, captured);
                 line.Children.Add(b);

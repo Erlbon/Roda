@@ -896,6 +896,7 @@
                             </TextBox.Text>
                         </TextBox>
                         <Button Name="btnDesktopHomeSelect"
+                                AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sDesktop_Browse)}"
                                 Click="btnDesktopHomeSelect_Click"
                                 Height="24"
                                 Padding="10,0">...</Button>
@@ -979,6 +980,7 @@
                                 <TextBox Name="txtWindowsBackgroundPath"
                                          IsReadOnly="True" />
                                 <Button Name="btnWindowsBackgroundFileBrowse"
+                                        AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sInterface_Browse)}"
                                         Height="24"
                                         Padding="10,0"
                                         Click="btnWindowsBackgroundFileBrowse_Click">...</Button>
@@ -1000,6 +1002,7 @@
                                 <TextBox Name="txtRodaBackgroundPath"
                                          IsReadOnly="True" />
                                 <Button Name="btnRodaBackgroundFileBrowse"
+                                        AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sInterface_Browse)}"
                                         Height="24"
                                         Padding="10,0"
                                         Click="btnRodaBackgroundFileBrowse_Click">...</Button>
