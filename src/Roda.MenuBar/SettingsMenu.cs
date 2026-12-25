@@ -427,6 +427,7 @@ namespace Roda.MenuBar
         {
             if (_band != null)
             {
+                if (_band.IsKeyboardFocusWithin) _search.Focus();   // a pin unpinned with the keys goes, and a menu that loses the keyboard closes
                 _root.Items.Remove(_band);
                 _lines.Remove(_band);
                 _band = null;
@@ -485,6 +486,7 @@ namespace Roda.MenuBar
             void Look()
             {
                 bool on = chosen();
+                System.Windows.Automation.AutomationProperties.SetItemStatus(button, on ? AutoTranslate.Text("Selected") : "");
                 if (sign.Length > 0) content.Children[0].Visibility = on ? Visibility.Visible : Visibility.Hidden;
                 button.SetResourceReference(Border.BorderBrushProperty, button.IsKeyboardFocused ? "RodaBarAmber" : on ? "RodaAccent" : "RodaBarLine");
                 if (on) button.SetResourceReference(Border.BackgroundProperty, "RodaBarHover");
@@ -544,6 +546,7 @@ namespace Roda.MenuBar
             Grey(button, page);
             button.ContextMenu = PinMenu(page, pinnedLine: true);
             MakeDraggable(button, page);
+            IconFrame.MakeKeyboardButton(button, () => Launch(page), page.ShownName);
             return button;
         }
 

@@ -1,15 +1,19 @@
 // Roda addition (new file). Licensed under the Apache License 2.0.
 using Roda.MenuBarExtensions;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml;
 using Xunit;
@@ -627,7 +631,7 @@ namespace Roda.Network.Tests
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern System.IntPtr SetFocus(System.IntPtr window);
 
-        private const int Enter = 0x0D, Escape = 0x1B, Space = 0x20;
+        private const int Tab = 0x09, Enter = 0x0D, Escape = 0x1B, Space = 0x20;
 
         private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
@@ -752,6 +756,36 @@ namespace Roda.Network.Tests
             Toggle(network.airplaneSwitch);
             Toggle(network.airplaneSwitch);
             Assert.Equal(new[] { "Bluetooth True", "airplane mode True", "airplane mode False" }, worked);
+        });
+
+        /// <summary>The Settings menu's search line and pins, in a menu of the test's own: its popup would show on the screen. No pin is pressed.</summary>
+        [Fact]
+        public void Tab_reaches_the_Settings_menus_pins_and_its_choices_say_which_one_is_on() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var settings = new Roda.Common.Settings { SettingsMenuPins = new[] { "display", "fonts" }, SettingsMenuColumns = 2, SettingsMenuExpertView = true };
+            var made = new Roda.MenuBar.SettingsMenu(settings);
+            typeof(Roda.MenuBar.SettingsMenu).GetMethod("Build", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(made, new object[] { false });   // as when it opens
+            var menu = new Menu();
+            foreach (MenuItem line in made.Root.Items.OfType<MenuItem>().Take(2).ToList())
+            {
+                made.Root.Items.Remove(line);
+                menu.Items.Add(line);
+            }
+            using HwndSource window = HiddenWindow(menu);
+
+            RailTrayTests.Find<TextBox>(menu).Focus();
+            string Next()
+            {
+                Press(window, Tab);
+                var at = (UIElement)Keyboard.FocusedElement;
+                return UIElementAutomationPeer.CreatePeerForElement(at)?.GetAutomationControlType() + " " + AutomationProperties.GetName(at);
+            }
+            Assert.Equal(new[] { "Button Display", "Button Fonts" }, new[] { Next(), Next() });
+
+            static IEnumerable<DependencyObject> Under(DependencyObject at) =>
+                Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => VisualTreeHelper.GetChild(at, i)).SelectMany(c => Under(c).Prepend(c));
+            Assert.Equal(new[] { "2", "Expert view" }, Under(menu).Where(e => AutomationProperties.GetItemStatus(e) == "Selected").Select(AutomationProperties.GetName));
         });
 
         [Fact]

@@ -132,6 +132,7 @@ namespace Roda.ActionCentre
             foreach (Button b in Tabs.Children.OfType<Button>())
             {
                 bool on = (string)b.Tag == _room;
+                System.Windows.Automation.AutomationProperties.SetItemStatus(b, on ? Text("Selected") : "");
                 var stack = (StackPanel)b.Content;
                 ((TextBlock)stack.Children[0]).SetResourceReference(TextBlock.ForegroundProperty, on ? "RodaBarText" : "RodaBarMuted");
                 ((TextBlock)stack.Children[0]).FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
@@ -281,6 +282,7 @@ namespace Roda.ActionCentre
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? " (running)" : "") };
             Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, app.IsRunning ? Text("Running") : "");
             b.Click += (s, e) => OpenApp(app);
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, TileMenu(app)); };
             return b;

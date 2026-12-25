@@ -1,11 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using Roda.Common.Localization;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
 {
+    [CollectionDefinition(nameof(AppBarLinesTests), DisableParallelization = true)]
+    public class AppBarLinesTestsRunAlone { }
+
     /// <summary>The app bar's lines (1798A, 1800A, 1816A-1818A).</summary>
+    [Collection(nameof(AppBarLinesTests))]   // alone: the panel loads compiled XAML
     public class AppBarLinesTests
     {
         private const string Firefox = @"C:\Program Files\Mozilla Firefox\firefox.exe";
@@ -146,6 +155,63 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(ClickAction.BringForward, AppBarLines.ClickOn(lines[0], newCopy: false));
             Assert.Equal(ClickAction.Start, AppBarLines.ClickOn(lines[0], newCopy: true));
             Assert.Equal(ClickAction.Start, AppBarLines.ClickOn(lines[1], newCopy: false));
+        }
+
+        /// <summary>A stand-in for one of the panel's interfaces: it answers the one thing the test gives it; its other lists are empty.</summary>
+        public class StandIn : DispatchProxy
+        {
+            private (string Property, object Value) _known;
+
+            public static T For<T>(string property = null, object value = null)
+            {
+                T made = Create<T, StandIn>();
+                ((StandIn)(object)made)._known = ("get_" + property, value);
+                return made;
+            }
+
+            protected override object Invoke(MethodInfo asked, object[] with)
+            {
+                Type type = asked.ReturnType;
+                return asked.Name == _known.Property ? _known.Value
+                    : type.IsGenericType ? Array.CreateInstance(type.GetGenericArguments()[0], 0)
+                    : type.IsValueType && type != typeof(void) ? Activator.CreateInstance(type) : null;
+            }
+        }
+
+        // 25 Dec 2026: only the drawing said it (a line under the tab, a mark, a dot, a ground)
+        [Fact]
+        public void The_panel_tells_a_screen_reader_which_room_is_shown_what_runs_and_what_is_in_front()
+        {
+            Exception failed = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    AutoTranslate.LanguageShown = "en_US";
+                    AndroidRooms.Current = StandIn.For<IAndroidRoom>("Apps", new[] { new AndroidTile { Package = "a", Name = "Clock", IsRunning = true }, new AndroidTile { Package = "b", Name = "Notes" } });
+                    var panel = new AppBarPanel(StandIn.For<IAppBarOptions>("Room", PanelRooms.Android), StandIn.For<IAppBarPrograms>(), line => null);   // never shown
+                    static string Said(Panel part) => string.Join(", ", part.Children.OfType<Button>().Where(b => b.Tag is not OpenWindow)
+                        .Select(b => (b.Tag switch { ProgramLine l => l.Name, AndroidTile t => t.Name, _ => b.Tag }) + "=" + UIElementAutomationPeer.CreatePeerForElement(b).GetItemStatus()));
+
+                    Assert.Equal("Programs=, Android=Selected", Said(panel.Tabs));
+                    Assert.Equal("Clock=Running, Notes=", Said(panel.Drawer));
+                    panel.ShowRoom(PanelRooms.Programs);
+                    Assert.Equal("Programs=Selected, Android=", Said(panel.Tabs));
+
+                    var lines = AppBarLines.Build(new[] { Pin("Excel", @"C:\Office\EXCEL.EXE") }, new[] { Win(1, Notepad, "a.txt", "Notepad"), Win(2, Firefox, "GitHub", "Firefox") });
+                    panel.SetLines(lines, new IntPtr(2));
+                    Assert.Equal("Excel=, Notepad=Running, Firefox=In front", Said(panel.Lines));
+                    panel.SetLines(lines, new IntPtr(1));
+                    Assert.Equal("Excel=, Notepad=In front, Firefox=Running", Said(panel.Lines));
+                    panel.Close();
+                }
+                catch (Exception ex) { failed = ex; }
+                finally { AndroidRooms.Current = null; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the test hung");
+            Assert.Null(failed);
         }
     }
 }
