@@ -363,6 +363,7 @@ namespace Roda
             if (!SafeMode.On)
             {
             if (AfterError(args))Roda.ActionCentre.ActionCentreHost.Started += PostRestartedAfterError;
+            if (LogonShell.WasNotKept(Microsoft.Win32.Registry.CurrentUser)) Roda.ActionCentre.ActionCentreHost.Started += PostHowToGetRodaBack;
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked. 2815A: it starts off unless "Keep on" is ticked
             if (!Settings.Instance.KeepDeveloperChannelOn) Settings.Instance.EnableDeveloperTools = false;
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
@@ -458,6 +459,25 @@ namespace Roda
                 Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
                 ActionText = "Show what happened",
                 Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
+            });
+        }
+
+        /// <summary>1860C: Explorer came back because Roda was not kept. The alert comes with every start until it is closed.</summary>
+        private static void PostHowToGetRodaBack(object sender, EventArgs e)
+        {
+            Roda.ActionCentre.ActionCentreHost.Started -= PostHowToGetRodaBack;
+            const string key = "GetRodaBack";
+            var center = ((Roda.ActionCentre.ActionCentreHost)sender).Center;
+            center.Ended += (alert, _) => { if (alert.Key == key) LogonShell.ForgetNotKept(Microsoft.Win32.Registry.CurrentUser); };
+            center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = key,
+                Source = "Roda",
+                Title = "Explorer is your desktop again",
+                Message = "Roda is no longer your desktop. To get it back, pick Roda as your desktop under Starting Roda.",
+                Colour = Roda.ActionCentre.AlertColour.Blue,
+                ActionText = "Open the settings",
+                Act = () => Services.GetRequiredService<ISettingsUIService>().Show("starting"),
             });
         }
 

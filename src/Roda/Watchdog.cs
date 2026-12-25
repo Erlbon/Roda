@@ -10,6 +10,8 @@
 //  - another shell took over (someone started Explorer): done;
 //  - a Roda that has not answered for about twenty seconds is ended and counts as a crash (card 2827), after a dump of
 //    it is saved in the log folder;
+//  - the first sign-in with Roda as the shell: the watchdog asks "Keep Roda as your shell?" (1860C, KeepRodaQuestion). No answer
+//    within a minute, or a Roda that cannot stay up meanwhile: Explorer now, and from the next sign-in;
 //  - Roda asked for Explorer before it ended (1859A, ExplorerRequest): Explorer is started, and Roda again if it does not come;
 //  - otherwise Roda crashed, and WatchdogRule decides (cards 2829, 2839): start Roda again; a second end within five
 //    minutes, or a fifth in the session, starts it with its extras off (safe mode); safe mode ending within five
@@ -28,6 +30,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Microsoft.Win32;
+using Roda.ActionCentre;
 using Roda.Common;
 
 namespace Roda
@@ -39,6 +43,8 @@ namespace Roda
         private const string LeaveEventName = "Roda.Watchdog.Leave";
         private const string BesideArg = "/beside=true";
         private static readonly TimeSpan TakeOverWait = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan UpWait = TimeSpan.FromSeconds(30);
+        private static volatile KeepAnswer _keep = KeepAnswer.NotAsked;
         private const int IntentionalExitCode = ExitCodes.Intentional;
         private const uint ProbeEveryMs = 5000;
         private const int ProbeTimeoutMs = 2000;
@@ -221,10 +227,11 @@ namespace Roda
                     }
                     Log($"Could not start Roda again ({ex.Message}): Explorer started.");
                     SignInHistory.RecordExplorer(history);
-                    StartExplorer();
+                    if (StartExplorer() && NotKept) ExplorerFromNowOn();
                     return false;
                 }
             }
+            if (!besideExplorer && LogonShell.MustAsk(Registry.CurrentUser)) AskToKeepRoda(() => pid);
             while (true)
             {
                 WaitForEnd(shell, pid, explorer);
@@ -254,9 +261,14 @@ namespace Roda
                     }
                     PutBackAfterRoda();
                     RecordWell();
-                    if (WindowsAppsHost.AnotherShell() || StartExplorer()) return 0;
+                    if (WindowsAppsHost.AnotherShell() || StartExplorer())
+                    {
+                        if (_keep == KeepAnswer.Explorer) ExplorerFromNowOn();
+                        return 0;
+                    }
                     Log("Explorer did not become the desktop: starting Roda again.");
                     explorer.TakeBack();
+                    _keep = KeepAnswer.NotAsked;   // the next sign-in asks again
                     if (!StartRoda("/restart=true")) return 0;
                     continue;
                 }
@@ -317,6 +329,16 @@ namespace Roda
                 }
                 else if (WindowsAppsHost.AnotherShell()) return 0;   // another shell (Explorer) is running
 
+                if (step == WatchdogStep.Explorer && NotKept)
+                {
+                    Log("Nobody has said yes to Roda yet: Explorer, not the rescue panel.");
+                    if (StartExplorer())
+                    {
+                        ExplorerFromNowOn();
+                        return 0;
+                    }
+                }
+
                 bool safe = step == WatchdogStep.Safe;
                 if (step == WatchdogStep.Explorer)
                 {
@@ -349,6 +371,57 @@ namespace Roda
             }
         }
 
+        private static bool NotKept => _keep is KeepAnswer.Waiting or KeepAnswer.Explorer;
+
+        /// <summary>1860C: asks once Roda takes clicks, or after half a minute without. On a thread of its own, so that a Roda
+        /// that ends meanwhile is started again as always.</summary>
+        private static void AskToKeepRoda(Func<int> roda)
+        {
+            _keep = KeepAnswer.Waiting;
+            var asking = new Thread(() =>
+            {
+                KeepAnswer answer;
+                try
+                {
+                    var waited = Stopwatch.StartNew();
+                    while (waited.Elapsed < UpWait && !(HangProbe.IsListening(roda()) && HangProbe.Answers(roda(), ProbeTimeoutMs, true, out _))) Thread.Sleep(250);
+                    while ((answer = KeepRodaQuestion.Ask()) == KeepAnswer.Waiting)
+                    {
+                        SpinWait.SpinUntil(() => SessionIsEnding, TimeSpan.FromSeconds(10));
+                        WaitUntilCalledOff();
+                    }
+                    if (answer == KeepAnswer.Keep) LogonShell.Keep(Registry.CurrentUser);
+                }
+                catch (Exception ex)
+                {
+                    Log($"\"Keep Roda as your shell?\" could not be asked: {ex.Message}");
+                    answer = KeepAnswer.Explorer;
+                }
+                Log($"Keep Roda as your shell: {answer}.");
+                _keep = answer;
+                if (answer != KeepAnswer.Explorer) return;
+                ExplorerRequest.Make();
+                QuitSignal.Ask();
+            }) { IsBackground = true };
+            asking.SetApartmentState(ApartmentState.STA);
+            asking.Start();
+        }
+
+        /// <summary>1860C: Roda was not kept. The setting changes only now that Explorer is there, and the person is told how
+        /// to get Roda back where it stays: in Windows' notification centre, and in the status panel of the next Roda beside Explorer.</summary>
+        private static void ExplorerFromNowOn()
+        {
+            try { LogonShell.SetExplorer(Registry.CurrentUser, notKept: true); }
+            catch (Exception ex)
+            {
+                Log($"Explorer could not be made the shell again: {ex.Message}");
+                return;
+            }
+            string title = T("Explorer is your desktop again");
+            string text = T("Roda is no longer your desktop. To get it back: open Roda from the Start menu, then Roda's settings, Starting Roda, Roda as your desktop.");
+            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393) || !WindowsToast.Show(title, text)) System.Windows.Forms.MessageBox.Show(text, title);
+        }
+
         /// <summary>1807A: Roda ended without tidying up and no new Roda takes over (one that restarted itself keeps
         /// Explorer's taskbar hidden, and its own note holds the setting): give the taskbar its setting back.</summary>
         private static void PutBackAfterRoda()
@@ -376,7 +449,7 @@ namespace Roda
                 WhatHappened.OpenOrFolder(RodaPaths.LogsFolder);
         }
 
-        private static string T(string english)
+        internal static string T(string english)
         {
             try { return Roda.Common.Localization.AutoTranslate.Text(english); }
             catch (Exception) { return english; }   // the settings file may be the very thing that is broken
@@ -391,6 +464,7 @@ namespace Roda
             var watch = new HangWatch(Environment.TickCount64);
             while (WaitForSingleObject(shell, ProbeEveryMs) == WAIT_TIMEOUT)
             {
+                if (explorer.IsMade) QuitSignal.Ask();   // a Roda that was still starting did not hear it
                 if (explorer.IsOverdue(Environment.TickCount64))
                 {
                     Log($"Roda did not close within {ExplorerRequest.EndWithinMs / 1000} s to make way for Explorer: ended.");

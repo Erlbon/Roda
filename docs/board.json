@@ -1172,17 +1172,21 @@
     {
       "number": "1860C",
       "title": "\"Keep Roda as your shell?\" on first sign-in",
-      "column": "Decided",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "small",
-      "notes": "\"Keep Roda as your shell?\" on first sign-in\nState: Not built\nMissing: Not found",
+      "notes": "\"Keep Roda as your shell?\" on first sign-in\nState: Built, not tried\nMissing: a try in a virtual machine where Roda is the shell",
       "history": [
         {
           "when": "2026-12-16 14:00",
           "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        },
+        {
+          "when": "2026-12-25 12:35",
+          "text": "Built, not tried in a running Roda"
         }
       ]
     },
