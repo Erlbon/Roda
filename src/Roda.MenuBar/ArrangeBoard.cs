@@ -111,7 +111,7 @@ namespace Roda.MenuBar
             string how = _showNames
                 ? "Click an item for its choices. Drag it along the bar to move it, or to another row. Click a group's name for its choices, or drag the name to move the whole group."
                 : "Click an icon for its choices, or drag it to another row. Click a group's name for its choices, or drag the name to move the whole group.";
-            var hint = new TextBlock { Text = AutoTranslate.Text(how), TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
+            var hint = new TextBlock { Text = AutoTranslate.Text(how), TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, Margin = new Thickness(0, 4, 0, 0) };
             hint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             Children.Add(hint);
         }
@@ -298,7 +298,7 @@ namespace Roda.MenuBar
         /// <summary>One group of a row: its name over a thin double line, then its icons.</summary>
         private FrameworkElement GroupBlock(string key, Row row, List<MenuBarItemSwitch> items)
         {
-            var name = new TextBlock { Text = AutoTranslate.Text(GroupTitle(key)), FontSize = 11, Background = Brushes.Transparent };
+            var name = new TextBlock { Text = AutoTranslate.Text(GroupTitle(key)), FontSize = RodaFonts.SmallSize, Background = Brushes.Transparent };
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             if (key != BarOnly)
             {
@@ -326,7 +326,7 @@ namespace Roda.MenuBar
             foreach (MenuBarItemSwitch sw in items) chips.Children.Add(Chip(sw, key, row));
             if (items.Count == 0)
             {
-                var empty = new TextBlock { Text = AutoTranslate.Text("Empty: drag items here"), FontSize = 11, FontStyle = FontStyles.Italic, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+                var empty = new TextBlock { Text = AutoTranslate.Text("Empty: drag items here"), FontSize = RodaFonts.SmallSize, FontStyle = FontStyles.Italic, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
                 empty.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 chips.Children.Add(empty);
             }
@@ -362,7 +362,7 @@ namespace Roda.MenuBar
             {
                 var line = new StackPanel { Orientation = Orientation.Horizontal };
                 line.Children.Add(icon);
-                var text = new TextBlock { Text = AutoTranslate.Text(label), Margin = new Thickness(6, 0, 0, 0), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+                var text = new TextBlock { Text = AutoTranslate.Text(label), Margin = new Thickness(6, 0, 0, 0), FontSize = RodaFonts.NoteSize, VerticalAlignment = VerticalAlignment.Center };
                 text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
                 line.Children.Add(text);
                 face = line;
@@ -438,7 +438,7 @@ namespace Roda.MenuBar
             box.Children.Add(choice);
             if (sw.Note != null)
             {
-                var note = new TextBlock { Text = AutoTranslate.Text(sw.Note), TextWrapping = TextWrapping.Wrap, MaxWidth = 260, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) };
+                var note = new TextBlock { Text = AutoTranslate.Text(sw.Note), TextWrapping = TextWrapping.Wrap, MaxWidth = 260, FontSize = RodaFonts.NoteSize, Margin = new Thickness(0, 8, 0, 0) };
                 note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 box.Children.Add(note);
             }
@@ -527,7 +527,7 @@ namespace Roda.MenuBar
                 delete.Margin = new Thickness(0, 8, 0, 0);
                 delete.HorizontalAlignment = HorizontalAlignment.Left;
                 box.Children.Add(delete);
-                var note = new TextBlock { Text = AutoTranslate.Text("Its items go to the group before it."), FontSize = 11, Margin = new Thickness(0, 4, 0, 0) };
+                var note = new TextBlock { Text = AutoTranslate.Text("Its items go to the group before it."), FontSize = RodaFonts.SmallSize, Margin = new Thickness(0, 4, 0, 0) };
                 note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 box.Children.Add(note);
             }
@@ -545,7 +545,7 @@ namespace Roda.MenuBar
             var (popup, box) = NewBox(button, "New group");
             var field = new TextBox { MinWidth = 140, Margin = new Thickness(0, 0, 4, 0), MaxLength = 24 };
             field.SetResourceReference(FrameworkElement.StyleProperty, "RodaTextBox");
-            var taken = new TextBlock { Text = AutoTranslate.Text("Choose a name that is not used yet."), FontSize = 11, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+            var taken = new TextBlock { Text = AutoTranslate.Text("Choose a name that is not used yet."), FontSize = RodaFonts.SmallSize, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
             taken.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
             Action add = () =>
             {

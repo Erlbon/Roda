@@ -23,12 +23,12 @@
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="Back" Background="Transparent" Padding="14,6">
                                                 <StackPanel>
-                                                    <TextBlock Text="{Binding From}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                                                    <TextBlock Text="{Binding From}" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}"
                                                                Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" />
                                                     <DockPanel>
-                                                        <TextBlock Text="{Binding Name}" FontSize="13" MaxWidth="140" Foreground="{DynamicResource RodaBarText}"
+                                                        <TextBlock Text="{Binding Name}" FontSize="{DynamicResource MediumFontSize}" MaxWidth="140" Foreground="{DynamicResource RodaBarText}"
                                                                    TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Parent}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="8,0,0,0"
+                                                        <TextBlock Text="{Binding Parent}" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" Margin="8,0,0,0"
                                                                    Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                     </DockPanel>
                                                 </StackPanel>

@@ -160,7 +160,7 @@ namespace Roda.MenuBarExtensions
                             Line(other + "  " + _otherCalendar.Name);
                         break;
                     default:
-                        Line(FaceText(f, now), ClockFaceModes.NameOf(f), 15);
+                        Line(FaceText(f, now), ClockFaceModes.NameOf(f), Roda.Common.RodaFonts.LargeSize);
                         break;
                 }
                 boxLines++;

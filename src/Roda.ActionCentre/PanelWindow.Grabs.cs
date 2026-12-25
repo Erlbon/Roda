@@ -61,7 +61,7 @@ namespace Roda.ActionCentre
             clear.Click += (s, e) => ClearGrabs();
             DockPanel.SetDock(clear, Dock.Right);
             head.Children.Add(clear);
-            var title = new TextBlock { Text = "Screen grabs", FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = "Screen grabs", FontSize = Roda.Common.RodaFonts.NoteSize, VerticalAlignment = VerticalAlignment.Center };
             title.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             head.Children.Add(title);
             stack.Children.Add(head);
@@ -126,10 +126,10 @@ namespace Roda.ActionCentre
             text.Children.Add(new TextBlock
             {
                 Text = string.IsNullOrWhiteSpace(grab.Name) ? AutoTranslate.Text("Screen grab") : grab.Name,
-                FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = grab.Name
+                FontSize = Roda.Common.RodaFonts.MediumSize, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = grab.Name
             });
             AutoTranslate.SetKeep(text.Children[0], true);
-            var when = new TextBlock { Text = PanelGrabRules.WhenText(grab.Taken, now), FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, Margin = new Thickness(0, 1, 0, 0) };
+            var when = new TextBlock { Text = PanelGrabRules.WhenText(grab.Taken, now), FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, Margin = new Thickness(0, 1, 0, 0) };
             when.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             text.Children.Add(when);
             // Save... and (9 Dec 2026, the text extractor) Copy text, side by side

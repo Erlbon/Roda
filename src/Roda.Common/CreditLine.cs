@@ -33,7 +33,7 @@ namespace Roda.Common
 
         public CreditLine()
         {
-            FontSize = 12;
+            FontSize = RodaFonts.NoteSize;
             TextWrapping = TextWrapping.Wrap;
             SetResourceReference(ForegroundProperty, "RodaBarText");
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
