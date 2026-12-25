@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using ManagedShell.Common.Logging;
+using Roda.AppGrabber;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
@@ -31,6 +32,9 @@ namespace Roda.Programs
 
         /// <summary>Set by Roda: takes the alert with this key away.</summary>
         public static Action<string> DismissAlert { get; set; }
+
+        /// <summary>Set by Roda: the programs of the Start menu, for their icons. It can wait for a read: call it on a worker thread.</summary>
+        public static Func<IReadOnlyList<ApplicationInfo>> InstalledPrograms { get; set; } = () => Array.Empty<ApplicationInfo>();
 
         public static readonly TimeSpan FirstCheck = TimeSpan.FromMinutes(2);
         public static readonly TimeSpan CheckEvery = TimeSpan.FromHours(6);

@@ -576,6 +576,7 @@ namespace Roda.MenuBar
                 else _notice = why;
             }
             _keepEditing = true;
+            MenuKeyboard.Take(_root);
             _root.IsSubmenuOpen = true;
         }
 

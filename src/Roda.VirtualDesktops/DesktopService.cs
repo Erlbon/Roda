@@ -233,9 +233,11 @@ namespace Roda.VirtualDesktops
             string sig = DesktopLogic.Signature(list);
             if (sig == _signature && !force) return;
             bool changed = sig != _signature;
+            Guid? from = Current?.Id;
             _desktops = list;
             _signature = sig;
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
+            if (from != null && Current?.Id != from) MenuKeyboard.HandOn();
         }
 
         /// <summary>Explorer restarted (the connection is gone) or Windows changed underneath: connect again soon.</summary>

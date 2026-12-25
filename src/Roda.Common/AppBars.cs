@@ -1,0 +1,22 @@
+// Roda addition (25 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Runtime.InteropServices;
+using ManagedShell.AppBar;
+
+namespace Roda.Common
+{
+    /// <summary>For the bars that are made again when the screens change: the edge strips and the rooms' bars.</summary>
+    public static class AppBars
+    {
+        /// <summary>The screen has the place and the scale the bar was made for: the bar can stay as it is. Each bar that is
+        /// taken away and made again gives its space back and takes it again, and when that happens twice while a screen is
+        /// unplugged, Windows no longer puts that screen's windows back on it (test VM, 25 Dec 2026).</summary>
+        public static bool StandsOn(this AppBarWindow bar, AppBarScreen screen) =>
+            bar.Screen.DeviceName == screen.DeviceName && bar.Screen.Bounds == screen.Bounds && bar.DpiScale == ScaleOf(screen);
+
+        /// <summary>The screen's scale now; null when it is gone.</summary>
+        public static double? ScaleOf(AppBarScreen screen) => GetDpiForMonitor(screen.HMonitor, 0, out uint dpi, out _) == 0 ? dpi / 96d : null;
+
+        [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
+    }
+}

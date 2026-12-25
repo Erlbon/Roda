@@ -140,16 +140,17 @@ namespace Roda
                 if (!SignInStart.WaitForExplorer()) return 1;
                 StartupTimer.Start();   // the start-time line counts from here, not from the wait
             }
-            if (Watchdog.BeforeShellStart(args))
-            {
-                return 1;   // 1: an intentional end, so Windows does not start its own shell as well
-            }
             // 9 Dec 2026 (the owner: "Both, B and A"): a Roda started beside Explorer by anything but Explorer (an AI thread's
             // shell, a terminal) has Explorer start it again, so it does not die with its starter and leave Explorer's
-            // taskbar on auto-hide. Before the single-instance check, so the new copy can take the mutex.
+            // taskbar on auto-hide. Before the single-instance check, so the new copy can take the mutex, and before the
+            // watchdog: one started here ended with this copy, and the new one had seen it and started none.
             if (ShellRelaunch.TryRelaunchViaShell(args))
             {
                 return 1;
+            }
+            if (Watchdog.BeforeShellStart(args))
+            {
+                return 1;   // 1: an intentional end, so Windows does not start its own shell as well
             }
 #endif
 
@@ -342,6 +343,7 @@ namespace Roda
             Roda.Programs.ProgramsText.Translate = Roda.Common.Localization.AutoTranslate.Text;
             Roda.Programs.ProgramsService.PostAlert = (key, title, message, actionText, act) =>
                 PostActionCentreAlert("Programs", key, title, message, red: false, actionText, act);
+            Roda.Programs.ProgramsService.InstalledPrograms = _host.Services.GetRequiredService<IAppGrabber>().GetInstalledApps;
             Roda.Programs.ProgramsService.DismissAlert = key => Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(key);
             Roda.ActionCentre.ActionCentreHost.InstallRecommendedProgram = async wingetId =>
             {

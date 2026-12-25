@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Linq;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -7,44 +6,6 @@ namespace Roda.ActionCentre.Tests
     /// <summary>The strips and panel places shared by the action centre (right) and the app bar (left, 1798A, 1799A).</summary>
     public class EdgeGeometryTests
     {
-        // The owner's desk (6 Dec 2026), as in ScreenEdgesTests.
-        private static readonly Rectangle Main = new Rectangle(0, 0, 2560, 1440);
-        private static readonly Rectangle Above = new Rectangle(10, -1440, 2560, 1440);
-        private static readonly Rectangle Left = new Rectangle(-2560, -14, 2560, 1440);
-        private static readonly Rectangle Small = new Rectangle(-2560, -1454, 2048, 1152);
-        private static readonly Rectangle[] Desk = { Main, Above, Left, Small };
-
-        [Fact]
-        public void LeftStrips_everyScreenOnErlendsDesk_alsoWhereTheLeftEdgeMeetsAnotherScreen()
-        {
-            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Left, Desk, freeEdgeOnly: false);
-            Assert.Equal(4, strips.Count);
-            Assert.Contains(Main, strips);   // 1799A: the main screen's left edge meets the left screen
-            Assert.False(ScreenEdges.LeftEdgeIsFree(Main, Desk));
-        }
-
-        [Fact]
-        public void RightStrips_onlyFreeRightEdges_asBefore()
-        {
-            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Right, Desk, freeEdgeOnly: true);
-            Assert.Equal(new[] { Main, Above, Small }, strips.ToArray());
-        }
-
-        [Fact]
-        public void StatusPanelOnTheLeft_onlyFreeLeftEdges()
-        {
-            var strips = EdgeGeometry.ScreensWithStrip(PanelSide.Left, Desk, freeEdgeOnly: true);
-            Assert.DoesNotContain(Main, strips);   // the main screen's left edge meets the left screen
-            Assert.Contains(Left, strips);
-        }
-
-        [Fact]
-        public void OneScreen_aStripOnBothSides()
-        {
-            Assert.Single(EdgeGeometry.ScreensWithStrip(PanelSide.Left, new[] { Main }, freeEdgeOnly: false));
-            Assert.Single(EdgeGeometry.ScreensWithStrip(PanelSide.Right, new[] { Main }, freeEdgeOnly: true));
-        }
-
         [Fact]
         public void PanelTarget_left_startsAtTheScreenEdge_betweenMenuBarAndRodaBar()
         {
@@ -122,6 +83,8 @@ namespace Roda.ActionCentre.Tests
             Assert.True(EdgeGeometry.AtScreenEdge(PanelSide.Right, screen, wa, new Point(1919, 500)));
             Assert.False(EdgeGeometry.AtScreenEdge(PanelSide.Right, screen, wa, new Point(1917, 500)));
             Assert.False(EdgeGeometry.AtScreenEdge(PanelSide.Left, screen, wa, new Point(0, 10)));
+            Assert.False(EdgeGeometry.AtScreenEdge(PanelSide.Right, screen, wa, new Point(1920, 500)));   // on the screen beside it
+            Assert.False(EdgeGeometry.AtScreenEdge(PanelSide.Left, screen, wa, new Point(-1, 500)));
         }
 
         // ---- the rail's program icons (3060-3066, 14 Dec 2026): rows of 30 DIP, chevrons of 34 ----

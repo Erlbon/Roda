@@ -632,7 +632,7 @@ namespace Roda.Network.Tests
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern System.IntPtr SetFocus(System.IntPtr window);
 
-        private const int Tab = 0x09, Enter = 0x0D, Escape = 0x1B, Space = 0x20;
+        private const int Tab = 0x09, Enter = 0x0D, Escape = 0x1B, Space = 0x20, Up = 0x26, Down = 0x28;
 
         private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
@@ -715,6 +715,15 @@ namespace Roda.Network.Tests
                 Mouse.Capture(button);
                 Mouse.Capture(menu, CaptureMode.SubTree);
                 Assert.Equal((button, true), (button, menu.IsKeyboardFocusWithin));
+            }
+
+            // from the menu's line, where the keyboard is when the flyout opens, an arrow key goes to its first or last row
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Roda.Common.MenuKeyboard).TypeHandle);
+            foreach ((int key, int row) in new[] { (Down, 0), (Up, 2) })
+            {
+                ((MenuItem)menu.Items[0]).Focus();
+                Press(window, key);
+                Assert.True(rows.Children[row].IsKeyboardFocused, "row " + row);
             }
             Press(window, Escape);
             Assert.False(menu.IsKeyboardFocusWithin, "Esc did not close the menu");
