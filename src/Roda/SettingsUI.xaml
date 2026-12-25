@@ -791,6 +791,15 @@
                                            Text="Roda menu, Programs, Files, Machines and Settings." />
                             </StackPanel>
                         </CheckBox>
+                        <CheckBox IsChecked="{Binding Path=NowPlayingTitleOnHover, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkNowPlayingTitleOnHover"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <StackPanel>
+                                <Label Content="Now playing: the title only when pointed at" />
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="The menu bar then shows the note sign alone, as the status panel does." />
+                            </StackPanel>
+                        </CheckBox>
                         <CheckBox IsChecked="{Binding Path=EnableMenuBarAutoHide, UpdateSourceTrigger=PropertyChanged}"
                                   Name="chkEnableMenuBarAutoHide"
                                   Style="{StaticResource SettingsSwitch}">
@@ -1027,6 +1036,23 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <!-- 1854A: the solid colour, and the edges around a picture that does not fill the screen -->
+                        <StackPanel Name="backgroundColourStackPanel"
+                                    Orientation="Horizontal"
+                                    Visibility="Collapsed">
+                            <TextBlock Text="Colour:" />
+                            <Border Name="backgroundColourSwatch"
+                                    Width="48"
+                                    Height="24"
+                                    Margin="0,5,5,5"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource RodaBarLine}" />
+                            <Button Height="24"
+                                    Padding="10,0"
+                                    ToolTip="Fills the screen, or the edges around a picture that does not fill it."
+                                    Click="btnBackgroundColour_Click">Choose colour...</Button>
+                        </StackPanel>
+
                         <!-- Roda change (5 Dec 2026, 1649A, the owner): Cairo's video wallpaper panel is removed -->
 
                     </StackPanel>
@@ -1059,7 +1085,7 @@
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <!-- Roda change (13 Dec 2026, card 866): hide Cairo's dock options that RodaBar ignores; show each
-                         again with the card that gives it a meaning (867 auto-hide, 870 badges, 931 thumbnails). -->
+                         again with the card that gives it a meaning (870 badges, 931 thumbnails). -->
                     <StackPanel Orientation="Horizontal"
                                 Style="{StaticResource RadioGroup}"
                                 Visibility="Collapsed">
@@ -1104,8 +1130,7 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal"
-                                Style="{StaticResource RadioGroup}"
-                                Visibility="Collapsed">
+                                Style="{StaticResource RadioGroup}">
                         <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayMode)}"
                                    VerticalAlignment="Top"
                                    Margin="5,3,5,4" />
@@ -1117,6 +1142,7 @@
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarMode"
                                          Name="radTaskbarMode1"
+                                         Visibility="Collapsed"
                                          Checked="radTaskbarMode1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeOverlap)}" />
                             </RadioButton>

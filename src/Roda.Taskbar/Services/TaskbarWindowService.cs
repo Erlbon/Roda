@@ -79,6 +79,9 @@ namespace Roda.Taskbar.Services
                 case "EnableTaskbarMultiMon":
                     HandleEnableMultiMonChanged(_settings.EnableTaskbarMultiMon);
                     break;
+                case "TaskbarMode":
+                    MakeWindowsAgain();   // a bar that hides needs a see-through window, and an open window cannot become one
+                    break;
                 case "TaskbarGroupingStyle":
                     _shellManager.Tasks.SetTaskCategoryProvider(getTaskCategoryProvider());
                     break;
@@ -89,7 +92,7 @@ namespace Roda.Taskbar.Services
         {
             // RodaPE change: the RodaPE window bar (RodaBar) in place of Cairo's dock (the owner, 1 Dec 2026, question 110B).
             // RodaPE change (2 Dec 2026, card 413): Cairo's Taskbar class and its dock parts are deleted (git history keeps them),
-            // as is the auto-hide hand-off between bars (only Cairo's Taskbar auto-hid).
+            // as is the auto-hide hand-off between bars.
             // Roda change (5 Dec 2026, 1621B): no Programs list for RodaBar any more; its pinned programs (card 489) are gone
             Roda.Common.Logging.StartupMarks.Mark("before window bar");   // Roda addition (8 Dec 2026): fine start-up laps
             RodaAppBarWindow newTaskbar = new RodaBar(_rodaApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode)
