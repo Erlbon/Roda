@@ -64,7 +64,6 @@ namespace Roda.MenuBar
             AutoTranslate.SetKeep(says, true);
             var line = new MenuItem { Header = says };
             AutomationProperties.SetName(line, spoken ?? text);
-            line.SetResourceReference(FrameworkElement.StyleProperty, "RodaMenuItemContainerStyle");
             line.Click += (s, e) => click();
             return line;
         }
