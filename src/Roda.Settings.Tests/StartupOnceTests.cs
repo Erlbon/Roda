@@ -68,6 +68,21 @@ namespace Roda.Settings.Tests
             Assert.Equal("", _started);
         }
 
+        [Theory]
+        [InlineData(45, false)]   // ended before it can have started them: they are left to Explorer, or to the next Roda
+        [InlineData(0, true)]     // ended long after it started them: never again
+        public void AnAppHostEndedTooSoon_HasNotStartedTheRunKeys(int startsWithinSeconds, bool staysMarked)
+        {
+            MarkAsWindowsDoes(StartupOnce.RunKeysMark);
+            SignIn(() => true);
+            StartupOnce.HostEnded(_user, Session, TimeSpan.FromSeconds(startsWithinSeconds));
+            Assert.Equal(staysMarked, Marked(StartupOnce.RunKeysMark));
+            Assert.True(Marked(StartupOnce.FoldersMark));
+
+            SignIn(() => false);   // Roda in safe mode, without the app host
+            Assert.Equal(staysMarked ? "folders " : "folders everything ", _started);
+        }
+
         [Fact]
         public void TheMarksAreGoneAfterARestart()
         {

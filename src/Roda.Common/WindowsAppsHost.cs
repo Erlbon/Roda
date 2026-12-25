@@ -113,6 +113,7 @@ namespace Roda.Common
                 host.WaitForExit(5000);
             }
             catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException) { }   // already ending
+            StartupOnce.HostEnded();
         }
 
         private static void Watch()
