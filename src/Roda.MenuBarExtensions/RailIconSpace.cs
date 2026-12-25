@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using Roda.ActionCentre;
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.WindowsTray;
 
 namespace Roda.MenuBarExtensions
@@ -108,6 +109,7 @@ namespace Roda.MenuBarExtensions
                     string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
                     var item = new MenuItem { Header = icon.Title, IsCheckable = true, StaysOpenOnClick = true,
                                               IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key) };
+                    AutoTranslate.SetKeep(item, true);
                     item.OnTick(() => Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, item.IsChecked));
                     menu.Items.Add(item);
                 }

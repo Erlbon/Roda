@@ -368,14 +368,23 @@ alert. A tray on the menu bar shows balloons beside the icon.
 
 - **Every visible word goes through the language tables** (`src/Roda.Common/Localization/texts.json`). A literal in XAML
   or code is fine, because `AutoTranslate` looks it up when the element is laid out; a text glued with `+` is not,
-  because the table cannot find it. Build composed texts with `$"..."`, so the table finds `On {0}` (PR 74).
+  because the table cannot find it. Build composed texts with `$"..."`, so the table finds `{0} windows` (PR 74).
   `BarTextsTests` fails on `+` in the bars' code and on a bar text without Norwegian.
 - **English is the default.** The bars' texts have Norwegian (`BarTextsTests` checks it). An incomplete language is
   marked "(partly translated)" (2009).
 - **Plain words, short lines.** Say what a thing does ("Show desktop", "Window list"). A refusal says what to do next:
   "No room on the menu bar. Move something to the panel first." (2615A).
 - **A name is shown as it was typed.** Menu lines and buttons have no shortcut letters, so an underscore in a desktop's, a
-  folder's or a program's name stays (24 Dec 2026).
+  folder's or a program's name stays (24 Dec 2026). A name that is one of Roda's words too is not translated: a program, a
+  window, a desktop, a machine, a game or a chat called "Settings" or "Home" keeps its name in the text, in the tooltip and
+  for a screen reader. Windows' own programs go by the name Windows gives them (Erlbon, 25 Dec 2026). What Roda names itself
+  ("Left screen", a line of the Settings menu) is Roda's words.
+  In code: mark the text that shows the name with `AutoTranslate.SetKeep(text, true)`, bind a tooltip or a title
+  (`SetBinding`), and name the button with `AccessibleNames.Say`. The mark goes on to everything inside, to the tooltip and to
+  a menu opened there: never put it on a button with a right-click menu, and on a whole window only when its own words go
+  through `AutoTranslate.Text`. A sentence with a name in it is one text in the table,
+  `string.Format(Text("{0} (pinned)"), name)`, and it is bound or marked too: looked up again where it is shown, a game called
+  "Close Combat" fits "Close {0}".
 
 ## 8. Menu, panel or window
 

@@ -17,6 +17,7 @@ using System.Text.Json;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
 using Microsoft.Win32;
+using Roda.Common.Localization;
 using Roda.VirtualDesktops;
 
 namespace Roda.FeatureDesktops
@@ -296,7 +297,7 @@ namespace Roda.FeatureDesktops
                 if (d == null) break;
                 folded.Desktops.Add(d.Id);
                 if (screen.Number > 0) _screenDesktops?.StandFor(d.Id, screen.Number);   // before the rename, which reads the numbers again
-                desktops.Rename(d, name);
+                desktops.Rename(d, DisplayString.Translate(name));   // a desktop's name is shown as it is
                 int index = note.Screens.IndexOf(screen);
                 foreach (var pair in note.Windows.Where(p => p.Value.Screen == index))
                 {

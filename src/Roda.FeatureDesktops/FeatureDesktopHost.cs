@@ -1241,7 +1241,7 @@ namespace Roda.FeatureDesktops
             string path = Native.ProgramPath(hwnd, out uint pid);
             string name = path == null ? "?" : System.IO.Path.GetFileNameWithoutExtension(path);
             IFeatureProgram known = path == null ? null : _programs.FirstOrDefault(p => p.Matches(path, null));
-            if (known is KindProgram kp) name = kp.Name;
+            if (known is KindProgram kp) name = DisplayString.Translate(kp.Name);   // out of Roda's own list ("Media Player")
             else if (known is GamePrograms) name = GameNameOnBar(path, pid) ?? (_steam != null && _steam.IsSteamClient(path) ? "Steam" : name);   // 2247B
             return new BarProgram { Window = hwnd, Name = name, Icon = IconOf(path), Front = front };
         }

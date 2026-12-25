@@ -334,6 +334,7 @@ namespace Roda.MenuBarExtensions
                 grid.Children.Add(muteBtn);
 
                 var name = Text(info.IsSystem ? AutoTranslate.Text("System sounds") : info.Name, 12);
+                AutoTranslate.SetKeep(name, true);
                 name.ToolTip = name.Text;
                 name.Margin = new Thickness(4, 0, 6, 0);
                 UIElement nameCell = name;
@@ -343,7 +344,7 @@ namespace Roda.MenuBarExtensions
 
                 pr.Level = new SteppedControl(SteppedKind.Line) { VerticalAlignment = VerticalAlignment.Center };
                 pr.Level.SetPercent(info.Percent);
-                System.Windows.Automation.AutomationProperties.SetName(pr.Level, name.Text);
+                AccessibleNames.Say(pr.Level, name.Text);
                 pr.Level.PercentChanged += p => { Try(() => _svc.SetProgramPercent(key, p), null); _rows[key].Info.Percent = p; pr.Percent.Text = p + " %"; };
                 Grid.SetColumn(pr.Level, 2); grid.Children.Add(pr.Level);
 
