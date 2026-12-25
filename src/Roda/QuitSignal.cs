@@ -29,12 +29,11 @@ namespace Roda
                                a.TrimStart('/', '-').Equals("quit=true", StringComparison.OrdinalIgnoreCase)))
                 return false;
 
-            if (!EventWaitHandle.TryOpenExisting(EventName, out EventWaitHandle quit))
+            if (!Ask())
             {
                 exitCode = 2;
                 return true;
             }
-            using (quit) quit.Set();
 
             // Roda has ended when its single-instance mutex can be taken (an abandoned mutex counts as free too)
             using var mutex = new Mutex(false, mutexName);
@@ -46,6 +45,13 @@ namespace Roda
             mutex.ReleaseMutex();
             exitCode = 0;
             return true;
+        }
+
+        /// <summary>Asks the running Roda to end; false when none listens.</summary>
+        internal static bool Ask()
+        {
+            if (!EventWaitHandle.TryOpenExisting(EventName, out EventWaitHandle quit)) return false;
+            using (quit) return quit.Set();
         }
 
         /// <summary>In the running Roda: calls quit (on a thread-pool thread) when a /quit arrives.</summary>

@@ -79,14 +79,24 @@ namespace Roda.Common
         }
 
         /// <summary>Ends the component, has Explorer started in its place and waits until Explorer holds the shell
-        /// window. A Roda that starts meanwhile must leave that window alone (ExplorerIsComing).</summary>
-        public static void HandOver(Action startExplorer)
+        /// window; false when it did not. A Roda that starts meanwhile must leave that window alone (ExplorerIsComing).</summary>
+        public static bool HandOver(Action startExplorer)
         {
             using var coming = new EventWaitHandle(false, EventResetMode.ManualReset, Coming);
             Stop();
-            startExplorer();
+            return Comes(startExplorer, AnotherShell, ExplorerWait);
+        }
+
+        internal static bool Comes(Action start, Func<bool> isThere, TimeSpan wait)
+        {
+            start();
             var waited = Stopwatch.StartNew();
-            while (GetShellWindow() == IntPtr.Zero && waited.Elapsed < ExplorerWait) Thread.Sleep(50);
+            while (!isThere())
+            {
+                if (waited.Elapsed > wait) return false;
+                Thread.Sleep(50);
+            }
+            return true;
         }
 
         /// <summary>True while Explorer is on its way to the shell window.</summary>

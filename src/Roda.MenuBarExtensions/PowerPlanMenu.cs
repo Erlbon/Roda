@@ -151,6 +151,7 @@ namespace Roda.MenuBarExtensions
                 row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
                 row.MouseLeftButtonUp += async (s, e) => await Pick(plan, false);
                 IconFrame.MakeKeyboardButton(row, async () => await Pick(plan, false), plan.Name);
+                AutomationProperties.SetItemStatus(row, current ? AutoTranslate.Text("In use") : "");
                 _body.Children.Add(row);
             }
         }

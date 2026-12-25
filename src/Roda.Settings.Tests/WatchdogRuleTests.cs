@@ -21,6 +21,55 @@ namespace Roda.Settings.Tests
             Assert.Equal(WatchdogStep.Safe, rule.AfterEnd(handedOver: false, windowsRestartedIt, endedMs: 4 * Minute));
         }
 
+        [Theory]
+        [InlineData(true, true, true)]
+        [InlineData(true, false, false)]   // Explorer did not come: Roda goes on, or the screen stays black
+        [InlineData(false, true, false)]
+        public void ShiftAtSignIn_StopsRodaOnlyWhenExplorerCame(bool shift, bool came, bool stops)
+        {
+            bool tried = false;
+            Assert.Equal(stops, WatchdogRule.StopsForExplorer(shift, () => { tried = true; return came; }));
+            Assert.Equal(shift, tried);
+        }
+
+        [Theory]
+        [InlineData(KeepAnswer.Waiting, false, true)]    // Roda could not stay up before anybody said yes
+        [InlineData(KeepAnswer.Waiting, true, false)]    // /quit is no answer: the rescue panel, as always
+        [InlineData(KeepAnswer.Explorer, true, true)]
+        [InlineData(KeepAnswer.Keep, false, false)]
+        [InlineData(KeepAnswer.NotAsked, false, false)]
+        public void ExplorerForGood_OnlyWithoutAYes_AndNotAfterAnEndOnPurpose(KeepAnswer answer, bool onPurpose, bool forGood) =>
+            Assert.Equal(forGood, WatchdogRule.GivesWayForGood(answer, onPurpose));
+
+        // 1859A: with nobody to start Explorer, a Roda that ended would leave a black screen
+        [Fact]
+        public void ExplorerIsAskedForOnlyWhileAWatchdogIsThere()
+        {
+            string name = "Roda.Tests." + Guid.NewGuid().ToString("N");
+            Assert.False(ExplorerRequest.Make(name));
+            using (var watchdog = new ExplorerRequest(name))
+            {
+                Assert.False(watchdog.IsMade);
+                Assert.True(ExplorerRequest.Make(name));
+                Assert.True(watchdog.IsMade);
+            }
+            Assert.False(ExplorerRequest.Make(name));
+        }
+
+        [Fact]
+        public void ARodaThatDoesNotMakeWayInTime_IsOverdue_UntilTheRequestIsTakenBack()
+        {
+            string name = "Roda.Tests." + Guid.NewGuid().ToString("N");
+            using var watchdog = new ExplorerRequest(name);
+            Assert.False(watchdog.IsOverdue(0));
+            ExplorerRequest.Make(name);
+            Assert.False(watchdog.IsOverdue(Minute));   // seen first now
+            Assert.False(watchdog.IsOverdue(Minute + ExplorerRequest.EndWithinMs - 1));
+            Assert.True(watchdog.IsOverdue(Minute + ExplorerRequest.EndWithinMs));
+            watchdog.TakeBack();
+            Assert.False(watchdog.IsOverdue(3 * Minute));
+        }
+
         [Fact]
         public void EndsMoreThanFiveMinutesApart_RodaAgain()
         {
