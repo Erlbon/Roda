@@ -217,6 +217,20 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void A_window_the_job_opened_gets_its_place_at_the_next_pick_up_and_one_that_was_open_all_along_is_left_where_it_is()
+        {
+            _pc.Add("winword.exe", "Letter.docx - Word", _letter);
+            JobItem budget = Item(JobKind.File, "excel.exe", _budget) with { Place = new JobPlace(50, 60, 700, 500, JobShown.Normal) };
+            PickUp(budget, Item(JobKind.File, "winword.exe", _letter)).Stop();   // ended before Excel's window was seen
+            Assert.Empty(_pc.Placed);
+
+            new PickUpRun(_pc, _store, Stored()).Begin();
+            Assert.Equal(new[] { "excel.exe" }, _pc.Started);
+            Assert.Equal(new[] { budget.Place }, _pc.Placed);
+            Assert.Empty(_store.All());
+        }
+
+        [Fact]
         public void The_window_stays_until_the_last_program_is_started_so_no_other_job_can_begin_meanwhile() => RailTrayTests.OnSta(() =>
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());

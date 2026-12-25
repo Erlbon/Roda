@@ -1434,7 +1434,7 @@
   "It is not there any more, or its drive is away.": "Den finnes ikke lenger, eller disken er borte.",
   "The program did not start.": "Programmet startet ikke.",
   "The program is not there any more.": "Programmet finnes ikke lenger.",
-  "not asked yet": "ikke spurt ennå",
+  "Some open windows are not in this list, since Windows does not say which desktop they are on. They stay open.": "Noen åpne vinduer er ikke med i listen, siden Windows ikke sier hvilket skrivebord de er på. De blir stående åpne.",
   "It was not asked to close.": "Det ble ikke bedt om å lukke.",
   "asked to close": "bedt om å lukke",
   "closed": "lukket",

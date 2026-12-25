@@ -10,6 +10,8 @@
         WindowStartupLocation="CenterScreen" ShowInTaskbar="True" UseLayoutRounding="True">
     <DockPanel Margin="14">
         <TextBlock x:Name="About" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="8,0,8,6" />
+        <TextBlock x:Name="NotAll" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="8,0,8,6" Visibility="Collapsed" Foreground="{DynamicResource SettingsWarning}"
+                   Text="Some open windows are not in this list, since Windows does not say which desktop they are on. They stay open." />
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <Button x:Name="Other" MinWidth="80" Margin="0,0,8,0" Visibility="Collapsed" Content="Remove the job" Click="Other_Click" />

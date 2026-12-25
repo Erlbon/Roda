@@ -571,6 +571,10 @@ namespace Roda.VirtualDesktops
             ScreenDesktops.Current?.DesktopOf(h) is Guid own ? own == desktop && IsWindowOnEveryDesktop(h) != true && IsProgramOnEveryDesktop(h) != true
                 : DesktopOf(h) == desktop && !IsOnEveryDesktop(h);
 
+        /// <summary>Whether Windows does not say which desktop a window is on. Seen once, after Roda was ended by force many times
+        /// (4253A).</summary>
+        public bool HasNoDesktop(IntPtr h) => ScreenDesktops.Current?.DesktopOf(h) == null && DesktopOf(h) == null && !IsOnEveryDesktop(h);
+
         /// <summary>A short report for the control channel and the log.</summary>
         public object State() => new
         {

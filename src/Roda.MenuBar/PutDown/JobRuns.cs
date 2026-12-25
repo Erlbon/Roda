@@ -160,8 +160,14 @@ namespace Roda.MenuBar.PutDown
                 JobWindow there = (item.Down ? null : open.FirstOrDefault(w => w.Mark == item.Window && WindowRules.Shows(w, item) && IsFree(w, item)))
                     ?? known.FirstOrDefault(p => (item.Kind == JobKind.Program || p.Items.Any(i => i.Kind == item.Kind && string.Equals(i.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
                         && WindowRules.SameProgram(p.Window, item) && IsFree(p.Window, item))?.Window;
-                if (there != null) Settle(n, there.Mark, WasOpen);
+                if (there == null) continue;
+                bool ours = item.OpenBefore?.Contains(there.Mark) == false;
+                if (ours) _windows.Place(there.Mark, item.Place);
+                Settle(n, there.Mark, ours ? Back : WasOpen);
             }
+            if (_job.Items.Count == 0) return;
+            foreach (JobItem item in _job.Items) item.OpenBefore = open.Where(w => WindowRules.SameProgram(w, item)).Select(w => w.Mark).ToList();
+            Record.Keep(() => _store.Write(_job));
             for (int n = 0; n < _items.Count; n++)
                 if (_states[n].State == null) _states[n] = _windows.Start(_items[n]) is string why ? (NotBack, why) : (Opening, null);
         }

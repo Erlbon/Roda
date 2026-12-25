@@ -39,6 +39,9 @@ namespace Roda.MenuBar.PutDown
         public WindowMark Window { get; init; }
         /// <summary>Its window is gone. False when Roda ended before that was seen.</summary>
         public bool Down { get; set; }
+        /// <summary>The windows of its program that were open when the job last started it; null when it has not. Any other one has
+        /// come since, and gets its place at the next pick-up when this one ended before it was seen.</summary>
+        public List<WindowMark> OpenBefore { get; set; }
 
         [JsonIgnore]
         public string Name => Path == null ? ProgramName : PathNames.LastPart(Path);

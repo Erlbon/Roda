@@ -117,52 +117,55 @@ namespace Roda.MenuBar.PutDown
             await ShowPlan(name, desktop, "");
         }
 
-        private List<PlannedWindow> ReadPlan(Guid desktop)
+        private (List<PlannedWindow> Plan, bool NotAll) ReadPlan(Guid desktop)
         {
             List<JobWindow> all = _windows.Open();
-            HashSet<long> here = Dispatcher.Invoke(() => all.Select(w => w.Mark.Handle).Where(h => DesktopService.Instance.BelongsTo((IntPtr)h, desktop)).ToHashSet());
-            return _windows.Plan(WindowRules.Chosen(all, w => here.Contains(w.Mark.Handle)));
+            (HashSet<long> here, bool notAll) = Dispatcher.Invoke(() =>
+                (all.Select(w => w.Mark.Handle).Where(h => DesktopService.Instance.BelongsTo((IntPtr)h, desktop)).ToHashSet(),
+                    all.Any(w => DesktopService.Instance.HasNoDesktop((IntPtr)w.Mark.Handle))));
+            return (_windows.Plan(WindowRules.Chosen(all, w => here.Contains(w.Mark.Handle))), notAll);
         }
 
         private async Task ShowPlan(string name, Guid desktop, string said)
         {
-            List<PlannedWindow> plan;
-            try { plan = await Away(() => ReadPlan(desktop)); }
+            (List<PlannedWindow> Plan, bool NotAll) read;
+            try { read = await Away(() => ReadPlan(desktop)); }
             catch (InvalidOperationException)
             {
                 Line.End("The windows could not be read.");
                 return;
             }
             if (_closed) return;
-            ShowPlan(plan, said, () => PressPutDown(name, desktop, plan));
+            ShowPlan(read.Plan, read.NotAll, said, () => PressPutDown(name, desktop, read));
         }
 
-        internal void ShowPlan(List<PlannedWindow> plan, string said, Action putDown)
+        internal void ShowPlan(List<PlannedWindow> plan, bool notAll, string said, Action putDown)
         {
+            NotAll.Visibility = notAll ? Visibility.Visible : Visibility.Collapsed;
             Show(PutDownRun.Lines(plan));
             bool any = PutDownRun.ToKeep(plan).Count > 0;
             Line.End(any ? said : "There is nothing here that Roda can bring back.");
             if (any) Buttons("Cancel", Close, "Put down", putDown);
         }
 
-        private async void PressPutDown(string name, Guid desktop, List<PlannedWindow> shown)
+        private async void PressPutDown(string name, Guid desktop, (List<PlannedWindow> Plan, bool NotAll) shown)
         {
             Buttons("Cancel", Close);
             Line.Begin("Looking at the windows...");
-            List<PlannedWindow> plan;
-            try { plan = await Away(() => ReadPlan(desktop)); }
-            catch (InvalidOperationException) { plan = null; }
+            (List<PlannedWindow> Plan, bool NotAll) read;
+            try { read = await Away(() => ReadPlan(desktop)); }
+            catch (InvalidOperationException) { read = default; }
             if (_closed) return;
-            if (plan == null || !PutDownRun.Same(shown, plan))
+            if (read.Plan == null || read.NotAll != shown.NotAll || !PutDownRun.Same(shown.Plan, read.Plan))
             {
                 // only what the person has seen is asked to close
-                if (plan != null) ShowPlan(plan, "The windows have changed. Look at the list again.", () => PressPutDown(name, desktop, plan));
+                if (read.Plan != null) ShowPlan(read.Plan, read.NotAll, "The windows have changed. Look at the list again.", () => PressPutDown(name, desktop, read));
                 else Line.End("The windows could not be read.");
                 return;
             }
 
             _running = true;
-            var run = new PutDownRun(_windows, _store, name, DateTime.Now, plan);
+            var run = new PutDownRun(_windows, _store, name, DateTime.Now, read.Plan);
             Buttons("Leave the rest open", () => _enough = true);
             Line.Step("Writing down what is open...");
             string fault = await Task.Run(() =>

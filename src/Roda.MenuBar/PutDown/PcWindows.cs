@@ -1,6 +1,6 @@
 // Roda addition (new file, 25 Dec 2026, card 4253A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The real windows, for putting a job down and picking it up. This is the only place that asks a window to close, starts a
-// program or moves a window. A window is only ever asked, with the ordinary close message; nothing here ends a program.
+// program or moves a window. A window is only ever asked, with the ordinary close messages; nothing here ends a program.
 // Call it off the UI thread, on one with COM started.
 using System;
 using System.Collections.Generic;
@@ -195,7 +195,9 @@ namespace Roda.MenuBar.PutDown
         {
             var h = (IntPtr)window.Handle;
             if (!IsWindowEnabled(h)) return WindowRules.Box;
-            return PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero) ? null : "Windows did not let Roda ask it.";
+            // WM_CLOSE closes only one tab of an Explorer window; its cross and Alt+F4 send this, which closes them all
+            bool explorer = WindowInterop.GetWindowClassName(h) == "CabinetWClass";
+            return PostMessage(h, explorer ? WM_SYSCOMMAND : WM_CLOSE, explorer ? SC_CLOSE : IntPtr.Zero, IntPtr.Zero) ? null : "Windows did not let Roda ask it.";
         }
 
         // ---- opening ----
@@ -240,7 +242,8 @@ namespace Roda.MenuBar.PutDown
             if (place.Shown != JobShown.Normal) ShowWindowAsync(h, place.Shown == JobShown.Maximised ? SW_SHOWMAXIMIZED : SW_SHOWMINNOACTIVE);
         }
 
-        private const uint WM_CLOSE = 0x0010, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_ASYNCWINDOWPOS = 0x4000;
+        private static readonly IntPtr SC_CLOSE = 0xF060;
+        private const uint WM_CLOSE = 0x0010, WM_SYSCOMMAND = 0x0112, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_ASYNCWINDOWPOS = 0x4000;
         private const int SW_SHOWMINIMIZED = 2, SW_SHOWMAXIMIZED = 3, SW_SHOWNOACTIVATE = 4, SW_SHOWMINNOACTIVE = 7;
 
         [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
