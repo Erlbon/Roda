@@ -539,7 +539,9 @@ than 100 percent, touch, a battery.
 
 Seen and left:
 
-- The window bar is not see-through in Glass, though its setting names it: its window is made without transparency. Main has it too.
+- The window bar was not see-through in Glass, though its setting names it: its window was made without transparency. Fixed the
+  same evening and seen in the VM with the blur off, in all seven themes. Its ground and line end where the status panel begins,
+  so the panel is the same all the way down.
 - The settings window's theme box does not follow when the theme is changed from outside the window.
 - As the shell, one wallpaper picture lies across both screens; Explorer shows one on each.
 - "Copy long date" follows Windows' language, not Roda's.
