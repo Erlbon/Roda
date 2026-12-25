@@ -43,6 +43,9 @@ namespace Roda.Common
         /// <summary>A magnifying glass: a ring and a handle.</summary>
         public const string Search = "M11.1 4.6a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M16.1 16.1l5 5";
 
+        /// <summary>1927A: two notes under one beam.</summary>
+        public const string NowPlaying = "M9 17.5a2.8 2.8 0 1 1 -5.6 0a2.8 2.8 0 1 1 5.6 0V5.5l11.5 -2.5v12.5a2.8 2.8 0 1 1 -5.6 0a2.8 2.8 0 1 1 5.6 0 M9 9.5l11.5 -2.5";
+
         /// <summary>Muted wins; then level zero; then below half (the same cut-offs the bitmaps used).</summary>
         public static VolumeState StateFor(bool muted, double level)
         {

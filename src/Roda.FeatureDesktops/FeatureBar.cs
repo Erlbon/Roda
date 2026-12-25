@@ -97,7 +97,11 @@ namespace Roda.FeatureDesktops
         /// <summary>3700A: the program icons that belong to this room (set by the host; none when nothing makes them).</summary>
         public FrameworkElement RoomTray { set => _roomTray.Content = value; }
 
-        private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+        private readonly TextBlock _playingTitle = new TextBlock { MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis, Opacity = 0.7 };
+        private readonly Button _playing = new Button { Height = 26, Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(0, 0, 4, 0), Focusable = false, Visibility = Visibility.Collapsed };
+        private readonly Popup _player = new Popup { Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true };
+        private readonly Roda.Common.NowPlayingFlyout _playerFlyout = new Roda.Common.NowPlayingFlyout();
+        private string _playingApp;
         private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         private readonly StackPanel _programs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _layoutButton;
@@ -110,6 +114,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>A program on the bar was clicked: bring it to the large place.</summary>
         public event Action<FeatureBar, IntPtr> ProgramPicked;
+
+        /// <summary>1927A: a button of the player's flyout was pressed: the player's app id and what it is to do.</summary>
+        public event Action<string, Roda.Common.MediaCommand> PlayerPressed { add => _playerFlyout.Pressed += value; remove => _playerFlyout.Pressed -= value; }
 
         /// <summary>The room's name was clicked: show its launcher page (rooms that have one).</summary>
         public event Action<FeatureBar> LauncherPicked;
@@ -226,9 +233,20 @@ namespace Roda.FeatureDesktops
                 _webButtons.Children.Add(b);
             }
             left.Children.Add(_webButtons);
-            _playing.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            _playing.Opacity = 0.7;
+            _playingTitle.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            StyleFlat(_playing);
+            _playing.Content = _playingTitle;
+            Roda.Common.Localization.AutoTranslate.SetKeep(_playing, true);
+            _playing.Click += (s, e) => Roda.Common.MenuKeyboard.Toggle(_player);
             left.Children.Add(_playing);
+            var box = new Roda.Common.DecoBorder { Width = 300, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(0, 0, 6, 6), RuleEdge = Dock.Top, Child = _playerFlyout };
+            box.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+            box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            box.SetResourceReference(Roda.Common.DecoBorder.RuleProperty, "RodaBarLine");
+            _player.Child = box;
+            _player.PlacementTarget = _playing;
+            Roda.Common.MenuKeyboard.Follow(_player);
+            left.Children.Add(_player);   // in the tree, so the bar's colours reach it
             left.Children.Add(_programs);
             _note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             _note.Opacity = 0.7;
@@ -238,7 +256,6 @@ namespace Roda.FeatureDesktops
             FontSize = Roda.Common.RodaFonts.NoteSize;
             Content = back;
             ShowLayout(desktop.Layout, desktop.HideBars);
-            SetPlaying(null, false);
         }
 
         internal static Brush Frozen(Color c)
@@ -324,11 +341,18 @@ namespace Roda.FeatureDesktops
             return c;
         }
 
-        /// <summary>What is playing (1989A), from Windows' media controls; null hides it.</summary>
-        public void SetPlaying(string title, bool playing)
+        /// <summary>What is playing on this bar's screen (1989A), from Windows' media controls; a click opens the player's
+        /// buttons (1927A). Hidden while nothing is.</summary>
+        public void SetPlaying(IEnumerable<Roda.Common.NowPlaying> players)
         {
-            _playing.Text = string.IsNullOrEmpty(title) ? "" : (playing ? "▶ " : "⏸ ") + title;
-            _playing.Visibility = string.IsNullOrEmpty(title) ? Visibility.Collapsed : Visibility.Visible;
+            Roda.Common.NowPlaying now = Roda.Common.NowPlaying.On(players, Screen.DeviceName, _playingApp, stay: _player.IsOpen);
+            _playing.Visibility = now == null ? Visibility.Collapsed : Visibility.Visible;
+            if (now == null) { _player.IsOpen = false; return; }
+            _playingApp = now.Media.AppId;
+            string sign = now.Media.Playing ? "▶" : "⏸";
+            _playingTitle.Text = Roda.Common.Settings.Instance.NowPlayingTitleOnHover ? sign : sign + " " + now.Text;
+            _playing.ToolTip = now.Text;
+            _playerFlyout.Show(now);
         }
 
         /// <summary>The Code room's quota strip (2751A, <see cref="QuotaStrip"/>); null hides it.</summary>
