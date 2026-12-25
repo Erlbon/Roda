@@ -37,7 +37,8 @@ namespace Roda.Commands
 
             if (KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.ShiftKey))
             {
-                return ShellHelper.SendToRecycleBin(path);
+                FileInUse.Delete(path);
+                return true;
             }
 
             string displayName = ShellHelper.GetDisplayName(path);
@@ -48,7 +49,7 @@ namespace Roda.Commands
                 {
                     if (result == true)
                     {
-                        ShellHelper.SendToRecycleBin(path);
+                        FileInUse.Delete(path);
                     }
                 });
 
