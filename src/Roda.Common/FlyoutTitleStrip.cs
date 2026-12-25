@@ -65,9 +65,12 @@ namespace Roda.Common
         {
             var host = new FrameworkElementFactory(typeof(ContentPresenter));
             host.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+            var strip = new FlyoutTitleStrip { IconData = iconData, Title = title, ShowClose = true };
+            // the arrow keys start at the menu's first line with something that takes the keyboard in it: with the cross that was this line, which takes none
+            ((Button)strip._end.Content).Focusable = false;
             return new MenuItem
             {
-                Header = new FlyoutTitleStrip { IconData = iconData, Title = title, ShowClose = true },
+                Header = strip,
                 Focusable = false,
                 Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = host },
             };

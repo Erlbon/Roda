@@ -15,6 +15,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using static Roda.Common.Localization.AutoTranslate;
 
 namespace Roda.Search.Shell
 {
@@ -160,6 +161,8 @@ namespace Roda.Search.Shell
         {
             ClockRequest request = ClockRequests.ParseTyped(text, DateTime.Now);
             if (request == null) return null;
+            request.Text = Text(request.Text);
+            request.CopyText = Text(request.CopyText);
             _rows.Add(SearchRow.Header("Clock"));
             bool timer = request.Kind == ClockRequestKind.Timer || request.Kind == ClockRequestKind.Stopwatch;
             bool task = request.Kind == ClockRequestKind.Task;   // 2551A (9 Dec 2026)
@@ -177,7 +180,7 @@ namespace Roda.Search.Shell
             {
                 Kind = SearchRowKind.Clock,
                 Title = request.Text,
-                Subtitle = timer ? "Enter: start it" : task ? "Enter: add it" : "Enter: copy " + request.CopyText,
+                Subtitle = timer ? Text("Enter: start it") : task ? Text("Enter: add it") : Text("Enter: copy ") + request.CopyText,
                 ToolTip = request.Text,
                 Payload = request
             };
@@ -203,8 +206,8 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.Volume,
-                Title = percent == 0 ? "Mute the sound" : $"Set the volume to {percent} %",
-                Subtitle = subtitle,
+                Title = Text(percent == 0 ? "Mute the sound" : $"Set the volume to {percent} %"),
+                Subtitle = Text(subtitle),
                 ToolTip = text,
                 Payload = percent.Value
             });
@@ -228,8 +231,8 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.Brightness,
-                Title = $"Set the screen brightness to {percent} %",
-                Subtitle = "Enter: do it (every screen that allows it)",
+                Title = Text($"Set the screen brightness to {percent} %"),
+                Subtitle = Text("Enter: do it (every screen that allows it)"),
                 ToolTip = text,
                 Payload = percent.Value
             });
@@ -265,8 +268,8 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.Airplane,
-                Title = turnOn ? "Turn airplane mode on" : "Turn airplane mode off",
-                Subtitle = isOn == null ? "Enter: do it" : isOn == true ? "Enter: do it (now on)" : "Enter: do it (now off)",
+                Title = Text(turnOn ? "Turn airplane mode on" : "Turn airplane mode off"),
+                Subtitle = Text(isOn == null ? "Enter: do it" : isOn == true ? "Enter: do it (now on)" : "Enter: do it (now off)"),
                 ToolTip = text,
                 Payload = turnOn
             });
@@ -293,9 +296,9 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.Radio,
-                Title = wifi ? (request.Value.On ? "Turn Wi-Fi on" : "Turn Wi-Fi off")
-                             : (request.Value.On ? "Turn Bluetooth on" : "Turn Bluetooth off"),
-                Subtitle = "Enter: do it",
+                Title = Text(wifi ? (request.Value.On ? "Turn Wi-Fi on" : "Turn Wi-Fi off")
+                                  : (request.Value.On ? "Turn Bluetooth on" : "Turn Bluetooth off")),
+                Subtitle = Text("Enter: do it"),
                 ToolTip = text,
                 Payload = request.Value
             });
@@ -331,8 +334,8 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.DarkMode,
-                Title = dark ? "Turn dark mode on" : "Turn dark mode off",
-                Subtitle = isDark == null ? "Enter: do it" : isDark == true ? "Enter: do it (now on)" : "Enter: do it (now off)",
+                Title = Text(dark ? "Turn dark mode on" : "Turn dark mode off"),
+                Subtitle = Text(isDark == null ? "Enter: do it" : isDark == true ? "Enter: do it (now on)" : "Enter: do it (now off)"),
                 ToolTip = text,
                 Payload = dark
             });
@@ -380,8 +383,8 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.Pc,
-                Title = title,
-                Subtitle = asks ? "Enter: do it (asks first)" : "Enter: do it",
+                Title = Text(title),
+                Subtitle = Text(asks ? "Enter: do it (asks first)" : "Enter: do it"),
                 ToolTip = text,
                 Payload = command.Value
             });
@@ -438,7 +441,7 @@ namespace Roda.Search.Shell
                 {
                     Kind = SearchRowKind.Calc,
                     Title = f.Address,
-                    Subtitle = $"{f.Network}. Enter: copy it",
+                    Subtitle = Text($"{f.Network}. Enter: copy it"),
                     ToolTip = text,
                     Payload = f.Address
                 });
@@ -459,7 +462,7 @@ namespace Roda.Search.Shell
             {
                 Kind = SearchRowKind.Calc,
                 Title = Calculator.Display(value.Value, culture),
-                Subtitle = "Enter: copy " + copy,
+                Subtitle = Text("Enter: copy ") + copy,
                 ToolTip = text,
                 Payload = copy
             });
@@ -528,7 +531,7 @@ namespace Roda.Search.Shell
         {
             var found = FindMachines(text);
             if (found.Count == 0) return;
-            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Machines")));
+            _rows.Add(SearchRow.Header("Machines"));
             foreach (var m in found)
             {
                 _rows.Add(new SearchRow
@@ -556,7 +559,7 @@ namespace Roda.Search.Shell
             if (_maxJobs == 0) return;
             var found = SpokeJobs.Match(SpokeJobs.Parts(), text, _maxJobs);
             if (found.Count == 0) return;
-            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Do")));
+            _rows.Add(SearchRow.Header("Do"));
             foreach (var (part, job) in found)
             {
                 bool there = SpokeJobs.IsThere(part);
@@ -623,7 +626,7 @@ namespace Roda.Search.Shell
                 {
                     Kind = SearchRowKind.Program,
                     Title = app.Name,
-                    Subtitle = "Program",
+                    Subtitle = Text("Program"),
                     ToolTip = app.Path,
                     Icon = SafeIcon(app),
                     Payload = app
@@ -641,7 +644,7 @@ namespace Roda.Search.Shell
 #if !RODAPE
             var guides = Roda.ActionCentre.Guide.Match(text);
             if (guides.Count == 0) return;
-            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Show me how")));
+            _rows.Add(SearchRow.Header("Show me how"));
             foreach (var guide in guides)
             {
                 _rows.Add(new SearchRow
@@ -673,7 +676,7 @@ namespace Roda.Search.Shell
                 {
                     Kind = SearchRowKind.Settings,
                     Title = page.ShownName,
-                    Subtitle = page.Path.Length > 0 ? page.Path : "Windows Settings",
+                    Subtitle = page.Path.Length > 0 ? page.Path : Text("Windows Settings"),
                     ToolTip = page.Target,
                     Payload = page
                 });
@@ -704,8 +707,8 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.Web,
-                Title = $"Search the web for \"{text}\"",
-                Subtitle = "Bing, in your browser",
+                Title = Text($"Search the web for \"{text}\""),
+                Subtitle = Text("Bing, in your browser"),
                 ToolTip = WebSearchAddress + Uri.EscapeDataString(text),
                 Payload = text
             });
@@ -739,9 +742,9 @@ namespace Roda.Search.Shell
                     _rows.Add(new SearchRow
                     {
                         Kind = SearchRowKind.TurnOn,
-                        Title = "Fast file search is off - Turn on",
-                        Subtitle = "Asks once for administrator rights",
-                        ToolTip = "Starts Roda's file search helper now and each time you sign in."
+                        Title = Text("Fast file search is off - Turn on"),
+                        Subtitle = Text("Asks once for administrator rights"),
+                        ToolTip = Text("Starts Roda's file search helper now and each time you sign in.")
                     });
                 }
                 SelectFirst();
@@ -775,8 +778,8 @@ namespace Roda.Search.Shell
             _rows.Add(new SearchRow
             {
                 Kind = SearchRowKind.ShowAll,
-                Title = total > 0 ? $"Show all {total:N0} in the search window" : "Open the search window",
-                Subtitle = "Filters, sorting and copying",
+                Title = Text(total > 0 ? $"Show all {total:N0} in the search window" : "Open the search window"),
+                Subtitle = Text("Filters, sorting and copying"),
                 Payload = text
             });
             SelectFirst();
@@ -785,7 +788,7 @@ namespace Roda.Search.Shell
         private static SearchRow FileRow(SearchHit hit)
         {
             string path = hit.FullPath;
-            string details = hit.IsDirectory ? "Folder" : UpdateRules.SizeText(hit.Size);
+            string details = hit.IsDirectory ? Text("Folder") : UpdateRules.SizeText(hit.Size);
             if (hit.ModifiedUtc != DateTime.MinValue)
             {
                 details += ", " + hit.ModifiedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");

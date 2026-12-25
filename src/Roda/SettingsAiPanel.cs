@@ -177,7 +177,9 @@ namespace Roda
             buttons.Children.Add(show);
             buttons.Children.Add(copy);
             box.Children.Add(buttons);
-            box.Children.Add(Note(p.State.Report == StateReport.Hooks ? $"The lines go into {file}, merged with any hooks of your own." : $"The lines go into {file}.", 20));
+            TextBlock goesInto = Note(p.State.Report == StateReport.Hooks ? $"The lines go into {file}, merged with any hooks of your own." : $"The lines go into {file}.", 20);
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(lines, goesInto);
+            box.Children.Add(goesInto);
             box.Children.Add(lines);
             Refresh();
             return box;

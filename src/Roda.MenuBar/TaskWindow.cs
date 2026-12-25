@@ -61,6 +61,7 @@ namespace Roda.MenuBar
             public string Running { get; set; }
             public string Started { get; set; }
             public RunningTask Task;
+            public override string ToString() => $"{Name} {Note}".Trim();   // what a screen reader calls its row
         }
 
         /// <summary>A group as the window shows it; Key null is every task.</summary>

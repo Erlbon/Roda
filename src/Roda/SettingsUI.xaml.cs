@@ -54,6 +54,9 @@ namespace Roda
         {
             InitializeComponent();
             this.KeepInWorkArea();
+            // the keyboard stays on the tab that is clicked: WPF would move it into the page, where the mouse wheel then turns the first box's value
+            SettingsTabs.PreviewMouseLeftButtonDown += (s, e) =>
+                (ItemsControl.ContainerFromElement(SettingsTabs, (DependencyObject)e.OriginalSource) as TabItem)?.Focus();
 #if !RODAPE
             chkShowStacksRemovableDrives.Visibility = Visibility.Collapsed;   // the desktop build has no drive buttons
 #endif

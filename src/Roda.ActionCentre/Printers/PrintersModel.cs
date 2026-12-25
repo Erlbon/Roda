@@ -11,6 +11,7 @@ using System.Linq;
 using System.Printing;
 using System.Threading.Tasks;
 using Roda.Common.Loading;
+using Roda.Common.Localization;
 using static Roda.Common.Localization.AutoTranslate;
 
 namespace Roda.ActionCentre.Printers
@@ -38,8 +39,8 @@ namespace Roda.ActionCentre.Printers
         public bool IsPaused => (_document.Status & PrintJobStatus.Paused) != 0;
         public string PauseLabel => Text(IsPaused ? "Continue" : "Pause");
         /// <summary>What a screen reader says for the buttons: the label alone does not tell which document it is for.</summary>
-        public string PauseName => Text(IsPaused ? $"Continue {Name}" : $"Pause {Name}");
-        public string CancelName => Text($"Cancel {Name}");
+        public string PauseName => Text(IsPaused ? $"Continue {AccessibleNames.Escape(Name)}" : $"Pause {AccessibleNames.Escape(Name)}");
+        public string CancelName => Text($"Cancel {AccessibleNames.Escape(Name)}");
         /// <summary>The buttons work unless the document is already being cancelled or something is being done to its printer.</summary>
         public bool CanAct => !_printerBusy && (_document.Status & PrintJobStatus.Deleting) == 0;
 
@@ -92,6 +93,7 @@ namespace Roda.ActionCentre.Printers
         public bool IsPaused => _hasData && (_status & PrintQueueStatus.Paused) != 0;
         public string PauseLabel => Text(IsPaused ? "Continue printing" : "Pause printing");
         public bool NothingWaiting => _hasData && Documents.Count == 0;
+        public override string ToString() => State.Length > 0 ? $"{Name}, {State}" : Name;   // what a screen reader calls its row
 
         /// <summary>Something the user asked for is being done to this printer: its buttons wait.</summary>
         public bool Busy

@@ -15,4 +15,11 @@
   <PropertyGroup Condition="'$(RodaPE)'=='true'">
     <DefineConstants>$(DefineConstants);RODAPE</DefineConstants>
   </PropertyGroup>
+
+  <!-- A plain ItemsControl gets no rows of its own for a screen reader. WPF named them by their class, and a row found again by
+       the next letter in Programs kept its old line there, off the screen, so it was not read. What a row holds says its own
+       name. Set here, not in code, because WPF reads it once, when it is first asked about an element. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="Switch.System.Windows.Controls.ItemsControlDoesNotSupportAutomation" Value="true" />
+  </ItemGroup>
 </Project>

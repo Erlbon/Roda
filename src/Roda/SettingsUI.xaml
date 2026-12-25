@@ -49,7 +49,9 @@
                                     Background="{DynamicResource SettingsContentBackground}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               Padding="16,8">
-                                    <ContentPresenter ContentSource="SelectedContent" />
+                                    <!-- WPF finds the page by this name; without it a screen reader hears nothing of the page -->
+                                    <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                      ContentSource="SelectedContent" />
                                 </ScrollViewer>
                             </Border>
                         </Grid>

@@ -715,6 +715,17 @@ namespace Roda.Network.Tests
             Assert.False(menu.IsKeyboardFocusWithin, "Esc did not close the menu");
         });
 
+        /// <summary>The arrow keys start where a menu first takes the keyboard. That was the title line's cross, and they stopped there.</summary>
+        [Fact]
+        public void A_menu_first_takes_the_keyboard_under_its_title_line() => RailTrayTests.OnSta(() =>
+        {
+            var sleep = new MenuItem { Header = "Sleep" };
+            var menu = new Menu { Items = { Roda.Common.FlyoutTitleStrip.AsMenuItem("M0,0 L8,8", "Power"), sleep } };
+            using HwndSource window = HiddenWindow(menu);
+            menu.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            Assert.True(sleep.IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
+        });
+
         /// <summary>A flyout shows the radio's state each time it opens, and that must never work the radio. A person's flip does, also with a
         /// screen reader, whose toggle raises no Click.</summary>
         [Fact]

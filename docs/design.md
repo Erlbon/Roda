@@ -415,7 +415,11 @@ A name given by hand stays: an `AutomationProperties.Name`, in English; it is tr
 that holds a whole panel. A name out of the user's data (a program, a file, a desktop) is never looked up in the language
 tables: bind it in the XAML, and in code give it with `AccessibleNames.Say(button, name)`, since a text set in code is looked up
 where it is shown. `Say` is also for a button that has a letter or a number as its icon: it is told which texts are the rest of
-the name. A text box needs a name as well: its tooltip is only its help.
+the name. A text box needs a name as well: its tooltip is only its help. A box with no name of its own is called by the words
+before it in its row, a text or a tick. A row of a list box is read by its class's `ToString()`, so that says the row's words;
+a plain `ItemsControl` has no rows for a screen reader (the switch in `Directory.Build.props`), only what they hold. On a
+button whose content is plain text, a name out of the user's data goes through `AccessibleNames.Escape`: WPF drops its first
+"_" (all 25 Dec 2026).
 Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
