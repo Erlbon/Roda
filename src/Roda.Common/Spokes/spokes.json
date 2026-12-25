@@ -386,6 +386,20 @@
       "opens": true,
       "licence": "Apache-2.0, like Roda; carries the terminal of RoyalTerminal (MIT)",
       "neededBy": "Jobs in the Code room"
+    },
+    {
+      "id": "compitum",
+      "name": "Spoke-Compitum",
+      "kind": "spoke",
+      "about": "Runs Claude Code, Antigravity, Codex and PowerShell side by side in one window, in the folder that you choose. It needs the .NET 10 Desktop Runtime.",
+      "repository": "Erlbon/Spoke-Compitum",
+      "asset": "Spoke-Compitum-*-win-x64.zip",
+      "folder": "programs:Spoke-Compitum",
+      "check": "Compitum.exe",
+      "opens": true,
+      "asksFolder": "Choose the folder that the tools work in",
+      "dataStays": "%LOCALAPPDATA%\\Compitum",
+      "licence": "Apache-2.0, like Roda; carries the terminal of RoyalTerminal (MIT) and the fonts Jost and Atkinson Hyperlegible (SIL Open Font License 1.1)"
     }
   ]
 }
