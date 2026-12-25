@@ -159,7 +159,6 @@ namespace Roda.MenuBarExtensions
                 frame.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
                 frame.MouseLeftButtonUp += async (s, e) => await Choose(p.Id);
                 IconFrame.MakeKeyboardButton(frame, async () => await Choose(p.Id), p.Name);
-                AccessibleNames.Say(frame, p.Name);
                 System.Windows.Automation.AutomationProperties.SetItemStatus(frame, string.Join(", ", new[] { chosen ? AutoTranslate.Text("Selected") : "", inUse.Text }.Where(s => s.Length > 0)));
                 _plansList.Children.Add(frame);
             }
