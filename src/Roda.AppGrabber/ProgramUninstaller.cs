@@ -186,7 +186,11 @@ namespace Roda.AppGrabber
         {
             try
             {
-                if (app.IsStoreApp) return StorePackages(app.Target, out _).Count == 0;
+                if (app.IsStoreApp)
+                {
+                    using RegistryKey list = Registry.CurrentUser.OpenSubKey(PackagesKey);
+                    return list == null || !list.GetSubKeyNames().Any(full => IsPackageOf(full, app.Target));
+                }
                 return !File.Exists(app.Path) && (string.IsNullOrEmpty(app.Target) || !File.Exists(app.Target));
             }
             catch { return false; }
@@ -273,6 +277,18 @@ namespace Roda.AppGrabber
             return new UninstallResult { Plan = plan, Done = false, Problem = problem };
         }
 
+        /// <summary>True when the package with this full name is of the app's family. Some of Windows' own apps have a ResourceId.</summary>
+        internal static bool IsPackageOf(string full, string appUserModelId)
+        {
+            // Name_Version_Architecture_ResourceId_PublisherId
+            string package = OftenRemoved.PackageNameOf(appUserModelId);
+            if (package == null) return false;
+            string family = appUserModelId.Split('!')[0];
+            return full.StartsWith(package + "_", StringComparison.OrdinalIgnoreCase)
+                && full.EndsWith(family.Substring(family.LastIndexOf('_')), StringComparison.OrdinalIgnoreCase)
+                && full.Substring(package.Length + 1).Count(c => c == '_') == 3;
+        }
+
         /// <summary>The installed main packages of a Store app's family, for this user (from the user's package
         /// repository in the registry), and the publisher's name from the package's manifest.</summary>
         private static List<string> StorePackages(string appUserModelId, out string publisher)
@@ -289,9 +305,8 @@ namespace Roda.AppGrabber
             if (list == null) return found;
             foreach (string full in list.GetSubKeyNames())
             {
-                // Name_Version_Architecture_ResourceId_PublisherId; a main package has no ResourceId ("__")
-                if (!full.StartsWith(package + "_", StringComparison.OrdinalIgnoreCase) || !full.EndsWith("__" + publisherId, StringComparison.OrdinalIgnoreCase)) continue;
-                if (full.Substring(package.Length + 1).Count(c => c == '_') != 3) continue;
+                // a main package has no ResourceId ("__")
+                if (!IsPackageOf(full, appUserModelId) || !full.EndsWith("__" + publisherId, StringComparison.OrdinalIgnoreCase)) continue;
                 found.Add(full);
                 if (publisher == null)
                 {

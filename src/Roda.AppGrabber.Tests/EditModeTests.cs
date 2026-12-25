@@ -127,6 +127,10 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal("Microsoft.BingNews", OftenRemoved.PackageNameOf("Microsoft.BingNews_8wekyb3d8bbwe!App"));
             Assert.Null(OftenRemoved.PackageNameOf(@"C:\x\y.exe"));
             Assert.Null(OftenRemoved.PackageNameOf(""));
+            // a made-up app of Windows' own, with a resource part in its package's name, and another app whose name begins the same
+            Assert.True(ProgramUninstaller.IsPackageOf("Made.Up_1.2.3.4_neutral_neutral_abc123", "Made.Up_abc123!App"));
+            Assert.True(ProgramUninstaller.IsPackageOf("Made.Up_1.2.3.4_x64__abc123", "Made.Up_abc123!App"));
+            Assert.False(ProgramUninstaller.IsPackageOf("Made.Up.Too_1.2.3.4_x64__abc123", "Made.Up_abc123!App"));
         }
 
         private static readonly List<UninstallEntry> Entries = new List<UninstallEntry>
