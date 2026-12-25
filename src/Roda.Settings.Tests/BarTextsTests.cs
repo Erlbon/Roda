@@ -87,6 +87,15 @@ namespace Roda.Settings.Tests
             Assert.Equal("Nedtelling", nb("Count-down"));
             Assert.Equal("Opptelling", nb("Count-up"));
             Assert.Equal("(valgfritt)", nb("(optional)"));
+            // 25 Dec 2026: the clock's answers in the search box; their dates are in Norwegian before the look-up
+            Assert.Equal("23 dager til 24 desember 2026 (3 uker 2 dager)", nb("23 days until 24 desember 2026 (3 weeks 2 days)"));
+            Assert.Equal("6 dager siden 25 november 2026", nb("6 days since 25 november 2026"));
+            Assert.Equal("24 desember 2025 var for 342 dager siden (48 uker 6 dager)", nb("24 desember 2025 was 342 days ago (48 weeks 6 days)"));
+            Assert.Equal("2 desember 2026 er om 1 dag", nb("2 desember 2026 is in 1 day"));
+            Assert.Equal("fredag 25 desember 2026, uke 52", nb("fredag 25 desember 2026, week 52"));
+            Assert.Equal("Legg til oppgaven: kjøp melk (frist i dag)", nb("Add the task: kjøp melk (due today)"));
+            Assert.Equal("for 3 t siden", nb("3 h ago"));       // the clipboard's lines
+            Assert.Equal("én gang", nb("once"));                // under an alarm
         }
 
         private static readonly HashSet<string> Clickable = new() { "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "MenuItem" };

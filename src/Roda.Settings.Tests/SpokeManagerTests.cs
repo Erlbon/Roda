@@ -229,7 +229,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -296,13 +296,19 @@ namespace Roda.Settings.Tests
             Assert.Equal("programs:Spoke-Aedilis", aedilis.Folder);
             Assert.Equal("aedilis.exe", aedilis.Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Aedilis-0.1.0-win-x64.zip", aedilis.Asset));
+            var struo = list[28];                                               // Spoke-Struo: its window, and the dispatcher that Start it registers
+            Assert.Equal(PartKind.Spoke, struo.Kind);
+            Assert.Equal("Erlbon/Spoke-Struo", struo.Repository);
+            Assert.Equal("programs:Spoke-Struo", struo.Folder);
+            Assert.Equal("Struo.exe", struo.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Struo-0.1.0-win-x64.zip", struo.Asset));
         }
 
         [Fact]
         public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
         {
             // Quadrum needs a computer to connect to: started alone it only shows an error
-            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
         }
 
         [Fact]

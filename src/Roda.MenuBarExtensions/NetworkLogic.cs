@@ -69,6 +69,7 @@ namespace Roda.MenuBarExtensions
         public string BandName => NetworkLogic.BandText(Band);
         public int Channel => NetworkLogic.ChannelOf(FrequencyKHz);
         public string Kind => NetworkLogic.WifiGeneration(PhyType, Band);
+        public override string ToString() => $"{Name}, {SignalText}";   // what a screen reader calls its row
     }
 
     /// <summary>The least crowded channel of one band (3034A), beside the channels the connected network uses.</summary>

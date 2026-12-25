@@ -61,6 +61,14 @@ namespace Roda
         [STAThread]
         public static int Main(string[] args)
         {
+#if !RODAPE
+            // 3226A: "/startup-admin ..." (started with the administrator prompt by the Startup list) does one job and starts
+            // nothing. Before the crash notes: they go in the user's folder, where an administrator step writes nothing
+            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
+            {
+                return startupAdminExit;
+            }
+#endif
             // RodaPE change (2 Dec 2026, card 423): crash-note hooks first, so a crash while the host is built leaves a note
             RodaApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
@@ -79,11 +87,6 @@ namespace Roda
             }
 
 #if !RODAPE
-            // 3226A: "/startup-admin <job file>" (started with the administrator prompt by the Startup list) does one job and starts nothing
-            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
-            {
-                return startupAdminExit;
-            }
             // 1977A: "/ai-state <session> <state>" reports an AI session's state to the running Roda and starts nothing
             if (AiStateChannel.TryRunFromCommandLine(args, out int aiStateExit))
             {

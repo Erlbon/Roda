@@ -361,7 +361,7 @@ Restart and Show what happened. Tried the day after, in the next section: Roda b
 three seconds Roda's own files are copied, and RodaPE.
 
 Seen and left then, since main had it too. All but the last two points have been fixed since (24 and 25 Dec), from reading
-the code; none of it has been looked at on a screen again:
+the code. The first eight (PR 646) were then seen to work, in the round of 25 Dec below:
 
 - Glass: the open status panel's blur covered the menu bar from the panel's edge to the clock. The panel's window begins
   under the bar now. It was cut off there before, and Windows' blur does not heed the cut.
@@ -382,13 +382,74 @@ the code; none of it has been looked at on a screen again:
 - Found with the names: other buttons and lines whose words stand beside an icon had no name either, among them the
   desktop button, the folder menus, the program panel's lines and a room's programs. They are named by the words they show,
   and the boxes for timers, alarms and tasks have a name (25 Dec). Tried in tests only, not with Narrator.
-- Not fixed, found with those: which one is chosen is not said for the program panel's tabs, the choices in the Settings
-  menu and the desktops in the desktop menu, nor that a program runs; the Data room's tabs and the Settings menu's pinned
-  buttons are no buttons for a screen reader and cannot be reached with the keyboard. A program, an app or a desktop called
-  one of Roda's own words ("Settings") is shown translated in the program panel, the desktop menu and a room's bar; a screen
-  reader is given its own name.
+- Found with those: only the drawing said which one is chosen of the program panel's tabs, the choices in the Settings menu
+  and the desktops in the desktop menu, and that a program or an Android app runs; a screen reader is told now. The Data
+  room's tabs, their pencils and "+", and the Settings menu's pinned buttons were only drawn; they are buttons that Tab
+  reaches. Tried in those windows alone, with key presses and a program that reads the screen as a screen reader does; not in
+  a running Roda and not with Narrator. The program panel still cannot be reached without the mouse: design.md, section 11.
+- Not fixed, found with those: a program, an app or a desktop called one of Roda's own words ("Settings") is shown translated
+  in the program panel, the desktop menu and a room's bar; a screen reader is given its own name.
+- Fixed after those (25 Dec): a menu line that is ticked because it is the one in use (an Android app's window size, the
+  clock's faces, a program's category) says so, and one that is turned on and off (the clock's "Pin the box", a web app's
+  browser, a window or a program on every desktop) is a switch. The Data room's dialog has names on its boxes, and its row of
+  places keeps the keyboard when a place is added or taken away. In Norwegian the Settings menu's headings are no longer read
+  as "Fold sammen sammen System", and "+ place", "+ link", the program panel's "(pinned)" and "(running)", and the current
+  theme in the list of themes are Norwegian.
+- Not fixed, found with those: only the drawing says which speaker is the chosen one in the volume box, which step a power
+  plan stands on and which group the Tasks window shows; the network in use has a "✓" in its name.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
-  button, a chosen card), and tooltips are Windows' white box in every theme.
+  button, a chosen card), and tooltips are Windows' white box in every theme. The Data room is light in every theme: in the
+  dark ones the keyboard's frame is faint there and "+ place" is dark blue on a dark button, and in Glass the words on its
+  other buttons can hardly be seen.
+
+## VM round of 25 Dec (PR 646)
+
+Build 0.4.1743 in the `Roda-Test2` VM, one screen, no graphics card: as the logon shell in Norwegian (Glass, Dark and Metal
+Light, the panel on either side, 1600x1200, 150 percent, the menu bar at the bottom), and most of it again beside Explorer,
+in English and partly in Norwegian. Names were read with UI Automation, not with Narrator. What the pull request set out to
+fix works. Not tried: two screens, RodaPE, a graphics card.
+
+Seen there and fixed since (25 Dec, PR 680), and seen to work in the second round below unless it says otherwise there:
+
+- Glass: the clock at the corner had a darker ground than the bar it lies on. The two see-through grounds added up; on the
+  bar the clock has none of its own now.
+- A screen reader found nothing on the pages of Roda's settings window, only the tabs, and the boxes there had no name.
+- Programs and settings found by a search in Programs were not read. WPF gives a plain list rows of its own for a screen
+  reader, and a row found again by the next letter kept its old line there, off the screen.
+- Rows in the clipboard history and the search box were read by the name of their class. So were those of the networks, the
+  tasks, the Startup list and the printers, found by reading.
+- A machine called "Kontor_PC" was read as "KontorPC".
+- The arrow keys did not work in the menu of the power button, nor in the other menus with a title line and a cross.
+- Still English in Norwegian: "No alerts." and the other headings of the alerts, "once" under an alarm, the lines of the
+  search box and of the clipboard history, and the tooltips of the network, the desktop switch and the panel's pin.
+
+Seen there and still open:
+
+- As the logon shell, a click on the empty desktop puts it in front of every window. Windows no longer keeps ManagedShell's
+  shell window down since the app host holds that place (19 Dec), and the desktop is a child of it.
+- The Settings menu opens in about 5 seconds in Norwegian and in less than half a second in English. The cause is not known;
+  it is not the look-up of the texts. In the second round, with the later builds, it took 6 to 12 seconds against 1 to 2, in
+  a Roda that no screen reader had asked anything; and once, with UI Automation reading while it opened, over 20: the
+  watchdog ended Roda and started it again. The window thread was then working out the bounds of the menu's lines for UI
+  Automation, in a layout asked for by a size change in `Roda.Common`.
+
+### Second round, 25 Dec (PR 680 and 681 together)
+
+The same VM, one screen of 1024x768, as the logon shell in Norwegian. Names were read with UI Automation. Both pull requests
+do what they say, with a web page open in the Data room too. Not tried: Narrator, two screens, RodaPE, a graphics card, and
+of PR 680 the rows of the tasks, the Startup list, the printers and the Wi-Fi networks.
+
+Seen there and fixed in the same pull request:
+
+- Still English in Norwegian: the theme in use in the menu of themes, and two lines of the network menu. Tried again there.
+- The text boxes of the search and of the keyboard menu had no name for a screen reader. Not tried again.
+
+Seen there and still open:
+
+- With another program in front, no menu on the rail gets the keyboard: the arrows and Esc go to that program, and a click there
+  leaves the menu open. So the arrow keys in the power button's menu, fixed above, work only with a window of Roda's own in
+  front. PR 691 (3153A) gives every menu the keyboard, and gives it back.
+- With the menu bar at the bottom, the clock's ground in Glass is still darker than the rail.
 
 ## VM round of 25 Dec (Roda beside Explorer, three screens)
 

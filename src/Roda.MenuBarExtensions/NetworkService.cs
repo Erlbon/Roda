@@ -8,6 +8,7 @@
 // (3038B) Windows' region, for the channels the scanner may suggest.
 
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
@@ -45,6 +46,9 @@ namespace Roda.MenuBarExtensions
         public bool Working => Gateway != null && !NoAddress;
         public bool PublicDnsSet => NetworkLogic.IsPublicDnsSet(Dns);
 
+        /// <summary>The address as a row shows it, or that there is none.</summary>
+        public string AddressText => (Address ?? AutoTranslate.Text("no address")) + (SelfAssigned ? AutoTranslate.Text(" (the router did not answer)") : "");
+
         public string DetailsLine()
         {
             List<string> p = new List<string>();
@@ -60,10 +64,10 @@ namespace Roda.MenuBarExtensions
     public sealed class WiredLink : LinkInfo
     {
         public string Label { get; set; }
-        public string Line => Label + ": " + (Address ?? "no address") + (SelfAssigned ? " (the router did not answer)" : "") + "  (" + Description + ")";
+        public string Line => Label + ": " + AddressText + "  (" + Description + ")";
     }
 
-    /// <summary>One Wi-Fi network in the list.</summary>
+    /// <summary>One Wi-Fi network in the list. The list shows its words bound, where AutoTranslate does not reach.</summary>
     public sealed class WifiNetwork
     {
         public string Ssid { get; set; }
@@ -84,12 +88,13 @@ namespace Roda.MenuBarExtensions
             get
             {
                 string band = NetworkLogic.BandText(Bands);
-                return NetworkLogic.KindText(Kind) + (band.Length > 0 ? "  ·  " + band : "") + "  ·  " + Signal + "%";
+                return AutoTranslate.Text(NetworkLogic.KindText(Kind)) + (band.Length > 0 ? "  ·  " + band : "") + "  ·  " + Signal + "%";
             }
         }
-        public string Note => CanJoin ? (OnStick ? "saved on this stick" : HasProfile && !Connected ? "saved" : "") : NetworkLogic.CannotJoinReason(Kind);
+        public string Note => AutoTranslate.Text(CanJoin ? (OnStick ? "saved on this stick" : HasProfile && !Connected ? "saved" : "") : NetworkLogic.CannotJoinReason(Kind));
         public bool HasNote => !string.IsNullOrEmpty(Note);
         public double RowOpacity => CanJoin ? 1.0 : 0.6;
+        public override string ToString() => string.Join(", ", new[] { Name, Note, Details }.Where(s => !string.IsNullOrEmpty(s)));   // what a screen reader calls its row
     }
 
     /// <summary>The Wi-Fi side at one moment.</summary>
@@ -112,7 +117,7 @@ namespace Roda.MenuBarExtensions
         /// the adapter still says it is connected.</summary>
         public bool LocationBlocked { get; set; }
         /// <summary>The network's name to show; Windows withholds it while location is off.</summary>
-        public string Name => LocationBlocked && string.IsNullOrEmpty(Ssid) ? "name hidden by Windows" : Ssid;
+        public string Name => LocationBlocked && string.IsNullOrEmpty(Ssid) ? AutoTranslate.Text("name hidden by Windows") : Ssid;
     }
 
     /// <summary>The internet check, step by step (1181C, 1192A).</summary>
@@ -181,7 +186,7 @@ namespace Roda.MenuBarExtensions
                     NetworkLogic.AdapterFlags f = null;
                     if (Guid.TryParse(ni.Id, out Guid id)) flags.TryGetValue(id, out f);
                     if (f != null && f.Filter) continue;   // a hidden filter layer: not even its addresses are read
-                    WiredLink w = new WiredLink { Label = NetworkLogic.WiredLabel(ni.Description) };
+                    WiredLink w = new WiredLink { Label = AutoTranslate.Text(NetworkLogic.WiredLabel(ni.Description)) };
                     Fill(ni, w);
                     if (!NetworkLogic.ShowAsWired(ni.Description, w.Address, w.Gateway, f)) continue;
                     links.Add(w);

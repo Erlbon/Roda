@@ -275,6 +275,7 @@ namespace Roda.ActionCentre
             if (active) b.SetResourceReference(BackgroundProperty, "RodaBarRise");
             b.ToolTip = ToolTipFor(line);
             Roda.Common.Localization.AccessibleNames.Say(b, line.Name);   // not the numbers of the desktops, drawn at its end
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, active ? Text("In front") : line.IsRunning ? Text("Running") : "");
             b.Click += (s, e) =>
             {
                 // 868: Ctrl+Shift+click starts a copy as administrator, as on Windows' own taskbar
@@ -291,8 +292,8 @@ namespace Roda.ActionCentre
 
         private static string ToolTipFor(ProgramLine line)
         {
-            if (!line.IsRunning) return line.Name + (line.IsPinned ? " (pinned)" : "");
-            return line.Name + ": click to go to it, Shift+click for a new copy";
+            if (!line.IsRunning) return line.Name + (line.IsPinned ? Text(" (pinned)") : "");
+            return line.Name + Text(": click to go to it, Shift+click for a new copy");
         }
 
         private Button MakeWindowLine(ProgramLine line, OpenWindow w)
