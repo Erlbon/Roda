@@ -249,6 +249,9 @@ namespace Roda.Common
         }
 
         private int _taskbarMode;
+        // 867: not the old name in the file. The window bar did not follow the choice until then, so an old file can hold a 2
+        // that nobody saw work, and the bar would begin to hide after an update.
+        [JsonPropertyName("WindowBarMode")]
         public int TaskbarMode
         {
             get => _taskbarMode;

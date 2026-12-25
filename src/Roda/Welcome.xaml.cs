@@ -98,8 +98,8 @@ namespace Roda
         private void AddWallpaperLine()
         {
             bool shell = EnvironmentHelper.IsAppRunningAsShell;
-            chkWheelWallpaper.IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell);
-            chkWheelWallpaper.Checked += (s, e) => _settings.WheelWallpaper = true;
+            chkWheelWallpaper.IsChecked = _settings.WheelShows(shell);
+            chkWheelWallpaper.Checked += (s, e) => _settings.PickWheel();
             chkWheelWallpaper.Unchecked += (s, e) => _settings.WheelWallpaper = false;
             txtWheelNote.Text = shell ? DisplayString.sSetup_WheelShell : DisplayString.sSetup_WheelBeside;
 #if !RODAPE
