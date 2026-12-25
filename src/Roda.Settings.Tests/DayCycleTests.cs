@@ -225,6 +225,7 @@ namespace Roda.Settings.Tests
             settings.DesktopBackgroundType = RodaSettings.SolidColour;
             settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
             Assert.Equal(new[] { false, true }, shown);
+            Assert.Null(settings.WallpaperBefore);
 
             var wheel = new RodaSettings { WheelWallpaper = true, DesktopBackgroundType = RodaSettings.SolidColour };
             Assert.False(wheel.WheelShows(asShell: true));
@@ -234,6 +235,23 @@ namespace Roda.Settings.Tests
             wheel.DesktopBackgroundType = RodaSettings.SolidColour;
             wheel.PickWheel();
             Assert.True(wheel.WheelShows(asShell: true));
+        }
+
+        // 1854A: Windows names no picture while a colour hides it, and may be late to after. The wheel ticked then must
+        // still know the picture to put back. The wheel's own picture is a file that is not there, so none is ever set.
+        [Fact]
+        public void The_wheel_ticked_over_a_solid_colour_keeps_the_picture_from_before_the_colour()
+        {
+            const string mine = "D:/Pictures/mine.jpg";
+            string windows = mine;
+            var settings = new RodaSettings { WheelWallpaper = false };
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, "D:/Pictures/no such picture.jpg", false);
+            using var service = new WheelWallpaperService(settings, new DayClock(() => At(12)), asShell: false) { ShowPicture = _ => windows = "", Picture = () => windows };
+            service.Start();
+
+            settings.DesktopBackgroundType = RodaSettings.SolidColour;
+            settings.PickWheel();
+            Assert.Equal(mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
         }
 
         private static DateTime At(int hour, int minute, int second) => new DateTime(2026, 12, 7, hour, minute, second);

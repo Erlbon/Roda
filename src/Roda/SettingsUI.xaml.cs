@@ -1136,7 +1136,6 @@ namespace Roda
             cboDesktopBackgroundType.Items.Add(windowsDefaultBackgroundItem);
 
             // draw wallpaper
-            string regWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "Wallpaper", "") as string;
             string regWallpaperStyle = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", "") as string;
             string regTileWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", "") as string;
 
@@ -1165,7 +1164,7 @@ namespace Roda
                     break;
             }
 
-            txtWindowsBackgroundPath.Text = regWallpaper;
+            showWindowsPicture();
 
             #endregion
 
@@ -1245,6 +1244,8 @@ namespace Roda
             if (cboDesktopBackgroundType.Items.Count == 1) desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
             selectBackgroundType();
         }
+
+        private void showWindowsPicture() => txtWindowsBackgroundPath.Text = WindowsWallpaper.Current();
 
         private void selectBackgroundType()
         {
@@ -1327,6 +1328,7 @@ namespace Roda
                 windowsImageBackgroundStackPanel.Visibility = (item.Tag == windowsImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 rodaImageBackgroundStackPanel.Visibility = (item.Tag == rodaImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 if (!_loadingBackground) _settings.DesktopBackgroundType = item.Name;
+                showWindowsPicture();
             }
             showBackgroundColour();
         }
@@ -1373,6 +1375,9 @@ namespace Roda
                 // since we run here when settings opens, don't set background if nothing changed
                 if (origWallpaperStyle != wallpaperStyle || origTileWallpaper != tileWallpaper)
                 {
+                    showWindowsPicture();
+                    if (txtWindowsBackgroundPath.Text.Length == 0) return;   // hidden by a solid colour (1854A), or none: setting "" would take the picture away
+
                     Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", wallpaperStyle);
                     Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", tileWallpaper);
 

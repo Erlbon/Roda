@@ -42,6 +42,9 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// <summary>Windows shows its picture (true), or hides it and shows the colour (false). A test puts its own here.</summary>
         public Action<bool> ShowPicture = WindowsWallpaper.ShowPicture;
 
+        /// <summary>The picture Windows shows now; empty while it is hidden. A test puts its own here.</summary>
+        public Func<string> Picture = WindowsWallpaper.Current;
+
         private string _lastSeen;          // Windows' wallpaper as Roda last saw or set it
         private bool _colour;              // a solid colour is the wallpaper now (1854A)
         private bool _started;
@@ -100,15 +103,10 @@ namespace Roda.DynamicDesktop.Wallpaper
                 return;
             }
 
-            string now = WindowsWallpaper.Current();
+            string now = Picture();
             if (DayCycle.SamePath(path, now)) { _lastSeen = now; return; }
 
-            if (string.IsNullOrEmpty(_settings.WallpaperBefore) && !WheelPictureFiles.IsWheelPicture(now))
-            {
-                _settings.WallpaperBefore = WindowsWallpaper.Before();
-                ShellLogger.Info($"WheelWallpaper: kept Windows' wallpaper before the wheel: {_settings.WallpaperBefore}");
-            }
-
+            KeepBefore(now);
             _lastSeen = path;   // before the change, so Windows' own notice of it is not taken for a pick (2039A)
             ShellLogger.Info($"WheelWallpaper: Windows' wallpaper set to {path} (was {now})");
             WindowsWallpaper.Set(path);
@@ -122,6 +120,14 @@ namespace Roda.DynamicDesktop.Wallpaper
                     : $"Roda changes the picture at 04, 10, 16 and 22 o'clock. Your picture before ({before}) is kept and comes back when you turn the wheel off on the Desktop page of Roda's settings.";
                 Alert("wheel:on", "Roda's wheel is your wallpaper", message, null, null);
             }
+        }
+
+        /// <summary>Keeps Windows' picture for when the wheel goes off. One that is kept stays, and no picture is none to keep.</summary>
+        private void KeepBefore(string now)
+        {
+            if (!string.IsNullOrEmpty(_settings.WallpaperBefore) || string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now)) return;
+            _settings.WallpaperBefore = WindowsWallpaper.Before(now);
+            ShellLogger.Info($"WheelWallpaper: kept Windows' wallpaper before the wheel: {_settings.WallpaperBefore}");
         }
 
         private void TurnOff()
@@ -165,7 +171,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 case nameof(Settings.WheelWallpaper):
                     if (IsOn) Apply(tookOver: true);
-                    else TurnOff();
+                    else if (!DayCycle.IsOn(_settings.WheelWallpaper, _asShell)) TurnOff();   // on, but a colour lies over it: it comes when the colour goes
                     break;
                 case nameof(Settings.DesktopBackgroundType):
                     ColourOnOrOff();
@@ -183,9 +189,11 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (colour == _colour) return;
             _colour = colour;
             ShellLogger.Info($"WheelWallpaper: a solid colour is {(colour ? "the wallpaper; the picture is kept" : "no longer the wallpaper; the picture is back")}");
+            if (colour) KeepBefore(Picture());   // before it is hidden: Windows names no picture then, and may be late to after
+            else if (_settings.WheelWallpaper != true) _settings.WallpaperBefore = null;
             ShowPicture(!colour);
-            _lastSeen = colour ? WindowsWallpaper.Chosen() : WindowsWallpaper.Current();
-            if (IsOn) Apply(tookOver: false);
+            _lastSeen = colour ? WindowsWallpaper.Chosen() : Picture();
+            if (IsOn) Apply(tookOver: true);
         }
 
         /// <summary>1850B 2039A: a picture picked in Windows (or anywhere else) wins over the wheel, and over a solid colour.</summary>
@@ -336,7 +344,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             return Registry.GetValue(DesktopKey, "WallPaper", "") as string;
         }
 
-        public static string Before() => DayCycle.BeforeText(Current(),
+        public static string Before(string picture) => DayCycle.BeforeText(picture,
             Registry.GetValue(DesktopKey, "WallpaperStyle", "") as string,
             Registry.GetValue(DesktopKey, "TileWallpaper", "") as string);
 

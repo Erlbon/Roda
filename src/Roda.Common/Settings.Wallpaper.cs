@@ -33,7 +33,8 @@ namespace Roda.Common
         }
 
         // Beside Explorer: Windows' wallpaper as it was before the wheel took over ("style|tile|path",
-        // DayCycle.BeforeText). Put back when the wheel is turned off, then cleared. Null = nothing kept.
+        // DayCycle.BeforeText). Put back when the wheel is turned off, then cleared. Null = nothing kept. A solid colour
+        // (1854A) keeps it too while it is on: Windows names no picture then, and the wheel may be ticked next.
         private string _wallpaperBefore;
         public string WallpaperBefore
         {
@@ -50,8 +51,8 @@ namespace Roda.Common
         /// <summary>Turns the wheel on; a solid colour gives way.</summary>
         public void PickWheel()
         {
+            WheelWallpaper = true;   // first, so the colour leaves the kept picture (WallpaperBefore) to the wheel
             if (DesktopBackgroundType == SolidColour) DesktopBackgroundType = WindowsBackground;
-            WheelWallpaper = true;
         }
 
         #endregion
