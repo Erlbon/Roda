@@ -23,6 +23,8 @@
 //         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
 //         "opens": true,                   optional: "check" is a program with a window of its own that starts without
 //                                          options; its row then has an Open button (24 Dec 2026)
+//         "asksFolder": "Choose the ...",  optional, with "opens": the program works in the folder it starts from, so Open
+//                                          asks for one first, with this title
 //         "jobs": [ { "text": "...", "words": "...", "command": "..." } ],   optional (4259A): what it can be started
 //                                          straight into, for "Do" in Centre Search: the job, more words that find it, and
 //                                          the Roda command that starts it; without "command" the "check" program starts,
@@ -76,6 +78,9 @@ namespace Roda.Common.Spokes
         public string Check { get; init; }
         /// <summary>True when Check is a program that the person can open by itself: its row has an Open button.</summary>
         public bool Opens { get; init; }
+        /// <summary>The title of the question for a folder that Open asks first, for a program that works in the folder it
+        /// starts from; null when Open starts the program in its own folder.</summary>
+        public string AsksFolder { get; init; }
         /// <summary>4259A: what the part can be started straight into; never null.</summary>
         public IReadOnlyList<PartJob> Jobs { get; init; } = Array.Empty<PartJob>();
         public string Data { get; init; }
@@ -228,6 +233,7 @@ namespace Roda.Common.Spokes
                 Folder = Str(p, "folder"),
                 Check = Str(p, "check"),
                 Opens = p.TryGetProperty("opens", out var opens) && opens.ValueKind == JsonValueKind.True,
+                AsksFolder = Str(p, "asksFolder"),
                 Jobs = ReadJobs(p),
                 Data = Str(p, "data"),
                 DataStays = Str(p, "dataStays") is { } stays ? Environment.ExpandEnvironmentVariables(stays) : null,
