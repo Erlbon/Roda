@@ -17,7 +17,7 @@ namespace Roda.ActionCentre
         private readonly string _owner;
         private readonly Action<EdgeStrip> _prepare;
         private readonly double _restWidthDip;
-        private readonly bool _freeEdgeOnly;
+        private readonly bool _panelScreenOnly;
 
         public PanelSide Side { get; }
         public List<EdgeStrip> Strips { get; } = new List<EdgeStrip>();
@@ -28,11 +28,12 @@ namespace Roda.ActionCentre
         /// <param name="owner">For log lines ("Action centre", "App bar").</param>
         /// <param name="prepare">Called for each new strip before it is shown (may be null).</param>
         /// <param name="restWidthDip">The strips' width while nothing is pinned: the borderline, or the status panel's rail.</param>
+        /// <param name="panelScreenOnly">The status panel's: a strip only on the screen it stands on.</param>
         public EdgeStripSet(ShellManager shell, PanelSide side, string owner, Action<EdgeStrip> prepare = null, double restWidthDip = EdgeStrip.StripWidthDip,
-            bool freeEdgeOnly = false)
+            bool panelScreenOnly = false)
         {
             _shell = shell;
-            _freeEdgeOnly = freeEdgeOnly;
+            _panelScreenOnly = panelScreenOnly;
             _restWidthDip = restWidthDip;
             Side = side;
             _owner = owner;
@@ -48,18 +49,18 @@ namespace Roda.ActionCentre
         {
             if (_shell == null) return;
             List<AppBarScreen> screens = AppBarScreen.FromAllScreens();
-            List<System.Drawing.Rectangle> wanted = EdgeGeometry.ScreensWithStrip(Side, screens.Select(s => s.Bounds).ToList(), _freeEdgeOnly);
             // 7 Dec 2026, 1964B: no strip on a feature desktop's screen (every kind, the AI one too since 2295A, through
             // ScreenRoles)
-            foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds)))
+            ILookup<bool, AppBarScreen> byRoom = screens.ToLookup(s => ScreenRoles.IsFeature(s.DeviceName));
+            foreach (AppBarScreen s in byRoom[true])
+                ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");
+            IEnumerable<AppBarScreen> wanted = byRoom[false];
+            if (_panelScreenOnly && wanted.Any())
             {
-                if (ScreenRoles.IsFeature(s.DeviceName))
-                {
-                    ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");
-                    continue;
-                }
-                BuildOne(s);
+                System.Drawing.Rectangle place = Roda.Common.StatusColumn.PanelScreen(wanted.Select(s => s.Bounds), screens.Select(s => s.Bounds), Side == PanelSide.Left);
+                wanted = wanted.Where(s => s.Bounds == place);
             }
+            foreach (AppBarScreen s in wanted) BuildOne(s);
             Current = Strips.FirstOrDefault(x => x.Screen.Primary) ?? Strips.FirstOrDefault();
             if (pinned) Current?.SetReservedWidth(panelWidthDip);
         }

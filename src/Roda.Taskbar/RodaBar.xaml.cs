@@ -539,7 +539,7 @@ namespace Roda.Taskbar
         {
 #if !RODAPE
             bool belongs = StatusColumn.BelongsOn(_settings?.EnableMenuExtraActionCenter ?? false, false, false,
-                Screen == null || StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
+                Screen == null || StatusColumn.PanelIsOn(Screen.DeviceName));
             // pinned, the whole panel keeps its room, and the bar ends at it as the windows do (14 Dec 2026: it ran under it)
             double column = belongs ? (StatusColumn.IsOpen && StatusColumn.IsPinned ? StatusColumn.PanelWidth : StatusColumn.RailWidth) : 0;
             // at the screen's head (bars swapped) the bar shares the top edge with the corner clock, as the menu bar does

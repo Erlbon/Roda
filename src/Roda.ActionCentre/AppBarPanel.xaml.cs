@@ -109,7 +109,7 @@ namespace Roda.ActionCentre
             _slideOpening = true;
             _slideStart = DateTime.UtcNow;
             _sliding = true;
-            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(_side, _target, 0), _target.Top, _target.Width, _target.Height);
+            Native.PlaceSliding(_hwnd, EdgeGeometry.SlideX(_side, _target, 0), _target, opening: false);
             _slideTimer.Start();
             OnOpenedRooms();
         }
@@ -128,7 +128,7 @@ namespace Roda.ActionCentre
             if (!IsShown || target == _target) return;
             _target = target;   // while sliding, the slide uses the new place
             if (_sliding) return;
-            Native.PlaceTopmost(_hwnd, _target.Left, _target.Top, _target.Width, _target.Height);
+            Native.PlaceSliding(_hwnd, _target.Left, _target, opening: true);
             OnPanelPlaced();
         }
 
@@ -149,7 +149,7 @@ namespace Roda.ActionCentre
             double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double shown = _slideOpening ? eased : 1 - eased;
-            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(_side, _target, shown), _target.Top, _target.Width, _target.Height);
+            Native.PlaceSliding(_hwnd, EdgeGeometry.SlideX(_side, _target, shown), _target, _slideOpening);
             if (t >= 1)
             {
                 _slideTimer.Stop();
