@@ -33,8 +33,8 @@ namespace Roda.ActionCentre
 
     /// <summary>
     /// Where each object sits. An object is in the panel OR the menu bar, never both (no double icons), and on a fresh
-    /// install all are in the panel (1775). Saved as one text: "WiFi=MenuBar;Volume=Panel". An object missing from the
-    /// text is in the panel, so a file saved before 2553A keeps the three buttons in the panel.
+    /// install all but Now Playing are in the panel (1775, 1927A). Saved as one text: "WiFi=MenuBar;Volume=Panel". An
+    /// object missing from the text is where it starts, so a file saved before 2553A keeps the three buttons in the panel.
     /// The order the rail shows them in (13 Dec 2026, the owner: "add reordering in the rail") is saved in the same text as
     /// "Order=Search,Camera,...", only when it differs from <see cref="All"/>; a name missing from it keeps its place in All.
     /// </summary>
@@ -213,8 +213,11 @@ namespace Roda.ActionCentre
 
         public Placements()
         {
-            foreach (BarObject o in All) _places[o] = BarPlace.Panel;
+            foreach (BarObject o in All) _places[o] = StartOf(o);
         }
+
+        // 1927A: in the panel Now Playing could only show what plays on the panel's own screen
+        private static BarPlace StartOf(BarObject o) => o == BarObject.NowPlaying ? BarPlace.MenuBar : BarPlace.Panel;
 
         public BarPlace Get(BarObject o) => _places[o];
 
@@ -269,7 +272,7 @@ namespace Roda.ActionCentre
             return true;
         }
 
-        /// <summary>Unknown names, bad places and a missing text are ignored: the default (panel) stays.</summary>
+        /// <summary>Unknown names, bad places and a missing text are ignored: the item stays where it starts.</summary>
         public static Placements Parse(string text)
         {
             var p = new Placements();
@@ -311,7 +314,7 @@ namespace Roda.ActionCentre
         /// <summary>Only what differs from the default is written, so a fresh install saves an empty text.</summary>
         public override string ToString()
         {
-            var parts = All.Where(o => _places[o] != BarPlace.Panel).Select(o => o + "=" + _places[o]).ToList();
+            var parts = All.Where(o => _places[o] != StartOf(o)).Select(o => o + "=" + _places[o]).ToList();
             if (!_order.SequenceEqual(All)) parts.Add(OrderKey + "=" + string.Join(",", _order));
             if (!_groups.SequenceEqual(RodaGroups)) parts.Add(GroupsKey + "=" + string.Join(",", _groups));
             if (_groupOverrides.Count > 0)

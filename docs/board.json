@@ -1514,7 +1514,7 @@
       "approver": "",
       "link": "",
       "effort": "small",
-      "notes": "Now Playing item on the menu bar\nState: Built 25 Dec 2026. It starts in the status panel and can be moved to the menu bar.\nMissing: Not seen in a running Roda",
+      "notes": "Now Playing item on the menu bar\nState: Built 25 Dec 2026. It starts on the menu bar and can be moved to the status panel.\nMissing: Not seen in a running Roda",
       "history": [
         {
           "when": "2026-12-16 14:00",

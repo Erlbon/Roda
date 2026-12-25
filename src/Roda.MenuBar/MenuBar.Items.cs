@@ -392,6 +392,7 @@ namespace Roda.MenuBar
             bool found = false;
             foreach (FrameworkElement child in MenuExtrasHost.Children.OfType<FrameworkElement>())
             {
+                if (child.Visibility != Visibility.Visible) continue;   // 1927A: a hidden item gives the dropped one no group
                 string id = IdOf(child);
                 Point left = child.TranslatePoint(new Point(0, 0), MenuExtrasHost);
                 bool pointerBefore = left.X + child.ActualWidth / 2 > x;

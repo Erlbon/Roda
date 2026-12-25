@@ -26,6 +26,19 @@ namespace Roda.Settings.Tests
             Assert.Equal(new[] { "Tray", "WiFi" }, BarLayout.NoRoom(items, 12));
         }
 
+        [Fact]
+        public void A_group_line_shows_only_between_two_groups_that_show_an_item() // 3952A, 1927A
+        {
+            (bool, string, bool) Line = (true, null, true), Clock = (false, null, true);
+            (bool, string, bool) Item(string group, bool shown = true) => (false, group, shown);
+
+            Assert.Equal(new[] { false, true, false, false }, BarLayout.LinesShown(new[] { Item("Hardware"), Line, Item("Tools"), Clock }));
+            Assert.Equal(new[] { false, false, false, false }, BarLayout.LinesShown(new[] { Item("Hardware"), Line, Item("Tools", shown: false), Clock }));
+            Assert.Equal(new[] { false, true, false, false, false }, BarLayout.LinesShown(new[] { Item("Hardware"), Line, Item("Tools", shown: false), Line, Item("Tray") }));
+            Assert.Equal(new[] { false, false, false, false }, BarLayout.LinesShown(new[] { Item("Tools", shown: false), Line, Item("Tray"), Clock }));
+            Assert.Equal(new[] { false, false }, BarLayout.LinesShown(new[] { Item("Hardware"), Item("Tools") }));   // moved to another group, the bar not made again yet
+        }
+
         // 870: a bar button's progress strip, from the flags and the value a program gave the taskbar
         [Theory]
         [InlineData(0, ProgressKind.None)]

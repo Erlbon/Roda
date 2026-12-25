@@ -106,7 +106,7 @@ namespace Roda.MenuBarExtensions
         }
     }
 
-    /// <summary>Roda addition (5 Dec 2026): a movable object that sits in the menu bar because the user moved it there.</summary>
+    /// <summary>Roda addition (5 Dec 2026): a movable object that sits in the menu bar because the user moved it there or it starts there (1927A).</summary>
     internal sealed class PlacedMenuBarExtension : UserControlMenuBarExtension
     {
         private readonly Settings _settings;

@@ -139,7 +139,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Mobile hotspot | Missing | Not decided; only a Settings link | - |
 | Accessibility toggles | Missing | Not decided; only a Settings link | - |
 | Cast (Win+K), project (Win+P) | Has | Windows' own panels open (13 Dec); Roda registers neither key | 902 |
-| Media controls (now playing) | Has | `MediaSessions.cs`: the media desktop, the window bar's pictures (4265A) and, 25 Dec, the Now Playing item in the status panel or on the menu bar (1927A). Not seen in a running Roda | 3m, 1927A |
+| Media controls (now playing) | Has | `MediaSessions.cs`: the media desktop, the window bar's pictures (4265A) and, 25 Dec, the Now Playing item on the menu bar, which can be moved to the status panel (1927A). Not seen in a running Roda | 3m, 1927A |
 | Volume and brightness pop-up on the keys | Untested ⚠ | Explorer draws it. 13 Dec: volume up showed nothing, but Roda's volume button was greyed, so not conclusive | 902 |
 | Windows' own Quick Settings panel | Has | Opens with Win+A and `ms-availablenetworks:` (13 Dec); no Roda code | 890 |
 

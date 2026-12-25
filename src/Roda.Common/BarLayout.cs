@@ -42,5 +42,23 @@ namespace Roda.Common
             }
             return gone;
         }
+
+        /// <summary>3952A: which of the lines in the row show: one between two groups that show an item (1927A: an item that
+        /// is alone in its group may be hidden).</summary>
+        public static bool[] LinesShown(IReadOnlyList<(bool IsLine, string Group, bool Shown)> row)
+        {
+            var shown = new bool[row.Count];
+            string lastGroup = null;
+            int line = -1;
+            for (int i = 0; i < row.Count; i++)
+            {
+                if (row[i].IsLine) { if (line < 0) line = i; continue; }
+                if (!row[i].Shown || row[i].Group == null) continue;
+                if (line >= 0 && lastGroup != null && lastGroup != row[i].Group) shown[line] = true;   // no line: the item changed group and the bar is not made again yet
+                lastGroup = row[i].Group;
+                line = -1;
+            }
+            return shown;
+        }
     }
 }
