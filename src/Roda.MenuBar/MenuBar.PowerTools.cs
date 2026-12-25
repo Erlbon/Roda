@@ -105,11 +105,11 @@ namespace Roda.MenuBar
             PowerTool("Apps and Features", "appwiz.cpl");
             PowerTool("System", "sysdm.cpl");
             PowerTool("Network Connections", "ncpa.cpl");
-            PowerTool("Device Manager", "devmgmt.msc");
+            AdminTool("Device Manager", "devices", "devmgmt.msc");
             PowerTool("Disk Management", "diskmgmt.msc");
             AdminTool("Services", "services", "services.msc");
-            PowerTool("Registry Editor", "regedit.exe");
-            PowerTool("Task Scheduler", "taskschd.msc");
+            AdminTool("Registry Editor", "registry", "regedit.exe");
+            AdminTool("Task Scheduler", "tasks", "taskschd.msc");
             PowerTool("Windows Firewall", "wf.msc");
 
             _powerTools.Items.Add(RodaMenuTitle("Monitor and manage"));
@@ -198,8 +198,8 @@ namespace Roda.MenuBar
 
         private void PowerTool(string label, string file, bool admin = false) => PowerLine(label, () => StartTool(file, admin));
 
-        // Roda addition (24 Dec 2026, cards 4274A 4285A): Services and Event Viewer open a page of Spoke-Aedilis (the
-        // administration tools), or come to the page if the Spoke is already open. The Spoke takes its look and language
+        // Roda addition (24 Dec 2026, cards 4274A 4285A): Services, Event Viewer, Task Scheduler, Device Manager and
+        // Registry Editor open a page of Spoke-Aedilis (the administration tools), or come to the page if the Spoke is already open. The Spoke takes its look and language
         // from Roda's settings file. Where the Spoke is not (RodaPE carries none) or does not start, Windows' own tool opens.
         private void AdminTool(string label, string page, string windowsTool) => PowerLine(label, () => StartAdminTool(page, windowsTool));
 

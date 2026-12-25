@@ -19,7 +19,7 @@ namespace Roda.MenuBar
     // 1901C: the right side follows the saved order (MenuBarItemOrder); drag an item along the bar to move it. The
     //        movable five (with the action centre on) keep their own drag (bar <-> panel); dropped on the bar they also
     //        take the place in the row where they land.
-    // 1905C: a short bar (a screen set to Short) shows the clock only on the right.
+    // 1905C: a short bar (a screen set to Short) shows the clock only on the right; 1927A: and what plays on its screen.
     public partial class MenuBar
     {
         private const string ItemDragFormat = "Roda.MenuBarItem";
@@ -91,7 +91,7 @@ namespace Roda.MenuBar
             return _rodaApplication.MenuBarExtensions.OfType<UserControlMenuBarExtension>()
                 .Select((x, i) => (x, i))
                 .Where(p => !featureBar || p.x.ItemId == MenuBarItemOrder.Clock || p.x.ItemId == MenuBarItemOrder.Tray)
-                .Where(p => !shortBar || p.x.ItemId == MenuBarItemOrder.Clock)
+                .Where(p => !shortBar || p.x.ItemId == MenuBarItemOrder.Clock || p.x.ItemId == MenuBarItemOrder.NowPlaying)   // 1927A: the player's window may be on any screen
                 .OrderBy(p => placed.BarGroupIndex(p.x.ItemId))
                 .ThenBy(p => MenuBarItemOrder.IndexOf(order, p.x.ItemId))
                 .ThenBy(p => p.i)
@@ -395,6 +395,7 @@ namespace Roda.MenuBar
             bool found = false;
             foreach (FrameworkElement child in MenuExtrasHost.Children.OfType<FrameworkElement>())
             {
+                if (child.Visibility != Visibility.Visible) continue;   // 1927A: a hidden item gives the dropped one no group
                 string id = IdOf(child);
                 Point left = child.TranslatePoint(new Point(0, 0), MenuExtrasHost);
                 bool pointerBefore = left.X + child.ActualWidth / 2 > x;
