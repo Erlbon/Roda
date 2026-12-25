@@ -827,7 +827,8 @@ namespace Roda.Network.Tests
                 ListView networks = new NetworkMenu().lstNetworks;
                 ((Panel)networks.Parent).Children.Remove(networks);   // its menu's popup would show on the screen
                 networks.ItemsSource = new[] { new WifiNetwork { Ssid = "Home", Kind = WifiKind.Open, Signal = 80, Connected = true }, new WifiNetwork { Ssid = "Office", Kind = WifiKind.Open, Signal = 40 } };
-                LayOut(networks);
+                using var window = new HwndSource(new HwndSourceParameters("networks", 400, 400) { ParentWindow = (System.IntPtr)(-3), WindowStyle = 0 }) { RootVisual = networks };
+                Pump();
                 List<AutomationPeer> rows = UIElementAutomationPeer.CreatePeerForElement(networks).GetChildren();
                 Assert.Equal(new[] { ("Home", "Valgt"), ("Office", "") }, rows.Select(row => (row.GetName().Split(',')[0], row.GetItemStatus())));
             }

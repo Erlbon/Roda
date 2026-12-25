@@ -154,6 +154,7 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void The_boxes_of_the_dialog_are_named_by_the_words_before_them() => OnSta(() =>
         {
+            AutoTranslate.LanguageShown = "en_US";
             var dialog = new DataEntryDialog("Add", "Test", "https://acme.example/", true, DataKinds.Snowflake);
             var grid = (Grid)((StackPanel)dialog.Content).Children[0];
             using HwndSource hidden = InAHiddenWindow(dialog);

@@ -399,7 +399,8 @@ the code. The first eight (PR 646) were then seen to work, in the round of 25 De
 - Fixed after those (25 Dec): a screen reader is told which speaker is the chosen one in the volume box, for the PC and for one
   program, which step the power plan and the idle timers stand on, which group the Tasks window shows and which network is
   in use, whose name no longer begins with "✓". In Norwegian the clock menu's lines for its faces and the title over a new
-  place in the Data room are Norwegian. Tried in tests only, not in a running Roda or with Narrator.
+  place in the Data room are Norwegian. Read with UI Automation in Norwegian, each part alone on a desktop nobody sees, the
+  volume box's and the Wi-Fi list's rows with made-up names; not tried in a running Roda or with Narrator.
 - Not fixed, found with those by reading: a plan that is none of Windows' four is read without the "In use" that is written
   beside it, and so are the plans in the power plan editor, where only a colour tells which one is chosen; the filters over
   the editor's table are only drawn, so the keyboard does not reach them; the volume box's line with the speaker in use is
