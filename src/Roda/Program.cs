@@ -61,6 +61,14 @@ namespace Roda
         [STAThread]
         public static int Main(string[] args)
         {
+#if !RODAPE
+            // 3226A: "/startup-admin ..." (started with the administrator prompt by the Startup list) does one job and starts
+            // nothing. Before the crash notes: they go in the user's folder, where an administrator step writes nothing
+            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
+            {
+                return startupAdminExit;
+            }
+#endif
             // RodaPE change (2 Dec 2026, card 423): crash-note hooks first, so a crash while the host is built leaves a note
             RodaApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
@@ -79,11 +87,6 @@ namespace Roda
             }
 
 #if !RODAPE
-            // 3226A: "/startup-admin <job file>" (started with the administrator prompt by the Startup list) does one job and starts nothing
-            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
-            {
-                return startupAdminExit;
-            }
             // 1977A: "/ai-state <session> <state>" reports an AI session's state to the running Roda and starts nothing
             if (AiStateChannel.TryRunFromCommandLine(args, out int aiStateExit))
             {
@@ -225,6 +228,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, OpenStartupListCommand>();   // Roda addition (16 Dec 2026, 3220A)
                     services.AddSingleton<IRodaCommand, OpenPrintersCommand>();      // Roda addition (24 Dec 2026, 4277A)
                     services.AddSingleton<IRodaCommand, OpenFirewallCommand>();      // Roda addition (25 Dec 2026, 4275B)
+                    services.AddSingleton<IRodaCommand, OpenQuarantineCommand>();    // Roda addition (25 Dec 2026, 4278A)
                     services.AddSingleton<IRodaCommand, OpenSomeRoomCommand>();      // Roda addition (16 Dec 2026, 3240A)
                     services.AddSingleton<IRodaCommand, FindDuplicatesCommand>();    // Roda addition (16 Dec 2026, 3293B)
                     services.AddSingleton<IRodaCommand, OpenQuaeroCommand>();        // Roda addition (16 Dec 2026, 3322A)

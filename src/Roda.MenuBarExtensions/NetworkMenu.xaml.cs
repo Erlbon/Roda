@@ -346,7 +346,7 @@ namespace Roda.MenuBarExtensions
 
             if (message != null)
             {
-                wifiMessage.Text = message;
+                wifiMessage.Text = AutoTranslate.Text(message);
                 wifiMessage.Visibility = Visibility.Visible;
                 wifiActions.Visibility = btnRadioOn.Visibility == Visibility.Visible || btnFindDriver.Visibility == Visibility.Visible
                                          || btnLocation.Visibility == Visibility.Visible
@@ -365,13 +365,13 @@ namespace Roda.MenuBarExtensions
             {
                 // header-only refresh: the list stays as it is; a message from an earlier state (Wi-Fi off) goes
                 if (lstNetworks.Items.Count > 0) wifiMessage.Visibility = Visibility.Collapsed;
-                else { wifiMessage.Text = "Looking for networks..."; wifiMessage.Visibility = Visibility.Visible; }
+                else { wifiMessage.Text = AutoTranslate.Text("Looking for networks..."); wifiMessage.Visibility = Visibility.Visible; }
                 return;
             }
             lstNetworks.ItemsSource = nets;
             if (nets.Count == 0)
             {
-                wifiMessage.Text = "No Wi-Fi networks found yet. Rescan looks again.";
+                wifiMessage.Text = AutoTranslate.Text("No Wi-Fi networks found yet. Rescan looks again.");
                 wifiMessage.Visibility = Visibility.Visible;
             }
             else wifiMessage.Visibility = Visibility.Collapsed;

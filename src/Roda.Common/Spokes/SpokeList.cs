@@ -28,6 +28,8 @@
 //                                          the Roda command that starts it; without "command" the "check" program starts,
 //                                          with "arguments" when there are some
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
+//         "dataStays": "%LOCALAPPDATA%\\purple",   optional, instead of "data": a data folder that is not the part's own
+//                                          alone (Garrio's is libpurple's): Remove says where it is and never takes it
 //         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
@@ -77,6 +79,8 @@ namespace Roda.Common.Spokes
         /// <summary>4259A: what the part can be started straight into; never null.</summary>
         public IReadOnlyList<PartJob> Jobs { get; init; } = Array.Empty<PartJob>();
         public string Data { get; init; }
+        /// <summary>A data folder Remove only names: other programs may use it too, so there is no tick to take it.</summary>
+        public string DataStays { get; init; }
         /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
         public string Needs { get; init; }
         public string Licence { get; init; }
@@ -226,6 +230,7 @@ namespace Roda.Common.Spokes
                 Opens = p.TryGetProperty("opens", out var opens) && opens.ValueKind == JsonValueKind.True,
                 Jobs = ReadJobs(p),
                 Data = Str(p, "data"),
+                DataStays = Str(p, "dataStays") is { } stays ? Environment.ExpandEnvironmentVariables(stays) : null,
                 Needs = Str(p, "needs"),
                 Licence = Str(p, "licence"),
                 NeededBy = Str(p, "neededBy"),
