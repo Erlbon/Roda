@@ -254,6 +254,7 @@ namespace Roda.ActionCentre
             return alert;
         }
 
+#if !RODAPE
         /// <summary>For an entry that needs administrator rights the alert opens the Startup list, whose Turn off asks for them.</summary>
         public static Alert CouldNotTurnOffAlert(StartupEntry entry, string error)
         {
@@ -272,6 +273,7 @@ namespace Roda.ActionCentre
             }
             return alert;
         }
+#endif
 
         /// <summary>The alert's Turn off goes through the same code as the Startup list window, so the value's kind is kept,
         /// the turn-off is logged for Undo after a restart and a machine-wide entry says it needs administrator rights (card 3429).</summary>
