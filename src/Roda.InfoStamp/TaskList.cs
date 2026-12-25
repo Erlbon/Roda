@@ -160,6 +160,13 @@ namespace Roda.InfoStamp
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr window, int command);
+        [DllImport("user32.dll")] private static extern IntPtr GetLastActivePopup(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr window, bool altTab);
+
+        private const int SwRestore = 9;
         private const uint GwOwner = 4;
         private const int GwlExStyle = -20;
         private const long WsExToolWindow = 0x80;
@@ -188,6 +195,20 @@ namespace Roda.InfoStamp
                 if (IsHungAppWindow(window)) result.NotResponding.Add(pid);
             });
             return result;
+        }
+
+        /// <summary>Puts the task in front of the other programs, with its minimised windows open, so that what it asks when it is
+        /// told to close is seen. Windows lets only the program in front do this.</summary>
+        public static void BringToFront(int pid)
+        {
+            bool first = true;   // the uppermost of its windows; from then on the task itself may put a window in front
+            Each((window, owner) =>
+            {
+                if (owner != pid) return;
+                if (IsIconic(window)) ShowWindowAsync(window, SwRestore);
+                if (first && !SetForegroundWindow(GetLastActivePopup(window))) SwitchToThisWindow(window, true);
+                first = false;
+            });
         }
 
         /// <summary>Asks every window of the task to close, as its close button does; the number of windows asked.</summary>
