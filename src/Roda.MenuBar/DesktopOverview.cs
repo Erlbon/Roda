@@ -105,7 +105,7 @@ namespace Roda.MenuBar
         {
             var plus = new Path
             {
-                Data = Geometry.Parse("M12,2 V22 M2,12 H22"), StrokeThickness = 2, Width = 24, Height = 24,
+                Data = Geometry.Parse("M6,1 V11 M1,6 H11"), Stretch = Stretch.Uniform, StrokeThickness = 2, Width = 22, Height = 22,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             };
             plus.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
