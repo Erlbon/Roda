@@ -213,17 +213,11 @@ namespace Roda.Settings.Tests
         private static Func<Exception> StartHere(IntPtr desktop, int longestMs, out Thread thread)
         {
             Exception failed = null;
-            thread = new Thread(() =>
+            thread = StartOn(desktop, () =>
             {
-                try
-                {
-                    Assert.True(SetThreadDesktop(desktop));
-                    StartScreen.Run(0, 0, 200, true, "Light", longestMs);
-                }
+                try { StartScreen.Run(0, 0, 200, true, "Light", longestMs); }
                 catch (Exception ex) { failed = ex; }
-            }) { IsBackground = true };
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
+            });
             return () => failed;
         }
 
@@ -245,33 +239,40 @@ namespace Roda.Settings.Tests
         // one for each test, so that what a failed one leaves behind is not in the next one's way
         private static void OnHiddenDesktop(Action<IntPtr> act, [CallerMemberName] string name = null)
         {
-            // COM gives the first such thread of a process a window, and a thread with a window cannot change its desktop: not ours, then
-            using var done = new ManualResetEvent(false);
-            using var there = new ManualResetEvent(false);
-            var first = new Thread(() => { there.Set(); done.WaitOne(); }) { IsBackground = true };
-            first.SetApartmentState(ApartmentState.STA);
-            first.Start();
-            there.WaitOne();
-
+            IntPtr desktop = CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
+            Assert.NotEqual(IntPtr.Zero, desktop);
             Exception failed = null;
-            var thread = new Thread(() =>
+            Thread thread = StartOn(desktop, () =>
             {
-                try
-                {
-                    IntPtr desktop = CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
-                    Assert.NotEqual(IntPtr.Zero, desktop);
-                    Assert.True(SetThreadDesktop(desktop), "no change of desktop: " + Marshal.GetLastWin32Error());
-                    act(desktop);
-                }
+                try { act(desktop); }
                 catch (Exception ex) { failed = ex; }
             });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            bool ended = thread.Join(60000);
-            done.Set();
-            first.Join();
-            Assert.True(ended, "hung");
+            Assert.True(thread.Join(60000), "hung");
             if (failed != null) throw new Exception(failed.Message, failed);
+        }
+
+        private static Thread StartOn(IntPtr desktop, Action act)
+        {
+            const int ERROR_BUSY = 170;
+            while (true)
+            {
+                int refused = 0;
+                var tried = new ManualResetEvent(false);
+                var thread = new Thread(() =>
+                {
+                    if (!SetThreadDesktop(desktop)) refused = Marshal.GetLastWin32Error();
+                    tried.Set();
+                    if (refused == 0) act();
+                    // COM keeps a window on one such thread of the process, and a thread with a window cannot change its desktop.
+                    // While this one lives (Join answers the window's messages, Sleep would not) the next one is not given it
+                    else Thread.CurrentThread.Join(60000);
+                }) { IsBackground = true };
+                thread.SetApartmentState(ApartmentState.STA);
+                thread.Start();
+                tried.WaitOne();
+                if (refused == 0) return thread;
+                Assert.Equal(ERROR_BUSY, refused);
+            }
         }
 
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
