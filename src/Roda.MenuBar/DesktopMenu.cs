@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -141,6 +142,7 @@ namespace Roda.MenuBar
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            AutoTranslate.SetKeep(_name, true);
             var pill = new DecoBorder
             {
                 Background = Tint(Fore, 0.16),
@@ -154,8 +156,9 @@ namespace Roda.MenuBar
             if (!string.IsNullOrWhiteSpace(program))
             {
                 string tip = _front.Title ?? program;
-                pill.ToolTip = _pillTip = new ToolTip { Content = tip };
-                AutomationProperties.SetName(pill, tip);
+                pill.ToolTip = _pillTip = new ToolTip();
+                _pillTip.SetBinding(ContentControl.ContentProperty, new Binding { Source = tip });
+                AccessibleNames.Say(pill, tip);
                 // handled, so the button's own right-click menu (Show desktop) does not open over it
                 pill.PreviewMouseRightButtonDown += (s, e) => e.Handled = true;
                 pill.PreviewMouseRightButtonUp += (s, e) =>
@@ -436,6 +439,7 @@ namespace Roda.MenuBar
             row.Children.Add(count);
             var name = new StackPanel { Orientation = Orientation.Horizontal };
             name.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = d.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 });
+            AutoTranslate.SetKeep(name.Children[0], true);
             if (shownThere)
                 name.Children.Add(new TextBlock { Text = "shown there", Opacity = 0.65, FontSize = 11, FontWeight = FontWeights.Normal, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(name);

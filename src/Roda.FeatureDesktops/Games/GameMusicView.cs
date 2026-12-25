@@ -74,6 +74,8 @@ namespace Roda.FeatureDesktops.Games
 
             var title = Words(18);
             title.Text = game.Name;
+            AutoTranslate.SetKeep(title, true);
+            AutoTranslate.SetKeep(_now, true);
             title.FontWeight = FontWeights.SemiBold;
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             _music = Segment("Music", () => ShowKind(false));
@@ -166,6 +168,7 @@ namespace Roda.FeatureDesktops.Games
             row.Children.Add(pencil);
 
             var name = Words();
+            AutoTranslate.SetKeep(name, true);
             var time = Words();
             time.Text = sound.Seconds is double seconds ? Time(TimeSpan.FromSeconds(seconds)) : "";
             time.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");

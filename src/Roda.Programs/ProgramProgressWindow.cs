@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common.Loading;
+using Roda.Common.Localization;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
@@ -57,6 +58,7 @@ namespace Roda.Programs
                 var line = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
                 _states[i] = new TextBlock { Text = L("Waiting"), Opacity = 0.7, TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
                 var name = new TextBlock { Text = batch.Operations[i].Name, FontWeight = FontWeights.SemiBold, Width = 200, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = batch.Operations[i].Source + "/" + batch.Operations[i].Id };
+                AutoTranslate.SetKeep(name, true);
                 line.Children.Add(name);
                 line.Children.Add(_states[i]);
                 list.Children.Add(line);

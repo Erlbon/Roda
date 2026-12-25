@@ -15,6 +15,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -60,6 +61,7 @@ namespace Roda.MenuBar
         {
             _close = close;
             _service = service;
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through L; the rest are the user's names
             ButtonLook.Use(this);
             MinWidth = 640;
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");

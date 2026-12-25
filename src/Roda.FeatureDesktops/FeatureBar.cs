@@ -15,6 +15,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using ManagedShell.AppBar;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
 {
@@ -22,6 +23,8 @@ namespace Roda.FeatureDesktops
     public sealed class BarProgram
     {
         public IntPtr Window { get; set; }
+
+        /// <summary>Shown as it is: a word of Roda's own ("Store") is translated by the one who gives it.</summary>
         public string Name { get; set; }
         public ImageSource Icon { get; set; }
         public bool Front { get; set; }
@@ -376,7 +379,9 @@ namespace Roda.FeatureDesktops
                 {
                     var row = new StackPanel { Orientation = Orientation.Horizontal };
                     if (p.Icon != null) row.Children.Add(new Image { Source = p.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0) });
-                    row.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis });
+                    var name = new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
+                    AutoTranslate.SetKeep(name, true);
+                    row.Children.Add(name);
                     content = row;
                 }
                 var b = new Button { Content = content, Height = TabHeight, Padding = p.Picture != null ? new Thickness(5, 0, 5, 0) : new Thickness(8, 0, 8, 0), Focusable = false, ToolTip = HoverBox(p) };
@@ -431,6 +436,7 @@ namespace Roda.FeatureDesktops
         private ToolTip HoverBox(BarProgram p)
         {
             var name = new TextBlock { Text = p.Name, FontWeight = FontWeights.SemiBold };
+            AutoTranslate.SetKeep(name, true);
             var figures = new TextBlock();
             var state = new TextBlock { Opacity = 0.75 };
             var tip = new ToolTip { Content = new StackPanel { Children = { name, figures, state } } };

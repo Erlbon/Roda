@@ -383,11 +383,15 @@ the code; none of it has been looked at on a screen again:
 - Found with the names: other buttons and lines whose words stand beside an icon had no name either, among them the
   desktop button, the folder menus, the program panel's lines and a room's programs. They are named by the words they show,
   and the boxes for timers, alarms and tasks have a name (25 Dec). Tried in tests only, not with Narrator.
+- Found with those: with Roda in Norwegian, a name that is one of Roda's words too was shown translated: a program called
+  "Settings", a desktop called "Home", a chat called "Family". Programs (Windows' own too), windows, Android apps, desktops,
+  machines, games, chats, alarms and jobs keep their names now, on the screen and for a screen reader, and Roda's sentences
+  around a name are Norwegian (25 Dec). Tried in Norwegian with the program panel, the desktop menu, a room's bar and
+  wallpaper, the games, Machines and the chats, each alone on a desktop nobody sees; the rest is read in the code. Not tried
+  in a running Roda or with Narrator. A name in an alert or in the Data room is still translated.
 - Not fixed, found with those: which one is chosen is not said for the program panel's tabs, the choices in the Settings
   menu and the desktops in the desktop menu, nor that a program runs; the Data room's tabs and the Settings menu's pinned
-  buttons are no buttons for a screen reader and cannot be reached with the keyboard. A program, an app or a desktop called
-  one of Roda's own words ("Settings") is shown translated in the program panel, the desktop menu and a room's bar; a screen
-  reader is given its own name.
+  buttons are no buttons for a screen reader and cannot be reached with the keyboard.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme.
 

@@ -741,7 +741,7 @@ namespace Roda.Search.Shell
                         Kind = SearchRowKind.TurnOn,
                         Title = "Fast file search is off - Turn on",
                         Subtitle = "Asks once for administrator rights",
-                        ToolTip = "Starts Roda's file search helper now and each time you sign in."
+                        ToolTip = Roda.Common.Localization.DisplayString.Translate("Starts Roda's file search helper now and each time you sign in.")
                     });
                 }
                 SelectFirst();
