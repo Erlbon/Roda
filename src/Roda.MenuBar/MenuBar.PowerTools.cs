@@ -122,6 +122,7 @@ namespace Roda.MenuBar
             PowerCommand("CheckThisPc", "Check this PC");
             PowerCommand("OpenStartupList", "Startup list");
             PowerCommand("OpenPrinters", "Printers");
+            PowerCommand("OpenFirewall", "Firewall");
             PowerCommand("ShowRunDialog", "Run");
             PowerTool("Resource Monitor", "resmon.exe");
             PowerTool("Performance Monitor", "perfmon.msc");
