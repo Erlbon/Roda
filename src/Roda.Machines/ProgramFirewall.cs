@@ -53,8 +53,11 @@ namespace Roda.Machines
         /// <summary>The whole rule in the form Windows keeps it in.</summary>
         public string Text { get; init; }
 
+        /// <summary>The path holds a name that only Windows' firewall can fill in, so it matches no program here.</summary>
+        public bool ProgramUnknown => Program?.Contains('%') == true;
+
         /// <summary>It blocks one program and nothing else, and no company policy made it.</summary>
-        public bool CanBeTurnedOff => !Allow && !Limited && !Ours && !FromPolicy && Program != null;
+        public bool CanBeTurnedOff => !Allow && !Limited && !Ours && !FromPolicy && Program != null && !ProgramUnknown;
 
         /// <summary>From the form Windows keeps rules in, also in a company policy ([MS-GPFAS] 2.2.2): "v2.33|Action=Block|Active=TRUE|Dir=Out|App=...|".
         /// Null for one that is switched off, is a service's or a Store app's, or is about neither TCP nor UDP.</summary>
@@ -74,7 +77,7 @@ namespace Roda.Machines
                     case "Dir": direction = value; break;
                     case "Protocol": protocol = value; break;
                     case "Profile": kinds |= Enum.Parse<NetworkKinds>(value); break;
-                    case "App": program = Environment.ExpandEnvironmentVariables(value); break;
+                    case "App": program = FullPath(value); break;
                     case "Name": name = value; break;
                     case "EmbedCtxt": group = value; break;
                     case "Svc" or "AppPkgId" or "PFN": return null;
@@ -86,6 +89,23 @@ namespace Roda.Machines
             bool overrides = action == "ByPass";
             return new FirewallRule(name, direction == "In", action != "Block", kinds == NetworkKinds.None ? NetworkKinds.All : kinds, protocol != "17", protocol != "6",
                 program, limited || overrides, overrides, !fromPolicy && group == ProgramFirewall.Group, fromPolicy) { Id = id, Text = text };
+        }
+
+        // The folders come from Windows itself: the environment is the person's own, and the firewall does not go by it.
+        private static readonly (string Name, string Folder)[] Folders =
+        {
+            ("%SystemRoot%", Environment.GetFolderPath(Environment.SpecialFolder.Windows)),
+            ("%windir%", Environment.GetFolderPath(Environment.SpecialFolder.Windows)),
+            ("%SystemDrive%", Path.GetPathRoot(Environment.SystemDirectory).TrimEnd('\\')),
+            ("%ProgramFiles%", Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)),
+            ("%ProgramFiles(x86)%", Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)),
+        };
+
+        private static string FullPath(string path)
+        {
+            foreach ((string name, string folder) in Folders)
+                if (path.StartsWith(name + "\\", StringComparison.OrdinalIgnoreCase)) return folder + path.Substring(name.Length);
+            return path;
         }
 
         public bool IsFor(string program) => string.Equals(Program, program, StringComparison.OrdinalIgnoreCase);
@@ -107,6 +127,9 @@ namespace Roda.Machines
 
         /// <summary>The rules for every program that open or close only some ports or addresses: no program's line can show them.</summary>
         public IEnumerable<FirewallRule> ForEveryProgramInPart => Rules.Where(r => r.Program == null && r.Limited);
+
+        /// <summary>The rules that may be for any program, as Roda cannot tell which file they name.</summary>
+        public IEnumerable<FirewallRule> ForUnknownPrograms => Rules.Where(r => r.ProgramUnknown);
 
         // ---- what the rules come to --------------------------------------------------------------------------------------
 
@@ -175,6 +198,10 @@ namespace Roda.Machines
         /// <summary>The other kinds of network where the program gets through as well once the change has turned rules off.</summary>
         public NetworkKinds OpensElsewhere(FirewallChange change) =>
             Without(change.TurnsOff).OpenOn(change.Program, change.Incoming) & ~OpenOn(change.Program, change.Incoming) & ~Now;
+
+        /// <summary>After a change that failed: some of the rules of others did go off, or on again.</summary>
+        public bool HasPartOf(FirewallChange change) =>
+            change.TurnsOff.Any(r => TurnedOff.Any(t => t.Id == r.Id)) || change.TurnsBackOn.Any(r => Rules.Any(t => t.Id == r.Id));
 
         private ProgramFirewall Without(IReadOnlyList<FirewallRule> rules) => this with { Rules = Rules.Except(rules).ToList() };
 
@@ -324,9 +351,7 @@ namespace Roda.Machines
             $old = @()
             try { $old = @(Get-NetFirewallRule -Group $group | Where-Object { $_.Direction -eq $direction -and $forPath -contains $_.InstanceID }) }
             catch { if ($_.CategoryInfo.Category -ne 'ObjectNotFound') { throw } }
-            if ($action -ne 'Clear') {
-                $null = New-NetFirewallRule -DisplayName ('Roda: ' + [IO.Path]::GetFileName($path)) -Group $group -Direction $direction -Action $action -Program $path -Profile $kinds
-            }
+            # first the rules of others: an Allow made before a block that then stays on would open the program on a later day
             foreach ($rule in $others) {
                 $record = $machine.CreateSubKey($recordKey)
                 if ($turnOff.Count -gt 0) {
@@ -336,6 +361,9 @@ namespace Roda.Machines
                     $rule | Enable-NetFirewallRule
                     $record.DeleteValue($rule.InstanceID)
                 }
+            }
+            if ($action -ne 'Clear') {
+                $null = New-NetFirewallRule -DisplayName ('Roda: ' + [IO.Path]::GetFileName($path)) -Group $group -Direction $direction -Action $action -Program $path -Profile $kinds
             }
             foreach ($rule in $old) { $rule | Remove-NetFirewallRule }
             """;

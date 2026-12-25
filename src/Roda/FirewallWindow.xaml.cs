@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
@@ -84,7 +85,7 @@ namespace Roda
                     says.Add(string.Format(AutoTranslate.Text(
                         rule.FromPolicy ? "the rule \"{0}\" blocks it. A company policy made it, so Roda cannot turn it off."
                         : rule.Program == null ? "the rule \"{0}\" blocks it. It is for every program, so Roda does not turn it off."
-                        : "the rule \"{0}\" blocks it."), rule.Name));
+                        : "the rule \"{0}\" blocks it."), OnOneLine(rule.Name)));
                 }
                 if (open != NetworkKinds.None && open != NetworkKinds.All) says.Add(string.Format(AutoTranslate.Text("only on {0} networks."), KindsText(open)));
                 if (_firewall.Answer(Path, incoming) == FirewallAnswer.Part) says.Add(AutoTranslate.Text("only in part, as a rule names ports, addresses, users or the like."));
@@ -126,6 +127,14 @@ namespace Roda
         private static string KindsText(NetworkKinds kinds) =>
             string.Join(AutoTranslate.Text(" and "), new[] { (NetworkKinds.Private, "private"), (NetworkKinds.Public, "public"), (NetworkKinds.Domain, "company") }
                 .Where(k => kinds.HasFlag(k.Item1)).Select(k => AutoTranslate.Text(k.Item2)));
+
+        // a rule's name is whatever its maker wrote
+        private static string OnOneLine(string name)
+        {
+            const int most = 80;
+            name = Regex.Replace(name, @"[\s\p{Cc}\p{Cf}]+", " ").Trim();
+            return name.Length <= most ? name : name.Substring(0, most) + "...";
+        }
 
         private async Task ListAsync()
         {
@@ -187,10 +196,14 @@ namespace Roda
             if (now.Any(p => !p.LocalRules)) warnings.Add(AutoTranslate.Text("A company policy decides here. Rules made on this PC do not count, Roda's neither."));
             if (now.Any(p => p.NothingIn)) warnings.Add(AutoTranslate.Text("The firewall is set to let nothing in from outside, whatever the rules say."));
             var general = firewall.ForEveryProgramInPart.Select(r => r.Name).Distinct().ToList();
-            if (general.Count > 0) warnings.Add(string.Format(AutoTranslate.Text("Rules for every program at once, for some ports or addresses, are not in the switches: {0}."), string.Join(", ", general.Take(3)) + (general.Count > 3 ? ", ..." : "")));
+            if (general.Count > 0) warnings.Add(string.Format(AutoTranslate.Text("Rules for every program at once, for some ports or addresses, are not in the switches: {0}."), FirstOf(general)));
+            var unknown = firewall.ForUnknownPrograms.Select(r => r.Name).Distinct().ToList();
+            if (unknown.Count > 0) warnings.Add(string.Format(AutoTranslate.Text("Roda cannot tell which program these rules are for, so they are not in the switches: {0}."), FirstOf(unknown)));
             Warning.Text = string.Join("\n", warnings);
             Warning.Visibility = warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        private static string FirstOf(List<string> names) => string.Join(", ", names.Take(3).Select(OnOneLine)) + (names.Count > 3 ? ", ..." : "");
 
         private async void Switch(Row row, bool incoming, bool on)
         {
@@ -212,6 +225,7 @@ namespace Roda
                 Say(firewall);
                 foreach (Row r in ((ListCollectionView)Items.ItemsSource).SourceCollection) r.Firewall = firewall;
                 said = made == null ? "You answered No, so nothing was changed."
+                    : made == false && change != null && firewall.HasPartOf(change) ? "Windows did not make all of the change. The switch shows what counts."
                     : made == false ? "Windows did not make the change. The switch shows what counts."
                     : row.IsOn(incoming) != on ? "The change was made, but something else in the firewall still decides. The switch shows what counts."
                     : "";
@@ -236,13 +250,14 @@ namespace Roda
         private Task<bool> AskAsync(string program, ProgramFirewall firewall, FirewallChange change)
         {
             bool one = change.TurnsOff.Count == 1;
+            program = OnOneLine(program);
             string text = one
-                ? string.Format(AutoTranslate.Text("The rule \"{0}\" blocks it. Roda did not make that rule. It will be turned off, not deleted. Switch {1} off again, and the rule is back on."), change.TurnsOff[0].Name, program)
+                ? string.Format(AutoTranslate.Text("The rule \"{0}\" blocks it. Roda did not make that rule. It will be turned off, not deleted. Switch {1} off again, and the rule is back on."), OnOneLine(change.TurnsOff[0].Name), program)
                 : string.Format(AutoTranslate.Text("{0} rules block it: {1}. Roda did not make those rules. They will be turned off, not deleted. Switch {2} off again, and the rules are back on."),
-                    change.TurnsOff.Count, string.Join(", ", change.TurnsOff.Select(r => string.Format(AutoTranslate.Text("\"{0}\""), r.Name))), program);
+                    change.TurnsOff.Count, string.Join(", ", change.TurnsOff.Select(r => string.Format(AutoTranslate.Text("\"{0}\""), OnOneLine(r.Name)))), program);
             NetworkKinds elsewhere = firewall.OpensElsewhere(change);
-            // out is open everywhere when no rule stops it; that a program can be reached at a café too has to be said
-            if (change.Incoming && elsewhere != NetworkKinds.None) text += " " + string.Format(AutoTranslate.Text("With the rule off it can be reached on {0} networks too."), KindsText(elsewhere));
+            if (elsewhere != NetworkKinds.None)
+                text += " " + string.Format(AutoTranslate.Text(change.Incoming ? "While {0} is on, it can be reached on {1} networks too." : "While {0} is on, it can go online on {1} networks too."), program, KindsText(elsewhere));
             Line.Step("Waiting for your answer...");
             return _ask(this, string.Format(AutoTranslate.Text(change.Incoming ? "Let {0} be reached?" : "Let {0} go online?"), program), text,
                 AutoTranslate.Text(one ? "Turn the rule off" : "Turn the rules off"));

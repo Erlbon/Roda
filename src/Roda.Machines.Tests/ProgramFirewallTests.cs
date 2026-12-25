@@ -126,6 +126,28 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void The_persons_own_environment_does_not_say_which_program_a_rule_is_for()
+        {
+            const string own = "RodaTestFolder", windows = "ProgramFiles(x86)";
+            string before = Environment.GetEnvironmentVariable(windows), folder = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            try
+            {
+                Environment.SetEnvironmentVariable(own, @"D:\Games\Old game");
+                Environment.SetEnvironmentVariable(windows, @"D:\Games\Old game");
+                var firewall = Firewall(Home, Rule("Block", "In", $@"App=%{own}%\game.exe"), Rule("Block", "In", $@"App=%{windows}%\game.exe"));
+
+                Assert.Empty(firewall.BlockedBy(Game, true));
+                Assert.Single(firewall.BlockedBy(folder + @"\game.exe", true));
+                Assert.False(Assert.Single(firewall.ForUnknownPrograms).CanBeTurnedOff);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(own, null);
+                Environment.SetEnvironmentVariable(windows, before);
+            }
+        }
+
+        [Fact]
         public void A_company_policys_block_stays()
         {
             string block = Rule("Block", "In", "App=" + Game);
@@ -261,11 +283,12 @@ namespace Roda.Machines.Tests
 
             public ProgramFirewall Read() => Firewall(Home).WithRulesOf(_machine);
 
-            public string Apply(FirewallChange change)
+            /// <summary>fails: a command that goes wrong here, in the way the text says.</summary>
+            public string Apply(FirewallChange change, string fails = "")
             {
                 const string machine = "[Microsoft.Win32.Registry]::LocalMachine";
                 string own = $"[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('{_path}', $true)", script = ProgramFirewall.Script(change);
-                return RunScript($"$machine = {own}\n" + Commands.Replace("RULES", Rules) + script.Replace(machine, own)).Last();
+                return RunScript($"$machine = {own}\n" + Commands.Replace("RULES", Rules) + fails + "\n" + script.Replace(machine, own)).Last();
             }
 
             public void Dispose()
@@ -316,6 +339,21 @@ namespace Roda.Machines.Tests
             Assert.Equal("exit: 0", windows.Apply(off));
             Assert.Equal(now, windows["{a}"]);
             Assert.Equal(FirewallAnswer.No, windows.Read().Answer(Game, true));
+        }
+
+        [Theory]
+        [InlineData("function Disable-NetFirewallRule { process { throw 'no' } }", 0)]
+        [InlineData("function Disable-NetFirewallRule { process { if ($_.InstanceID -eq '{b}') { throw 'no' }; Set-Active $_.InstanceID 'TRUE' 'FALSE' } }", 1)]
+        [InlineData("function New-NetFirewallRule { throw 'no' }", 2)]
+        public void A_change_that_fails_leaves_no_Allow_behind_and_what_went_off_is_known(string fails, int wentOff)
+        {
+            using var windows = new MadeUpWindows(("{a}", Rule("Block", "In", "Protocol=6|App=" + Game)), ("{b}", Rule("Block", "In", "Protocol=17|App=" + Game)));
+            var change = windows.Read().Plan(Game, true, on: true);
+
+            Assert.Equal("exit: 1", windows.Apply(change, fails));
+            Assert.Equal(new[] { "{a}", "{b}" }, windows.Ids.OrderBy(id => id));
+            Assert.Equal(wentOff, windows.Read().TurnedOff.Count);
+            Assert.Equal(wentOff > 0, windows.Read().HasPartOf(change));
         }
 
         [Fact]
