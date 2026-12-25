@@ -563,7 +563,7 @@ namespace Roda.FeatureDesktops
                 IntPtr large = LargeOf(d);
                 bool? playing = null;
                 string path = Native.ProgramPath(hwnd, out _);
-                MediaSession s = _media?.Snapshot.FirstOrDefault(x => path != null && OnePlayer.Belongs(x.AppId, path, _programs) && (x.Playing || x.Paused));
+                Roda.Common.MediaSession s = _media?.Snapshot.FirstOrDefault(x => path != null && OnePlayer.Belongs(x.AppId, path, _programs) && (x.Playing || x.Paused));
                 if (s != null) playing = s.Playing;
                 string state = ProgramFigures.StateLine(new ProgramState
                 {
