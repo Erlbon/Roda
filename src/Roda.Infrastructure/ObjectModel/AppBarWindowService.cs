@@ -55,7 +55,9 @@ namespace Roda.Infrastructure.ObjectModel
             HandleSettingChange(e.PropertyName);
         }
 
-        private void WindowManager_TaskbarCreated(object sender, EventArgs e)
+        private void WindowManager_TaskbarCreated(object sender, EventArgs e) => MakeWindowsAgain();
+
+        protected void MakeWindowsAgain()
         {
             if (!EnableService) return;
             HandleEnableServiceChanged(false);
