@@ -3,9 +3,11 @@
 // on temporary folders, with only its Lock-Folder swapped for a plain CreateDirectory (a test is not an administrator,
 // so the real ACL work and the GitHub download are not run here).
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -118,6 +120,42 @@ namespace Roda.Settings.Tests
             using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{elsewhere}\"") { CreateNoWindow = true, UseShellExecute = false }))
                 p.WaitForExit();
             try { Assert.Contains("a link", ProtectedFolder.WhyNot(Path.Combine(link, "python.exe"), root, _ => null)); }
+            finally { Directory.Delete(link); }
+        }
+
+        // ---- a folder for what an administrator step keeps ----
+
+        [Fact]
+        public void TheRightsOfALockedFolder_LetEveryoneReadAndOnlyAdministratorsWrite()
+        {
+            var rights = ProtectedFolder.LockedRights();
+            var rules = rights.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToList();
+            Assert.True(rights.AreAccessRulesProtected);
+            Assert.Null(ProtectedFolder.AccessProblem((SecurityIdentifier)rights.GetOwner(typeof(SecurityIdentifier)),
+                rules.Select(r => ((SecurityIdentifier)r.IdentityReference, (int)r.FileSystemRights, true))));
+            Assert.Contains(rules, r => r.IdentityReference.Equals(Users) && r.FileSystemRights.HasFlag(FileSystemRights.Read));
+        }
+
+        [Fact]
+        public void Locked_MakesTheFolder_ButDoesNotUseOneThatOthersCanWriteOrThatIsALink()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            var locked = new List<string>();
+            void Lock(string f) { locked.Add(f); Directory.CreateDirectory(f); }
+            string Problem(string f) => locked.Contains(f) ? null : "writable by somebody";
+
+            Assert.Equal(Path.Combine(root, "List"), ProtectedFolder.Locked("List", root, Problem, Lock));
+            Assert.Equal(new[] { root, Path.Combine(root, "List") }, locked);
+
+            // there first, made by somebody else: not used, and not made to look right
+            Directory.CreateDirectory(Path.Combine(root, "Theirs"));
+            Assert.Throws<IOException>(() => ProtectedFolder.Locked("Theirs", root, Problem, Lock));
+            Assert.DoesNotContain(Path.Combine(root, "Theirs"), locked);
+
+            string link = Path.Combine(root, "Link");
+            using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{_temp}\"") { CreateNoWindow = true, UseShellExecute = false }))
+                p.WaitForExit();
+            try { Assert.Contains("a link", Assert.Throws<IOException>(() => ProtectedFolder.Locked("Link", root, _ => null, Lock)).Message); }
             finally { Directory.Delete(link); }
         }
 

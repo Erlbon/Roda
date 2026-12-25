@@ -105,6 +105,7 @@
                                 <!-- the name searchStr is used by the theme's clear-button style -->
                                 <TextBox Style="{StaticResource SearchTextBox}"
                                          Name="searchStr"
+                                         AutomationProperties.Name="Search"
                                          TextChanged="searchStr_TextChanged"
                                          PreviewKeyDown="searchStr_PreviewKeyDown"
                                          PreviewLostKeyboardFocus="searchStr_PreviewLostKeyboardFocus" />
