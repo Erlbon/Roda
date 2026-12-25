@@ -91,7 +91,8 @@ namespace Roda.Common
 
         private static Rect ToRect(System.Drawing.Rectangle r) => new Rect(r.Left, r.Top, r.Width, r.Height);
 
-        private static void Fit(Window window)
+        /// <summary>Puts a shown window wholly inside its screen's work area.</summary>
+        public static void Fit(Window window)
         {
             if (window.WindowState != WindowState.Normal) return;
             IntPtr handle = new WindowInteropHelper(window).Handle;

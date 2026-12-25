@@ -41,6 +41,7 @@ namespace Roda.MenuBarExtensions
                 if (e.OriginalSource == _item) await _flyout.ReadAsync();
             };
             _flyout.Read += Show;
+            _flyout.ScreensRequested += () => { _item.IsSubmenuOpen = false; ScreensWindow.ShowOne(); };
             var menu = new Menu { Items = { _item } };
             menu.SetResourceReference(StyleProperty, "RodaMenuBarMainContainerStyle");
             Content = menu;

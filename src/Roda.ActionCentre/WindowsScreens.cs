@@ -1,0 +1,218 @@
+// Roda addition (25 Dec 2026, 4276A). Licensed under the Apache License 2.0, like the rest of this tree.
+// The screens as Windows has them, read and set. Places, resolutions and refresh rates go to Windows in one call, so they
+// change together or not at all. Scale has no official call: how it is read and set, and that a change goes in as one list
+// of all the screens, follow DisplayProfileManager (MIT, see THIRD-PARTY-NOTICES.md).
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32;
+using static Roda.ActionCentre.DisplayConfig;
+
+namespace Roda.ActionCentre
+{
+    public sealed class WindowsScreens : IScreenControl
+    {
+        /// <summary>One picture on the desktop and the outputs it goes to: more than one when two screens show the same.</summary>
+        private sealed record Picture(string Id, string Name, string Device, List<int> Paths);
+
+        public List<LiveScreen> Read()
+        {
+            if (Active() is not { } active) return null;
+            var screens = new List<LiveScreen>();
+            foreach (Picture picture in Pictures(active.Paths))
+            {
+                PATH path = active.Paths[picture.Paths[0]];
+                if (path.source.modeIndex >= active.Modes.Length) return null;
+                MODE at = active.Modes[path.source.modeIndex];
+                int hz = CurrentHz(picture.Device);
+                (List<int> scales, int scale) = Scale(path);
+                List<ScreenMode> modes = Modes(picture.Device);
+                var now = new ScreenMode(at.width, at.height, hz);
+                if (!modes.Contains(now)) modes.Add(now);
+                screens.Add(new LiveScreen(new ScreenState(picture.Id, picture.Name, at.x, at.y, at.width, at.height, hz, scale, Hdr(path.target)), modes, scales));
+            }
+            return screens;
+        }
+
+        public int Place(IReadOnlyList<ScreenState> screens)
+        {
+            if (Active() is not { } active) return ERROR_GEN_FAILURE;
+            foreach (Picture picture in Pictures(active.Paths))
+            {
+                ScreenState wanted = screens.FirstOrDefault(s => s.Id == picture.Id);
+                uint index = active.Paths[picture.Paths[0]].source.modeIndex;
+                if (wanted == null || index >= active.Modes.Length) return ERROR_GEN_FAILURE;
+                ref MODE mode = ref active.Modes[index];
+                bool resized = mode.width != wanted.Width || mode.height != wanted.Height;
+                if (resized || CurrentHz(picture.Device) != wanted.Hz)
+                    foreach (int i in picture.Paths)
+                    {
+                        ref TARGET target = ref active.Paths[i].target;
+                        target.modeIndex = NO_MODE;   // Windows finds the screen's own timing nearest to the rate, and refuses when there is none
+                        target.refresh = new RATIONAL { numerator = (uint)wanted.Hz, denominator = 1 };
+                        target.scanLineOrdering = PROGRESSIVE;
+                        if (resized) target.scaling = SCALING_PREFERRED;
+                    }
+                (mode.width, mode.height, mode.x, mode.y) = (wanted.Width, wanted.Height, wanted.X, wanted.Y);
+            }
+            int error = Set(active.Paths, active.Modes, SDC_VALIDATE);
+            return error != 0 ? error : Set(active.Paths, active.Modes, SDC_APPLY);
+        }
+
+        public void PlaceSaved() => SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_USE_DATABASE_CURRENT);
+
+        public int Save() => Active() is { } active ? Set(active.Paths, active.Modes, SDC_APPLY | SDC_SAVE_TO_DATABASE) : ERROR_GEN_FAILURE;
+
+        public bool SetScale(string id, int percent)
+        {
+            if (Find(id) is not { } path) return false;
+            var asked = new SCALE_GET { header = Header(GET_SCALE, Marshal.SizeOf<SCALE_GET>(), path.source.adapter, path.source.id) };
+            if (DisplayConfigGetDeviceInfo(ref asked) != 0) return false;
+            if (!Scales(asked.min, asked.now, asked.max).Offered.Contains(percent)) return false;
+            var set = new VALUE { header = Header(SET_SCALE, Marshal.SizeOf<VALUE>(), path.source.adapter, path.source.id), value = Array.IndexOf(ScaleSteps, percent) + asked.min };
+            return DisplayConfigSetDeviceInfo(ref set) == 0 && Scale(path).Now == percent;
+        }
+
+        public bool SetHdr(string id, bool on)
+        {
+            if (Find(id) is not { } path) return false;
+            var info = new WindowsScreenColours.ADVANCED_COLOR_2 { header = Header(15, Marshal.SizeOf<WindowsScreenColours.ADVANCED_COLOR_2>(), path.target.adapter, path.target.id) };
+            int question = WindowsScreenColours.DisplayConfigGetDeviceInfo(ref info) == 0 ? SET_HDR : SET_ADVANCED_COLOUR;
+            var set = new VALUE { header = Header(question, Marshal.SizeOf<VALUE>(), path.target.adapter, path.target.id), value = on ? 1 : 0 };
+            return DisplayConfigSetDeviceInfo(ref set) == 0;
+        }
+
+        // ---- which screen is which ----
+
+        private static PATH? Find(string id)
+        {
+            if (Active() is not { } active) return null;
+            Picture picture = Pictures(active.Paths).Find(p => p.Id == id);
+            return picture == null ? null : active.Paths[picture.Paths[0]];
+        }
+
+        private static List<Picture> Pictures(PATH[] paths)
+        {
+            string[] devices = paths.Select(Device).ToArray();
+            var monitors = paths.Select((p, i) => Monitor(p, devices[i] ?? "")).ToList();
+            List<string> ids = Identities(monitors.Select(m => (m.Path, Edid(m.Path))).ToList());
+            return Enumerable.Range(0, paths.Length).Where(i => devices[i] != null).GroupBy(i => devices[i])
+                .Select(g => new Picture(string.Join(" + ", g.Select(i => ids[i])), string.Join(" + ", g.Select(i => monitors[i].Name)), g.Key, g.ToList())).ToList();
+        }
+
+        /// <summary>Each monitor's own identity: maker, model and serial number from what the monitor tells about itself, so it is the
+        /// same screen on another cable. Two that say the same, and one that says nothing, are known by where they are connected.</summary>
+        internal static List<string> Identities(IReadOnlyList<(string Path, byte[] Edid)> monitors)
+        {
+            List<string> own = monitors.Select(m => OwnIdentity(m.Edid)).ToList();
+            return monitors.Select((m, i) => own[i] == null ? m.Path : own.Count(o => o == own[i]) > 1 ? own[i] + " " + m.Path : own[i]).ToList();
+        }
+
+        private static string OwnIdentity(byte[] edid)
+        {
+            if (edid == null || edid.Length < 128) return null;
+            string id = Convert.ToHexString(edid, 8, 8);   // maker, model and serial number
+            for (int at = 54; at <= 108; at += 18)   // four blocks of text and timings; the serial number as text has the mark FF
+                if (edid[at] == 0 && edid[at + 1] == 0 && edid[at + 3] == 0xFF) id += " " + Encoding.ASCII.GetString(edid, at + 5, 13).Trim();
+            return id;
+        }
+
+        private static byte[] Edid(string monitorPath)
+        {
+            string[] part = monitorPath.Split('#');   // \\?\DISPLAY#GSM5B08#5&2d2b6b37&0&UID4353#{...}
+            if (part.Length < 3) return null;
+            using RegistryKey key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Enum\DISPLAY\{part[1]}\{part[2]}\Device Parameters");
+            return key?.GetValue("EDID") as byte[];
+        }
+
+        // ---- resolution and refresh rate ----
+
+        private static List<ScreenMode> Modes(string device)
+        {
+            var modes = new HashSet<ScreenMode>();
+            var mode = NewDevMode();
+            for (int i = 0; EnumDisplaySettingsEx(device, i, ref mode, 0); i++)
+                if (mode.bitsPerPixel == 32 && (mode.displayFlags & DM_INTERLACED) == 0) modes.Add(new ScreenMode(mode.width, mode.height, mode.hz));
+            return modes.ToList();
+        }
+
+        private static int CurrentHz(string device)
+        {
+            var mode = NewDevMode();
+            return EnumDisplaySettingsEx(device, ENUM_CURRENT_SETTINGS, ref mode, 0) ? mode.hz : 0;
+        }
+
+        private static DEVMODE NewDevMode() => new DEVMODE { size = (ushort)Marshal.SizeOf<DEVMODE>() };
+
+        private static int Set(PATH[] paths, MODE[] modes, uint flags) => SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, SDC_USE_SUPPLIED_DISPLAY_CONFIG | flags);
+
+        // ---- scale ----
+
+        private static readonly int[] ScaleSteps = { 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500 };
+
+        private static (List<int> Offered, int Now) Scale(PATH path)
+        {
+            var asked = new SCALE_GET { header = Header(GET_SCALE, Marshal.SizeOf<SCALE_GET>(), path.source.adapter, path.source.id) };
+            return DisplayConfigGetDeviceInfo(ref asked) == 0 ? Scales(asked.min, asked.now, asked.max) : Scales(1, 0, 0);
+        }
+
+        /// <summary>Windows counts scales as steps up and down from the one it recommends for the screen; the lowest is 100 %. An
+        /// answer that does not fit the steps we know gives none, and 0 for the scale.</summary>
+        internal static (List<int> Offered, int Now) Scales(int min, int now, int max)
+        {
+            int recommended = -min;
+            if (min > 0 || max < 0 || recommended + max >= ScaleSteps.Length) return (new List<int>(), 0);
+            return (ScaleSteps.Take(recommended + max + 1).ToList(), ScaleSteps[recommended + Math.Clamp(now, min, max)]);
+        }
+
+        // ---- HDR ----
+
+        /// <summary>Null when the screen has none, or Windows does not let it be used. The newer question first (Windows 11).</summary>
+        private static bool? Hdr(TARGET target)
+        {
+            var info2 = new WindowsScreenColours.ADVANCED_COLOR_2 { header = Header(15, Marshal.SizeOf<WindowsScreenColours.ADVANCED_COLOR_2>(), target.adapter, target.id) };
+            if (WindowsScreenColours.DisplayConfigGetDeviceInfo(ref info2) == 0)
+                return (info2.value & HDR_SUPPORTED) != 0 && (info2.value & LIMITED) == 0 ? (info2.value & HDR_ON) != 0 : null;
+            var info = new WindowsScreenColours.ADVANCED_COLOR { header = Header(9, Marshal.SizeOf<WindowsScreenColours.ADVANCED_COLOR>(), target.adapter, target.id) };
+            if (WindowsScreenColours.DisplayConfigGetDeviceInfo(ref info) != 0) return null;
+            return (info.value & ADVANCED_SUPPORTED) != 0 && (info.value & LIMITED) == 0 ? (info.value & ADVANCED_ON) != 0 : null;
+        }
+
+        private const uint ADVANCED_SUPPORTED = 1, ADVANCED_ON = 2, LIMITED = 8, HDR_SUPPORTED = 16, HDR_ON = 32;
+        private const int GET_SCALE = -3, SET_SCALE = -4, SET_ADVANCED_COLOUR = 10, SET_HDR = 16;
+
+        private const uint SDC_USE_DATABASE_CURRENT = 0x0F, SDC_USE_SUPPLIED_DISPLAY_CONFIG = 0x20, SDC_VALIDATE = 0x40, SDC_APPLY = 0x80, SDC_SAVE_TO_DATABASE = 0x200;
+        private const uint NO_MODE = 0xFFFFFFFF, PROGRESSIVE = 1, SCALING_PREFERRED = 128;
+        private const uint DM_INTERLACED = 2;
+        private const int ENUM_CURRENT_SETTINGS = -1, ERROR_GEN_FAILURE = 31;
+
+        [StructLayout(LayoutKind.Sequential)] private struct SCALE_GET { public HEADER header; public int min, now, max; }
+        [StructLayout(LayoutKind.Sequential)] private struct VALUE { public HEADER header; public int value; }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct DEVMODE
+        {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string deviceName;
+            public ushort specVersion, driverVersion, size, driverExtra;
+            public uint fields;
+            public int x, y;
+            public uint orientation, fixedOutput;
+            public short color, duplex, yResolution, ttOption, collate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string formName;
+            public ushort logPixels;
+            public uint bitsPerPixel;
+            public int width, height;
+            public uint displayFlags;
+            public int hz;
+            public uint icmMethod, icmIntent, mediaType, ditherType, reserved1, reserved2, panningWidth, panningHeight;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplaySettingsExW")] private static extern bool EnumDisplaySettingsEx(string device, int number, ref DEVMODE mode, uint flags);
+        [DllImport("user32.dll")] private static extern int SetDisplayConfig(uint paths, [In] PATH[] path, uint modes, [In] MODE[] mode, uint flags);
+        [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref SCALE_GET info);
+        [DllImport("user32.dll")] private static extern int DisplayConfigSetDeviceInfo(ref VALUE info);
+    }
+}

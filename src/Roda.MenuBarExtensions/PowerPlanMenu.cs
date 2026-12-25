@@ -111,7 +111,7 @@ namespace Roda.MenuBarExtensions
 
         /// <summary>A button that acts when the mouse is released. A pressed button takes the mouse, and inside a menu's flyout that closes the flyout before the click
         /// completes, so the button never fires (the Keep awake row has the same cure). The keyboard still presses it.</summary>
-        private static void OnRelease(Button button, Action act)
+        internal static void OnRelease(Button button, Action act)
         {
             button.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
             button.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };

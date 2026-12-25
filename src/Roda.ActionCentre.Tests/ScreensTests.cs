@@ -1,0 +1,267 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using Xunit;
+
+namespace Roda.ActionCentre.Tests
+{
+    /// <summary>4276A, on made-up screens: where a screen can stand, and above all that a change comes back when nobody keeps it.</summary>
+    public class ScreensTests : IDisposable
+    {
+        private readonly string _folder = Directory.CreateTempSubdirectory("roda-screens-").FullName;
+        private string Note => Path.Combine(_folder, "screens-note.json");
+
+        public void Dispose() => Directory.Delete(_folder, true);
+
+        private static ScreenState Screen(string id, int x, int y, int width = 1920, int height = 1080, int scale = 100, bool? hdr = null) => new ScreenState(id, id, x, y, width, height, 60, scale, hdr);
+
+        private static (int, int) At(List<ScreenState> screens, string id) => screens.Where(s => s.Id == id).Select(s => (s.X, s.Y)).Single();
+
+        /// <summary>Screens that take what they are given. Windows' saved places are apart from what shows, as in Windows; scale and HDR are saved at once.</summary>
+        private sealed class FakeScreens : IScreenControl
+        {
+            public List<ScreenState> Now, Saved;
+            public int Error;
+            public bool RefusesScale;
+            public Action<string> OnGuard = _ => { };
+
+            public FakeScreens(params ScreenState[] screens) { Now = screens.ToList(); Saved = screens.ToList(); }
+
+            public List<LiveScreen> Read() => Now.Select(s => new LiveScreen(s, new List<ScreenMode>(), new List<int>())).ToList();
+
+            public int Place(IReadOnlyList<ScreenState> screens)
+            {
+                if (Error == 0) Take(screens);
+                return Error;
+            }
+
+            public void PlaceSaved() => Take(Saved);
+            public int Save() { Saved = Now.ToList(); return 0; }
+            public bool SetScale(string id, int percent) => !RefusesScale && Change(id, s => s with { Scale = percent });
+            public bool SetHdr(string id, bool on) => Change(id, s => s with { Hdr = on });
+
+            private void Take(IReadOnlyList<ScreenState> places) =>
+                Now = Now.Select(s => places.FirstOrDefault(p => p.Id == s.Id) is { } p ? p with { Scale = s.Scale, Hdr = s.Hdr } : s).ToList();
+
+            private bool Change(string id, Func<ScreenState, ScreenState> to)
+            {
+                Now = Now.Select(s => s.Id == id ? to(s) : s).ToList();
+                return true;
+            }
+        }
+
+        private ScreenChange Change(FakeScreens screens, double seconds = 60) =>
+            new ScreenChange(screens, Note, id => { screens.OnGuard(id); return true; }, TimeSpan.FromSeconds(seconds));
+
+        private static readonly ScreenState Left = Screen("left", 0, 0, 2560, 1440, 125, false), Right = Screen("right", 2560, 0);
+        private static readonly List<ScreenState> Wanted = new List<ScreenState> { Left with { Width = 1920, Height = 1080, Scale = 100, Hdr = true }, Right with { X = 1920 } };
+
+        // ---- the way back ----
+
+        [Fact]
+        public void A_change_nobody_keeps_goes_back_by_itself()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens, 0.2);
+            using var up = new ManualResetEventSlim();
+            bool? back = null;
+            change.TimeUp += b => { back = b; up.Set(); };
+
+            Assert.Equal("", change.Try(Wanted));
+            Assert.Equal(Wanted, screens.Now);
+            Assert.Equal(new[] { Left, Right }, screens.Saved);   // until it is kept, a restart brings the old places back
+
+            Assert.True(up.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(back);
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+            Assert.False(change.Waiting);
+            Assert.False(File.Exists(Note));
+        }
+
+        [Fact]
+        public void A_kept_change_is_saved_and_stays_and_the_next_one_goes_back_to_it()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens);
+            change.Try(Wanted);
+            Assert.Equal("", change.Keep());
+            Assert.Null(change.GoBack());
+            Assert.Equal(Wanted, screens.Now);
+            Assert.Equal(Wanted.Select(s => s.X), screens.Saved.Select(s => s.X));
+
+            change.Try(new List<ScreenState> { Left, Right });
+            Assert.True(change.GoBack());
+            Assert.Equal(Wanted, screens.Now);
+        }
+
+        [Fact]
+        public void What_Windows_does_not_take_is_said_and_the_rest_still_goes_back()
+        {
+            var screens = new FakeScreens(Left, Right) { Error = 87 };
+            ScreenChange change = Change(screens);
+            Assert.Contains("87", change.Try(Wanted));
+            Assert.False(change.Waiting);
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+            Assert.False(File.Exists(Note));
+
+            screens.Error = 0;
+            screens.RefusesScale = true;
+            Assert.Contains("100 %", change.Try(Wanted));
+            Assert.True(change.Waiting);
+            Assert.Equal(125, screens.Now[0].Scale);
+            Assert.True(change.GoBack());
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+        }
+
+        [Fact]
+        public void With_a_screen_pulled_out_meanwhile_the_others_go_back()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens);
+            change.Try(Wanted);
+            screens.Now.RemoveAt(1);
+            Assert.False(change.GoBack());   // not all is as it was, and the window says so
+            Assert.Equal(new[] { Left }, screens.Now);
+        }
+
+        [Fact]
+        public void When_Windows_has_saved_other_places_the_ones_from_before_come_back()
+        {
+            var screens = new FakeScreens(Left, Right) { Saved = { [1] = Right with { X = -1920 } } };
+            ScreenChange change = Change(screens);
+            change.Try(Wanted);
+            Assert.True(change.GoBack());
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+        }
+
+        [Fact]
+        public void Nothing_is_changed_when_the_second_copy_of_Roda_does_not_start()
+        {
+            var screens = new FakeScreens(Left, Right);
+            var change = new ScreenChange(screens, Note, _ => false, TimeSpan.FromSeconds(60));
+            Assert.NotEqual("", change.Try(Wanted));
+            Assert.False(change.Waiting);
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+        }
+
+        [Fact]
+        public void The_second_copy_puts_the_screens_back_when_Roda_is_gone_or_stands_still()
+        {
+            foreach (bool gone in new[] { true, false })
+            {
+                var screens = new FakeScreens(Left, Right);
+                string id = null;
+                screens.OnGuard = change => id = change;
+                ScreenChange roda = Change(screens);
+                roda.Try(Wanted);
+
+                ScreenChange.Guard(screens, Note, id, wait => { Thread.Sleep(1); return gone; }, gone ? TimeSpan.FromMinutes(1) : TimeSpan.FromMilliseconds(50));
+                Assert.Equal(new[] { Left, Right }, screens.Now);
+                Assert.NotEqual("", roda.Keep());   // a Roda that wakes up again must not say that the change is kept
+            }
+        }
+
+        [Fact]
+        public void The_second_copy_leaves_a_kept_change_and_a_later_change_alone()
+        {
+            var screens = new FakeScreens(Left, Right);
+            var ids = new List<string>();
+            screens.OnGuard = ids.Add;
+            ScreenChange roda = Change(screens);
+            roda.Try(Wanted);
+            roda.Keep();
+            ScreenChange.Guard(screens, Note, ids[0], _ => true, TimeSpan.FromMinutes(1));
+            Assert.Equal(Wanted, screens.Now);
+
+            roda.Try(new List<ScreenState> { Left, Right });
+            ScreenChange.Guard(screens, Note, ids[0], _ => true, TimeSpan.FromMinutes(1));
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+            Assert.True(roda.Waiting);
+        }
+
+        // ---- where a screen can stand ----
+
+        [Theory]
+        [InlineData(3000, 40, 1920, 0)]        // apart, and nearly in line: beside, in line
+        [InlineData(1500, 300, 1920, 300)]     // over it: out at the nearest side, as far down as it was dropped
+        [InlineData(-2500, 0, -1920, 0)]
+        [InlineData(400, -900, 400, -1080)]
+        public void A_dropped_screen_ends_edge_to_edge(int x, int y, int atX, int atY)
+        {
+            var screens = new List<ScreenState> { Screen("a", 0, 0), Screen("b", 1920, 0) };
+            Assert.Equal((atX, atY), At(ScreenLayout.Drop(screens, "b", x, y, 60), "b"));
+        }
+
+        [Fact]
+        public void The_others_close_up_when_the_middle_one_is_dragged_away_and_the_main_screen_stays_at_zero()
+        {
+            var screens = new List<ScreenState> { Screen("a", -1920, 0), Screen("main", 0, 0), Screen("c", 1920, 0) };
+            List<ScreenState> after = ScreenLayout.Drop(screens, "main", 5000, 0, 60);
+            Assert.Equal(new[] { "a", "main", "c" }, after.Select(s => s.Id));
+            Assert.Equal((0, 0), At(after, "main"));
+            Assert.Equal((-3840, 0), At(after, "a"));
+            Assert.Equal((-1920, 0), At(after, "c"));
+        }
+
+        [Fact]
+        public void The_neighbour_follows_the_edge_of_a_screen_that_grows_or_shrinks()
+        {
+            var screens = new List<ScreenState> { Screen("a", 0, 0), Screen("b", 1920, 0) };
+            List<ScreenState> grown = ScreenLayout.Resize(screens, "a", new ScreenMode(3840, 2160, 60));
+            Assert.Equal((3840, 0), At(grown, "b"));
+            Assert.Equal((1280, 0), At(ScreenLayout.Resize(grown, "a", new ScreenMode(1280, 720, 60)), "b"));
+        }
+
+        [Fact]
+        public void The_arrow_keys_slide_a_screen_along_the_edge_and_take_it_to_the_other_side()
+        {
+            var screens = new List<ScreenState> { Screen("a", 0, 0), Screen("b", 1920, 30) };
+            List<ScreenState> up = ScreenLayout.Nudge(screens, "b", 0, -1);
+            Assert.Equal((1920, 10), At(up, "b"));
+            Assert.Equal((1920, 0), At(ScreenLayout.Nudge(up, "b", 0, -1), "b"));   // stops in line
+            Assert.Equal((-1920, 30), At(ScreenLayout.Nudge(screens, "b", -1, 0), "b"));
+            Assert.Equal((1920, 30), At(ScreenLayout.Nudge(screens, "b", 1, 0), "b"));
+        }
+
+        // ---- which screen is which, and what Windows says of its scale ----
+
+        [Fact]
+        public void A_monitor_is_known_by_itself_and_twins_by_where_they_are_connected()
+        {
+            byte[] Edid(byte model, string serial)
+            {
+                var edid = new byte[128];
+                edid[8] = 0x1E; edid[10] = model;
+                edid[54] = 1;   // a timing
+                edid[75] = 0xFF;
+                Encoding.ASCII.GetBytes((serial + "\n").PadRight(13)).CopyTo(edid, 77);
+                return edid;
+            }
+            List<string> ids = WindowsScreens.Identities(new[] { ("port 1", Edid(1, "A1")), ("port 2", Edid(2, "B")), ("port 3", Edid(2, "B")), ("port 4", (byte[])null) });
+            Assert.Equal(ids[0], WindowsScreens.Identities(new[] { ("port 9", Edid(1, "A1")) })[0]);
+            Assert.NotEqual(ids[0], WindowsScreens.Identities(new[] { ("port 1", Edid(1, "A2")) })[0]);
+            Assert.Equal(4, ids.Distinct().Count());
+            Assert.Equal("port 4", ids[3]);
+        }
+
+        [Fact]
+        public void Scales_are_counted_from_the_one_Windows_recommends()
+        {
+            (List<int> offered, int now) = WindowsScreens.Scales(-4, -1, 3);
+            Assert.Equal(175, now);
+            Assert.Equal(new[] { 100, 125, 150, 175, 200, 225, 250, 300 }, offered);
+            Assert.Equal(0, WindowsScreens.Scales(-4, 0, 20).Now);   // not the answer we know: no guess
+        }
+
+        [Fact]
+        public void A_saved_set_reads_back_as_it_was()
+        {
+            string text = ScreenSets.Text(new Dictionary<string, List<ScreenState>> { ["TV"] = Wanted });
+            Assert.True(ScreenSets.SameSetup(Wanted, ScreenSets.Read(text)["TV"]));
+            Assert.Empty(ScreenSets.Read("not a set"));
+        }
+    }
+}
