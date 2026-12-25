@@ -63,7 +63,7 @@ namespace Roda.MenuBarExtensions
         public SystemTrayIcon()
         {
             InitializeComponent();
-            Roda.Common.IconFrame.SetPlain(IconHit, true);   // Windows' own icons take no theme plate (Erlend, 16 Dec 2026)
+            Roda.Common.IconFrame.SetPlain(IconHit, true);   // Windows' own icons take no theme plate (the owner, 16 Dec 2026)
             Roda.Common.IconFrame.Attach(IconHit, IconHit);
             Roda.Common.IconFrame.MakeFocusable(IconHit, () => ClickFromKeyboard(MouseButton.Left), () => ClickFromKeyboard(MouseButton.Right));
         }

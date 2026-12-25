@@ -8,7 +8,7 @@ using Roda.VirtualDesktops;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// Roda addition (11 Dec 2026, 1629B; Erlend: "add switching to open windows by name"): the open windows for the
+    /// Roda addition (11 Dec 2026, 1629B; the owner: "add switching to open windows by name"): the open windows for the
     /// search fields, so typing a window's title or its program's name switches to it (an idea from LaunchyQt's Tasky
     /// plugin; Roda's own code). The same windows the app bar and RodaBar show (WindowWatcher: ManagedShell's list
     /// plus the classic taskbar rule), on every desktop, the most recently used first. UI thread only.

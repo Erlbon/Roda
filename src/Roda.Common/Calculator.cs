@@ -4,7 +4,7 @@ using System.Globalization;
 namespace Roda.Common
 {
     /// <summary>
-    /// Roda addition (11 Dec 2026, 1629B, "sums"): the search fields' calculator (Erlend: "I am thinking calc is a
+    /// Roda addition (11 Dec 2026, 1629B, "sums"): the search fields' calculator (the owner: "I am thinking calc is a
     /// given"). Typed straight into the search, no space first: "250*1,08", "(2+3)^2", "sqrt(2)", "=17/4". Roda's own
     /// code; Launchy (GPL) only showed that a launcher should answer sums.
     ///

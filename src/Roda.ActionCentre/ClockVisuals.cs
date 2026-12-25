@@ -13,7 +13,7 @@ namespace Roda.ActionCentre
 {
     public static class BigFaceGlide
     {
-        /// <summary>Sets the face pace times a second while it is on screen, so that its hands glide (Erlend, 9 Dec 2026:
+        /// <summary>Sets the face pace times a second while it is on screen, so that its hands glide (the owner, 9 Dec 2026:
         /// "why do the hands move like on a $10 timex"). Not at every frame the screen draws: that cost a quarter of a
         /// processor core (measured 9 Dec 2026). The tip of a second hand moves under a tenth of the face's width a
         /// second, so it glides as smoothly this way; the angles come from the clock, so an uneven tick does not show.
@@ -120,11 +120,11 @@ namespace Roda.ActionCentre
         {
             Width = Height = Box;
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
-            UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (Erlend, 9 Dec 2026: "is this wobbly?")
+            UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (the owner, 9 Dec 2026: "is this wobbly?")
             SnapsToDevicePixels = false;
             {
-                // "Dark" (Erlend, 9 Dec 2026): a dark dial with light ink in every theme; "Light": a light grey dial
-                // with dark ink in every theme. The Plain face no longer follows the theme (Erlend, 9 Dec 2026: "follow
+                // "Dark" (the owner, 9 Dec 2026): a dark dial with light ink in every theme; "Light": a light grey dial
+                // with dark ink in every theme. The Plain face no longer follows the theme (the owner, 9 Dec 2026: "follow
                 // the theme is not important here"). The colours the drawing asks the theme for are answered here
                 // instead, and the ink is the text colour this face hands down.
                 Resources["RodaBarMuted"] = new SolidColorBrush(dark ? Color.FromRgb(0x8A, 0x93, 0xA5) : Color.FromRgb(0x6A, 0x72, 0x82));
@@ -197,9 +197,9 @@ namespace Roda.ActionCentre
         }
     }
 
-    /// <summary>The status panel's "Minimal" big face (13 Dec 2026, the mockup Erlend liked): a thin ring, an hour and a
+    /// <summary>The status panel's "Minimal" big face (13 Dec 2026, the mockup the owner liked): a thin ring, an hour and a
     /// minute hand and a centre point; no marks or numerals. The seconds are a short red line that goes round on the
-    /// inside of the ring (Erlend, 13 Dec 2026), gliding as the watch faces' hands do. It follows the theme: the dial
+    /// inside of the ring (the owner, 13 Dec 2026), gliding as the watch faces' hands do. It follows the theme: the dial
     /// is RodaBarDial, the ring RodaBarMuted, the hands the inherited text colour. Drawn on the mockup's 120 grid.</summary>
     public sealed class MinimalFace : Canvas, IBigFace
     {

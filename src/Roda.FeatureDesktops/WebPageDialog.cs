@@ -57,7 +57,7 @@ namespace Roda.FeatureDesktops
             Row("Name on the bar", _name);
             Row("Open it in", _browser);
             Row("Reload", _reload);
-            // 8 Dec 2026 (Erlend: "Reload for web feature page can't be changed"): greyed while the page opens in the browser,
+            // 8 Dec 2026 (the owner: "Reload for web feature page can't be changed"): greyed while the page opens in the browser,
             // and now it says why, on hover and in the hint below
             const string reloadWhy = "Roda can reload a page only in its own window. Untick \"My browser\" to set Reload.";
             ToolTipService.SetShowOnDisabled(_reload, true);

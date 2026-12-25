@@ -32,6 +32,9 @@ namespace Roda.FeatureDesktops
         /// <summary>A right-click on the wallpaper, at a point in screen pixels: the host opens the desktop's menu.</summary>
         public event Action<FeatureWallpaper, Point> MenuWanted;
 
+        /// <summary>A click on one of the room's programs.</summary>
+        public event Action<FeatureWallpaper, InstalledProgram> ProgramWanted;
+
         public FeatureWallpaper(AppBarScreen screen, FeatureDesktop desktop, IReadOnlyList<InstalledProgram> players)
         {
             _screen = screen;
@@ -80,7 +83,7 @@ namespace Roda.FeatureDesktops
                 var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = "Start " + p.Program.Name };
                 b.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
                 InstalledProgram captured = p;
-                b.Click += (s, e) => ProgramFinder.Start(captured);
+                b.Click += (s, e) => ProgramWanted?.Invoke(this, captured);
                 line.Children.Add(b);
             }
             under.Children.Add(line);

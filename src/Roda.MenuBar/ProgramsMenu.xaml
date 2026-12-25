@@ -7,7 +7,7 @@
              Loaded="UserControl_Loaded"
              PreviewMouseLeftButtonUp="menu_PreviewMouseLeftButtonUp" PreviewMouseMove="menu_PreviewMouseMove"
              PreviewKeyDown="menu_PreviewKeyDown">
-    <!-- RodaPE change (1 Dec 2026, Erlend: "Cairo - B"): one list with group headings in place of Cairo's "All" +
+    <!-- RodaPE change (1 Dec 2026, the owner: "Cairo - B"): one list with group headings in place of Cairo's "All" +
          category tabs. A category named "Rescue: Repair" is drawn under the section heading "Rescue" with the group
          heading "Repair"; a name without ": " is a section with no group heading. One column per section (the
          Ianitor panel's tabs: Rescue, Temp Work, Install), so the whole menu fits a 768-pixel screen without
@@ -767,7 +767,7 @@
                 <Button x:Name="btnAtoZ" Content="A to Z" Style="{DynamicResource RodaSegment}" PreviewMouseLeftButtonDown="btnAtoZ_Click" Click="btnAtoZ_Click" />
             </StackPanel>
         </deco:DecoBorder>
-        <!-- Roda change (13 Dec 2026, Erlend: "make the program search bar longer and put the Groups - AZ - add - edit
+        <!-- Roda change (13 Dec 2026, the owner: "make the program search bar longer and put the Groups - AZ - add - edit
              buttons closer. This looks very stupid."): the box fills the row up to the buttons, which sit 6 apart -->
         <DockPanel x:Name="searchRow" Margin="10,6,6,4" Visibility="Collapsed">
             <!-- Roda change (11 Dec 2026): a rounded box like the side panel's app search (AppBarPanel's SearchPill); the

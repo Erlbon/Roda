@@ -66,6 +66,19 @@ namespace Roda.ActionCentre
         /// <summary>What the second button does (run on the UI thread). The alert is dismissed first.</summary>
         public Action SecondAct { get; set; }
 
+        /// <summary>
+        /// 25 Dec 2026 (4262A): set on an alert that asks something and waits for an answer: since when. It stands under
+        /// "Waiting for you" instead of among the alerts, Title says who asks and Message what it would do, and Act and
+        /// SecondAct are its Allow and Deny.
+        /// </summary>
+        public DateTime? WaitingSince { get; set; }
+
+        /// <summary>4262A: shows the whole question, or the window that waits. The alert stays until it is answered.</summary>
+        public Action Open { get; set; }
+
+        /// <summary>4262A: what Allow gives, when the question has more answers than two.</summary>
+        public string AllowHelp { get; set; }
+
         /// <summary>Set by the centre when the alert is posted.</summary>
         public DateTime Created { get; internal set; }
 

@@ -13,14 +13,14 @@
     <!-- Font resources -->
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
          call FailFast (the Restart... / Shut down... confirm box crashed Roda). Segoe UI and Tahoma are in every WinPE. -->
-    <!-- Roda change (11 Dec 2026, 2720 2721): Roda's typeface is Jost, for text and titles alike (Erlend: "2720: Jost ·
+    <!-- Roda change (11 Dec 2026, 2720 2721): Roda's typeface is Jost, for text and titles alike (the owner: "2720: Jost ·
          2721: same as text"). Jost is drawn after Futura (1927), fits the art deco direction, is free to ship with
          Roda on any system (SIL Open Font License) and is built into Roda.Common. Segoe UI and Tahoma stay behind it
          only for characters Jost lacks. Was Calibri (and Corbel for dialogs), Microsoft's, licensed only with Windows. -->
     <FontFamily x:Key="DialogFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
     <FontFamily x:Key="GlobalFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
     <!-- Roda addition (11 Dec 2026, 2725): text at 11 px and below is in Atkinson Hyperlegible Next, made for reading
-         small (Erlend: "2725: Atkinson Hyperlegible Next"). The same as RodaFonts.Small for text built in code. -->
+         small (the owner: "2725: Atkinson Hyperlegible Next"). The same as RodaFonts.Small for text built in code. -->
     <FontFamily x:Key="SmallFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next, Segoe UI, Tahoma</FontFamily>
 
     <system:Double x:Key="LargeTitleFontSize">33</system:Double>
@@ -151,7 +151,7 @@
     <SolidColorBrush Color="#FF26304A" x:Key="MenuHeaderHoverBackground" />
     <!-- Roda addition (11 Dec 2026, the depth principle in docs/design.md): the menu bar's flat buttons
          (FlatMenuButton) are raised, lit from above, under the pointer, and pushed in while their menu is
-         open. Erlend, 11 Dec 2026: "When hovering, they should have depth". Each theme sets its own pair. -->
+         open. The owner, 11 Dec 2026: "When hovering, they should have depth". Each theme sets its own pair. -->
     <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#FF36415C" Offset="0" />
         <GradientStop Color="#FF29334C" Offset="0.5" />
@@ -1062,7 +1062,7 @@
                             <Setter Property="FontFamily"
                                     Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
                         </Trigger>
-                        <!-- 13 Dec 2026 (Erlend: "Yes, all menus"): a line is lit by IsHighlighted, which follows the keys and the
+                        <!-- 13 Dec 2026 (the owner: "Yes, all menus"): a line is lit by IsHighlighted, which follows the keys and the
                              mouse, whichever moved last, so only one line is lit; before, only the mouse lit a line -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

@@ -104,7 +104,7 @@ namespace Roda.ActionCentre
                     break;
                 default:
                 {
-                    // The face on the left, the time on its right with the date, week and UTC under it (Erlend, 14 Dec 2026:
+                    // The face on the left, the time on its right with the date, week and UTC under it (the owner, 14 Dec 2026:
                     // "Clock face should not be centered, but display the digital time on the right side and info box
                     // beneath, like it was"; the 13 Dec split put the face over the time). The face is 128 (was 180) and
                     // the time 34, so both fit the 320 DIP content beside the rail (2789C). The Minimal face too.
@@ -153,9 +153,9 @@ namespace Roda.ActionCentre
             return t;
         }
 
-        /// <summary>A click on the round face opens its menu (Erlend, 9 Dec 2026: "clicking on the clock face would be a
+        /// <summary>A click on the round face opens its menu (the owner, 9 Dec 2026: "clicking on the clock face would be a
         /// better place to configure it"): the face, the 24-hour dial and, for the Commander, the dial's colour. The same
-        /// choices as Settings, Status panel; a choice shows at once. A right click opens it too (Erlend, 13 Dec 2026:
+        /// choices as Settings, Status panel; a choice shows at once. A right click opens it too (the owner, 13 Dec 2026:
         /// "both, left and right click. for now").</summary>
         private void MakeFaceClickable(FrameworkElement face)
         {
@@ -172,7 +172,7 @@ namespace Roda.ActionCentre
 
         private void ShowFaceMenu(FrameworkElement face)
         {
-            // Erlend, 9 Dec 2026: every face is treated alike: its dials are in a side menu, and choosing a dial also
+            // The owner, 9 Dec 2026: every face is treated alike: its dials are in a side menu, and choosing a dial also
             // chooses that face. The tick is on the face in use and, in its side menu, on its dial.
             var menu = new ContextMenu { PlacementTarget = face, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             BigClockFace current = StatusClock.ParseFace(_options.ClockFace);

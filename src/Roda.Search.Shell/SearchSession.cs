@@ -1,6 +1,7 @@
 using Roda.AppGrabber;
 using Roda.Common;
 using Roda.Common.Aliquid;
+using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Roda.Clock;
 using ManagedShell.Common.Helpers;
@@ -30,6 +31,7 @@ namespace Roda.Search.Shell
     {
         private readonly int _maxPrograms;
         private readonly int _maxFiles;
+        private readonly int _maxJobs;
         private readonly string _logName;
         private readonly IAppGrabber _appGrabber;
         private readonly ManagedShell.ShellManager _shell;
@@ -50,8 +52,9 @@ namespace Roda.Search.Shell
         /// <param name="isOpen">Whether the host shows the field now.</param>
         /// <param name="close">Closes the host (a row was chosen).</param>
         /// <param name="logName">Names the host in the log ("Search box").</param>
+        /// <param name="maxJobs">How many of the parts' jobs it shows under "Do" (4259A).</param>
         public SearchSession(IAppGrabber appGrabber, ManagedShell.ShellManager shell, TextBox input, ListView list,
-                             Func<bool> isOpen, Action close, int maxPrograms, int maxFiles, string logName)
+                             Func<bool> isOpen, Action close, int maxPrograms, int maxFiles, string logName, int maxJobs = 0)
         {
             _appGrabber = appGrabber;
             _shell = shell;
@@ -62,6 +65,7 @@ namespace Roda.Search.Shell
             _maxPrograms = maxPrograms;
             _maxFiles = maxFiles;
             _logName = logName;
+            _maxJobs = maxJobs;
             if (appGrabber != null)
             {
                 _programReader = new StaReader<List<ApplicationInfo>>(appGrabber.GetInstalledApps, logName + ": Programs list");
@@ -127,6 +131,7 @@ namespace Roda.Search.Shell
 
             _rows.Clear();
             PopulateQuickRows(raw, text);
+            JobRows(text);
             if (programRows.Count > 0)
             {
                 _rows.Add(SearchRow.Header("Programs"));
@@ -180,7 +185,7 @@ namespace Roda.Search.Shell
             return row;
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Also add volume control. Vol 0 mutes, Vol 100 is full"): "vol 40"
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Also add volume control. Vol 0 mutes, Vol 100 is full"): "vol 40"
         // sets the speaker to 40 %, "vol 0" mutes it. Chosen, so Enter does it.
         private void VolumeRow(string text)
         {
@@ -213,7 +218,7 @@ namespace Roda.Search.Shell
             catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not set the volume: {ex.Message}"); }
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Screen brightness can also go here"): "bri 60" sets every screen
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Screen brightness can also go here"): "bri 60" sets every screen
         // that allows it to 60 %. Chosen, so Enter does it.
         private void BrightnessRow(string text)
         {
@@ -247,7 +252,7 @@ namespace Roda.Search.Shell
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "And airplane mode"): "airplane mode" switches it, "airplane on"
+        // Roda addition (11 Dec 2026, 1629B; the owner: "And airplane mode"): "airplane mode" switches it, "airplane on"
         // and "airplane off" turn it that way. Not in RodaPE (no radios to speak of, and no Settings app).
         private void AirplaneRow(string text)
         {
@@ -276,7 +281,7 @@ namespace Roda.Search.Shell
                 ShellHelper.StartProcess("ms-settings:network-airplanemode");   // Windows' own switch, then
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add Wi-Fi and Bluetooth on/off too"): "wifi off", "bluetooth on".
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Add Wi-Fi and Bluetooth on/off too"): "wifi off", "bluetooth on".
         // Not in RodaPE (no Windows radio switches there).
         private void RadioRow(string text)
         {
@@ -312,7 +317,7 @@ namespace Roda.Search.Shell
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add dark mode on/off too"): "dark mode" switches it, "dark mode on"
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Add dark mode on/off too"): "dark mode" switches it, "dark mode on"
         // and "dark mode off" turn it that way. It is Roda's light/dark switch: Windows and Roda's theme go together.
         private void DarkModeRow(string text)
         {
@@ -466,7 +471,7 @@ namespace Roda.Search.Shell
                 ShellLogger.Warning($"{_logName}: could not copy because the clipboard stayed busy.");
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "add switching to open windows by name"): open windows whose
+        // Roda addition (11 Dec 2026, 1629B; the owner: "add switching to open windows by name"): open windows whose
         // title or program name holds every word, the one used last first, as many as there are program rows. The
         // first is chosen, so Enter switches to it (to its desktop first if it is on another).
         private List<Roda.ActionCentre.OpenWindow> FindWindows(string text)
@@ -541,6 +546,38 @@ namespace Roda.Search.Shell
         {
             _close();
             Roda.Machines.MachineSearch.Run(Roda.Machines.MachinesHost.Service, m);
+        }
+
+        // 4259A (25 Dec 2026): what Roda's parts can do. A part that is not on this PC has an Add button, which opens
+        // the Spokes page at it. Nothing is chosen, so Enter still means "Show all".
+        private void JobRows(string text)
+        {
+#if !RODAPE
+            if (_maxJobs == 0) return;
+            var found = SpokeJobs.Match(SpokeJobs.Parts(), text, _maxJobs);
+            if (found.Count == 0) return;
+            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Do")));
+            foreach (var (part, job) in found)
+            {
+                bool there = SpokeJobs.IsThere(part);
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Job,
+                    Title = job.ShownText,
+                    Subtitle = there ? part.ShownName : string.Format(Roda.Common.Localization.DisplayString.Translate("{0}, not on this PC"), part.ShownName),
+                    ToolTip = Roda.Common.Localization.DisplayString.Translate(part.About),
+                    ButtonText = there ? null : Roda.Common.Localization.DisplayString.Translate("Add"),
+                    Payload = (part, job)
+                });
+            }
+#endif
+        }
+
+        private void RunJob((PartEntry Part, PartJob Job) row)
+        {
+            _close();
+            if (SpokeJobs.IsThere(row.Part)) SpokeJobs.Start(row.Part, row.Job);
+            else SpokeJobs.Add(row.Part);
         }
 
         private void RunClockRequest(ClockRequest request)
@@ -652,7 +689,7 @@ namespace Roda.Search.Shell
             WebRow(text);
         }
 
-        // Roda addition (11 Dec 2026, 1629B): the last row searches the web for the text, in the browser. Bing (Erlend:
+        // Roda addition (11 Dec 2026, 1629B): the last row searches the web for the text, in the browser. Bing (the owner:
         // "Might as well use straight bing"). Not for a sum or a clock command, which are answered here, and not in the
         // PE, which has no browser to open it in.
         private const string WebSearchAddress = "https://www.bing.com/search?q=";
@@ -830,7 +867,7 @@ namespace Roda.Search.Shell
                 case SearchRowKind.Clock:
                     _close();
                     RunClockRequest((ClockRequest)row.Payload);
-                    _input.Text = "";   // done; a file search keeps its text (Erlend, 6 Dec 2026)
+                    _input.Text = "";   // done; a file search keeps its text (the owner, 6 Dec 2026)
                     break;
 
                 case SearchRowKind.Machine:
@@ -868,6 +905,10 @@ namespace Roda.Search.Shell
 
                 case SearchRowKind.Pc:
                     RunPc((PcCommand)row.Payload);
+                    break;
+
+                case SearchRowKind.Job:
+                    RunJob(((PartEntry, PartJob))row.Payload);
                     break;
 
                 case SearchRowKind.Settings:

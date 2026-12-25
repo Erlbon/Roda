@@ -137,7 +137,7 @@ namespace Roda.Machines
         /// <summary>
         /// The port adb on the phone also listens on ("adb tcpip"), until the phone restarts. A sleeping phone stops
         /// announcing itself but still answers there (tested 14 Dec 2026, two hours locked). Only to find the phone:
-        /// what Roda shows goes over wireless debugging's encrypted port, read there (Erlend, 14 Dec 2026: "A: find
+        /// what Roda shows goes over wireless debugging's encrypted port, read there (the owner, 14 Dec 2026: "A: find
         /// encrypted port").
         /// </summary>
         public const int FixedPort = 5555;

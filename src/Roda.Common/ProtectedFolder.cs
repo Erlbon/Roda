@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 namespace Roda.Common
 {
     /// <summary>What <see cref="ProtectedFolder.EnsureAsync"/> found. Folder: the protected copy to elevate from.
-    /// NoRelease: this release is not on GitHub, so there is nothing to check a copy against (a build of Erlend's own);
+    /// NoRelease: this release is not on GitHub, so there is nothing to check a copy against (a build of the owner's own);
     /// the caller runs as before and says so. Problem: why there is no protected copy; Cancelled: Windows' question was
     /// answered No.</summary>
     public readonly record struct ProtectedCopy(string Folder, bool NoRelease, string Problem, bool Cancelled);

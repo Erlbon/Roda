@@ -13,12 +13,12 @@ using System.Windows.Threading;
 namespace Roda.Search.Shell
 {
     /// <summary>
-    /// The search in the centre of the screen (1629B, 11 Dec 2026; Erlend, 9 Dec 2026: "Alt+Space zooms the search
+    /// The search in the centre of the screen (1629B, 11 Dec 2026; the owner, 9 Dec 2026: "Alt+Space zooms the search
     /// toward the user: it takes the centre of the screen with a dropdown, for the more serious queries"). It searches
     /// the same way as the box in the menu bar (SearchSession), in a big area with room for more rows. One window, made
     /// once and hidden between uses; it keeps its text, chosen whole when it opens again, so typing starts a new search
     /// and Enter repeats the last one.
-    /// Erlend, 11 Dec 2026: "It needs to be a rather big search area, and it stays until you click outside or press
+    /// The owner, 11 Dec 2026: "It needs to be a rather big search area, and it stays until you click outside or press
     /// alt-space again", and "We also need a visual transition": it zooms in from the menu-bar box (or from a little
     /// smaller in the middle) while the screen dims, and zooms out the same way. It does not close when another window
     /// takes the keyboard; Esc empties the field. Choosing a result closes it, so the program or file opened is not
@@ -28,6 +28,7 @@ namespace Roda.Search.Shell
     {
         private const int MaxPrograms = 10;
         private const int MaxFiles = 40;
+        private const int MaxJobs = 4;
 
         private static readonly Duration InTime = new Duration(TimeSpan.FromMilliseconds(240));
         private static readonly Duration OutTime = new Duration(TimeSpan.FromMilliseconds(160));
@@ -50,7 +51,7 @@ namespace Roda.Search.Shell
             txtHelpAct.Inlines.Add(new System.Windows.Documents.Run(" timer 25 · stopwatch · until 24.12 · task Call the bank · bri 60."));
 #endif
             _session = new SearchSession(appGrabber, shell, searchStr, lstResults, () => IsOpen, HideView,
-                                         MaxPrograms, MaxFiles, "Centre search");
+                                         MaxPrograms, MaxFiles, "Centre search", MaxJobs);
             calc.Attach(searchStr);
             ShowHelp();
             _session.ShowsGuides = true;
@@ -316,6 +317,8 @@ namespace Roda.Search.Shell
                 _session.Activate(row);
             }
         }
+
+        private void RowButton_Click(object sender, RoutedEventArgs e) => _session.Activate((SearchRow)((FrameworkElement)sender).DataContext);
 
         private void btnClearSearch_Click(object sender, RoutedEventArgs e)
         {

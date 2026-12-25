@@ -1227,8 +1227,8 @@ namespace Roda
                 txtRodaBackgroundPath.Text = _settings.BackgroundImagePath;
                 #endregion
 
-                // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper (Cairo's "Video" choice is removed)
-                // RodaPE change (5 Dec 2026, Erlend): no Bing picture of the day in either build (was desktop-only, card 412)
+                // Roda change (5 Dec 2026, 1649A, the owner): no video wallpaper (Cairo's "Video" choice is removed)
+                // RodaPE change (5 Dec 2026, the owner): no Bing picture of the day in either build (was desktop-only, card 412)
 
                 var listBoxItems = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().ToList();
                 var listBoxItem = listBoxItems.FirstOrDefault(l => l.Name == _settings.DesktopBackgroundType);
