@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using Roda.Common.Localization;
 using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Xunit;
@@ -113,6 +114,31 @@ namespace Roda.Settings.Tests
 
     public class SpokeListTests
     {
+        // 4259A: the written list must not fall out of step with what it starts
+        [Fact]
+        public void Every_job_in_the_list_can_be_started_and_has_Norwegian()
+        {
+            string src = LanguageTests.SourceFolder();
+            string code = string.Join("\n", System.IO.Directory.GetFiles(src, "*Command.cs", System.IO.SearchOption.AllDirectories)
+                .Append(System.IO.Path.Combine(src, "Roda", "JobStarter.cs")).Select(System.IO.File.ReadAllText));
+            var jobs = SpokeList.BuiltInList().SelectMany(p => p.Jobs.Select(j => (Part: p, Job: j))).ToList();
+            Assert.NotEmpty(jobs);
+            Assert.All(jobs, x =>
+            {
+                Assert.True(x.Job.Command == null ? x.Part.Opens
+                    : code.Contains($"Identifier => \"{x.Job.Command}\"") || code.Contains($"[\"{x.Job.Command}\"] ="), x.Job.Text);
+                Assert.NotNull(TextsFile.Lookup("nb_NO", x.Job.Text));
+            });
+        }
+
+        [Theory]
+        [InlineData("find", "Find duplicate files", "Find what fills a disk")]
+        [InlineData("dup", "Find duplicate files")]
+        [InlineData("disk full", "Find what fills a disk", "Free up space on the Windows drive")]
+        [InlineData("uplicate")]
+        public void What_is_typed_finds_the_jobs(string typed, params string[] jobs) =>
+            Assert.Equal(jobs, SpokeJobs.Match(SpokeList.BuiltInList(), typed, 4).Select(x => x.Job.Text));
+
         private static string List(string parts) => "{\"format\":1,\"parts\":[" + parts + "]}";
 
         private const string Wallpapers = "{\"id\":\"wallpapers\",\"name\":\"Roda's wallpapers\",\"kind\":\"roda\",\"repository\":\"Erlbon/Roda\",\"asset\":\"Roda-wallpapers*.zip\",\"folder\":\"roda:Wallpapers\",\"check\":\"wallpapers.json\"}";

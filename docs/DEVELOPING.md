@@ -37,6 +37,9 @@ dotnet test Roda.sln -c Release -p:Platform=x64
 
 `Installer\Roda_x64.nsi` makes the installer, with NSIS. `.github/workflows/build.yml` has the full release build.
 
+At every release, go through [the open code map](open-code-map.md) for the parts the release changed: their lines, the
+numbers in its table, and the date at its top.
+
 ## RodaPE
 
 RodaPE is the Roda build that runs as the desktop of [Ianitor](https://github.com/Erlbon/Ianitor), a Windows PE rescue
