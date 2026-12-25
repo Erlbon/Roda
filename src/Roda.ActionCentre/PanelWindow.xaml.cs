@@ -64,7 +64,7 @@ namespace Roda.ActionCentre
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
             _corner = new CornerClock(this, options);
-            Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
+            Roda.Common.TitleBarPinCover.Mark(_hwnd);   // a window's title-bar pin must not float over the open panel
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
 

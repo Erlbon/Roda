@@ -134,5 +134,33 @@ namespace Roda.Common
                 , DisplayString.sInterface_Cancel
                 , ShellHelper.Logoff);
         }
+
+        /// <summary>What a press on Shut down, Restart, Sign out or Sleep does (the four power commands). The desktop
+        /// build waits five seconds on a veil with Abort (<see cref="PowerCountdown"/>, the owner, 18 Dec 2026); RodaPE
+        /// asks or sleeps as it did. Search, the remote session's Sign out and Alt+F4 on the desktop go on asking in
+        /// the box.</summary>
+        private static void CountDown(string line, Action systemAction, Action inRodaPE)
+        {
+#if RODAPE
+            inRodaPE();
+#else
+            PowerCountdown.Start(AutoTranslate.Text(line), systemAction);
+#endif
+        }
+
+        public static void CountDownToShutDown() => CountDown("Shutting down in", PowerHelper.Shutdown, ShowShutdownConfirmation);
+
+        public static void CountDownToRestart() => CountDown("Restarting in", PowerHelper.Reboot, ShowRebootConfirmation);
+
+        public static void CountDownToSignOut() => CountDown("Signing out in", ShellHelper.Logoff, ShowLogOffConfirmation);
+
+        /// <summary>Where Windows cannot sleep there is nothing to count down to: the reason and the fix come at once.</summary>
+        public static void CountDownToSleep()
+        {
+            if (PlanSleep(PowerHelper.CanSleep(), PowerHelper.CanHibernate()) == SleepPlan.Sleep)
+                CountDown("Going to sleep in", PowerHelper.Sleep, PowerHelper.Sleep);
+            else
+                SleepOrExplain();
+        }
     }
 }

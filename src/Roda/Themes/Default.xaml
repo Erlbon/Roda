@@ -96,6 +96,8 @@
     <SolidColorBrush Color="#FFE0A820" x:Key="RodaBarProgressWarn" />
     <SolidColorBrush Color="#FFD04B4B" x:Key="RodaBarProgressBad" />
     <SolidColorBrush Color="#FF12171F" x:Key="RodaBarPanel" />
+    <!-- What dims a whole screen under a veil's card (VeilWindow): the same shade in every theme unless one sets its own -->
+    <SolidColorBrush Color="#99000000" x:Key="RodaVeil" />
     <Color x:Key="RodaBarAccentColor">#FFE8A33D</Color>
     <!-- The highlight: the menu bar's left-most mark and word, the Programs menu's headings; and the menu's grey text -->
     <SolidColorBrush Color="#FFE8A33D" x:Key="RodaAccent" />

@@ -14,7 +14,7 @@ namespace Roda.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            SystemPower.ShowLogOffConfirmation();
+            SystemPower.CountDownToSignOut();
 
             return true;
         }

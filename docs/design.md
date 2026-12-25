@@ -195,6 +195,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Folders beside a box | A narrow strip right of another program's Open or Save box, else left of it | Up to three folders: the one in Dossier, the last one from the Files menu, the last one the program used; a click shows it in the box, and Save or Open is left to you | By itself, while the box is the window in front | 4254A |
 | Desktop and its overlay | Behind everything | Desktop icons; the overlay to reach them over windows | The overlay's hotkey | - |
 | What is where | A window | A picture of the screen with a numbered label on each part | Setup page, the Roda menu, `--tour` | 2012 |
+| Veil | Over every screen, a card in each screen's middle | A count before something happens to the whole PC: five seconds before Sleep, Sign out, Restart and Shut down, with Abort; fifteen before Windows turns the screens off | One of the four power commands (the status panel's power line, the rail's power pop-up, a menu that runs them); by itself before the screens sleep. Goes on Abort, Esc or when the count ends; the sleep warning goes on any input. Search, the remote session's Sign out and Alt+F4 on the desktop still ask in a box | (chat) 18 and 24 Dec 2026 |
 
 Not surfaces of their own: the menus that open from the menu bar, Roda settings (a window), RodaFind (a window).
 
@@ -255,6 +256,8 @@ there and here.
 | A movable item in the head | 36 | `StatusColumn.ItemWidth` |
 | Program panel | 260; 440 while an Android app is docked | `AppBarPanel.PanelWidthDip` (1819A, 2665A) |
 | Borderline | 10 | `EdgeStrip.StripWidthDip` (1795A, 2545) |
+| Veil card | The count 72; the lines and the button's words the theme's large size; the bar 260 by 4; the button at least 140 by 36; corners cut 6 | `VeilWindow` (18 Dec 2026) |
+| Rail power button | As high as a power plate of the open panel (46 in the thin set), its sign the plates' size, so the five signs stand on one line; the coloured set keeps its 44 by 40 brass sign | `Icon.PowerRailHeight`, `Icon.PowerRail` (18 Dec 2026) |
 
 **Type.** Jost, for text and titles alike (2720: Jost, 2721: same as text; the owner, 11 Dec 2026; PR #118). It is built
 into Roda.Common (SIL Open Font License), so it ships with Roda on any system; Segoe UI and Tahoma stay behind it only
@@ -277,6 +280,7 @@ colours come from theme keys, never from a literal in a control. The menu bar, t
 share one look and one set of keys (1794C). "Follow Windows' light/dark setting" picks a theme for each mode
 (1875B, 1876A). Each theme has a see-through step, Off to Strong (1879B; Glass starts at Strong): it covers the bars
 and, since 2880A-2882A (12 Dec 2026), the ground of the system menus, with blur behind. Boxes in a menu stay solid.
+A veil dims its screen with `RodaVeil`: black at 60 percent, set once in `Default.xaml`, the base under every theme.
 
 **Metal Light is the one in daily use** (the owner, 11 Dec 2026: "My daily driver lately has been the metal light theme").
 So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
@@ -386,6 +390,7 @@ windows stay on the window bar. How things are built today:
 | Pop-up | One control and its details, opened from a status icon; the icon shows its open frame while it is open (3284A) | On a click outside or on the icon again | The volume pop-up (3ag) |
 | Panel | Things to watch or keep at hand, at a screen edge, full height | When the pointer leaves, unless pinned | Status panel, program panel |
 | Window | Work of its own, with a title bar, on the window bar | When closed | Roda settings, RodaFind, Machines' dialogs, What is where |
+| Veil | A count before something happens to the whole PC or its screens: every screen dimmed, a card in each one's middle | When the count ends, on Abort, Esc or Alt+F4 (the veil under the pointer takes the keyboard from whatever program had it); the warning before the screens sleep, on any input | The power countdown, the warning before the screens sleep |
 
 A question or a message is Roda's own dialog, `RodaMessage` (`AskAsync` waits for the answer), with the action's name on its
 button; never Windows' box. Windows' box is left only where Roda's look may not be there: a crash, the rescue panel, the
@@ -434,6 +439,9 @@ threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel ope
 RodaPE keeps its own bars: no desktop button in the middle, no status column, RodaPE's About menu in place of Places
 (3ab, 3t). Window buttons show the file name (2592A). Bars stay solid (no see-through), no menu shadows (1890B), and the
 brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A). What has a tick is the same code in both builds (4290).
+
+No veil in RodaPE: Sign out, Restart and Shut down ask in a box there, Sleep sleeps at once, and there is no warning
+before the screens sleep (`#if RODAPE` in `SystemPower`, `#if !RODAPE` in `ActionCentreHost`).
 
 ---
 

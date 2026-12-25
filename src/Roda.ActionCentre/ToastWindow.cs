@@ -45,7 +45,7 @@ namespace Roda.ActionCentre
 
             MouseLeftButtonUp += (s, e) => Close();
             _timer.Tick += (s, e) => { _timer.Stop(); Close(); };
-            Native.CoverTitleBarPins(Native.MakeNoActivate(this));
+            Roda.Common.TitleBarPinCover.Mark(Native.MakeNoActivate(this));
         }
 
         private TextBlock Line(string s, double size, string brushKey)
