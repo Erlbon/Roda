@@ -8,6 +8,7 @@ namespace Roda.ActionCentre
     internal static class Native
     {
         private const int GWL_EXSTYLE = -20;
+        private const long WS_EX_TRANSPARENT = 0x00000020;
         private const long WS_EX_TOOLWINDOW = 0x00000080;
         private const long WS_EX_NOACTIVATE = 0x08000000;
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
@@ -37,6 +38,14 @@ namespace Roda.ActionCentre
             IntPtr hwnd = new WindowInteropHelper(w).EnsureHandle();
             long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
             SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+            return hwnd;
+        }
+
+        /// <summary>Makes the window one that is only looked at: every click goes to what is behind it, in any program.</summary>
+        public static IntPtr MakeClickThrough(Window w)
+        {
+            IntPtr hwnd = MakeNoActivate(w);
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TRANSPARENT));
             return hwnd;
         }
 
@@ -79,7 +88,7 @@ namespace Roda.ActionCentre
         public static void HideWindow(IntPtr hwnd) => ShowWindow(hwnd, 0);   // SW_HIDE
 
         [DllImport("user32.dll")]
-        private static extern bool IsWindowVisible(IntPtr hWnd);
+        public static extern bool IsWindowVisible(IntPtr hWnd);
 
         private const long WS_EX_TOPMOST = 0x00000008;
         private const uint SWP_NOZORDER = 0x0004;

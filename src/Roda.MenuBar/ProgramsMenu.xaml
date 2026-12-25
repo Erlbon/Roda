@@ -772,7 +772,7 @@
         <DockPanel x:Name="searchRow" Margin="10,6,6,4" Visibility="Collapsed">
             <!-- Roda change (11 Dec 2026): a rounded box like the side panel's app search (AppBarPanel's SearchPill); the
                  plain Windows text box looked to be from a different program -->
-            <deco:DecoBorder Height="30" CornerRadius="4" Padding="11,0" BorderThickness="1" Cursor="IBeam"
+            <deco:DecoBorder x:Name="ProgramSearch" Height="30" CornerRadius="4" Padding="11,0" BorderThickness="1" Cursor="IBeam"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}"
                     PreviewMouseLeftButtonDown="searchBox_PreviewMouseLeftButtonDown">
                 <DockPanel>
