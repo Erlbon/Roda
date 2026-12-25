@@ -75,10 +75,9 @@ namespace Roda.MenuBar
             if (front == _front) return;
             _front = front;
             _open?.Close();
-            if (!FileBox.IsOne(front)) return;
 
             string lastFromFilesMenu = Settings.Instance.FilesMenuLastFolder;
-            FileBox box = await Task.Run(() => FileBox.At(front));
+            FileBox box = await Task.Run(() => FileBox.At(front, () => _front == front));
             if (box == null) return;
             string program = System.IO.Path.GetFileName(WindowInterop.GetWindowProcessImagePath(front));
             List<DialogFolder> folders = await DialogFolders.Read(program, DialogFolders.DossierSettings, lastFromFilesMenu);
