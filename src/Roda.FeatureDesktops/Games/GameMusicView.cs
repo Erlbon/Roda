@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -167,7 +166,6 @@ namespace Roda.FeatureDesktops.Games
             row.Children.Add(pencil);
 
             var name = Words();
-            name.Text = NameOf(sound);
             var time = Words();
             time.Text = sound.Seconds is double seconds ? Time(TimeSpan.FromSeconds(seconds)) : "";
             time.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
@@ -178,15 +176,20 @@ namespace Roda.FeatureDesktops.Games
             Button line = Segment(words, () => Play(sound));
             line.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             line.Margin = new Thickness(0);
-            AutomationProperties.SetName(line, name.Text + " " + time.Text);
             _lines[sound] = line;
             row.Children.Add(line);
-            pencil.Click += (s, e) => EditName(row, line, sound, name);
+            void ShowName()
+            {
+                name.Text = NameOf(sound);
+                AccessibleNames.Say(line, NameOf(sound), time);
+            }
+            ShowName();
+            pencil.Click += (s, e) => EditName(row, line, sound, name, ShowName);
             return row;
         }
 
         /// <summary>The pencil: the name becomes a box. Enter or leaving it keeps the name, Escape does not.</summary>
-        private void EditName(DockPanel row, Button line, GameSound sound, TextBlock name)
+        private void EditName(DockPanel row, Button line, GameSound sound, TextBlock name, Action showName)
         {
             var box = new TextBox { Text = name.Text };
             box.SetResourceReference(StyleProperty, "RodaTextBox");
@@ -196,7 +199,7 @@ namespace Roda.FeatureDesktops.Games
                 if (done) return;
                 done = true;
                 if (keep && box.Text.Trim() != name.Text) _source.Rename(_game, sound, box.Text.Trim());
-                name.Text = NameOf(sound);
+                showName();
                 row.Children.Remove(box);
                 row.Children.Add(line);
                 ShowPlaying();

@@ -280,6 +280,7 @@ namespace Roda.ActionCentre
 
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? " (running)" : "") };
+            Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
             b.Click += (s, e) => OpenApp(app);
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, TileMenu(app)); };
             return b;

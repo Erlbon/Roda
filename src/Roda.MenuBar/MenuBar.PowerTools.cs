@@ -28,6 +28,7 @@ namespace Roda.MenuBar
         {
             if (_powerTools != null || !(RodaMenu.Parent is Menu left)) return;
             _powerTools = new MenuItem { Name = "PowerToolsMenu", Width = 1, Opacity = 0, IsHitTestVisible = false, Focusable = false };
+            System.Windows.Automation.AutomationProperties.SetName(_powerTools, "Power tools");
             MenuBoxes.SetOn(_powerTools, true);
             MenuBoxes.SetColumns(_powerTools, 3);
             MenuBoxes.SetMaxColumns(_powerTools, 3);

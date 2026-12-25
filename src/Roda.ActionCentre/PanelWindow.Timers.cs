@@ -79,10 +79,10 @@ namespace Roda.ActionCentre
             _block.Children.Add(_tabContent);
 
             // the boxes are made once, so a refresh keeps what is typed
-            _lengthBox = Box("Length: 25 (min), 1:30, 90s, 2h", 70);
-            _nameBox = Box("Name (optional)", double.NaN);
-            _alarmTime = Box("Time, 07:00", 60);
-            _alarmName = Box("Name (optional)", double.NaN);
+            _lengthBox = Box("Length", "Length: 25 (min), 1:30, 90s, 2h", 70);
+            _nameBox = Box("Name (optional)", "Name (optional)", double.NaN);
+            _alarmTime = Box("Time", "Time, 07:00", 60);
+            _alarmName = Box("Name (optional)", "Name (optional)", double.NaN);
             foreach (TextBox box in TypingBoxes) WireTyping(box);
             foreach (TextBox box in new[] { _lengthBox, _nameBox })
                 box.KeyDown += (s, e) =>
@@ -671,7 +671,7 @@ namespace Roda.ActionCentre
             return t;
         }
 
-        private static TextBox Box(string hint, double width)
+        private static TextBox Box(string name, string hint, double width)
         {
             var box = new TextBox
             {
@@ -679,6 +679,7 @@ namespace Roda.ActionCentre
                 VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(4, 0, 4, 0)
             };
             box.SetResourceReference(FrameworkElement.StyleProperty, "RodaTextBox");
+            AutomationProperties.SetName(box, name);
             return box;
         }
     }
