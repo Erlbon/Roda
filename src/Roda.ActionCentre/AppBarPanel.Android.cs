@@ -8,10 +8,12 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -277,11 +279,13 @@ namespace Roda.ActionCentre
                 Text = app.Name, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
+            AutoTranslate.SetKeep(name, true);
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             stack.Children.Add(name);
 
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
-                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? Text(" (running)") : "") };
+                                 HorizontalContentAlignment = HorizontalAlignment.Center };
+            b.SetBinding(ToolTipProperty, new Binding { Source = app.IsRunning ? string.Format(Text("{0} (running)"), app.Name) : app.Name });
             Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
             System.Windows.Automation.AutomationProperties.SetItemStatus(b, app.IsRunning ? Text("Running") : "");
             b.Click += (s, e) => OpenApp(app);
@@ -541,6 +545,7 @@ namespace Roda.ActionCentre
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             head.Children.Add(icon);
             var name = Plain(app.Name, 16);
+            AutoTranslate.SetKeep(name, true);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             name.Margin = new Thickness(0, 8, 0, 0);

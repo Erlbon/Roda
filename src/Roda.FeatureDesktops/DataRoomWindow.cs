@@ -83,6 +83,7 @@ namespace Roda.FeatureDesktops
             root.Children.Add(_row2);
             root.Children.Add(_strip);
 
+            AutoTranslate.SetKeep(_noteText, true);   // it can have an environment's name in it
             _note.Children.Add(_noteText);
             _note.Children.Add(_noteButton);
             _noteButton.Click += (s, e) => _noteClick?.Invoke();
@@ -109,16 +110,19 @@ namespace Roda.FeatureDesktops
             BuildStrip();
         }
 
+        /// <summary>The user's own name for a tab, or its kind in the chosen language.</summary>
+        private static string NameOf(DataTab tab) => string.IsNullOrWhiteSpace(tab.Name) ? AutoTranslate.Text(tab.Shown) : tab.Shown;
+
         private void BuildTabs()
         {
             _row1.Children.Clear();
             foreach (DataTab t in _desktop.DataTabs.ToList())
             {
                 DataTab tab = t;
-                string name = string.IsNullOrWhiteSpace(tab.Name) ? AutoTranslate.Text(tab.Shown) : tab.Shown;
-                var chip = new Chip(tab.Shown, name, tab == _tab, Row1Line, false);
+                string name = NameOf(tab);
+                var chip = new Chip(name, name, tab == _tab, Row1Line, false);
                 chip.Picked += () => { _tab = tab; _env = tab.Environments.FirstOrDefault(); Build(); Show(false); };
-                chip.ContextMenu = Menu(("Change...", () => ChangeTab(tab)), ("Remove " + tab.Shown, () => RemoveTab(tab)));
+                chip.ContextMenu = Menu(("Change...", () => ChangeTab(tab)), ("Remove " + name, () => RemoveTab(tab)));
                 _row1.Children.Add(chip);
             }
             var addTab = new Chip("+", AutoTranslate.Text("Add a tab"), false, Row1Line, false) { ToolTip = "Add a tab: Snowflake, Databricks or another place" };
@@ -141,7 +145,7 @@ namespace Roda.FeatureDesktops
                     chip.ContextMenu = Menu(("Change...", () => ChangeEnvironment(env)), ("Remove " + env.Shown, () => RemoveEnvironment(env)));
                     _row2.Children.Add(chip);
                 }
-                var addLink = new Chip("+ link", AutoTranslate.Text("Add an environment"), false, Row2Line, false) { ToolTip = "Add an environment. Ctrl+V of a web address in the clipboard does it too." };
+                var addLink = new Chip(AutoTranslate.Text("+ link"), AutoTranslate.Text("Add an environment"), false, Row2Line, false) { ToolTip = "Add an environment. Ctrl+V of a web address in the clipboard does it too." };
                 addLink.Picked += AddEnvironment;
                 _row2.Children.Add(addLink);
             }
@@ -158,7 +162,9 @@ namespace Roda.FeatureDesktops
             foreach (DataPlace p in env.Places.ToList())
             {
                 DataPlace place = p;
-                Button b = StripButton(string.IsNullOrWhiteSpace(place.Name) ? place.Address : place.Name, () => Go(env, place.Address));
+                var name = new TextBlock { Text = string.IsNullOrWhiteSpace(place.Name) ? place.Address : place.Name };
+                AutoTranslate.SetKeep(name, true);   // not the button, whose menu would stay English
+                Button b = StripButton(name, () => Go(env, place.Address));
                 b.ContextMenu = Menu(("Change...", () => ChangePlace(env, place)), ("Remove " + place.Name, () => { env.Places.Remove(place); Changed(); BuildStrip(); }));
                 _strip.Children.Add(b);
             }
@@ -187,11 +193,11 @@ namespace Roda.FeatureDesktops
             catch (IOException) { return null; }
         }
 
-        private static Button StripButton(string text, Action click)
+        private static Button StripButton(object content, Action click)
         {
             var b = new Button
             {
-                Content = text,
+                Content = content,
                 Padding = new Thickness(10, 1, 10, 1),
                 Margin = new Thickness(0, 0, 6, 0),
             };
@@ -229,7 +235,7 @@ namespace Roda.FeatureDesktops
             if (_env.InBrowser)
             {
                 DataEnvironment env = _env;
-                Note(env.Shown + " opens in your browser.", "Open in my browser", () => OpenInBrowser(env.Address));
+                Note($"{env.Shown} opens in your browser.", "Open in my browser", () => OpenInBrowser(env.Address));
                 if (fromClick) OpenInBrowser(env.Address);
                 return;
             }
@@ -238,7 +244,7 @@ namespace Roda.FeatureDesktops
 
         private void Note(string text, string button, Action click)
         {
-            _noteText.Text = text;
+            _noteText.Text = AutoTranslate.Text(text);
             _noteButton.Visibility = button == null ? Visibility.Collapsed : Visibility.Visible;
             _noteButton.Content = button;
             _noteClick = click;
@@ -318,7 +324,7 @@ namespace Roda.FeatureDesktops
 
         private void ChangeTab(DataTab tab)
         {
-            if (!new DataEntryDialog("Change " + tab.Shown, tab.Name, null, null, tab.Kind).ShowFor(this, out var r)) return;
+            if (!new DataEntryDialog("Change " + NameOf(tab), tab.Name, null, null, tab.Kind).ShowFor(this, out var r)) return;
             tab.Kind = r.Kind;
             tab.Name = string.IsNullOrWhiteSpace(r.Name) ? null : r.Name.Trim();
             Changed();
@@ -375,7 +381,7 @@ namespace Roda.FeatureDesktops
 
         private void RenameEnvironment(DataEnvironment env)
         {
-            if (!new DataEntryDialog("Rename " + env.Shown, env.Name, null, null, null).ShowFor(this, out var r)) return;
+            if (!new DataEntryDialog($"Rename {env.Shown}", env.Name, null, null, null).ShowFor(this, out var r)) return;
             env.Name = DataRules.UniqueName(_tab.Environments.Where(x => x != env).Select(x => x.Shown), string.IsNullOrWhiteSpace(r.Name) ? WebRules.HostOf(env.Address) : r.Name);
             Changed();
             Build();
@@ -440,7 +446,8 @@ namespace Roda.FeatureDesktops
             public event Action Pencil;
             public event Action Renamed;
 
-            /// <param name="name">What a screen reader calls it: the user's own name for it, or Roda's words in the chosen language.</param>
+            /// <param name="text">The user's own name for it, or Roda's words in the chosen language.</param>
+            /// <param name="name">What a screen reader calls it, in the same way.</param>
             public Chip(string text, string name, bool chosen, Brush line, bool pencil)
             {
                 _chosen = chosen;
@@ -450,6 +457,7 @@ namespace Roda.FeatureDesktops
                 box.Children.Add(new Canvas { Children = { _shape } });   // its line, half outside the tab, must not make the tab grow at each layout
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 3, 10, 3) };
                 row.Children.Add(new TextBlock { Text = text, Foreground = Ink, FontWeight = chosen ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
+                AutoTranslate.SetKeep(row.Children[0], true);
                 if (pencil)
                 {
                     var pen = new DecoBorder

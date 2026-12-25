@@ -1,5 +1,6 @@
 using Roda.ActionCentre;
 using Roda.Clock;
+using Roda.Common.Localization;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -209,6 +210,7 @@ namespace Roda.MenuBarExtensions
         private static void Cell(Grid g, int row, int col, string text, double opacity)
         {
             var t = new TextBlock { Text = text, Opacity = opacity, Margin = new Thickness(0, 1, 14, 1) };
+            if (col == 0) AutoTranslate.SetKeep(t, true);   // the clock's name
             Grid.SetRow(t, row);
             Grid.SetColumn(t, col);
             g.Children.Add(t);

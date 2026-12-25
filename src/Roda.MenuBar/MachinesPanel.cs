@@ -61,6 +61,7 @@ namespace Roda.MenuBar
         {
             _close = close;
             _service = service;
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through L; the rest are the user's names
             ButtonLook.Use(this);
             MinWidth = 640;
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");

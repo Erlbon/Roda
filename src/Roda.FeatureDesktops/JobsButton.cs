@@ -20,6 +20,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Ai;
+using Roda.Common.Localization;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops
@@ -458,6 +459,7 @@ namespace Roda.FeatureDesktops
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var title = Line(j.Name, 1, new Thickness(0));
+            AutoTranslate.SetKeep(title, true);
             title.FontWeight = FontWeights.SemiBold;
             title.ToolTip = j.Id;
             text.Children.Add(title);
@@ -471,6 +473,7 @@ namespace Roda.FeatureDesktops
             if (!string.IsNullOrEmpty(j.Prompt))
             {
                 var p = Line(j.Prompt, 0.75, new Thickness(0, 1, 0, 0));
+                AutoTranslate.SetKeep(p, true);
                 p.FontStyle = FontStyles.Italic;
                 p.TextTrimming = TextTrimming.CharacterEllipsis;
                 p.ToolTip = j.Prompt;
@@ -480,7 +483,11 @@ namespace Roda.FeatureDesktops
             {
                 var a = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 1, 0, 0), Opacity = 0.85, ToolTip = j.Answer };
                 a.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-                if (j.State == JobState.Done) a.Inlines.Add(new System.Windows.Documents.Run("Answer: "));
+                if (j.State == JobState.Done)
+                {
+                    AutoTranslate.SetKeep(a, true);
+                    a.Inlines.Add(new System.Windows.Documents.Run(AutoTranslate.Text("Answer: ")));
+                }
                 a.Inlines.Add(new System.Windows.Documents.Run(j.Answer));
                 if (j.State == JobState.Done && !string.IsNullOrWhiteSpace(j.AnswerText))
                 {

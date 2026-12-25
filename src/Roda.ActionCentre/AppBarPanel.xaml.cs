@@ -6,10 +6,12 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -254,6 +256,7 @@ namespace Roda.ActionCentre
             if (line.IsPinned && line.Pinned.IsAndroid) grid.Children.Add(AndroidMark(new Thickness(0, 0, 8, 0)));   // 2650A
 
             var name = new TextBlock { Text = line.Name, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            AutoTranslate.SetKeep(name, true);   // not the button, whose menu would stay English
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             Grid.SetColumn(name, 1);
             grid.Children.Add(name);
@@ -272,7 +275,7 @@ namespace Roda.ActionCentre
 
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = grid, Tag = line, Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 1, 0, 1) };
             if (active) b.SetResourceReference(BackgroundProperty, "RodaBarRise");
-            b.ToolTip = ToolTipFor(line);
+            b.SetBinding(ToolTipProperty, new Binding { Source = ToolTipFor(line) });   // bound, so the name in it is not looked up
             Roda.Common.Localization.AccessibleNames.Say(b, line.Name);   // not the numbers of the desktops, drawn at its end
             System.Windows.Automation.AutomationProperties.SetItemStatus(b, active ? Text("In front") : line.IsRunning ? Text("Running") : "");
             b.Click += (s, e) =>
@@ -289,18 +292,17 @@ namespace Roda.ActionCentre
             return b;
         }
 
-        private static string ToolTipFor(ProgramLine line)
-        {
-            if (!line.IsRunning) return line.Name + (line.IsPinned ? Text(" (pinned)") : "");
-            return line.Name + Text(": click to go to it, Shift+click for a new copy");
-        }
+        private static string ToolTipFor(ProgramLine line) =>
+            string.Format(Text(line.IsRunning ? "{0}: click to go to it, Shift+click for a new copy" : "{0} (pinned)"), line.Name);
 
         private Button MakeWindowLine(ProgramLine line, OpenWindow w)
         {
-            var text = new TextBlock { Text = string.IsNullOrEmpty(w.Title) ? "(no title)" : w.Title, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            var text = new TextBlock { Text = string.IsNullOrEmpty(w.Title) ? Text("(no title)") : w.Title, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            AutoTranslate.SetKeep(text, true);
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
-            var b = new Button { Style = (Style)FindResource("LineButton"), Content = text, Tag = w, ToolTip = w.Title,
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = text, Tag = w,
                                  Padding = new Thickness(40, 2, 8, 2), Margin = new Thickness(0, 0, 0, 1) };
+            b.SetBinding(ToolTipProperty, new Binding { Source = w.Title });
             Roda.Common.Localization.AccessibleNames.Say(b, w.Title);
             b.Click += (s, e) => GoTo(w);
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, WindowMenu(w)); };
