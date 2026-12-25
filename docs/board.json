@@ -1516,17 +1516,21 @@
     {
       "number": "1927A",
       "title": "Now Playing item on the menu bar",
-      "column": "Decided",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "small",
-      "notes": "Now Playing item on the menu bar\nState: Not built\nMissing: MediaSessions.cs is used by the media desktop only (gap analysis: \"MediaSessions.cs on the media desktop only\")",
+      "notes": "Now Playing item on the menu bar\nState: Built 25 Dec 2026. It starts on the menu bar and can be moved to the status panel. Tried in the VM on one screen.\nMissing: Not tried on two screens, on short bars or in the media room",
       "history": [
         {
           "when": "2026-12-16 14:00",
           "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        },
+        {
+          "when": "2026-12-25 16:00",
+          "text": "Moved to Built: not seen in a running Roda"
         }
       ]
     },

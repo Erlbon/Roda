@@ -328,6 +328,44 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Null(Roda.Common.MediaSession.OfWindow(all, "", ""));
             Assert.Null(Roda.Common.MediaSession.OfWindow(all, "Notepad", @"C:\x\notepad.exe"));
         }
+
+        [Fact]
+        public void A_player_belongs_to_the_screen_of_its_window_and_without_one_to_the_screen_given() // 1927A
+        {
+            var windows = new[]   // topmost first
+            {
+                new Roda.Common.PlayerWindow("Chrome", @"C:\x\chrome.exe", "Mail - Google Chrome", "left", "Google Chrome"),
+                new Roda.Common.PlayerWindow("Chrome", @"C:\x\chrome.exe", "Take Five - Video - Google Chrome", "right", "Google Chrome"),
+                new Roda.Common.PlayerWindow(null, @"C:\y\firefox.exe", "News", "right", "Firefox"),
+            };
+            var players = Roda.Common.NowPlaying.Place(new[]
+            {
+                new Roda.Common.MediaSession { AppId = "Chrome", Title = "Take Five", Playing = true },
+                new Roda.Common.MediaSession { AppId = "Chrome", Title = "Another tab", Paused = true },
+                new Roda.Common.MediaSession { AppId = "308046B0AF4A39CB", Paused = true },   // the id Firefox gives: only Windows' list says whose it is
+                new Roda.Common.MediaSession { AppId = "vlc.exe", Title = "So What", Playing = true },
+                new Roda.Common.MediaSession { AppId = "stopped.exe" },
+            }, windows, "main", id => id == "308046B0AF4A39CB" ? ("Firefox", @"C:\Y\firefox.exe") : (null, null));
+
+            Assert.Equal(new[] { ("right", "Google Chrome", "Take Five"), ("left", "Google Chrome", "Another tab"), ("right", "Firefox", "Firefox"), ("main", "vlc", "So What") },
+                players.Select(p => (p.Screen, p.Program, p.Title)));
+        }
+
+        [Fact]
+        public void A_screen_shows_its_own_player_the_one_playing_first_and_keeps_the_one_just_paused() // 1927A
+        {
+            Roda.Common.NowPlaying Player(string id, bool playing, string screen = "main") =>
+                new Roda.Common.NowPlaying(new Roda.Common.MediaSession { AppId = id, Playing = playing, Paused = !playing }, screen, id);
+            var paused = Player("a", false);
+            var alsoPaused = Player("b", false);
+            var playing = Player("c", true);
+
+            Assert.Same(playing, Roda.Common.NowPlaying.On(new[] { paused, playing }, "main", lastAppId: "a"));
+            Assert.Same(paused, Roda.Common.NowPlaying.On(new[] { paused, playing }, "main", lastAppId: "a", stay: true));   // its flyout is open
+            Assert.Same(alsoPaused, Roda.Common.NowPlaying.On(new[] { paused, alsoPaused }, "main", lastAppId: "b"));
+            Assert.Same(paused, Roda.Common.NowPlaying.On(new[] { paused, alsoPaused }, "main", lastAppId: "gone", stay: true));
+            Assert.Null(Roda.Common.NowPlaying.On(new[] { paused, playing }, "other"));
+        }
     }
 
     public class EfficiencyTests

@@ -81,16 +81,20 @@ namespace Roda.FeatureDesktops
                 IReadOnlyList<FeatureDesktopHost.PageScreen> screens = _host.PageScreens();
                 if (_picked == null || !screens.Any(s => s.MonitorId == _picked))
                     _picked = (screens.FirstOrDefault(s => s.Desktop != null) ?? screens.FirstOrDefault(s => !s.IsMain) ?? screens.FirstOrDefault())?.MonitorId;
-                Draw(screens);
-                Roda.Common.KeyboardPlace.Keep(_details, () => Details(screens.FirstOrDefault(s => s.MonitorId == _picked)));
+                DrawScreens(_drawing, screens, _picked, id => { _picked = id; Fill(); });
+                Roda.Common.IconFrame.KeepKeyboard(_details, () => Details(screens.FirstOrDefault(s => s.MonitorId == _picked)));
             }
             finally { _filling = false; }
         }
 
-        /// <summary>The screens to scale, as they stand; the picked one outlined in blue, feature screens tinted.</summary>
-        private void Draw(IReadOnlyList<FeatureDesktopHost.PageScreen> screens)
+        /// <summary>The screens to scale, as they stand; the picked one outlined in blue, feature screens tinted. Each is a button: a click,
+        /// Enter or Space picks it, a screen reader reads and presses it, and drawn anew the keyboard stays on the screen it was on.</summary>
+        internal static void DrawScreens(Canvas drawing, IReadOnlyList<FeatureDesktopHost.PageScreen> screens, string pickedId, Action<string> pick) =>
+            Roda.Common.IconFrame.KeepKeyboard(drawing, () => Build(drawing, screens, pickedId, pick));
+
+        private static void Build(Canvas drawing, IReadOnlyList<FeatureDesktopHost.PageScreen> screens, string pickedId, Action<string> pick)
         {
-            _drawing.Children.Clear();
+            drawing.Children.Clear();
             if (screens.Count == 0) return;
             int left = screens.Min(s => s.Bounds.Left), top = screens.Min(s => s.Bounds.Top);
             int right = screens.Max(s => s.Bounds.Right), bottom = screens.Max(s => s.Bounds.Bottom);
@@ -104,19 +108,22 @@ namespace Roda.FeatureDesktops
 
             foreach (FeatureDesktopHost.PageScreen s in screens)
             {
-                bool picked = s.MonitorId == _picked;
+                bool isPicked = s.MonitorId == pickedId;
                 string what = s.Desktop != null
                     ? FeatureKinds.DisplayName(s.Desktop.Kind) + " · " + LayoutName(s.Desktop.Layout)
                     : s.IsMain ? "Main screen" : "Ordinary";
                 var text = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                text.Children.Add(new TextBlock { Text = s.Number + " · " + s.Name, Foreground = Brushes.White, FontSize = Roda.Common.RodaFonts.NoteSize, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-                text.Children.Add(new TextBlock { Text = what, Foreground = new SolidColorBrush(Color.FromRgb(0x9a, 0xa6, 0xc4)), FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Application.Current?.TryFindResource("SmallFontFamily") as FontFamily ?? SystemFonts.MessageFontFamily, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-                var box = new Border
+                string label = s.Number + " · " + s.Name;
+                text.Children.Add(new TextBlock { Text = label, Foreground = Brushes.White, FontSize = Roda.Common.RodaFonts.NoteSize, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                var kind = new TextBlock { Text = what, Foreground = new SolidColorBrush(Color.FromRgb(0x9a, 0xa6, 0xc4)), FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Application.Current?.TryFindResource("SmallFontFamily") as FontFamily ?? SystemFonts.MessageFontFamily, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                text.Children.Add(kind);
+                var box = new Roda.Common.DecoBorder
                 {
+                    Cut = false,   // drawn rounded, as before: the cut corners of the other boxes are a look to decide, not part of this
                     Width = Math.Max(20, s.Bounds.Width * scale - 3),
                     Height = Math.Max(14, s.Bounds.Height * scale - 3),
                     Background = s.Desktop != null ? feature : plain,
-                    BorderBrush = picked ? lit : line,
+                    BorderBrush = isPicked ? lit : line,
                     BorderThickness = new Thickness(2),
                     CornerRadius = new CornerRadius(3),
                     Child = text,
@@ -124,10 +131,13 @@ namespace Roda.FeatureDesktops
                     ToolTip = s.Name + ", " + s.Bounds.Width + "×" + s.Bounds.Height,
                 };
                 string id = s.MonitorId;
-                box.MouseLeftButtonUp += (o, e) => { _picked = id; Fill(); };
+                box.MouseLeftButtonUp += (o, e) => pick(id);
+                Roda.Common.IconFrame.MakeKeyboardButton(box, () => pick(id), label);
+                Roda.Common.Localization.AccessibleNames.Say(box, label, kind);   // the screen's own name first, then what it is now, in the language shown
+                if (isPicked) System.Windows.Automation.AutomationProperties.SetItemStatus(box, Roda.Common.Localization.AutoTranslate.Text("Selected"));
                 Canvas.SetLeft(box, offX + (s.Bounds.Left - left) * scale + 1);
                 Canvas.SetTop(box, offY + (s.Bounds.Top - top) * scale + 1);
-                _drawing.Children.Add(box);
+                drawing.Children.Add(box);
             }
         }
 
