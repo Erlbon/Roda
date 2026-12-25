@@ -78,16 +78,8 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-        /// <summary>Gives a never-focused window the focus for a moment: a right-click menu only closes on a click
-        /// outside it when its window has the focus (as RodaBar does).</summary>
+        /// <summary>Makes a window the keyboard's, so a box on it can be typed in. A menu's or a pop-up's: MenuKeyboard.</summary>
         public static void TakeFocus(IntPtr hwnd) => SetForegroundWindow(hwnd);
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
-
-        /// <summary>The window that has the keyboard now (2551A): remembered before the panel takes the keyboard for
-        /// its task line, and given it back with <see cref="TakeFocus"/> on Esc.</summary>
-        public static IntPtr FocusedWindow() => GetForegroundWindow();
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int cmd);
@@ -116,10 +108,18 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")]
         private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
 
-        /// <summary>Shows only the window's pixels from <paramref name="offset"/> across <paramref name="width"/>; the rest
-        /// neither draws nor takes clicks. The system owns the region once it is set.</summary>
-        public static void Clip(IntPtr hwnd, int offset, int width, int height) =>
-            SetWindowRgn(hwnd, CreateRectRgn(offset, 0, offset + width, height), true);
+        /// <summary>Places a panel that slides in over its screen's edge, with its left edge at <paramref name="x"/>. Only what lies
+        /// in <paramref name="open"/>, its place when open, draws and takes clicks: beyond the edge there can be another screen
+        /// (16 Dec 2026). The clip never lags the move: it narrows before the window moves and widens after.</summary>
+        public static void PlaceSliding(IntPtr hwnd, int x, System.Drawing.Rectangle open, bool opening)
+        {
+            (int offset, int width) = EdgeGeometry.VisibleSpan(x, open.Width, open.Left, open.Right);
+            if (!opening) Clip();
+            PlaceTopmost(hwnd, x, open.Top, open.Width, open.Height);
+            if (opening) Clip();
+
+            void Clip() => SetWindowRgn(hwnd, CreateRectRgn(offset, 0, offset + width, open.Height), true);   // the system owns the region
+        }
 
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOMOVE = 0x0002;

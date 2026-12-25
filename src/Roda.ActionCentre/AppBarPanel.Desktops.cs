@@ -8,7 +8,10 @@ using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
+using Roda.Common;
+using Roda.Common.Localization;
 using Roda.VirtualDesktops;
 
 namespace Roda.ActionCentre
@@ -69,7 +72,8 @@ namespace Roda.ActionCentre
                 DesktopInfo d = service.Desktops.FirstOrDefault(x => x.Id == id);
                 if (d == null) continue;
                 FrameworkElement icon = DesktopIcon.Make(d.Number, d.IsCurrent, "RodaBarText", "RodaSurfaceBack", 20);
-                var holder = new Border { Child = icon, Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent, ToolTip = d.DisplayName };
+                var holder = new Border { Child = icon, Margin = new Thickness(4, 0, 0, 0), Background = Brushes.Transparent };
+                holder.SetBinding(ToolTipProperty, new Binding { Source = d.DisplayName });
                 end.Children.Add(holder);
             }
         }
@@ -103,7 +107,9 @@ namespace Roda.ActionCentre
                 FrameworkElement icon = DesktopIcon.Make(d.Number, d.IsCurrent, "RodaBarText", "RodaSurfaceBack", 20);
                 icon.Margin = new Thickness(0, 0, 8, 0);
                 row.Children.Add(icon);
-                row.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center });
+                var name = new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center };
+                AutoTranslate.SetKeep(name, true);
+                row.Children.Add(name);
                 var mi = new MenuItem { Header = row };
                 Roda.Common.Localization.AccessibleNames.Say(mi, d.DisplayName);   // not the number drawn in the icon
                 DesktopInfo target = d;
@@ -121,8 +127,8 @@ namespace Roda.ActionCentre
             // the same two lines as the menu bar's front-program menu (W3): EveryDesktopLines
             foreach (EveryDesktopLine line in EveryDesktopLines.Build(service, windows[0].Handle, windows.Count == 1, programName, manage))
             {
-                MenuItem mi = Item(line.Text, line.Enabled, line.Toggle);
-                mi.IsChecked = line.Checked;
+                var mi = new MenuItem { Header = line.Text, IsEnabled = line.Enabled, IsCheckable = true, IsChecked = line.Checked };
+                mi.OnTick(() => line.Set(mi.IsChecked));
                 items.Add(mi);
             }
         }

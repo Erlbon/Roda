@@ -89,6 +89,14 @@ namespace Roda.FeatureDesktops
             return programs.FirstOrDefault(p => p.Matches(path, appId));
         }
 
+        /// <summary>The screen for a window that may not stay where it is: the one last worked on, unless that is a room by
+        /// now or unplugged; then the first free one.</summary>
+        public static string FreeMonitor(IEnumerable<string> connected, IReadOnlyCollection<FeatureDesktop> present, string lastWorkedMonitorId)
+        {
+            List<string> free = connected.Where(id => !present.Any(d => Same(d.MonitorId, id))).ToList();
+            return free.Find(id => Same(id, lastWorkedMonitorId)) ?? free.FirstOrDefault();
+        }
+
         /// <param name="present">The feature desktops whose monitor is connected now.</param>
         /// <param name="programs">The programs on every kind's list.</param>
         /// <param name="lastWorkedMonitorId">The free screen the user last worked on (a screen that is not a feature desktop).</param>
@@ -125,6 +133,7 @@ namespace Roda.FeatureDesktops
         {
             if (what == WindowEvent.Moved && !string.IsNullOrEmpty(dragStart) && !Same(dragStart, current))
                 return new WindowDecision { Verdict = WindowVerdict.BackToDragStart, TargetMonitorId = dragStart };
+            if (lastWorked == null) return WindowDecision.Stay;   // only rooms' screens are left
             return new WindowDecision { Verdict = WindowVerdict.ToLastScreen, TargetMonitorId = lastWorked };
         }
 

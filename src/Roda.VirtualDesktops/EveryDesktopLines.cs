@@ -17,13 +17,13 @@ namespace Roda.VirtualDesktops
         bool SetProgramOnEveryDesktop(IntPtr hwnd, bool on);
     }
 
-    /// <summary>One line: its text, whether it can be used, whether it is on now (shown as a tick) and what a click does.</summary>
+    /// <summary>One line: its text, whether it can be used, whether it is on now (shown as a tick) and what turns it on or off.</summary>
     public sealed class EveryDesktopLine
     {
         public string Text { get; set; }
         public bool Enabled { get; set; }
         public bool Checked { get; set; }
-        public Action Toggle { get; set; }
+        public Action<bool> Set { get; set; }
     }
 
     public static class EveryDesktopLines
@@ -44,12 +44,12 @@ namespace Roda.VirtualDesktops
             if (windowLine)
             {
                 bool on = pins.IsWindowOnEveryDesktop(hwnd) == true;
-                lines.Add(new EveryDesktopLine { Text = WindowText, Enabled = enabled, Checked = on, Toggle = () => pins.SetWindowOnEveryDesktop(hwnd, !on) });
+                lines.Add(new EveryDesktopLine { Text = WindowText, Enabled = enabled, Checked = on, Set = wanted => pins.SetWindowOnEveryDesktop(hwnd, wanted) });
             }
             if (programName != null)
             {
                 bool on = pins.IsProgramOnEveryDesktop(hwnd) == true;
-                lines.Add(new EveryDesktopLine { Text = ProgramText(programName), Enabled = enabled, Checked = on, Toggle = () => pins.SetProgramOnEveryDesktop(hwnd, !on) });
+                lines.Add(new EveryDesktopLine { Text = ProgramText(programName), Enabled = enabled, Checked = on, Set = wanted => pins.SetProgramOnEveryDesktop(hwnd, wanted) });
             }
             return lines;
         }

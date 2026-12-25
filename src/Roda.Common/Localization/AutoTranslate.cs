@@ -14,9 +14,10 @@ namespace Roda.Common.Localization
     /// its texts in English (in XAML and in code); when a Roda element is loaded, every plain text it shows (a
     /// TextBlock's text or runs, a button's or label's content, a menu item's or group's header, a tooltip, a window
     /// title) is looked up in texts.json by its English and replaced by the translation. A text set later by code is
-    /// caught too, while the element is loaded. Bound texts are never touched (they come from DisplayString or from
-    /// data, such as file and program names). Mark a panel <c>AutoTranslate.Keep="True"</c> to leave everything in it
-    /// as it is. Nothing happens when the language is English.</summary>
+    /// caught too, while the element is loaded. Bound texts and tooltips are never touched (they come from DisplayString
+    /// or from data, such as file and program names); a button's bound content and a menu line's bound header are, as the
+    /// text in them is not bound itself. Mark an element <c>AutoTranslate.Keep="True"</c> to leave everything in it as it
+    /// is, its tooltip and a menu opened on it included. Nothing happens when the language is English.</summary>
     public static class AutoTranslate
     {
         public static readonly DependencyProperty KeepProperty = DependencyProperty.RegisterAttached(
@@ -141,6 +142,7 @@ namespace Roda.Common.Localization
         private static void TranslateTextBlock(TextBlock tb)
         {
             if (BindingOperations.IsDataBound(tb, TextBlock.TextProperty)) return;
+            if (tb.TemplatedParent is ContentPresenter { TemplatedParent: ToolTip { PlacementTarget: FrameworkElement owner } } && ToolTipIsBound(owner)) return;
             if (tb.ReadLocalValue(TextBlock.TextProperty) is string)
             {
                 TranslateProperty(tb, TextBlock.TextProperty);
@@ -163,16 +165,19 @@ namespace Roda.Common.Localization
             }
         }
 
+        internal static bool ToolTipIsBound(FrameworkElement fe) => BindingOperations.IsDataBound(fe, FrameworkElement.ToolTipProperty)
+            || fe.ToolTip is ToolTip tip && BindingOperations.IsDataBound(tip, ContentControl.ContentProperty);
+
         private static void TranslateToolTip(FrameworkElement fe)
         {
-            if (BindingOperations.IsDataBound(fe, FrameworkElement.ToolTipProperty)) return;
+            if (ToolTipIsBound(fe)) return;
             object tip = fe.ToolTip;
             if (tip is string s)
             {
                 string t = Text(s);
                 if (t != s) fe.ToolTip = t;
             }
-            else if (tip is ToolTip tt && tt.Content is string c && !BindingOperations.IsDataBound(tt, ContentControl.ContentProperty))
+            else if (tip is ToolTip tt && tt.Content is string c)
             {
                 string t = Text(c);
                 if (t != c) tt.Content = t;

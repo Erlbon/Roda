@@ -129,7 +129,7 @@ namespace Roda.MenuBar
 
         private double railTakes(bool open)
         {
-            bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
+            bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.PanelIsOn(Screen.DeviceName));
             return belongs ? StatusColumn.BarEndTakes(open) : 0;
         }
 

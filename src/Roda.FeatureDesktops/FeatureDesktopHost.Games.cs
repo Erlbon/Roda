@@ -18,6 +18,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -362,7 +363,7 @@ namespace Roda.FeatureDesktops
                 });
                 list.Add(new BarProgram
                 {
-                    Name = "Store",
+                    Name = DisplayString.Translate("Store"),
                     Click = () => OpenSteamLink(SteamStoreLink),
                     Hover = () => new[] { "Steam's store, in Steam", "Buy and install games" },
                 });

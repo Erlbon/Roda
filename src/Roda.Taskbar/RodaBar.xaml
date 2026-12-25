@@ -327,7 +327,7 @@
         <!-- One row in the window list: icon, full title, file name and state, close X. -->
         <DataTemplate x:Key="RodaBarListRowTemplate" DataType="{x:Type self:RodaBarEntry}">
             <self:AccessibleBorder x:Name="row" AutomationProperties.Name="{Binding SpokenName}" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent" CornerRadius="3"
-                    Padding="8,5,4,5" Cursor="Hand" MouseLeftButtonUp="ListRow_MouseLeftButtonUp"
+                    Padding="8,5,4,5" Cursor="Hand" Focusable="True" FocusVisualStyle="{x:Null}" MouseLeftButtonUp="ListRow_MouseLeftButtonUp"
                     MouseRightButtonUp="Entry_MouseRightButtonUp">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -370,6 +370,13 @@
                 <DataTrigger Binding="{Binding State}" Value="Attention">
                     <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                 </DataTrigger>
+                <!-- the keyboard's row (3153A): as under the pointer, with the amber frame every control has -->
+                <Trigger SourceName="row" Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="row" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                    <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                    <Setter TargetName="row" Property="BorderThickness" Value="3,1,1,1" />
+                    <Setter TargetName="row" Property="Padding" Value="8,4,3,4" />
+                </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
@@ -378,6 +385,7 @@
             <self:AccessibleBorder x:Name="tile" AutomationProperties.Name="{Binding SpokenName}" Width="150" Height="130" Margin="6" CornerRadius="6" Cursor="Hand"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     ToolTip="{Binding ToolTipText}" MouseLeftButtonUp="Tile_MouseLeftButtonUp"
+                    Focusable="True" FocusVisualStyle="{x:Null}" KeyboardNavigation.TabIndex="0"
                     MouseRightButtonUp="Entry_MouseRightButtonUp">
                 <Grid>
                     <Button AutomationProperties.Name="Close window" Style="{StaticResource RodaBarCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -430,6 +438,11 @@
                     <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                     <Setter TargetName="tile" Property="Background" Value="{DynamicResource RodaBarAttention}" />
                 </DataTrigger>
+                <Trigger SourceName="tile" Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                    <Setter TargetName="tile" Property="BorderThickness" Value="2" />
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
+                </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </Window.Resources>
@@ -494,7 +507,7 @@
                 <deco:DecoBorder x:Name="switchPanel" Background="{DynamicResource RodaBarPanel}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                         Rule="{DynamicResource RodaBarLine}" RuleEdge="Top"
                         CornerRadius="6" Padding="12,10,12,12" MaxWidth="836" TextElement.Foreground="{DynamicResource RodaBarText}"
-                        TextElement.FontFamily="{DynamicResource GlobalFontFamily}" KeyDown="SwitchPanel_KeyDown" Focusable="True">
+                        TextElement.FontFamily="{DynamicResource GlobalFontFamily}">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Margin="6,0,6,8" Padding="0,0,0,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1">
                             <DockPanel>
@@ -515,8 +528,8 @@
                         </Border>
                         <TextBlock x:Name="txtSwitchEmpty" DockPanel.Dock="Top" Text="No windows are open." Margin="8,4"
                                    Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed" />
-                        <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="switchItems" ItemTemplate="{StaticResource RodaBarTileTemplate}">
+                        <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsControl x:Name="switchItems" Focusable="False" ItemTemplate="{StaticResource RodaBarTileTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <WrapPanel Orientation="Horizontal" />
@@ -545,8 +558,8 @@
                         </Border>
                         <TextBlock x:Name="txtListEmpty" Text="No windows are open." Margin="8,4" Foreground="{DynamicResource RodaBarMuted}"
                                    Visibility="Collapsed" />
-                        <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="listItems" ItemTemplate="{StaticResource RodaBarListRowTemplate}" />
+                        <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsControl x:Name="listItems" Focusable="False" ItemTemplate="{StaticResource RodaBarListRowTemplate}" />
                         </ScrollViewer>
                     </StackPanel>
                 </deco:DecoBorder>
