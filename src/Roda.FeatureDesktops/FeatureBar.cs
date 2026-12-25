@@ -501,6 +501,12 @@ namespace Roda.FeatureDesktops
             Close();
         }
 
+        protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            Roda.Common.AppBars.RegisterWithNewExplorer(this, _appBarManager, msg);
+            return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
+        }
+
         // the host rebuilds the bars on screen changes; a DPI change only needs the bar's own size redone
         protected override void SetScreenProperties(ScreenSetupReason reason)
         {

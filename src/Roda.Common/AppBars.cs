@@ -5,6 +5,8 @@ using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using ManagedShell.AppBar;
+using ManagedShell.Common.Helpers;
+using ManagedShell.Interop;
 
 namespace Roda.Common
 {
@@ -16,6 +18,21 @@ namespace Roda.Common
         /// unplugged, Windows no longer puts that screen's windows back on it (test VM, 25 Dec 2026).</summary>
         public static bool StandsOn(this AppBarWindow bar, AppBarScreen screen) =>
             bar.Screen.DeviceName == screen.DeviceName && bar.Screen.Bounds == screen.Bounds && bar.DpiScale == ScaleOf(screen);
+
+        private static readonly int TaskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
+
+        /// <summary>For a bar's WndProc. An Explorer that was ended and came back knows none of the bars, and maximised windows
+        /// go under those that do not register again.</summary>
+        public static void RegisterWithNewExplorer(this AppBarWindow bar, AppBarManager manager, int msg)
+        {
+            if (msg != TaskbarCreated || EnvironmentHelper.IsAppRunningAsShell) return;
+            bar.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!manager.AppBars.Contains(bar)) return;   // closed meanwhile
+                manager.RegisterBar(bar);   // takes a known bar away
+                manager.RegisterBar(bar);
+            }));
+        }
 
         /// <summary>The screen's scale now; null when it is gone.</summary>
         public static double? ScaleOf(AppBarScreen screen) => GetDpiForMonitor(screen.HMonitor, 0, out uint dpi, out _) == 0 ? dpi / 96d : null;
