@@ -75,6 +75,30 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void A_question_waits_until_it_is_answered_the_oldest_first()   // 4262A
+        {
+            var center = new AlertCenter();
+            int allowed = 0, denied = 0, opened = 0;
+            DateTime two = new DateTime(2026, 12, 24, 14, 0, 0);
+            Alert ego = center.Post(new Alert { Title = "Chat", WaitingSince = two.AddMinutes(20), Act = () => allowed++, SecondAct = () => denied++, Open = () => opened++ });
+            Alert job = center.Post(new Alert { Title = "Nightly tests", WaitingSince = two, Act = () => allowed++, SecondAct = () => denied++ });
+            center.Post(new Alert { Title = "2 programs were updated" });
+            center.SetManualDnd(true);
+            center.SetManualDnd(false);
+            Assert.Equal(new[] { job.Id, ego.Id }, center.Waiting.Select(a => a.Id));
+
+            center.DismissAllVisible();   // takes the alert, never a question
+            Assert.Equal(2, center.Active.Count);
+            ego.Open();
+            Assert.Equal(2, center.Waiting.Count);
+
+            Assert.True(center.RunSecond(job.Id));
+            Assert.False(center.RunAction(job.Id));
+            Assert.Equal(ego.Id, Assert.Single(center.Waiting).Id);
+            Assert.Equal((0, 1, 1), (allowed, denied, opened));
+        }
+
+        [Fact]
         public void An_alert_without_buttons_has_no_button_row()
         {
             var center = new AlertCenter();
