@@ -410,7 +410,7 @@ the code. The first eight (PR 646) were then seen to work, in the round of 25 De
   called "Speakers" keeps its name in Norwegian.
 - Not fixed, found with those by reading: in the plan editor's table the headings that fold are only drawn, so the keyboard
   does not reach them, and the boxes have no names; a power plan the person called "Fast" is shown and read in Norwegian,
-  since every plan's name is looked up; the Data room's title "Rename ..." is English in Norwegian.
+  since every plan's name is looked up.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme. The Data room is light in every theme: in the
   dark ones the keyboard's frame is faint there and "+ place" is dark blue on a dark button, and in Glass the words on its
