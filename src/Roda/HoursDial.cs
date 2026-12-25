@@ -45,7 +45,7 @@ namespace Roda
                 mark.SetResourceReference(Shape.StrokeProperty, "RodaBarLine");
                 Children.Add(mark);
                 if (hour % 6 != 0) continue;
-                var number = new TextBlock { Text = hour.ToString(), FontSize = 12 };
+                var number = new TextBlock { Text = hour.ToString(), FontSize = RodaFonts.NoteSize };
                 number.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 Point at = At(hour * 60, Radius - 27, Across / 2);
                 Centred(number, at.X, at.Y);

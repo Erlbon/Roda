@@ -124,15 +124,15 @@ namespace Roda.Programs
             ShowState();
         }
 
-        /// <summary>A box like the Programs menu's: the heading in the accent colour, then one line per program.</summary>
+        /// <summary>A box like the Programs menu's: the heading in bold, then one line per program.</summary>
         private DecoBorder Box(string heading, IReadOnlyList<UpdateRow> rows)
         {
             var frame = new DecoBorder { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8, 4, 8, 4), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             var stack = new StackPanel();
-            var title = new TextBlock { Text = heading, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 0, 0, 3) };
-            title.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+            var title = new TextBlock { Text = heading, FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, Margin = new Thickness(0, 0, 0, 3) };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             stack.Children.Add(title);
             foreach (UpdateRow r in rows) stack.Children.Add(Row(r));
             frame.Child = stack;
@@ -157,9 +157,9 @@ namespace Roda.Programs
             var name = new StackPanel();
             name.Children.Add(new TextBlock { Text = niceName, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             AutoTranslate.SetKeep(name.Children[0], true);
-            var via = new TextBlock { Text = L(UpdateRows.Via(p)), Opacity = 0.7, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = p.Key.ToString() };
+            var via = new TextBlock { Text = L(UpdateRows.Via(p)), Opacity = 0.7, FontSize = RodaFonts.NoteSize, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = p.Key.ToString() };
             name.Children.Add(via);
-            var outcome = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+            var outcome = new TextBlock { FontSize = RodaFonts.NoteSize, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             name.Children.Add(outcome);
             _outcomes[p.Key] = outcome;
             program.Children.Add(name);

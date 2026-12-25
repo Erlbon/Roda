@@ -91,7 +91,7 @@ namespace Roda.MenuBarExtensions
         {
             _size = size;
             SnapsToDevicePixels = false;
-            SetResourceReference(InkProperty, "MenuItemForeground");
+            SetResourceReference(InkProperty, "RodaIconInk");
             SetResourceReference(WarnInkProperty, "RodaBarBatteryWarn");
             SetResourceReference(LowInkProperty, "RodaBarBatteryLow");
             SetResourceReference(GoodInkProperty, "RodaBarBatteryGood");
