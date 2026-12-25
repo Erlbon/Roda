@@ -106,10 +106,11 @@ namespace Roda.Common.Loading
     }
 
     /// <summary>The windows that end the cover: every window of another program but Windows' host for its own apps, and every one
-    /// of Roda's that is no tool window. Roda's bars, its desktop and its alerts are tool windows before they show.</summary>
+    /// of Roda's that is no tool window and can become the window in use. Roda's bars, its desktop and its alerts are tool windows
+    /// before they show; the sign for the keyboard's language that Windows may put up in Roda's name can never be in use.</summary>
     internal sealed class WindowsToSee
     {
-        private const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, DWMWA_CLOAKED = 14;
+        private const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, DWMWA_CLOAKED = 14;
         private readonly HashSet<IntPtr> _seen = new HashSet<IntPtr>();
 
         /// <summary>One that was not there at the last look ("program, kind of window"), or null.</summary>
@@ -129,7 +130,7 @@ namespace Roda.Common.Loading
                         string program = ProgramOf(process);
                         if (WindowsAppsHost.IsAnotherShell(program)) found = program + ", " + name;
                     }
-                    else if ((GetWindowLongW(window, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) == 0)
+                    else if ((GetWindowLongW(window, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) == 0)
                     {
                         _seen.Add(window);
                         found = "Roda, " + name;
