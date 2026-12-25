@@ -148,6 +148,15 @@ namespace Roda.Clock
             };
         }
 
+        /// <summary>4341A: the bar's format with the date in it; on a screen without the status panel nothing else shows the date.</summary>
+        public static string WithDate(string barFormat)
+        {
+            ClockFormatOptions bar = Bar(barFormat);
+            if (bar.Date || bar.Year) return barFormat;
+            bar.Date = true;
+            return bar.Compose();
+        }
+
         public static ClockPlaces PlaceOf(ClockPart part, string barFormat, string blockFormat) =>
             Get(Bar(barFormat), part) ? ClockPlaces.Both : Get(Block(barFormat, blockFormat), part) ? ClockPlaces.Block : ClockPlaces.Off;
 

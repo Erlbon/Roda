@@ -39,7 +39,7 @@ namespace Roda.FeatureDesktops
         private readonly Border _panel = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Width = 540, Margin = new Thickness(0, 2, 0, 8) };
         private readonly StackPanel _body = new StackPanel();
         private readonly Border _badge = new Border { Background = Amber, CornerRadius = new CornerRadius(8), Padding = new Thickness(5, 0, 5, 0), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-        private readonly TextBlock _badgeText = new TextBlock { Foreground = AmberText, FontSize = 10.5, FontWeight = FontWeights.SemiBold };
+        private readonly TextBlock _badgeText = new TextBlock { Foreground = AmberText, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, FontWeight = FontWeights.SemiBold };
         private JobQueueSnapshot _shown;
 
         /// <summary>Set by the host: Allow (true) or Cancel (false) for a job id; the host changes the file and calls Show again.</summary>
@@ -396,7 +396,7 @@ namespace Roda.FeatureDesktops
             if (_askInstall != null)
                 foot = _askInstall.Value ? "Register the Spoke-Struo dispatcher in Task Scheduler?" : "Remove the Spoke-Struo dispatcher from Task Scheduler? Jobs in the queue will not start.";
             var f = Line(foot, _askInstall == null ? 0.7 : 0.9, new Thickness(12, 6, 12, 6));
-            f.FontSize = 11;
+            f.FontSize = Roda.Common.RodaFonts.SmallSize;
             f.VerticalAlignment = VerticalAlignment.Center;
             f.TextWrapping = TextWrapping.Wrap;
             var footRow = new DockPanel { LastChildFill = true };
@@ -415,7 +415,7 @@ namespace Roda.FeatureDesktops
             if (_footNote != null)
             {
                 var n = Line(_footNote, 0.85, new Thickness(12, 0, 12, 6));
-                n.FontSize = 11;
+                n.FontSize = Roda.Common.RodaFonts.SmallSize;
                 n.TextWrapping = TextWrapping.Wrap;
                 _body.Children.Add(n);
             }
@@ -448,7 +448,7 @@ namespace Roda.FeatureDesktops
         {
             if (jobs.Count == 0) return;
             var h = Line(title, 0.7, new Thickness(12, 8, 12, 2));
-            h.FontSize = 11;
+            h.FontSize = Roda.Common.RodaFonts.SmallSize;
             _body.Children.Add(h);
             foreach (JobEntry j in jobs) _body.Children.Add(Row(j, allow, cancel));
         }
@@ -462,7 +462,7 @@ namespace Roda.FeatureDesktops
 
             if (j.IsClaude || j.IsAgy)
             {
-                var mark = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(4), Background = j.IsAgy ? AgyBadge : ClaudeBadge, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 8, 0), Child = new TextBlock { Text = j.IsAgy ? "A" : "C", Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                var mark = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(4), Background = j.IsAgy ? AgyBadge : ClaudeBadge, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 8, 0), Child = new TextBlock { Text = j.IsAgy ? "A" : "C", Foreground = Brushes.White, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
                 Grid.SetColumn(mark, 0);
                 grid.Children.Add(mark);
             }
@@ -527,7 +527,7 @@ namespace Roda.FeatureDesktops
 
         private static UIElement Action(string label, bool primary, Action click)
         {
-            var b = new Button { Content = new TextBlock { Text = label, FontSize = 12 }, Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(4, 0, 0, 0) };
+            var b = new Button { Content = new TextBlock { Text = label, FontSize = Roda.Common.RodaFonts.NoteSize }, Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(4, 0, 0, 0) };
             b.SetResourceReference(FrameworkElement.StyleProperty, primary ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => click();
             return b;

@@ -95,13 +95,14 @@ namespace Roda.MenuBar
                 {
                     Text = (idx + 1).ToString(),
                     FontWeight = FontWeights.SemiBold,
-                    FontSize = 13,
+                    FontSize = RodaFonts.MediumSize,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
                 label.Children.Add(new TextBlock
                 {
                     Text = $"{mon.width}×{mon.height}",
-                    FontSize = 9.5,
+                    FontSize = RodaFonts.SmallSize,
+                    FontFamily = RodaFonts.Small,
                     Opacity = 0.8,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });

@@ -49,7 +49,7 @@ namespace Roda.FeatureDesktops
         private readonly StackPanel _strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 4, 8, 4) };
         private readonly Grid _content = new Grid { Background = Brushes.White };
         private readonly StackPanel _note = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _noteText = new TextBlock { FontSize = 16, Foreground = Ink, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 520 };
+        private readonly TextBlock _noteText = new TextBlock { FontSize = RodaFonts.LargeSize, Foreground = Ink, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 520 };
         private readonly Button _noteButton = new Button { Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
         private readonly Dictionary<string, WebView2> _views = new Dictionary<string, WebView2>();
         private DataTab _tab;
