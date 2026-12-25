@@ -54,12 +54,10 @@ namespace Roda
         {
             try
             {
-                if (TryReadNote(out int noted))
-                {
-                    SetState(noted);
-                    SetSaved(noted);
-                }
-                File.Delete(NotePath);
+                bool known = TryReadNote(out int noted);
+                if (known) SetState(noted);
+                File.Delete(NotePath);   // before the registry, which may refuse: an old note would overrule a later choice
+                if (known) SetSaved(noted);
             }
             catch { }
         }
@@ -74,8 +72,8 @@ namespace Roda
                 SetState(noted);
                 foreach (IntPtr tray in ExplorerWindows("Shell_TrayWnd").Concat(ExplorerWindows("Shell_SecondaryTrayWnd")))
                     ShowWindow(tray, SW_SHOWNA);
-                SetSaved(noted);
                 File.Delete(NotePath);
+                SetSaved(noted);
                 return true;
             }
             catch { return false; }
