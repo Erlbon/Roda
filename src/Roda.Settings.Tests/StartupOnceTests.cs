@@ -56,6 +56,7 @@ namespace Roda.Settings.Tests
             SignIn(() => hostIsUp);
             SignIn(() => hostIsUp);   // Roda again after a crash
             Assert.Equal("everything ", _started);
+            StartupOnce.HostEnded(_user, Session, TimeSpan.FromMinutes(1));   // the mark is Roda's own: it did start them
             Assert.True(Marked(StartupOnce.RunKeysMark) && Marked(StartupOnce.FoldersMark));   // Explorer, later, starts nothing twice
         }
 
@@ -81,6 +82,14 @@ namespace Roda.Settings.Tests
 
             SignIn(() => false);   // Roda in safe mode, without the app host
             Assert.Equal(staysMarked ? "folders " : "folders everything ", _started);
+        }
+
+        [Fact]
+        public void ARegistryThatRefuses_StopsNoShell()
+        {
+            MarkAsWindowsDoes(StartupOnce.RunKeysMark);
+            using RegistryKey locked = Registry.CurrentUser.OpenSubKey(_path);
+            Assert.NotNull(StartupOnce.HostEnded(locked, Session, TimeSpan.FromMinutes(1)));   // told, not thrown
         }
 
         [Fact]

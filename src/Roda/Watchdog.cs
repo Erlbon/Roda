@@ -416,6 +416,7 @@ namespace Roda
                 WindowsAppsHost.HandOver(() =>
                 {
                     using var p = Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false });
+                    if (WindowsAppsHost.StopProblem != null) Log($"Windows apps: {WindowsAppsHost.StopProblem}");
                 });
             }
             catch (Exception ex)

@@ -230,13 +230,20 @@ namespace Roda
             // login items only necessary if nobody started them in this session, an earlier Roda included
             if (EnvironmentHelper.IsAppRunningAsShell)
             {
-                Task.Run(() => StartupOnce.Run(
-                    () =>
+                Task.Run(() =>
+                {
+                    try
                     {
-                        _logger.LogInformation("Startup programs: started by Roda.");
-                        new StartupRunner().Run();
-                    },
-                    StartStartupFolders));
+                        StartupOnce.Run(
+                            () =>
+                            {
+                                _logger.LogInformation("Startup programs: started by Roda.");
+                                new StartupRunner().Run();
+                            },
+                            StartStartupFolders);
+                    }
+                    catch (Exception ex) { _logger.LogError(ex, "Startup programs: not started: {Message}", ex.Message); }   // nobody waits for this task
+                });
             }
 #endif
         }

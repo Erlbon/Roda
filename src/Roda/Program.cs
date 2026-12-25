@@ -178,7 +178,11 @@ namespace Roda
             Roda.ActionCentre.NightLightService.PutBackAfterCrash();   // 4273A: and the screens' normal colours, if a Roda ended warm
             // 19 Dec 2026: as the shell, Windows' own host for Settings and other Windows apps goes up before anything of
             // Roda's takes the shell window. Safe mode runs without it (and ends one an earlier Roda left).
-            if (SafeMode.On) WindowsAppsHost.Stop();
+            if (SafeMode.On)
+            {
+                WindowsAppsHost.Stop();
+                windowsAppsProblem = WindowsAppsHost.StopProblem;
+            }
             else if (!args.Any(a => a.TrimStart('/', '-').StartsWith("noshell=true", StringComparison.OrdinalIgnoreCase))
                 && !WindowsAppsHost.ExplorerIsComing && !WindowsAppsHost.AnotherShell())   // in this order
             {

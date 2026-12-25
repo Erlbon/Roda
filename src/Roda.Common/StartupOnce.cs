@@ -3,7 +3,9 @@
 // started with two keys that are gone after a sign-out; Roda reads and sets the same two.
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Threading;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
@@ -15,6 +17,7 @@ namespace Roda.Common
         internal const string SessionsKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo\";
         internal const string RunKeysMark = "RunStuffHasBeenRun";   // the Run and RunOnce keys and the Store apps' startup tasks
         internal const string FoldersMark = "StartupHasBeenRun";    // the two Startup folders
+        private const string ByRoda = "Roda";
         private static readonly TimeSpan HostWait = TimeSpan.FromMinutes(1);
 
         // The app host sets its mark long before it starts anything: 10 to 18 s in the VM, and 35 s for Explorer, which does
@@ -29,17 +32,27 @@ namespace Roda.Common
         }
 
         /// <summary>Windows' app host was ended. When it had hardly set its mark, the Run keys are left to the next shell: a
-        /// program that starts twice is better than one that never does.</summary>
-        internal static void HostEnded() => HostEnded(Registry.CurrentUser, ThisSession, HostStartsWithin);
+        /// program that starts twice is better than one that never does. Null when all went well, else what the registry said:
+        /// a shell has to start after this, whatever happens here.</summary>
+        internal static string HostEnded() => HostEnded(Registry.CurrentUser, ThisSession, HostStartsWithin);
 
-        internal static void HostEnded(RegistryKey user, string session, TimeSpan startsWithin)
+        internal static string HostEnded(RegistryKey user, string session, TimeSpan startsWithin)
         {
-            using (RegistryKey mark = user.OpenSubKey(session + "\\" + RunKeysMark))
+            try
             {
-                if (mark == null || RegQueryInfoKey(mark.Handle, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, out long set) != 0
-                    || DateTime.UtcNow - DateTime.FromFileTimeUtc(set) >= startsWithin) return;
+                using (RegistryKey mark = user.OpenSubKey(session + "\\" + RunKeysMark))
+                {
+                    if (mark == null || mark.GetValue(ByRoda) != null
+                        || RegQueryInfoKey(mark.Handle, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, out long set) != 0
+                        || DateTime.UtcNow - DateTime.FromFileTimeUtc(set) >= startsWithin) return null;
+                }
+                user.DeleteSubKey(session + "\\" + RunKeysMark, false);
+                return null;
             }
-            user.DeleteSubKey(session + "\\" + RunKeysMark, false);
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException)
+            {
+                return $"the mark {RunKeysMark} could not be taken away: {ex.Message}";
+            }
         }
 
         internal static void Run(RegistryKey user, string session, Func<bool> hostIsUp, TimeSpan hostWait, Action everything, Action foldersOnly)
@@ -71,7 +84,8 @@ namespace Roda.Common
         private static bool Mark(RegistryKey user, string session, string mark)
         {
             if (IsMarked(user, session, mark)) return false;
-            user.CreateSubKey(session + "\\" + mark, true, RegistryOptions.Volatile).Dispose();
+            using RegistryKey key = user.CreateSubKey(session + "\\" + mark, true, RegistryOptions.Volatile);
+            key.SetValue(ByRoda, 1);   // Windows' own marks hold nothing
             return true;
         }
 
