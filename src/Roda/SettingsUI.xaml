@@ -811,6 +811,16 @@
                                   Style="{StaticResource SettingsSwitch}">
                             <Label Content="A desktop for each screen" />
                         </CheckBox>
+                        <!-- Roda addition (25 Dec 2026, 4313A): hidden in RodaPE (SettingsUI.xaml.cs) -->
+                        <CheckBox IsChecked="{Binding Path=EnableFolderStrip, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkEnableFolderStrip"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <StackPanel>
+                                <Label Content="Folders beside Open and Save boxes" />
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="Dossier's folder, the last from the Files menu, the last used here" />
+                            </StackPanel>
+                        </CheckBox>
 
                         <TextBlock Text="Position"
                                    Style="{StaticResource SettingsHeadText}" />
