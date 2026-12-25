@@ -305,6 +305,7 @@ namespace Roda.ActionCentre
             {
                 _slideTimer.Stop();
                 _sliding = false;
+                if (_slideOpening) Roda.Common.StatusColumn.SetStandsOpen();
                 ShowBigClock();   // closed: the face stops gliding once it has slid off the screen
             }
         }

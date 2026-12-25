@@ -84,6 +84,8 @@ namespace Roda.Taskbar
             if (AppBarMode == AppBarMode.AutoHide) SetUpHiding(settings);
 #if RODAPE
             Title = "RodaPE window bar";
+#else
+            AllowsTransparency = true;   // for every theme: a see-through one can be chosen while the bar stands, and a shown window cannot change this
 #endif
             SetResourceReference(SurfaceBlurProperty, "RodaSurfaceBlur");   // 1878B (6 Dec 2026)
             IsVisibleChanged += (s, e) => ShellLogger.Debug($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung; Debug level (card 434A)
@@ -607,7 +609,11 @@ namespace Roda.Taskbar
             if (belongs && AppBarEdge == AppBarEdge.Top) column = StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.CornerWidth;
             // swapped sides: the rail is at the left edge, so the bar starts after it instead
             foot.Margin = new Thickness(0, 0, StatusColumn.OnLeft ? 0 : column, 0);
-            barRoot.Margin = new Thickness(4 + (StatusColumn.OnLeft ? column : 0), 0, 4, 0);
+            bool atTop = AppBarEdge == AppBarEdge.Top;
+            barRoot.Margin = new Thickness(4 + (StatusColumn.OnLeft ? column : 0), atTop ? 0 : 1, 4, atTop ? 1 : 0);   // clear of the line
+            // not before the panel has slid open, or the desktop would show beside it; at the screen's head the time has no ground of its own
+            double bare = !belongs || atTop ? 0 : StatusColumn.StandsOpen ? StatusColumn.PanelWidth : StatusColumn.RailWidth;
+            ground.Margin = new Thickness(StatusColumn.OnLeft ? bare : 0, 0, StatusColumn.OnLeft ? 0 : bare, 0);
             btnDesktop.Visibility = belongs ? Visibility.Collapsed : Visibility.Visible;
             btnList.Visibility = btnDesktop.Visibility;
             if (!belongs)
