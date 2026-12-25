@@ -90,9 +90,9 @@ namespace Roda.InfoStamp
                 string name = account.Translate(typeof(NTAccount)).Value;
                 return name.Substring(name.LastIndexOf('\\') + 1);
             }
-            catch (Exception e) when (e is IdentityNotMappedException || e is Win32Exception)
+            catch (Exception e) when (e is IdentityNotMappedException || e is Win32Exception || e is UnauthorizedAccessException)
             {
-                return account.Value;   // a removed account, or its server does not answer
+                return account.Value;   // a removed account, or the name's server does not answer or refuses
             }
         }
 
