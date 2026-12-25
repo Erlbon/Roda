@@ -360,7 +360,11 @@ namespace Roda.MenuBar
         {
             MenuItem item = Item(file.Name, UpdateRules.SizeText(file.Length), FilesScan.WhenText(file.Changed, now), IconOf(file.Path), file.Path);
             if (_editing) return item;   // a line opens nothing while the boxes are edited
-            item.Click += (s, e) => _commands.InvokeCommand("OpenLocationInWindow", ("Path", file.Path));
+            item.Click += (s, e) =>
+            {
+                Settings.Instance.FilesMenuLastFolder = System.IO.Path.GetDirectoryName(file.Path);   // 4254A
+                _commands.InvokeCommand("OpenLocationInWindow", ("Path", file.Path));
+            };
             item.PreviewMouseRightButtonUp += (s, e) =>
             {
                 e.Handled = true;
@@ -620,8 +624,11 @@ namespace Roda.MenuBar
             return note;
         }
 
-        private void Open(string path) =>
+        private void Open(string path)
+        {
+            Settings.Instance.FilesMenuLastFolder = path;   // 4254A
             _commands.InvokeCommand("OpenLocationInWindow", ("Path", path));
+        }
 
         // ---- the line on top: find a file, This PC (and Android storage, 2655A) ----
 

@@ -18,6 +18,16 @@ namespace Roda.Common
                             Math.Max(area.Top, Math.Min(window.Y, area.Bottom - height)), width, height);
         }
 
+        /// <summary>Where a window of this size stands beside another, level with its top: at the right, else at the left;
+        /// null when the area has room on neither side.</summary>
+        public static Point? Beside(Rect window, Size size, Rect area, double gap)
+        {
+            double y = Math.Max(area.Top, Math.Min(window.Top, area.Bottom - size.Height));
+            if (window.Right + gap + size.Width <= area.Right) return new Point(window.Right + gap, y);
+            if (window.Left - gap - size.Width >= area.Left) return new Point(window.Left - gap - size.Width, y);
+            return null;
+        }
+
         /// <summary>Call in the constructor: the window opens wholly inside its screen's work area, smaller than its own
         /// minimum where the area is.</summary>
         public static void KeepInWorkArea(this Window window)

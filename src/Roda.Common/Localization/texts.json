@@ -1490,6 +1490,11 @@
   "Modified": "Endrede",
   "Nothing matches.": "Ingenting passer.",
   "Where was I": "Hvor var jeg",
+  "Go to": "Gå til",
+  "In Dossier": "I Dossier",
+  "Last from the Files menu": "Sist fra Filer-menyen",
+  "Last used here": "Sist brukt her",
+  "The box did not go to that folder.": "Boksen gikk ikke til den mappen.",
   "Reading what was opened...": "Leser hva som er åpnet...",
   "Windows' list of what was opened could not be read.": "Windows' liste over hva som er åpnet, kunne ikke leses.",
   "Windows' list of what was opened is empty.": "Windows' liste over hva som er åpnet, er tom.",
@@ -7988,6 +7993,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+    "M3 6h6l2 2h10v11H3z": "a drawn shape (path data)",
     "Calendar address at ": "the label Spoke-Ego keeps for a calendar address, not shown in Roda",
     "Bearer": "HTTP authorization scheme name, not shown",
     "Tracking": "one of F-Droid's words for a warning, not shown",
