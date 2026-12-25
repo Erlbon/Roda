@@ -16,6 +16,8 @@ namespace Roda.ActionCentre
         public string Badge { get; set; }
         /// <summary>The time on the card's top line (3140B, 16 Dec 2026).</summary>
         public string Time { get; set; }
+        /// <summary>The date line the card stands under (25 Dec 2026).</summary>
+        public string Day { get; set; }
         /// <summary>When it expires, or ended: under the message, only when there is something to say.</summary>
         public string Detail { get; set; }
         public Visibility DetailVisibility => string.IsNullOrEmpty(Detail) ? Visibility.Collapsed : Visibility.Visible;
@@ -71,6 +73,9 @@ namespace Roda.ActionCentre
             return t.ToString("d MMM HH:mm");
         }
 
+        private static string DayLine(DateTime t, DateTime now) =>
+            t.ToString(t.Year == now.Year ? "dddd d MMMM" : "dddd d MMMM yyyy", Roda.Clock.StatusClock.Culture);
+
         /// <summary>10 Dec 2026 (W1): the list is bound, so the item puts its own words in the chosen language. Roda sets
         /// this to its text tables when it starts; tests and anything else keep the English.</summary>
         public static Func<string, string> Translate { get; set; } = english => english;
@@ -92,7 +97,7 @@ namespace Roda.ActionCentre
                 Message = bundled ? T("Latest:") + " " + T(a.Title) : T(a.Message),
                 IsOpen = open ?? StartsOpen(a),
                 Detail = a.ExpiresAt.HasValue ? $"{T("expires")} {FormatTime(a.ExpiresAt.Value, now)}" : null,
-                Stripe = ColourBrush(a.Colour), Badge = T(badge), Time = FormatTime(a.Created, now), Opacity = a.Held ? 0.55 : 1,
+                Stripe = ColourBrush(a.Colour), Badge = T(badge), Time = a.Created.ToString("HH:mm"), Day = DayLine(a.Created, now), Opacity = a.Held ? 0.55 : 1,
                 ActionText = a.Act != null ? T(a.ActionText) : null,
                 SecondText = a.SecondAct != null ? T(a.SecondText) : null
             };
@@ -108,7 +113,7 @@ namespace Roda.ActionCentre
                 Message = grouped ? T("Latest:") + " " + T(h.Alert.Title) : T(h.Alert.Message),
                 Stripe = ColourBrush(h.Alert.Colour),
                 Badge = h.Alert.WaitingSince != null ? null : T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),   // 4262A: it was answered, or stopped asking
-                Time = FormatTime(h.Alert.Created, now), Detail = $"{T("ended")} {FormatTime(h.Ended, now)}",
+                Time = h.Alert.Created.ToString("HH:mm"), Day = DayLine(h.Alert.Created, now), Detail = $"{T("ended")} {FormatTime(h.Ended, now)}",
                 Opacity = 0.8, DismissVisibility = Visibility.Collapsed
             };
         }

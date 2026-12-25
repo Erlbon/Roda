@@ -49,6 +49,7 @@ namespace Roda.Services
             LightDarkSwitch.Set = SetLight;
             LightDarkSwitch.IsLight = () => WindowsIsLight;
 #endif
+            WallpaperLight.Changed += Wallpaper_Changed;
             _settings.PropertyChanged += Settings_PropertyChanged;
             RegisterNewWindowTitleBars();
         }
@@ -236,17 +237,22 @@ namespace Roda.Services
         /// MenuBarBackground is set at the step as well, over a clear window. A gradient (Metal) fades as a whole: the brush's opacity.
         /// 2880A 2881A 2882A (12 Dec 2026): MenuDropBack is the ground of the bar's own menus at the step; the boxes in them
         /// stay solid. MenuBackgroundGradient itself stays whole: it is also a text colour on accent buttons.
+        /// 4338A (25 Dec 2026): the menus and the open panels (RodaPanelBack) lie over windows, so they are firmer; the bars are
+        /// too when a dark theme has a light wallpaper (WallpaperLight).
         /// RodaClockBack is the ground of the time where it lies on the menu bar: the bar's own shows through it, or the two
         /// add up to a darker corner (seen in Glass, 25 Dec 2026). Not quite clear, or the time would take no clicks.
         /// RodaSurfaceBlur says whether the four, and those menus, draw Windows' blur behind them. The PE build stays solid.
         /// </summary>
         private void ApplySeeThrough(ResourceDictionary values)
         {
-            SeeThroughStep step = IsPeBuild ? SeeThroughStep.Off : ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
-            double opacity = ThemeModes.Opacity(step);
+            SeeThroughStep step = Step;
+            bool dark = RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false;
+            double opacity = ThemeModes.Opacity(step, firm: dark && WallpaperLight.IsLight);
+            double over = ThemeModes.Opacity(step, firm: true);
             values["RodaSurfaceBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, opacity);
+            values["RodaPanelBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, over);
             values["RodaRailBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaRailBase") as Brush, opacity);
-            values["MenuDropBack"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBackgroundGradient") as Brush, opacity);
+            values["MenuDropBack"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBackgroundGradient") as Brush, over);
             values["RodaClockBack"] = step == SeeThroughStep.Off ? values["RodaSurfaceBack"] : new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
             if (step != SeeThroughStep.Off)
             {
@@ -256,6 +262,14 @@ namespace Roda.Services
                 values["MenuBarWindowStyleBackground"] = Brushes.Transparent;
             }
             values["RodaSurfaceBlur"] = ThemeModes.BlurOn(step, _settings.EnableMenuBarBlur, IsPeBuild);
+        }
+
+        private SeeThroughStep Step => IsPeBuild ? SeeThroughStep.Off : ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
+
+        /// <summary>4338A: the wallpaper went from dark to light, or back.</summary>
+        private void Wallpaper_Changed()
+        {
+            if (Step != SeeThroughStep.Off) SetThemeFromSettings();
         }
 
         private static Brush AtOpacity(Brush brush, double opacity)
@@ -295,11 +309,12 @@ namespace Roda.Services
                     }
                 }
             }
-            // the colours code gives an icon's drawing: the theme's RodaIconGlyph, else the text colour, or amber for one that says
-            // something is on; always defined, so a drawing that points at them keeps its colour when the theme changes while Roda runs
+            // the colours code gives an icon's drawing: the theme's RodaIconGlyph, else the text colour, amber for one that says
+            // something is on, or grey for a quiet one; always defined, so a drawing that points at them keeps its colour when the theme changes while Roda runs
             object glyph = RodaApplication.Current.TryFindResource("RodaIconGlyph");
             values["RodaIconInk"] = glyph ?? RodaApplication.Current.TryFindResource("RodaBarText");
             values["RodaIconAmber"] = glyph ?? RodaApplication.Current.TryFindResource("RodaBarAmber");
+            values["RodaIconMuted"] = glyph ?? RodaApplication.Current.TryFindResource("RodaBarMuted");
             ApplySeeThrough(values);
             RodaApplication.Current.Resources.MergedDictionaries.Add(values);
         }
@@ -557,6 +572,7 @@ namespace Roda.Services
 
         public void Dispose()
         {
+            WallpaperLight.Changed -= Wallpaper_Changed;
             _settings.PropertyChanged -= Settings_PropertyChanged;
 #if !RODAPE
             SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;

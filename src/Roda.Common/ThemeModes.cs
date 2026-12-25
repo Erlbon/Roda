@@ -114,6 +114,14 @@ namespace Roda.Common
             }
         }
 
+        /// <summary>4338A: a surface that may lie over something light keeps at least this much of its colour, so Glass's text can be
+        /// read over a white page (7.9 to 1, the grey 4.7).</summary>
+        public const double Firm = 0.77;
+
+        /// <summary>The menus and the open panels, which lie over any window, are always <paramref name="firm"/>; the bars while a dark
+        /// theme has a light wallpaper behind them.</summary>
+        public static double Opacity(SeeThroughStep step, bool firm) => firm ? Math.Max(Opacity(step), Firm) : Opacity(step);
+
         /// <summary>
         /// 1880A: blur is drawn behind the four surfaces only while they are see-through and "Blur behind"
         /// (EnableMenuBarBlur) is on. Never in the PE build (1890B's rule: WPF draws on the CPU there).

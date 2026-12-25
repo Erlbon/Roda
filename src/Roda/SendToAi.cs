@@ -223,7 +223,7 @@ namespace Roda
                 text.Children.Add(new TextBlock { Text = t.Label, FontWeight = t.BestGuess ? FontWeights.SemiBold : FontWeights.Normal });
                 AutoTranslate.SetKeep(text.Children[0], true);   // a window's title
                 if (t.BestGuess)
-                    text.Children.Add(new TextBlock { Text = "matches the window you grabbed", FontSize = 11, FontFamily = RodaFonts.Small, Opacity = 0.75 });
+                    text.Children.Add(new TextBlock { Text = "matches the window you grabbed", FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, Opacity = 0.75 });
                 var item = new MenuItem { Header = text, ToolTip = t.Takes == SendTakes.Path ? "Types the file's path into it" : "Pastes the picture into it" };
                 SendTarget target = t;
                 item.Click += (s, e) => { menu.IsOpen = false; picked(target); };

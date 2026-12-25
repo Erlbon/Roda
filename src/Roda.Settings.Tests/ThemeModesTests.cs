@@ -1,4 +1,7 @@
+using System;
 using System.Text.Json;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Roda.Common;
 using Xunit;
 using RodaSettings = Roda.Common.Settings;
@@ -81,6 +84,34 @@ namespace Roda.Settings.Tests
             Assert.True(ThemeModes.Opacity(SeeThroughStep.Light) > ThemeModes.Opacity(SeeThroughStep.Medium));
             Assert.True(ThemeModes.Opacity(SeeThroughStep.Medium) > ThemeModes.Opacity(SeeThroughStep.Strong));
             Assert.Equal(0.5, ThemeModes.Opacity(SeeThroughStep.Strong));
+        }
+
+        // 4338A (25 Dec 2026): over a white page half a layer left Glass's text at 3.2 to 1
+        [Theory]
+        [InlineData(SeeThroughStep.Strong, 0.77)]
+        [InlineData(SeeThroughStep.Light, 0.85)]
+        [InlineData(SeeThroughStep.Off, 1.0)]
+        public void What_may_lie_over_something_light_is_never_clearer_than_the_firm_step(SeeThroughStep step, double opacity) =>
+            Assert.Equal(opacity, ThemeModes.Opacity(step, firm: true));
+
+        [Theory]
+        [InlineData("a white page", 255, 255, true)]
+        [InlineData("a light sky along the top", 230, 40, true)]
+        [InlineData("a dark picture", 40, 40, false)]
+        [InlineData("a bright moon in the middle", 40, 255, false)]
+        public void A_wallpaper_is_light_when_it_is_light_where_the_bars_lie(string what, byte top, byte middle, bool light)
+        {
+            const int width = 480, height = 270;
+            var pixels = new byte[width * height * 4];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    bool inside = x > 100 && x < 380 && y > 60 && y < 210;
+                    byte grey = y < 40 ? top : inside ? middle : Math.Min(top, middle);
+                    for (int i = 0; i < 4; i++) pixels[(y * width + x) * 4 + i] = grey;
+                }
+            var picture = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, width * 4);
+            Assert.True(light == WallpaperLight.Of(new ImageBrush(picture)), what);
         }
 
         [Theory]
