@@ -39,6 +39,11 @@
             </MenuItem.Header>
             <!-- 3150A to 3155A (16 Dec 2026): the one flyout template. The list scrolls itself (it is virtualised), so the frame does not. -->
             <deco:FlyoutFrame IconData="M3.5,6.5 H20.5 Q21.5,6.5 21.5,7.5 V17.5 Q21.5,18.5 20.5,18.5 H3.5 Q2.5,18.5 2.5,17.5 V7.5 Q2.5,6.5 3.5,6.5 Z M6,10 h.5 M9,10 h.5 M12,10 h.5 M15,10 h.5 M18,10 h.5 M7.5,12.5 h.5 M10.5,12.5 h.5 M13.5,12.5 h.5 M16.5,12.5 h.5 M8,15.5 H16" Title="Keyboard layout" ShowClose="True" ScrollBody="False">
+                <!-- 4271B (25 Dec 2026): the system's own keyboard on the screen, where it has one (Windows PE may not) -->
+                <deco:FlyoutFrame.Foot>
+                    <Button x:Name="screenKeyboard" Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left" Content="Keyboard on the screen"
+                            ToolTip="Opens a keyboard you type on with the mouse" Click="ScreenKeyboard_Click" />
+                </deco:FlyoutFrame.Foot>
                 <DockPanel>
                     <TextBlock Name="currentText" DockPanel.Dock="Top" Margin="14,9,14,0" TextWrapping="Wrap" FontSize="12"
                                Foreground="{DynamicResource RodaBarMuted}" FontFamily="{DynamicResource GlobalFontFamily}" />
