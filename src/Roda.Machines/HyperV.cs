@@ -250,7 +250,7 @@ namespace Roda.Machines
         {
             string account;
             using (var identity = WindowsIdentity.GetCurrent()) account = identity.Name;
-            string script = $"Add-LocalGroupMember -SID '{AdministratorsGroupSid}' -Member '{account.Replace("'", "''")}' -ErrorAction Stop";
+            string script = Roda.Common.AdministratorScript.OnlyWindowsCommands + $"Add-LocalGroupMember -SID '{AdministratorsGroupSid}' -Member '{account.Replace("'", "''")}' -ErrorAction Stop";
             string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
             try
             {

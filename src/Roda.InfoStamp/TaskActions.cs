@@ -157,7 +157,7 @@ namespace Roda.InfoStamp
         /// <summary>Ends the tasks through one administrator question. False when the user declined it.</summary>
         public static bool EndAsAdministrator(IEnumerable<RunningTask> tasks)
         {
-            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(EndScript(tasks)));
+            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(Roda.Common.AdministratorScript.OnlyWindowsCommands + EndScript(tasks)));
             return StartAsAdministrator(PowerShellPath(), "-NoProfile -WindowStyle Hidden -EncodedCommand " + encoded, true);
         }
 
