@@ -346,7 +346,7 @@ namespace Roda.MenuBar
         /// <paramref name="name"/> is dimmed while it is None.</summary>
         private (DecoBorder Button, Action Step) LevelToggle(string id, UIElement name)
         {
-            var label = new TextBlock { FontSize = 11, FontFamily = RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var button = new DecoBorder
             {
                 Child = label, MinWidth = 76, Padding = new Thickness(4, 0, 4, 0), Margin = new Thickness(12, 0, 0, 0), CornerRadius = new CornerRadius(4),
@@ -440,7 +440,7 @@ namespace Roda.MenuBar
             if (pinned.Count == 0) return;
 
             var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
-            var label = new TextBlock { Text = AutoTranslate.Text("Pinned"), FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) };
+            var label = new TextBlock { Text = AutoTranslate.Text("Pinned"), FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) };
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             buttons.Children.Add(label);
             foreach (SettingsPage p in pinned) buttons.Children.Add(PinButton(p));
@@ -497,6 +497,7 @@ namespace Roda.MenuBar
             button.MouseLeave += (s, e) => Look();
             button.MouseLeftButtonUp += (s, e) => { e.Handled = true; click(); };
             IconFrame.MakeKeyboardButton(button, click, AutoTranslate.Text(text), focused => Look());
+            button.SetResourceReference(FrameworkElement.FocusVisualStyleProperty, "RodaKeyFocus");
             _chipLooks.Add(Look);
             Look();
             return button;
@@ -534,7 +535,7 @@ namespace Roda.MenuBar
             var hint = new TextBlock
             {
                 Text = "The button on each row and box says who sees it. Click it to change between User, Expert and None. On a row or box heading, Delete does the same from the keyboard.",
-                TextWrapping = TextWrapping.Wrap, FontSize = 12, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left,
+                TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left,
             };
             hint.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var line = new StackPanel { Margin = new Thickness(0, 0, 8, 4), Visibility = _editing ? Visibility.Visible : Visibility.Collapsed };
@@ -716,7 +717,7 @@ namespace Roda.MenuBar
             string where = page.Path;
             if (where.Length > 0)
             {
-                var path = new TextBlock { Text = where, FontSize = 11, FontFamily = RodaFonts.Small };
+                var path = new TextBlock { Text = where, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small };
                 path.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 header.Children.Add(path);
             }

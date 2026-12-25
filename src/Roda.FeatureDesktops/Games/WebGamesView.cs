@@ -78,8 +78,8 @@ namespace Roda.FeatureDesktops.Games
 
             FeaturePoster.Band(_poster, FeatureKinds.Games);
             var empty = new StackPanel();
-            empty.Children.Add(new TextBlock { Text = "Puzzles and small games that play without the internet once they are on this PC.", Foreground = ConsoleLibraryView.Text, FontSize = 16, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
-            var add = Flat("Add the games", true, true, () => GetAsked?.Invoke(_missing), bold: true);
+            empty.Children.Add(new TextBlock { Text = "Puzzles and small games that play without the internet once they are on this PC.", Foreground = ConsoleLibraryView.Text, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
+            var add = Flat("Add the games", true, true, () => GetAsked?.Invoke(_missing));
             add.HorizontalAlignment = HorizontalAlignment.Left;
             add.Margin = new Thickness(0, 14, 0, 0);
             empty.Children.Add(add);
@@ -220,8 +220,8 @@ namespace Roda.FeatureDesktops.Games
             if (Picture(g) is ImageSource pic)
                 row.Children.Add(new Image { Source = pic, MaxHeight = 360, MaxWidth = 480, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-            words.Children.Add(new TextBlock { Text = g.Kind, Foreground = Accent, FontSize = 16, FontWeight = FontWeights.SemiBold });
-            var name = new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
+            words.Children.Add(new TextBlock { Text = g.Kind, Foreground = Accent, FontSize = Roda.Common.RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold });
+            var name = new TextBlock { Text = g.Name, FontSize = Roda.Common.RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
             AutoTranslate.SetKeep(name, true);
             words.Children.Add(name);
             row.Children.Add(words);
@@ -233,12 +233,12 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            var name = new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = ConsoleLibraryView.Text };
+            var name = new TextBlock { Text = g.Name, FontSize = Roda.Common.RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, Foreground = ConsoleLibraryView.Text };
             AutoTranslate.SetKeep(name, true);
             _line.Children.Add(name);
             _line.Children.Add(new TextBlock { Text = "From " + Packages.First(p => p.PartId == g.PartId).From, Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(Flat("Play", true, true, () => PlayAsked?.Invoke(g), bold: true));
+            buttons.Children.Add(Flat("Play", true, true, () => PlayAsked?.Invoke(g)));
             _line.Children.Add(buttons);
         }
 

@@ -263,14 +263,14 @@ namespace Roda.MenuBar
             UIElement Mark(string shape)
             {
                 var mark = new Path { Data = Geometry.Parse(shape), StrokeThickness = 1.1, Width = 11, Height = 11 };
-                mark.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+                mark.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
                 return mark;
             }
             Add("Minimise", Mark("M0,9 H10 M0,10 H0"), () => WindowState = WindowState.Minimized);
             Add("Maximise", Mark("M0,0 H10 V10 H0 Z"), () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
             Add("Close", ButtonLook.Cross(10, 1.1), Close);
 
-            var title = new TextBlock { Text = Title, FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            var title = new TextBlock { Text = Title, FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             _problem.VerticalAlignment = VerticalAlignment.Center;
             var bar = new Border { Height = 36, Padding = new Thickness(12, 0, 8, 0), BorderThickness = new Thickness(0, 0, 0, 1), Child = new DockPanel { Children = { buttons, title, _problem } } };
             bar.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
@@ -338,7 +338,7 @@ namespace Roda.MenuBar
                 tile.ContextMenu = new ContextMenu { Items = { rename, remove } };
                 row.Children.Add(tile);
             }
-            var plus = new Button { Content = "+", FontSize = 20, Width = 34, Margin = new Thickness(3, 0, 3, 0) };
+            var plus = new Button { Content = "+", FontSize = RodaFonts.MediumTitleSize, Width = 34, Margin = new Thickness(3, 0, 3, 0) };
             plus.ToolTip = T("New group");
             plus.SetResourceReference(StyleProperty, "RodaButton");
             AutomationProperties.SetName(plus, T("New group"));

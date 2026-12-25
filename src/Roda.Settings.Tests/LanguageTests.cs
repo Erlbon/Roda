@@ -249,7 +249,7 @@ namespace Roda.Settings.Tests
                         continue;
                     }
                     if (st.StartsWith("//") || st.StartsWith("[") || st.StartsWith("using ")) continue;
-                    if (NonUiLine.IsMatch(line)) continue;
+                    if (NonUiLine.IsMatch(line) && !line.Contains("AutoTranslate.Text(")) continue;
                     line = WithoutTrailingComment(line);
                     foreach (Match m in CsLiteral.Matches(line))
                     {

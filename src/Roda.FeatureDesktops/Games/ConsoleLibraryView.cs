@@ -225,7 +225,7 @@ namespace Roda.FeatureDesktops.Games
                 : string.Format(CultureInfo.InvariantCulture,
                     _area == LibraryArea.ScummVm ? "No ScummVM games were found in {0}." : _area == LibraryArea.Dos ? "No DOS games were found in {0}." : "No console games were found in {0}.",
                     string.Join(", ", _folders));
-            _emptyPanel.Children.Add(new TextBlock { Text = text, Foreground = Text, FontSize = 16, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
+            _emptyPanel.Children.Add(new TextBlock { Text = text, Foreground = Text, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
             if (!_scanning)
             {
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
@@ -268,8 +268,8 @@ namespace Roda.FeatureDesktops.Games
             if (cover != null)
                 row.Children.Add(new Image { Source = cover, MaxHeight = 420, MaxWidth = 420, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-            words.Children.Add(new TextBlock { Text = g.System?.Name ?? "Console not known", Foreground = Accent, FontSize = 16, FontWeight = FontWeights.SemiBold });
-            var name = new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
+            words.Children.Add(new TextBlock { Text = g.System?.Name ?? "Console not known", Foreground = Accent, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold });
+            var name = new TextBlock { Text = g.Name, FontSize = RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
             AutoTranslate.SetKeep(name, true);
             words.Children.Add(name);
             row.Children.Add(words);
@@ -281,7 +281,7 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            var name = new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text };
+            var name = new TextBlock { Text = g.Name, FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Text };
             AutoTranslate.SetKeep(name, true);
             _line.Children.Add(name);
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
@@ -296,10 +296,10 @@ namespace Roda.FeatureDesktops.Games
 
             StarterState starter = g.System == null ? new StarterState() : Starter(g.System);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(Flat("Play", true, g.System != null && starter.Found, () => ActionAsked?.Invoke(g, ConsoleAction.Play), bold: true));
+            buttons.Children.Add(Flat("Play", true, g.System != null && starter.Found, () => ActionAsked?.Invoke(g, ConsoleAction.Play)));
             if (g.System == null) buttons.Children.Add(ConsoleMenuButton(g));
             else if (!starter.Found && starter.PartId != null)
-                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), true, true, () => PartAsked?.Invoke(starter.PartId), bold: true));
+                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), true, true, () => PartAsked?.Invoke(starter.PartId)));
             else if (!starter.Found && starter.EmulatorId != null)
                 buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Point at {0}...", starter.Name), false, true, () => EmulatorAsked?.Invoke(starter.EmulatorId)));
             if (g.HasSounds) buttons.Children.Add(Flat("Music", _playerFor == g.Path, true, () => ToggleMusic(g)));
@@ -411,7 +411,7 @@ namespace Roda.FeatureDesktops.Games
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 14, 0),
             });
-            panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true), bold: true));
+            panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true)));
             panel.Children.Add(Flat("Not now", false, true, () => CoversAnswered?.Invoke(false)));
             return new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
         }
@@ -425,8 +425,8 @@ namespace Roda.FeatureDesktops.Games
             {
                 // a drawn card with the name and the console, as for a Steam game without a picture (2248A)
                 var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) };
-                words.Children.Add(new TextBlock { Text = g.System?.Name ?? "?", Foreground = Accent, FontSize = 11 });
-                var name = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap };
+                words.Children.Add(new TextBlock { Text = g.System?.Name ?? "?", Foreground = Accent, FontSize = RodaFonts.SmallSize });
+                var name = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap };
                 AutoTranslate.SetKeep(name, true);
                 words.Children.Add(name);
                 inner = new Border { Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70), Child = words };
@@ -518,7 +518,7 @@ namespace Roda.FeatureDesktops.Games
 
         #endregion
 
-        internal static Button Flat(string text, bool hot, bool enabled, Action click, bool bold = false)
+        internal static Button Flat(string text, bool hot, bool enabled, Action click)
         {
             var b = new Button
             {
@@ -527,7 +527,6 @@ namespace Roda.FeatureDesktops.Games
                 Margin = new Thickness(0, 0, 8, 0),
                 IsEnabled = enabled,
                 Focusable = false,
-                FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
             };
             b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             if (click != null) b.Click += (s, e) => click();
@@ -540,7 +539,7 @@ namespace Roda.FeatureDesktops.Games
     {
         public static TextBlock Heading(string name, int count)
         {
-            var heading = new TextBlock { Foreground = ConsoleLibraryView.Text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 12, 0, 4) };
+            var heading = new TextBlock { Foreground = ConsoleLibraryView.Text, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 12, 0, 4) };
             heading.Inlines.Add(new System.Windows.Documents.Run(name));
             heading.Inlines.Add(new System.Windows.Documents.Run("  " + count.ToString(CultureInfo.InvariantCulture)) { Foreground = ConsoleLibraryView.Dim, FontWeight = FontWeights.Normal });
             return heading;

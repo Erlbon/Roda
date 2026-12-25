@@ -78,6 +78,34 @@ namespace Roda.Settings.Tests
             Assert.Equal("Settings", nameOfData);   // a program's or a file's name is never translated
         }
 
+        // Every text from a template made WPF lay out all of Roda's windows once more, so the Settings menu took seconds to open
+        [Fact]
+        public void Texts_from_templates_are_translated_in_one_layout()
+        {
+            InNorwegian(() =>
+            {
+                var list = new ItemsControl
+                {
+                    ItemTemplate = (DataTemplate)XamlReader.Parse(
+                        "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><StackPanel>" +
+                        "<TextBlock Text='Sleep'/><TextBlock/><TextBlock><Bold><Run Text='Settings'/></Bold><Run Text=' 3'/></TextBlock>" +
+                        "<TextBlock><TextBlock.Style><Style TargetType='TextBlock'><Setter Property='Text' Value='Machines'/></Style></TextBlock.Style></TextBlock>" +
+                        "</StackPanel></DataTemplate>")
+                };
+                Window window = Show(list);
+                int layouts = 0;
+                list.LayoutUpdated += (s, e) => layouts++;
+                for (int i = 0; i < 20; i++) list.Items.Add(i);
+                window.UpdateLayout();
+                Assert.InRange(layouts, 1, 3);
+
+                var row = (StackPanel)VisualTreeHelper.GetChild(list.ItemContainerGenerator.ContainerFromIndex(19), 0);
+                Assert.Equal(new[] { "Hvilemodus", "", "Innstillinger 3", "Maskiner" },
+                    row.Children.Cast<TextBlock>().Select(t => new System.Windows.Documents.TextRange(t.ContentStart, t.ContentEnd).Text));
+                window.Close();
+            });
+        }
+
         // "Settings" is a program of Windows' as well as a word of Roda's: a name out of the user's data was shown and said as "Innstillinger"
         [Fact]
         public void A_name_out_of_the_users_data_is_shown_and_said_as_it_is()
