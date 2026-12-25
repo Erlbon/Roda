@@ -372,6 +372,19 @@
       "check": "games.json",
       "licence": "Apache-2.0, like Roda; its font is Jost, SIL Open Font License 1.1",
       "neededBy": "The Web Games tab in the Games room"
+    },
+    {
+      "id": "struo",
+      "name": "Spoke-Struo",
+      "kind": "spoke",
+      "about": "Shows the pictures that your AI tools make, opens AI tools in terminals, and runs the jobs in the Code room. The jobs need PowerShell 7.",
+      "repository": "Erlbon/Spoke-Struo",
+      "asset": "Spoke-Struo-*-win-x64.zip",
+      "folder": "programs:Spoke-Struo",
+      "check": "Struo.exe",
+      "opens": true,
+      "licence": "Apache-2.0, like Roda; carries the terminal of RoyalTerminal (MIT)",
+      "neededBy": "Jobs in the Code room"
     }
   ]
 }
