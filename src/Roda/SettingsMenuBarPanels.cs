@@ -89,10 +89,12 @@ namespace Roda
         private void buildRodaMenuList()
         {
             pnlRodaMenu.Children.Clear();
-            pnlRodaMenu.Children.Add(new TextBlock { Text = "Your own entries, at the top of the Roda menu:", Margin = new Thickness(5, 0, 5, 2) });
+            var entriesLabel = new TextBlock { Text = "Your own entries, at the top of the Roda menu:", Margin = new Thickness(5, 0, 5, 2) };
+            pnlRodaMenu.Children.Add(entriesLabel);
 
             var grid = new StackPanel { Orientation = Orientation.Horizontal };
             _rodaMenuEntries = new ListBox { Width = 300, Height = 110, Margin = new Thickness(5, 0, 5, 0) };
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(_rodaMenuEntries, entriesLabel);
             grid.Children.Add(_rodaMenuEntries);
             var buttons = new StackPanel { Orientation = Orientation.Vertical };
             buttons.Children.Add(SmallButton("Add program...", addProgramEntry));

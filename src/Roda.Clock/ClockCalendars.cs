@@ -209,7 +209,7 @@ namespace Roda.Clock
             return $"{Long(min)} to {Long(max)}";
         }
 
-        /// <summary>A Gregorian date in words, "7 November 1917".</summary>
-        public static string Long(DateTime d) => $"{d.Day} {GregorianMonths[d.Month - 1]} {d.Year}";
+        /// <summary>A Gregorian date in words, "7 November 1917", in Roda's language.</summary>
+        public static string Long(DateTime d) => d.ToString("d MMMM yyyy", StatusClock.Culture);
     }
 }

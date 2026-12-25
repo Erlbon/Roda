@@ -11,7 +11,7 @@ namespace Roda.Clock
     public sealed class ClockRequest
     {
         public ClockRequestKind Kind { get; set; }
-        /// <summary>The answer line shown in the search box's list.</summary>
+        /// <summary>The answer line shown in the search box's list: English words round dates in Roda's language; the box puts the words in it too.</summary>
         public string Text { get; set; } = "";
         /// <summary>Timer length (Timer).</summary>
         public TimeSpan Duration { get; set; }
@@ -97,7 +97,7 @@ namespace Roda.Clock
                 {
                     Kind = ClockRequestKind.Today, Date = now.Date,
                     CopyText = now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
-                    Text = $"{now.DayOfWeek} {ClockCalendars.Long(now)}, week {IsoWeek.Of(now)}"
+                    Text = $"{ClockCard.CardTitle(now)}, week {IsoWeek.Of(now)}"
                 };
             }
 
@@ -168,11 +168,12 @@ namespace Roda.Clock
                     catch (ArgumentException) { return null; }
                 }
                 string dbl = HistoricDates.DoubleDate(g);
-                string weekday = g.DayOfWeek.ToString();
+                DateTimeFormatInfo names = StatusClock.Culture.DateTimeFormat;
+                string weekday = names.GetDayName(g.DayOfWeek);
                 var j = HistoricDates.ToJulian(g);
                 string text = oldStyle
-                    ? $"{d} {ClockCalendars.GregorianMonth(mo)} {y} O.S. = {ClockCalendars.Long(g)} N.S., {weekday} ({dbl})"
-                    : $"{ClockCalendars.Long(g)} N.S. = {j.Day} {ClockCalendars.GregorianMonth(j.Month)} {j.Year} O.S., {weekday} ({dbl})";
+                    ? $"{d} {names.MonthGenitiveNames[mo - 1]} {y} O.S. = {ClockCalendars.Long(g)} N.S., {weekday} ({dbl})"
+                    : $"{ClockCalendars.Long(g)} N.S. = {j.Day} {names.MonthGenitiveNames[j.Month - 1]} {j.Year} O.S., {weekday} ({dbl})";
                 return new ClockRequest { Kind = oldStyle ? ClockRequestKind.OldStyle : ClockRequestKind.NewStyle, Date = g, Text = text, CopyText = dbl };
             }
             return null;

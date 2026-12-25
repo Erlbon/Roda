@@ -362,7 +362,7 @@ keys' filter, a console game's missing system file; on the rescue panel Start wi
 Restart and Show what happened; RodaPE.
 
 Seen and left then, since main had it too. All but the last two points have been fixed since (24 and 25 Dec), from reading
-the code; none of it has been looked at on a screen again:
+the code. The first eight (PR 646) were then seen to work, in the round of 25 Dec below:
 
 - Glass: the open status panel's blur covered the menu bar from the panel's edge to the clock. The panel's window begins
   under the bar now. It was cut off there before, and Windows' blur does not heed the cut.
@@ -390,6 +390,34 @@ the code; none of it has been looked at on a screen again:
   reader is given its own name.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme.
+
+## VM round of 25 Dec (PR 646)
+
+Build 0.4.1743 in the `Roda-Test2` VM, one screen, no graphics card: as the logon shell in Norwegian (Glass, Dark and Metal
+Light, the panel on either side, 1600x1200, 150 percent, the menu bar at the bottom), and most of it again beside Explorer,
+in English and partly in Norwegian. Names were read with UI Automation, not with Narrator. What the pull request set out to
+fix works. Not tried: two screens, RodaPE, a graphics card.
+
+Seen there and fixed since (25 Dec), with tests and small check programs; none of it has been looked at on a screen again:
+
+- Glass: the clock at the corner had a darker ground than the bar it lies on. The two see-through grounds added up; on the
+  bar the clock has none of its own now.
+- A screen reader found nothing on the pages of Roda's settings window, only the tabs, and the boxes there had no name.
+- Programs and settings found by a search in Programs were not read. WPF gives a plain list rows of its own for a screen
+  reader, and a row found again by the next letter kept its old line there, off the screen.
+- Rows in the clipboard history and the search box were read by the name of their class. So were those of the networks, the
+  tasks, the Startup list and the printers, found by reading.
+- A machine called "Kontor_PC" was read as "KontorPC".
+- The arrow keys did not work in the menu of the power button, nor in the other menus with a title line and a cross.
+- Still English in Norwegian: "No alerts." and the other headings of the alerts, "once" under an alarm, the lines of the
+  search box and of the clipboard history, and the tooltips of the network, the desktop switch and the panel's pin.
+
+Seen there and still open:
+
+- As the logon shell, a click on the empty desktop puts it in front of every window. Windows no longer keeps ManagedShell's
+  shell window down since the app host holds that place (19 Dec), and the desktop is a child of it.
+- The Settings menu opens in about 5 seconds in Norwegian and in less than half a second in English. The cause is not known;
+  it is not the look-up of the texts.
 
 ## The Explorer-hosted list
 
