@@ -24,8 +24,11 @@ namespace Roda.FeatureDesktops
             _drawnAt = now;
         }
 
+        /// <summary>A new place for a window that is in the room already (4311A).</summary>
+        public void Move(long window, Box place) => _places[window] = place;
+
         /// <summary>Each window's place, in the order given. What is in the room when the layout is chosen stays where it is; a
-        /// new window takes the drawn place, or else the whole room; after that nothing moves until its window is gone.</summary>
+        /// new window takes the drawn place, or else the whole room; after that only Move changes it, until its window is gone.</summary>
         public List<Box> For(IReadOnlyList<long> windows, Box area, Func<long, Box> whereItIs, Func<long, bool> exists, DateTime now)
         {
             foreach (long gone in _places.Keys.Where(w => !exists(w)).ToList()) _places.Remove(gone);
