@@ -177,24 +177,33 @@ namespace Roda.VirtualDesktops
             Place(h, new Rect(p.X - inset, p.Y - inset, p.Width + 2 * inset, p.Height + 2 * inset), dpi);
 
             Clear();
+            _thumbs.AddRange(DrawDesktop(h, new Rect(inset, inset, p.Width, p.Height), screen, windows));
+        }
+
+        /// <summary>Draws a screen as the given windows (topmost first) make it, at <paramref name="picture"/> in the window
+        /// <paramref name="on"/> (pixels). Gives back the live pictures; whoever asked for them unregisters them.</summary>
+        public static List<IntPtr> DrawDesktop(IntPtr on, Rect picture, Rect screen, IReadOnlyList<IntPtr> windows)
+        {
+            var thumbs = new List<IntPtr>();
             // Windows draws the later one on top: the bottom window first, under them all Windows' own desktop
             foreach (IntPtr w in windows.Append(Roda.Interop.TheDesktop.Window).Reverse())
             {
                 if (!GetWindowRect(w, out RECT outer)) continue;
                 if (DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT seen, Marshal.SizeOf<RECT>()) != 0) seen = outer;
-                var part = DesktopPreviewLayout.Window(screen, outer.ToRect(), seen.ToRect(), p.Width);
+                var part = DesktopPreviewLayout.Window(screen, outer.ToRect(), seen.ToRect(), picture.Width);
                 if (part == null) continue;
-                IntPtr thumb = DwmThumbnail.Register(h, w);
+                IntPtr thumb = DwmThumbnail.Register(on, w);
                 if (thumb == IntPtr.Zero) continue;
-                _thumbs.Add(thumb);
+                thumbs.Add(thumb);
                 var (source, dest) = part.Value;
                 // a window that does not scale with the screen has a picture of another size than its rectangle
                 var size = DwmThumbnail.SourceSize(thumb);
                 double kx = size.Width / outer.ToRect().Width, ky = size.Height / outer.ToRect().Height;
                 source.Scale(kx, ky);
-                dest.Offset(inset, inset);
-                DwmThumbnail.Show(thumb, Pixels(dest), true, Pixels(source));
+                dest.Offset(picture.X, picture.Y);
+                DwmThumbnail.Show(thumb, DwmThumbnail.Pixels(dest), true, DwmThumbnail.Pixels(source));
             }
+            return thumbs;
         }
 
         /// <summary>Shows one window live above its button (<paramref name="button"/> in screen pixels), with its title
@@ -230,7 +239,7 @@ namespace Roda.VirtualDesktops
             Point at = DesktopPreviewLayout.Above(screen, button, box, Gap * dpi, below);
             Place(h, new Rect(at, box), dpi);
             var dest = new Rect(new Point((width - picture.Width) / 2, inset), picture);
-            DwmThumbnail.Show(thumb, Pixels(dest), true);
+            DwmThumbnail.Show(thumb, DwmThumbnail.Pixels(dest), true);
         }
 
         private static Rect? ScreenAt(Point point)
@@ -271,9 +280,6 @@ namespace Roda.VirtualDesktops
             foreach (IntPtr t in _thumbs) DwmThumbnail.Unregister(t);
             _thumbs.Clear();
         }
-
-        private static System.Drawing.Rectangle Pixels(Rect r) => System.Drawing.Rectangle.FromLTRB(
-            (int)Math.Round(r.Left), (int)Math.Round(r.Top), (int)Math.Round(r.Right), (int)Math.Round(r.Bottom));
 
         // Roda's boxes have cut corners (2722)
         internal static IntPtr CutCorners(int w, int h, int cut)

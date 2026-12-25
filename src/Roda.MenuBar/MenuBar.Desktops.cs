@@ -50,6 +50,9 @@ namespace Roda.MenuBar
         }
 
 #if !RODAPE
+        /// <summary>4321A: the overview of windows and desktops, on that screen or, with null, where the pointer is.</summary>
+        public static void ToggleOverview(string device) => DesktopOverview.Toggle(device);
+
         private void OpenDesktopMenu()
         {
             if (_desktopMenu == null || _desktopMenu.Root.Visibility != Visibility.Visible) return;
