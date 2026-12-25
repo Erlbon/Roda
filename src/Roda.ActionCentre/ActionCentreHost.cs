@@ -33,6 +33,9 @@ namespace Roda.ActionCentre
         // 2788B, 2795B (12 Dec 2026): the rail is always on screen and the menu bar's arrow opens and closes the panel.
         // The pointer at the edge opens it too (below, back since 16 Dec 2026). The slow jobs run on the 1 s timer.
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+#if !RODAPE
+        private readonly ScreenSleepWarning _sleepWarning = new ScreenSleepWarning();
+#endif
 
         // 16 Dec 2026 (the owner: "please re-enable"): the hot edge is back. The pointer resting at the screen's right edge
         // opens the panel, and a panel the edge opened closes when the pointer has left. A panel opened by the arrow or
@@ -240,6 +243,9 @@ namespace Roda.ActionCentre
         {
             _edgeTimer.Stop();
             _slowTimer.Stop();
+#if !RODAPE
+            _sleepWarning.Hide();
+#endif
             _options.PlacementsChanged -= _onOptionsPlacementsChanged;
             if (_options is IDisposable disp) disp.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -455,6 +461,9 @@ namespace Roda.ActionCentre
             PollClock();          // timers, alarms, the day's task alert
             _panel.TickRailClock();
             _panel.KeepRailOnTopTick();
+#if !RODAPE
+            _sleepWarning.Tick(PresentingByHand || PresentingByWindows || _fullscreenWindows.Count > 0);
+#endif
             if (!_edgeTimer.IsEnabled && _panel.RailBounds.Contains(Cursor.Position)) StartEdgeCheck();   // a mouse-enter that was missed
         }
     }

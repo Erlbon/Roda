@@ -96,7 +96,7 @@ namespace Roda.ActionCentre
             _railButton = railButton;
             Frame.IconData = IconPath;
             railButton.Content = BarObjectUi.CreateIcon(IconPath, 22, "RodaIconInk");
-            Native.CoverTitleBarPins(Native.MakeToolWindow(this));
+            Roda.Common.TitleBarPinCover.Mark(Native.MakeToolWindow(this));
             AcceptDrops(this);
             _dragLeft.Tick += (s, e) => { _dragLeft.Stop(); if (_openedByDrag) Hide(); };
             _slot.Changed += OnSlotChanged;

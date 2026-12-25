@@ -34,10 +34,9 @@ namespace Roda.Taskbar
         private static ObjectEvents _ownHook;
         private static DispatcherTimer _timer;
 
-        /// <summary>A window property Roda's own surfaces set (the action centre's panel and its toasts): a pin that would
-        /// land under one hides instead of floating on top of it. Roda.ActionCentre\Native.cs sets it by the same name;
-        /// a property, so neither project needs a reference to the other.</summary>
-        private const string CoverProp = "Roda.CoversTitleBarPins";
+        /// <summary>A window property Roda's own surfaces set (the action centre's panel and its toasts, a veil): a pin
+        /// that would land under one hides instead of floating on top of it.</summary>
+        private const string CoverProp = Roda.Common.TitleBarPinCover.Property;
         private static Dispatcher _dispatcher;
         private static bool _updateQueued;
         private static int _starts;

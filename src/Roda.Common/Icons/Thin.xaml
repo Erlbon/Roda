@@ -11,6 +11,8 @@
     <sys:Double x:Key="Icon.PowerSignWidth">18</sys:Double>
     <sys:Double x:Key="Icon.PowerSignHeight">18</sys:Double>
     <sys:Double x:Key="Icon.PowerRowHeight">46</sys:Double>
+    <!-- the rail's power button is as high as a plate of the open panel, so its sign and theirs stand on one line -->
+    <sys:Double x:Key="Icon.PowerRailHeight">46</sys:Double>
     <!-- one line on a 16 grid, shown 1.2 times as large on whole screen pixels (IconLine) -->
     <Style x:Key="ThinSetLine" TargetType="Path">
         <Setter Property="Width" Value="16" />
@@ -114,13 +116,18 @@
               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"
               Data="M7 6a7.75 7.75 0 1 0 10 0 M12 3v9" />
     </DataTemplate>
-    <!-- 16 Dec 2026: the rail's power sign, the line drawing at the size the rail's button gave it (a 22 box) -->
+    <!-- The rail's power sign, laid out as a plate of the open panel's bottom line: the sign at the plates' size and, unseen
+         under it, the room of a plate's word. With the button's height (Icon.PowerRailHeight) that puts the rail's sign level
+         with the four signs beside it (the owner, 18 Dec 2026; it was a 22 box centred in a 40 button, so larger and lower). -->
     <DataTemplate x:Key="Icon.PowerRail">
-        <Viewbox Width="22" Height="22">
-            <Path Width="28" Height="28" Stretch="Uniform" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.7"
-                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"
-                  Data="M7 6a7.75 7.75 0 1 0 10 0 M12 3v9" />
-        </Viewbox>
+        <StackPanel>
+            <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}">
+                <Path Width="28" Height="28" Stretch="Uniform" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.7"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"
+                      Data="M7 6a7.75 7.75 0 1 0 10 0 M12 3v9" />
+            </Viewbox>
+            <TextBlock Text="Shut down" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" Visibility="Hidden" />
+        </StackPanel>
     </DataTemplate>
     <!-- yin and yang (16 Dec 2026, the owner: "that clear yin-yang icon ... is superior"): Tabler Icons' outline yin-yang
          (MIT, see THIRD-PARTY-NOTICES.md), a ring, the S-curve and two dots, all in the one thin line -->

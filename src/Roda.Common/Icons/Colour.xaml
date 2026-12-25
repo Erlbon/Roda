@@ -10,6 +10,8 @@
     <sys:Double x:Key="Icon.PowerSignWidth">62</sys:Double>
     <sys:Double x:Key="Icon.PowerSignHeight">42</sys:Double>
     <sys:Double x:Key="Icon.PowerRowHeight">72</sys:Double>
+    <!-- the brass sign is drawn for the rail's own 44 x 40 box -->
+    <sys:Double x:Key="Icon.PowerRailHeight">40</sys:Double>
     <SolidColorBrush x:Key="Icon.Gold" Color="#D9A62E" />
     <SolidColorBrush x:Key="Icon.Carnelian" Color="#B93A26" />
     <SolidColorBrush x:Key="Icon.Teal" Color="#0F8785" />

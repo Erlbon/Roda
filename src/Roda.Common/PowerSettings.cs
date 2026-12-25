@@ -153,6 +153,21 @@ namespace Roda.Common
         [DllImport("powrprof.dll")]
         private static extern uint PowerReadSettingAttributes(IntPtr group, IntPtr setting);
 
+        /// <summary>Seconds without input before Windows turns the screens off, by the active plan and the power source in
+        /// use; 0 is never. Null when Windows does not say. A fifth of a millisecond, so fine on the UI thread.</summary>
+        public static uint? ScreenOffSeconds()
+        {
+            Guid? active = PowerPlans.Active();
+            if (active == null) return null;
+            Guid plan = active.Value, group = PowerSettingLogic.IdleTimers[0].Group, id = PowerSettingLogic.IdleTimers[0].Id;
+            bool onBattery = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline;
+            uint seconds;
+            uint result = !onBattery
+                ? PowerReadACValueIndex(IntPtr.Zero, ref plan, ref group, ref id, out seconds)
+                : PowerReadDCValueIndex(IntPtr.Zero, ref plan, ref group, ref id, out seconds);
+            return result == Success ? seconds : (uint?)null;
+        }
+
         /// <summary>Every setting of a plan that Windows has a value for. Takes some tens of milliseconds, so call it off the UI thread.</summary>
         public static List<PowerSetting> Load(Guid plan)
         {

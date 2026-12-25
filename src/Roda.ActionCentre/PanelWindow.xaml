@@ -256,7 +256,7 @@
                 </Button>
                 <!-- 3123B (15 Dec 2026): power opens a popup with Sleep, Sign out, Restart and Shut down. 16 Dec 2026 (the owner):
                      it stays on the rail, also when the panel is open and the rail has slid left. -->
-                <Button x:Name="RailPower" Style="{StaticResource StripButton}" Margin="0,2,0,6" Click="RailPower_Click"
+                <Button x:Name="RailPower" Style="{StaticResource StripButton}" Height="{DynamicResource Icon.PowerRailHeight}" Margin="0,2,0,6" Click="RailPower_Click"
                         ToolTip="Sleep, sign out, restart or shut down" AutomationProperties.Name="Power">
                     <ContentControl ContentTemplate="{DynamicResource Icon.PowerRail}" Focusable="False"/>
                 </Button>

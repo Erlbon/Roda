@@ -14,7 +14,7 @@ namespace Roda.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            SystemPower.ShowRebootConfirmation();
+            SystemPower.CountDownToRestart();
 
             return true;
         }
