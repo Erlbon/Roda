@@ -346,6 +346,7 @@ namespace Roda
             Roda.Programs.ProgramsText.Translate = Roda.Common.Localization.AutoTranslate.Text;
             Roda.Programs.ProgramsService.PostAlert = (key, title, message, actionText, act) =>
                 PostActionCentreAlert("Programs", key, title, message, red: false, actionText, act);
+            Roda.Programs.ProgramsService.InstalledPrograms = _host.Services.GetRequiredService<IAppGrabber>().GetInstalledApps;
             Roda.Programs.ProgramsService.DismissAlert = key => Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(key);
             Roda.ActionCentre.ActionCentreHost.InstallRecommendedProgram = async wingetId =>
             {
