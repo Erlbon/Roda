@@ -30,6 +30,14 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraInUse, value);
         }
 
+        // 1927A: the Now Playing item is its note sign alone, the title is in the tooltip
+        private bool _nowPlayingTitleOnHover = false;
+        public bool NowPlayingTitleOnHover
+        {
+            get => _nowPlayingTitleOnHover;
+            set => Set(ref _nowPlayingTitleOnHover, value);
+        }
+
         // 2892A (13 Dec 2026): the speed and wheel chosen in Roda per device, given back to a device that forgot them
         // while it slept: "MX Master 3S=1600,16" (LogitechDeviceLogic in Roda.MenuBarExtensions)
         private string _logitechDeviceChoices = "";
