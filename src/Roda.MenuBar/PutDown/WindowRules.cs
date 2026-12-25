@@ -1,0 +1,140 @@
+// Roda addition (new file, 25 Dec 2026, card 4253A). Licensed under the Apache License 2.0, like the rest of this tree.
+// What comes back when a job is picked up, and what does not. The rules only look at what they are given, so the tests use
+// made-up windows. "Comes back" is said only when Roda knows the folder or the file; a name in a window's title is never
+// enough by itself.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Windows;
+using Roda.Common;
+
+namespace Roda.MenuBar.PutDown
+{
+    /// <summary>A window as Windows and its program tell of it.</summary>
+    public sealed record JobWindow
+    {
+        public WindowMark Mark { get; init; }
+        /// <summary>The program's file; empty when Windows does not say.</summary>
+        public string Program { get; init; } = "";
+        public string AppId { get; init; }
+        public string ProgramName { get; init; }
+        public string Class { get; init; } = "";
+        public string Title { get; init; } = "";
+        public JobPlace Place { get; init; }
+        /// <summary>The folders an Explorer window (one for each tab) or a Dossier window shows.</summary>
+        public IReadOnlyList<string> Folders { get; init; } = Array.Empty<string>();
+
+        // read only for a window that is to be put down
+
+        /// <summary>It has administrator rights and Roda has not, so Windows does not let Roda ask it.</summary>
+        public bool AboveRoda { get; init; }
+        /// <summary>It takes no input: a box of its own is open.</summary>
+        public bool Blocked { get; init; }
+        public bool Browser { get; init; }
+        /// <summary>The files and folders the program was started with and, for Office, those it says are open.</summary>
+        public IReadOnlyList<string> OwnFiles { get; init; } = Array.Empty<string>();
+        /// <summary>When its program started; its files in Windows' list of opened files are newer.</summary>
+        public DateTime Started { get; init; }
+
+        public string ProgramFile => Path.GetFileName(Program);
+        public bool IsExplorer => Is("explorer.exe");
+        public bool IsFolderWindow => IsExplorer ? Class is "CabinetWClass" or "ExploreWClass"
+            : Is("dossier.exe") && Title.StartsWith("Dossier ", StringComparison.Ordinal);   // its editor and viewer are "Dossier, ..."
+
+        private bool Is(string program) => ProgramFile.Equals(program, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>What becomes of a window: it stays open, with the reason in English; or it is asked to close, and
+    /// <see cref="Items"/>, what is known to be open in it, come back (none: it does not).</summary>
+    public sealed record PlannedWindow(JobWindow Window, string StaysOpen, IReadOnlyList<JobItem> Items);
+
+    public static class WindowRules
+    {
+        // a program that is no browser to Windows, as one that was only unpacked
+        private static readonly HashSet<string> Browsers = Set("chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore", "chromium", "librewolf", "waterfox", "floorp", "zen", "palemoon", "tor", "arc", "thorium");
+        private static readonly HashSet<string> Terminals = Set("putty", "kitty", "mintty", "alacritty", "wezterm-gui", "conemu", "conemu64", "tabby", "hyper", "warp", "mobaxterm", "securecrt");
+        private static readonly HashSet<string> Machines = Set("virtualboxvm", "vmware", "vmplayer");
+        // they run what they are given; started alone they do nothing
+        private static readonly HashSet<string> Hosts = Set("java", "javaw", "python", "pythonw", "py", "pyw", "node", "dotnet", "electron", "wscript", "mshta", "rundll32", "dllhost", "mmc");
+
+        private static HashSet<string> Set(params string[] names) => new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+
+        public static PlannedWindow Plan(JobWindow w, IReadOnlyList<OpenedItem> opened) => new PlannedWindow(w, StaysOpen(w), Items(w, opened));
+
+        private static string StaysOpen(JobWindow w)
+        {
+            string name = Path.GetFileNameWithoutExtension(w.ProgramFile);
+            if (w.AboveRoda) return "It runs as administrator, so Windows does not let Roda ask it.";
+            if (w.Browser || Browsers.Contains(name)) return "Roda cannot bring a browser's pages back yet.";
+            if (w.Class is "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" || Terminals.Contains(name)) return "A command may be running in it.";
+            if (name.StartsWith("qemu-", StringComparison.OrdinalIgnoreCase) || Machines.Contains(name)) return "A virtual machine runs in it.";
+            if (w.IsExplorer && !w.IsFolderWindow) return "It is Windows' own, and may be copying files.";
+            return w.Blocked ? Box : null;
+        }
+
+        /// <summary>Why a window with a question of its own open is left alone.</summary>
+        public const string Box = "A box is open in it. Answer that first.";
+
+        private static IReadOnlyList<JobItem> Items(JobWindow w, IReadOnlyList<OpenedItem> opened)
+        {
+            JobItem Item(JobKind kind, string path) => new JobItem
+            {
+                Kind = kind, Program = w.Program, AppId = w.AppId, ProgramName = w.ProgramName, Path = path, Place = w.Place, Window = w.Mark,
+            };
+            if (w.IsFolderWindow && w.Folders.Count > 0) return w.Folders.Select(f => Item(JobKind.Folder, f)).ToList();
+            // as the shell, Roda must not start Explorer without a folder
+            if (w.Program.Length == 0 || w.IsExplorer || Hosts.Contains(Path.GetFileNameWithoutExtension(w.ProgramFile))) return Array.Empty<JobItem>();
+            string file = w.IsFolderWindow ? null : FileOf(w, opened);
+            return new[] { file != null ? Item(JobKind.File, file) : Item(JobKind.Program, null) };
+        }
+
+        /// <summary>The file a window has open: one its program was started with or says is open, and that the title names; or
+        /// one Windows noted as opened after the program started, whose full name begins the title. Null when none or more than
+        /// one fits.</summary>
+        internal static string FileOf(JobWindow w, IReadOnlyList<OpenedItem> opened)
+        {
+            var own = w.OwnFiles.Where(f => Names(w.Title, f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (own.Count > 0) return own.Count == 1 ? own[0] : null;
+            var noted = opened.Where(o => !o.IsFolder && o.Opened >= w.Started && Regex.IsMatch(w.Title, "^" + Marks + Regex.Escape(o.Name) + @"\*?\s+[-–—]\s+[^-–—]+$", RegexOptions.IgnoreCase) && File.Exists(o.Path))
+                .Select(o => o.Path).ToList();
+            return noted.Count == 1 ? noted[0] : null;
+        }
+
+        private const string Marks = @"[*●•\s]*";   // a program's sign for text that is not saved
+
+        /// <summary>Whether a title names the file, with its ending or without, as "Budget - Excel" does when Windows hides them.</summary>
+        internal static bool Names(string title, string path)
+        {
+            string name = PathNames.LastPart(path), folder = Path.GetDirectoryName(path);
+            string either = Regex.Escape(name) + "|" + Regex.Escape(Path.GetFileNameWithoutExtension(name));
+            string before = folder == null ? "" : "(?:" + Regex.Escape(folder.TrimEnd('\\') + "\\") + ")?";
+            return Regex.IsMatch(title, @"(?:^|\s[-–—]\s+)" + Marks + before + "(?:" + either + @")\*?(?:\s+[-–—]|\s*$|\s*\[|\s+\()", RegexOptions.IgnoreCase);
+        }
+
+        /// <summary>Whether this window shows the item now.</summary>
+        internal static bool Shows(JobWindow w, JobItem item) => SameProgram(w, item) && item.Kind switch
+        {
+            JobKind.Folder => w.IsFolderWindow && w.Folders.Contains(item.Path, StringComparer.OrdinalIgnoreCase),
+            JobKind.File => Names(w.Title, item.Path),
+            _ => true,
+        };
+
+        // by the file's name: an update can put a program in another folder
+        internal static bool SameProgram(JobWindow w, JobItem item) =>
+            item.AppId != null ? item.AppId == w.AppId : w.ProgramFile.Equals(Path.GetFileName(item.Program), StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The place a window gets: the one it had, or, when less than half of it or not its top would be seen, moved
+        /// inside the main screen.</summary>
+        /// <param name="screens">The screens' work areas, the main one first.</param>
+        internal static Rect Fit(JobPlace place, IReadOnlyList<Rect> screens)
+        {
+            var window = new Rect(place.X, place.Y, Math.Max(place.Width, 1), Math.Max(place.Height, 1));
+            double seen = screens.Select(s => Rect.Intersect(s, window)).Where(r => !r.IsEmpty).Sum(r => r.Width * r.Height);
+            // a maximised or docked window's edge lies a few pixels outside
+            bool top = screens.Any(s => window.Top >= s.Top - 12 && window.Top < s.Bottom - 30 && window.Left < s.Right && window.Right > s.Left);
+            return top && seen * 2 >= window.Width * window.Height ? window : WorkAreaFit.Inside(window, screens[0]);
+        }
+    }
+}

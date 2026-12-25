@@ -1,0 +1,70 @@
+<!-- Roda addition (25 Dec 2026, card 4253A). Licensed under the Apache License 2.0, like the rest of this tree.
+     Putting a job down and picking it up: a line for each window, with what becomes of it. -->
+<Window x:Class="Roda.MenuBar.PutDown.PutDownWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:load="clr-namespace:Roda.Common.Loading;assembly=Roda.Common"
+        xmlns:loc="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
+        Style="{DynamicResource RodaDialogWindow}"
+        Width="700" Height="480" MinWidth="560" MinHeight="320"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="True" UseLayoutRounding="True">
+    <DockPanel Margin="14">
+        <TextBlock x:Name="About" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="8,0,8,6" />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button x:Name="Other" MinWidth="80" Margin="0,0,8,0" Visibility="Collapsed" Content="Remove the job" Click="Other_Click" />
+                <Button x:Name="Main" MinWidth="80" Margin="0,0,8,0" Visibility="Collapsed" Content="Put down" Click="Main_Click" />
+                <Button x:Name="Leave" MinWidth="80" IsCancel="True" Content="Cancel" Click="Leave_Click" />
+            </StackPanel>
+            <load:WaitLine x:Name="Line" Margin="8,0,12,0" MinHeight="26" />
+        </DockPanel>
+        <ListBox x:Name="Items" ScrollViewer.HorizontalScrollBarVisibility="Disabled" loc:AutoTranslate.Keep="True" VirtualizingPanel.ScrollUnit="Pixel">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Back" Background="Transparent" Padding="8,6">
+                                    <Grid ToolTip="{Binding About}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="330" />
+                                                <TextBlock Text="{Binding ProgramName}" Opacity="0.7" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                            <TextBlock x:Name="AboutText" Text="{Binding About}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="Note" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <Border x:Name="Pill" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" Padding="10,2" CornerRadius="10" BorderThickness="1"
+                                                BorderBrush="{DynamicResource SettingsButtonBorder}">
+                                            <TextBlock Text="{Binding State}" FontSize="12" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Note}" Value="{x:Null}">
+                                        <Setter TargetName="Note" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding About}" Value="">
+                                        <Setter TargetName="AboutText" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Good}" Value="False">
+                                        <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource SettingsWarning}" />
+                                    </DataTrigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+    </DockPanel>
+</Window>

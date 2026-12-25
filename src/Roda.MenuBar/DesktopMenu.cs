@@ -13,6 +13,7 @@ using System.Windows.Shapes;
 using ManagedShell.Common.Helpers;
 using Roda.Common;
 using Roda.Common.Localization;
+using Roda.MenuBar.PutDown;
 using Roda.VirtualDesktops;
 
 namespace Roda.MenuBar
@@ -22,7 +23,8 @@ namespace Roda.MenuBar
     /// full name on hover (1848A+B). A click opens the desktop list (2197B): every desktop with its icon, name and how
     /// many windows; a click goes there; then New desktop, Rename this desktop..., Close this desktop (asks first when
     /// windows are on it), every screen with its room choices, and Task View. The mouse wheel over it goes to the next or
-    /// previous desktop. Hidden when Windows has no desktops for Roda (neither Explorer nor its app host). In an incoming remote
+    /// previous desktop. The windows of the desktop you are on can be put down under a name, and picked up from the same list
+    /// (4253A). Hidden when Windows has no desktops for Roda (neither Explorer nor its app host). In an incoming remote
     /// session, pointing at a row of the list shows a live picture of that desktop's screen to the left of it (2871A).
     /// </summary>
     internal sealed class DesktopMenu
@@ -354,6 +356,7 @@ namespace Roda.MenuBar
                 AddWindowsActions();
                 _root.Items.Add(new Separator());
             }
+            AddJobs(fore);
             // 21 Dec 2026 (the owner): Show desktop is also a line in the list, "Restore desktop" while this screen's windows are hidden
             _root.Items.Add(ShowDesktopLine());
             // Task View is Explorer's; Roda only opens it
@@ -417,8 +420,9 @@ namespace Roda.MenuBar
 
         /// <summary>One desktop in the list. 3922D: a pencil and a cross at the right end of the row, shown while it is
         /// pointed at, rename and close that desktop; <paramref name="blocked"/> says why it cannot be closed, or is null.
-        /// 3920A: <paramref name="shownThere"/> marks the desktop another screen shows.</summary>
-        private MenuItem Row(DesktopInfo d, int windows, Brush fore, bool shownThere, Action rename, Action close, string blocked)
+        /// 3920A: <paramref name="shownThere"/> marks the desktop another screen shows. 4253A: <paramref name="here"/> is the
+        /// desktop you are on, which can be put down.</summary>
+        private MenuItem Row(DesktopInfo d, int windows, Brush fore, bool shownThere, bool here, Action rename, Action close, string blocked)
         {
             var row = new DockPanel { LastChildFill = true, MinWidth = 300 };
             var icon = DesktopIcon.Make(d.Number, d.IsCurrent, "RodaBarText", "MenuBarBackground");
@@ -432,6 +436,12 @@ namespace Roda.MenuBar
             row.Children.Add(closeButton);
             row.Children.Add(renameButton);
             var count = new TextBlock { Text = DesktopLogic.WindowCountText(windows), Opacity = 0.65, Margin = new Thickness(16, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.Normal };
+            if (here && windows > 0)
+            {
+                UIElement putDown = WordButton("Put down...", $"Put down {d.DisplayName}...", fore, () => AskToPutDown(d));
+                DockPanel.SetDock(putDown, Dock.Right);
+                row.Children.Add(putDown);
+            }
             DockPanel.SetDock(count, Dock.Right);
             row.Children.Add(count);
             var name = new StackPanel { Orientation = Orientation.Horizontal };
@@ -460,6 +470,22 @@ namespace Roda.MenuBar
             var glyph = new Path { Data = Geometry.Parse(shape), Stroke = fore, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Width = 12, Height = 12, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             bool on = blocked == null;
             var hit = new DecoBorder { Width = 24, Height = 22, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = on ? Cursors.Hand : Cursors.Arrow, Child = glyph, Opacity = on ? 0.8 : 0.3, ToolTip = on ? tip : blocked };
+            return RowButton(hit, tip, fore, on, action);
+        }
+
+        /// <summary>A button on a row that says in words what it does.</summary>
+        private UIElement WordButton(string text, string tip, Brush fore, Action action)
+        {
+            var hit = new DecoBorder
+            {
+                Height = 22, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = Cursors.Hand, Opacity = 0.8, Padding = new Thickness(8, 0, 8, 0),
+                Child = new TextBlock { Text = text, FontWeight = FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center },
+            };
+            return RowButton(hit, tip, fore, true, action);
+        }
+
+        private UIElement RowButton(DecoBorder hit, string tip, Brush fore, bool on, Action action)
+        {
             AutomationProperties.SetName(hit, tip);
             hit.MouseEnter += (s, e) => { if (on) { hit.Opacity = 1; hit.Background = Tint(fore, 0.18); } };
             hit.MouseLeave += (s, e) => { if (on) { hit.Opacity = 0.8; hit.Background = Brushes.Transparent; } };
@@ -485,13 +511,15 @@ namespace Roda.MenuBar
         private List<MenuItem> AddWindowsDesktops(Dictionary<Guid, int> counts, Brush fore, bool underScreen)
         {
             var others = new List<MenuItem>();
+            // a room is no place for a job, and a screen with desktops of its own puts down those (4253A)
+            bool here = !Roda.ActionCentre.ScreenRoles.IsFeature(_screenDevice) && ScreenDesktops.Current?.RowFor(_screenDevice) == null;
             foreach (DesktopInfo d in _service.Desktops)
             {
                 counts.TryGetValue(d.Id, out int n);
                 DesktopInfo target = d;
                 string blocked = !_service.CanManage ? $"Not available on this Windows (build {_service.WindowsBuild}) yet"
                     : _service.Desktops.Count <= 1 ? "The only desktop cannot be closed" : null;
-                MenuItem item = Row(d, n, fore, false, () => RenameWindows(target), () => CloseWindows(target, n), blocked);
+                MenuItem item = Row(d, n, fore, false, here && d.IsCurrent, () => RenameWindows(target), () => CloseWindows(target, n), blocked);
                 item.ToolTip = d.IsCurrent ? "The desktop you are on" : DesktopButtonLogic.DotTip(d.DisplayName);
                 item.Click += (s, e) => _service.Switch(target);
                 // 2871A, 3924B: a row shows what is on its desktop's screen, at the PC as in a remote session
@@ -512,7 +540,7 @@ namespace Roda.MenuBar
                 ScreenDesktopLine shown = line;
                 string blocked = ScreenDesktops.Current?.CloseTarget(d.Id) == null ? "The only desktop on this screen cannot be closed" : null;
                 // 3920A: what another screen shows is marked, no longer greyed
-                MenuItem item = Row(d, line.Windows, fore, d.IsCurrent && !group.Here, () => RenameScreenDesktop(d), () => CloseScreenDesktop(shown), blocked);
+                MenuItem item = Row(d, line.Windows, fore, d.IsCurrent && !group.Here, d.IsCurrent && group.Here, () => RenameScreenDesktop(d), () => CloseScreenDesktop(shown), blocked);
                 item.ToolTip = !d.IsCurrent ? DesktopButtonLogic.DotTip(d.DisplayName) : group.Here ? "The desktop you are on" : "Shown on that screen now";
                 item.Click += (s, e) => ScreenDesktops.Current?.Show(d.Id, _screenDevice);
                 ShowPictureOver(item, () => ShowPicture(shown.Seen, shown.Screen));
@@ -538,6 +566,44 @@ namespace Roda.MenuBar
             string why = manage ? null : $"Not available on this Windows (build {_service.WindowsBuild}) yet";
             // 3922D: rename and close are on each desktop's row
             _root.Items.Add(Action("New desktop", "Win+Ctrl+D", manage, why, () => _service.Create(switchTo: true)));
+        }
+
+        // ---- jobs that are put down (4253A) ----
+
+        private void AskToPutDown(DesktopInfo d) => _root.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            string name = TextPrompt.Ask("Put down", "A name for this job. You pick it up again by this name.", d.DisplayName);
+            if (name != null) PutDownWindow.PutDown(name.Trim().Length > 0 ? name.Trim() : d.DisplayName, d);
+        }));
+
+        private void AddJobs(Brush fore)
+        {
+            List<StoredJob> jobs = JobStore.Rodas.All();
+            if (jobs.Count == 0) return;
+            _root.Items.Add(new MenuItem { Header = new TextBlock { Text = "Put down", Opacity = 0.65, FontSize = 12, FontWeight = FontWeights.Normal }, StaysOpenOnClick = true, Focusable = false });
+            foreach (StoredJob stored in jobs) _root.Items.Add(JobRow(stored, DateTime.Now, fore));
+            _root.Items.Add(new Separator());
+        }
+
+        internal MenuItem JobRow(StoredJob stored, DateTime now, Brush fore)
+        {
+            Job job = stored.Job;
+            // the button closes the menu itself; a click on the row does so too
+            Action act = job != null ? () => PutDownWindow.PickUp(job)
+                : () => ShellHelper.StartProcess("explorer.exe", $"/select,\"{stored.File}\"");
+            void afterTheMenu() => _root.Dispatcher.BeginInvoke(act);
+            var row = new DockPanel { LastChildFill = true, MinWidth = 300 };
+            UIElement button = job != null ? WordButton("Pick up", $"Pick up {job.Name}", fore, afterTheMenu) : WordButton("Show the file", "Show the file", fore, afterTheMenu);
+            DockPanel.SetDock(button, Dock.Right);
+            row.Children.Add(button);
+            var name = new TextBlock { Text = job?.Name ?? "A job that cannot be read", FontWeight = FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 210, HorizontalAlignment = HorizontalAlignment.Left };
+            AutoTranslate.SetKeep(name, job != null);
+            var when = new TextBlock { Text = JobText.When(stored, now), Opacity = 0.65, FontSize = 12, FontWeight = FontWeights.Normal };
+            row.Children.Add(new StackPanel { Margin = new Thickness(0, 0, 16, 0), Children = { name, when } });
+            var item = new MenuItem { Header = row };
+            AccessibleNames.Say(item, name.Text, when);
+            item.Click += (s, e) => afterTheMenu();
+            return item;
         }
 
         private void RenameScreenDesktop(DesktopInfo d) => _root.Dispatcher.BeginInvoke(new Action(() =>

@@ -50,7 +50,16 @@ namespace Roda.Common
         /// panel then.</summary>
         internal static string InDossier(string settingsFile)
         {
-            if (!File.Exists(settingsFile)) return null;
+            (string now, string left) = DossierPanels(settingsFile);
+            return now ?? left;
+        }
+
+        /// <summary>The folder Dossier is in now; null from a Dossier that only writes when it closes.</summary>
+        public static string NowInDossier(string settingsFile) => DossierPanels(settingsFile).Now;
+
+        private static (string Now, string Left) DossierPanels(string settingsFile)
+        {
+            if (!File.Exists(settingsFile)) return default;
             using var reader = new StreamReader(new FileStream(settingsFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
             string now = null, left = null, section = null;
             while (reader.ReadLine() is string line)
@@ -60,7 +69,7 @@ namespace Roda.Common
                 else if (line.StartsWith("current=")) now = Unescape(line.Substring("current=".Length));
                 else if (line.StartsWith("left=")) left = Unescape(line.Substring("left=".Length));
             }
-            return now ?? left;
+            return (now, left);
         }
 
         // Qt writes a backslash as two, a letter it cannot write as \x and its number, and a value with a comma in quotes

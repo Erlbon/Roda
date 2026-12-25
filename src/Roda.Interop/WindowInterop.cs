@@ -155,6 +155,32 @@ namespace Roda.Interop
             }
         }
 
+        /// <summary>Whether a process runs as administrator (elevated): null when Windows will not say.</summary>
+        public static bool? IsElevated(uint pid)
+        {
+            IntPtr p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (p == IntPtr.Zero) return null;
+            try
+            {
+                if (!OpenProcessToken(p, TOKEN_QUERY, out IntPtr token)) return null;
+                try
+                {
+                    return GetTokenInformation(token, TokenElevation, out int elevated, 4, out _) ? elevated != 0 : (bool?)null;
+                }
+                finally { CloseHandle(token); }
+            }
+            finally { CloseHandle(p); }
+        }
+
+        private const uint TOKEN_QUERY = 0x0008;
+        private const int TokenElevation = 20;
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool GetTokenInformation(IntPtr token, int cls, out int info, int length, out int returned);
+
         /// <summary>Full executable path of the process owning <paramref name="hWnd"/>, or empty string.</summary>
         public static string GetWindowProcessImagePath(IntPtr hWnd) =>
             GetProcessImagePath(GetProcessId(hWnd)) ?? string.Empty;

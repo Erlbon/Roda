@@ -34,6 +34,7 @@ namespace Roda.Settings.Tests
             Assert.Equal(@"D:\Skjema æøå\2026", DialogFolders.InDossier(Dossier(@"current=D:\\Skjema æøå\\2026", @"left=C:\\Old")));
             Assert.Equal(@"C:\Bills, paid", DialogFolders.InDossier(Dossier(@"left=""C:\\Bills, paid""", @"left_tabs=C:\\x, C:\\y")));
             Assert.Null(DialogFolders.InDossier(Path.Combine(_root, "no Dossier here.ini")));
+            Assert.Null(DialogFolders.NowInDossier(Dossier(@"left=C:\\Old")));   // where it was when it last closed, not now (4253A)
         }
 
         [Fact]

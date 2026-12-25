@@ -551,6 +551,26 @@ namespace Roda.VirtualDesktops
             return found;
         }
 
+        /// <summary>The taskbar windows on every desktop, minimised ones too, topmost first.</summary>
+        public List<IntPtr> WindowsOnAnyDesktop()
+        {
+            var found = new List<IntPtr>();
+            Win32.EnumWindows((h, l) =>
+            {
+                try { if (IsTaskbarWindowOnAnyDesktop(h)) found.Add(h); }
+                catch { }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        /// <summary>Whether a window belongs to this desktop, Windows' or a screen's own. One that is on every desktop, as a room's
+        /// are, belongs to none (4253A).</summary>
+        public bool BelongsTo(IntPtr h, Guid desktop) =>
+            // Roda itself keeps the windows of a screen with its own desktops on every one of Windows'
+            ScreenDesktops.Current?.DesktopOf(h) is Guid own ? own == desktop && IsWindowOnEveryDesktop(h) != true && IsProgramOnEveryDesktop(h) != true
+                : DesktopOf(h) == desktop && !IsOnEveryDesktop(h);
+
         /// <summary>A short report for the control channel and the log.</summary>
         public object State() => new
         {
