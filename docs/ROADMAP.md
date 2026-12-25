@@ -916,7 +916,7 @@ Built on the action-centre branch, not yet merged into main: 1794-1797 and 1803-
 | 1803A | The menu bar is 29 px tall (was 23), with icons and text centred, so it no longer touches the open action centre | small | Built |
 | 1804A, 1806B | Developer tools: a private channel through which scripts and AI assistants run by the user can see and drive Roda (status, the panel, test alerts, pictures of Roda's own windows, the log, settings), also from a terminal as `Roda.exe /ctl`. Off until "Developer tools" is ticked in Settings; never in RodaPE. `Roda.exe /quit` ends Roda cleanly in every build, RodaPE too | medium | Built |
 | 1805A | An MCP server for building and testing Roda with an AI assistant, in the repository only (`dev/Roda.Mcp`); never installed for users | small | Built |
-| 1807A | If Roda ends unexpectedly, Explorer's taskbar setting is put back, by the watchdog or at the next start | small | Built |
+| 1807A | If Roda ends unexpectedly, Explorer's taskbar setting is put back, by the watchdog or at the next start | small | Built. 25 Dec: also the setting Explorer keeps for its next start (`StuckRects3`), which an Explorer that restarts beside Roda saves as auto-hide |
 | 1808A | No keep-on-top pin on title bars that programs draw themselves (Chrome, VS Code, Teams) | small | Built |
 
 ## 3j. Decided Yes: other users and remote desktop (6 Dec 2026, cards 1809-1813)
