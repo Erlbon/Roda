@@ -425,6 +425,11 @@ fix works. Not tried: two screens, RodaPE, a graphics card.
 
 Seen there and fixed since (25 Dec, PR 680), and seen to work in the second round below unless it says otherwise there:
 
+- The Settings menu took 5 to 12 seconds to open in Norwegian, and once over 20: the watchdog ended Roda and started it again.
+  The translation asked each text for its `Inlines`, and WPF answers that with a layout of all of Roda's windows: 148 for one
+  opening, where English has 2. Fixed in a pull request of its own. Not tried in the VM since: the real menu on a hidden
+  desktop of the build PC took 4.6 to 8.3 seconds before, and 0.2 to 0.9 now, as in English. (There the first opening after
+  a start was quick before too, unless a UI Automation client listened.)
 - Glass: the clock at the corner had a darker ground than the bar it lies on. The two see-through grounds added up; on the
   bar the clock has none of its own now.
 - A screen reader found nothing on the pages of Roda's settings window, only the tabs, and the boxes there had no name.
@@ -441,11 +446,6 @@ Seen there and still open:
 
 - As the logon shell, a click on the empty desktop puts it in front of every window. Windows no longer keeps ManagedShell's
   shell window down since the app host holds that place (19 Dec), and the desktop is a child of it.
-- The Settings menu opens in about 5 seconds in Norwegian and in less than half a second in English. The cause is not known;
-  it is not the look-up of the texts. In the second round, with the later builds, it took 6 to 12 seconds against 1 to 2, in
-  a Roda that no screen reader had asked anything; and once, with UI Automation reading while it opened, over 20: the
-  watchdog ended Roda and started it again. The window thread was then working out the bounds of the menu's lines for UI
-  Automation, in a layout asked for by a size change in `Roda.Common`.
 
 ### Second round, 25 Dec (PR 680 and 681 together)
 
