@@ -41,7 +41,7 @@ namespace Roda.MenuBar.FreeSpace
         private readonly bool _admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
         private readonly CancellationTokenSource _closing = new CancellationTokenSource();
 
-        private readonly TextBlock _free = new TextBlock { FontSize = 18, Margin = new Thickness(0, 0, 0, 14) };
+        private readonly TextBlock _free = new TextBlock { FontSize = RodaFonts.MediumTitleSize, Margin = new Thickness(0, 0, 0, 14) };
 
         private readonly WaitLine _cleanLine = new WaitLine();
         private readonly Button _cleanStop = new Button { Content = "Stop", MinWidth = 70, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
@@ -168,7 +168,7 @@ namespace Roda.MenuBar.FreeSpace
             var box = new DecoBorder { BorderThickness = new Thickness(0, 0, 0, 1), RuleEdge = Dock.Bottom, Padding = new Thickness(0, 0, 0, 5), Margin = new Thickness(0, 0, 0, 8), Cut = false };
             box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             box.SetResourceReference(DecoBorder.RuleProperty, "RodaBarLine");
-            box.Child = new TextBlock { Text = text, FontSize = 16, FontWeight = FontWeights.SemiBold };
+            box.Child = new TextBlock { Text = text, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold };
             return box;
         }
 
@@ -378,7 +378,7 @@ namespace Roda.MenuBar.FreeSpace
                     text.Children.Add(new TextBlock { Text = item.Note, TextWrapping = TextWrapping.Wrap });
                     if (!_admin && item.NeedsAdministrator)
                     {
-                        var more = new TextBlock { Text = "More may be found when you press Clean (it needs an administrator)", TextWrapping = TextWrapping.Wrap, FontSize = 11 };
+                        var more = new TextBlock { Text = "More may be found when you press Clean (it needs an administrator)", TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.SmallSize };
                         more.SetResourceReference(TextBlock.FontFamilyProperty, "SmallFontFamily");   // 2725: 11 px and below
                         more.SetResourceReference(TextBlock.ForegroundProperty, "SettingsMutedText");
                         text.Children.Add(more);

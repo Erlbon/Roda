@@ -48,7 +48,7 @@ namespace Roda.FeatureDesktops.Games
             WindowStartupLocation = WindowStartupLocation.Manual;
             Background = Brushes.Transparent;
             AllowsTransparency = true;
-            FontSize = 16;
+            FontSize = RodaFonts.LargeSize;
 
             var panel = new StackPanel { MinWidth = 300 };
             panel.Children.Add(new TextBlock { Text = gameName, Foreground = Text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(14, 10, 14, 8), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 });

@@ -708,6 +708,7 @@ namespace Roda
             else card.Background = System.Windows.Media.Brushes.Transparent;
             card.MouseLeftButtonUp += (s, e) => pickStart(way, now);
             IconFrame.MakeKeyboardButton(card, () => pickStart(way, now), title);
+            card.SetResourceReference(FocusVisualStyleProperty, "RodaKeyFocus");
             System.Windows.Automation.AutomationProperties.SetItemStatus(card, on ? Roda.Common.Localization.AutoTranslate.Text("Selected") : "");
             return card;
         }

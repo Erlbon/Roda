@@ -96,7 +96,7 @@ namespace Roda.MenuBarExtensions
             machineMatches.Children.Add(new TextBlock
             {
                 Text = Roda.Common.Localization.DisplayString.Translate("Machines"),
-                FontSize = 11,
+                FontSize = Roda.Common.RodaFonts.SmallSize,
                 FontFamily = Roda.Common.RodaFonts.Small,
                 FontWeight = FontWeights.Bold,
                 Opacity = 0.6,
