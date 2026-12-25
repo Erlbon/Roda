@@ -14,8 +14,9 @@ namespace Roda.Search.Shell
     // DarkMode: Windows and Roda light or dark, Payload = true for dark
     // Radio: Wi-Fi or Bluetooth on or off, Payload = (PcRadio, bool)
     // Brightness: set the screens' brightness, Payload = the percent; Airplane: Payload = the wanted state (bool)
+    // Job: something one of Roda's parts can do (4259A, 25 Dec 2026), Payload = (PartEntry, PartJob)
     // Settings: a Windows Settings page (881, 16 Dec 2026), Payload = the Roda.Common.WindowsSettings.SettingsPage
-    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings }
+    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Job, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings }
 
     /// <summary>One row in the search box's list.</summary>
     public sealed class SearchRow : INotifyPropertyChanged
@@ -26,6 +27,8 @@ namespace Roda.Search.Shell
         public string Title { get; set; }
         public string Subtitle { get; set; }
         public string ToolTip { get; set; }
+        /// <summary>The words on a button at the end of the row that does what the row does; null for none.</summary>
+        public string ButtonText { get; set; }
         private ImageSource _icon;
 
         /// <summary>A file row's icon may come a moment after the row (2833, B2: it is loaded on the icon worker, not

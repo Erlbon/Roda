@@ -370,6 +370,9 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.EnsureRodaFolder = owner => Roda.MenuBar.RodaFolderQuestion.EnsureChosen(owner);
             // 3709A: a game in a background tab of the Games room is muted
             Roda.FeatureDesktops.FeatureDesktopHost.MuteProgram = (pid, mute) => { Roda.MenuBarExtensions.ProgramMute.Set(pid, mute); };
+#if !RODAPE
+            JobStarter.Attach(_host.Services.GetRequiredService<ICommandService>());   // 4259A: "Do" in Centre Search
+#endif
             // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
             Roda.Common.Aliquid.AliquidPrograms.Folder = () => spokes.PlaceOf(spokes.Find("aliquid")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise

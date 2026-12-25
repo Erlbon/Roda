@@ -1,6 +1,7 @@
 using Roda.AppGrabber;
 using Roda.Common;
 using Roda.Common.Aliquid;
+using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Roda.Clock;
 using ManagedShell.Common.Helpers;
@@ -30,6 +31,7 @@ namespace Roda.Search.Shell
     {
         private readonly int _maxPrograms;
         private readonly int _maxFiles;
+        private readonly int _maxJobs;
         private readonly string _logName;
         private readonly IAppGrabber _appGrabber;
         private readonly ManagedShell.ShellManager _shell;
@@ -50,8 +52,9 @@ namespace Roda.Search.Shell
         /// <param name="isOpen">Whether the host shows the field now.</param>
         /// <param name="close">Closes the host (a row was chosen).</param>
         /// <param name="logName">Names the host in the log ("Search box").</param>
+        /// <param name="maxJobs">How many of the parts' jobs it shows under "Do" (4259A).</param>
         public SearchSession(IAppGrabber appGrabber, ManagedShell.ShellManager shell, TextBox input, ListView list,
-                             Func<bool> isOpen, Action close, int maxPrograms, int maxFiles, string logName)
+                             Func<bool> isOpen, Action close, int maxPrograms, int maxFiles, string logName, int maxJobs = 0)
         {
             _appGrabber = appGrabber;
             _shell = shell;
@@ -62,6 +65,7 @@ namespace Roda.Search.Shell
             _maxPrograms = maxPrograms;
             _maxFiles = maxFiles;
             _logName = logName;
+            _maxJobs = maxJobs;
             if (appGrabber != null)
             {
                 _programReader = new StaReader<List<ApplicationInfo>>(appGrabber.GetInstalledApps, logName + ": Programs list");
@@ -127,6 +131,7 @@ namespace Roda.Search.Shell
 
             _rows.Clear();
             PopulateQuickRows(raw, text);
+            JobRows(text);
             if (programRows.Count > 0)
             {
                 _rows.Add(SearchRow.Header("Programs"));
@@ -542,6 +547,38 @@ namespace Roda.Search.Shell
             Roda.Machines.MachineSearch.Run(Roda.Machines.MachinesHost.Service, m);
         }
 
+        // 4259A (25 Dec 2026): what Roda's parts can do. A part that is not on this PC has an Add button, which opens
+        // the Spokes page at it. Nothing is chosen, so Enter still means "Show all".
+        private void JobRows(string text)
+        {
+#if !RODAPE
+            if (_maxJobs == 0) return;
+            var found = SpokeJobs.Match(SpokeJobs.Parts(), text, _maxJobs);
+            if (found.Count == 0) return;
+            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Do")));
+            foreach (var (part, job) in found)
+            {
+                bool there = SpokeJobs.IsThere(part);
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Job,
+                    Title = job.ShownText,
+                    Subtitle = there ? part.ShownName : string.Format(Roda.Common.Localization.DisplayString.Translate("{0}, not on this PC"), part.ShownName),
+                    ToolTip = Roda.Common.Localization.DisplayString.Translate(part.About),
+                    ButtonText = there ? null : Roda.Common.Localization.DisplayString.Translate("Add"),
+                    Payload = (part, job)
+                });
+            }
+#endif
+        }
+
+        private void RunJob((PartEntry Part, PartJob Job) row)
+        {
+            _close();
+            if (SpokeJobs.IsThere(row.Part)) SpokeJobs.Start(row.Part, row.Job);
+            else SpokeJobs.Add(row.Part);
+        }
+
         private void RunClockRequest(ClockRequest request)
         {
             switch (request.Kind)
@@ -844,6 +881,10 @@ namespace Roda.Search.Shell
 
                 case SearchRowKind.Pc:
                     RunPc((PcCommand)row.Payload);
+                    break;
+
+                case SearchRowKind.Job:
+                    RunJob(((PartEntry, PartJob))row.Payload);
                     break;
 
                 case SearchRowKind.Settings:

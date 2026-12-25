@@ -58,6 +58,14 @@
                            Width="36"
                            Margin="0,0,16,0"
                            Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}" />
+                    <Button x:Name="RowButton"
+                            DockPanel.Dock="Right"
+                            Style="{DynamicResource RodaButton}"
+                            VerticalAlignment="Center"
+                            Margin="16,0,0,0"
+                            Focusable="False"
+                            Content="{Binding ButtonText}"
+                            Click="RowButton_Click" />
                     <StackPanel Orientation="Vertical"
                                 VerticalAlignment="Center">
                         <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
@@ -73,6 +81,14 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding ButtonText}"
+                             Value="{x:Null}">
+                    <Setter TargetName="RowButton"
+                            Property="Visibility"
+                            Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <local:SearchRowTemplateSelector x:Key="RowTemplateSelector"

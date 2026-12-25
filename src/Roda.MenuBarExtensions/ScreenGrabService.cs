@@ -115,7 +115,7 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        internal static void Grab(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Clipboard);
+        public static void Grab(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Clipboard);
 
         private static void Grab(GrabKind kind, bool fromMenu, GrabTo to) =>
             Part.Guard(() => Fanum?.Grab(kind, fromMenu, to, ReadOptions(), TextLanguage))();
@@ -141,7 +141,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>A reader installed in Windows while Roda runs shows the next time the menu opens.</summary>
         internal static void RefreshReaders() => _fanum?.AskReaders();
 
-        internal static void GrabAndReadText(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Text);
+        public static void GrabAndReadText(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Text);
 
         /// <summary>"Read as": the chosen reader's tag, or "" for Windows' own choice.</summary>
         internal static string TextLanguage
