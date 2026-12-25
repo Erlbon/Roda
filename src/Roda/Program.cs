@@ -178,7 +178,11 @@ namespace Roda
             Roda.ActionCentre.NightLightService.PutBackAfterCrash();   // 4273A: and the screens' normal colours, if a Roda ended warm
             // 19 Dec 2026: as the shell, Windows' own host for Settings and other Windows apps goes up before anything of
             // Roda's takes the shell window. Safe mode runs without it (and ends one an earlier Roda left).
-            if (SafeMode.On) WindowsAppsHost.Stop();
+            if (SafeMode.On)
+            {
+                WindowsAppsHost.Stop();
+                windowsAppsProblem = WindowsAppsHost.StopProblem;
+            }
             else if (!args.Any(a => a.TrimStart('/', '-').StartsWith("noshell=true", StringComparison.OrdinalIgnoreCase))
                 && !WindowsAppsHost.ExplorerIsComing && !WindowsAppsHost.AnotherShell())   // in this order
             {
@@ -256,6 +260,9 @@ namespace Roda
                     // an update is ready (3024A, desktop build).
                     // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<IRodaCommand, ExitRodaCommand>();
+#if !RODAPE
+                    services.AddSingleton<IRodaCommand, StartExplorerCommand>();   // 1859A
+#endif
                     services.AddSingleton<IRodaCommand, HibernateCommand>();
                     services.AddSingleton<IRodaCommand, LockCommand>();
                     services.AddSingleton<IRodaCommand, SwitchLightDarkCommand>();   // Roda addition (6 Dec 2026, 1887C)
@@ -362,6 +369,7 @@ namespace Roda
             if (!SafeMode.On)
             {
             if (AfterError(args))Roda.ActionCentre.ActionCentreHost.Started += PostRestartedAfterError;
+            if (LogonShell.WasNotKept(Microsoft.Win32.Registry.CurrentUser)) Roda.ActionCentre.ActionCentreHost.Started += PostHowToGetRodaBack;
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked. 2815A: it starts off unless "Keep on" is ticked
             if (!Settings.Instance.KeepDeveloperChannelOn) Settings.Instance.EnableDeveloperTools = false;
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
@@ -457,6 +465,25 @@ namespace Roda
                 Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
                 ActionText = "Show what happened",
                 Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
+            });
+        }
+
+        /// <summary>1860C: Explorer came back because Roda was not kept. The alert comes with every start until it is closed.</summary>
+        private static void PostHowToGetRodaBack(object sender, EventArgs e)
+        {
+            Roda.ActionCentre.ActionCentreHost.Started -= PostHowToGetRodaBack;
+            const string key = "GetRodaBack";
+            var center = ((Roda.ActionCentre.ActionCentreHost)sender).Center;
+            center.Ended += (alert, _) => { if (alert.Key == key) LogonShell.ForgetNotKept(Microsoft.Win32.Registry.CurrentUser); };
+            center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = key,
+                Source = "Roda",
+                Title = "Explorer is your desktop again",
+                Message = "Roda is no longer your desktop. To get it back, pick Roda as your desktop under Starting Roda.",
+                Colour = Roda.ActionCentre.AlertColour.Blue,
+                ActionText = "Open the settings",
+                Act = () => Services.GetRequiredService<ISettingsUIService>().Show("starting"),
             });
         }
 
