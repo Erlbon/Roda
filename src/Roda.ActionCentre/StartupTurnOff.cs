@@ -104,8 +104,10 @@ namespace Roda.ActionCentre
         /// the user's own folders or settings (a browser's profile, the user's startup folder) is never moved as administrator.</summary>
         public static string NotAsAdministrator(StartupListItem item, string everyonesStartup) =>
             IsBrowserAddOn(item.OffKind) ? SwitchItOffInFirefox
-            : item.OffKind == "startup-file" && !string.Equals(Path.GetDirectoryName(item.OffWhere), everyonesStartup, StringComparison.OrdinalIgnoreCase) ? MoveItYourself
+            : item.OffKind == "startup-file" && !IsIn(everyonesStartup, item) ? MoveItYourself
             : null;
+
+        private static bool IsIn(string folder, StartupListItem item) => string.Equals(Path.GetDirectoryName(item.OffWhere), folder, StringComparison.OrdinalIgnoreCase);
 
         public static string EveryonesStartup => Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
 
@@ -159,6 +161,8 @@ namespace Roda.ActionCentre
         /// <param name="asAdministrator">The log and the quarantine folder are the protected ones.</param>
         public static string TurnOff(StartupListItem item, StartupTurnOffLog log, string quarantineFolder, bool asAdministrator = false)
         {
+            // Some PCs let a user delete in everyone's startup folder but not create: the file would go and Undo could not bring it back
+            if (!asAdministrator && !Environment.IsPrivilegedProcess && item.OffKind == "startup-file" && IsIn(EveryonesStartup, item)) return NeedsAdmin;
             var t = new TurnedOff { Id = item.Id, Key = Guid.NewGuid().ToString("N"), Kind = item.OffKind, Where = item.OffWhere, Name = item.OffName, Title = item.Name, When = DateTime.Now };
             if (t.Where != null && t.Where.StartsWith("HKCU", StringComparison.Ordinal)) t.User = Me();
             try

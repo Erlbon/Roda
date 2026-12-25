@@ -360,6 +360,22 @@ namespace Roda.ActionCentre.Tests
             finally { Directory.Delete(dir, true); }
         }
 
+        // A file by this name is nowhere on the PC: without the rights, Roda asks for them before it looks.
+        [Fact]
+        public void An_entry_in_everyones_startup_folder_is_never_moved_without_administrator_rights()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+                var item = new StartupListItem { Id = "s", Name = "x", OffKind = "startup-file", OffWhere = Path.Combine(StartupTurnOff.EveryonesStartup, "RodaTest-" + Guid.NewGuid().ToString("N") + ".lnk") };
+                Assert.Equal(Environment.IsPrivilegedProcess ? "That startup file is no longer there." : StartupTurnOff.NeedsAdmin, StartupTurnOff.TurnOff(item, log, dir));
+                Assert.Empty(log.Items);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
         [Fact]
         public void A_damaged_protected_list_is_told_and_nothing_is_turned_off_or_written_over()
         {
