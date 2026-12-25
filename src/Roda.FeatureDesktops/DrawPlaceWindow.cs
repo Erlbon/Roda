@@ -1,6 +1,6 @@
 // Roda addition (new file, 25 Dec 2026, 4260A). Licensed under the Apache License 2.0.
-// Over a room whose layout is "By hand" while a program is about to start: the pointer is a cross, and the rectangle drawn
-// is where the program opens. Esc, "Let Roda choose" or a click on another screen leaves the place to Roda.
+// Over a room whose layout is "By hand" while a program is about to start, or gets a new place (4311A): the pointer is a
+// cross, and the rectangle drawn is where the program goes. Esc, the button or a click on another screen draws none.
 
 using System;
 using System.Windows;
@@ -9,7 +9,6 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
 {
@@ -25,8 +24,9 @@ namespace Roda.FeatureDesktops
         private Point? _from;
         private bool _finished;
 
+        /// <param name="skip">The words on the button that draws none.</param>
         /// <param name="done">Called once, after the window is gone, with the place in screen pixels, or null.</param>
-        public DrawPlaceWindow(Box area, string program, Action<Box?> done)
+        public DrawPlaceWindow(Box area, string words, string skip, Action<Box?> done)
         {
             _area = area;
             _done = done;
@@ -44,12 +44,12 @@ namespace Roda.FeatureDesktops
             _frame.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
             _canvas.Children.Add(_frame);
 
-            var text = new TextBlock { Text = string.Format(DisplayString.Translate("Draw where {0} opens"), program), FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+            var text = new TextBlock { Text = words, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            var choose = new Button { Content = DisplayString.Translate("Let Roda choose"), IsCancel = true, Cursor = Cursors.Arrow, Margin = new Thickness(0) };
-            choose.SetResourceReference(StyleProperty, "FlyoutButton");
-            choose.Click += (s, e) => Finish(null);
-            var line = new StackPanel { Orientation = Orientation.Horizontal, Children = { text, choose } };
+            var none = new Button { Content = skip, IsCancel = true, Cursor = Cursors.Arrow, Margin = new Thickness(0) };
+            none.SetResourceReference(StyleProperty, "FlyoutButton");
+            none.Click += (s, e) => Finish(null);
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Children = { text, none } };
             var head = new Border { Child = line, Padding = new Thickness(16, 10, 12, 10), Margin = new Thickness(0, 24, 0, 0), BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
             head.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.Common;component/Flyout.xaml") });
             head.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
