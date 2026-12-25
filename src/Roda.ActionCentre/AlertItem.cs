@@ -107,7 +107,7 @@ namespace Roda.ActionCentre
                 Title = grouped ? $"{T(h.Alert.Group)} ({h.Count})" : T(h.Alert.Title),
                 Message = grouped ? T("Latest:") + " " + T(h.Alert.Title) : T(h.Alert.Message),
                 Stripe = ColourBrush(h.Alert.Colour),
-                Badge = T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),
+                Badge = h.Alert.WaitingSince != null ? null : T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),   // 4262A: it was answered, or stopped asking
                 Time = FormatTime(h.Alert.Created, now), Detail = $"{T("ended")} {FormatTime(h.Ended, now)}",
                 Opacity = 0.8, DismissVisibility = Visibility.Collapsed
             };

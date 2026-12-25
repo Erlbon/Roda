@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -52,13 +53,13 @@ namespace Roda.ActionCentre
         /// <summary>Where the rail's middle starts: the item after the pin.</summary>
         private int MiddleStart => Rail.Children.IndexOf(RailPin) + 1;
 
-        /// <summary>Puts the rail's middle together, between the pin and the alerts: every object placed in the panel, in
+        /// <summary>Puts the rail's middle together, between the pin and the drop slot: every object placed in the panel, in
         /// <see cref="Placements.All"/>'s order, one under the other; the program icons take what height is left (3060).</summary>
         private void RebuildRail()
         {
             ActionCentreHost host = ActionCentreHost.Instance;
             int start = MiddleStart;
-            while (!ReferenceEquals(Rail.Children[start], RailAlerts)) Rail.Children.RemoveAt(start);
+            while (!ReferenceEquals(Rail.Children[start], RailDrop)) Rail.Children.RemoveAt(start);
             Rail.Space = null;
             Rail.ContextMenu = null;
             _railObjects.Clear();
@@ -296,10 +297,19 @@ namespace Roda.ActionCentre
             _corner.Tick();
         }
 
-        /// <summary>The number of alerts showing, under the bell; nothing when there are none.</summary>
+        /// <summary>The alerts showing, without those that wait for an answer, which have a number of their own (4262A).</summary>
+        private int ShownAlerts => _center.Visible.Count(a => a.WaitingSince == null);
+
+        /// <summary>The number of alerts showing, under the bell, and the amber number of what waits for an answer on it
+        /// (4262A); nothing when there are none.</summary>
         private void ShowAlertCount()
         {
-            int count = _center.Visible.Count;
+            int waiting = _center.Waiting.Count;
+            RailWaitingCount.Text = waiting.ToString(CultureInfo.CurrentCulture);
+            RailWaiting.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
+            RailWaitingTip.Text = waiting == 1 ? "1 question is waiting for you" : $"{waiting} questions are waiting for you";
+            RailWaitingTip.Visibility = RailWaiting.Visibility;
+            int count = ShownAlerts;
             RailAlertCount.Text = count.ToString(CultureInfo.CurrentCulture);
             RailAlertCount.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ShowBellLevel();
@@ -355,7 +365,7 @@ namespace Roda.ActionCentre
         /// unfolded"): a popup with Sleep, Sign out, Restart and Shut down, each through Roda's confirmation.</summary>
         private void RailPower_Click(object sender, RoutedEventArgs e)
         {
-            var menu = new ContextMenu();
+            var menu = new ContextMenu { Name = "PowerMenu" };   // a guide's ring finds it by its name (4261A)
             menu.Items.Add(FlyoutTitleStrip.AsMenuItem("M12 3v8 M6.3 6.8a8 8 0 1 0 11.4 0", "Power"));
             foreach ((string tag, string words) in new[] { ("Sleep", "Sleep"), ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") })
             {
@@ -395,7 +405,7 @@ namespace Roda.ActionCentre
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Separator());
-            int count = _center.Visible.Count;
+            int count = ShownAlerts;
             var show = new MenuItem { Header = count > 0 ? $"Show alerts ({count})" : "Show alerts" };
             show.Click += (s, args) => ShowAlerts();
             menu.Items.Add(show);

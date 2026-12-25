@@ -208,6 +208,9 @@
                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-4,0" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
+                <!-- 4257A (25 Dec 2026): the drop edge's slot, here while something is kept in it (DropSlotWindow) -->
+                <Button x:Name="RailDrop" Style="{StaticResource StripButton}" Margin="0,4,0,0" Visibility="Collapsed"
+                        Click="RailDrop_Click" ToolTip="What you have dropped at the edge" AutomationProperties.Name="Keep here"/>
                 <!-- 16 Dec 2026 (the owner: "I want the alarm bell to have four different states that you choose on click"): the
                      bell and the Do not disturb / Presenting button are one. A click opens a menu of Full Alert, Quiet Alert,
                      Do not disturb and Presentation Mode, and Show alerts; the icon shows the level (Presentation Mode adds
@@ -218,6 +221,7 @@
                         <StackPanel>
                             <TextBlock x:Name="DndTitle" FontWeight="SemiBold"/>
                             <TextBlock x:Name="DndStatus"/>
+                            <TextBlock x:Name="RailWaitingTip" Visibility="Collapsed"/>
                         </StackPanel>
                     </Button.ToolTip>
                     <StackPanel>
@@ -225,6 +229,11 @@
                             <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBell}"/>
                             <Ellipse x:Name="PresentingDot" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top"
                                      Margin="0,-1,-4,0" Visibility="Collapsed"/>
+                            <!-- 4262A: how many questions wait for an answer; at the left, where Presentation Mode's dot is not -->
+                            <deco:DecoBorder x:Name="RailWaiting" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-8,-5,0,0" MinWidth="15" Height="15"
+                                    CornerRadius="7" Padding="3,0" Background="{DynamicResource RodaBarAmber}" Visibility="Collapsed">
+                                <TextBlock x:Name="RailWaitingCount" FontSize="10" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Bold" Foreground="{DynamicResource RodaBarPanel}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </deco:DecoBorder>
                         </Grid>
                         <TextBlock x:Name="RailAlertCount" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource RodaIconAmber}" Visibility="Collapsed"/>
@@ -269,6 +278,20 @@
                  over its right end by CornerClock, the same place open or closed -->
             <Border x:Name="ContentTop" Grid.Row="0" Height="28" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource RodaBarLine}"/>
             <StackPanel Grid.Row="3" Margin="12,10,12,0">
+                <!-- 4262A (25 Dec 2026): what waits for an answer, at the top; hidden while nothing does (PanelWindow.Waiting.cs) -->
+                <deco:DecoBorder x:Name="WaitingHost" Margin="0,0,0,8" Padding="12,8,12,10" CornerRadius="6" Visibility="Collapsed"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarAmber}" BorderThickness="1"
+                        TextElement.Foreground="{DynamicResource RodaBarText}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="WaitingCount" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource RodaBarAmber}"/>
+                            <TextBlock Text="Waiting for you" FontSize="12" Foreground="{DynamicResource RodaBarMuted}"/>
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" MaxHeight="280">
+                            <StackPanel x:Name="WaitingLines"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </deco:DecoBorder>
                 <!-- Roda addition (9 Dec 2026, 2546A, 2547A, 2548C): the block with the big clock or the month view,
                      always shown under the top rows and above the alerts. Its top line keeps the date and the week in
                      both states; the two signs in its corner flip it, and it remembers the last one. Both states take
