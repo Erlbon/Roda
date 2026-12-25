@@ -1664,6 +1664,7 @@
   "Read the rest as administrator": "Les resten som administrator",
   "Waiting for Windows to ask for permission...": "Venter på at Windows ber om tillatelse...",
   "This needs administrator rights. Do it as administrator now?": "Dette krever administratorrettigheter. Gjøre det som administrator nå?",
+  "Roda first downloads a protected copy of itself to Program Files. Windows asks once for that, and once more for the job itself...": "Roda laster først ned en beskyttet kopi av seg selv til Program Files. Windows spør én gang om det, og én gang til om selve oppgaven...",
   "Windows did not get your permission.": "Windows fikk ikke din tillatelse.",
   "The administrator copy of Roda gave no answer.": "Administratorkopien av Roda ga ikke noe svar.",
   "Unknown job.": "Ukjent oppgave.",
