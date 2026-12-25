@@ -63,6 +63,7 @@ namespace Roda.ActionCentre
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
             };
+            start.Environment.Remove("DOTNET_STARTUP_HOOKS");   // the administrator step starts it too: only Vigil's own code runs in it
             foreach (string a in args) start.ArgumentList.Add(a);
             using var p = Process.Start(start);
             var error = p.StandardError.ReadToEndAsync();

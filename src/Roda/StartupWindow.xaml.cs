@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Roda.ActionCentre;
 using Roda.Common;
+using Roda.Common.Loading;
 using Roda.Common.Localization;
 
 namespace Roda
@@ -24,6 +25,8 @@ namespace Roda
         private readonly ListView _list = new ListView();
         private readonly CheckBox _showFine = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        private readonly WaitLine _wait = new WaitLine { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
+        private readonly WrapPanel _actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         private readonly Button _keepButton;
         private readonly Button _turnOffButton;
         private readonly Button _undoButton;
@@ -103,18 +106,20 @@ namespace Roda
             DockPanel.SetDock(bar, Dock.Top);
             root.Children.Add(bar);
 
-            var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            actions.Children.Add(_turnOffButton);
-            actions.Children.Add(_undoButton);
-            actions.Children.Add(_keepButton);
-            actions.Children.Add(Btn("Check again", Reload));
-            actions.Children.Add(_adminButton);
-            DockPanel.SetDock(actions, Dock.Bottom);
-            root.Children.Add(actions);
+            _actions.Children.Add(_turnOffButton);
+            _actions.Children.Add(_undoButton);
+            _actions.Children.Add(_keepButton);
+            _actions.Children.Add(Btn("Check again", Reload));
+            _actions.Children.Add(_adminButton);
+            DockPanel.SetDock(_actions, Dock.Bottom);
+            root.Children.Add(_actions);
 
             _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
             DockPanel.SetDock(_status, Dock.Bottom);
             root.Children.Add(_status);
+            _wait.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "DialogWindowForeground");
+            DockPanel.SetDock(_wait, Dock.Bottom);
+            root.Children.Add(_wait);
 
             var grid = new GridView();
             AddColumn(grid, "Mark", 100, nameof(Row.MarkText));
@@ -156,34 +161,43 @@ namespace Roda
             _adminButton.Visibility = _result.Notes.Any(n => n.Contains("administrator")) ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>3226A: one administrator prompt, for this read only.</summary>
-        private void ReadAsAdministrator()
+        /// <summary>3226A: administrator rights for this read only.</summary>
+        private async void ReadAsAdministrator()
         {
-            _status.Text = Text("Waiting for Windows to ask for permission...");
-            Task.Run(() => StartupAdminLauncher.Run("read", null)).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+            StartupAdminResult result = await AsAdministrator("read", null);
+            if (result.Error != null) _message = Text(result.Error);
+            else { _result = result.List; _message = ""; }
+            Fill();
+        }
+
+        /// <summary>One job as administrator, with the wait shown: the first time in a release, the protected copy of Roda is downloaded for it.</summary>
+        private async Task<StartupAdminResult> AsAdministrator(string action, string id)
+        {
+            _status.Text = "";
+            _actions.IsEnabled = false;
+            _wait.Visibility = Visibility.Visible;
+            _wait.Begin(Text("Waiting for Windows to ask for permission..."));
+            try
             {
-                if (t.IsFaulted) _message = t.Exception.GetBaseException().Message;
-                else if (t.Result.Error != null) _message = Text(t.Result.Error);
-                else { _result = t.Result.List; _message = ""; }
-                Fill();
-            })));
+                // the UAC prompt waits for the user: never on the UI thread
+                return await Task.Run(() => StartupAdminLauncher.Run(action, id, () => Dispatcher.BeginInvoke(new Action(() =>
+                    _wait.Step(Text("Roda first downloads a protected copy of itself to Program Files. Windows asks once for that, and once more for the job itself..."))))));
+            }
+            catch (Exception ex) { return new StartupAdminResult { Error = ex.Message }; }
+            finally
+            {
+                _wait.End("");
+                _wait.Visibility = Visibility.Collapsed;
+                _actions.IsEnabled = true;
+            }
         }
 
         /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
-        private async void AskAndRunAsAdministrator(string action, string id, string title, TurnedOff turned)
+        private async void AskAndRunAsAdministrator(string action, string id, string title)
         {
             if (!await Ask(Text("This needs administrator rights. Do it as administrator now?"), Text(action == "turnoff" ? "Turn off" : "Undo"), RodaMessageImage.Default)) { _message = ""; Reload(); return; }
-            _status.Text = Text("Waiting for Windows to ask for permission...");
-            StartupAdminResult result;
-            try { result = await Task.Run(() => StartupAdminLauncher.Run(action, id)); }   // the UAC prompt waits for the user: never on the UI thread
-            catch (Exception ex) { result = new StartupAdminResult { Error = ex.Message }; }
-            if (result.Error != null) _message = Text(result.Error);
-            else
-            {
-                if (action == "turnoff") _log.Add(result.Turned);
-                else _log.Remove(_log.Items.First(t => t.Id == turned.Id && t.Where == turned.Where && t.Name == turned.Name));
-                _message = Text(action == "turnoff" ? "Turned off:" : "Put back:") + " " + title + ".";
-            }
+            StartupAdminResult result = await AsAdministrator(action, id);
+            _message = result.Error != null ? Text(result.Error) : Text(action == "turnoff" ? "Turned off:" : "Put back:") + " " + title + ".";
             Reload();
         }
 
@@ -218,8 +232,10 @@ namespace Roda
         {
             if (_showTurnedOff)
             {
-                _list.ItemsSource = _log.Items.Select(t => new Row(t)).ToList();
-                _status.Text = _message;
+                var protectedLog = StartupTurnOffLog.Protected();
+                var asAdministrator = protectedLog.Items.Where(StartupTurnOff.IsMine).Select(t => new Row(t, inProtectedList: true));
+                _list.ItemsSource = _log.Items.Select(t => new Row(t, inProtectedList: false)).Concat(asAdministrator).ToList();
+                _status.Text = string.Join(" ", new[] { _message, Text(_log.Damaged), Text(protectedLog.Damaged) }.Where(m => !string.IsNullOrEmpty(m)));
                 UpdateButtons();
                 return;
             }
@@ -251,7 +267,9 @@ namespace Roda
             string error = StartupTurnOff.TurnOff(r.Item, _log, StartupQuarantine.QuarantineFolder);
             if (error == StartupTurnOff.NeedsAdmin)
             {
-                AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name, null);
+                string instead = StartupTurnOff.NotAsAdministrator(r.Item, StartupTurnOff.EveryonesStartup);
+                if (instead == null) AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name);
+                else RodaMessage.Show(Text(instead) + Environment.NewLine + Environment.NewLine + r.Item.OffWhere, Text("Turn off"), RodaMessageImage.Information);
                 return;
             }
             _message = error != null ? Text(error) : Text("Turned off:") + " " + r.Item.Name + ". " + Text("You can undo it under \"Turned off\".");
@@ -261,10 +279,15 @@ namespace Roda
         private void UndoSelected()
         {
             if (!(_list.SelectedItem is Row r) || r.Turned == null) return;
+            if (r.InProtectedList)
+            {
+                AskAndRunAsAdministrator("undo", r.Turned.Key, r.Turned.Title);
+                return;
+            }
             string error = StartupTurnOff.Undo(r.Turned, _log);
             if (error == StartupTurnOff.NeedsAdmin)
             {
-                AskAndRunAsAdministrator("undo", r.Turned.Id, r.Turned.Title, r.Turned);
+                RodaMessage.Show(StartupTurnOff.ByHand(r.Turned), Text("Undo"), RodaMessageImage.Information);
                 return;
             }
             _message = error != null ? Text(error) : Text("Put back:") + " " + r.Turned.Title + ".";
@@ -274,14 +297,16 @@ namespace Roda
         private sealed class Row
         {
             public Row(StartupListItem item) { Item = item; }
-            public Row(TurnedOff turned)
+            public Row(TurnedOff turned, bool inProtectedList)
             {
                 Turned = turned;
+                InProtectedList = inProtectedList;
                 Item = new StartupListItem { Id = turned.Id, Mark = "Known", Name = turned.Title, Where = turned.Where,
                     Reason = AutoTranslate.Text("Turned off on") + " " + turned.When.ToString("d MMM yyyy HH:mm") };
             }
             public StartupListItem Item { get; }
             public TurnedOff Turned { get; }
+            public bool InProtectedList { get; }
             public string MarkText => Turned != null ? AutoTranslate.Text("Turned off") : AutoTranslate.Text(Item.Mark == "Suspicious" ? "Suspicious" : Item.Mark == "LookAtThis" ? "Look at this" : Item.Mark == "Known" ? "Kept" : "Looks fine");
             public string Name => Item.Name;
             public string Where => Item.Where;
