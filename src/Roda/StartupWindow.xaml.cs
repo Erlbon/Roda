@@ -232,9 +232,10 @@ namespace Roda
         {
             if (_showTurnedOff)
             {
-                var asAdministrator = StartupTurnOffLog.Protected().Items.Where(StartupTurnOff.IsMine).Select(t => new Row(t, inProtectedList: true));
+                var protectedLog = StartupTurnOffLog.Protected();
+                var asAdministrator = protectedLog.Items.Where(StartupTurnOff.IsMine).Select(t => new Row(t, inProtectedList: true));
                 _list.ItemsSource = _log.Items.Select(t => new Row(t, inProtectedList: false)).Concat(asAdministrator).ToList();
-                _status.Text = _message;
+                _status.Text = string.Join(" ", new[] { _message, Text(_log.Damaged), Text(protectedLog.Damaged) }.Where(m => !string.IsNullOrEmpty(m)));
                 UpdateButtons();
                 return;
             }
@@ -266,8 +267,9 @@ namespace Roda
             string error = StartupTurnOff.TurnOff(r.Item, _log, StartupQuarantine.QuarantineFolder);
             if (error == StartupTurnOff.NeedsAdmin)
             {
-                if (StartupTurnOff.AdministratorMay(r.Item, StartupTurnOff.EveryonesStartup)) AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name);
-                else RodaMessage.Show(Text(StartupTurnOff.MoveItYourself) + Environment.NewLine + Environment.NewLine + r.Item.OffWhere, Text("Turn off"), RodaMessageImage.Information);
+                string instead = StartupTurnOff.NotAsAdministrator(r.Item, StartupTurnOff.EveryonesStartup);
+                if (instead == null) AskAndRunAsAdministrator("turnoff", r.Item.Id, r.Item.Name);
+                else RodaMessage.Show(Text(instead) + Environment.NewLine + Environment.NewLine + r.Item.OffWhere, Text("Turn off"), RodaMessageImage.Information);
                 return;
             }
             _message = error != null ? Text(error) : Text("Turned off:") + " " + r.Item.Name + ". " + Text("You can undo it under \"Turned off\".");

@@ -15,6 +15,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -52,15 +53,17 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>False when the arguments are not usable or no window waits for the answer; nothing is done then.</summary>
-        public static bool Execute(string action, string id, string token)
+        /// <param name="language">For the reasons in the list. Given, because reading Roda's settings can write to them.</param>
+        public static bool Execute(string action, string id, string token, string language)
         {
             if (token == null || !Token.IsMatch(token)) return false;
+            AutoTranslate.LanguageShown = language;
             // Anonymous: whoever holds the other end of the pipe cannot act with this copy's rights
             using var pipe = new NamedPipeClientStream(".", PipeName(token), PipeDirection.Out, PipeOptions.None, TokenImpersonationLevel.Anonymous);
             try { pipe.Connect(5000); }
-            catch (TimeoutException) { return false; }
+            catch (Exception ex) when (ex is TimeoutException || ex is IOException || ex is UnauthorizedAccessException) { return false; }
             var result = Run(action, id, () => StartupList.Read(StartupKeepStore.Default()),
-                () => ProtectedFolder.Locked(StartupTurnOffLog.ProtectedPlace), StartupTurnOff.EveryonesStartup);
+                () => ProtectedFolder.Locked(StartupTurnOffLog.ProtectedPlace), ProtectedFolder.FileProblem, StartupTurnOff.EveryonesStartup);
             try
             {
                 using var writer = new StreamWriter(pipe);
@@ -71,7 +74,8 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>The work itself, with the places it uses given, so a test can use its own.</summary>
-        public static StartupAdminResult Run(string action, string id, Func<StartupListResult> readList, Func<string> protectedFolder, string everyonesStartup)
+        /// <param name="fileProblem">Why a file in the protected folder is not to be trusted, or null.</param>
+        public static StartupAdminResult Run(string action, string id, Func<StartupListResult> readList, Func<string> protectedFolder, Func<string, string> fileProblem, string everyonesStartup)
         {
             var result = new StartupAdminResult();
             try
@@ -85,16 +89,21 @@ namespace Roda.ActionCentre
                     {
                         var item = readList().Items.FirstOrDefault(i => i.Id == id);
                         if (item == null) { result.Error = "That startup entry is no longer there."; break; }
-                        if (!StartupTurnOff.AdministratorMay(item, everyonesStartup)) { result.Error = StartupTurnOff.MoveItYourself; break; }
+                        result.Error = StartupTurnOff.NotAsAdministrator(item, everyonesStartup);
+                        if (result.Error != null) break;
                         string folder = protectedFolder();
-                        result.Error = StartupTurnOff.TurnOff(item, StartupTurnOffLog.In(folder), folder, asAdministrator: true);
+                        using var mine = Take(folder);
+                        result.Error = StartupTurnOff.TurnOff(item, ReadLog(folder, fileProblem), folder, asAdministrator: true);
                         break;
                     }
                     case "undo":
                     {
-                        var log = StartupTurnOffLog.In(protectedFolder());
+                        string folder = protectedFolder();
+                        using var mine = Take(folder);
+                        var log = ReadLog(folder, fileProblem);
                         var turned = log.Items.FirstOrDefault(t => t.Key == id && StartupTurnOff.IsMine(t));
                         if (turned == null) { result.Error = "That entry is not in the list of turned-off entries."; break; }
+                        if (File.Exists(turned.Extra) && fileProblem(turned.Extra) is string why) { result.Error = why; break; }
                         result.Error = StartupTurnOff.Undo(turned, log, asAdministrator: true);
                         break;
                     }
@@ -108,6 +117,25 @@ namespace Roda.ActionCentre
                 result.Error = ex.Message;
             }
             return result;
+        }
+
+        /// <summary>One administrator step at a time changes the list: each reads it whole and writes it whole.</summary>
+        private static FileStream Take(string folder)
+        {
+            for (int left = 50; ; left--)
+            {
+                try { return new FileStream(Path.Combine(folder, "in-use"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+                catch (IOException) when (left > 0) { Thread.Sleep(200); }
+            }
+        }
+
+        private static StartupTurnOffLog ReadLog(string folder, Func<string, string> fileProblem)
+        {
+            string file = StartupTurnOffLog.FileIn(folder);
+            if (File.Exists(file) && fileProblem(file) is string why) throw new IOException(why);
+            var log = StartupTurnOffLog.In(folder);
+            if (log.Damaged != null) throw new IOException(log.Damaged);
+            return log;
         }
     }
 }

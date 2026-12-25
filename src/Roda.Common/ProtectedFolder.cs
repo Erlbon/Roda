@@ -106,10 +106,11 @@ namespace Roda.Common
             }
         }
 
-        private static string AccessProblemOf(string folder)
+        private static string AccessProblemOf(string folder) =>
+            AccessProblemOf(new DirectoryInfo(folder).GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access));
+
+        private static string AccessProblemOf(FileSystemSecurity security)
         {
-            var info = new DirectoryInfo(folder);
-            var security = info.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
             var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
                 .Select(r => ((SecurityIdentifier)r.IdentityReference, (int)r.FileSystemRights, r.AccessControlType == AccessControlType.Allow));
             return AccessProblem((SecurityIdentifier)security.GetOwner(typeof(SecurityIdentifier)), rules);
@@ -172,6 +173,15 @@ namespace Roda.Common
                 if (problem != null) throw new IOException($"Not done: only administrators may be able to write to {path}, and that is not so: {problem}.");
             }
             return folder;
+        }
+
+        /// <summary>Why a file in a <see cref="Locked(string)"/> folder is not to be trusted as administrator (a link, or others own or
+        /// may write it), or null.</summary>
+        public static string FileProblem(string file)
+        {
+            string problem = (File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0 ? "a link, not a file"
+                : AccessProblemOf(new FileInfo(file).GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access));
+            return problem == null ? null : $"Not done: only administrators may be able to write to {file}, and that is not so: {problem}.";
         }
 
         private static void Lock(string folder)

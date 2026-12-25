@@ -1,7 +1,7 @@
 // Roda addition (new file, 16 Dec 2026, card 3226A). Licensed under the Apache License 2.0. Desktop build only.
 // Starts Roda.exe once with the administrator prompt for one Startup-list job, and reads its answer. The copy that
 // runs elevated is this release's Roda.exe in the protected folder (ProtectedFolder), with "/startup-admin <action> <id>
-// <answer token>" (see Program.Main); it starts no shell and takes no path from the command line (card 3400).
+// <answer token> <language>" (see Program.Main); it starts no shell and takes no path from the command line (card 3400).
 
 using System;
 using System.ComponentModel;
@@ -9,6 +9,7 @@ using System.Diagnostics;
 using ManagedShell.Common.Logging;
 using Roda.ActionCentre;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda
 {
@@ -18,13 +19,13 @@ namespace Roda
         private const int CancelledByUser = 1223;
         private const string NoPermission = "Windows did not get your permission.";
 
-        /// <summary>True when the command line is "/startup-admin &lt;action&gt; &lt;id&gt; &lt;token&gt;"; Main then ends with exitCode.</summary>
+        /// <summary>True when the command line is "/startup-admin &lt;action&gt; &lt;id&gt; &lt;token&gt; &lt;language&gt;"; Main then ends with exitCode.</summary>
         internal static bool TryRunFromCommandLine(string[] args, out int exitCode)
         {
             exitCode = 0;
             int i = Array.FindIndex(args, a => string.Equals(a, Switch, StringComparison.OrdinalIgnoreCase));
             if (i < 0) return false;
-            if (i + 3 >= args.Length || !StartupAdmin.Execute(args[i + 1], args[i + 2], args[i + 3])) exitCode = 1;
+            if (i + 4 >= args.Length || !StartupAdmin.Execute(args[i + 1], args[i + 2], args[i + 3], args[i + 4])) exitCode = 1;
             return true;
         }
 
@@ -48,7 +49,7 @@ namespace Roda
                 UseShellExecute = true,
                 Verb = "runas",
             };
-            foreach (string a in new[] { Switch, action, id ?? "", token }) start.ArgumentList.Add(a);
+            foreach (string a in new[] { Switch, action, id ?? "", token, AutoTranslate.LanguageShown }) start.ArgumentList.Add(a);
             try
             {
                 return StartupAdmin.Ask(token, () =>

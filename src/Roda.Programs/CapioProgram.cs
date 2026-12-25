@@ -36,6 +36,7 @@ namespace Roda.Programs
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                 StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
             };
+            start.Environment.Remove("DOTNET_STARTUP_HOOKS");   // RodaPrograms.exe starts it as administrator: only Capio's own code runs in it
             foreach (string a in args) start.ArgumentList.Add(a);
             start.ArgumentList.Add("--json");
             using Process p = Process.Start(start);
