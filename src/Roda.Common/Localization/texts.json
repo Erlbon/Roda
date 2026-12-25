@@ -3384,7 +3384,7 @@
   "Stop using this screen for Games": "Slutt å bruke denne skjermen til Spill",
   "Stop using this screen for Data": "Slutt å bruke denne skjermen til Data",
   " opens in your browser.": " åpnes i nettleseren din.",
-  "Add a place in ": "Legg til et sted i ",
+  "Add a place in {0}": "Legg til et sted i {0}",
   "Add a tab": "Legg til en fane",
   "Add a tab: Snowflake, Databricks or another place": "Legg til en fane: Snowflake, Databricks eller et annet sted",
   "Add an environment": "Legg til et miljø",

@@ -650,6 +650,7 @@ namespace Roda.MenuBar
             foreach (Group g in _groups)
             {
                 g.Tile.Tag = g.Key == _group ? "sel" : null;
+                AutomationProperties.SetItemStatus(g.Tile, g.Key == _group ? T("Selected") : "");
                 g.Tile.Show(InGroup(g.Key));
             }
 

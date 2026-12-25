@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using ManagedShell.Common.Logging;
@@ -392,10 +393,17 @@ namespace Roda.FeatureDesktops
 
         private void AddPlace(DataEnvironment env)
         {
-            if (!new DataEntryDialog("Add a place in " + env.Shown, null, "", null, null).ShowFor(this, out var r)) return;
+            if (!AddPlaceDialog(env).ShowFor(this, out var r)) return;
             env.Places.Add(new DataPlace { Name = string.IsNullOrWhiteSpace(r.Name) ? WebRules.HostOf(r.Address) : r.Name.Trim(), Address = r.Address });
             Changed();
             BuildStrip();
+        }
+
+        internal static DataEntryDialog AddPlaceDialog(DataEnvironment env)
+        {
+            var dialog = new DataEntryDialog(string.Format(AutoTranslate.Text("Add a place in {0}"), env.Shown), null, "", null, null);
+            dialog.SetBinding(Window.TitleProperty, new Binding { Source = dialog.Title });   // bound, so AutoTranslate leaves the name in it alone
+            return dialog;
         }
 
         private void ChangePlace(DataEnvironment env, DataPlace place)

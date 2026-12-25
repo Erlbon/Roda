@@ -83,6 +83,7 @@ namespace Roda.MenuBarExtensions
         public bool CanJoin => NetworkLogic.CanJoin(Kind);
         public bool CanForget => HasProfile || OnStick;
         public string Name => (Connected ? "✓ " : "") + Ssid;
+        public string Status => Connected ? AutoTranslate.Text("Selected") : "";   // the tick, for a screen reader
         public string Details
         {
             get
@@ -94,7 +95,7 @@ namespace Roda.MenuBarExtensions
         public string Note => AutoTranslate.Text(CanJoin ? (OnStick ? "saved on this stick" : HasProfile && !Connected ? "saved" : "") : NetworkLogic.CannotJoinReason(Kind));
         public bool HasNote => !string.IsNullOrEmpty(Note);
         public double RowOpacity => CanJoin ? 1.0 : 0.6;
-        public override string ToString() => string.Join(", ", new[] { Name, Note, Details }.Where(s => !string.IsNullOrEmpty(s)));   // what a screen reader calls its row
+        public override string ToString() => string.Join(", ", new[] { Ssid, Note, Details }.Where(s => !string.IsNullOrEmpty(s)));   // what a screen reader calls its row
     }
 
     /// <summary>The Wi-Fi side at one moment.</summary>
