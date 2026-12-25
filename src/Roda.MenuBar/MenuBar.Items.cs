@@ -257,11 +257,11 @@ namespace Roda.MenuBar
         private void AddRodaCard()
         {
             var wheel = new WheelMark("MenuItemForeground");
-            var name = new TextBlock { Text = string.Format("Roda {0}", Spokes.SpokeManager.Instance.RodaVersion), FontSize = 17, FontWeight = FontWeights.SemiBold };
+            var name = new TextBlock { Text = string.Format("Roda {0}", Spokes.SpokeManager.Instance.RodaVersion), FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold };
             var about = new TextBlock
             {
                 Text = RodaCardText.Line(RodaSince, DateTime.Today, WindowsName.Value, ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell),
-                FontSize = 13, Opacity = 0.75,
+                FontSize = RodaFonts.MediumSize, Opacity = 0.75,
             };
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Children = { name, about } };
             var check = new Button { Content = AutoTranslate.Text("Check for updates"), Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Style = (Style)FindResource("RodaButton") };

@@ -56,7 +56,7 @@ namespace Roda.Programs
             for (int i = 0; i < batch.Operations.Count; i++)
             {
                 var line = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
-                _states[i] = new TextBlock { Text = L("Waiting"), Opacity = 0.7, TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
+                _states[i] = new TextBlock { Text = L("Waiting"), Opacity = 0.7, TextWrapping = TextWrapping.Wrap, FontSize = Roda.Common.RodaFonts.NoteSize };
                 var name = new TextBlock { Text = batch.Operations[i].Name, FontWeight = FontWeights.SemiBold, Width = 200, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = batch.Operations[i].Source + "/" + batch.Operations[i].Id };
                 AutoTranslate.SetKeep(name, true);
                 line.Children.Add(name);

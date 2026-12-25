@@ -66,7 +66,7 @@ namespace Roda.MenuBarExtensions
             _hours.Children.Add(SliderBox("To", _to, _toValue));
             _details.Children.Add(SliderBox("Warmth", _warmth, _warmthValue));
             _details.Children.Add(SliderBox("Dim further", _dim, _dimValue));
-            _details.Children.Add(Muted("When", 13, new Thickness(15, 10, 15, 2), "RodaBarText"));
+            _details.Children.Add(Muted("When", RodaFonts.MediumSize, new Thickness(15, 10, 15, 2), "RodaBarText"));
             _details.Children.Add(_rodasDay);
             _details.Children.Add(_setHours);
             _details.Children.Add(_hours);
@@ -190,7 +190,7 @@ namespace Roda.MenuBarExtensions
             var grid = new Grid { MinHeight = 36, Background = Brushes.Transparent, Cursor = Cursors.Hand };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var label = Muted("Night light", 13, new Thickness(14, 0, 8, 0), "RodaBarText");
+            var label = Muted("Night light", RodaFonts.MediumSize, new Thickness(14, 0, 8, 0), "RodaBarText");
             label.VerticalAlignment = VerticalAlignment.Center;
             grid.MouseEnter += (s, e) => grid.SetResourceReference(Panel.BackgroundProperty, "RodaBarRise");
             grid.MouseLeave += (s, e) => grid.Background = Brushes.Transparent;
@@ -238,7 +238,7 @@ namespace Roda.MenuBarExtensions
 
         private static RadioButton Choice(string text)
         {
-            var radio = new RadioButton { Content = text, GroupName = "NightLightWhen", Margin = new Thickness(15, 3, 15, 3), MinHeight = 24, FontSize = 13 };
+            var radio = new RadioButton { Content = text, GroupName = "NightLightWhen", Margin = new Thickness(15, 3, 15, 3), MinHeight = 24, FontSize = RodaFonts.MediumSize };
             radio.SetResourceReference(StyleProperty, "RodaRadioButton");
             radio.SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             return radio;
@@ -305,7 +305,7 @@ namespace Roda.MenuBarExtensions
             Note("Windows' own night light adds to this one.");
         }
 
-        private void Note(string text) => _notes.Children.Add(Muted(text, 12, new Thickness(14, 4, 14, 4), "RodaBarMuted"));
+        private void Note(string text) => _notes.Children.Add(Muted(text, RodaFonts.NoteSize, new Thickness(14, 4, 14, 4), "RodaBarMuted"));
 
         /// <summary>The sliders stood still: the settings follow, and the screens show it for a few seconds even outside the warm hours.</summary>
         private void ApplyNight()

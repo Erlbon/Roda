@@ -394,7 +394,7 @@ namespace Roda.ActionCentre
                 icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
                 var words = new StackPanel();
                 words.Children.Add(new TextBlock { Text = LevelName(level), FontWeight = FontWeights.SemiBold });
-                words.Children.Add(new TextBlock { Text = LevelText(level), FontSize = 11, Opacity = 0.7 });
+                words.Children.Add(new TextBlock { Text = LevelText(level), FontSize = RodaFonts.SmallSize, Opacity = 0.7 });
                 var tick = new TextBlock { Text = level == now ? "✓" : "", Width = 18, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 var row = new StackPanel { Orientation = Orientation.Horizontal, MinWidth = 250 };
                 row.Children.Add(icon);
