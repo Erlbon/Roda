@@ -1,10 +1,15 @@
 // Roda addition (23 Dec 2026, 4213, 4215). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace Roda.InfoStamp
 {
@@ -14,11 +19,16 @@ namespace Roda.InfoStamp
         public const string Yours = "Yours", Roda = "Roda", Windows = "Windows";
     }
 
-    /// <summary>The program file behind a task, and whose it is by where that file lies.</summary>
+    /// <summary>The program file behind a task, whose it is by where that file lies, who made it, and who runs the task.</summary>
     public static class TaskFiles
     {
         private const int SystemProcessIdInformation = 88;
         private const int NameBytes = 65534;
+        private const uint ProcessQueryLimitedInformation = 0x1000;
+        private const uint TokenQuery = 0x0008;
+
+        // Windows may have to ask a server on the network for a name, and most tasks run as the same few accounts
+        private static readonly ConcurrentDictionary<SecurityIdentifier, string> Accounts = new ConcurrentDictionary<SecurityIdentifier, string>();
 
         [StructLayout(LayoutKind.Sequential)]
         private struct ProcessIdInformation
@@ -30,6 +40,8 @@ namespace Roda.InfoStamp
 
         [DllImport("ntdll.dll")] private static extern int NtQuerySystemInformation(int infoClass, ref ProcessIdInformation buffer, int length, out int returnLength);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int QueryDosDevice(string drive, StringBuilder device, int length);
+        [DllImport("kernel32.dll")] private static extern SafeProcessHandle OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("advapi32.dll")] private static extern bool OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
 
         /// <summary>The task's program file; null for the tasks that have none (Windows' kernel, a virtual machine's memory).
         /// This question needs no access to the task, so protected tasks answer it too.</summary>
@@ -59,6 +71,43 @@ namespace Roda.InfoStamp
                     return drive + file.Substring(device.Length + 1);
             }
             return file;
+        }
+
+        /// <summary>The account the task runs as, without its computer or domain; null when Roda may not ask.</summary>
+        public static string UserOf(int pid)
+        {
+            using SafeProcessHandle task = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+            if (task.IsInvalid || !OpenProcessToken(task, TokenQuery, out SafeAccessTokenHandle token)) return null;
+            using (token)
+            using (var identity = new WindowsIdentity(token.DangerousGetHandle()))
+                return Accounts.GetOrAdd(identity.User, NameOf);
+        }
+
+        private static string NameOf(SecurityIdentifier account)
+        {
+            try
+            {
+                string name = account.Translate(typeof(NTAccount)).Value;
+                return name.Substring(name.LastIndexOf('\\') + 1);
+            }
+            catch (Exception e) when (e is IdentityNotMappedException || e is Win32Exception)
+            {
+                return account.Value;   // a removed account, or its server does not answer
+            }
+        }
+
+        /// <summary>The company the program file names as its maker (its signature is not checked); null when it names none or is gone.</summary>
+        public static string PublisherOf(string file)
+        {
+            try
+            {
+                string company = FileVersionInfo.GetVersionInfo(file).CompanyName?.Trim();
+                return string.IsNullOrEmpty(company) ? null : company;
+            }
+            catch (FileNotFoundException)
+            {
+                return null;
+            }
         }
 
         /// <summary>Roda's are the programs in Roda's folders; Windows' are those in Windows' own folders and the tasks without a

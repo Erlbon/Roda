@@ -20,6 +20,8 @@ namespace Roda.InfoStamp
         public string Title { get => _title ?? Name; set => _title = value; }
         /// <summary>The program file; null when the task has none.</summary>
         public string File;
+        /// <summary>The account the task runs as and the company its file names; null until read, and when Windows does not say.</summary>
+        public string User, Publisher;
         public string Group = TaskGroup.Yours;
         /// <summary>When the task started (local time); null when Windows gives none.</summary>
         public DateTime? Started;
