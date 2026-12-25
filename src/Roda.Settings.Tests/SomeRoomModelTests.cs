@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Roda.Common.Garrio;
+using Roda.Common.Localization;
 using Xunit;
 
 namespace Roda.Settings.Tests
@@ -349,6 +350,19 @@ namespace Roda.Settings.Tests
             Assert.True(_m.HistoryNeedsKey);
             _m.SetHistory(GarrioHistoryState.WrongKey);
             Assert.True(_m.HistoryNeedsKey);
+        }
+
+        [Fact]
+        public void The_banner_is_in_the_language_shown()
+        {
+            string before = AutoTranslate.LanguageShown;
+            try
+            {
+                AutoTranslate.LanguageShown = "nb_NO";
+                Assert.Equal("Garrio startet ikke...", Banner(GarrioState.Failed, "Garrio did not start"));
+                Assert.Equal("Garrio starter...", Banner(GarrioState.Connecting, "Garrio is starting"));
+            }
+            finally { AutoTranslate.LanguageShown = before; }
         }
 
         private string Banner(GarrioState state, string reason)

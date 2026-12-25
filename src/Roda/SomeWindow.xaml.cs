@@ -593,7 +593,7 @@ namespace Roda
             Put(add, System.Windows.Controls.Dock.Bottom, side);
             side.Children.Add(new ScrollViewer { Content = list, VerticalAlignment = VerticalAlignment.Top, MaxHeight = 330, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 
-            void List() => Roda.Common.KeyboardPlace.Keep(list, DrawList);
+            void List() => Roda.Common.IconFrame.KeepKeyboard(list, DrawList);
 
             void DrawList()
             {
@@ -618,7 +618,7 @@ namespace Roda
                 }
             }
 
-            void Settings(bool fresh = false) => Roda.Common.KeyboardPlace.Keep(settings, () => DrawSettings(fresh));
+            void Settings(bool fresh = false) => Roda.Common.IconFrame.KeepKeyboard(settings, () => DrawSettings(fresh));
 
             void DrawSettings(bool fresh)
             {
@@ -1117,7 +1117,7 @@ namespace Roda
 
         private void Redraw()
         {
-            _banner.Text = Text(_model.Banner ?? "");
+            _banner.Text = _model.Banner ?? "";
             _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
             bool on = _model.Available;
             var open = _model.Selected;

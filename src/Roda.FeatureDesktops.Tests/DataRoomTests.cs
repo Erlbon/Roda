@@ -154,6 +154,48 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal("Legg til et miljø", Said(1));
         });
 
+        // 25 Dec 2026: the screens drawn on the Feature desktops page could be picked with the mouse only
+        [Fact]
+        public void A_screen_on_the_page_is_a_button_that_the_keyboard_and_a_screen_reader_pick_and_the_keyboard_stays_on() => OnSta(() =>
+        {
+            AutoTranslate.LanguageShown = "en_US";
+            var screens = new List<FeatureDesktopHost.PageScreen>
+            {
+                new FeatureDesktopHost.PageScreen { MonitorId = "A", Name = "Left", Number = 1, IsMain = true, Bounds = new System.Drawing.Rectangle(0, 0, 1920, 1080) },
+                new FeatureDesktopHost.PageScreen { MonitorId = "B", Name = "Right", Number = 2, Bounds = new System.Drawing.Rectangle(1920, 0, 1920, 1080) },
+            };
+            string picked = "A";
+            var drawing = new Canvas { Width = 470, Height = 170 };
+            void Draw() => FeatureDesktopsPage.DrawScreens(drawing, screens, picked, id => { picked = id; Draw(); });
+            Draw();
+            using HwndSource hidden = InAHiddenWindow(drawing);
+            List<Roda.Common.DecoBorder> Boxes() => drawing.Children.OfType<Roda.Common.DecoBorder>().ToList();
+            string Said(UIElement box)
+            {
+                AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(box);
+                return (peer.GetName() + " " + peer.GetItemStatus()).Trim();
+            }
+            void Press(UIElement on, Key key) => on.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(on), 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+
+            Assert.Equal(new[] { "1 · Left, Main screen Selected", "2 · Right, Ordinary" }, Boxes().Select(b => Said(b)));
+
+            // the keys: the keyboard is on the second screen and Space picks it; the screens are drawn anew, and the keyboard must be on it still
+            Roda.Common.DecoBorder second = Boxes()[1];
+            second.Focus();
+            Press(second, Key.Space);
+            Assert.Equal("B", picked);
+            Assert.NotSame(second, Boxes()[1]);
+            Assert.True(Boxes()[1].IsKeyboardFocused, "the keyboard was lost with the screens that were drawn before");
+            Assert.Equal(new[] { "1 · Left, Main screen", "2 · Right, Ordinary Selected" }, Boxes().Select(b => Said(b)));
+
+            // a screen reader's press, and a click
+            ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(Boxes()[0]).GetPattern(PatternInterface.Invoke)).Invoke();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            Assert.Equal("A", picked);
+            Boxes()[1].RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+            Assert.Equal("B", picked);
+        });
+
         [Fact]
         public void The_boxes_of_the_dialog_are_named_by_the_words_before_them() => OnSta(() =>
         {
@@ -181,8 +223,11 @@ namespace Roda.FeatureDesktops.Tests
         {
             var content = (Visual)window.Content;
             window.Content = null;
-            return new HwndSource(new HwndSourceParameters("test") { WindowStyle = 0, Width = 800, Height = 600 }) { RootVisual = content };
+            return InAHiddenWindow(content);
         }
+
+        private static HwndSource InAHiddenWindow(Visual content) =>
+            new HwndSource(new HwndSourceParameters("test") { WindowStyle = 0, Width = 800, Height = 600 }) { RootVisual = content };
 
         private static void OnSta(Action test)
         {

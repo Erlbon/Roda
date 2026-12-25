@@ -741,7 +741,7 @@ namespace Roda.Network.Tests
             {
                 page.Children.Clear();
                 var tick = new CheckBox { IsChecked = on };
-                RoutedEventHandler changed = (s, e) => { on = tick.IsChecked == true; Roda.Common.KeyboardPlace.Keep(page, Draw); };
+                RoutedEventHandler changed = (s, e) => { on = tick.IsChecked == true; Roda.Common.IconFrame.KeepKeyboard(page, Draw); };
                 tick.Checked += changed;
                 tick.Unchecked += changed;
                 page.Children.Add(new TextBlock());
@@ -761,11 +761,11 @@ namespace Roda.Network.Tests
             Assert.NotSame(first, RailTrayTests.Find<CheckBox>(page));
 
             elsewhere.Focus();
-            Roda.Common.KeyboardPlace.Keep(page, Draw);
+            Roda.Common.IconFrame.KeepKeyboard(page, Draw);
             Assert.True(elsewhere.IsKeyboardFocused, "a redraw took the keyboard from a control outside the page");
 
             page.Children[2].Focus();
-            Roda.Common.KeyboardPlace.Keep(page, () => { page.Children.Clear(); page.Children.Add(new TextBlock()); });   // the place is gone: no crash
+            Roda.Common.IconFrame.KeepKeyboard(page, () => { page.Children.Clear(); page.Children.Add(new TextBlock()); });   // the place is gone: no crash
             Assert.Single(page.Children);
         });
 
