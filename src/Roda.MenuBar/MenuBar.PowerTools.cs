@@ -174,7 +174,7 @@ namespace Roda.MenuBar
                 case "Windows Firewall": return "M1.5,3.5 h13 v9 h-13 z M1.5,6.5 h13 M1.5,9.5 h13 M8,3.5 v3 M5,6.5 v3 M11,6.5 v3 M8,9.5 v3";
                 case "Task Manager": return RodaMenuIcon("StartTaskManager");
                 case "Event Viewer": return "M1.5,2.5 h13 v11 h-13 z M4.5,5 v3.5 M4.5,11 h.01 M7.5,5.5 h4.5 M7.5,8 h4.5 M7.5,10.5 h4.5";
-                case "Computer Management": return ProgramsMenu.ToolboxIcon;
+                case "Computer Management": return Roda.MenuBar.ProgramsMenu.ToolboxIcon;
                 case "Check this PC": return RodaMenuIcon("CheckThisPc");
                 case "Startup list": return RodaMenuIcon("OpenStartupList");
                 case "Printers": return "M4.5,6 v-4.5 h7 v4.5 M4.5,11.5 h-3 v-5.5 h13 v5.5 h-3 M4.5,9.5 h7 v5 h-7 z";
