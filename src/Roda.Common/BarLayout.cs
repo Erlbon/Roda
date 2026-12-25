@@ -14,6 +14,17 @@ namespace Roda.Common
         double PassingWidth { get; }
     }
 
+    /// <summary>1927A: a menu bar item with a title that gives way before any icon does. Its PassingWidth is the title's, while
+    /// it shows.</summary>
+    public interface IBarTitle : IPassingWidth
+    {
+        /// <summary>What the title takes when it shows, also while it does not; 0 when the item has none to show.</summary>
+        double TitleWidth { get; }
+        bool HasRoom { set; }
+        /// <summary>Another title: while it does not show, the item's own size says nothing about it.</summary>
+        event Action TitleChanged;
+    }
+
     public static class BarLayout
     {
         /// <summary>The width of one icon button on the menu bar's left side (36 DIP since 12 Dec 2026, was 30). A minimum: flat buttons
@@ -42,6 +53,11 @@ namespace Roda.Common
             }
             return gone;
         }
+
+        /// <summary>1927A: is there room for a title beside every item, those that are on the rail now included? The items are
+        /// counted without it, so the answer is the same whether it shows or not, and it never comes and goes by itself.</summary>
+        public static bool TitleFits(IReadOnlyList<(string Id, double Width, bool CanGo)> items, double titleWidth, double room) =>
+            items.Sum(i => i.Width) + titleWidth <= room + 0.5;
 
         /// <summary>3952A: which of the lines in the row show: one between two groups that show an item (1927A: an item that
         /// is alone in its group may be hidden).</summary>

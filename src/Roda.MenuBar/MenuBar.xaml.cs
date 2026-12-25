@@ -472,6 +472,9 @@ namespace Roda.MenuBar
                         if (group != null) lastGroup = group;
                         MenuExtrasHost.Children.Add(menuExtra);
                         _loadedMenuExtras.Add(userControlMenuBarExtension, menuExtra);
+#if !RODAPE
+                        if (menuExtra.Content is IBarTitle title) title.TitleChanged += queueRoomCheck;
+#endif
                     }
                 }
                 catch (Exception ex)

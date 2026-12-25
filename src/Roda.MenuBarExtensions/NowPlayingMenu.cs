@@ -19,7 +19,7 @@ using Roda.Common.Localization;
 
 namespace Roda.MenuBarExtensions
 {
-    public sealed class NowPlayingMenu : UserControl
+    public sealed class NowPlayingMenu : UserControl, IBarTitle
     {
         private const double WidestTitle = 200;
 
@@ -27,6 +27,8 @@ namespace Roda.MenuBarExtensions
         private readonly TextBlock _title = new TextBlock { MaxWidth = WidestTitle, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly NowPlayingFlyout _flyout = new NowPlayingFlyout();
         private string _appId;
+        private bool _titleOnHover;
+        private bool _hasRoom = true;
 
         public NowPlayingMenu()
         {
@@ -63,6 +65,35 @@ namespace Roda.MenuBarExtensions
             };
         }
 
+        public event Action TitleChanged;
+
+        public double PassingWidth => _title.Visibility == Visibility.Visible ? TitleWidth : 0;
+
+        public double TitleWidth
+        {
+            get
+            {
+                if (Visibility != Visibility.Visible || _titleOnHover) return 0;
+                Visibility now = _title.Visibility;
+                _title.Visibility = Visibility.Visible;   // a collapsed one has no size
+                _title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double width = _title.DesiredSize.Width;
+                _title.Visibility = now;
+                return width;
+            }
+        }
+
+        public bool HasRoom
+        {
+            set
+            {
+                _hasRoom = value;
+                ShowTitle();
+            }
+        }
+
+        private void ShowTitle() => _title.Visibility = _titleOnHover || !_hasRoom ? Visibility.Collapsed : Visibility.Visible;
+
         // the rail may be on another screen now
         private void OnColumnChanged() => Dispatcher.BeginInvoke(new Action(ShowPlayer));
 
@@ -79,9 +110,12 @@ namespace Roda.MenuBarExtensions
             Visibility = player == null ? Visibility.Collapsed : Visibility.Visible;
             if (player == null) { _item.IsSubmenuOpen = false; return; }
             _appId = player.Media.AppId;
+            _titleOnHover = titleOnHover;
+            bool changed = _title.Text != player.Title;
             _title.Text = player.Title;
             _title.FlowDirection = NowPlayingFlyout.DirectionOf(player.Title);
-            _title.Visibility = titleOnHover ? Visibility.Collapsed : Visibility.Visible;
+            ShowTitle();
+            if (changed) TitleChanged?.Invoke();
             _item.ToolTip = player.Text;
             AutomationProperties.SetName(_item, string.Format(AutoTranslate.Text("Now playing: {0}"), player.Text));
             _flyout.Show(player);

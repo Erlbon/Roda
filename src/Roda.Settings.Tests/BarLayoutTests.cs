@@ -27,6 +27,17 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_title_gives_way_before_any_icon_and_comes_back_when_everything_fits() // 1927A
+        {
+            var items = new[] { ("Volume", 36.0, true), ("Battery", 36.0, true), ("NowPlaying", 38.0, true), ("Clock", 110.0, false) };
+            Assert.True(BarLayout.TitleFits(items, 120, 340));
+            Assert.False(BarLayout.TitleFits(items, 120, 300));   // the title goes
+            Assert.Empty(BarLayout.NoRoom(items, 300));           // and no icon does
+            Assert.Equal(new[] { "Volume" }, BarLayout.NoRoom(items, 200));   // not enough without it: now an icon goes too
+            Assert.False(BarLayout.TitleFits(items, 20, 200));    // and no title takes the place it left
+        }
+
+        [Fact]
         public void A_group_line_shows_only_between_two_groups_that_show_an_item() // 3952A, 1927A
         {
             (bool, string, bool) Line = (true, null, true), Clock = (false, null, true);
