@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using Xunit;
 
@@ -60,6 +63,61 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(DragDropEffects.Link, DropSlot.Answer(DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link));
             Assert.Equal(DragDropEffects.Copy, DropSlot.Answer(DragDropEffects.Copy | DragDropEffects.Move));
             Assert.Equal(DragDropEffects.None, DropSlot.Answer(DragDropEffects.Move));
+        }
+
+        // ---- Send to a place (4258A) ----
+
+        private string[] Files(params string[] names)
+        {
+            string[] files = names.Select(n => Path.Combine(Path.GetDirectoryName(_file), n)).ToArray();
+            foreach (string file in files) File.WriteAllText(file, "x");
+            return files;
+        }
+
+        private static SendPlace Place(List<string> tried, Func<string, (string name, string error)> answer, bool takesFolders = false) => new SendPlace
+        {
+            Name = "My phone", Where = "in Downloads", TakesFolders = takesFolders,
+            Send = (path, cancel) => { tried.Add(Path.GetFileName(path)); cancel.ThrowIfCancellationRequested(); return Task.FromResult(answer(Path.GetFileName(path))); },
+        };
+
+        private static Task<string> Send(SendPlace place, string[] files, CancellationToken cancel = default) => SendPlaces.SendAsync(place, files, _ => { }, cancel);
+
+        [Fact]
+        public async Task A_sent_file_is_said_to_be_there_under_the_name_it_got()
+        {
+            string[] letter = Files("Letter.pdf");
+            Assert.Equal("Letter.pdf is on My phone, in Downloads", await Send(Place(new List<string>(), n => (n, null)), letter));
+            Assert.Equal("Letter.pdf is on My phone, in Downloads, as Letter (2).pdf", await Send(Place(new List<string>(), n => ("Letter (2).pdf", null)), letter));
+            Assert.True(File.Exists(letter[0]));
+        }
+
+        [Fact]
+        public async Task The_first_failure_stops_the_rest_and_only_what_arrived_is_said_to_be_there()
+        {
+            var tried = new List<string>();
+            string said = await Send(Place(tried, n => n == "b.txt" ? (null, "no space left") : (n, null)), Files("a.txt", "b.txt", "c.txt"));
+            Assert.Equal(new[] { "a.txt", "b.txt" }, tried);
+            Assert.Equal("On My phone, in Downloads: 1 of 3\nb.txt was not sent to My phone: no space left\nIt is still where it was.\nNot tried: 1", said);
+        }
+
+        [Fact]
+        public async Task A_folder_or_a_file_that_is_gone_is_refused_before_anything_is_sent()
+        {
+            string[] files = Files("a.txt");
+            string folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(_file), "Photos")).FullName;
+            var tried = new List<string>();
+            Assert.EndsWith("Nothing was sent.", await Send(Place(tried, n => (n, null)), new[] { files[0], folder }));
+            Assert.Equal("gone.txt is gone. Nothing was sent.", await Send(Place(tried, n => (n, null)), new[] { files[0], Path.Combine(folder, "gone.txt") }));
+            Assert.Empty(tried);
+            Assert.Equal("Photos is on My phone, in Downloads", await Send(Place(tried, n => (n, null), takesFolders: true), new[] { folder }));
+        }
+
+        [Fact]
+        public async Task A_cancelled_send_is_never_said_to_have_arrived()
+        {
+            using var cancel = new CancellationTokenSource();
+            var place = new SendPlace { Name = "Laptop", Where = "there", Send = (path, token) => { cancel.Cancel(); return Task.FromCanceled<(string, string)>(token); } };
+            Assert.StartsWith("a.txt was not sent to Laptop: you cancelled it", await Send(place, Files("a.txt"), cancel.Token));
         }
     }
 }
