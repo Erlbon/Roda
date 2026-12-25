@@ -6,6 +6,10 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Roda.Common;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -49,6 +53,40 @@ namespace Roda.ActionCentre.Tests
                 Assert.Equal(items, DropSlot.Read(data));
             }
             Assert.Equal(link[0].Value, DropSlot.ToDrag(link).GetText());   // for a program that only takes text
+        }
+
+        [Fact]
+        public void The_slot_opens_at_its_full_width_beside_the_rail()
+        {
+            double width = 0;
+            Exception error = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    // off the screen: nothing shows to the person at the PC
+                    var icon = new Button();
+                    var rail = new Window
+                    {
+                        Content = icon, Left = -20000, Top = -20000, Width = 60, Height = 900, WindowStyle = WindowStyle.None,
+                        AllowsTransparency = true, Opacity = 0, ShowActivated = false, ShowInTaskbar = false
+                    };
+                    PanelColumn.Rail = rail;
+                    rail.Show();
+                    var slot = new DropSlotWindow(new DropSlot(_file), icon) { Left = -20000, Top = -20000 };
+                    slot.Show();
+                    width = slot.ActualWidth;
+                    slot.End();
+                    rail.Close();
+                }
+                catch (Exception ex) { error = ex; }
+                finally { PanelColumn.Rail = null; Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(error);
+            Assert.Equal(PanelColumn.WidthDip, width);
         }
 
         [Fact]
