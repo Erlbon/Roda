@@ -141,7 +141,7 @@ namespace Roda
             {
                 return 1;   // 1: an intentional end, so Windows does not start its own shell as well
             }
-            // 9 Dec 2026 (Erlend: "Both, B and A"): a Roda started beside Explorer by anything but Explorer (an AI thread's
+            // 9 Dec 2026 (the owner: "Both, B and A"): a Roda started beside Explorer by anything but Explorer (an AI thread's
             // shell, a terminal) has Explorer start it again, so it does not die with its starter and leave Explorer's
             // taskbar on auto-hide. Before the single-instance check, so the new copy can take the mutex.
             if (ShellRelaunch.TryRelaunchViaShell(args))

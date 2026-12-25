@@ -17,7 +17,7 @@ namespace Roda.MenuBar
 {
     /// <summary>
     /// The menu bar's items in rows: the left side's menus, which move among themselves only (4212, 4217A), then on the bar, in
-    /// the status panel, not shown (18 Dec 2026, Erlend: "E: arrange").
+    /// the status panel, not shown (18 Dec 2026, the owner: "E: arrange").
     /// Used by the Arrange window (icons only) and by the Menu Bar settings page (names on the chips, 3940B). A click opens a
     /// small box with the choices; dragging moves a chip to another row, or along the bar to a new place (3940B).
     /// Groups (3950A-3952A, 21 Dec 2026): each row shows the groups, a name over a thin double line, then the icons. A click on

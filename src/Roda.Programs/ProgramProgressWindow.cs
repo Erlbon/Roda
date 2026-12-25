@@ -13,7 +13,7 @@ using static Roda.Programs.ProgramsText;
 namespace Roda.Programs
 {
     /// <summary>
-    /// The progress of a batch of installs or updates (Erlend, 14 Dec 2026: "an update window with a progress indicator,
+    /// The progress of a batch of installs or updates (the owner, 14 Dec 2026: "an update window with a progress indicator,
     /// where we can pause or stop the process"): a bar, the program being worked on, a line per program with its outcome,
     /// and Pause and Stop. Both act between programs: the one running is never cut off. The window stays until the batch
     /// is done; closing it before then is refused with a pointer to Stop.

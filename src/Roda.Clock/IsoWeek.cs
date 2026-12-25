@@ -109,7 +109,7 @@ namespace Roda.Clock
         WeekNumber
     }
 
-    /// <summary>The bar's format and the block's as one choice per part (Erlend, 14 Dec 2026). The block shows all the
+    /// <summary>The bar's format and the block's as one choice per part (the owner, 14 Dec 2026). The block shows all the
     /// bar shows, and 12 or 24 hours is the bar's, for both.</summary>
     public static class ClockShows
     {

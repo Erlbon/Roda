@@ -667,7 +667,7 @@ namespace Roda.FeatureDesktops
             foreach (MenuItem item in KindItems(deviceName)) menu.Items.Add(item);
         }
 
-        /// <summary>3931 (21 Dec 2026, Erlend): one screen's room choices, or the room's own menu where it already is one;
+        /// <summary>3931 (21 Dec 2026, the owner): one screen's room choices, or the room's own menu where it already is one;
         /// opened from the room button on the screen's line in the desktop button's list.</summary>
         public void FillRooms(ItemsControl menu, string deviceName)
         {

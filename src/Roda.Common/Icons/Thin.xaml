@@ -122,7 +122,7 @@
                   Data="M7 6a7.75 7.75 0 1 0 10 0 M12 3v9" />
         </Viewbox>
     </DataTemplate>
-    <!-- yin and yang (16 Dec 2026, Erlend: "that clear yin-yang icon ... is superior"): Tabler Icons' outline yin-yang
+    <!-- yin and yang (16 Dec 2026, the owner: "that clear yin-yang icon ... is superior"): Tabler Icons' outline yin-yang
          (MIT, see THIRD-PARTY-NOTICES.md), a ring, the S-curve and two dots, all in the one thin line -->
     <DataTemplate x:Key="Icon.LightDark">
         <Viewbox Width="22" Height="22">
@@ -148,7 +148,7 @@
             </Canvas>
         </Viewbox>
     </DataTemplate>
-    <!-- 17 Dec 2026, Erlend's pushpin (from the caret with a red dot): the round head dead centre in teal, the needle in the
+    <!-- 17 Dec 2026, the owner's pushpin (from the caret with a red dot): the round head dead centre in teal, the needle in the
          text colour. PinOut is the whole needle, no shadow (not pinned); PinIn is stuck in, the needle short and the lower
          arm of the caret its shadow in grey-blue (pinned). The line is 1.5 on the 24 grid, not the thin 1.1: scaled into a 14 to 22 px host that left the
          needle under a pixel. No size of its own: the host sets Width and Height. -->

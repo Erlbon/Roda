@@ -44,7 +44,7 @@ namespace Roda.MenuBar
             _front = front;
             _front.Changed += UpdateHeader;
             _service = DesktopService.Start();
-            // 16 Dec 2026 (Erlend): Show desktop left the rail; a right-click here minimises this screen's windows only
+            // 16 Dec 2026 (the owner): Show desktop left the rail; a right-click here minimises this screen's windows only
             var showDesktop = new MenuItem { Header = "Show desktop on this screen", ToolTip = "Minimise this screen's windows; click again to bring them back." };
             showDesktop.Click += (s, e) => commands.InvokeCommand("ShowDesktop", ("Screen", screenDevice));
             var rightClick = new ContextMenu();
@@ -130,7 +130,7 @@ namespace Roda.MenuBar
             _header.Children.Add(Coin(room?.Number ?? model.Number));
             // 3160A, 3161A, 3162A, 3163B: the name part shows the program in front (its own name; the window title is the
             // tooltip) and the desktop's name when none is; a fixed width, cut with an ellipsis. A right-click on it opens
-            // the window's menu; a left click opens the list like the rest of the button (16 Dec 2026, Erlend).
+            // the window's menu; a left click opens the list like the rest of the button (16 Dec 2026, the owner).
             string program = _front.Name;
             _name = new TextBlock
             {
@@ -325,7 +325,7 @@ namespace Roda.MenuBar
             else
             {
                 // 2349B: this screen's desktops first, then the other screens', each under its screen
-                // Erlend, 21 Dec 2026: the physical screens first, each with the desktop it displays; then, for each screen,
+                // The owner, 21 Dec 2026: the physical screens first, each with the desktop it displays; then, for each screen,
                 // "Screen N - Virtual Desktops": the desktops that are active but not displayed there
                 var virtualOnes = new List<(string Header, string Device, Action Add, string Blocked, bool Main, List<MenuItem> Rows)>();
                 foreach (ScreenDesktopGroup group in groups)
@@ -334,7 +334,7 @@ namespace Roda.MenuBar
                     _root.Items.Add(ScreenLine(ScreenText(group.Screen, group.Main, group.Here), device, room: false));
                     List<MenuItem> others = group.Main ? AddWindowsDesktops(counts, fore, true) : AddScreenDesktops(group, fore);
                     // Windows' desktops are shown on no screen until picked, so their list carries no screen's name; the plus on
-                    // the line is the place to make a desktop (Erlend, 21 Dec 2026)
+                    // the line is the place to make a desktop (the owner, 21 Dec 2026)
                     Action add = group.Main ? () => _service.Create(switchTo: true) : () => ScreenDesktops.Current?.New(device);
                     string blocked = group.Main && !_service.CanManage ? $"Not available on this Windows (build {_service.WindowsBuild}) yet" : null;
                     virtualOnes.Add((group.Main ? "Virtual Desktops" : ScreenText(group.Screen, false, false) + " - Virtual Desktops", device, add, blocked, group.Main, others));
@@ -354,7 +354,7 @@ namespace Roda.MenuBar
                 AddWindowsActions();
                 _root.Items.Add(new Separator());
             }
-            // 21 Dec 2026 (Erlend): Show desktop is also a line in the list, "Restore desktop" while this screen's windows are hidden
+            // 21 Dec 2026 (the owner): Show desktop is also a line in the list, "Restore desktop" while this screen's windows are hidden
             _root.Items.Add(ShowDesktopLine());
             // Task View is Explorer's; Roda only opens it
             _root.Items.Add(Action("Task View", "Win+Tab", !EnvironmentHelper.IsAppRunningAsShell, null, () => ShellHelper.ShowWindowSwitcher()));
@@ -389,14 +389,14 @@ namespace Roda.MenuBar
                 DockPanel.SetDock(rooms, Dock.Right);
                 row.Children.Add(rooms);
             }
-            // Show desktop for this screen (Erlend, 21 Dec 2026). It is a toggle, so while this screen's windows are hidden the
+            // Show desktop for this screen (the owner, 21 Dec 2026). It is a toggle, so while this screen's windows are hidden the
             // button stays visible, to show that "Restore desktop" is waiting; otherwise it shows on hover like the others
             bool hidden = Roda.Taskbar.RodaBar.IsDesktopShownOn(device);
             UIElement showDesktop = RowButton("M1,1.5 H11 V10.5 H1 Z M8,1.5 V10.5", hidden ? "Restore desktop" : "Show desktop", Fore,
                 Roda.Taskbar.RodaBar.HasBars ? null : "The window bar is off.", () => _commands.InvokeCommand("ShowDesktop", ("Screen", device)));
             DockPanel.SetDock(showDesktop, Dock.Right);
             row.Children.Add(showDesktop);
-            // the only place to make a desktop on a screen (Erlend, 21 Dec 2026)
+            // the only place to make a desktop on a screen (the owner, 21 Dec 2026)
             UIElement plus = null;
             if (add != null)
             {
