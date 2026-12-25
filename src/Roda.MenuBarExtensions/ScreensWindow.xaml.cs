@@ -241,9 +241,6 @@ namespace Roda.MenuBarExtensions
             Fill(Resolution, live.Modes.Select(m => (m.Width, m.Height)).Distinct().OrderByDescending(m => m.Width * m.Height), m => $"{m.Width} × {m.Height}", (chosen.Width, chosen.Height));
             Fill(Rate, RatesFor(live, chosen.Width, chosen.Height), hz => $"{hz} Hz", chosen.Hz);
             Fill(ScaleBox, live.Scales, percent => $"{percent} %", chosen.Scale);
-            Resolution.IsEnabled &= !chosen.Off;
-            Rate.IsEnabled &= !chosen.Off;
-            ScaleBox.IsEnabled &= !chosen.Off;
             HdrSwitch.IsEnabled = !chosen.Off;
             HdrSwitch.IsChecked = chosen.Hdr == true;
             NoHdr.Text = live.State.Off ? "Not known while the screen is off" : "Not on this screen";
@@ -260,12 +257,12 @@ namespace Roda.MenuBarExtensions
         private static IEnumerable<int> RatesFor(LiveScreen live, int width, int height) =>
             live.Modes.Where(m => m.Width == width && m.Height == height).Select(m => m.Hz).Distinct().OrderByDescending(hz => hz);
 
-        private static void Fill<T>(ComboBox box, IEnumerable<T> values, Func<T, string> text, T chosen)
+        private void Fill<T>(ComboBox box, IEnumerable<T> values, Func<T, string> text, T chosen)
         {
             box.Items.Clear();
             foreach (T value in values)
                 box.Items.Add(new ComboBoxItem { Content = text(value), Tag = value, IsSelected = value.Equals(chosen) });
-            box.IsEnabled = box.Items.Count > 0;
+            box.IsEnabled = !Chosen.Off && box.Items.Count > 0;
         }
 
         private void Resolution_Changed(object sender, SelectionChangedEventArgs e)
