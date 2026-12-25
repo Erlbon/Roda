@@ -1,4 +1,11 @@
+using System;
 using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using Roda.Clock;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -299,6 +306,47 @@ namespace Roda.ActionCentre.Tests
             Assert.Null(p.AddGroup("hardware"));   // Roda's own name
             Assert.Null(p.AddGroup("  ;= "));      // nothing left
             Assert.Equal("Wife", p.CleanName("W;if=e"));
+        }
+
+        [Fact]
+        public void TheTimersMark_isHollowOnlyWhileNothingRuns_andTheButtonSaysTheSame()   // 2179A
+        {
+            Exception error = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var now = new DateTime(2026, 12, 25, 12, 0, 0);
+                    var timers = new ClockTimers(() => now);
+                    var dot = new Ellipse { Resources = { ["RodaBarAmber"] = Brushes.Orange } };
+                    var button = new Button();
+                    void Check(Visibility shown, bool filled, string says)
+                    {
+                        BarButtonItem.ShowTimersMark(timers, button, dot);
+                        Assert.Equal(shown, dot.Visibility);
+                        Assert.Equal(filled, dot.Fill == Brushes.Orange);
+                        Assert.Contains(says, (string)button.ToolTip);
+                    }
+                    ClockCountdown tea = timers.StartCountdown(TimeSpan.FromMinutes(5), "Tea");
+                    timers.StartStopwatch();
+                    Check(Visibility.Visible, true, "running");
+                    timers.Pause(tea);   // the stopwatch still runs
+                    Check(Visibility.Visible, true, "running");
+                    now = now.AddMinutes(1);
+                    timers.PauseStopwatch();
+                    Check(Visibility.Visible, false, "paused");
+                    timers.Resume(tea);
+                    Check(Visibility.Visible, true, "running");
+                    timers.Cancel(tea);
+                    timers.ResetStopwatch();
+                    Check(Visibility.Collapsed, true, "Timers, stopwatch and alarms");
+                }
+                catch (Exception ex) { error = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(error);
         }
     }
 }

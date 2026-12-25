@@ -1510,6 +1510,8 @@
   "PID": "PID",
   "Running for": "Kjører i",
   "Started": "Startet",
+  "Path": "Bane",
+  "Publisher": "Utgiver",
   "not responding": "svarer ikke",
   "{0} tasks": "{0} oppgaver",
   "1 task": "1 oppgave",

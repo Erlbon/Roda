@@ -73,6 +73,24 @@ namespace Roda.InfoStamp.Tests
         }
 
         [Fact]
+        public void User_and_publisher_are_read_where_windows_allows_it_and_the_empty_ones_sort_last()
+        {
+            Assert.Equal(Environment.UserName, TaskFiles.UserOf(Environment.ProcessId), ignoreCase: true);
+            var all = TaskList.Take();
+            foreach (RunningTask t in all) t.User = TaskFiles.UserOf(t.Pid);   // other users' and protected tasks: empty, never an error
+            Assert.Contains(all, t => t.User == null);
+
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            Assert.Equal("Microsoft Corporation", TaskFiles.PublisherOf(windows + @"\explorer.exe"));
+            Assert.Null(TaskFiles.PublisherOf(System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid() + ".exe")));
+
+            var tasks = new[] { T(1, 0, "a"), T(2, 0, "b"), T(3, 0, "c") };
+            tasks[1].User = "Zoe";
+            tasks[2].User = "adam";
+            Assert.Equal(new[] { 3, 2, 1 }, TaskTree.Build(tasks, false, TaskColumn.User, false, "", null).Select(r => r.Task.Pid));
+        }
+
+        [Fact]
         public void A_program_is_in_one_group_of_ones_own_and_the_groups_survive_saving()
         {
             var groups = new List<OwnTaskGroup>();
