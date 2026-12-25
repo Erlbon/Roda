@@ -197,7 +197,7 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void A_copy_that_dies_on_the_way_back_leaves_the_note_and_the_next_start_puts_scale_and_HDR_back()
+        public void A_copy_that_dies_on_the_way_back_leaves_the_note_and_the_next_start_puts_all_of_it_back()
         {
             var screens = new FakeScreens(Left, Right);
             string note = null;
@@ -207,8 +207,9 @@ namespace Roda.ActionCentre.Tests
             Assert.Throws<InvalidOperationException>(() => ScreenChange.Guard(screens, note, _ => true, TimeSpan.FromMinutes(1)));
             Assert.Single(Notes);
 
+            screens.OnWayBack = () => { };
             ScreenChange.PutBackAtStart(screens, _folder);
-            Assert.Equal((125, false), (screens.Now[0].Scale, screens.Now[0].Hdr));
+            Assert.Equal(new[] { Left, Right }, screens.Now);
             Assert.Empty(Notes);
         }
 

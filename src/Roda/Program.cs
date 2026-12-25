@@ -177,7 +177,7 @@ namespace Roda
             Roda.Common.Loading.StartScreen.Show();   // 11 Dec 2026: the wheel on the screen until Roda is ready
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
             Roda.ActionCentre.NightLightService.PutBackAfterCrash();   // 4273A: and the screens' normal colours, if a Roda ended warm
-            Roda.ActionCentre.ScreenChange.PutBackAfterCrash();   // 4276A: and their scale and HDR, if the PC went off while a change was not yet kept
+            Roda.ActionCentre.ScreenChange.PutBackAfterCrash();   // 4276A: and the screens themselves, if Roda or the PC went off while a change was not yet kept
             // 19 Dec 2026: as the shell, Windows' own host for Settings and other Windows apps goes up before anything of
             // Roda's takes the shell window. Safe mode runs without it (and ends one an earlier Roda left).
             if (SafeMode.On) WindowsAppsHost.Stop();

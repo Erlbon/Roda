@@ -193,10 +193,11 @@ namespace Roda.ActionCentre
             StartSlide(opening: true);
         }
 
-        /// <summary>Moves the panel, open or closed, to a new rectangle at once (the screens or the pin changed).</summary>
-        public void MoveTo(System.Drawing.Rectangle target)
+        /// <summary>Moves the panel, open or closed, to a new rectangle at once (the screens or the pin changed). With a new scale
+        /// the rail and the time have another size, also in the same rectangle.</summary>
+        public void MoveTo(System.Drawing.Rectangle target, bool newScale = false)
         {
-            if (_sliding || target == _target) return;
+            if (_sliding || (target == _target && !newScale)) return;
             _target = target;
             FitRailClock();
             Place();

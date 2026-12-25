@@ -59,6 +59,7 @@ namespace Roda.ActionCentre
             _hwnd = Native.MakeNoActivate(this);
             // 3120B: the strip is wider than the time while the panel is open; only the time takes clicks
             System.Windows.Interop.HwndSource.FromHwnd(_hwnd)?.AddHook(OnlyTheTimeHits);
+            DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(Reposition));   // WPF gives the window a size of its own then
             MouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;

@@ -5,7 +5,7 @@
 //  - how the screens stood is written down first, and a second small copy of Roda is started ("/screens-back"). It puts them
 //    back when Roda has ended, or has not said how it went 25 seconds after the change;
 //  - Windows does not save the change until it is kept, so a restart brings the old places and resolutions back. Scale and HDR it
-//    saves at once: the next Roda start finds the note and puts those back.
+//    saves at once: the next Roda start finds the note and puts those back, and all of it when every copy of Roda was ended at once.
 // The note is there for as long as the change is neither kept nor gone back. Whoever keeps it or goes back holds the file open
 // alone meanwhile and deletes it last, so only one of the two happens, and a copy that dies on the way leaves the note behind.
 // Everything here blocks: call it off the UI thread.
@@ -208,19 +208,20 @@ namespace Roda.ActionCentre
         private static WayBack PutBack(IScreenControl screens, List<ScreenState> before, ref int refusals)
         {
             if (screens.Read() == null) return WayBack.NotYet;
-            int error = 0;
-            bool denied = false;
-            if (!SamePlaces(States(screens), before))
-            {
-                // Windows' own saved places first: they fit whatever is connected now, also when a screen was pulled out meanwhile
-                error = screens.PlaceSaved();
-                denied = error == AccessDenied;
-                List<ScreenState> now = States(screens);
-                if (ScreenSets.SameScreens(now, before) && !SamePlaces(now, before) && screens.Place(before) == 0) error = 0;
-            }
-            denied = ScaleAndHdr(screens, before).Denied || (denied && error != 0);
+            int error = PlacesBack(screens, before);
+            bool denied = ScaleAndHdr(screens, before).Denied || error == AccessDenied;
             if (denied || (error != 0 && ++refusals < MostRefusals)) return WayBack.NotYet;
             return Compare(screens, before);
+        }
+
+        /// <summary>Places and resolutions only. 0, or Windows' error number.</summary>
+        private static int PlacesBack(IScreenControl screens, List<ScreenState> before)
+        {
+            if (SamePlaces(States(screens), before)) return 0;
+            // Windows' own saved places first: they fit whatever is connected now, also when a screen was pulled out meanwhile
+            int error = screens.PlaceSaved();
+            List<ScreenState> now = States(screens);
+            return ScreenSets.SameScreens(now, before) && !SamePlaces(now, before) && screens.Place(before) == 0 ? 0 : error;
         }
 
         private static WayBack Compare(IScreenControl screens, List<ScreenState> before) => ScreenSets.SameSetup(States(screens), before) ? WayBack.Back : WayBack.Partly;
@@ -354,8 +355,8 @@ namespace Roda.ActionCentre
             }
         }
 
-        /// <summary>Only a scale and an HDR that are still the tried ones: the note may be old, and what the person has set since then
-        /// stays. Places and resolutions are Windows' own saved ones by now.</summary>
+        /// <summary>Only what is still as it was tried: the note may be old, and what the person has set since then stays. After a
+        /// restart of Windows the places and resolutions are its own saved ones again.</summary>
         internal static void PutBackAtStart(IScreenControl screens, string folder)
         {
             foreach (string path in Directory.GetFiles(folder, NoteName + "*.json"))
@@ -371,8 +372,12 @@ namespace Roda.ActionCentre
                 {
                     Note note = JsonSerializer.Deserialize<Note>(claim);
                     List<ScreenState> now = States(screens);
+                    if (now.Count == 0) continue;   // Windows does not say how they stand: the note waits for the next start
                     bool StillTried(ScreenState s, Func<ScreenState, object> what) => Equals(what(note.Tried.First(t => t.Id == s.Id)), now.Where(n => n.Id == s.Id).Select(what).FirstOrDefault());
-                    if (ScaleAndHdr(screens, note.Before.Select(s => s with { Scale = StillTried(s, t => t.Scale) ? s.Scale : 0, Hdr = StillTried(s, t => t.Hdr) ? s.Hdr : null }).ToList()).Denied) continue;
+                    // chosen before the places go back: another resolution can give another scale
+                    List<ScreenState> back = note.Before.Select(s => s with { Scale = StillTried(s, t => t.Scale) ? s.Scale : 0, Hdr = StillTried(s, t => t.Hdr) ? s.Hdr : null }).ToList();
+                    int error = SamePlaces(now, note.Tried) ? PlacesBack(screens, note.Before) : 0;
+                    if (ScaleAndHdr(screens, back).Denied || error != 0) continue;
                 }
                 catch (JsonException) { }   // cut short while it was written, so the change was never made
                 File.Delete(path);
