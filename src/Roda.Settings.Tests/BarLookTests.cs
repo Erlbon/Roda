@@ -15,7 +15,7 @@ namespace Roda.Settings.Tests
             return File.ReadAllText(SrcPath(parts));
         }
 
-        private static string SrcPath(params string[] parts)
+        internal static string SrcPath(params string[] parts)
         {
             string dir = AppContext.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "Roda.sln")) && !Directory.Exists(Path.Combine(dir, "Roda.Taskbar")))

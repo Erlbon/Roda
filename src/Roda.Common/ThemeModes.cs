@@ -37,6 +37,16 @@ namespace Roda.Common
         public static string WhenLight(string saved) =>
             string.IsNullOrWhiteSpace(saved) ? ThemeNames.Light : ThemeNames.ToDisplay(saved);
 
+        /// <summary>The theme (its list name) Roda as the shell starts in, before the theme service is there to choose it
+        /// (4323A): by the time of day (2033A), by Windows' mode, or the saved one.</summary>
+        public static string AsShellStarts(Settings settings, bool? windowsLight, DateTime now)
+        {
+            bool? light = DayCycle.IsOn(settings.BarsFollowDay, asShell: true) ? DayCycle.IsLight(DayCycle.ShareAt(now))
+                : settings.FollowWindowsMode ? windowsLight : null;
+            if (light == null) return ThemeNames.ToDisplay(settings.Theme);
+            return light.Value ? WhenLight(settings.ThemeWhenLight) : WhenDark(settings.ThemeWhenDark);
+        }
+
         /// <summary>
         /// The names for the two lists from the theme list: the light themes (ThemeNames.IsLight) go in the "when
         /// light" list, every other theme in the "when dark" list.
