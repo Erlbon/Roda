@@ -65,6 +65,8 @@
     <Compile Remove="PrintersWindow.xaml.cs;Commands\OpenPrintersCommand.cs" />
     <!-- Roda addition (25 Dec 2026, 4275B): the Firewall window is about the installed Windows' own firewall and programs -->
     <Compile Remove="FirewallWindow.xaml.cs;Commands\OpenFirewallCommand.cs" />
+    <!-- Roda addition (25 Dec 2026, 4278A): the quarantine holds what uninstalled programs left behind; RodaPE uninstalls nothing -->
+    <Compile Remove="Commands\OpenQuarantineCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3240A): the SoMe window talks to the Garrio engine, which RodaPE does not carry -->
     <Compile Remove="SomeWindow.xaml.cs;ChatVideo.cs;CallMedia.cs;CallWindow.cs;SomeRoomHost.cs;Commands\OpenSomeRoomCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3293B): Find duplicates fetches czkawka through the Spoke Manager, which is read-only in RodaPE -->

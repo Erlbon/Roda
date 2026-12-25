@@ -528,6 +528,8 @@ namespace Roda
                 panel.Children.Add(_alsoData);
                 panel.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("Its settings and data are in {0}; they stay unless this is ticked."), dataFolder), TextWrapping = TextWrapping.Wrap, Opacity = 0.8, Foreground = text, Margin = new Thickness(0, 2, 0, 0) });
             }
+            else if (part.DataStays != null)
+                panel.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("Its settings and data stay in {0}."), part.DataStays), TextWrapping = TextWrapping.Wrap, Foreground = text, Margin = new Thickness(0, 10, 0, 0) });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
             var ok = new Button { Content = DisplayString.Translate("Remove"), IsDefault = true, MinWidth = 90, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => DialogResult = true;

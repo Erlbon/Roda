@@ -549,11 +549,13 @@ namespace Roda.MenuBar
             _uninstallEntries = null;   // read again next time
             var gone = new List<string>();
             var notGone = new List<string>();
+            var done = new List<UninstallPlan>();
             foreach (UninstallResult r in results)
             {
                 if (ProgramUninstaller.IsGone(r.Plan.App))
                 {
                     gone.Add(r.Plan.App.Name);
+                    if (r.Done) done.Add(r.Plan);
                     string key = ProgramSorter.KeyOf(r.Plan.App);
                     foreach (Category cat in Grabber.CategoryList.ToList())
                         foreach (ApplicationInfo app in cat.Where(a => ProgramSorter.KeyOf(a) == key).ToList())
@@ -570,7 +572,16 @@ namespace Roda.MenuBar
             var text = new System.Text.StringBuilder();
             if (gone.Count > 0) text.AppendLine(AutoTranslate.Text("Uninstalled:") + " " + string.Join(", ", gone));
             if (notGone.Count > 0) text.AppendLine(AutoTranslate.Text("Not uninstalled:") + " " + string.Join(", ", notGone));
-            RodaMessage.Show(text.ToString().TrimEnd(), AutoTranslate.Text("Uninstall programs"), RodaMessageImage.Default);
+            string title = AutoTranslate.Text("Uninstall programs");
+            if (done.Count == 0)
+            {
+                RodaMessage.Show(text.ToString().TrimEnd(), title, RodaMessageImage.Default);
+                return;
+            }
+            RodaMessage.ShowOkCancel(text.ToString().TrimEnd(), title, RodaMessageImage.Default, AutoTranslate.Text("Look for leftovers"), AutoTranslate.Text("Close"), result =>
+            {
+                if (result == true) LeftoversWindow.ShowFor(done, EveryProgram().ToList());
+            });
         }
         /// <summary>4223: set by Roda; makes a web app from an address as typed, and says how it went.</summary>
         public static Func<string, System.Threading.Tasks.Task<(bool Added, string Message)>> AddWebApp;

@@ -18,6 +18,7 @@ namespace Roda.MenuBar
     {
 #if !RODAPE
         private DesktopMenu _desktopMenu;
+        private readonly ManagedShell.WindowsTasks.Tasks _tasks;
         private readonly List<HotKey> _desktopHotKeys = new List<HotKey>();
 #endif
 
@@ -29,7 +30,7 @@ namespace Roda.MenuBar
             if (_desktopMenu == null)
             {
                 _frontProgramMenu = new FrontProgramMenu(Screen.DeviceName);
-                _desktopMenu = new DesktopMenu(_commandService, Screen.DeviceName, _frontProgramMenu);
+                _desktopMenu = new DesktopMenu(_commandService, Screen.DeviceName, _frontProgramMenu, _tasks);
                 Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
                 // 15 Dec 2026: left of the desktop button, remote sessions only
                 foreach (var button in new RemoteSessionButtons().Items)
