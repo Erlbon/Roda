@@ -14,7 +14,7 @@ namespace Roda.Common
     /// Also switches Roda's own Windows parts (menus, title bars) between dark and light while it runs (1877B).
     /// </summary>
     /// <summary>
-    /// Roda addition (11 Dec 2026, 1629B; Erlend: "Add dark mode on/off too"): the light/dark switch (1887C) for the
+    /// Roda addition (11 Dec 2026, 1629B; the owner: "Add dark mode on/off too"): the light/dark switch (1887C) for the
     /// search fields' "dark mode on" command, filled in by Roda's theme service; null where there is none (RodaPE).
     /// Set(light) turns Windows and Roda light or dark together; IsLight says which it is now.
     /// </summary>

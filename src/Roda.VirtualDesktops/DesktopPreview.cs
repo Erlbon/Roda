@@ -11,6 +11,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Shapes;
+using Roda.Common;
 using Win32 = Roda.VirtualDesktops.Native.Win32;
 
 namespace Roda.VirtualDesktops
@@ -75,6 +77,16 @@ namespace Roda.VirtualDesktops
         private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _detail = new TextBlock { Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly StackPanel _words;
+        // 4265A: previous, play or pause, next, under the picture of a window whose program plays music or video
+        private readonly StackPanel _player = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 3) };
+        private readonly Path _playIcon = PlayerIcon(PlayerIcons.Play);
+        private readonly Button _previous, _play, _next;
+        private MediaSession _media;
+
+        /// <summary>One of the player's buttons was pressed.</summary>
+        public event Action<string, MediaCommand> PlayerPressed;
+
+        public bool ShowsPlayer => _media != null;
 
         public DesktopPreview()
         {
@@ -89,6 +101,12 @@ namespace Roda.VirtualDesktops
             var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
             foreach (Border line in _lines) lines.Children.Add(line);
             _words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Inset, 0, Inset, 5) };
+            _previous = PlayerButton(PlayerIcon(PlayerIcons.Previous), () => MediaCommand.Previous);
+            _play = PlayerButton(_playIcon, () => _media.Playing ? MediaCommand.Pause : MediaCommand.Play);
+            _next = PlayerButton(PlayerIcon(PlayerIcons.Next), () => MediaCommand.Next);
+            _previous.ToolTip = "Previous";
+            _next.ToolTip = "Next";
+            _words.Children.Add(_player);
             _words.Children.Add(_title);
             _words.Children.Add(_detail);
             var content = new Grid();
@@ -97,6 +115,36 @@ namespace Roda.VirtualDesktops
             _frame = new Border { BorderThickness = new Thickness(1), Child = content };
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             Content = _frame;
+        }
+
+        private static Path PlayerIcon(string data)
+        {
+            var icon = new Path { Data = Geometry.Parse(data), StrokeThickness = IconLine.Width, Width = 16, Height = 16 };
+            icon.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+            return icon;
+        }
+
+        private Button PlayerButton(Path icon, Func<MediaCommand> command)
+        {
+            var button = new Button { Content = icon, Width = 34, Height = 26, Margin = new Thickness(3, 0, 3, 0), Focusable = false };
+            button.SetResourceReference(StyleProperty, "RodaIconButton");
+            button.Click += (s, e) => PlayerPressed?.Invoke(_media.AppId, command());
+            _player.Children.Add(button);
+            return button;
+        }
+
+        /// <summary>The player's buttons as it is now; none when <paramref name="media"/> is null. The box keeps its size, so
+        /// a player that came or went needs <see cref="ShowAbove"/>.</summary>
+        public void ShowPlayer(MediaSession media)
+        {
+            _media = media;
+            _player.Visibility = media == null ? Visibility.Collapsed : Visibility.Visible;
+            if (media == null) return;
+            _playIcon.Data = Geometry.Parse(media.Playing ? PlayerIcons.Pause : PlayerIcons.Play);
+            _play.ToolTip = media.Playing ? "Pause" : "Play";
+            _previous.IsEnabled = media.CanPrevious;
+            _next.IsEnabled = media.CanNext;
+            foreach (Button b in new[] { _previous, _next }) b.Opacity = b.IsEnabled ? 1 : 0.5;
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -149,8 +197,8 @@ namespace Roda.VirtualDesktops
 
         /// <summary>Shows one window live above its button (<paramref name="button"/> in screen pixels), with its title
         /// and a line under it (3260A). A minimised window shows its last picture. <paramref name="below"/>: under the
-        /// button, for a bar at the head of the screen.</summary>
-        public void ShowAbove(Rect button, IntPtr window, string title, string detail, Brush back, Brush fore, Brush edge, bool below = false)
+        /// button, for a bar at the head of the screen. <paramref name="media"/>: the window's player, or null (4265A).</summary>
+        public void ShowAbove(Rect button, IntPtr window, string title, string detail, Brush back, Brush fore, Brush edge, bool below = false, MediaSession media = null)
         {
             Clear();
             if (ScreenAt(button.TopLeft) is not Rect screen) return;
@@ -170,6 +218,7 @@ namespace Roda.VirtualDesktops
             _title.Text = title;
             _detail.Text = detail;
             _words.Visibility = Visibility.Visible;
+            ShowPlayer(media);
             double dpi = GetDpiForWindow(h) / 96.0;
             int inset = (int)Math.Round(Inset * dpi);
             Size picture = DesktopPreviewLayout.Fit(new Size(size.Width, size.Height), new Size(WindowPictureWidth * dpi, WindowPictureHeight * dpi));

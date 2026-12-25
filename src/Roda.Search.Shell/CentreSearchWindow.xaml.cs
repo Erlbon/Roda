@@ -13,12 +13,12 @@ using System.Windows.Threading;
 namespace Roda.Search.Shell
 {
     /// <summary>
-    /// The search in the centre of the screen (1629B, 11 Dec 2026; Erlend, 9 Dec 2026: "Alt+Space zooms the search
+    /// The search in the centre of the screen (1629B, 11 Dec 2026; the owner, 9 Dec 2026: "Alt+Space zooms the search
     /// toward the user: it takes the centre of the screen with a dropdown, for the more serious queries"). It searches
     /// the same way as the box in the menu bar (SearchSession), in a big area with room for more rows. One window, made
     /// once and hidden between uses; it keeps its text, chosen whole when it opens again, so typing starts a new search
     /// and Enter repeats the last one.
-    /// Erlend, 11 Dec 2026: "It needs to be a rather big search area, and it stays until you click outside or press
+    /// The owner, 11 Dec 2026: "It needs to be a rather big search area, and it stays until you click outside or press
     /// alt-space again", and "We also need a visual transition": it zooms in from the menu-bar box (or from a little
     /// smaller in the middle) while the screen dims, and zooms out the same way. It does not close when another window
     /// takes the keyboard; Esc empties the field. Choosing a result closes it, so the program or file opened is not

@@ -43,7 +43,7 @@ namespace Roda.Common
 
         public static readonly IReadOnlyList<string> Default = new[]
         {
-            // 9 Dec 2026 (Erlend: the button "might be better ... all the way to the right, where the panel starts"):
+            // 9 Dec 2026 (the owner: the button "might be better ... all the way to the right, where the panel starts"):
             // the status panel's button is the last item. A saved order keeps its own place for it.
             // 2553A (10 Dec 2026): the panel's three buttons start just left of the panel's own button, where they came
             // from; dragging along the bar moves them like any item (1901C).
@@ -122,7 +122,7 @@ namespace Roda.Common
     /// Roda addition (6 Dec 2026, 1905C): which screens get a menu bar, full or short. Saved as
     /// "\\.\DISPLAY2=Short;\\.\DISPLAY3=Off". The main screen is always Full; a screen not in the list follows
     /// EnableMenuBarMultiMon (Short if on, Off if not).
-    /// Roda change (7 Dec 2026, Erlend: "short bar on the other screens by default"): an unpicked screen gets the
+    /// Roda change (7 Dec 2026, the owner: "short bar on the other screens by default"): an unpicked screen gets the
     /// short bar, was the full bar.
     /// </summary>
     public static class MenuBarScreenModes

@@ -141,7 +141,7 @@ namespace Roda
             {
                 return 1;   // 1: an intentional end, so Windows does not start its own shell as well
             }
-            // 9 Dec 2026 (Erlend: "Both, B and A"): a Roda started beside Explorer by anything but Explorer (an AI thread's
+            // 9 Dec 2026 (the owner: "Both, B and A"): a Roda started beside Explorer by anything but Explorer (an AI thread's
             // shell, a terminal) has Explorer start it again, so it does not die with its starter and leave Explorer's
             // taskbar on auto-hide. Before the single-instance check, so the new copy can take the mutex.
             if (ShellRelaunch.TryRelaunchViaShell(args))
@@ -360,6 +360,7 @@ namespace Roda
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
             // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
             AiStateChannel.Listen(app.Dispatch);
+            app.Dispatch(WaitingJobs.Start);   // 4262A
             // 1979A-1981C: Send to AI (the window used last, the camera menu's submenu, Shift+Print Screen)
             app.Dispatch(() => SendToAi.Start(Settings.Instance));
             // 2145A: the AI feature desktop's menu opens the AI page of Roda's settings (the AI desktop is one kind of
