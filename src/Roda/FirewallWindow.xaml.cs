@@ -1,8 +1,9 @@
 // Roda addition (new file, 25 Dec 2026, card 4275B). Licensed under the Apache License 2.0. Desktop build only.
 // The Firewall window, opened from the power tools menu: one line per program, with a switch for going online and one for being
 // reached from outside. A switch shows what Windows' firewall comes to on the network the PC is on now, and after each change
-// the firewall is read again, so what is shown is what Windows says and not what was asked for. The rules and what a switch
-// does are ProgramFirewall's (Roda.Machines).
+// the firewall is read again, so what is shown is what Windows says and not what was asked for. When a rule that somebody else
+// made has to go off for it, Roda names the rule and asks first (card 4312A). The rules and what a switch does are
+// ProgramFirewall's (Roda.Machines).
 
 using System;
 using System.Collections.Generic;
@@ -76,8 +77,15 @@ namespace Roda
             {
                 var says = new List<string>();
                 NetworkKinds open = _firewall.OpenOn(Path, incoming);
-                if (!IsOn(incoming) && !CanSwitch(incoming) && _firewall.BlockedBy(Path, incoming) is string rule)
-                    says.Add(string.Format(AutoTranslate.Text("the rule \"{0}\" blocks it, and Roda changes only its own rules."), rule));
+                var blocks = _firewall.BlockedBy(Path, incoming);
+                if (!IsOn(incoming) && blocks.Count > 0)
+                {
+                    FirewallRule rule = blocks.FirstOrDefault(r => !r.CanBeTurnedOff) ?? blocks[0];
+                    says.Add(string.Format(AutoTranslate.Text(
+                        rule.FromPolicy ? "the rule \"{0}\" blocks it. A company policy made it, so Roda cannot turn it off."
+                        : rule.Program == null ? "the rule \"{0}\" blocks it. It is for every program, so Roda does not turn it off."
+                        : "the rule \"{0}\" blocks it."), rule.Name));
+                }
                 if (open != NetworkKinds.None && open != NetworkKinds.All) says.Add(string.Format(AutoTranslate.Text("only on {0} networks."), KindsText(open)));
                 if (_firewall.Answer(Path, incoming) == FirewallAnswer.Part) says.Add(AutoTranslate.Text("only in part, as a rule names ports, addresses, users or the like."));
                 return says.Count == 0 ? null : AutoTranslate.Text(incoming ? "Reached from outside" : "Goes online") + ": " + string.Join(" ", says);
@@ -89,23 +97,26 @@ namespace Roda
         private readonly IAppGrabber _appGrabber;
         private readonly Func<ProgramFirewall> _read;
         private readonly Func<FirewallChange, bool?> _apply;
+        private readonly Func<Window, string, string, string, Task<bool>> _ask;
 
         public static void ShowOne(IAppGrabber appGrabber)
         {
             if (_open == null)
             {
-                _open = new FirewallWindow(appGrabber, ProgramFirewall.Read, ProgramFirewall.Apply);
+                _open = new FirewallWindow(appGrabber, ProgramFirewall.Read, ProgramFirewall.Apply,
+                    (owner, title, text, button) => RodaMessage.AskAsync(owner, text, title, RodaMessageImage.Default, button));
                 _open.Closed += (s, e) => _open = null;
                 _open.Show();
             }
             _open.Activate();
         }
 
-        private FirewallWindow(IAppGrabber appGrabber, Func<ProgramFirewall> read, Func<FirewallChange, bool?> apply)
+        private FirewallWindow(IAppGrabber appGrabber, Func<ProgramFirewall> read, Func<FirewallChange, bool?> apply, Func<Window, string, string, string, Task<bool>> ask)
         {
             _appGrabber = appGrabber;
             _read = read;
             _apply = apply;
+            _ask = ask;
             InitializeComponent();
             this.KeepInWorkArea();
             Loaded += async (s, e) => await ListAsync();
@@ -185,16 +196,19 @@ namespace Roda
         {
             IInputElement focused = Keyboard.FocusedElement;
             Items.IsEnabled = Again.IsEnabled = false;
-            Line.Begin("Waiting for Windows to ask, and for your answer...");
+            Line.Begin("Reading the firewall's rules...");
             string said;
             try
             {
-                (bool? made, ProgramFirewall firewall) = await Task.Run(() =>
+                // read again first: the PC can be on another kind of network than when the window was opened
+                ProgramFirewall firewall = await Task.Run(_read);
+                FirewallChange change = firewall.Plan(row.Path, incoming, on);
+                bool? made = null;
+                if (change == null || change.TurnsOff.Count == 0 || await AskAsync(row.Name, firewall, change))
                 {
-                    // read again first: the PC can be on another kind of network than when the window was opened
-                    FirewallChange change = _read().Plan(row.Path, incoming, on);
-                    return (change == null ? false : _apply(change), _read());
-                });
+                    Line.Step("Waiting for Windows to ask, and for your answer...");
+                    (made, firewall) = await Task.Run(() => (change == null ? false : _apply(change), _read()));
+                }
                 Say(firewall);
                 foreach (Row r in ((ListCollectionView)Items.ItemsSource).SourceCollection) r.Firewall = firewall;
                 said = made == null ? "You answered No, so nothing was changed."
@@ -216,6 +230,22 @@ namespace Roda
             Line.End(said);
             Items.IsEnabled = Again.IsEnabled = true;
             focused?.Focus();
+        }
+
+        /// <summary>Names the rules of others that have to go off, and asks.</summary>
+        private Task<bool> AskAsync(string program, ProgramFirewall firewall, FirewallChange change)
+        {
+            bool one = change.TurnsOff.Count == 1;
+            string text = one
+                ? string.Format(AutoTranslate.Text("The rule \"{0}\" blocks it. Roda did not make that rule. It will be turned off, not deleted. Switch {1} off again, and the rule is back on."), change.TurnsOff[0].Name, program)
+                : string.Format(AutoTranslate.Text("{0} rules block it: {1}. Roda did not make those rules. They will be turned off, not deleted. Switch {2} off again, and the rules are back on."),
+                    change.TurnsOff.Count, string.Join(", ", change.TurnsOff.Select(r => $"\"{r.Name}\"")), program);
+            NetworkKinds elsewhere = firewall.OpensElsewhere(change);
+            // out is open everywhere when no rule stops it; that a program can be reached at a café too has to be said
+            if (change.Incoming && elsewhere != NetworkKinds.None) text += " " + string.Format(AutoTranslate.Text("It can then be reached on {0} networks too."), KindsText(elsewhere));
+            Line.Step("Waiting for your answer...");
+            return _ask(this, string.Format(AutoTranslate.Text(change.Incoming ? "Let {0} be reached?" : "Let {0} go online?"), program), text,
+                AutoTranslate.Text(one ? "Turn the rule off" : "Turn the rules off"));
         }
 
         private void WindowsOwn_Click(object sender, RoutedEventArgs e)

@@ -1,11 +1,13 @@
 // Roda addition (25 Dec 2026, card 4275B): what the Firewall window's switches show and which rule of Roda's own they make, on
 // made-up rules. Nothing here changes a firewall: the script that runs with administrator rights is run as an ordinary user,
-// with the four firewall commands swapped for ones that only write down what they were given.
+// with the firewall commands swapped for ones that only write down what they were given, or that change made-up rules in a key
+// of the test's own (card 4312A).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
+using Microsoft.Win32;
 using Roda.Machines;
 using Xunit;
 
@@ -86,7 +88,7 @@ namespace Roda.Machines.Tests
             var before = Firewall(Home, rules.Select(r => Rule(r.Split('|')[0], direction, string.Join("|", r.Split('|').Skip(1)))).ToArray());
 
             var off = before.Plan(Game, incoming, on: false);
-            Assert.Equal(new FirewallChange(Game, incoming, FirewallAction.Block, NetworkKinds.All), off);
+            Assert.Equal((FirewallAction.Block, NetworkKinds.All), (off.Action, off.Kinds));
             var shut = After(before, off);
             Assert.Equal(NetworkKinds.None, shut.OpenOn(Game, incoming));
 
@@ -100,7 +102,7 @@ namespace Roda.Machines.Tests
         {
             var home = Firewall(Home);
             var letIn = home.Plan(Game, true, on: true);
-            Assert.Equal(new FirewallChange(Game, true, FirewallAction.Allow, Home), letIn);
+            Assert.Equal((FirewallAction.Allow, Home), (letIn.Action, letIn.Kinds));
 
             var cafe = After(home, letIn) with { Now = NetworkKinds.Public };
             Assert.Equal(FirewallAnswer.No, cafe.Answer(Game, true));
@@ -109,13 +111,34 @@ namespace Roda.Machines.Tests
             Assert.Equal(FirewallAction.Clear, After(cafe, there).Plan(Game, true, on: false).Action);
         }
 
-        [Fact]
-        public void Someone_elses_block_cannot_be_switched_on_and_is_named()
+        [Theory]
+        [InlineData(1, "App=" + Game)]
+        [InlineData(2, "Protocol=6|App=" + Game, "Protocol=17|App=" + Game)]                    // the pair Windows' own box makes: one name, two rules
+        [InlineData(1, "App=" + Game, "Protocol=6|LPort=80|App=" + Game)]                       // a rule for one port does not keep it shut
+        [InlineData(null, "Profile=Private")]                                                   // for every program
+        [InlineData(null, "App=" + Game, "Profile=Private")]
+        public void Someone_elses_block_goes_off_only_when_it_is_for_this_program_alone(int? turnedOff, params string[] blocks)
         {
-            var firewall = Firewall(Home, Rule("Block", "In", "App=" + Game));
+            var firewall = Firewall(Home, blocks.Select(b => Rule("Block", "In", b)).ToArray());
+            var change = firewall.Plan(Game, true, on: true);
+            Assert.Equal(turnedOff, change?.TurnsOff.Count);
+            if (change != null) Assert.Equal((FirewallAction.Allow, Home), (change.Action, change.Kinds));
+        }
+
+        [Fact]
+        public void A_company_policys_block_stays()
+        {
+            string block = Rule("Block", "In", "App=" + Game);
+            var firewall = Firewall(Home, block);
+            firewall = firewall with { Rules = firewall.Rules.Append(FirewallRule.Parse(block, fromPolicy: true)).ToList() };
             Assert.Null(firewall.Plan(Game, true, on: true));
-            Assert.Equal("a rule", firewall.BlockedBy(Game, true));
-            Assert.Null(firewall.BlockedBy(Game, false));
+        }
+
+        [Fact]
+        public void A_rule_that_goes_off_can_open_other_kinds_of_network_too()
+        {
+            var firewall = Firewall(Home, Rule("Block", "In", "App=" + Game), Rule("Allow", "In", "Profile=Public|App=" + Game));
+            Assert.Equal(NetworkKinds.Public, firewall.OpensElsewhere(firewall.Plan(Game, true, on: true)));
         }
 
         [Fact]
@@ -154,9 +177,11 @@ namespace Roda.Machines.Tests
 
             """;
 
-        private static string[] Run(FirewallChange change)
+        private static string[] Run(FirewallChange change) => RunScript(Pretend + ProgramFirewall.Script(change));
+
+        private static string[] RunScript(string script)
         {
-            string script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + Pretend + ProgramFirewall.Script(change);
+            script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + script;
             using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath, "-NoProfile -NonInteractive -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 });
             string said = p.StandardOutput.ReadToEnd();
@@ -186,5 +211,132 @@ namespace Roda.Machines.Tests
         [InlineData(@"D:\a.exe|Action=Allow")]
         public void The_script_refuses_what_is_not_one_program_on_a_drive(string path) =>
             Assert.Equal(new[] { "exit: 2" }, Run(new FirewallChange(path, true, FirewallAction.Allow, NetworkKinds.All)));
+
+        // ---- rules of others, off and on again: the script against made-up rules in a key of the test's own ----
+
+        private sealed class MadeUpWindows : IDisposable
+        {
+            private const string Rules = @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules";
+
+            // the firewall commands on those rules; what they do to a rule is written as Windows would, version number and all
+            private const string Commands = """
+                $made = $machine.OpenSubKey('RULES', $true)
+                function Get-NetFirewallRule($Group) {
+                    foreach ($id in $made.GetValueNames()) {
+                        $text = $made.GetValue($id)
+                        if ($Group -and -not $text.Contains("|EmbedCtxt=$Group|")) { continue }
+                        [pscustomobject]@{ InstanceID = $id; Direction = $(if ($text.Contains('|Dir=In|')) { 'Inbound' } else { 'Outbound' }) }
+                    }
+                }
+                function Get-NetFirewallApplicationFilter {
+                    foreach ($id in $made.GetValueNames()) { [pscustomobject]@{ InstanceID = $id; Program = $(if ($made.GetValue($id) -match '\|App=([^|]*)') { $Matches[1] }) } }
+                }
+                function New-NetFirewallRule($DisplayName, $Group, $Direction, $Action, $Program, $Profile) {
+                    $made.SetValue('{ours}', "v2.33|Action=$Action|Active=TRUE|Dir=$($Direction -replace 'bound')|App=$Program|Name=$DisplayName|EmbedCtxt=$Group|")
+                }
+                function Remove-NetFirewallRule { process { $made.DeleteValue($_.InstanceID) } }
+                function Set-Active($id, $from, $to) { $made.SetValue($id, $made.GetValue($id).Replace("|Active=$from|", "|Active=$to|").Replace('v2.10|', 'v2.33|')) }
+                function Disable-NetFirewallRule { process { Set-Active $_.InstanceID 'TRUE' 'FALSE' } }
+                function Enable-NetFirewallRule { process { Set-Active $_.InstanceID 'FALSE' 'TRUE' } }
+
+                """;
+
+            private readonly string _path = @"Software\RodaTests-" + Guid.NewGuid().ToString("N");
+            private readonly RegistryKey _machine, _rules;
+
+            public MadeUpWindows(params (string Id, string Text)[] rules)
+            {
+                _machine = Registry.CurrentUser.CreateSubKey(_path);
+                _rules = _machine.CreateSubKey(Rules);
+                foreach ((string id, string text) in rules) this[id] = text;
+            }
+
+            public string this[string id]
+            {
+                get => (string)_rules.GetValue(id);
+                set { if (value == null) _rules.DeleteValue(id); else _rules.SetValue(id, value); }
+            }
+
+            public string[] Ids => _rules.GetValueNames();
+
+            public ProgramFirewall Read() => Firewall(Home).WithRulesOf(_machine);
+
+            public string Apply(FirewallChange change)
+            {
+                const string machine = "[Microsoft.Win32.Registry]::LocalMachine";
+                string own = $"[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('{_path}', $true)", script = ProgramFirewall.Script(change);
+                return RunScript($"$machine = {own}\n" + Commands.Replace("RULES", Rules) + script.Replace(machine, own)).Last();
+            }
+
+            public void Dispose()
+            {
+                _rules.Dispose();
+                _machine.Dispose();
+                Registry.CurrentUser.DeleteSubKeyTree(_path);
+            }
+        }
+
+        [Fact]
+        public void Rules_of_others_go_off_by_their_id_and_come_back_as_they_were()
+        {
+            // the ids Windows' own box makes hold the program's path, so they can look like a pattern
+            const string tcp = @"TCP Query User{1}D:\[a]*\game.exe", udp = @"UDP Query User{1}D:\[a]*\game.exe", other = "{other}", way = "{out}", port = "{port}";
+            string old = Rule("Block", "In", "Protocol=6|App=" + Game).Replace("v2.33|", "v2.10|");
+            using var windows = new MadeUpWindows((tcp, old), (udp, Rule("Block", "In", "Protocol=17|App=" + Game)), (other, Rule("Block", "In", @"App=D:\other.exe")),
+                (way, Rule("Block", "Out", "App=" + Game)), (port, Rule("Block", "In", "Protocol=6|LPort=80|App=" + Game)));
+            string[] untouched = { windows[other], windows[way], windows[port] };
+
+            var on = windows.Read().Plan(Game, true, on: true);
+            Assert.Equal("exit: 0", windows.Apply(on));
+            Assert.All(new[] { tcp, udp }, id => Assert.Contains("|Active=FALSE|", windows[id]));
+            Assert.Equal(untouched, new[] { windows[other], windows[way], windows[port] });
+            Assert.NotEqual(FirewallAnswer.No, windows.Read().Answer(Game, true));
+
+            var off = windows.Read().Plan(Game, true, on: false);
+            Assert.Equal((FirewallAction.Clear, 2), (off.Action, off.TurnsBackOn.Count));
+            Assert.Equal("exit: 0", windows.Apply(off));
+            Assert.Equal(new[] { old.Replace("v2.10|", "v2.33|"), Rule("Block", "In", "Protocol=17|App=" + Game) }, new[] { windows[tcp], windows[udp] });
+            Assert.Equal(5, windows.Ids.Length);
+            Assert.Empty(windows.Read().TurnedOff);
+        }
+
+        [Theory]
+        [InlineData(null)]                                                                      // gone
+        [InlineData("Allow|Active=FALSE|Dir=In|App=" + Game)]                                   // turned round
+        [InlineData("Block|Active=FALSE|Dir=In")]                                               // for every program now
+        [InlineData("Block|Active=TRUE|Dir=In|Profile=Public|App=" + Game)]                     // on again, for something else
+        public void A_rule_that_is_gone_or_changed_since_is_left_alone_and_the_switch_still_shuts(string now)
+        {
+            using var windows = new MadeUpWindows(("{a}", Rule("Block", "In", "App=" + Game)));
+            Assert.Equal("exit: 0", windows.Apply(windows.Read().Plan(Game, true, on: true)));
+            windows["{a}"] = now = now == null ? null : $"v2.33|Action={now}|Name=a rule|";
+
+            var off = windows.Read().Plan(Game, true, on: false);
+            Assert.Empty(off.TurnsBackOn);
+            Assert.Equal("exit: 0", windows.Apply(off));
+            Assert.Equal(now, windows["{a}"]);
+            Assert.Equal(FirewallAnswer.No, windows.Read().Answer(Game, true));
+        }
+
+        [Fact]
+        public void A_rule_Roda_did_not_turn_off_stays_off()
+        {
+            using var windows = new MadeUpWindows(("{a}", Rule("Block", "Out", "App=" + Game).Replace("=TRUE", "=FALSE")));
+            Assert.Empty(windows.Read().Plan(Game, false, on: false).TurnsBackOn);
+        }
+
+        [Fact]
+        public void Nothing_is_changed_when_a_rule_is_not_what_the_question_named()
+        {
+            using var windows = new MadeUpWindows(("{a}", Rule("Block", "In", "Protocol=6|App=" + Game)), ("{b}", Rule("Block", "In", "Protocol=17|App=" + Game)));
+            var asked = windows.Read().Plan(Game, true, on: true);
+            windows["{b}"] = Rule("Block", "In", "Protocol=17|App=" + Game).Replace("a rule", "another");
+            string[] before = { windows["{a}"], windows["{b}"] };
+
+            Assert.Equal("exit: 3", windows.Apply(asked));
+            Assert.Equal(before, new[] { windows["{a}"], windows["{b}"] });
+            Assert.Equal(2, windows.Ids.Length);
+            Assert.Empty(windows.Read().TurnedOff);
+        }
     }
 }
