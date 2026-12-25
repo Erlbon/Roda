@@ -4,6 +4,8 @@
 using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,6 +25,7 @@ namespace Roda.MenuBarExtensions
         public KeyboardLayoutMenu()
         {
             InitializeComponent();
+            if (!File.Exists(ScreenKeyboardPath)) screenKeyboard.Visibility = Visibility.Collapsed;
             Roda.Common.PanelColumn.Follow(KeyboardMenu);   // 2360A (7 Dec 2026): opens in the action centre's column
 #if !RODAPE
             // 2890C (13 Dec 2026): the keyboard alone, the width of the other status icons; the code is not on the bar
@@ -190,6 +193,24 @@ namespace Roda.MenuBarExtensions
             {
                 e.Handled = true;
                 SwitchTo(layout);
+            }
+        }
+
+        /// <summary>Windows' older keyboard; LiberNT's own has the same name in the same folder.</summary>
+        private static readonly string ScreenKeyboardPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "osk.exe");
+
+        private void ScreenKeyboard_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // through the shell: Windows starts a program that may type into every window (uiAccess) no other way
+                Process.Start(new ProcessStartInfo(ScreenKeyboardPath) { UseShellExecute = true });
+                KeyboardMenu.IsSubmenuOpen = false;
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                ShellLogger.Warning($"Keyboard: the keyboard on the screen did not start: {ex.Message}");
+                ShowStatus($"Could not open the keyboard: {ex.Message}");
             }
         }
 
