@@ -101,26 +101,41 @@ namespace Roda.MenuBar.PutDown
         private List<JobWindow> Judged(IEnumerable<JobWindow> windows)
         {
             WindowsRegistrations registered = WindowsRegistrations.Read();
-            List<ShownBox> boxes = Boxes();
             HashSet<int> working = _withProgress().Select(h => (int)WindowInterop.GetProcessId(h)).ToHashSet();
-            return windows.Select(w => WindowRules.Among(w with
+            List<JobWindow> known = windows.Select(w => w with
             {
                 AboveRoda = !Environment.IsPrivilegedProcess && WindowInterop.IsElevated((uint)w.Mark.Process) != false,
-                Blocked = !IsWindowEnabled((IntPtr)w.Mark.Handle),
                 Browser = registered.For(w.Program)?.Contains("WebBrowser") == true,
                 Working = working.Contains(w.Mark.Process),
-            }, boxes)).ToList();
+            }).ToList();
+            // last: the progress is read on Roda's own thread, which can keep this waiting while a question comes up
+            List<ShownBox> boxes = Boxes();
+            return known.Select(w => WindowRules.Among(w with { Blocked = !IsWindowEnabled((IntPtr)w.Mark.Handle), Owned = IsOwned((IntPtr)w.Mark.Handle) }, boxes)).ToList();
         }
 
-        /// <summary>The boxes and file windows of every program, Roda's too, on every desktop, minimised ones too.</summary>
+        /// <summary>It belongs to a window that is seen, or that takes no input. A program's main window can belong to one that is
+        /// hidden or has no size, as in programs made with Visual Basic 6; that says nothing.</summary>
+        private static bool IsOwned(IntPtr h)
+        {
+            IntPtr owner = WindowInterop.GetWindow(h, WindowInterop.GW_OWNER);
+            return owner != IntPtr.Zero && (!IsWindowEnabled(owner) || WindowInterop.IsWindowVisible(owner) && GetWindowRect(owner, out RECT r) && r.Right > r.Left && r.Bottom > r.Top);
+        }
+
+        /// <summary>The windows of every program that can keep others open, Roda's too, on every desktop, minimised ones too.</summary>
         private static List<ShownBox> Boxes()
         {
             var found = new List<ShownBox>();
             EnumWindows((h, _) =>
             {
                 string windowClass = WindowInterop.GetWindowClassName(h);
-                if (WindowInterop.IsWindowVisible(h) && WindowRules.IsBox(windowClass))
-                    found.Add(new ShownBox(windowClass, Path.GetFileName(WindowInterop.GetProcessImagePath(WindowInterop.GetProcessId(h)) ?? ""), WindowInterop.GetWindow(h, WindowInterop.GW_OWNER).ToInt64()));
+                if (!WindowInterop.IsWindowVisible(h)) return true;
+                long style = WindowInterop.GetWindowLongPtr(h, WindowInterop.GWL_EXSTYLE).ToInt64(), over = WindowInterop.GetWindow(h, WindowInterop.GW_OWNER).ToInt64();
+                // a shadow or a glowing edge is a window too, and never takes input
+                bool plain = (style & (WindowInterop.WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT)) == 0, takesNoInput = plain && !IsWindowEnabled(h);
+                bool ownedWithButton = plain && over != 0 && (style & WindowInterop.WS_EX_APPWINDOW) != 0;
+                if (!WindowRules.IsBox(windowClass) && !takesNoInput && !ownedWithButton) return true;
+                uint process = WindowInterop.GetProcessId(h);
+                found.Add(new ShownBox(windowClass, Path.GetFileName(WindowInterop.GetProcessImagePath(process) ?? ""), (int)process, over, takesNoInput));
                 return true;
             }, IntPtr.Zero);
             return found;
@@ -281,6 +296,7 @@ namespace Roda.MenuBar.PutDown
 
         private static readonly IntPtr SC_CLOSE = 0xF060;
         private const uint WM_CLOSE = 0x0010, WM_SYSCOMMAND = 0x0112, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010, SWP_ASYNCWINDOWPOS = 0x4000;
+        private const long WS_EX_TRANSPARENT = 0x20;
         private const int SW_SHOWMINIMIZED = 2, SW_SHOWMAXIMIZED = 3, SW_SHOWNOACTIVATE = 4, SW_SHOWMINNOACTIVE = 7;
 
         [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

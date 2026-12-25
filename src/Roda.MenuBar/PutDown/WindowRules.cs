@@ -30,8 +30,10 @@ namespace Roda.MenuBar.PutDown
 
         /// <summary>It has administrator rights and Roda has not, so Windows does not let Roda ask it.</summary>
         public bool AboveRoda { get; init; }
-        /// <summary>It takes no input, or a box of its own is open.</summary>
+        /// <summary>It takes no input, or its program has a box or another window open that can be asking something.</summary>
         public bool Blocked { get; init; }
+        /// <summary>It belongs to another window, as a program's own question does.</summary>
+        public bool Owned { get; init; }
         /// <summary>Windows copies, moves or deletes files somewhere, or asks about them.</summary>
         public bool FilesMoving { get; init; }
         /// <summary>Its program shows on the taskbar how far it is with something.</summary>
@@ -55,10 +57,11 @@ namespace Roda.MenuBar.PutDown
         private bool Is(string program) => ProgramFile.Equals(program, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>A box or a file window that is on the screen, or on another desktop.</summary>
-    /// <param name="Program">The name of its program's file.</param>
+    /// <summary>A window on the screen, or on another desktop, that can keep others open: a box, a file window, one that takes no
+    /// input, or one that belongs to another and has a button on the taskbar.</summary>
+    /// <param name="Program">The name of its program's file; empty when Windows does not say.</param>
     /// <param name="Over">The window it belongs to.</param>
-    internal sealed record ShownBox(string Class, string Program, long Over);
+    internal sealed record ShownBox(string Class, string Program, int Process, long Over, bool TakesNoInput = false);
 
     /// <summary>What becomes of a window: it stays open, with the reason in English; or it is asked to close, and
     /// <see cref="Items"/>, what is known to be open in it, come back (none: it does not).</summary>
@@ -68,17 +71,20 @@ namespace Roda.MenuBar.PutDown
     {
         // a program that is no browser to Windows, as one that was only unpacked
         private static readonly HashSet<string> Browsers = Set("chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "iexplore", "chromium", "librewolf", "waterfox", "floorp", "zen", "palemoon", "tor", "arc", "thorium");
-        private static readonly HashSet<string> Terminals = Set("putty", "kitty", "mintty", "alacritty", "wezterm-gui", "conemu", "conemu64", "tabby", "hyper", "warp", "mobaxterm", "securecrt");
+        private static readonly HashSet<string> Terminals = Set("putty", "kitty", "mintty", "alacritty", "wezterm-gui", "conemu", "conemu64", "tabby", "hyper", "warp", "mobaxterm", "securecrt", "struo");
         private static readonly HashSet<string> Editors = Set("code", "code - insiders", "vscodium", "codium", "cursor", "windsurf", "trae", "zed", "positron", "rstudio", "fleet", "devenv",
             "idea64", "pycharm64", "webstorm64", "phpstorm64", "rider64", "clion64", "goland64", "rubymine64", "datagrip64", "rustrover64", "studio64");
-        private static readonly HashSet<string> Machines = Set("virtualboxvm", "vmware", "vmplayer", "mstsc", "msrdc");
+        private static readonly HashSet<string> Machines = Set("virtualboxvm", "vmware", "vmplayer", "mstsc", "msrdc", "quadrum");
         // they run what they are given
         private static readonly HashSet<string> Hosts = Set("java", "javaw", "python", "pythonw", "py", "pyw", "node", "dotnet", "electron", "wscript", "cscript", "mshta");
+        // Roda's Spokes that run a query, a test or a change of a service, which can stop with the window
+        private static readonly HashSet<string> Spokes = Set("quaero", "sincerewindow", "aedilis");
         // Windows' own programs that do something for another one, or work on files or disks. A copy can belong to the first two
         private static readonly HashSet<string> StandIns = Set("rundll32", "dllhost", "svchost", "taskhostw", "conhost", "regsvr32", "msiexec", "wusa", "openwith", "pickerhost", "werfault", "mmc",
             "fsquirt", "cleanmgr", "dfrgui", "sdclt", "isoburn");
         private static readonly HashSet<string> Movers = Set("teracopy", "fastcopy", "freefilesync", "7zfm", "7zg", "winrar", "peazip", "bandizip", "winscp", "filezilla", "cyberduck", "rufus", "imgburn",
-            "totalcmd", "totalcmd64", "doublecmd", "dopus", "xyplorer", "freecommander", "onecommander", "multicommander", "explorer++", "files");
+            "totalcmd", "totalcmd64", "doublecmd", "dopus", "xyplorer", "freecommander", "onecommander", "multicommander", "explorer++", "files",
+            "generalmajor", "rodafind");
 
         // Windows' window for copying, moving and deleting, with its questions about them, whichever program it belongs to
         private const string FileWork = "OperationStatusWindow";
@@ -103,11 +109,12 @@ namespace Roda.MenuBar.PutDown
         {
             // any program can be where the files come from, as a mail with an attachment, so then nothing is closed
             FilesMoving = boxes.Any(b => b.Class == FileWork),
-            Blocked = w.Blocked || boxes.Any(b => b.Over == w.Mark.Handle || w.IsExplorer && IsWindowsOwn(b.Program)),
+            Blocked = w.Blocked || boxes.Any(b => b.Over == w.Mark.Handle || b.Process == w.Mark.Process && (b.Class == Dialog || b.TakesNoInput)
+                || w.IsExplorer && IsBox(b.Class) && CanBeWindowsOwn(b.Program)),
         };
 
-        private static bool IsWindowsOwn(string programFile) =>
-            programFile.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) || StandIns.Contains(Path.GetFileNameWithoutExtension(programFile));
+        private static bool CanBeWindowsOwn(string programFile) =>
+            programFile.Length == 0 || programFile.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) || StandIns.Contains(Path.GetFileNameWithoutExtension(programFile));
 
         private static bool IsInstaller(string name) =>
             name.Contains("setup", StringComparison.OrdinalIgnoreCase) || name.Contains("install", StringComparison.OrdinalIgnoreCase) || name.StartsWith("unins", StringComparison.OrdinalIgnoreCase);
@@ -118,6 +125,7 @@ namespace Roda.MenuBar.PutDown
         {
             string name = Path.GetFileNameWithoutExtension(w.ProgramFile);
             if (w.FilesMoving || w.Class == FileWork) return FilesMove;
+            if (w.Class.Length == 0) return "Windows does not say what kind of window it is.";
             if (w.Class == Ghost) return "It does not answer.";
             if (w.Class == Dialog) return "It is a box that asks something, or shows how far something is.";
             if (name.Length == 0) return "Windows does not say which program it is.";
@@ -128,14 +136,13 @@ namespace Roda.MenuBar.PutDown
             if (name.StartsWith("qemu-", StringComparison.OrdinalIgnoreCase) || Machines.Contains(name)) return "Another PC runs in it, a virtual one or over the network.";
             if (w.IsExplorer && !w.IsFolderWindow || StandIns.Contains(name)) return "It is Windows' own, and may be copying files.";
             if (Movers.Contains(name) || IsInstaller(name)) return "It may be copying or installing files.";
-            if (Hosts.Contains(name)) return "Roda cannot tell what runs in it.";
+            if (Hosts.Contains(name) || Spokes.Contains(name)) return "Roda cannot tell what runs in it.";
             if (w.Working) return "It is busy, and shows how far it is.";
             // Explorer does not end with a window
             if (w.AlsoElsewhere && !w.IsExplorer) return "Its program has a window in another place too, which could close with it.";
-            return w.Blocked ? Box : null;
+            if (w.Owned) return "It belongs to another window, and may be asking something.";
+            return w.Blocked ? "Its program has a box open. Answer or close that first." : null;
         }
-
-        private const string Box = "A box is open in it. Answer that first.";
 
         public const string FilesMove = "Files are being copied, moved or deleted. Put down again when that has ended.";
 

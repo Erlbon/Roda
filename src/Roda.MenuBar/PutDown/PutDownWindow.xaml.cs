@@ -112,7 +112,7 @@ namespace Roda.MenuBar.PutDown
         private async void StartPutDown(string name, Guid desktop)
         {
             Title = $"Put down {name}";
-            About.Text = "Every window here is asked to close, but for those that stay open. Save first: what is not saved does not come back, and some programs close without asking. Only the file or folder named here comes back, not other tabs of the same window.";
+            About.Text = "Every window here is asked to close, but for those that stay open. Save first: what is not saved does not come back, and some programs close without asking. Only the file or folder named here comes back, not other tabs of the same window. Let downloads, burning and printing end first: Roda sees them only when they show on the taskbar how far they are, and never when the window bar is off.";
             Buttons("Cancel", Close);
             Line.Begin("Looking at the windows...");
             await ShowPlan(name, desktop, "");

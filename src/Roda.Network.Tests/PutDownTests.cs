@@ -55,7 +55,7 @@ namespace Roda.Network.Tests
                 if (!_programs.Contains(program)) _programs.Add(program);
                 var window = new JobWindow
                 {
-                    Mark = new WindowMark(_next++, _programs.IndexOf(program), 1), Program = @"C:\Programs\" + program, ProgramName = program, Title = title, Class = folders ? "CabinetWClass" : "",
+                    Mark = new WindowMark(_next++, _programs.IndexOf(program), 1), Program = @"C:\Programs\" + program, ProgramName = program, Title = title, Class = folders ? "CabinetWClass" : "SomeClass",
                     Place = new JobPlace(10, 10, 800, 600, JobShown.Normal), OwnFiles = folders ? Array.Empty<string>() : files, Folders = folders ? files : Array.Empty<string>(),
                 };
                 There.Add(window);
@@ -358,6 +358,7 @@ namespace Roda.Network.Tests
                 plain with { AboveRoda = true }, plain with { Blocked = true }, plain with { Browser = true }, plain with { Class = "ConsoleWindowClass" },
                 plain with { Class = "CASCADIA_HOSTING_WINDOW_CLASS" }, plain with { Program = @"C:\Q\qemu-system-x86_64.exe" }, plain with { Program = @"C:\P\Code.exe" },
                 plain with { Program = @"C:\P\javaw.exe" }, plain with { Program = "" }, plain with { Working = true }, plain with { Class = "Ghost" },
+                plain with { Class = "" }, plain with { Owned = true },
             }, w => Assert.NotNull(Stays(w)));
         }
 
@@ -375,7 +376,7 @@ namespace Roda.Network.Tests
             Assert.NotNull(WindowRules.StaysOpen(copy));   // its own window, by itself
 
             _pc.There[0] = copy;
-            _pc.Boxes.Add(new ShownBox("OperationStatusWindow", program, 0));
+            _pc.Boxes.Add(new ShownBox("OperationStatusWindow", program, -1, 0));
             _pc.Add("explorer.exe", "Tax", _tax);
             _pc.Add("excel.exe", "Budget.xlsx - Excel", _budget);
             _pc.Add("dossier.exe", "Dossier DESK");
@@ -392,7 +393,7 @@ namespace Roda.Network.Tests
             _pc.Add("excel.exe", "Book1 - Excel");
             _pc.Add("explorer.exe", "Tax", _tax);
             PutDownRun run = Put("Tax");
-            _pc.OnAsk = () => { if (_pc.AskedToClose.Count == 1) _pc.Boxes.Add(new ShownBox("OperationStatusWindow", "rundll32.exe", 0)); };
+            _pc.OnAsk = () => { if (_pc.AskedToClose.Count == 1) _pc.Boxes.Add(new ShownBox("OperationStatusWindow", "rundll32.exe", -1, 0)); };
             run.Begin();
             Assert.True(run.Step());
 
@@ -405,23 +406,29 @@ namespace Roda.Network.Tests
         [InlineData("explorer.exe")]
         [InlineData("rundll32.exe")]
         [InlineData("dllhost.exe")]
+        [InlineData("")]               // Windows does not say
         public void An_old_style_box_of_Windows_own_can_be_a_copy_too_so_it_and_Explorers_windows_stay_open(string program)
         {
             JobWindow box = _pc.Add(program, "Copying...") with { Class = "#32770" };
             Assert.NotNull(WindowRules.StaysOpen(box));
 
-            var shown = new[] { new ShownBox("#32770", program, 0) };
+            var shown = new[] { new ShownBox("#32770", program, -1, 0) };
             Assert.NotNull(WindowRules.StaysOpen(WindowRules.Among(_pc.Add("explorer.exe", "Tax", _tax), shown)));
             Assert.Null(WindowRules.StaysOpen(WindowRules.Among(_pc.Add("excel.exe", "Budget.xlsx - Excel", _budget), shown)));
         }
 
         [Fact]
-        public void A_window_with_a_box_over_it_stays_open_also_when_the_box_does_not_block_it()
+        public void A_program_with_a_question_open_stays_open_with_all_its_windows()
         {
-            JobWindow window = _pc.Add("paint.exe", "Untitled - Paint"), other = _pc.Add("paint.exe", "Two - Paint");
-            var shown = new[] { new ShownBox("#32770", "paint.exe", window.Mark.Handle) };
-            Assert.NotNull(WindowRules.StaysOpen(WindowRules.Among(window, shown)));
-            Assert.Null(WindowRules.StaysOpen(WindowRules.Among(other, shown)));
+            JobWindow window = _pc.Add("paint.exe", "Untitled - Paint"), second = _pc.Add("paint.exe", "Two - Paint"), another = _pc.Add("notes.exe", "Notes");
+            int paint = window.Mark.Process;
+            bool[] Stay(ShownBox shown) => new[] { window, second, another }.Select(w => WindowRules.StaysOpen(WindowRules.Among(w, new[] { shown })) != null).ToArray();
+
+            Assert.Equal(new[] { true, true, false }, Stay(new ShownBox("#32770", "paint.exe", paint, 0)));
+            Assert.Equal(new[] { true, true, false }, Stay(new ShownBox("SomeClass", "paint.exe", paint, 0, TakesNoInput: true)));
+            Assert.Equal(new[] { false, false, true }, Stay(new ShownBox("#32770", "helper.exe", -1, another.Mark.Handle)));
+            // one that blocks nothing, as About, would close with the window it belongs to, and with no other
+            Assert.Equal(new[] { true, false, false }, Stay(new ShownBox("SomeClass", "paint.exe", paint, window.Mark.Handle)));
         }
 
         [Theory]
@@ -437,7 +444,14 @@ namespace Roda.Network.Tests
         [InlineData("ToolSetup-x64.exe")]
         [InlineData("unins000.exe")]
         [InlineData("mstsc.exe")]
-        public void A_program_that_can_be_at_work_on_files_stays_open_whatever_its_window_is(string program) =>
+        [InlineData("Struo.exe")]
+        [InlineData("Quadrum.exe")]
+        [InlineData("Generalmajor.exe")]
+        [InlineData("RodaFind.exe")]
+        [InlineData("Quaero.exe")]
+        [InlineData("SincereWindow.exe")]
+        [InlineData("aedilis.exe")]
+        public void A_program_that_can_be_at_work_stays_open_whatever_its_window_is(string program) =>
             Assert.NotNull(WindowRules.StaysOpen(_pc.Add(program, "Something") with { Class = "SomeClass" }));
 
         [Fact]
