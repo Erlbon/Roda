@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
@@ -315,8 +316,8 @@ namespace Roda.ActionCentre
             RefreshWaiting(now);
             if (_showHistory)
             {
-                var items = _center.History.Select(h => AlertItem.FromHistory(h, now)).ToList();
-                AlertList.ItemsSource = items;
+                var items = _center.History.OrderByDescending(h => h.Alert.Created).Select(h => AlertItem.FromHistory(h, now)).ToList();
+                AlertList.ItemsSource = ByDay(items);
                 ListTitle.Text = AutoTranslate.Text("History");
                 ClearButton.Content = AutoTranslate.Text(items.Count > 0 ? "Clear history" : null);
                 EmptyText.Text = AutoTranslate.Text("Nothing in the history yet.");
@@ -326,10 +327,10 @@ namespace Roda.ActionCentre
             else
             {
                 var items = _center.Active.Where(a => a.WaitingSince == null)
-                    .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held)
+                    .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held + "|" + a.Created.Date.Ticks)
                     .Select(g => AlertItem.FromActive(g.First(), now, _foldChoice.TryGetValue(g.First().Id, out bool open) ? open : (bool?)null, g.Count()))
                     .ToList();
-                AlertList.ItemsSource = items;
+                AlertList.ItemsSource = ByDay(items);
                 ListTitle.Text = AutoTranslate.Text(items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})");
                 ClearButton.Content = AutoTranslate.Text(ShownAlerts > 0 ? "Dismiss all" : null);
                 EmptyText.Text = AutoTranslate.Text("No alerts.");
@@ -338,6 +339,14 @@ namespace Roda.ActionCentre
             }
 
             ShowAlertCount();
+        }
+
+        /// <summary>The cards under a date line each; they come newest first.</summary>
+        private static ListCollectionView ByDay(System.Collections.Generic.List<AlertItem> items)
+        {
+            var view = new ListCollectionView(items);
+            view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AlertItem.Day)));
+            return view;
         }
 
         /// <summary>The slow pulse of a mark that says something is on: Presentation Mode's dot, the developer channel's icon,

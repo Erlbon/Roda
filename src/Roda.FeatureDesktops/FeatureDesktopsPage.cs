@@ -82,7 +82,7 @@ namespace Roda.FeatureDesktops
                 if (_picked == null || !screens.Any(s => s.MonitorId == _picked))
                     _picked = (screens.FirstOrDefault(s => s.Desktop != null) ?? screens.FirstOrDefault(s => !s.IsMain) ?? screens.FirstOrDefault())?.MonitorId;
                 Draw(screens);
-                Details(screens.FirstOrDefault(s => s.MonitorId == _picked));
+                Roda.Common.KeyboardPlace.Keep(_details, () => Details(screens.FirstOrDefault(s => s.MonitorId == _picked)));
             }
             finally { _filling = false; }
         }

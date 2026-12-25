@@ -39,7 +39,7 @@ Status words:
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Be the logon shell (Winlogon `Shell`), switch back | Has | `ShellSwitch.cs` | - |
-| Run the Run/RunOnce keys and Startup folders | Part | ManagedShell `StartupRunner`. 13 Dec: Edge's Run entry ran; Windows Security's tray program (machine Run key) was not running after sign-in. 16 Dec: no fix for that in the code; the Startup list window (PRs #319-#329) shows and turns off entries, it does not start them. VM re-test | - |
+| Run the Run/RunOnce keys and Startup folders | Part | ManagedShell `StartupRunner`. 13 Dec: Edge's Run entry ran; Windows Security's tray program (machine Run key) was not running after sign-in. 16 Dec: no fix for that in the code; the Startup list window (PRs #319-#329) shows and turns off entries, it does not start them. 25 Dec: seen in the VM that everything in the Run keys started twice, by Roda and by Windows' app host, and the Startup folders again when Explorer took over. Now once (`StartupOnce`): the app host starts the Run keys and the Store apps' tasks, Roda the Startup folders, and Roda starts everything `StartupRunner` knows where the app host does not. Tried in the VM the same day: once each, and nothing lost when Explorer takes over early | - |
 | Signal "shell ready" to Windows | Has | `ShellHelper.SetShellReadyEvent` | - |
 | Restart after a crash, fall back to Explorer | Part | `Watchdog.cs` is now a ladder: restart, safe mode, then a rescue panel (`RescuePanel.cs`), then Explorer; a crash is also counted when Windows restarts Roda first (63c65e36), which fits the 13 Dec symptom (two kills 12 s apart, no Explorer). Shift at sign-in starts Explorer (not retried). 19 Dec: tried in the VM 18 Dec (round 2820 below): one kill restarts Roda, a second soon after brings up the rescue panel, and Explorer starts when chosen. Still open: Shift at sign-in, which needs a real keyboard. 24 Dec: killed once, Roda is ready again after 9 s (VM round of 24 Dec below) | 482 |
 | Replace a bar that hangs (not crashed) | Part | Built 14 Dec: `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, so the ladder takes over. It does not replace one bar alone. Not tried live | 934 |
@@ -404,10 +404,13 @@ the code. The first eight (PR 646) were then seen to work, in the round of 25 De
   in use, whose name no longer begins with "✓". In Norwegian the clock menu's lines for its faces and the title over a new
   place in the Data room are Norwegian. Read with UI Automation in Norwegian, each part alone on a desktop nobody sees, the
   volume box's and the Wi-Fi list's rows with made-up names; not tried in a running Roda or with Narrator.
-- Not fixed, found with those by reading: a plan that is none of Windows' four is read without the "In use" that is written
-  beside it, and so are the plans in the power plan editor, where only a colour tells which one is chosen; the filters over
-  the editor's table are only drawn, so the keyboard does not reach them; the volume box's line with the speaker in use is
-  called only "Speakers"; the Data room's title "Rename ..." is English in Norwegian.
+- Fixed after those (25 Dec): a power plan that is in use says so in the menu and in the plan editor, where the chosen one is
+  told too; Tab reaches the filters over the editor's table; the volume box's line names the speaker in use, and a speaker
+  called "Speakers" keeps its name in Norwegian.
+  In the editor's table Tab reaches the headings that fold, which say if they are folded, and each box and "back" button is
+  named by its setting.
+- Not fixed, found with those by reading: a power plan the person called "Fast" is shown and read in Norwegian, since every
+  plan's name is looked up.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme. The Data room is light in every theme: in the
   dark ones the keyboard's frame is faint there and "+ place" is dark blue on a dark button, and in Glass the words on its
@@ -422,6 +425,11 @@ fix works. Not tried: two screens, RodaPE, a graphics card.
 
 Seen there and fixed since (25 Dec, PR 680), and seen to work in the second round below unless it says otherwise there:
 
+- The Settings menu took 5 to 12 seconds to open in Norwegian, and once over 20: the watchdog ended Roda and started it again.
+  The translation asked each text for its `Inlines`, and WPF answers that with a layout of all of Roda's windows: 148 for one
+  opening, where English has 2. Fixed in a pull request of its own. Not tried in the VM since: the real menu on a hidden
+  desktop of the build PC took 4.6 to 8.3 seconds before, and 0.2 to 0.9 now, as in English. (There the first opening after
+  a start was quick before too, unless a UI Automation client listened.)
 - Glass: the clock at the corner had a darker ground than the bar it lies on. The two see-through grounds added up; on the
   bar the clock has none of its own now.
 - A screen reader found nothing on the pages of Roda's settings window, only the tabs, and the boxes there had no name.
@@ -438,11 +446,6 @@ Seen there and still open:
 
 - As the logon shell, a click on the empty desktop puts it in front of every window. Windows no longer keeps ManagedShell's
   shell window down since the app host holds that place (19 Dec), and the desktop is a child of it.
-- The Settings menu opens in about 5 seconds in Norwegian and in less than half a second in English. The cause is not known;
-  it is not the look-up of the texts. In the second round, with the later builds, it took 6 to 12 seconds against 1 to 2, in
-  a Roda that no screen reader had asked anything; and once, with UI Automation reading while it opened, over 20: the
-  watchdog ended Roda and started it again. The window thread was then working out the bounds of the menu's lines for UI
-  Automation, in a layout asked for by a size change in `Roda.Common`.
 
 ### Second round, 25 Dec (PR 680 and 681 together)
 

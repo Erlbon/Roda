@@ -41,7 +41,7 @@ namespace Roda.Settings.Tests
         [Fact]
         public void Buttons_built_in_code_get_a_Roda_button_class()
         {
-            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel" };   // RescuePanel is Windows Forms
+            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel", "KeepRodaQuestion" };   // the last two are Windows Forms
             var styled = new System.Text.RegularExpressions.Regex(@"ButtonLook\.Use|RodaDialogWindow|UseStripStyle|StyleProperty|\bStyle\s*=|\.Style\b");
             var bare = new System.Collections.Generic.List<string>();
             foreach (var (rel, name, text) in CodeFiles())

@@ -249,7 +249,9 @@ namespace Roda.MenuBarExtensions
             var head = new Grid { Margin = new Thickness(8, 4, 8, 4) };
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            head.Children.Add(Text(_svc.DefaultSpeakerName ?? AutoTranslate.Text("Speakers")));
+            var speaker = Text(_svc.DefaultSpeakerName ?? AutoTranslate.Text("Speakers"));
+            AutoTranslate.SetKeep(speaker, true);
+            head.Children.Add(speaker);
             if (speakers.Count > 1)
             {
                 var arrow = Text(_speakersOpen ? "▴" : "▾", RodaFonts.SmallSize);
@@ -262,6 +264,7 @@ namespace Roda.MenuBarExtensions
                 _speakersOpen = !_speakersOpen;
                 Rebuild();
             }, AutoTranslate.Text("Speakers"));
+            if (_svc.DefaultSpeakerName != null) AccessibleNames.Say(row, AutoTranslate.Text("Speakers") + ", " + speaker.Text);
             row.BorderThickness = new Thickness(1);
             row.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             box.Children.Add(row);
@@ -291,10 +294,11 @@ namespace Roda.MenuBarExtensions
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.Children.Add(Text(chosen ? "●" : "", RodaFonts.SmallSize));
             var text = Text(name, small ? RodaFonts.NoteSize : RodaFonts.MediumSize);
+            AutoTranslate.SetKeep(text, true);   // a speaker's name can be the person's own
             Grid.SetColumn(text, 1);
             g.Children.Add(text);
             Border row = Clickable(g, choose, name);
-            AccessibleNames.Say(row, name);   // a speaker's name can be the person's own
+            AccessibleNames.Say(row, name);
             System.Windows.Automation.AutomationProperties.SetItemStatus(row, chosen ? AutoTranslate.Text("Selected") : "");
             return row;
         }

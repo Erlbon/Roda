@@ -180,7 +180,7 @@ namespace Roda.Common
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(part); i++)
             {
                 DependencyObject child = VisualTreeHelper.GetChild(part, i);
-                if (child is UIElement { Focusable: true } stop) stops.Add(stop);
+                if (child is UIElement { Focusable: true, IsEnabled: true } stop) stops.Add(stop);
                 stops.AddRange(Stops(child));
             }
             return stops;
