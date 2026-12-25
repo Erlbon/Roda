@@ -5615,6 +5615,7 @@
   "{0}: could not look it up: {1}.": "{0}: kunne ikke slå den opp: {1}.",
   "{0} is taken away from {1}. You can add it again from Roda and its parts.": "{0} tas bort fra {1}. Du kan legge den til igjen fra Roda og delene.",
   "Its settings and data are in {0}; they stay unless this is ticked.": "Innstillingene og dataene ligger i {0}; de blir værende med mindre dette er krysset av.",
+  "Its settings and data stay in {0}.": "Innstillingene og dataene blir værende i {0}.",
   "Get Roda's wallpapers": "Hent Rodas bakgrunnsbilder",
   "Roda's wheel needs its pictures (about 4 MB from github.com/Erlbon/Roda); nothing is downloaded until you press the button.": "Rodas hjul trenger bildene sine (omtrent 4 MB fra github.com/Erlbon/Roda); ingenting lastes ned før du trykker på knappen.",
   "Roda's wallpapers are not released yet. Roda and its parts, in Roda settings, can get them later.": "Rodas bakgrunnsbilder er ikke utgitt ennå. Roda og delene, i Roda-innstillingene, kan hente dem senere.",
