@@ -36,18 +36,19 @@ namespace Roda.MenuBarExtensions
             head.SetResourceReference(Border.BackgroundProperty, "SearchTitleBackground");
             var body = new Border
             {
-                Child = new ScrollViewer { Content = items, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(4) }
+                Child = new ScrollViewer { Content = items, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(4), Focusable = false }
             };
             body.SetResourceReference(Border.BackgroundProperty, "SearchResultBackground1");
             var card = new Border { Width = 420, BorderThickness = new Thickness(1), Child = new StackPanel { Children = { head, body } } };
             card.SetResourceReference(Border.BorderBrushProperty, "SearchResultSubtext");
             _popup = new Popup { Placement = PlacementMode.Left, StaysOpen = false, Child = card };
+            MenuKeyboard.Follow(_popup);
         }
 
-        public void Open(FrameworkElement target)
+        public void Toggle(FrameworkElement target)
         {
             _popup.PlacementTarget = target;
-            _popup.IsOpen = true;
+            MenuKeyboard.Toggle(_popup);
         }
 
         /// <summary>The room the icon belongs to; null when it has none, or one that cannot be made (yet), whose bar would never show it.</summary>

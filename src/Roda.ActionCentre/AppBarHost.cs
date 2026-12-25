@@ -134,11 +134,10 @@ namespace Roda.ActionCentre
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
-            // Screens came, went or moved: every strip is made again, and a pinned app bar follows its strip.
+            // Screens came, went or moved: the strips follow, and a pinned app bar follows its strip.
             _panel?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_panel == null) return;
-                _edges.Close();
                 _edges.Build(_options.Pinned, _panel.WidthDip);
                 if (_panel.IsShown && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
             }), DispatcherPriority.Background);

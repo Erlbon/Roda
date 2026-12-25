@@ -8,6 +8,7 @@ using Xunit;
 namespace Roda.Settings.Tests
 {
     /// <summary>The first SoMe room's rules (cards 3240A-3247B), with events as the engine sends them (INTERFACE.md). No window.</summary>
+    [Collection("Language shown")]   // what a person or a group without a name is called
     public class SomeRoomModelTests
     {
         private readonly List<(string Cmd, (string Key, object Value)[] Fields)> _sent = new List<(string, (string, object)[])>();

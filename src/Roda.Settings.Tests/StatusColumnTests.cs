@@ -41,10 +41,10 @@ namespace Roda.Settings.Tests
         [InlineData(false, false, false, true, false)]   // the action centre is off: no column
         [InlineData(true, true, false, true, false)]     // a short bar has the clock only
         [InlineData(true, false, true, true, false)]     // a feature desktop's bar
-        [InlineData(true, false, false, false, false)]   // another screen lies beyond the right edge: no panel there
-        public void The_column_belongs_on_a_full_bar_with_a_free_right_edge(bool on, bool shortBar, bool feature, bool free, bool expected) // 2613A
+        [InlineData(true, false, false, false, false)]   // the panel is on another screen
+        public void The_column_belongs_on_the_full_bar_of_the_panels_screen(bool on, bool shortBar, bool feature, bool here, bool expected) // 2613A
         {
-            Assert.Equal(expected, StatusColumn.BelongsOn(on, shortBar, feature, free));
+            Assert.Equal(expected, StatusColumn.BelongsOn(on, shortBar, feature, here));
         }
 
         [Theory]
@@ -97,15 +97,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void The_left_edge_is_free_unless_another_screen_lies_beyond_it()
+        public void The_panel_stands_on_the_main_screen_or_one_with_a_free_edge() // 1797A, 1964B
         {
+            // the owner's desk: a screen to the left of the main one, and one above it, 10 px to the right
             var main = new System.Drawing.Rectangle(0, 0, 2560, 1440);
-            var leftOfMain = new System.Drawing.Rectangle(-2560, -14, 2560, 1440);
+            var left = new System.Drawing.Rectangle(-2560, -14, 2560, 1440);
             var above = new System.Drawing.Rectangle(10, -1440, 2560, 1440);
-            var all = new[] { main, leftOfMain, above };
-            Assert.False(StatusColumn.LeftEdgeIsFree(main, all));
-            Assert.True(StatusColumn.LeftEdgeIsFree(leftOfMain, all));
-            Assert.True(StatusColumn.LeftEdgeIsFree(above, all));
+            var desk = new[] { above, left, main };
+            Assert.Equal(main, StatusColumn.PanelScreen(desk, desk, onLeft: false));   // the one above has a free edge too
+            Assert.Equal(above, StatusColumn.PanelScreen(desk, desk, onLeft: true));   // the main screen's left edge meets the left screen
+
+            var right = new System.Drawing.Rectangle(2560, 1000, 1920, 1080);   // beside only the foot of the main screen
+            Assert.Equal(right, StatusColumn.PanelScreen(new[] { main, right }, new[] { main, right }, onLeft: false));
+            Assert.Equal(main, StatusColumn.PanelScreen(new[] { main }, new[] { main, right }, onLeft: false));   // the right one is a room
+
+            var corner = new System.Drawing.Rectangle(2560, 1440, 1920, 1080);   // meets the main screen only at the corner
+            Assert.Equal(main, StatusColumn.PanelScreen(new[] { main, corner }, new[] { main, corner }, onLeft: false));
         }
 
         [Fact]

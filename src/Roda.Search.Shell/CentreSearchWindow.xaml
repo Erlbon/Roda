@@ -15,8 +15,7 @@
         UseLayoutRounding="True"
         SizeChanged="Window_SizeChanged"
         Deactivated="Window_Deactivated"
-        PreviewKeyDown="Window_PreviewKeyDown"
-        Closing="Window_Closing">
+        PreviewKeyDown="Window_PreviewKeyDown">
     <!-- The search in the centre of the screen (1629B, 11 Dec 2026): Alt+Space brings the search toward the user, for
          the more serious queries; the box in the menu bar stays for quick ones. The window covers the work area of the
          screen with the mouse on it and dims it; the search is a big area in the middle of it (the owner: "It needs to be a

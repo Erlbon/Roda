@@ -32,28 +32,12 @@ namespace Roda.Search.Shell
                                          MaxPrograms, MaxFiles, "Search box");
         }
 
-        private bool _rail;
-
-        /// <summary>In the status panel's rail: the rail's magnifier, and the box takes the keyboard when it opens (the
-        /// panel never takes it by itself, so it does not steal it from a game or a document).</summary>
+        /// <summary>In the status panel's rail: the rail's magnifier.</summary>
         internal void ForRail()
         {
-            _rail = true;
             RodaSearchMenu.Header = Roda.ActionCentre.BarObjectUi.CreateIcon(Roda.ActionCentre.BarObject.Search, 22, "RodaBarText");
             RodaSearchMenu.ToolTip = Roda.ActionCentre.BarObjectUi.Name(Roda.ActionCentre.BarObject.Search);
-            RodaSearchMenu.PreviewMouseLeftButtonDown += (s, e) => { if (!IsOpen) TakeKeyboard(); };
         }
-
-        /// <summary>Makes the panel the keyboard's window before the box opens (bug 7, 14 Dec 2026): taken after, the
-        /// change of window ends the menu's hold on the mouse and the box closes again at once.</summary>
-        private void TakeKeyboard()
-        {
-            if (Window.GetWindow(this) is Window w)
-                SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(w).Handle);
-        }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool SetForegroundWindow(IntPtr hWnd);
 
         /// <summary>Whether the box is open now.</summary>
         internal bool IsOpen => RodaSearchMenu.IsSubmenuOpen;
@@ -98,7 +82,7 @@ namespace Roda.Search.Shell
 
         private void searchStr_PreviewLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
-            if (RodaSearchMenu.IsKeyboardFocusWithin)
+            if (IsOpen && RodaSearchMenu.IsKeyboardFocusWithin)
             {
                 e.Handled = true;
             }
@@ -121,12 +105,9 @@ namespace Roda.Search.Shell
             searchStr.Focusable = true;
             searchStr.Focus();
             Keyboard.Focus(searchStr);
+            searchStr.SelectAll();   // the last search stands in the box: a new one replaces it
         }
 
-        internal void ToggleSearch()
-        {
-            if (_rail && !IsOpen) TakeKeyboard();
-            RodaSearchMenu.IsSubmenuOpen = !RodaSearchMenu.IsSubmenuOpen;
-        }
+        internal void ToggleSearch() => Roda.Common.MenuKeyboard.Toggle(RodaSearchMenu);
     }
 }

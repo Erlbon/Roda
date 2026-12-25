@@ -80,7 +80,8 @@ namespace Roda.Clock
         {
             var j = ToJulian(gregorian);
             DateTime g = gregorian.Date;
-            string jm = ClockCalendars.GregorianMonth(j.Month), gm = ClockCalendars.GregorianMonth(g.Month);
+            string[] names = StatusClock.Culture.DateTimeFormat.MonthGenitiveNames;
+            string jm = names[j.Month - 1], gm = names[g.Month - 1];
             if (j.Year != g.Year) return $"{j.Day} {jm} {j.Year} / {g.Day} {gm} {g.Year}";
             if (j.Month != g.Month) return $"{j.Day} {jm} / {g.Day} {gm} {g.Year}";
             return $"{j.Day} / {g.Day} {gm} {g.Year}";

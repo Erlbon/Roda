@@ -209,6 +209,19 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void The_screen_last_worked_on_that_is_a_room_now_or_gone_is_not_where_strangers_go() // 1963B
+        {
+            string[] connected = { "MON-C", "MON-A", "MON-B" };
+            Assert.Equal("MON-A", WindowRule.FreeMonitor(connected, Present, "MON-A"));
+            Assert.Equal("MON-C", WindowRule.FreeMonitor(connected, Present, "MON-B"));   // the room
+            Assert.Equal("MON-C", WindowRule.FreeMonitor(connected, Present, "MON-X"));   // unplugged
+
+            string free = WindowRule.FreeMonitor(new[] { "MON-B" }, Present, "MON-A");   // only the room's screen is left
+            Assert.Equal(WindowVerdict.Stay, WindowRule.Decide(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" },
+                WindowEvent.Opened, Present, Programs, free).Verdict);
+        }
+
+        [Fact]
         public void A_stranger_dragged_there_goes_back_to_where_the_drag_began() // 1963B
         {
             WindowDecision d = D(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" }, WindowEvent.Moved, "MON-C");
@@ -369,12 +382,25 @@ namespace Roda.FeatureDesktops.Tests
             note.Offer("three", () => "first", At(0));
             note.Offer("three", () => "as at the PC", At(3));
             note.Offer("three", () => "already moved", At(6));   // moved before the screen list changed
-            note.Offer("one", () => "collapsed", At(9));
-            note.Offer("other", () => "collapsed", At(12));
-            note.Offer("other", () => "collapsed", At(22));
+            Assert.True(note.Offer("one", () => "collapsed", At(9)));
+            Assert.True(note.Offer("other", () => "collapsed", At(12)));
+            Assert.False(note.Offer("other", () => "collapsed", At(22)));
             Assert.Equal("as at the PC", note.Current);
             note.Offer("other", () => "a monitor really unplugged", At(43));
             Assert.Equal("a monitor really unplugged", note.Current);
+        }
+
+        [Fact]
+        public void Only_what_Windows_left_behind_goes_back_to_a_screen_that_returned()
+        {
+            NotedScreen main = Noted("MAIN", 1, 0, main: true), right = Noted("RIGHT", 2, 1920);
+            right.WasAway = true;
+            Assert.True(SessionScreens.LeftBehind(right, main, wasMinimised: false, isMinimised: false));
+            Assert.True(SessionScreens.LeftBehind(right, right, wasMinimised: false, isMinimised: true));
+            Assert.False(SessionScreens.LeftBehind(right, right, wasMinimised: false, isMinimised: false));   // Windows put it back
+            Assert.False(SessionScreens.LeftBehind(right, right, wasMinimised: true, isMinimised: true));
+            // a game that minimises itself and gives the screen its size back: that screen was there all the time
+            Assert.False(SessionScreens.LeftBehind(main, main, wasMinimised: false, isMinimised: true));
         }
 
         [Fact]

@@ -15,9 +15,7 @@ using Roda.Infrastructure.ObjectModel;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
-using ManagedShell.Interop;
 using ManagedShell.Common.Enums;
-using NativeMethods = ManagedShell.Interop.NativeMethods;
 using System.Windows.Threading;
 using ManagedShell.ShellFolders;
 using Microsoft.Extensions.Hosting;
@@ -49,27 +47,26 @@ namespace Roda.MenuBar
         // menu of every other button the pointer crosses on the bar; on the way from Programs to its right-hand columns
         // that was Places, so Programs vanished. Another button's menu now opens only once the pointer rests on it.
         private const int MenuSwitchDelayMs = 250;
+        private const int MenuSwitchClickMs = 500;
         private static readonly DispatcherTimer _menuSwitchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(MenuSwitchDelayMs) };
         private static MenuItem _menuSwitchPending;
         private static MenuItem _menuSwitchLetThrough;
+        private static MenuItem _menuSwitched;   // whose menu the rest opened last, and when
+        private static long _menuSwitchedAt;
 
         static MenuBar()
         {
             _menuSwitchTimer.Tick += MenuSwitchTimer_Tick;
             EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseEnterEvent, new MouseEventHandler(BarItem_MouseEnter));
             EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseLeaveEvent, new MouseEventHandler(BarItem_MouseLeave));
+            EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(BarItem_PreviewMouseDown));
             EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(BarMenu_Opened));
         }
 
         /// <summary>Runs before WPF's own handling: a bar button entered while another button's menu is open waits.</summary>
         private static void BarItem_MouseEnter(object sender, MouseEventArgs e)
         {
-            if (!(sender is MenuItem item) || ReferenceEquals(item, _menuSwitchLetThrough)) return;
-            if (!(ItemsControl.ItemsControlFromItemContainer(item) is Menu menu) || !(GetWindow(menu) is MenuBar)) return;
-            bool otherOpen = false;
-            for (int i = 0; i < menu.Items.Count && !otherOpen; i++)
-                otherOpen = menu.ItemContainerGenerator.ContainerFromIndex(i) is MenuItem other && !ReferenceEquals(other, item) && other.IsSubmenuOpen;
-            if (!otherOpen) return;
+            if (!(sender is MenuItem item) || ReferenceEquals(item, _menuSwitchLetThrough) || !IsOtherMenuOpen(item)) return;
             e.Handled = true;
             _menuSwitchPending = item;
             _menuSwitchTimer.Stop();
@@ -83,6 +80,28 @@ namespace Roda.MenuBar
             _menuSwitchTimer.Stop();
         }
 
+        /// <summary>A click on another button opens its menu (3153A). WPF opens it as the button takes the focus, and closes it again
+        /// with the same press; the click that comes just after the rest has opened it would close it too.</summary>
+        private static void BarItem_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = (MenuItem)sender;
+            if (!new Rect(item.RenderSize).Contains(e.GetPosition(item))) return;   // on a line of its menu
+            bool justOpened = item.IsSubmenuOpen && ReferenceEquals(item, _menuSwitched) && Environment.TickCount64 - _menuSwitchedAt < MenuSwitchClickMs;
+            _menuSwitched = null;
+            if (!justOpened && !IsOtherMenuOpen(item)) return;
+            _menuSwitchPending = null;
+            _menuSwitchTimer.Stop();
+            if (e.ChangedButton != MouseButton.Left || item.Role != MenuItemRole.TopLevelHeader) return;
+            e.Handled = true;
+            if (justOpened) return;   // its search box has the keyboard
+            item.Focus();
+            item.IsSubmenuOpen = true;
+        }
+
+        private static bool IsOtherMenuOpen(MenuItem item) =>
+            ItemsControl.ItemsControlFromItemContainer(item) is Menu menu && GetWindow(menu) is MenuBar
+            && Enumerable.Range(0, menu.Items.Count).Any(i => menu.ItemContainerGenerator.ContainerFromIndex(i) is MenuItem other && other != item && other.IsSubmenuOpen);
+
         /// <summary>The pointer has rested on the button: WPF gets the mouse-enter it was kept from, and switches.</summary>
         private static void MenuSwitchTimer_Tick(object sender, EventArgs e)
         {
@@ -90,6 +109,8 @@ namespace Roda.MenuBar
             MenuItem item = _menuSwitchPending;
             _menuSwitchPending = null;
             if (item == null || !item.IsMouseOver) return;
+            _menuSwitched = item;
+            _menuSwitchedAt = Environment.TickCount64;
             _menuSwitchLetThrough = item;
             try { item.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }); }
             finally { _menuSwitchLetThrough = null; }
@@ -252,7 +273,7 @@ namespace Roda.MenuBar
         private void OpenSettingsMenu()
         {
             if (_settingsMenu == null || !_settings.EnableSettingsMenu) return;
-            NativeMethods.SetForegroundWindow(Handle);
+            MenuKeyboard.Take(_settingsMenu.Root);
             UnAutoHideBeforeAction(() => _settingsMenu.Root.IsSubmenuOpen = true);
         }
 
@@ -309,7 +330,7 @@ namespace Roda.MenuBar
                     var menu = _machinesMenu;
                     Roda.Machines.MachinesHost.Control = action => menu.Control(action, () =>
                     {
-                        NativeMethods.SetForegroundWindow(Handle);
+                        MenuKeyboard.Take(menu.Root);
                         UnAutoHideBeforeAction(() => menu.Root.IsSubmenuOpen = true);
                     });
                 }
@@ -652,6 +673,7 @@ namespace Roda.MenuBar
         protected override void OnSourceInitialized(object sender, EventArgs e)
         {
             base.OnSourceInitialized(sender, e);
+            MenuKeyboard.Follow(this);
             
             SetupMenuBarExtensions();
 
@@ -676,7 +698,7 @@ namespace Roda.MenuBar
         {
             if (ProgramsMenu.IsSubmenuOpen || !_settings.EnableProgramsMenu) { return; }
 
-            NativeMethods.SetForegroundWindow(Handle);
+            MenuKeyboard.Take(ProgramsMenu);
             UnAutoHideBeforeAction(() => ProgramsMenu.IsSubmenuOpen = true);
         }
 
@@ -689,6 +711,7 @@ namespace Roda.MenuBar
             else
             {
                 ProgramsMenu.IsSubmenuOpen = false;
+                MenuKeyboard.GiveBack();
             }
         }
 
@@ -727,12 +750,7 @@ namespace Roda.MenuBar
         public override bool UpdatePosition()
         {
             var changed = base.UpdatePosition();
-
-            if (changed)
-            {
-                setShadowPosition();
-            }
-
+            setShadowPosition();   // also when the bar has its place already: a new scale may have moved it there
             return changed;
         }
 
@@ -823,12 +841,13 @@ namespace Roda.MenuBar
         {
             if (!RodaMenu.IsSubmenuOpen)
             {
-                NativeMethods.SetForegroundWindow(Handle);
+                MenuKeyboard.Take(RodaMenu);
                 UnAutoHideBeforeAction(() => RodaMenu.IsSubmenuOpen = true);
             }
             else
             {
                 RodaMenu.IsSubmenuOpen = false;
+                MenuKeyboard.GiveBack();
             }
         }
 

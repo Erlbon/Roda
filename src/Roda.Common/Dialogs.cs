@@ -36,7 +36,15 @@ namespace Roda.SupportingClasses
     public static class DialogExtensionMethods
     {
         static DialogExtensionMethods() { }
-        
+
+        /// <summary>Alt+F4 hides a window that is kept for the next time: a closed one never opens again. Roda's own exit closes it.</summary>
+        public static void HideInsteadOfClose(this Window window, Action hide) => window.Closing += (s, e) =>
+        {
+            if (window.Dispatcher.HasShutdownStarted || System.Windows.Application.Current == null) return;
+            e.Cancel = true;
+            hide();
+        };
+
         public static DialogResult SafeShowDialog(this OpenFileDialog openFileDialog)
         {
             DialogResult result;

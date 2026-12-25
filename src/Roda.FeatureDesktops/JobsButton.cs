@@ -20,6 +20,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Ai;
+using Roda.Common.Localization;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops
@@ -40,7 +41,6 @@ namespace Roda.FeatureDesktops
         private readonly Border _badge = new Border { Background = Amber, CornerRadius = new CornerRadius(8), Padding = new Thickness(5, 0, 5, 0), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
         private readonly TextBlock _badgeText = new TextBlock { Foreground = AmberText, FontSize = 10.5, FontWeight = FontWeights.SemiBold };
         private JobQueueSnapshot _shown;
-        private DateTime _closedAt = DateTime.MinValue;
 
         /// <summary>Set by the host: Allow (true) or Cancel (false) for a job id; the host changes the file and calls Show again.</summary>
         public Action<string, bool> JobAction { get; set; }
@@ -66,22 +66,30 @@ namespace Roda.FeatureDesktops
             Roda.Common.ButtonLook.Use(_panel);
             _panel.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             _panel.BorderBrush = Edge;
-            _panel.Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 460, Content = _body };
+            _panel.Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 460, Content = _body, Focusable = false };
+            _panel.KeyDown += (s, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Escape || !_inForm) return;
+                e.Handled = true;   // out of the form or the open question, as their Cancel; the next Esc closes the list
+                _askInstall = null;
+                Build();
+            };
             _popup.Child = _panel;
+            Roda.Common.MenuKeyboard.Follow(_popup);
             _popup.PlacementTarget = _button;
-            _popup.Closed += (s, e) => _closedAt = DateTime.UtcNow;
             Children.Add(_popup);   // in the tree, so the bar's colours reach the list
         }
 
         private void Toggle()
         {
-            if (_popup.IsOpen) { _popup.IsOpen = false; return; }
-            if (DateTime.UtcNow - _closedAt < TimeSpan.FromMilliseconds(250)) return;   // the click that closed it
-            Opening?.Invoke();
-            _askInstall = null;
-            _footNote = null;
-            Build();
-            _popup.IsOpen = true;
+            if (!_popup.IsOpen)
+            {
+                Opening?.Invoke();
+                _askInstall = null;
+                _footNote = null;
+                Build();
+            }
+            Roda.Common.MenuKeyboard.Toggle(_popup);
         }
 
         public bool IsListOpen => _popup.IsOpen;
@@ -118,7 +126,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The New job form in the list's place: tool, model, name, prompt, work folder, when it starts, the quota
         /// limit, and whether it may start without a second OK. Queue job asks the host (JobCreate), then shows the list.</summary>
-        private void ShowForm()
+        private void ShowForm() => Roda.Common.IconFrame.KeepKeyboard(_body, DrawForm);
+
+        private void DrawForm()
         {
             _inForm = true;
             _body.Children.Clear();
@@ -347,7 +357,9 @@ namespace Roda.FeatureDesktops
 
         // ------------------------------------------------------------------------------------------------ the list
 
-        private void Build()
+        private void Build() => Roda.Common.IconFrame.KeepKeyboard(_body, DrawList);
+
+        private void DrawList()
         {
             _inForm = false;
             _body.Children.Clear();
@@ -458,6 +470,7 @@ namespace Roda.FeatureDesktops
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var title = Line(j.Name, 1, new Thickness(0));
+            AutoTranslate.SetKeep(title, true);
             title.FontWeight = FontWeights.SemiBold;
             title.ToolTip = j.Id;
             text.Children.Add(title);
@@ -471,6 +484,7 @@ namespace Roda.FeatureDesktops
             if (!string.IsNullOrEmpty(j.Prompt))
             {
                 var p = Line(j.Prompt, 0.75, new Thickness(0, 1, 0, 0));
+                AutoTranslate.SetKeep(p, true);
                 p.FontStyle = FontStyles.Italic;
                 p.TextTrimming = TextTrimming.CharacterEllipsis;
                 p.ToolTip = j.Prompt;
@@ -480,7 +494,11 @@ namespace Roda.FeatureDesktops
             {
                 var a = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 1, 0, 0), Opacity = 0.85, ToolTip = j.Answer };
                 a.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-                if (j.State == JobState.Done) a.Inlines.Add(new System.Windows.Documents.Run("Answer: "));
+                if (j.State == JobState.Done)
+                {
+                    AutoTranslate.SetKeep(a, true);
+                    a.Inlines.Add(new System.Windows.Documents.Run(AutoTranslate.Text("Answer: ")));
+                }
                 a.Inlines.Add(new System.Windows.Documents.Run(j.Answer));
                 if (j.State == JobState.Done && !string.IsNullOrWhiteSpace(j.AnswerText))
                 {
@@ -488,6 +506,8 @@ namespace Roda.FeatureDesktops
                     a.Cursor = Cursors.Hand;
                     a.TextDecorations = System.Windows.TextDecorations.Underline;
                     a.MouseLeftButtonUp += (s, e) => new AnswerWindow(j).Show();
+                    Roda.Common.IconFrame.MakeKeyboardButton(a, () => new AnswerWindow(j).Show(), "Answer: " + j.Answer,
+                        focused => a.SetResourceReference(TextBlock.ForegroundProperty, focused ? "RodaBarAmber" : "RodaBarText"));
                 }
                 text.Children.Add(a);
             }
@@ -507,7 +527,7 @@ namespace Roda.FeatureDesktops
 
         private static UIElement Action(string label, bool primary, Action click)
         {
-            var b = new Button { Content = new TextBlock { Text = label, FontSize = 12 }, Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(4, 0, 0, 0), Focusable = false };
+            var b = new Button { Content = new TextBlock { Text = label, FontSize = 12 }, Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(4, 0, 0, 0) };
             b.SetResourceReference(FrameworkElement.StyleProperty, primary ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => click();
             return b;

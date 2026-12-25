@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -22,6 +23,7 @@ namespace Roda.FeatureDesktops.Games
 
         public GamePageWindow(string gameName, Window owner)
         {
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through Text; the rest is the game's name and Steam's page
             Title = gameName;
             Owner = owner;
             Width = 760;
@@ -33,7 +35,7 @@ namespace Roda.FeatureDesktops.Games
             Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _body };
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };
             Add(gameName, 24, FontWeights.SemiBold, Text);
-            Add("Looking up game information...", 14, FontWeights.Normal, Dim);
+            Add(AutoTranslate.Text("Looking up game information..."), 14, FontWeights.Normal, Dim);
         }
 
         /// <summary>Replaces what is shown: the page for <paramref name="info"/>, or only <paramref name="why"/> when there is none.</summary>
@@ -43,7 +45,7 @@ namespace Roda.FeatureDesktops.Games
             Add(gameName, 24, FontWeights.SemiBold, Text);
             if (info == null)
             {
-                Add(why, 14, FontWeights.Normal, Dim);
+                Add(AutoTranslate.Text(why), 14, FontWeights.Normal, Dim);
                 return;
             }
             string facts = string.Join(" · ", Array.FindAll(new[] { info.Developers, info.Release, info.Genres }, s => !string.IsNullOrEmpty(s)));
@@ -63,9 +65,9 @@ namespace Roda.FeatureDesktops.Games
                     row.Children.Add(new Image { Source = new BitmapImage(new Uri(url)), Width = 220, Margin = new Thickness(0, 0, 8, 8) });
                 _body.Children.Add(row);
             }
-            if (!string.IsNullOrEmpty(info.Minimum)) Add("Needs", 15, FontWeights.SemiBold, Text, 12);
+            if (!string.IsNullOrEmpty(info.Minimum)) Add(AutoTranslate.Text("Needs"), 15, FontWeights.SemiBold, Text, 12);
             if (!string.IsNullOrEmpty(info.Minimum)) Add(info.Minimum, 13, FontWeights.Normal, Dim, 2);
-            if (info.News.Count > 0) Add("Latest news", 15, FontWeights.SemiBold, Text, 14);
+            if (info.News.Count > 0) Add(AutoTranslate.Text("Latest news"), 15, FontWeights.SemiBold, Text, 14);
             foreach (NewsItem item in info.News)
             {
                 Add(item.Title + " · " + item.Date.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture), 13, FontWeights.SemiBold, Text, 8);
