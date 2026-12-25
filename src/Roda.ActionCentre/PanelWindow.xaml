@@ -205,7 +205,7 @@
                         ToolTip="Timers, stopwatch and alarms">
                     <Grid>
                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconStopwatch}"/>
-                        <Ellipse x:Name="TimersDot" Width="6" Height="6" Fill="{DynamicResource RodaBarAmber}"
+                        <Ellipse x:Name="TimersDot" Width="6" Height="6" Stroke="{DynamicResource RodaBarAmber}"
                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-4,0" Visibility="Collapsed"/>
                     </Grid>
                 </Button>

@@ -188,9 +188,9 @@ namespace Roda.ActionCentre
             if (_block == null) return;
             _tickers.Clear();
 
-            // the rail's stopwatch (2953B): there only while something is going, amber with a dot
+            // the rail's stopwatch (2953B): there only while something is going, amber with a dot, hollow while it is only paused
             TimersButton.SetResourceReference(ForegroundProperty, "RodaBarAmber");
-            TimersDot.Visibility = Visibility.Visible;
+            BarButtonItem.ShowTimersMark(T, TimersButton, TimersDot);
             TimersButton.Visibility = T.AnyActive ? Visibility.Visible : Visibility.Collapsed;
             Roda.Common.IconFrame.SetSelected(TimersButton, T.AnyActive);
 
