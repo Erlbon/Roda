@@ -88,7 +88,7 @@ Status words:
 | Reserve screen space (app bar) | Has | ManagedShell app bar (not re-read 16 Dec) | - |
 | Show desktop | Has | RodaBar, Win+D; a right-click on the button minimises only that screen's windows (659c72f9) | 499, 876 |
 | Window switcher | Has | RodaBar Switch, Window list | - |
-| Auto-hide | Missing | Decided; also "hide only when needed" | 867, 933 |
+| Auto-hide | Part | Built 25 Dec 2026, off at first, not yet seen in a running Roda. "Hide only when needed" is decided, not built | 867, 933 |
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
 | Middle-click new copy, Ctrl+Shift as admin | Part | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. VM 17 Dec (E01): Notepad works, both ways. On a File Explorer window no new window opened, but Roda started a stray explorer.exe (parent Roda, no window), which ran RunOnce and popped up a cmd.exe window. Fixed in code 17 Dec (File Explorer and Store windows now start nothing, also for Shift+Win+N and the administrator line). VM 17 Dec, by keyboard only: Shift+Win+1 on an Explorer window started nothing visible (no cmd window, no new window) while Shift+Win+2 on Notepad opened a second copy; the middle-click itself and the process list are not yet checked, so the row stays Part | 868 |
 | Drag a file over a button | Part | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. VM 17 Dec (E03): the button part works and nothing is dropped. The Show desktop part could not be tried: with the status rail on the right the bar has no Show desktop button (it is a right-click on the Desktop 1 button since 16 Dec), so the drag only works where the bar shows its own foot | 869 |
@@ -99,7 +99,7 @@ Status words:
 | Minimise animation into the button | Missing | Decided | 872 |
 | Win+1..9 | Has | 16 Dec: Win+N brings forward or minimises the Nth button's window, Shift+Win+N starts a new copy; only where Roda owns the Win keys. VM 17 Dec (E08, Roda as the shell): Win+1 brought a window forward and minimised it again, Shift+Win+1 opened a new copy, Win+9 did nothing (tried with Terminal windows) | 903 |
 | Mouse wheel on buttons | Missing | Later | 875 |
-| Re-initialise after Explorer restarts | Has | VM 17 Dec (D05, Roda started by hand beside Explorer): Explorer ended and started again twice, Roda kept running, its bars and window buttons stayed right, Windows' taskbar stayed hidden (window check, no flash in 45 frames 0.3 s apart). Not tried: Roda as the logon shell when Explorer comes back (the shell flag is read once at start, below). Before the test it was judged Part: bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built, and 16 Dec it was judged not small: ManagedShell already sets its taskbar-list window again and hides Explorer's taskbar again, and the shell flag is read once at start (changing it live is a decision). VM test row D05 | 877 |
+| Re-initialise after Explorer restarts | Has | VM 17 Dec (D05, Roda started by hand beside Explorer): Explorer ended and started again twice, Roda kept running, its bars and window buttons stayed right, Windows' taskbar stayed hidden (window check, no flash in 45 frames 0.3 s apart). 25 Dec: the strips of the side panels and a room's own bar were unknown to the new Explorer, and maximised windows went under them until Roda was started again; both now register again (`AppBars.RegisterWithNewExplorer`), and the space was right 4 to 7 s after Explorer's end in the VM. Not tried: Roda as the logon shell when Explorer comes back (the shell flag is read once at start, below). Before the test it was judged Part: bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built, and 16 Dec it was judged not small: ManagedShell already sets its taskbar-list window again and hides Explorer's taskbar again, and the shell flag is read once at start (changing it live is a decision). VM test row D05 | 877 |
 
 ## 5. Notification area and system items
 
@@ -139,7 +139,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Mobile hotspot | Missing | Not decided; only a Settings link | - |
 | Accessibility toggles | Missing | Not decided; only a Settings link | - |
 | Cast (Win+K), project (Win+P) | Has | Windows' own panels open (13 Dec); Roda registers neither key | 902 |
-| Media controls (now playing) | Part | `MediaSessions.cs` on the media desktop only. 19 Dec: a Now Playing item on the menu bar is decided (1927A), not built | 3m, 1927A |
+| Media controls (now playing) | Has | `MediaSessions.cs`: the media desktop, the window bar's pictures (4265A) and, 25 Dec, the Now Playing item on the menu bar, which can be moved to the status panel (1927A), tried in the VM on one screen | 3m, 1927A |
 | Volume and brightness pop-up on the keys | Untested ⚠ | Explorer draws it. 13 Dec: volume up showed nothing, but Roda's volume button was greyed, so not conclusive | 902 |
 | Windows' own Quick Settings panel | Has | Opens with Win+A and `ms-availablenetworks:` (13 Dec); no Roda code | 890 |
 
@@ -244,6 +244,7 @@ RodaPE, none of this starts. Tried in a test VM, Windows build 26200: first with
 | Alt+Tab, Win+Left snap, Windows' virtual desktops, banners and Roda hiding them | first trial | Work |
 | Task View; emoji panel | first trial | Did not appear (Roda holds Win+. itself) |
 | Roda's own desktop menu on the menu bar | built-in start | Did not show, though it did with Explorer as the shell. Fixed 20 Dec (PR #477) |
+| A click on Roda's wallpaper | built-in start, 25 Dec | Put the whole desktop in front of the open programs, every time: the host holds Windows' shell window, so Roda's desktop was an ordinary window. Fixed 25 Dec: Roda keeps it under all others itself |
 
 Not tried: lock and sleep, media keys, several screens, whether a notification shows twice, Windows build 26100.
 
@@ -619,7 +620,7 @@ Most used every day first.
 
 | Order | Row | Card, size |
 | --- | --- | --- |
-| 1 | Auto-hide, then "hide only when needed" | 867, 933, medium |
+| 1 | "Hide only when needed" (auto-hide is built) | 933, medium |
 | 2 | Own tray icon order, dead icons removed | 874, medium |
 | 3 | Bluetooth pairing and connecting | 2362A, - |
 | 4 | Sign for microphone, camera, location in use | 935A, 1926B, small to medium |
@@ -627,7 +628,7 @@ Most used every day first.
 | 6 | "This file is in use", with End task | 918, medium |
 | 7 | Shell-item shortcuts in the Programs menu | 883, small |
 | 8 | Tailscale and headscale in the network item | 3y, medium |
-| 9 | Now Playing on the menu bar | 1927A, small |
+| 9 | Now Playing on the menu bar (built 25 Dec 2026) | 1927A, small |
 | 10 | Minimise animation into the button | 872, medium |
 
 ### Stage D: needs the owner's decision first (7 rows)

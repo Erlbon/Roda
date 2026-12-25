@@ -35,6 +35,7 @@ namespace Roda.ActionCentre
                 case BarObject.Tray: return "Program icons";
                 case BarObject.Search: return "Search";
                 case BarObject.Camera: return "Screen grabber";
+                case BarObject.NowPlaying: return "Now playing";
                 default: return "Brightness";
             }
         }
@@ -54,6 +55,7 @@ namespace Roda.ActionCentre
                 case BarObject.PowerPlan: return "M2.51 17.50 A9.5 9.5 0 0 1 4.94 11.64 M5.64 10.94 A9.5 9.5 0 0 1 11.50 8.51 M12.50 8.51 A9.5 9.5 0 0 1 18.36 10.94 M19.06 11.64 A9.5 9.5 0 0 1 21.49 17.50 M17.2 18 A5.2 5.2 0 1 0 6.8 18 A5.2 5.2 0 1 0 17.2 18 M12 18 L10.39 14.12";
                 // 1643A, 2920A (13 Dec 2026): clipboard outline icon on a 24 grid
                 case BarObject.Clipboard: return "M9 5H7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V7a2 2 0 0 0 -2 -2h-2 M9 3h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1H9a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1z M9 12h6 M9 16h4";
+                case BarObject.NowPlaying: return Roda.Common.StatusIcons.NowPlaying;
                 case BarObject.Keyboard: return "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
                 // 2553A (10 Dec 2026): the panel's three buttons, the same drawings as IconLightDark, IconStopwatch and
                 // IconBellOff in PanelWindow.xaml
