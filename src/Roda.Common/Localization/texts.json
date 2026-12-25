@@ -5055,6 +5055,7 @@
   "Roda has taken the place of Windows' own desktop and taskbar. Without an answer Explorer comes back now, and is your desktop again from the next sign-in.": "Roda har tatt plassen til Windows' eget skrivebord og oppgavelinje. Uten svar kommer Utforsker tilbake nå, og er skrivebordet ditt igjen fra neste pålogging.",
   "Seconds left: {0}": "Sekunder igjen: {0}",
   "Keep Roda": "Behold Roda",
+  "Explorer is your desktop until you sign out. At the next sign-in Roda is your desktop again and asks again, because the setting could not be changed:": "Utforsker er skrivebordet ditt til du logger av. Ved neste pålogging er Roda skrivebordet ditt igjen og spør på nytt, fordi innstillingen ikke kunne endres:",
   "Explorer is your desktop again": "Utforsker er skrivebordet ditt igjen",
   "Roda is no longer your desktop. To get it back: open Roda from the Start menu, then Roda's settings, Starting Roda, Roda as your desktop.": "Roda er ikke skrivebordet ditt lenger. Slik får du den tilbake: åpne Roda fra Start-menyen, så Rodas innstillinger, Når Roda starter, Roda som skrivebordet ditt.",
   "Roda is no longer your desktop. To get it back, pick Roda as your desktop under Starting Roda.": "Roda er ikke skrivebordet ditt lenger. For å få den tilbake velger du Roda som skrivebordet ditt under Når Roda starter.",

@@ -145,12 +145,10 @@ namespace Roda
             bool besideExplorer = WindowsAppsHost.AnotherShell();
             bool logon = !besideExplorer && !HasArg(args, "restart");
 
-            if (logon && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0)
-            {
-                Log("Shift held at logon: Explorer started instead of Roda.");
-                StartExplorer();
-                return true;
-            }
+            bool shift = logon && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+            if (shift) Log("Shift held at logon: Explorer instead of Roda.");
+            if (WatchdogRule.StopsForExplorer(shift, StartExplorer)) return true;
+            if (shift) Log("Explorer did not become the desktop: Roda starts after all.");
 
             if (IsWatching)
             {
@@ -227,7 +225,7 @@ namespace Roda
                     }
                     Log($"Could not start Roda again ({ex.Message}): Explorer started.");
                     SignInHistory.RecordExplorer(history);
-                    if (StartExplorer() && NotKept) ExplorerFromNowOn();
+                    if (StartExplorer() && WatchdogRule.GivesWayForGood(_keep, endedOnPurpose: false)) ExplorerFromNowOn();
                     return false;
                 }
             }
@@ -329,14 +327,19 @@ namespace Roda
                 }
                 else if (WindowsAppsHost.AnotherShell()) return 0;   // another shell (Explorer) is running
 
-                if (step == WatchdogStep.Explorer && NotKept)
+                if (step == WatchdogStep.Explorer)
                 {
-                    Log("Nobody has said yes to Roda yet: Explorer, not the rescue panel.");
-                    if (StartExplorer())
+                    if (WatchdogRule.GivesWayForGood(_keep, onPurpose))
                     {
-                        ExplorerFromNowOn();
-                        return 0;
+                        Log("Nobody has said yes to Roda yet: Explorer, not the rescue panel.");
+                        if (StartExplorer())
+                        {
+                            ExplorerFromNowOn();
+                            return 0;
+                        }
                     }
+                    explorer.TakeBack();
+                    _keep = KeepAnswer.NotAsked;   // closes the question; the next sign-in asks again
                 }
 
                 bool safe = step == WatchdogStep.Safe;
@@ -371,8 +374,6 @@ namespace Roda
             }
         }
 
-        private static bool NotKept => _keep is KeepAnswer.Waiting or KeepAnswer.Explorer;
-
         /// <summary>1860C: asks once Roda takes clicks, or after half a minute without. On a thread of its own, so that a Roda
         /// that ends meanwhile is started again as always.</summary>
         private static void AskToKeepRoda(Func<int> roda)
@@ -385,12 +386,12 @@ namespace Roda
                 {
                     var waited = Stopwatch.StartNew();
                     while (waited.Elapsed < UpWait && !(HangProbe.IsListening(roda()) && HangProbe.Answers(roda(), ProbeTimeoutMs, true, out _))) Thread.Sleep(250);
-                    while ((answer = KeepRodaQuestion.Ask()) == KeepAnswer.Waiting)
+                    while ((answer = KeepRodaQuestion.Ask(() => _keep == KeepAnswer.NotAsked)) == KeepAnswer.Waiting)
                     {
                         SpinWait.SpinUntil(() => SessionIsEnding, TimeSpan.FromSeconds(10));
                         WaitUntilCalledOff();
                     }
-                    if (answer == KeepAnswer.Keep) LogonShell.Keep(Registry.CurrentUser);
+                    if (answer == KeepAnswer.Keep && !LogonShell.Keep(Registry.CurrentUser)) Log("\"Keep Roda\" could not be written down: Roda stays, and the next sign-in asks again.");
                 }
                 catch (Exception ex)
                 {
@@ -398,6 +399,7 @@ namespace Roda
                     answer = KeepAnswer.Explorer;
                 }
                 Log($"Keep Roda as your shell: {answer}.");
+                if (_keep == KeepAnswer.NotAsked) return;   // withdrawn
                 _keep = answer;
                 if (answer != KeepAnswer.Explorer) return;
                 ExplorerRequest.Make();
@@ -415,6 +417,8 @@ namespace Roda
             catch (Exception ex)
             {
                 Log($"Explorer could not be made the shell again: {ex.Message}");
+                System.Windows.Forms.MessageBox.Show(T("Explorer is your desktop until you sign out. At the next sign-in Roda is your desktop again and asks again, because the setting could not be changed:")
+                    + "\r\n\r\n" + ex.Message, "Roda", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Warning);
                 return;
             }
             string title = T("Explorer is your desktop again");
@@ -539,9 +543,24 @@ namespace Roda
             CloseHandle(process);
         }
 
+        /// <summary>The windows that a Roda ended by force left hidden on the screens' desktops come back. Before Explorer starts,
+        /// while Windows' app host still answers for them; on a thread of its own, so that nothing here can keep Explorer waiting.</summary>
+        private static void GiveWindowsBack()
+        {
+            var giving = new Thread(() =>
+            {
+                try { Roda.FeatureDesktops.ScreenDesktopManager.GiveBack(Roda.MenuBarExtensions.MenuBarExtensionsShellExtension.ScreenDesktopPath); }
+                catch (Exception ex) { Log($"Hidden windows could not be given back: {ex.Message}"); }
+            }) { IsBackground = true };
+            giving.SetApartmentState(ApartmentState.STA);
+            giving.Start();
+            giving.Join(TakeOverWait);
+        }
+
         /// <summary>True when Explorer is the desktop afterwards.</summary>
         internal static bool StartExplorer()
         {
+            GiveWindowsBack();
             try
             {
                 // With no shell window, Explorer started without arguments becomes the shell (taskbar and desktop).

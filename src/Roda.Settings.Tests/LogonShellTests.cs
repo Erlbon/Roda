@@ -35,7 +35,10 @@ namespace Roda.Settings.Tests
             LogonShell.SetRoda(_user, Exe);
             Assert.True(LogonShell.IsRoda(_user));
             Assert.True(LogonShell.MustAsk(_user));   // and again at the next sign-in, after a sign-out with no answer
-            LogonShell.Keep(_user);
+            using (RegistryKey locked = Registry.CurrentUser.OpenSubKey(_path)) Assert.False(LogonShell.Keep(locked));
+            Assert.True(LogonShell.MustAsk(_user));   // it could not be written: Roda stays the shell, and is asked about again
+            Assert.True(LogonShell.IsRoda(_user));
+            Assert.True(LogonShell.Keep(_user));
             Assert.False(LogonShell.MustAsk(_user));
             Assert.Equal("\"" + Exe + "\"", Shell);
         }

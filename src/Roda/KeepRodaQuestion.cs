@@ -8,20 +8,10 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Roda.Common;
 
 namespace Roda
 {
-    internal enum KeepAnswer
-    {
-        /// <summary>Not the first sign-in, or answered at an earlier one.</summary>
-        NotAsked,
-        /// <summary>No answer yet, or Windows closed the question because the session is ending.</summary>
-        Waiting,
-        Keep,
-        /// <summary>Explorer, chosen or because the minute ran out.</summary>
-        Explorer
-    }
-
     internal sealed class KeepRodaQuestion : Form
     {
         private const int CountSeconds = 60;
@@ -32,14 +22,15 @@ namespace Roda
         private KeepAnswer _answer = KeepAnswer.Waiting;
 
         /// <summary>Shows the question and waits for the answer.</summary>
-        internal static KeepAnswer Ask()
+        /// <param name="withdrawn">Asked every second: the question closes with no answer (NotAsked).</param>
+        internal static KeepAnswer Ask(Func<bool> withdrawn)
         {
-            using var question = new KeepRodaQuestion();
+            using var question = new KeepRodaQuestion(withdrawn);
             question.ShowDialog();
             return question._answer;
         }
 
-        private KeepRodaQuestion()
+        private KeepRodaQuestion(Func<bool> withdrawn)
         {
             Text = "Roda";
             StartPosition = FormStartPosition.CenterScreen;
@@ -67,13 +58,19 @@ namespace Roda
             Controls.Add(body);
 
             ShowCount();
-            _timer.Tick += (_, _) => { if (--_left <= 0) Done(KeepAnswer.Explorer); else ShowCount(); };
+            _timer.Tick += (_, _) =>
+            {
+                if (withdrawn()) Done(KeepAnswer.NotAsked);
+                else if (--_left <= 0) Done(KeepAnswer.Explorer);
+                else ShowCount();
+            };
             FormClosed += (_, _) => _timer.Dispose();
             FormClosing += (_, e) =>
             {
                 if (e.CloseReason == CloseReason.WindowsShutDown) _answer = KeepAnswer.Waiting;
                 else if (_answer == KeepAnswer.Waiting) e.Cancel = true;   // Alt+F4 is no answer
             };
+            Activated += (_, _) => ActiveControl = null;   // a Space or Enter meant for another window must not answer; Tab goes to the buttons
             Shown += (_, _) =>
             {
                 _timer.Start();

@@ -4,6 +4,7 @@
 // takes the user's registry (Registry.CurrentUser), so that tests use a key of their own.
 using System;
 using System.IO;
+using System.Security;
 using Microsoft.Win32;
 
 namespace Roda.Common
@@ -43,7 +44,16 @@ namespace Roda.Common
 
         public static bool MustAsk(RegistryKey user) => IsRoda(user) && Noted(user, AskKeep);
 
-        public static void Keep(RegistryKey user) => Note(user, AskKeep, false);
+        /// <summary>False when it cannot be written: the next sign-in then asks again.</summary>
+        public static bool Keep(RegistryKey user)
+        {
+            try
+            {
+                Note(user, AskKeep, false);
+                return true;
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException || e is SecurityException || e is IOException) { return false; }
+        }
 
         public static bool WasNotKept(RegistryKey user) => Noted(user, WentBack);
 
