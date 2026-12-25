@@ -380,6 +380,13 @@ namespace Roda.DynamicDesktop
         {
             if (_settings.DesktopBackgroundType == Settings.SolidColour) return GetRodaBackgroundBrush_Color();
 
+            // 1853A: a picture of its own on each screen, until the first ones are chosen the usual background
+            if (_settings.DesktopBackgroundType == Settings.SlideshowType)
+            {
+                Brush slides = GetRodaBackgroundBrush_Slides();
+                if (slides != null) return slides;
+            }
+
             // 1995D 2032: Roda's wheel through the day, while it is on (its picture fills the screen)
             string wheel = _desktopManager.Wheel?.DrawnPicture;
             if (!string.IsNullOrEmpty(wheel))
@@ -400,6 +407,44 @@ namespace Roda.DynamicDesktop
                 default:
                     return GetRodaBackgroundBrush_Windows(area);
             }
+        }
+
+        /// <summary>1853A: each screen's picture fills that screen (cropped, not stretched), all in one brush over the whole desktop.
+        /// A picture that cannot be read leaves its screen the plain colour.</summary>
+        private Brush GetRodaBackgroundBrush_Slides()
+        {
+            string[] pictures = _desktopManager.Wheel?.SlidePictures;
+            if (pictures == null || pictures.All(p => p == null)) return null;
+            return SlidesBrush(pictures, System.Windows.Forms.Screen.AllScreens.Select(s => s.Bounds).ToArray(), SystemInformation.VirtualScreen);
+        }
+
+        internal static Brush SlidesBrush(string[] pictures, System.Drawing.Rectangle[] screens, System.Drawing.Rectangle all)
+        {
+            var group = new DrawingGroup();
+            for (int i = 0; i < screens.Length; i++)
+            {
+                string picture = pictures[i % pictures.Length];
+                if (picture == null) continue;
+                System.Drawing.Rectangle bounds = screens[i];
+                try
+                {
+                    BitmapImage image = DecodeWallpaper(new Uri(picture, UriKind.Absolute), true, bounds.Size);
+                    double scale = Math.Max((double)bounds.Width / image.PixelWidth, (double)bounds.Height / image.PixelHeight);
+                    double width = image.PixelWidth * scale, height = image.PixelHeight * scale;
+                    var screen = new Rect(bounds.X - all.X, bounds.Y - all.Y, bounds.Width, bounds.Height);
+                    var one = new DrawingGroup { ClipGeometry = new RectangleGeometry(screen) };
+                    one.Children.Add(new ImageDrawing(image, new Rect(screen.X + (screen.Width - width) / 2, screen.Y + (screen.Height - height) / 2, width, height)));
+                    group.Children.Add(one);
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Warning($"Desktop: the slideshow picture {picture} could not be loaded: {ex.Message}");
+                }
+            }
+
+            var brush = new DrawingBrush(group) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, all.Width, all.Height), Stretch = Stretch.Fill };
+            brush.Freeze();
+            return brush;
         }
 
         private Brush GetRodaBackgroundBrush_Windows(System.Drawing.Size area)
@@ -570,10 +615,18 @@ namespace Roda.DynamicDesktop
         {
             if (_desktopManager.ShellWindow == null) return;
             Brush old = pictureLayer.Background;
-            ReloadBackground(() => FadeFrom(old));   // 2833: the new picture is made off the UI thread
+            ReloadBackground(() => FadeFrom(old, 60));   // 2833: the new picture is made off the UI thread
         }
 
-        private void FadeFrom(Brush old)
+        /// <summary>1853A: the slideshow's next pictures fade in over two seconds.</summary>
+        public void ShowSlides()
+        {
+            if (_desktopManager.ShellWindow == null) return;
+            Brush old = pictureLayer.Background;
+            ReloadBackground(() => FadeFrom(old, 2));
+        }
+
+        private void FadeFrom(Brush old, int seconds)
         {
             if (old == null || ReferenceEquals(old, pictureLayer.Background)) return;
 
@@ -581,7 +634,7 @@ namespace Roda.DynamicDesktop
             fadeLayer.Background = old;
             fadeLayer.Opacity = 1;
             fadeLayer.Visibility = Visibility.Visible;
-            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(60));
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(seconds));
             System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(fade, 10);   // a slow fade needs few frames
             fade.Completed += (s, e) =>
             {

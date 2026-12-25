@@ -1242,6 +1242,8 @@ namespace Roda
 
 #if !RODAPE
             cboDesktopBackgroundType.Items.Add(new ComboBoxItem { Name = Settings.SolidColour, Content = "Solid colour" });   // 1854A
+            cboDesktopBackgroundType.Items.Add(new ComboBoxItem { Name = Settings.SlideshowType, Content = "Slideshow" });   // 1853A
+            buildSlideshowPanel();
 #endif
             if (cboDesktopBackgroundType.Items.Count == 1) desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
             selectBackgroundType();
@@ -1265,6 +1267,7 @@ namespace Roda
             ComboBox styles = type?.Tag == rodaImageBackgroundStackPanel ? cboRodaBackgroundStyle : cboWindowsBackgroundStyle;
             bool edges = (styles.SelectedItem as ComboBoxItem)?.Tag is RodaWallpaperStyle.Fit or RodaWallpaperStyle.Center;
             backgroundColourStackPanel.Visibility = type?.Name == Settings.SolidColour || edges ? Visibility.Visible : Visibility.Collapsed;
+            showSlideshowPanel(type?.Name == Settings.SlideshowType);
             backgroundColourSwatch.Background = new System.Windows.Media.SolidColorBrush(WindowsWallpaper.Colour());
 #endif
         }

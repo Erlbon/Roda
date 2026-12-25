@@ -1,5 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Roda.Common;
 using Roda.DynamicDesktop.Wallpaper;
 using Xunit;
@@ -368,5 +373,145 @@ namespace Roda.Settings.Tests
         }
 
         private static DateTime At(int hour, int minute, int second) => new DateTime(2026, 12, 7, hour, minute, second);
+
+        // 1853A: a slideshow from a folder
+        private static readonly string[] Five = { "a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg" };
+
+        [Fact]
+        public void A_slideshow_gives_each_screen_a_different_picture_in_order_skips_unreadable_ones_and_goes_round()
+        {
+            var order = new SlideshowOrder(shuffle: false);
+            Assert.Equal(new[] { "a.jpg", "b.jpg", "c.jpg" }, order.Next(Five, 3, _ => true));
+            Assert.Equal(new[] { "d.jpg", "e.jpg", "a.jpg" }, order.Next(Five, 3, _ => true));
+            Assert.Equal(new[] { "a.jpg", "c.jpg", "d.jpg" }, new SlideshowOrder(false).Next(Five, 3, p => p != "b.jpg"));
+            Assert.Equal(new[] { "a.jpg", "b.jpg", "a.jpg" }, new SlideshowOrder(false).Next(new[] { "a.jpg", "b.jpg" }, 3, _ => true));
+            Assert.All(new SlideshowOrder(false).Next(Five, 2, _ => false), p => Assert.Null(p));
+        }
+
+        [Fact]
+        public void A_shuffled_slideshow_shows_every_picture_once_before_any_comes_again()
+        {
+            var order = new SlideshowOrder(shuffle: true, new Random(7));
+            var four = new[] { "a.jpg", "b.jpg", "c.jpg", "d.jpg" };
+            var shown = new List<string>();
+            for (int i = 0; i < 8; i++) shown.Add(order.Next(four, 1, _ => true)[0]);
+            Assert.Equal(four, shown.Take(4).OrderBy(p => p));
+            Assert.Equal(four, shown.Skip(4).OrderBy(p => p));
+            Assert.NotEqual(shown[3], shown[4]);
+        }
+
+        [Fact]
+        public void The_slideshow_folder_is_the_folder_itself_with_readable_pictures_only()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "roda-slideshow-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(folder, "sub"));
+                var png = new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgr32, null, new byte[16], 8)));
+                using (var stream = File.Create(Path.Combine(folder, "b.PNG"))) png.Save(stream);
+                byte[] whole = File.ReadAllBytes(Path.Combine(folder, "b.PNG"));
+                File.WriteAllBytes(Path.Combine(folder, "cut.png"), whole.Take(whole.Length / 2).ToArray());
+                File.WriteAllText(Path.Combine(folder, "a.jpg"), "not a picture");
+                File.WriteAllText(Path.Combine(folder, "notes.txt"), "");
+                File.Copy(Path.Combine(folder, "b.PNG"), Path.Combine(folder, "sub", "d.png"));
+
+                Assert.Equal(new[] { "a.jpg", "b.PNG", "cut.png" }, SlideshowFolder.Pictures(folder).Select(Path.GetFileName));
+                Assert.True(SlideshowFolder.CanRead(Path.Combine(folder, "b.PNG")));
+                Assert.False(SlideshowFolder.CanRead(Path.Combine(folder, "a.jpg")));
+                Assert.False(SlideshowFolder.CanRead(Path.Combine(folder, "cut.png")));
+                Assert.Empty(SlideshowFolder.Pictures(Path.Combine(folder, "gone")));
+                Assert.Empty(SlideshowFolder.Pictures(null));
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
+        private static readonly string[] Three = { "a.jpg", "b.jpg", "c.jpg" };
+
+        [Fact]
+        public async Task A_slideshow_beside_Explorer_sets_a_picture_on_each_screen_and_brings_back_the_picture_from_before()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false, SlideshowFolder = "x" };
+            using var service = windows.Start(settings, asShell: false);
+            var set = new List<string[]>();
+            service.Screens = () => 2;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.SetOnScreens = p => { set.Add(p); windows.Named = p[0]; };
+
+            settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            await service.SlidesChanging;
+            Assert.Equal(new[] { "a.jpg", "b.jpg" }, set[0]);
+            Assert.Equal(Mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
+
+            service.ListPictures = _ => Array.Empty<string>();   // a stick taken out: what stands stays
+            await service.ChangeSlides();
+            Assert.Single(set);
+            service.ListPictures = _ => Three;
+            await service.ChangeSlides();
+            Assert.Equal(new[] { "c.jpg", "a.jpg" }, set[1]);
+            service.CheckPicked();
+            Assert.Equal(RodaSettings.SlideshowType, settings.DesktopBackgroundType);
+
+            settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+            windows.Shows(Mine);
+            Assert.Null(settings.WallpaperBefore);
+        }
+
+        [Fact]
+        public async Task A_picture_picked_in_Windows_ends_the_slideshow_and_stays()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false, SlideshowFolder = "x" };
+            using var service = windows.Start(settings, asShell: false);
+            service.Screens = () => 1;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.SetOnScreens = p => windows.Named = p[0];
+            settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            await service.SlidesChanging;
+
+            windows.Named = Another;
+            service.CheckPicked();
+            Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+            Assert.Equal(Another, windows.Named);
+            service.CheckPicked();
+            Assert.Null(settings.WallpaperBefore);
+        }
+
+        [Fact]
+        public async Task As_the_shell_the_slideshow_hands_its_pictures_to_Roda_s_desktop_and_keeps_them_when_the_folder_is_gone()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = true, SlideshowFolder = "x" };
+            using var service = windows.Start(settings, asShell: true);
+            int drawn = 0;
+            service.DrawSlides = () => drawn++;
+            service.Screens = () => 3;
+            service.ListPictures = _ => Three;
+            service.CanRead = p => p != "b.jpg";
+
+            settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            await service.SlidesChanging;
+            Assert.Equal(new[] { "a.jpg", "c.jpg", "a.jpg" }, service.SlidePictures);
+            Assert.Equal(1, drawn);
+
+            service.ListPictures = _ => Array.Empty<string>();
+            await service.ChangeSlides();
+            service.CanRead = _ => false;
+            service.ListPictures = _ => Three;
+            await service.ChangeSlides();
+            Assert.Equal(new[] { "a.jpg", "c.jpg", "a.jpg" }, service.SlidePictures);
+            Assert.Equal(1, drawn);
+
+            Assert.False(settings.WheelShows(asShell: true));   // the wheel is kept under it, and comes back
+            settings.PickWheel();
+            Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+            Assert.True(settings.WheelShows(asShell: true));
+        }
     }
 }

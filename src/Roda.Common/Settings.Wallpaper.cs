@@ -45,14 +45,38 @@ namespace Roda.Common
         // 1854A: the DesktopBackgroundType of a solid colour, and of what Windows shows. The colour itself is Windows' own.
         public const string SolidColour = "colorWallpaper", WindowsBackground = "windowsDefaultBackground";
 
-        /// <summary>The wheel is the wallpaper now: it is on, and no solid colour lies over it.</summary>
-        public bool WheelShows(bool asShell) => DayCycle.IsOn(WheelWallpaper, asShell) && DesktopBackgroundType != SolidColour;
+        // 1853A: the DesktopBackgroundType of a slideshow from a folder. Like a solid colour it lies over the wheel, which is kept.
+        public const string SlideshowType = "slideshow";
 
-        /// <summary>Turns the wheel on; a solid colour gives way.</summary>
+        private string _slideshowFolder;
+        public string SlideshowFolder
+        {
+            get => _slideshowFolder;
+            set => Set(ref _slideshowFolder, value);
+        }
+
+        private int _slideshowMinutes = 10;
+        public int SlideshowMinutes
+        {
+            get => _slideshowMinutes;
+            set => Set(ref _slideshowMinutes, System.Math.Max(1, value));
+        }
+
+        private bool _slideshowShuffle;
+        public bool SlideshowShuffle
+        {
+            get => _slideshowShuffle;
+            set => Set(ref _slideshowShuffle, value);
+        }
+
+        /// <summary>The wheel is the wallpaper now: it is on, and no solid colour or slideshow lies over it.</summary>
+        public bool WheelShows(bool asShell) => DayCycle.IsOn(WheelWallpaper, asShell) && DesktopBackgroundType != SolidColour && DesktopBackgroundType != SlideshowType;
+
+        /// <summary>Turns the wheel on; a solid colour or a slideshow gives way.</summary>
         public void PickWheel()
         {
             WheelWallpaper = true;
-            if (DesktopBackgroundType == SolidColour) DesktopBackgroundType = WindowsBackground;
+            if (DesktopBackgroundType == SolidColour || DesktopBackgroundType == SlideshowType) DesktopBackgroundType = WindowsBackground;
         }
 
         #endregion

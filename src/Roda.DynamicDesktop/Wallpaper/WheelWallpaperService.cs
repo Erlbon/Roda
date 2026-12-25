@@ -23,7 +23,7 @@ namespace Roda.DynamicDesktop.Wallpaper
     /// wheel too, is back when the colour goes.
     /// Every change is logged; taking over, giving back and stopping are told in the action centre.
     /// </summary>
-    public sealed class WheelWallpaperService : IDisposable
+    public sealed partial class WheelWallpaperService : IDisposable
     {
         /// <summary>Posts an action-centre alert (set by Program.cs): key, title, message, button text, button action.
         /// Returns false while the action centre is not there yet.</summary>
@@ -79,16 +79,18 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (_started) return;
             _started = true;
             _colour = _settings.DesktopBackgroundType == Settings.SolidColour;
+            _slides = _settings.DesktopBackgroundType == Settings.SlideshowType;
             _lastSeen = Chosen();
             _clock.ShareChanged += ShareChanged;
             _settings.PropertyChanged += Settings_PropertyChanged;
             SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
             _watch = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
-            _watch.Tick += (s, e) => { CheckPicked(); LookAtBrightness(); };
+            _watch.Tick += (s, e) => { CheckPicked(); LookAtBrightness(); ChangeSlidesWhenDue(); };
             _watch.Start();
             ShellLogger.Info($"WheelWallpaper: {(IsOn ? "on" : "off")}, {DayCycle.ShareName(_clock.Share)}, {(DrawsItself() ? "Roda draws it" : "Windows shows it")}; Windows' wallpaper is {_lastSeen}");
             if (!_asShell) CatchUp();
             if (IsOn) Apply(tookOver: true);
+            if (_slides) StartSlides();
             LookAtBrightness();
         }
 
@@ -160,7 +162,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// user's own picture, seen as the wheel or the colour takes over.</summary>
         private void KeepBefore(string now, bool tookOver)
         {
-            if (string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now)) return;
+            if (string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now) || IsSlide(now)) return;
             if (!string.IsNullOrEmpty(_settings.WallpaperBefore) && !(tookOver && IsUsers(now))) return;
             _settings.WallpaperBefore = WindowsWallpaper.Before(now);
             ShellLogger.Info($"WheelWallpaper: kept Windows' wallpaper before the wheel: {_settings.WallpaperBefore}");
@@ -270,10 +272,16 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 case nameof(Settings.WheelWallpaper):
                     if (IsOn) Apply(tookOver: true);
-                    else if (!WheelTicked) TurnOff();   // on, but a colour lies over it: it comes when the colour goes
+                    else if (!WheelTicked && !(_slides && !DrawsItself())) TurnOff();   // on, but a colour lies over it: it comes when the colour goes. Under a slideshow beside Explorer Windows shows its pictures: the one from before comes back when it ends
                     break;
                 case nameof(Settings.DesktopBackgroundType):
+                    SlidesOnOrOff();
                     ColourOnOrOff();
+                    break;
+                case nameof(Settings.SlideshowFolder):
+                case nameof(Settings.SlideshowMinutes):
+                case nameof(Settings.SlideshowShuffle):
+                    SlideshowSettingChanged(e.PropertyName);
                     break;
                 case nameof(Settings.Theme):
                 case nameof(Settings.WheelPictures):
@@ -312,6 +320,11 @@ namespace Roda.DynamicDesktop.Wallpaper
             try
             {
                 if (!_told && !_asShell) CatchUp();
+                if (_slides)
+                {
+                    CheckSlidesPicked();
+                    return;
+                }
                 if (!IsOn && !_colour)
                 {
                     LetGo();
@@ -367,6 +380,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             _settings.PropertyChanged -= Settings_PropertyChanged;
             SystemEvents.UserPreferenceChanged -= UserPreferenceChanged;
             _watch?.Stop();
+            _slideTimer?.Stop();
         }
     }
 
@@ -470,15 +484,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                 {
                     wallpaper.SetPosition(DesktopWallpaperPosition.Fill);
                     wallpaper.SetWallpaper(null, path);
-                    // Windows may leave the registry's record at the old picture; programs that read it (W11PPI's panel,
-                    // which draws on that picture, 2025D) must see the new one
-                    if (!DayCycle.SamePath(Registry.GetValue(DesktopKey, "WallPaper", "") as string, path))
-                    {
-                        Registry.SetValue(DesktopKey, "WallPaper", path);
-                        Registry.SetValue(DesktopKey, "WallpaperStyle", "10");
-                        Registry.SetValue(DesktopKey, "TileWallpaper", "0");
-                        ShellLogger.Info($"WheelWallpaper: wrote HKCU\\Control Panel\\Desktop WallPaper = {path} (Windows had left the old name)");
-                    }
+                    KeepRegistryAt(path);
                     return;
                 }
                 finally
@@ -493,6 +499,51 @@ namespace Roda.DynamicDesktop.Wallpaper
             Registry.SetValue(DesktopKey, "WallpaperStyle", "10");
             Registry.SetValue(DesktopKey, "TileWallpaper", "0");
             SetOld(path);
+        }
+
+        /// <summary>1853A: a picture for each screen (the first picture for the first screen and so on; they come round again when
+        /// there are fewer pictures), filling it. A null entry leaves its screen as it is.</summary>
+        public static void SetOnMonitors(string[] pictures)
+        {
+            try
+            {
+                var wallpaper = (IDesktopWallpaper)new DesktopWallpaperClass();
+                try
+                {
+                    wallpaper.SetPosition(DesktopWallpaperPosition.Fill);
+                    uint count = wallpaper.GetMonitorDevicePathCount();
+                    for (uint i = 0; i < count; i++)
+                    {
+                        string picture = pictures[i % pictures.Length];
+                        if (picture != null) wallpaper.SetWallpaper(wallpaper.GetMonitorDevicePathAt(i), picture);
+                    }
+                    foreach (string picture in pictures)
+                    {
+                        if (picture == null) continue;
+                        KeepRegistryAt(picture);
+                        break;
+                    }
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(wallpaper);
+                }
+            }
+            catch (Exception e)
+            {
+                ShellLogger.Warning($"WheelWallpaper: the slideshow's pictures could not be set: {e.Message}");
+            }
+        }
+
+        // Windows may leave the registry's record at the old picture; programs that read it (W11PPI's panel,
+        // which draws on that picture, 2025D) must see the new one
+        private static void KeepRegistryAt(string path)
+        {
+            if (DayCycle.SamePath(Registry.GetValue(DesktopKey, "WallPaper", "") as string, path)) return;
+            Registry.SetValue(DesktopKey, "WallPaper", path);
+            Registry.SetValue(DesktopKey, "WallpaperStyle", "10");
+            Registry.SetValue(DesktopKey, "TileWallpaper", "0");
+            ShellLogger.Info($"WheelWallpaper: wrote HKCU\\Control Panel\\Desktop WallPaper = {path} (Windows had left the old name)");
         }
 
         /// <summary>The picture before the wheel, with its own style.</summary>

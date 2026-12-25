@@ -104,6 +104,8 @@ namespace Roda.DynamicDesktop.Services
             {
                 DrawsItself = () => ShellWindow != null,
                 Draw = path => DesktopWindow?.ShowWheel(),
+                DrawSlides = () => DesktopWindow?.ShowSlides(),
+                FullScreenApp = () => _shellManager.FullScreenHelper.FullScreenApps.Count > 0,
             };
         }
 
@@ -559,6 +561,7 @@ namespace Roda.DynamicDesktop.Services
 
         private void ScreensChanged(object sender, WindowManagerEventArgs e)
         {
+            Wheel?.ScreensChanged();
             if (e.Reason == WindowManagerEventReason.DpiChange)
             {
                 // treat dpi change as display change
