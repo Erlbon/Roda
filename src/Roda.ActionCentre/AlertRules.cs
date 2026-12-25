@@ -5,7 +5,7 @@ using System.Globalization;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// The thresholds and colours Erlend decided (1769-1771). Pure functions: a reading goes in, an alert (or null =
+    /// The thresholds and colours the owner decided (1769-1771). Pure functions: a reading goes in, an alert (or null =
     /// nothing to say) comes out. Urgency is set separately from colour (1771); red disk and red CPU are urgent and may
     /// toast over a fullscreen app (1774), the others are not and may not.
     /// </summary>

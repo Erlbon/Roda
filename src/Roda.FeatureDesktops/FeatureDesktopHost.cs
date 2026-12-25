@@ -563,7 +563,7 @@ namespace Roda.FeatureDesktops
                 IntPtr large = LargeOf(d);
                 bool? playing = null;
                 string path = Native.ProgramPath(hwnd, out _);
-                MediaSession s = _media?.Snapshot.FirstOrDefault(x => path != null && OnePlayer.Belongs(x.AppId, path, _programs) && (x.Playing || x.Paused));
+                Roda.Common.MediaSession s = _media?.Snapshot.FirstOrDefault(x => path != null && OnePlayer.Belongs(x.AppId, path, _programs) && (x.Playing || x.Paused));
                 if (s != null) playing = s.Playing;
                 string state = ProgramFigures.StateLine(new ProgramState
                 {
@@ -667,7 +667,7 @@ namespace Roda.FeatureDesktops
             foreach (MenuItem item in KindItems(deviceName)) menu.Items.Add(item);
         }
 
-        /// <summary>3931 (21 Dec 2026, Erlend): one screen's room choices, or the room's own menu where it already is one;
+        /// <summary>3931 (21 Dec 2026, the owner): one screen's room choices, or the room's own menu where it already is one;
         /// opened from the room button on the screen's line in the desktop button's list.</summary>
         public void FillRooms(ItemsControl menu, string deviceName)
         {

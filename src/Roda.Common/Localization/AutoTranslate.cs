@@ -1,4 +1,4 @@
-// Roda addition (7 Dec 2026, Erlend: "please finish translation or set default language to english for testing. this
+// Roda addition (7 Dec 2026, the owner: "please finish translation or set default language to english for testing. this
 // half-norwegian version is driving me nuts"). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;

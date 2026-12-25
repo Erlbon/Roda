@@ -18,7 +18,7 @@ namespace Roda.Common.WindowsSettings
         public const string WindowsToolsId = "windowstools";
         public const string WindowsUpdateId = "windowsupdate";
 
-        /// <summary>A new install's pins (2047A: Erlend, "keep control panel and windows update pinned on top to
+        /// <summary>A new install's pins (2047A: the owner, "keep control panel and windows update pinned on top to
         /// start with").</summary>
         public static readonly string[] DefaultPins = { ControlPanelId, WindowsUpdateId };
 

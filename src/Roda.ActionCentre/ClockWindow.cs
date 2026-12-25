@@ -16,7 +16,7 @@ using System.Windows.Threading;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// The clock's window (3100, 14 Dec 2026, Erlend: "a mockup of what is shown when unfolded. On the side of that, we
+    /// The clock's window (3100, 14 Dec 2026, the owner: "a mockup of what is shown when unfolded. On the side of that, we
     /// want an easy to use picker to change the options"): the time on the bar and the block's clock as they look on the
     /// left, what each shows on the right. Every choice is saved and shows at once.
     /// </summary>

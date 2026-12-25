@@ -4,7 +4,7 @@
 // covers it and it is there again when the game closes (2239A). The selected game's backdrop large with its logo, its
 // line under it (last played, play time, size, Play and the rest), and the wide pictures in a row (2237B). One click
 // selects, Play, a double click or Enter starts (2240B). Pictures only from Steam's own cache; a drawn card where there
-// is none (2248A). Until a game is picked the Games poster is the startup screen over the games (Erlend, 11 Dec 2026).
+// is none (2248A). Until a game is picked the Games poster is the startup screen over the games (the owner, 11 Dec 2026).
 
 using System;
 using System.Collections.Generic;

@@ -1,5 +1,5 @@
 // Roda addition (12 Dec 2026, the outcome of cards 2790-2799). Licensed under the Apache License 2.0, like the rest of
-// this tree. Erlend closed the icon work with today's set, drawn thin ("They work"; "build the thin set"): the icons on
+// this tree. The owner closed the icon work with today's set, drawn thin ("They work"; "build the thin set"): the icons on
 // the bars and in the action centre keep their drawings and get one thin line. The desktop build only; RodaPE keeps
 // its own bars, so there every icon keeps the line it had.
 using System;
