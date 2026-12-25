@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using ManagedShell.Common.Logging;
 using Roda.AppGrabber;
 using Roda.Common.Loading;
 using Roda.Common.Localization;
@@ -192,9 +193,17 @@ namespace Roda.Programs
             var reading = _installed;
             icon.Source = await Task.Run(async () =>
             {
-                var installed = await reading;
-                var (file, program) = UpdateRows.IconOf(p, name, installed.Entries, installed.Programs);
-                return await UpdateRows.LoadIconAsync(file, program);
+                try
+                {
+                    var installed = await reading;
+                    var (file, program) = UpdateRows.IconOf(p, name, installed.Entries, installed.Programs);
+                    return await UpdateRows.LoadIconAsync(file, program);
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Debug($"Program updates: could not look up the icon of {name}: {ex.Message}");
+                    return await UpdateRows.LoadIconAsync(null, null);
+                }
             });
         }
 

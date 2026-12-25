@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows.Media;
 using ManagedShell.Common.Enums;
 using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
 using Roda.AppGrabber;
 using Roda.Common;
 
@@ -88,7 +89,12 @@ namespace Roda.Programs
                 icon = await IconWork.Shared.Run(IconWork.KindOf(file), () => Frozen(IconImageConverter.GetImageFromHIcon(IconHelper.GetIconByFilename(file, IconSize.Large), false))).ConfigureAwait(false);
             if (icon == null && program != null)
                 icon = await IconWork.Shared.Run(program.IconKind, () => Frozen(program.GetIconImageSource(IconSize.Large, false))).ConfigureAwait(false);
-            return icon ?? Frozen(IconImageConverter.GetDefaultIcon());
+            try { return icon ?? Frozen(IconImageConverter.GetDefaultIcon()); }
+            catch (Exception ex)
+            {
+                ShellLogger.Debug($"Program updates: no plain icon either: {ex.Message}");
+                return null;
+            }
         }
 
         /// <summary>"via winget" or "via Chocolatey".</summary>
