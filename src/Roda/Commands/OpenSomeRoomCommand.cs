@@ -46,9 +46,9 @@ namespace Roda.Commands
         {
             get
             {
-                if (!SomeRoomHost.Started) return SomeRoomHost.EngineThere ? null : "Garrio is not installed";
+                if (!SomeRoomHost.Started) return SomeRoomHost.EngineThere ? null : AutoTranslate.Text("Garrio is not installed");
                 var m = SomeRoomHost.Model;
-                return m.Available || m.State == Roda.Common.Garrio.GarrioState.Connecting ? null : m.EngineReason;
+                return m.Available || m.State == Roda.Common.Garrio.GarrioState.Connecting ? null : AutoTranslate.Text(m.EngineReason);
             }
         }
 
