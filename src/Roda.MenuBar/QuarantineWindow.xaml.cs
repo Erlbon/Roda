@@ -101,7 +101,7 @@ namespace Roda.MenuBar
         {
             var row = (Row)((FrameworkElement)sender).DataContext;
             Items.IsEnabled = false;   // the question does not hold this window: nothing may be put back behind it
-            if (await RodaMessage.AskAsync(this, Question(row), AutoTranslate.Text("Delete for good?"), RodaMessageImage.Warning, AutoTranslate.Text("Delete for good")))
+            if (await RodaMessage.AskAsync(this, Question(row), AutoTranslate.Text("Delete for good?"), RodaMessageImage.Warning, AutoTranslate.Text("Delete for good"), cancelIsDefault: true))
                 await DoAsync(row, "Deleting it for good...", _quarantine.DeleteForGood, "{0} is deleted for good.");
             Items.IsEnabled = true;
         }

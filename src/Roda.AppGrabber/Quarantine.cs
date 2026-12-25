@@ -30,6 +30,8 @@ namespace Roda.AppGrabber
 
     public sealed class Quarantine
     {
+        private const string NotHere = "It is not in the quarantine any more.", BehindLink = "It lies behind a link to another folder, so nothing was done.";
+
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { MaxDepth = 2000 };   // a key can be 512 deep
 
         private readonly string _folder;
@@ -50,6 +52,7 @@ namespace Roda.AppGrabber
             KeyTree key = null;
             try
             {
+                if (IsLinked(item)) throw new IOException("the quarantine is a link to another folder");
                 if (leftover.IsKey)
                 {
                     key = KeyTree.Read(leftover.Path);
@@ -117,6 +120,10 @@ namespace Roda.AppGrabber
             return "Windows did not let it go, so it was left.";
         }
 
+        /// <summary>True when the quarantine, or the item's folder in it, is a link: what is behind it is not what Roda put aside.</summary>
+        private bool IsLinked(string item) =>
+            new[] { _folder, item }.Any(f => Directory.Exists(f) && (File.GetAttributes(f) & FileAttributes.ReparsePoint) != 0);
+
         /// <summary>True when the key is there and all of it reads the same.</summary>
         private static bool IsAt(string path, KeyTree key)
         {
@@ -145,7 +152,7 @@ namespace Roda.AppGrabber
                     if (record.Key != null) items.Add(new QuarantineItem(item, record, IsAt(record.From, record.Key)));
                     else if (partGone || Directory.Exists(ContentOf(item))) items.Add(new QuarantineItem(item, record, PartGone: partGone));   // else Roda ended before the folder was moved
                 }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException || ex is ArgumentException)
                 {
                     ShellLogger.Warning($"Quarantine: {item} cannot be read: {ex.Message}");
                     items.Add(new QuarantineItem(item, null, PartGone: partGone));
@@ -159,6 +166,8 @@ namespace Roda.AppGrabber
         {
             const string somethingThere = "There is something new at the old place, so it stays in the quarantine.";
             string from = item.Record.From;
+            if (IsLinked(item.Folder)) return BehindLink;
+            if (item.Record.Key == null && !Directory.Exists(ContentOf(item.Folder))) return NotHere;
             try
             {
                 if (item.Record.Key == null)
@@ -190,9 +199,12 @@ namespace Roda.AppGrabber
         public string DeleteForGood(QuarantineItem item)
         {
             string deleting = DeletingOf(item.Folder);
+            if (!Directory.Exists(item.Folder)) return NotHere;
+            if (IsLinked(item.Folder)) return BehindLink;
+            // the list said that this is not the last one
+            if (item.StillThere && !IsAt(item.Record.From, item.Record.Key)) return "It is no longer at its old place as it was, so nothing was deleted.";
             try
             {
-                if ((File.GetAttributes(item.Folder) & FileAttributes.ReparsePoint) != 0) throw new IOException("it is a link to another folder");
                 if (Directory.Exists(ContentOf(item.Folder))) Directory.Move(ContentOf(item.Folder), deleting);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)

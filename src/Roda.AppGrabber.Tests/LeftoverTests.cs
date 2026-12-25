@@ -350,6 +350,22 @@ namespace Roda.AppGrabber.Tests
         }
 
         [Fact]
+        public void A_key_record_with_a_place_that_is_none_does_not_hide_the_others()
+        {
+            string folder = Folder(@"Roaming\OldPlayer");
+            Key("OldPlayer").Dispose();
+            foreach (Leftover x in Find()) Assert.Null(_quarantine.Take(x));
+            string key = _quarantine.List().Single(i => i.Record.Key != null).Folder, record = Path.Combine(key, "record.json");
+            File.WriteAllText(record, File.ReadAllText(record).Replace("HKCU", "HKXX"));
+
+            List<QuarantineItem> list = _quarantine.List();
+
+            Assert.Equal(new QuarantineItem(key, null), list.Single(i => i.Record == null));
+            Assert.Null(_quarantine.PutBack(list.Single(i => i.Record != null)));
+            Assert.True(Directory.Exists(folder));
+        }
+
+        [Fact]
         public void Delete_for_good_takes_one_line_and_nothing_outside_the_quarantine()
         {
             string folder = Folder(@"Roaming\OldPlayer"), elsewhere = Folder("Elsewhere"), file = Path.Combine(elsewhere, "a file.txt");
@@ -383,6 +399,50 @@ namespace Roda.AppGrabber.Tests
             Assert.Empty(Directory.GetFileSystemEntries(Dir("Quarantine")));
             Assert.True(File.Exists(Path.Combine(folder, "a file.txt")));
             using (RegistryKey k = Key("OldPlayer")) Assert.Equal(7, k.GetValue("Volume"));
+        }
+
+        [Fact]
+        public void The_last_copy_of_a_key_is_not_deleted_when_the_list_said_there_was_another()
+        {
+            void Make() { using RegistryKey k = Key("OldPlayer"); k.SetValue("Volume", 5); }
+            Make();
+            Assert.Null(_quarantine.Take(Find().Single()));
+            Make();
+            QuarantineItem item = _quarantine.List().Single();
+            Assert.True(item.StillThere);
+            Registry.CurrentUser.DeleteSubKey(_keys.Substring(5) + @"\OldPlayer");   // while the list is open
+
+            Assert.NotNull(_quarantine.DeleteForGood(item));
+
+            item = _quarantine.List().Single();
+            Assert.False(item.StillThere);
+            Assert.Null(_quarantine.PutBack(item));
+            using (RegistryKey k = Key("OldPlayer")) Assert.Equal(5, k.GetValue("Volume"));
+        }
+
+        [Fact]
+        public void Behind_a_link_in_place_of_the_quarantine_nothing_is_touched()
+        {
+            string folder = Folder(@"Roaming\OldPlayer");
+            Assert.Null(_quarantine.Take(Find().Single()));
+            Directory.Move(Dir("Quarantine"), Dir("Elsewhere"));
+            MakeLink("/J", Dir("Quarantine"), Dir("Elsewhere"));
+            try
+            {
+                QuarantineItem item = _quarantine.List().Single();
+                Assert.NotNull(_quarantine.DeleteForGood(item));
+                Assert.NotNull(_quarantine.PutBack(item));
+                Assert.False(Directory.Exists(folder));
+                Assert.True(File.Exists(Path.Combine(Dir("Elsewhere"), Path.GetFileName(item.Folder), "Folder", "a file.txt")));
+
+                Folder(@"Roaming\OldPlayer");
+                Assert.NotNull(_quarantine.Take(Find().Single()));   // it could not be put back from there
+                Assert.True(File.Exists(Path.Combine(folder, "a file.txt")));
+            }
+            finally
+            {
+                Directory.Delete(Dir("Quarantine"));
+            }
         }
 
         [Fact]
