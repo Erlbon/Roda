@@ -239,10 +239,10 @@ namespace Roda
             string text = one
                 ? string.Format(AutoTranslate.Text("The rule \"{0}\" blocks it. Roda did not make that rule. It will be turned off, not deleted. Switch {1} off again, and the rule is back on."), change.TurnsOff[0].Name, program)
                 : string.Format(AutoTranslate.Text("{0} rules block it: {1}. Roda did not make those rules. They will be turned off, not deleted. Switch {2} off again, and the rules are back on."),
-                    change.TurnsOff.Count, string.Join(", ", change.TurnsOff.Select(r => $"\"{r.Name}\"")), program);
+                    change.TurnsOff.Count, string.Join(", ", change.TurnsOff.Select(r => string.Format(AutoTranslate.Text("\"{0}\""), r.Name))), program);
             NetworkKinds elsewhere = firewall.OpensElsewhere(change);
             // out is open everywhere when no rule stops it; that a program can be reached at a café too has to be said
-            if (change.Incoming && elsewhere != NetworkKinds.None) text += " " + string.Format(AutoTranslate.Text("It can then be reached on {0} networks too."), KindsText(elsewhere));
+            if (change.Incoming && elsewhere != NetworkKinds.None) text += " " + string.Format(AutoTranslate.Text("With the rule off it can be reached on {0} networks too."), KindsText(elsewhere));
             Line.Step("Waiting for your answer...");
             return _ask(this, string.Format(AutoTranslate.Text(change.Incoming ? "Let {0} be reached?" : "Let {0} go online?"), program), text,
                 AutoTranslate.Text(one ? "Turn the rule off" : "Turn the rules off"));
