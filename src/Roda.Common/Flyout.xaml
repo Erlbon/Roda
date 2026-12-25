@@ -20,4 +20,38 @@
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Padding" Value="11,4,11,4" />
     </Style>
+    <!-- a line of a flyout that is a list: the clipboard history, the drop slot -->
+    <Style x:Key="FlyoutListItem" TargetType="{x:Type ListBoxItem}">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                    <Border x:Name="RowBorder"
+                            Background="Transparent"
+                            BorderBrush="{DynamicResource RodaBarLine}"
+                            BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Border x:Name="AccentBar"
+                                    Width="3"
+                                    HorizontalAlignment="Left"
+                                    Background="Transparent" />
+                            <ContentPresenter Margin="14,8,12,8" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RodaBarRise}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                            <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource RodaBarAmber}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

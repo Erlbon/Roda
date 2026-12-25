@@ -40,6 +40,14 @@ namespace Roda.ActionCentre
             return hwnd;
         }
 
+        /// <summary>A tool window is not in Alt+Tab and shows on every desktop. This one can take the focus.</summary>
+        public static IntPtr MakeToolWindow(Window w)
+        {
+            IntPtr hwnd = new WindowInteropHelper(w).EnsureHandle();
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW));
+            return hwnd;
+        }
+
         /// <summary>A click on the window never takes focus (no tool-window style: an app bar keeps its own).</summary>
         public static void AddNoActivate(IntPtr hwnd)
         {
