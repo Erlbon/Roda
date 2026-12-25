@@ -95,7 +95,7 @@ namespace Roda.FeatureDesktops
             new AiProgram("copilot", "copilotapp.exe"),
             new AiProgram("gemini", "GeminiAppLauncher.exe"),
             new AiProgram("ollama"),
-            new AiProgram("cursor", "Cursor.exe"),
+            new AiProgram("cursor"),
 #endif
         };
 

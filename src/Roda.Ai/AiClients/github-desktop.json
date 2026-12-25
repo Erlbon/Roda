@@ -1,0 +1,8 @@
+{
+  "id": "github-desktop",
+  "name": "GitHub Desktop",
+  "kind": "ai",
+  "windows": { "programs": [ "GitHubDesktop.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

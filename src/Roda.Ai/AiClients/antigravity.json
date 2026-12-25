@@ -1,0 +1,8 @@
+{
+  "id": "antigravity",
+  "name": "Antigravity",
+  "kind": "ai",
+  "windows": { "programs": [ "Antigravity.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

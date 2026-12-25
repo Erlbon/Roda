@@ -1,7 +1,8 @@
 // Roda addition (new file, 7 Dec 2026; the AI desktop folded into the shared base as one kind, 2295A, 2297A-2302A;
 // from its own base's cards 1939C, 1975B, 1977A, 1981C, 2144A-2149A). Licensed under the Apache License 2.0.
-// The AI kind of feature desktop. Its windows: an app its client profile of kind "ai" recognises (not a terminal
-// tool, 1988A), or a window an AI session reported from (a terminal running Claude Code, 1975B). Such a window comes to
+// The AI kind of feature desktop, shown as the Code room. Its windows: an app its client profile of kind "ai" recognises
+// (an AI app, or since 4324A a programming tool; not a terminal tool, 1988A), or a window an AI session reported from
+// (a terminal running Claude Code, 1975B). Such a window comes to
 // the AI screen when it opens, and also when its session first reports (2298A); afterwards it may stay where it is
 // dragged. A new AI window goes behind the large one (it does not take the large place by itself).
 // Its bar: one icon per session (the client's mark with a state dot, waiting first), then one plain icon per AI window
@@ -296,7 +297,7 @@ namespace Roda.FeatureDesktops
                 list.Add(new BarProgram { Window = new IntPtr(icon.Hwnd), Name = icon.Label, Picture = mark, Front = icon.Hwnd != 0 && new IntPtr(icon.Hwnd) == large });
             }
             if (more > 0)
-                list.Add(new BarProgram { Name = "+" + more, Click = () => bar.OpenMenu(), Hover = () => new[] { "All sessions and AI windows" } });
+                list.Add(new BarProgram { Name = "+" + more, Click = () => bar.OpenMenu(), Hover = () => new[] { "All sessions and windows" } });
             return list;
         }
 
@@ -313,12 +314,12 @@ namespace Roda.FeatureDesktops
             return BarIcons.All(AiHub.Sessions.All, infos, DateTime.Now, id => AiHub.Profiles.Find(id)?.Name);
         }
 
-        /// <summary>2145A: the AI kind's own lines in its menu: the sessions and AI windows (a click brings one
+        /// <summary>2145A: the AI kind's own lines in its menu: the sessions and windows (a click brings one
         /// forward), Send to AI, AI settings...</summary>
         private void FillAiMenu(FeatureDesktop d, ItemsControl menu)
         {
             List<BarIcon> all = AiIcons(OrderOf(d).All.Select(k => new IntPtr(k)).Concat(MinimisedOf(d)).ToList());
-            menu.Items.Add(new MenuItem { Header = all.Count == 0 ? "No AI windows or sessions yet" : "Sessions and AI windows", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = all.Count == 0 ? "No windows or sessions yet" : "Sessions and windows", IsEnabled = false });
             foreach (BarIcon icon in all)
             {
                 string name = AiHub.Profiles.Find(icon.Client)?.Name ?? icon.Label;
@@ -363,6 +364,26 @@ namespace Roda.FeatureDesktops
             ["gemini-cli"] = Color.FromRgb(0x42, 0x85, 0xF4),
             ["lm-studio"] = Color.FromRgb(0x6B, 0x5B, 0xD6),
             ["ollama"] = Color.FromRgb(0x55, 0x5E, 0x6E),
+            // 4324A: the programming tools; programs with the same first letter differ in colour
+            ["vs-code"] = Color.FromRgb(0x00, 0x78, 0xC8),
+            ["visual-studio"] = Color.FromRgb(0x86, 0x3C, 0xB4),
+            ["cursor"] = Color.FromRgb(0x55, 0x5E, 0x6E),
+            ["antigravity"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
+            ["antigravity-ide"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["git-gui"] = Color.FromRgb(0xD9, 0x4A, 0x2B),
+            ["github-desktop"] = Color.FromRgb(0x86, 0x3C, 0xB4),
+            ["zed"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
+            ["intellij-idea"] = Color.FromRgb(0xD6, 0x33, 0x6C),
+            ["pycharm"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["phpstorm"] = Color.FromRgb(0x86, 0x3C, 0xB4),
+            ["webstorm"] = Color.FromRgb(0x00, 0x8C, 0xA8),
+            ["rider"] = Color.FromRgb(0xD6, 0x33, 0x6C),
+            ["rubymine"] = Color.FromRgb(0xB5, 0x65, 0x0B),
+            ["rustrover"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["clion"] = Color.FromRgb(0xD6, 0x33, 0x6C),
+            ["goland"] = Color.FromRgb(0x00, 0x8C, 0xA8),
+            ["dataspell"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["mps"] = Color.FromRgb(0x00, 0x8C, 0xA8),
         };
 
         public static Color StateColour(AiState s) => s switch
