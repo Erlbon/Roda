@@ -4,8 +4,9 @@
 // When Roda starts as the logon shell, it first starts a second copy of Roda.exe as a watchdog ("/watchdog=<pid>").
 // The watchdog has no window and waits for the shell copy to end, asking its windows for an answer every few seconds:
 //  - Windows shutting down / signing out: done, unless the person calls it off: Roda starts again;
-//  - exit code 1 (Roda ended on purpose, see RodaApplication.OnExit; /quit): the rescue panel (2816A), unless another Roda is
-//    already running; any other code is not on purpose (ExitCodes, 12 Dec 2026: "gave up" and "restarting" no longer give 1);
+//  - exit code 1 (Roda ended on purpose, see RodaApplication.OnExit; /quit): the rescue panel (2816A), or, when Roda has
+//    been started again already, watch that one; any other code is not on purpose (ExitCodes, 12 Dec 2026: "gave up" and
+//    "restarting" no longer give 1);
 //  - Roda restarted itself (for example after a render-thread failure) and the new copy is there: watch that one;
 //  - another shell took over (someone started Explorer): done;
 //  - a Roda that has not answered for about twenty seconds is ended and counts as a crash (card 2827), after a dump of
@@ -244,18 +245,14 @@ namespace Roda
                 }
 
                 WatchdogStep step = WatchdogStep.Explorer;
-                if (onPurpose)
+                if (onPurpose && other == 0)
                 {
-                    if (other != 0)   // another copy of Roda took over (an update)
-                    {
-                        RecordWell();
-                        return 0;
-                    }
                     Log("Roda was ended on purpose (exit code 1) and no Roda is running: the rescue panel.");
                 }
                 else
                 {
-                    bool handedOver = code == ExitCodes.Restarting || code == ExitCodes.PlaceTaken;
+                    // on purpose, and started again meanwhile: the new Roda saw this watchdog and started none of its own
+                    bool handedOver = onPurpose || code == ExitCodes.Restarting || code == ExitCodes.PlaceTaken;
                     step = rule.AfterEnd(handedOver, other != 0, endedMs);
                     if (step == WatchdogStep.Follow)
                     {

@@ -7,7 +7,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using NativeMethods = ManagedShell.Interop.NativeMethods;
 
 namespace Roda.MenuBar
 {
@@ -58,7 +57,7 @@ namespace Roda.MenuBar
         /// its popup; where the theme's menu has no such popup it opens under the button.</summary>
         private void openPowerTools(bool centred)
         {
-            NativeMethods.SetForegroundWindow(Handle);
+            MenuKeyboard.Take(_powerTools);
             UnAutoHideBeforeAction(() =>
             {
                 _powerTools.ApplyTemplate();
@@ -81,9 +80,8 @@ namespace Roda.MenuBar
                         };
                     }
                 }
-                if (popup != null) popup.StaysOpen = false;   // a click outside closes it: opened by code, it is not in the menu mode that does that for the bar's menus
                 _powerTools.IsSubmenuOpen = true;
-                // Esc reaches the menu only when a line has the keyboard
+                // Esc and a click outside reach the menu only when a line has the keyboard
                 Dispatcher.BeginInvoke(new Action(() => _powerTools.Items.OfType<MenuItem>().FirstOrDefault(i => i.Focusable && i.IsEnabled)?.Focus()), System.Windows.Threading.DispatcherPriority.Input);
             });
         }

@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using ManagedShell.Interop;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Roda.Common;
@@ -54,7 +53,7 @@ namespace Roda.MenuBar
         private void OpenDesktopMenu()
         {
             if (_desktopMenu == null || _desktopMenu.Root.Visibility != Visibility.Visible) return;
-            NativeMethods.SetForegroundWindow(Handle);
+            MenuKeyboard.Take(_desktopMenu.Root);
             UnAutoHideBeforeAction(() => _desktopMenu.Root.IsSubmenuOpen = true);
         }
 
@@ -124,7 +123,11 @@ namespace Roda.MenuBar
         private void ToggleDesktopMenu()
         {
             if (_desktopMenu == null) return;
-            if (_desktopMenu.Root.IsSubmenuOpen) _desktopMenu.Root.IsSubmenuOpen = false;
+            if (_desktopMenu.Root.IsSubmenuOpen)
+            {
+                _desktopMenu.Root.IsSubmenuOpen = false;
+                MenuKeyboard.GiveBack();
+            }
             else OpenDesktopMenu();
         }
 

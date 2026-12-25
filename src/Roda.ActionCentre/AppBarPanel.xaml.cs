@@ -87,6 +87,7 @@ namespace Roda.ActionCentre
             _programs = programs;
             _pickWindow = pickWindow;
             _hwnd = Native.MakeNoActivate(this);
+            Roda.Common.MenuKeyboard.Follow(this);
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open app bar
             _slideTimer.Tick += SlideTick;
             Drop += OnDrop;
@@ -110,7 +111,7 @@ namespace Roda.ActionCentre
             _slideOpening = true;
             _slideStart = DateTime.UtcNow;
             _sliding = true;
-            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(_side, _target, 0), _target.Top, _target.Width, _target.Height);
+            Native.PlaceSliding(_hwnd, EdgeGeometry.SlideX(_side, _target, 0), _target, opening: false);
             _slideTimer.Start();
             OnOpenedRooms();
         }
@@ -129,7 +130,7 @@ namespace Roda.ActionCentre
             if (!IsShown || target == _target) return;
             _target = target;   // while sliding, the slide uses the new place
             if (_sliding) return;
-            Native.PlaceTopmost(_hwnd, _target.Left, _target.Top, _target.Width, _target.Height);
+            Native.PlaceSliding(_hwnd, _target.Left, _target, opening: true);
             OnPanelPlaced();
         }
 
@@ -150,7 +151,7 @@ namespace Roda.ActionCentre
             double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double shown = _slideOpening ? eased : 1 - eased;
-            Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(_side, _target, shown), _target.Top, _target.Width, _target.Height);
+            Native.PlaceSliding(_hwnd, EdgeGeometry.SlideX(_side, _target, shown), _target, _slideOpening);
             if (t >= 1)
             {
                 _slideTimer.Stop();
@@ -432,8 +433,7 @@ namespace Roda.ActionCentre
         {
             var menu = new ContextMenu { PlacementTarget = at, Placement = PlacementMode.MousePoint };
             foreach (object i in items) menu.Items.Add(i);
-            // A menu of a window that never takes focus only closes on an outside click if the window has the focus.
-            Native.TakeFocus(_hwnd);
+            Roda.Common.MenuKeyboard.Take(this);
             _openMenu = menu;
             menu.Closed += (s, e) =>
             {

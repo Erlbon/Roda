@@ -195,7 +195,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Light and dark mode | Has | `WindowsMode.cs`, theme service | - |
 | Roda's own themes | Has | | 3o |
 | Windows' accent colour | Missing | 19 Dec: no longer read; the unused reader was removed in the code review (455729e5) and no theme follows Windows' colour. Later | 1882B |
-| Screen added, removed, DPI changed | Part | Handled; the .NET 10 fix untested with a screen change. 19 Dec: switching virtual screens off and on was tried with the per-screen desktops (VM, 17 Dec); a real monitor unplugged was not | 908 |
+| Screen added, removed, DPI changed | Part | Handled; the .NET 10 fix untested with a screen change. 19 Dec: switching virtual screens off and on was tried with the per-screen desktops (VM, 17 Dec); a real monitor unplugged was not. 25 Dec: three screens in the VM, going and coming back in every order, another scale and another main screen while Roda runs: the bars follow and the windows come back (below) | 908 |
 | Settings app (ms-settings) | Has ⚠ | 13 Dec: `ms-settings:` and `ms-actioncenter:` links failed with error 0x80040900; classic Control Panel worked. 16 Dec: no fix for the error. The Settings menu greys the Windows pages in shell mode and says why (2049A). 19 Dec, evening: Roda as the shell starts Windows' app host and Settings opens (PR #473; VM: at a fresh sign-in, after a host crash and after a Roda crash). Not in safe mode, which runs without the host; `ms-actioncenter:` not tried | 484 |
 | Windows Update, Display links | Has | Pages in the Settings menu (`WindowsSettingsPages.cs`) and a default pin for Windows Update; 19 Dec, evening: no longer greyed as the shell while the app host is up (PR #473). VM: an alert's "Open Windows Update" button and `ms-settings:display` opened Settings, and the Settings menu showed no greyed lines. The old "Windows tools strip" is gone | 1778 |
 | Roda's own updates | Has | `SettingsUpdatesPanel.cs` (Check now, Update now, Go back, Update all), `RodaUpdater.cs`, a daily check; PR #19 is in main. The installer end to end was not tried. 19 Dec: updates are now read from one signed manifest (8f07c952; not released) | 490, 500 |
@@ -355,11 +355,10 @@ it says [I]: read in the code.
 | Switched-on buttons in the seven themes, Dark's amber hover, the information stamp in Wood Light, the dialogs in Metal Dark | Not compared in the VM | Can be read; the hover shows |
 | Norwegian: the status panel's clock card, the wheel's theme names, the question before a shutdown | Partly English; the days "On" and "To" read "På" and "Til" | Norwegian |
 
-Not tried: Roda beside Explorer (in the VM it was the shell; that it comes back there too after a called-off shutdown
-is read in the code), a second screen (the Windows key there, a room made live), a sound device, the download question
-(no network), a real second drive, Cancel in the three seconds Roda's own files are copied, "Show" on a Tailscale computer, the saved
-keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
-Restart and Show what happened; RodaPE.
+Not tried: a sound device, the download question (no network), a real second drive, "Show" on a Tailscale computer, the
+saved keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
+Restart and Show what happened. Tried the day after, in the next section: Roda beside Explorer, more screens, Cancel in the
+three seconds Roda's own files are copied, and RodaPE.
 
 Seen and left then, since main had it too. All but the last two points have been fixed since (24 and 25 Dec), from reading
 the code. The first eight (PR 646) were then seen to work, in the round of 25 Dec below:
@@ -463,6 +462,47 @@ Seen there and still open:
   front. PR 691 (3153A) gives every menu the keyboard, and gives it back.
 - With the menu bar at the bottom, the clock's ground in Glass is still darker than the rail.
 
+## VM round of 25 Dec (Roda beside Explorer, three screens)
+
+Roda beside Explorer in the `Roda-Test` VM: first on its own screen (1024x768), then with two virtual ones (1920x1080)
+from a driver that went again with the round. They stood side by side, or above and to the left of the main one, some at
+another scale. Builds 0.4.1739 to 0.4.1810: main as it was that day, and the fixes. What failed was fixed and tried
+again; the last column says how the last try went. "Before" was seen in the VM on a build without the fix.
+
+| Case | Before | Now |
+| --- | --- | --- |
+| Roda's watchdog | None after 2 of 9 starts by something else than Explorer, and after 2 of 3 starts within five seconds of Exit Roda | One after each of 12 such starts |
+| Shut down, restart or sign out with unsaved text, then Cancel | Not compared | Roda is back after 5 to 6 s, the text is still there |
+| Roda's folder moved, also to another drive letter (`subst`) and back; called off in the window that moves it, or while Roda copies its own files | Called off in the window: an empty folder stayed that only an administrator could delete | Moved, and Roda is watched in the new place. Called off, nothing stays |
+| Menus and flyouts with the keyboard (3153A) | One opened with its key did not answer the arrows or Esc, those of the rail never had the keyboard, and after Esc typing went to the bar | Each takes the keyboard, and gives it back after Esc, Alt+F4, a second click or a click beside it |
+| Alt+F4 in the status panel, the clipboard history or the emoji panel | Gone until Roda was started again | Closed, and there again at the next click |
+| A screen with windows on it becomes a room | They were only centred there, and a minimised one came up | They go to a screen that is free |
+| The status panel and the program panel | An empty column at each free right edge; the pointer opened the status panel from the screen beside it; the program panel slid in over that screen | The panel and its column stand on one screen, and neither panel is drawn over the one beside it |
+| Another scale, or another main screen, while Roda runs | The menu bar and the window bar kept their size until Roda was started again. An empty strip above a room's bar, or under the window bar | The bars follow in some seconds, with no strip |
+| Screens unplugged and plugged in again, one or more, in every order | Windows stayed on the main screen, or minimised | They stand where they stood, also those on a desktop that was not shown |
+| A room's screen goes and comes back | A media program could come back on another screen | The room and its programs are back, also in a place drawn by hand |
+| Only the room's screen is left | The rail lay over the room, and an alert came for every other window | The rail has its own space, and no alerts |
+| All screens go at once | The menu bar stopped with an error | No error |
+| "Keep here" beside the rail (4257A), with a real drag | 2 pixels wide, which could not be seen | It shows. A shortcut went in from the desktop, and out into a folder on another screen |
+| A place drawn by hand in a room, and drawn again (4260A, 4311A) | Not compared | Windows Media Player opened exactly there, moved when it was drawn again, and stayed after Esc |
+| RodaPE, started once as the shell | The search icon was black on black | It starts, its menus and its search work with the keyboard, and the icon shows |
+
+The last build was also tried for a moment with Roda as the shell: the Windows key, Win+X and Win+. take the keyboard and
+give it back, and the bars follow another scale and the menu bar moved to the bottom and back.
+
+Not tried: real monitors (all were virtual), a screen that goes within half a minute of a start, the volume flyout (no sound
+device), sending to a device from "Keep here", touch, and, with Roda as the shell, a click on the empty desktop beside an open
+menu: the desktop then no longer gets the keyboard, a rule that came after the round.
+
+Seen and left:
+
+- As the shell, a room's bar stays where it is when the menu bar is switched off, with an empty strip above it: Explorer is
+  not there to tell it.
+- Two monitors of the same make without a serial number count as one: a room can come up on the twin when its own is gone.
+- Every bar that takes its place tells the others to take theirs, about 1,000 times in all at a start with three screens
+  and again when a screen comes back. Main did the same before.
+- Two quick clicks on Shut down in the status panel ask twice.
+
 ## The Explorer-hosted list
 
 These 13 jobs, marked ⚠ in the tables, decide how much of Windows 11 still works with Roda as the shell. For each, the
@@ -520,7 +560,7 @@ the same run.
 | Volume and brightness pop-up | Keys, with a working sound device | Real PC |
 | Touch and touchpad gestures | Three and four fingers | Real touchpad |
 | Screen reader names | Narrator over the bars and menus | VM |
-| Screen added, removed, DPI | Unplug a monitor, change scaling | Real PC |
+| Screen added, removed, DPI | Unplug a real monitor, a docking station | Real PC |
 
 ### Stage B: what stands in the way of Roda as the shell (1 row)
 

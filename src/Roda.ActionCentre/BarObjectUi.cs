@@ -142,6 +142,7 @@ namespace Roda.ActionCentre
                 if (hasItems) menu.Items.Add(new Separator());
                 menu.Items.Add(item);
                 PanelColumn.Fit(menu, element);
+                MenuKeyboard.Take(Window.GetWindow(element));
                 menu.IsOpen = true;
                 e.Handled = true;
             };

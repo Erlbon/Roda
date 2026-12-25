@@ -55,8 +55,8 @@ namespace Roda.MenuBarExtensions
             // themselves (SystemTrayIcon), so they give their place up and are still watched for the dot below
             (_listButton, _listDot) = ListButton(chevron);
             var list = new TrayList(area, host);
-            _listButton.Click += (s, e) => OpenList(list);
-            Menu = RailMenu(area, () => OpenList(list));
+            _listButton.Click += (s, e) => ToggleList(list);
+            Menu = RailMenu(area, () => ToggleList(list));
             _items = new ItemsControl
             {
                 Focusable = false,
@@ -92,10 +92,10 @@ namespace Roda.MenuBarExtensions
         /// being on the rail, the tray list, and the two swaps. Made each time it opens, for the icons there are then.</summary>
         public ContextMenu Menu { get; }
 
-        private void OpenList(TrayList list)
+        private void ToggleList(TrayList list)
         {
             _listDot.Visibility = Visibility.Collapsed;
-            list.Open(_listButton);
+            list.Toggle(_listButton);
         }
 
         private static ContextMenu RailMenu(NotificationArea area, Action openList)

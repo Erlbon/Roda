@@ -153,8 +153,9 @@ namespace Roda.MenuBar
                 // let WPF finish with the Alt release first
                 _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
                 {
-                    if (wasOpen) _root.IsSubmenuOpen = false;
-                    else open();
+                    if (!wasOpen) { open(); return; }
+                    _root.IsSubmenuOpen = false;
+                    MenuKeyboard.GiveBack();
                 }));
             };
             timer.Start();

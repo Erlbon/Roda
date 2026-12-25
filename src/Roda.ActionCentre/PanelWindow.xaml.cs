@@ -56,6 +56,9 @@ namespace Roda.ActionCentre
 #endif
             InitializeComponent();
             if (OnLeft) MirrorLayout();
+            // the window can be narrower than what is in it (PlaceAt): the rail's side stays, the content is cut off
+            PanelFrame.Width = PanelWidthDip;
+            PanelFrame.HorizontalAlignment = OnLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             Rail.ContextMenuOpening += (s, e) => { if (Rail.ContextMenu != null) PanelColumn.Fit(Rail.ContextMenu, Rail); };
             Rail.FootFrom = RailDrop;   // the drop slot, the bell, You and power are one group against the bottom edge
 #if RODAPE
@@ -64,10 +67,12 @@ namespace Roda.ActionCentre
             _center = center;
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
+            MenuKeyboard.Follow(this, always: true);
             _corner = new CornerClock(this, options);
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
+            DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() => MoveTo(_target)));   // a screen of another scale: the size again in pixels
 
             EventHandler onRefresh = (s, e) => Refresh();
             _center.Changed += onRefresh;
@@ -194,10 +199,11 @@ namespace Roda.ActionCentre
             StartSlide(opening: true);
         }
 
-        /// <summary>Moves the panel, open or closed, to a new rectangle at once (the screens or the pin changed).</summary>
+        /// <summary>Moves the panel, open or closed, to its rectangle at once (the screens or the pin changed). It is placed
+        /// again where it stands too: the screen beside it may have come or gone.</summary>
         public void MoveTo(System.Drawing.Rectangle target)
         {
-            if (_sliding || target == _target) return;
+            if (_sliding) return;
             _target = target;
             FitRailClock();
             Place();
@@ -261,27 +267,30 @@ namespace Roda.ActionCentre
             _corner.FollowPanel(edge);
         }
 
-        private (int Offset, int Width, int Height) _clip;
-
-        /// <summary>The window is as wide as the open panel, so closed, most of it lies past its screen's edge: on the
-        /// next screen when there is one. Only the part on the panel's own screen is shown (16 Dec 2026). The clip never
-        /// lags the move: it narrows before the window moves and widens after. The menu bar's line is not clipped away
-        /// (3890C) but left out of the window: the blur behind Glass fills the whole window, whatever the clip.</summary>
+        /// <summary>The window is as wide as the open panel, so closed, most of it lies past its screen's edge. Where another screen
+        /// begins there, the window ends at the edge. Clipping it is not enough: Windows would give the whole window the other
+        /// screen's scale, and the blur behind Glass fills it whatever the clip (so the menu bar's line is left out too, 3890C).</summary>
         private void PlaceAt(int x)
         {
-            (int offset, int width) = EdgeGeometry.VisibleSpan(x, _target.Width, _target.Left, _target.Right);
-            int height = _target.Height - _barLinePx;
-            var clip = (offset, width, height);
-            bool wider = width > _clip.Width;
-            if (clip != _clip && !wider) Native.Clip(_hwnd, offset, width, height);
-            Native.PlaceTopmost(_hwnd, x, _target.Top + _barLinePx, _target.Width, height);
-            if (clip != _clip && wider) Native.Clip(_hwnd, offset, width, height);
-            _clip = clip;
+            var window = new System.Drawing.Rectangle(x, _target.Top + _barLinePx, _target.Width, _target.Height - _barLinePx);
+            if (IsBesideScreen) window.Intersect(_target);
+            Native.PlaceTopmost(_hwnd, window.X, window.Y, window.Width, window.Height);
+        }
+
+        /// <summary>Another screen begins at the edge the panel stands on.</summary>
+        private bool IsBesideScreen
+        {
+            get
+            {
+                var closed = new System.Drawing.Rectangle(XFor(0), _target.Top, _target.Width, _target.Height);
+                return System.Windows.Forms.Screen.AllScreens.Any(s => s.Bounds.IntersectsWith(closed) && !s.Bounds.IntersectsWith(_target));
+            }
         }
 
         private void SlideTick(object sender, EventArgs e)
         {
-            double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
+            // beside another screen it opens at once: a window that grows with every step shows gaps until it is drawn again
+            double t = IsBesideScreen ? 1 : Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double open = _slideOpening ? eased : 1 - eased;
             if (!_yielded)

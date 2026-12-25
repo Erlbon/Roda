@@ -86,7 +86,7 @@ namespace Roda.ActionCentre
         {
             _options = options;
             _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Left : PanelSide.Right;
-            _edges = new EdgeStripSet(shell, _side, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth, freeEdgeOnly: true);
+            _edges = new EdgeStripSet(shell, _side, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth, panelScreenOnly: true);
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
@@ -257,18 +257,24 @@ namespace Roda.ActionCentre
         /// <summary>The control channel's "rail" command: opens or closes a rail item's flyout (see PanelWindow.OpenRailItem).</summary>
         public string OpenRailItem(BarObject o, bool open) => _panel?.OpenRailItem(o, open) ?? "no panel";
 
-        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+        private void BuildStrips()
+        {
+            _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+            Roda.Common.StatusColumn.SetPanelScreen(PanelScreen.DeviceName);
+        }
+
+        /// <summary>The screen the panel stands on: its strip's (no strips: the primary screen).</summary>
+        private Screen PanelScreen => _edges.Current != null ? Screen.FromRectangle(_edges.Current.Bounds) : Screen.PrimaryScreen;
 
         private void CloseStrips() => _edges.Close();
 
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
-            // Screens came, went or moved: every strip is made again, and a pinned panel follows its strip.
+            // Screens came, went or moved: the strips follow, and a pinned panel follows its strip.
             _panel?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_panel == null) return;
-                CloseStrips();
                 BuildStrips();
                 _panel.MoveTo(Target());
             }), DispatcherPriority.Background);
@@ -282,14 +288,11 @@ namespace Roda.ActionCentre
             _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target())), DispatcherPriority.Background);
         }
 
-        /// <summary>The open panel's rectangle (device pixels): against the right edge of the current strip's screen (no
-        /// strips: the primary screen), from the screen's top edge to its bottom edge, over the ends of the bars (2788B).
-        /// Closed, only the rail's part of it shows.</summary>
+        /// <summary>The open panel's rectangle (device pixels): against the right edge of its screen, from the screen's top
+        /// edge to its bottom edge, over the ends of the bars (2788B). Closed, only the rail's part of it shows.</summary>
         private System.Drawing.Rectangle Target()
         {
-            System.Windows.Forms.Screen screen = _edges.Current != null
-                ? System.Windows.Forms.Screen.FromRectangle(_edges.Current.Bounds)
-                : System.Windows.Forms.Screen.PrimaryScreen;
+            Screen screen = PanelScreen;
             double scale = _edges.Current != null && _edges.Current.DpiScale > 0 ? _edges.Current.DpiScale : _panel.DpiScale;
             int w = (int)Math.Round(PanelWindow.PanelWidthDip * scale);
             int x = _side == PanelSide.Left ? screen.Bounds.Left : screen.Bounds.Right - w;

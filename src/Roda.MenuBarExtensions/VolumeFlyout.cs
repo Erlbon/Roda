@@ -163,10 +163,9 @@ namespace Roda.MenuBarExtensions
             _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = true, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
             _popup.Opened += (s, e) => { IconFrame.SetOpen(framed, true); _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
-            _popup.Closed += (s, e) => { IconFrame.SetOpen(framed, false); _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
-            // Track mouse-down-outside closes without leaking a strong DependencyPropertyDescriptor static listener.
-            _popup.PreviewMouseDown += (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; };
+            _popup.Closed += (s, e) => { IconFrame.SetOpen(framed, false); _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
             _meter.Tick += (s, e) => Meter();
+            MenuKeyboard.Follow(_popup);
         }
 
         public void CloseAndDetach()
@@ -177,15 +176,7 @@ namespace Roda.MenuBarExtensions
             ClearMeters();
         }
 
-        private long _closedAt;
-
-        public void Toggle()
-        {
-            // A click on the speaker while the popup is open first closes it (it loses the mouse), and the same click's
-            // release then arrives here: that must not open it again.
-            if (_popup.IsOpen) _popup.IsOpen = false;
-            else if (Environment.TickCount64 - _closedAt > 300) _popup.IsOpen = true;
-        }
+        public void Toggle() => MenuKeyboard.Toggle(_popup);
 
         // ---------- small building blocks ----------
 
