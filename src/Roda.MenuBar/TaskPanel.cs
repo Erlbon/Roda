@@ -137,6 +137,7 @@ namespace Roda.MenuBar
                 grid.ColumnDefinitions.Add(new ColumnDefinition());
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var n = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis };
+                AutoTranslate.SetKeep(n, true);
                 var v = new TextBlock { Text = value, Margin = new Thickness(10, 0, 0, 0) };
                 v.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 Grid.SetColumn(v, 1);

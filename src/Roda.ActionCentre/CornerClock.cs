@@ -39,10 +39,7 @@ namespace Roda.ActionCentre
             ShowInTaskbar = false;
             ShowActivated = false;
             Topmost = true;
-            // the rail's own ground, so the rail's edge line does not run through the time (14 Dec 2026: it crossed it,
-            // more so with the date on); see-through at the theme's step, as the rail is
-            AllowsTransparency = true;
-            SetResourceReference(BackgroundProperty, "RodaSurfaceBack");
+            AllowsTransparency = true;   // see-through at the theme's step, as the rail is
             Title = "Roda clock";
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
@@ -57,26 +54,28 @@ namespace Roda.ActionCentre
             // owned by the panel's window, so always above it; the native owner, since the panel may not be shown yet
             new System.Windows.Interop.WindowInteropHelper(this).Owner = new System.Windows.Interop.WindowInteropHelper(owner).Handle;
             _hwnd = Native.MakeNoActivate(this);
+            MenuKeyboard.Follow(this, always: true);
             // 3120B: the strip is wider than the time while the panel is open; only the time takes clicks
             System.Windows.Interop.HwndSource.FromHwnd(_hwnd)?.AddHook(OnlyTheTimeHits);
             MouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                Native.TakeFocus(_hwnd);   // or a click outside would not close the menu
                 owner.ShowClockChoices(this);
             };
             MouseRightButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                Native.TakeFocus(_hwnd);   // or a click outside would not close the menu
-                PanelWindow.CopyMenu(this).IsOpen = true;
+                MenuKeyboard.Open(PanelWindow.CopyMenu(this));
             };
         }
 
         /// <summary>Puts the clock at the top-right corner of <paramref name="screen"/> (device pixels), as tall as the
-        /// menu bar.</summary>
-        public void PlaceOn(System.Drawing.Rectangle screen, double heightDip, double scale)
+        /// menu bar: on the bar's own line, or over the rail where no bar lies there.</summary>
+        public void PlaceOn(System.Drawing.Rectangle screen, double heightDip, double scale, bool onBar)
         {
+            // over the rail, the rail's own ground, so its edge line does not run through the time (14 Dec 2026: it crossed
+            // it, more so with the date on)
+            SetResourceReference(BackgroundProperty, onBar ? "RodaClockBack" : "RodaSurfaceBack");
             _screen = screen;
             _heightDip = heightDip;
             _scale = scale > 0 ? scale : 1;

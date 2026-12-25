@@ -13,6 +13,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Roda.Common;
+using Roda.Common.Localization;
 using Win32 = Roda.VirtualDesktops.Native.Win32;
 
 namespace Roda.VirtualDesktops
@@ -107,6 +108,7 @@ namespace Roda.VirtualDesktops
             _previous.ToolTip = "Previous";
             _next.ToolTip = "Next";
             _words.Children.Add(_player);
+            AutoTranslate.SetKeep(_title, true);
             _words.Children.Add(_title);
             _words.Children.Add(_detail);
             var content = new Grid();

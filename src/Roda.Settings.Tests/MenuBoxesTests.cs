@@ -9,6 +9,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Roda.Common;
@@ -194,6 +195,23 @@ namespace Roda.Settings.Tests
                 Assert.Equal("editRemove", (hit as FrameworkElement)?.Name);
             }
             finally { window.Close(); }
+        });
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+        /// <summary>A bar has the keyboard while one of its menus is open. Closed by Alt+F4, it would be gone until Roda starts again.</summary>
+        [Fact]
+        public void Alt_F4_closes_no_bar() => OnSta(() =>
+        {
+            var bar = new Window();   // never shown
+            IntPtr own = new WindowInteropHelper(bar).EnsureHandle();
+            bool closed = false;
+            bar.Closed += (s, e) => closed = true;
+            MenuKeyboard.Follow(bar);
+            SendMessage(own, 0x112 /* WM_SYSCOMMAND */, (IntPtr)0xF060 /* SC_CLOSE */, IntPtr.Zero);
+            Assert.False(closed);
+            bar.Close();
         });
 
         [Fact]

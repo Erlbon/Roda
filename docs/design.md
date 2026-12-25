@@ -182,7 +182,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Front program's name | In the desktop button's name part (since 15 Dec 2026) | The program in front, on the screen where its window is; its window menu, on a right click | Always there (Settings > Menu bar > "Program in front") | 1925A, 3160A-3163B |
 | Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
 | Clock window | A window, centre of the screen | The time on the bar and the panel's clock as they look, with what each shows beside them (Off, Block, Both) and the time format | A click on the time, then "Roda clock"; the other choice there is Windows' date and time. A right click has the four copy lines | 3100 |
-| Status panel | Right side, full height, under the menu bar (3890C) | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned | 2534A, 2613A, 1795A |
+| Status panel | Right side, full height, under the menu bar (3890C) | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned. On one screen: the main one if its right edge is free, else the first whose is. Where another screen begins at that edge it opens and closes without the slide (25 Dec 2026) | 2534A, 2613A, 1795A, 2788B |
 | Program panel | Left side | Decided: a launcher only, with pinned favourites, all programs A to Z, search, folders (2596A). Built today: pinned programs, then open ones with their windows (1798A, 1816A). Rooms as tabs (Android) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
 | Window bar | Bottom | One button per open window, on the screen where the window is | Always there. Resting on a button half a second shows that window's live picture above it (desktop build), with previous, play or pause, and next under it when its program plays music or video | 2536A, 3260A, 3261A, 4265A |
 | Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
@@ -314,7 +314,7 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
 | Pinned closed (the status panel) | The pin put in while only the rail shows: the screen's edge does not open the panel, and windows keep the room. The bell and the panel's key still open it, with the pin out until it closes | Pinned closed: the owner, 23 Dec 2026. That the bell and the key still open it: chosen while building, not his ruling |
 | Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
-| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls; a flyout's switch (`RodaSwitch`) and the status panel's alarm switch (`SlideSwitch`) have a button's frame around them instead (`RodaSwitchFocus`, desktop build), since one that is on is all accent colour | 13 Dec 2026. The switches' frame: 4280B, the owner, 24 Dec 2026 |
+| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls; a flyout's switch (`RodaSwitch`) and the status panel's alarm switch (`SlideSwitch`) have a button's frame around them instead (`RodaSwitchFocus`, desktop build), since one that is on is all accent colour. A row in the window list and a window in Switch have the hover's ground too | 13 Dec 2026. The switches' frame: 4280B, the owner, 24 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
 
 **Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
@@ -368,14 +368,23 @@ alert. A tray on the menu bar shows balloons beside the icon.
 
 - **Every visible word goes through the language tables** (`src/Roda.Common/Localization/texts.json`). A literal in XAML
   or code is fine, because `AutoTranslate` looks it up when the element is laid out; a text glued with `+` is not,
-  because the table cannot find it. Build composed texts with `$"..."`, so the table finds `On {0}` (PR 74).
+  because the table cannot find it. Build composed texts with `$"..."`, so the table finds `{0} windows` (PR 74).
   `BarTextsTests` fails on `+` in the bars' code and on a bar text without Norwegian.
 - **English is the default.** The bars' texts have Norwegian (`BarTextsTests` checks it). An incomplete language is
   marked "(partly translated)" (2009).
 - **Plain words, short lines.** Say what a thing does ("Show desktop", "Window list"). A refusal says what to do next:
   "No room on the menu bar. Move something to the panel first." (2615A).
 - **A name is shown as it was typed.** Menu lines and buttons have no shortcut letters, so an underscore in a desktop's, a
-  folder's or a program's name stays (24 Dec 2026).
+  folder's or a program's name stays (24 Dec 2026). A name that is one of Roda's words too is not translated: a program, a
+  window, a desktop, a machine, a game or a chat called "Settings" or "Home" keeps its name in the text, in the tooltip and
+  for a screen reader. Windows' own programs go by the name Windows gives them (Erlbon, 25 Dec 2026). What Roda names itself
+  ("Left screen", a line of the Settings menu) is Roda's words.
+  In code: mark the text that shows the name with `AutoTranslate.SetKeep(text, true)`, bind a tooltip or a title
+  (`SetBinding`), and name the button with `AccessibleNames.Say`. The mark goes on to everything inside, to the tooltip and to
+  a menu opened there: never put it on a button with a right-click menu, and on a whole window only when its own words go
+  through `AutoTranslate.Text`. A sentence with a name in it is one text in the table,
+  `string.Format(Text("{0} (pinned)"), name)`, and it is bound or marked too: looked up again where it is shown, a game called
+  "Close Combat" fits "Close {0}".
 
 ## 8. Menu, panel or window
 
@@ -406,8 +415,9 @@ A sharper rule for new parts is open (section 11).
 
 **Keyboard.** A line or a heading that is pressed but is no Button is a `DecoBorder` given to `IconFrame.MakeKeyboardButton`:
 Tab or the arrow keys reach it, an accent border shows it, Enter and Space press it, and a screen reader calls it a button.
-So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026). Space does in a
-menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
+So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026), the Data room's
+tabs with their pencils and "+", and the Settings menu's pins, which Tab reaches from the search line (25 Dec 2026). Space does
+in a menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
 
 **Screen readers.** Every button and menu line needs a name for a screen reader. WPF reads a button's words only where one
 text is all it holds; words beside or under an icon give none. `AccessibleNames` names such a button by the words it shows,
@@ -417,9 +427,20 @@ A name given by hand stays: an `AutomationProperties.Name`, in English; it is tr
 that holds a whole panel. A name out of the user's data (a program, a file, a desktop) is never looked up in the language
 tables: bind it in the XAML, and in code give it with `AccessibleNames.Say(button, name)`, since a text set in code is looked up
 where it is shown. `Say` is also for a button that has a letter or a number as its icon: it is told which texts are the rest of
-the name. A text box needs a name as well: its tooltip is only its help.
+the name. A text box needs a name as well: its tooltip is only its help. A box with no name of its own is called by the words
+before it in its row, a text or a tick. A row of a list box is read by its class's `ToString()`, so that says the row's words;
+a plain `ItemsControl` has no rows for a screen reader (the switch in `Directory.Build.props`), only what they hold. On a
+button whose content is plain text, a name out of the user's data goes through `AccessibleNames.Escape`: WPF drops its first
+"_" (all 25 Dec 2026).
 Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
+A weight, a colour, a line or a dot says nothing to a screen reader. What is chosen, runs or is in front is given on the button
+or the menu line with `AutomationProperties.SetItemStatus`, and an empty text when it is not (25 Dec 2026). Translate it there,
+`AutoTranslate.Text("Selected")`: a status is not translated where it is shown, as a name is.
+A menu line ticked because it is the one in use, of several, needs nothing: `AccessibleNames` gives every line that has a tick
+and is not `IsCheckable` that status. A line that is turned on and off is `IsCheckable`, and is then a switch to a screen
+reader. A sign drawn in the text ("✓", "●") is read out as it stands: give the name without it, and the status by hand. A box
+in a `Grid` gets the words before it with `AutomationProperties.SetLabeledBy`.
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
 Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line
 through `MenuTick.OnTick`, never on `Click`: a screen reader's own toggle raises none (4281, 4290). Code that shows a state

@@ -55,6 +55,12 @@ namespace Roda.Settings.Tests
             Assert.Equal("Åpne vinduer: 8", nb("Open windows: 8"));
             Assert.Equal("Skrivebord 2", nb("Desktop 2"));
             Assert.Equal("Lukk alle 3 vinduer", nb("Close all 3 windows"));
+            // 25 Dec 2026: Roda's sentences around a name out of the user's data; the name stays as it is
+            Assert.Equal("Settings: klikk for å gå til det, Shift+klikk for en ny kopi", nb("Settings: click to go to it, Shift+click for a new copy"));
+            Assert.Equal("Settings (festet)", nb("Settings (pinned)"));
+            Assert.Equal("Play (kjører)", nb("Play (running)"));
+            Assert.Equal("Lukk dette vinduet", nb("Close this window"));   // it was taken for "Close {0}"
+            Assert.Equal("Venstre skjerm 2", nb("Left screen 2"));
             Assert.Equal("Varsler (3)", nb("Alerts (3)"));
             Assert.Equal("4 holdt tilbake; hastevarsler vises fortsatt", nb("4 held back; urgent alerts still show"));
             Assert.Equal("3 Windows-oppdateringer venter", nb("3 Windows updates are waiting"));
@@ -87,6 +93,15 @@ namespace Roda.Settings.Tests
             Assert.Equal("Nedtelling", nb("Count-down"));
             Assert.Equal("Opptelling", nb("Count-up"));
             Assert.Equal("(valgfritt)", nb("(optional)"));
+            // 25 Dec 2026: the clock's answers in the search box; their dates are in Norwegian before the look-up
+            Assert.Equal("23 dager til 24 desember 2026 (3 uker 2 dager)", nb("23 days until 24 desember 2026 (3 weeks 2 days)"));
+            Assert.Equal("6 dager siden 25 november 2026", nb("6 days since 25 november 2026"));
+            Assert.Equal("24 desember 2025 var for 342 dager siden (48 uker 6 dager)", nb("24 desember 2025 was 342 days ago (48 weeks 6 days)"));
+            Assert.Equal("2 desember 2026 er om 1 dag", nb("2 desember 2026 is in 1 day"));
+            Assert.Equal("fredag 25 desember 2026, uke 52", nb("fredag 25 desember 2026, week 52"));
+            Assert.Equal("Legg til oppgaven: kjøp melk (frist i dag)", nb("Add the task: kjøp melk (due today)"));
+            Assert.Equal("for 3 t siden", nb("3 h ago"));       // the clipboard's lines
+            Assert.Equal("én gang", nb("once"));                // under an alarm
         }
 
         private static readonly HashSet<string> Clickable = new() { "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "MenuItem" };

@@ -20,8 +20,8 @@ namespace Roda.ActionCentre
     // hint line offers Undo until the next change or until the panel closes.
     //
     // The panel never takes the keyboard on its own (Native.MakeNoActivate), so a click in a text box here does not
-    // make it the keyboard's window. BeginTyping does that with Native.TakeFocus, after noting which window had the
-    // keyboard; EndTyping hands it back.
+    // make it the keyboard's window. BeginTyping does that with MenuKeyboard, as the rail's flyouts do; EndTyping hands
+    // the keyboard back to the window that had it.
     public partial class PanelWindow
     {
         private DockPanel _tasksView;
@@ -32,7 +32,6 @@ namespace Roda.ActionCentre
         private ClockTask _taskEditing;    // the task whose text is being edited
         private TextBox _taskEditBox;
         private bool _typing, _rebuildingTasks;
-        private IntPtr _typingReturn;
 
         private static TaskStore Store => ClockHub.Tasks;
 
@@ -231,13 +230,8 @@ namespace Roda.ActionCentre
         /// <summary>Gives a box in the panel the keyboard, remembering the window that had it.</summary>
         private void BeginTyping(TextBox box)
         {
-            if (!_typing)
-            {
-                IntPtr had = Native.FocusedWindow();
-                _typingReturn = had == _hwnd ? IntPtr.Zero : had;
-                _typing = true;
-            }
-            Native.TakeFocus(_hwnd);
+            _typing = true;
+            Roda.Common.MenuKeyboard.Take(this);
             if (!box.IsKeyboardFocused)
             {
                 box.Focus();
@@ -252,13 +246,11 @@ namespace Roda.ActionCentre
         {
             if (!_typing) return;
             _typing = false;
-            IntPtr back = _typingReturn;
-            _typingReturn = IntPtr.Zero;
             bool wasEditing = _taskEditing != null;
             _taskEditing = null;
             _taskEditBox = null;
             Keyboard.ClearFocus();
-            if (giveBack && back != IntPtr.Zero) Native.TakeFocus(back);
+            if (giveBack) Roda.Common.MenuKeyboard.GiveBack();
             if (wasEditing) RefreshTasks();
             else UpdateTaskHint();
         }

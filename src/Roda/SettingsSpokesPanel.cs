@@ -402,7 +402,13 @@ namespace Roda
             if (window.ShowDialog() != true) return;
             if (!await stopIfRunning(part)) return;
             bool alsoData = window.AlsoData;
-            string error = await Task.Run(() => manager.Remove(part, alsoData));   // the part's own uninstaller can take minutes
+            string error = null;
+#if !RODAPE
+            // Struo's scheduled task goes first: it would else look for the scripts every minute
+            if (part.Id == "struo" && System.IO.File.Exists(System.IO.Path.Combine(manager.FolderOf(part) ?? "", "dispatcher", "uninstall.ps1")))
+                error = await Roda.FeatureDesktops.FeatureDesktopHost.AiDispatcherChange(install: false);
+#endif
+            error ??= await Task.Run(() => manager.Remove(part, alsoData));   // the part's own uninstaller can take minutes
             showSpokeProgress(part.Id, error == null
                 ? string.Format(DisplayString.Translate("{0} is removed."), part.ShownName)
                 : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error)));

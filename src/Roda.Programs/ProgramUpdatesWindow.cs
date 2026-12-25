@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common.Loading;
+using Roda.Common.Localization;
 using Roda.Common;
 using static Roda.Programs.ProgramsText;
 
@@ -144,6 +145,7 @@ namespace Roda.Programs
 
             var name = new StackPanel();
             name.Children.Add(new TextBlock { Text = UpdateRows.NiceName(p, _known), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            AutoTranslate.SetKeep(name.Children[0], true);
             var via = new TextBlock { Text = L(UpdateRows.Via(p)), Opacity = 0.7, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = p.Key.ToString() };
             name.Children.Add(via);
             var outcome = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };

@@ -196,11 +196,12 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>2986C: registers (install) or removes the dispatcher's scheduled task by running Spoke-Struo's install.ps1
-        /// or uninstall.ps1 from the Spoke-Struo folder in the Roda folder's Spokes, hidden. Returns an error to show, or null.</summary>
-        private static Task<string> AiDispatcherChange(bool install) => Task.Run(() =>
+        /// or uninstall.ps1 from where the Spokes page put Spoke-Struo, hidden. Returns an error to show, or null. The Spokes page
+        /// also calls it before it removes Spoke-Struo: the task would else look for the scripts every minute.</summary>
+        public static Task<string> AiDispatcherChange(bool install) => Task.Run(() =>
         {
-            string script = System.IO.Path.Combine(Roda.Places.RodaFolder.Spokes, "Spoke-Struo", "dispatcher", install ? "install.ps1" : "uninstall.ps1");
-            if (!File.Exists(script)) return $"The dispatcher scripts were not found: {script}";
+            string script = PartProgram?.Invoke("struo", System.IO.Path.Combine("dispatcher", install ? "install.ps1" : "uninstall.ps1"));
+            if (script == null || !File.Exists(script)) return "Spoke-Struo is not on this PC. Add it on the Spokes page.";
             try
             {
                 using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });

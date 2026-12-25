@@ -1422,6 +1422,8 @@
     </Style>
     <Style x:Key="RodaMenuItemRodaSearchMenuStyle"
            TargetType="{x:Type MenuItem}">
+        <Setter Property="Foreground"
+                Value="{DynamicResource ResourceKey=MenuHeaderForeground}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type MenuItem}">
