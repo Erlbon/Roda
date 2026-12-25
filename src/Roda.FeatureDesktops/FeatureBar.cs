@@ -292,6 +292,7 @@ namespace Roda.FeatureDesktops
                     Box(0, 0, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, 0, W / 2 - 1, H / 2 - 1);
                     Box(0, H / 2 + 1, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, H / 2 + 1, W / 2 - 1, H / 2 - 1);
                     break;
+                case FeatureLayout.ByHand: Box(0, 0, W * 0.6, H * 0.6); Box(W * 0.35, H * 0.4, W * 0.65, H * 0.6); break;
                 default:
                     Box(0, 0, W * 0.7, H);
                     Box(W * 0.75, 0, W * 0.25, H / 2 - 1); Box(W * 0.75, H / 2 + 1, W * 0.25, H / 2 - 1);

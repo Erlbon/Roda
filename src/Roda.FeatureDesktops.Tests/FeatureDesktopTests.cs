@@ -150,6 +150,28 @@ namespace Roda.FeatureDesktops.Tests
             Box area = new Box(0, 0, 800, 600);
             Assert.All(Layouts.Arrange(FeatureLayout.Front, area, 3), x => Assert.Equal(area, x));
         }
+
+        // 4260A
+        [Fact]
+        public void By_hand_a_new_window_takes_the_drawn_place_and_the_others_stay()
+        {
+            var area = new Box(0, 40, 1920, 1000);
+            var here = new Box(100, 100, 800, 600);
+            var drawn = new Box(1000, 200, 700, 500);
+            var now = new DateTime(2026, 12, 25, 12, 0, 0);
+            var hand = new HandPlaces();
+            List<Box> Places(Box a, params long[] windows) => hand.For(windows, a, _ => here, _ => true, now);
+
+            Assert.Equal(new[] { here }, Places(area, 1));   // in the room already when the layout was chosen
+            hand.Draw(drawn, now);
+            Assert.Equal(new[] { drawn, here }, Places(area, 2, 1));
+            hand.Draw(null, now);                            // Esc
+            Assert.Equal(new[] { area, drawn, here }, Places(area, 3, 2, 1));
+            hand.Draw(drawn, now);
+            now += HandPlaces.Wait;                          // the program never came; the next one is not put there
+            Assert.Equal(area, Places(area, 4).Single());
+            Assert.Equal(new Box(500, 200, 700, 500), Places(new Box(0, 40, 1200, 700), 2).Single());   // a smaller screen
+        }
     }
 
     public class WindowRuleTests

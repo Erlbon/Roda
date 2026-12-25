@@ -10,7 +10,7 @@ using System.Text.Json.Serialization;
 
 namespace Roda.FeatureDesktops
 {
-    /// <summary>The three layouts every kind has (1976D, 1987A).</summary>
+    /// <summary>The layouts every kind has (1976D, 1987A, 4260A).</summary>
     public enum FeatureLayout
     {
         /// <summary>The program in front fills the screen.</summary>
@@ -19,6 +19,8 @@ namespace Roda.FeatureDesktops
         Grid,
         /// <summary>One large, the others in a strip down the right side (2153B).</summary>
         LargeWithStrip,
+        /// <summary>Each window where the person drew its place (4260A).</summary>
+        ByHand,
     }
 
     /// <summary>The ready-made kinds (1961C, 1975B); "Your own..." kinds use any other id.</summary>

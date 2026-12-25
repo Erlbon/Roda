@@ -39,7 +39,7 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void One_window_fills_the_area_in_every_layout()
         {
-            foreach (FeatureLayout l in Enum.GetValues(typeof(FeatureLayout)))
+            foreach (FeatureLayout l in new[] { FeatureLayout.Front, FeatureLayout.Grid, FeatureLayout.LargeWithStrip })
             {
                 var r = Ai(WideArea, 1, l, WideW, WideH);
                 Assert.Equal(WideArea, l == FeatureLayout.Grid ? r.Tiles.Single() : r.Large);

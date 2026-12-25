@@ -44,7 +44,7 @@ namespace Roda.FeatureDesktops
         /// <summary>Front: every window's place. LargeWithStrip: the large window's place, where the others wait too.</summary>
         public Box Large { get; set; }
 
-        /// <summary>Grid: one tile per window, in order.</summary>
+        /// <summary>Grid and by hand: one place per window, in order.</summary>
         public List<Box> Tiles { get; } = new List<Box>();
 
         /// <summary>LargeWithStrip: the whole strip (where the live pictures are drawn), or empty.</summary>
@@ -70,6 +70,9 @@ namespace Roda.FeatureDesktops
             int h = Math.Min(barsHeight, screen.Height);
             return new Box(screen.Left, screen.Top + h, screen.Width, screen.Height - h);
         }
+
+        /// <summary>True where every window has a place of its own, and none waits behind a large one.</summary>
+        public static bool Spread(FeatureLayout layout) => layout == FeatureLayout.Grid || layout == FeatureLayout.ByHand;
 
         /// <summary>16:9 and narrower get the strip at the bottom (2147C).</summary>
         public static StripSide Resolve(StripSide side, int screenWidth, int screenHeight)
@@ -188,6 +191,7 @@ namespace Roda.FeatureDesktops
         {
             FeatureLayout.Front => "The one in front fills it",
             FeatureLayout.Grid => "A grid",
+            FeatureLayout.ByHand => "By hand",
             _ => "One large, the others in a strip",
         };
     }
