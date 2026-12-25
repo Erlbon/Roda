@@ -47,7 +47,7 @@ namespace Roda.AppGrabber
 
         private readonly string _program;
         private readonly bool _onlyThisAccount;
-        private readonly HashSet<string> _names, _makers, _files;
+        private readonly HashSet<string> _names, _makers;
         private readonly string _file;
         private readonly List<string> _folders;
         private readonly IReadOnlyList<OtherProgram> _others;
@@ -67,8 +67,8 @@ namespace Roda.AppGrabber
             _makers = MakersOf(plan.Maker).Where(m => !Common.Contains(m) && !LeftoverPlaces.IsSharedName(m)).ToHashSet();
             _folders = (entry?.Folders() ?? Enumerable.Empty<string>()).Where(Path.IsPathFullyQualified).Select(FullPath).Where(f => !places.SaysNothing(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (_folders.Count == 0 && FolderOf(file) is string folder && !places.SaysNothing(folder)) _folders.Add(folder);
-            _file = _folders.Any(f => RodaFolderMove.IsInside(file, f)) ? Plain(Path.GetFileNameWithoutExtension(file)) : null;
-            _files = _folders.Select(f => Plain(LeftoverPlaces.LastName(f))).Append(_file).Where(n => n?.Length > 2 && !Common.Contains(n)).ToHashSet();
+            string name = _folders.Any(f => RodaFolderMove.IsInside(file, f)) ? Plain(Path.GetFileNameWithoutExtension(file)) : "";
+            _file = name.Length > 2 && !Common.Contains(name) ? name : null;
             _others = others;
             _places = places;
             _quarantine = quarantine;
@@ -103,7 +103,7 @@ namespace Roda.AppGrabber
             foreach (ApplicationInfo app in menu)
             {
                 string file = app.IsStoreApp ? null : UninstallFinder.CleanPath(app.Target);
-                if (!app.IsStoreApp && !File.Exists(file)) continue;   // the menu still has the program that went
+                if (app.IsStoreApp ? ProgramUninstaller.IsGone(app) : !File.Exists(file)) continue;   // the menu still has the program that went
                 others.Add(OtherOf(app.Name, app.Name, null, Array.Empty<string>(), file));
             }
             others.AddRange(ServiceFiles().Select(f => new OtherProgram(null, Array.Empty<string>(), Array.Empty<string>(), LeftoverPlaces.Real(new[] { f }))));
@@ -152,7 +152,7 @@ namespace Roda.AppGrabber
                 bool named = IsNamed(real);
                 bool shared = _places.Folders.Any(r => r.Shared && RodaFolderMove.IsInside(real, r.Path));
                 Offer(real, shared, isKey: false, named ? Sureness.VerySure : Sureness.NotSure,
-                      named ? "the program was installed in it" : "the program was installed in it, but other things may be in it too");
+                      named ? "the program was installed in it; it may hold your own files" : "the program was installed in it, but other things may be in it too");
             }
 
             // of two that lie in each other the surer one stays, else the outer one
@@ -190,8 +190,8 @@ namespace Roda.AppGrabber
                 return plain.Length < 3 || Common.Contains(plain)
                     ? Offer(path, shared, isKey, Sureness.NotSure, "same name as the program, but many things are called that")
                     : Offer(path, shared, isKey, Sureness.VerySure, isKey ? "same name as the program" : "same name as the program; it may hold your own files");
-            if (_files.Contains(plain))
-                return Offer(path, shared, isKey, Sureness.Sure, isKey ? "same name as the program's file or its folder" : "same name as the program's file or its folder; it may hold your own files");
+            if (plain == _file)
+                return Offer(path, shared, isKey, Sureness.Sure, isKey ? "same name as the program's file" : "same name as the program's file; it may hold your own files");
             if (!isKey) return false;
             List<string> pointed = PointedTo(path);
             return pointed.Count > 0 && (pointed.Any(IsNamed)

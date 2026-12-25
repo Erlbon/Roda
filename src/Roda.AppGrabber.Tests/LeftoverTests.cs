@@ -126,6 +126,13 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal(Dir(@"Roaming\OldPlayer"), FindFrom(Dir(@"Programs\Python")).Single().Path);   // many programs run on Python: its folder is nobody's in particular
         }
 
+        [Fact]
+        public void The_name_of_a_shared_install_folder_is_not_the_programs_name()
+        {
+            Folder(@"Roaming\Stuff");
+            Assert.Empty(FindFrom(Dir("Stuff")));
+        }
+
         [Theory]
         [InlineData(@"Shared\\", null)]         // the root of many programs, written with one \ too many
         [InlineData(@"Closed", null)]
