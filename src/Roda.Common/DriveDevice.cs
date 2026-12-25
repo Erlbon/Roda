@@ -38,7 +38,17 @@ namespace Roda.Common
         }
 
         /// <summary>Windows' id of the device to take out, or null when the drive stays in the PC.</summary>
-        public static string Of(string letter)
+        public static string Of(string letter) => Of(letter, Find);
+
+        /// <summary>What Windows or Roda itself runs from stays in, with every other drive in the same device.</summary>
+        internal static string Of(string letter, Func<string, string> find)
+        {
+            string device = find(letter);
+            string[] own = { Environment.SystemDirectory, AppContext.BaseDirectory };
+            return device != null && own.Any(folder => find(Path.GetPathRoot(folder).TrimEnd('\\')) == device) ? null : device;
+        }
+
+        private static string Find(string letter)
         {
             using SafeFileHandle drive = Open(@"\\.\" + letter);
             if (drive.IsInvalid) return null;
@@ -109,7 +119,7 @@ namespace Roda.Common
         }
 
         /// <summary>The programs that stopped a removal, from the line Windows writes in its System log for each (Kernel-PnP, 225). The line
-        /// can come a moment after the answer.</summary>
+        /// can come a moment after the answer. None when anything goes wrong: the refusal is told all the same.</summary>
         private static List<string> HoldersSince(DateTime start)
         {
             var query = new EventLogQuery("System", PathType.LogName,
@@ -124,12 +134,13 @@ namespace Roda.Common
                     while (reader.ReadEvent() is EventRecord line)
                         using (line) pids.Add(Convert.ToInt32(line.Properties[0].Value));
                 }
+                return TaskList.Take().Where(t => pids.Contains(t.Pid)).Select(t => TaskFiles.Of(t.Pid) is string file ? ProgramNames.OfTask(t.Pid, file) : t.Name).Distinct().ToList();
             }
-            catch (EventLogException e)
+            catch (Exception e)
             {
-                ShellLogger.Warning($"Drives: Windows' log did not say what holds the drive: {e.Message}");
+                ShellLogger.Warning($"Drives: could not find out what holds the drive: {e.Message}");
+                return new List<string>();
             }
-            return TaskList.Take().Where(t => pids.Contains(t.Pid)).Select(t => TaskFiles.Of(t.Pid) is string file ? ProgramNames.OfTask(t.Pid, file) : t.Name).Distinct().ToList();
         }
 
         private static SafeFileHandle Open(string path) => CreateFile(path, 0, 3 /* others may read and write */, IntPtr.Zero, 3 /* what is there */, 0, IntPtr.Zero);

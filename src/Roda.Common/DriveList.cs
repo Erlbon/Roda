@@ -65,7 +65,7 @@ namespace Roda.Common
 
         private readonly Func<string[]> _roots;
         private readonly Func<string, DriveLine> _look;
-        private readonly Dictionary<string, bool> _asking = new Dictionary<string, bool>();   // true: ask again when the answer is in
+        private readonly Dictionary<string, object> _asking = new Dictionary<string, object>();   // the question each drive has yet to answer
 
         public DriveList(Func<string[]> roots, Func<string, DriveLine> look)
         {
@@ -78,34 +78,32 @@ namespace Roda.Common
         public event Action Changed;
 
         /// <summary>Asks all drives again. What is known of a drive stays until its new answer is in.</summary>
-        public void Read()
-        {
-            string[] roots = _roots();
-            Set(roots.Select(root => Drives.FirstOrDefault(d => d.Root == root) ?? new DriveLine(root)));
-            foreach (string root in roots) Ask(root);
-        }
+        public void Read() => Read(0);
 
-        /// <summary>WM_DEVICECHANGE, which Windows sends to every top-level window: a drive has come or gone.</summary>
+        /// <summary>WM_DEVICECHANGE, which Windows sends to every top-level window: a drive has come or gone. Its letters are at byte 12,
+        /// one bit for each. Nothing known of them holds any more, for another stick may have the letter now.</summary>
         public void OnDeviceChange(IntPtr what, IntPtr about)
         {
-            if ((what == DeviceArrived || what == DeviceGone) && about != IntPtr.Zero && Marshal.ReadInt32(about, 4) == Volume) Read();
+            if ((what == DeviceArrived || what == DeviceGone) && about != IntPtr.Zero && Marshal.ReadInt32(about, 4) == Volume) Read(Marshal.ReadInt32(about, 12));
+        }
+
+        private void Read(int changed)
+        {
+            bool Same(string root) => (changed & 1 << root[0] - 'A') == 0;
+            string[] roots = _roots();
+            foreach (string root in _asking.Keys.Where(r => !Same(r)).ToArray()) _asking.Remove(root);
+            Set(roots.Select(root => Drives.FirstOrDefault(d => d.Root == root && Same(root)) ?? new DriveLine(root)));
+            foreach (string root in roots) Ask(root);
         }
 
         private async void Ask(string root)
         {
-            if (_asking.ContainsKey(root))
-            {
-                _asking[root] = true;
-                return;
-            }
-            do
-            {
-                _asking[root] = false;
-                DriveLine answer = await Task.Factory.StartNew(() => _look(root), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-                Set(Drives.Select(d => d.Root == root ? answer : d));
-            }
-            while (_asking[root]);
+            var question = new object();
+            if (!_asking.TryAdd(root, question)) return;
+            DriveLine answer = await Task.Factory.StartNew(() => _look(root), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            if (_asking.GetValueOrDefault(root) != question) return;   // the drive has come or gone since: this is about the one before
             _asking.Remove(root);
+            Set(Drives.Select(d => d.Root == root ? answer : d));
         }
 
         private void Set(IEnumerable<DriveLine> drives)
@@ -123,9 +121,8 @@ namespace Roda.Common
             if (drive.Type == DriveType.Network) drive = drive with { Label = ShareName(drive.Letter), State = DriveAnswer.Unreadable };
             else
             {
-                bool own = Environment.SystemDirectory.StartsWith(root, StringComparison.OrdinalIgnoreCase);
                 bool empty = drive.Type is DriveType.Removable or DriveType.CDRom && DriveDevice.IsEmpty(drive.Letter);
-                drive = drive with { Device = own ? null : DriveDevice.Of(drive.Letter), State = empty ? DriveAnswer.Empty : DriveAnswer.Unreadable };
+                drive = drive with { Device = DriveDevice.Of(drive.Letter), State = empty ? DriveAnswer.Empty : DriveAnswer.Unreadable };
                 if (empty) return drive;
             }
             try

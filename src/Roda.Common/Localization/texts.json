@@ -2846,7 +2846,7 @@
   "Not taken out": "Ikke tatt ut",
   "Windows is letting go of it": "Windows slipper taket i den",
   "Taking out \"{0}\"": "Tar ut \"{0}\"",
-  "Leave it in until Roda says it can be taken out.": "La den stå i til Roda sier at den kan tas ut.",
+  "Leave it in until Roda says it can be taken out. You can close this box; Roda tells you all the same.": "La den stå i til Roda sier at den kan tas ut. Du kan lukke denne boksen; Roda sier fra likevel.",
   "\"{0}\" can be taken out now": "\"{0}\" kan tas ut nå",
   "Windows has let go of it.": "Windows har sluppet taket i den.",
   "Windows does not let your account take out \"{0}\" here.": "Windows lar ikke kontoen din ta ut \"{0}\" her.",

@@ -42,7 +42,7 @@ namespace Roda.Common
             var box = new RodaMessage
             {
                 Title = string.Format(AutoTranslate.Text("Taking out \"{0}\""), name),
-                Message = AutoTranslate.Text("Leave it in until Roda says it can be taken out."),
+                Message = AutoTranslate.Text("Leave it in until Roda says it can be taken out. You can close this box; Roda tells you all the same."),
                 Image = RodaMessageImage.Information,
                 Buttons = MessageBoxButton.OK,
             };
