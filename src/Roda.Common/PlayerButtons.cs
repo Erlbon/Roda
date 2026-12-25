@@ -35,7 +35,7 @@ namespace Roda.Common
         private static Path Icon(string data)
         {
             var icon = new Path { Data = Geometry.Parse(data), StrokeThickness = IconLine.Width, Width = 16, Height = 16 };
-            icon.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+            icon.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
             return icon;
         }
 

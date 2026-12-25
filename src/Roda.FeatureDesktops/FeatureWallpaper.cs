@@ -71,17 +71,17 @@ namespace Roda.FeatureDesktops
             {
                 // the pages cover the field once they are open; until the first one is added it says how
                 if (Desktop.Pages.Count == 0)
-                    line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.85, FontSize = 15, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
+                    line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.85, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
             }
             else if (players.Count == 0 && HasList(Desktop.Kind))
-                line.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("No program from the {0} list is installed on this PC."), DisplayString.Translate(FeatureKinds.DisplayName(Desktop.Kind))), Foreground = text, Opacity = 0.85, FontSize = 15, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
+                line.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("No program from the {0} list is installed on this PC."), DisplayString.Translate(FeatureKinds.DisplayName(Desktop.Kind))), Foreground = text, Opacity = 0.85, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
             foreach (InstalledProgram p in players)
             {
                 string name = DisplayString.Translate(p.Program.Name);   // out of Roda's own lists ("Media Player")
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 ImageSource icon = ProgramFinder.Icon(p, 32);
                 if (icon != null) row.Children.Add(new Image { Source = icon, Width = 24, Height = 24, Margin = new Thickness(0, 0, 7, 0) });
-                row.Children.Add(new TextBlock { Text = name, FontSize = 15, Foreground = text, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new TextBlock { Text = name, FontSize = Roda.Common.RodaFonts.LargeSize, Foreground = text, VerticalAlignment = VerticalAlignment.Center });
                 var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = string.Format(DisplayString.Translate("Start {0}"), name) };
                 b.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
                 AccessibleNames.Say(b, name);

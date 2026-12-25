@@ -154,7 +154,7 @@ namespace Roda.ActionCentre
                 ? ClockCard.OtherCalendarLine(ClockCalendars.Get(_options.ClockOtherCalendar) ?? ClockCalendars.Get("Julian"), now)
                 : null;
 
-            _clockCardLines.Children.Add(new TextBlock { Text = ClockCard.CardTitle(now), FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 1, 0, 1) });
+            _clockCardLines.Children.Add(new TextBlock { Text = ClockCard.CardTitle(now), FontSize = RodaFonts.MediumSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 1, 0, 1) });
             foreach (string line in ClockCard.CardLines(now, ClockCard.SignedIn, seconds, work, other))
                 _clockCardLines.Children.Add(new TextBlock { Text = line, Margin = new Thickness(0, 1, 0, 1) });
 

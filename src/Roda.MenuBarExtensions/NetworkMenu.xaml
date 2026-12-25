@@ -14,7 +14,7 @@
         <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="RodaControls.xaml" /><ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Flyout.xaml" /></ResourceDictionary.MergedDictionaries>
         <Style x:Key="SectionHeader" TargetType="TextBlock">
             <Setter Property="Margin" Value="15,8,15,2" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{DynamicResource SmallFontSize}" />
             <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=SmallFontFamily}" />
         </Style>

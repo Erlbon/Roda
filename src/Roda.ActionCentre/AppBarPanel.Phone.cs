@@ -113,7 +113,7 @@ namespace Roda.ActionCentre
         /// <param name="text">The phone's name, or Roda's words from Text().</param>
         private TextBlock PhoneTitle(string text)
         {
-            var t = Plain(text, 16);
+            var t = Plain(text, RodaFonts.LargeSize);
             AutoTranslate.SetKeep(t, true);
             t.FontWeight = FontWeights.SemiBold;
             return t;
@@ -122,13 +122,13 @@ namespace Roda.ActionCentre
         private void HeadLines(string title, string status)
         {
             PhoneHead.Children.Add(PhoneTitle(title));
-            if (!string.IsNullOrEmpty(status)) { var s = Muted(status, 12); s.Margin = new Thickness(0, 2, 0, 0); PhoneHead.Children.Add(s); }
+            if (!string.IsNullOrEmpty(status)) { var s = Muted(status, RodaFonts.NoteSize); s.Margin = new Thickness(0, 2, 0, 0); PhoneHead.Children.Add(s); }
         }
 
         /// <summary>A plain paragraph in the room's body.</summary>
         private void Para(string text, bool muted = false)
         {
-            TextBlock t = muted ? Muted(text, 12) : Plain(text, 13);
+            TextBlock t = muted ? Muted(text, RodaFonts.NoteSize) : Plain(text, RodaFonts.MediumSize);
             t.Margin = new Thickness(2, 0, 2, 10);
             PhoneBody.Children.Add(t);
         }
@@ -136,7 +136,7 @@ namespace Roda.ActionCentre
         /// <summary>The room's main button, in the theme's accent, as the Programs menu's chosen view.</summary>
         private Button MainButton(string text, Action action)
         {
-            var label = new TextBlock { Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = RodaFonts.MediumSize, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, "MenuBackgroundGradient");
             var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 7, 14, 7), Child = label };
             box.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
@@ -179,7 +179,7 @@ namespace Roda.ActionCentre
             if (b == null || !b.FilesOnlyMode) return;
             var stack = new StackPanel();
             string phoneLabel = b.MtpPhoneName ?? Text("your phone");
-            var title = Plain(string.Format(Text("Copy files from {0} (no setup)"), phoneLabel), 12.5);
+            var title = Plain(string.Format(Text("Copy files from {0} (no setup)"), phoneLabel), RodaFonts.MediumSize);
             title.FontWeight = FontWeights.SemiBold;
             stack.Children.Add(title);
             stack.Children.Add(SmallMuted("Photos, videos, downloads and documents only. Contacts and messages need USB debugging."));
@@ -203,13 +203,13 @@ namespace Roda.ActionCentre
             var row = new Grid { Margin = new Thickness(2, 0, 2, 10) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var number = Styled(new TextBlock { Text = n.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = 15, FontWeight = FontWeights.SemiBold }, "RodaBarAmber");
+            var number = Styled(new TextBlock { Text = n.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold }, "RodaBarAmber");
             row.Children.Add(number);
             var stack = new StackPanel();
-            var head = Plain(text, 13);
+            var head = Plain(text, RodaFonts.MediumSize);
             head.FontWeight = FontWeights.SemiBold;
             stack.Children.Add(head);
-            stack.Children.Add(Muted(detail, 12));
+            stack.Children.Add(Muted(detail, RodaFonts.NoteSize));
             Grid.SetColumn(stack, 1);
             row.Children.Add(stack);
             PhoneBody.Children.Add(row);
@@ -234,7 +234,7 @@ namespace Roda.ActionCentre
                 PhoneBody.Children.Add(picture);
                 PhoneBody.Children.Add(new Roda.Common.CreditLine { Credit = "QRCoder", HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
             }
-            var wait = Muted("Waiting for your phone...", 12);
+            var wait = Muted("Waiting for your phone...", RodaFonts.NoteSize);
             wait.HorizontalAlignment = HorizontalAlignment.Center;
             wait.Margin = new Thickness(0, 0, 0, 10);
             PhoneBody.Children.Add(wait);
@@ -307,7 +307,7 @@ namespace Roda.ActionCentre
             foreach (string view in new[] { PhoneRoomRules.Screen, PhoneRoomRules.AppsView, PhoneRoomRules.BackupView })
             {
                 bool on = view == _phoneView;
-                var text = new TextBlock { Text = view, FontSize = 13 };
+                var text = new TextBlock { Text = view, FontSize = RodaFonts.MediumSize };
                 text.SetResourceReference(TextBlock.ForegroundProperty, on ? "MenuBackgroundGradient" : "RodaBarText");
                 var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(11, 3, 11, 3), Child = text };
                 if (on) box.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
@@ -348,12 +348,12 @@ namespace Roda.ActionCentre
             }
 
             var inner = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-            var name = Plain(_phone.PhoneName ?? "", 14);
+            var name = Plain(_phone.PhoneName ?? "", RodaFonts.LargeSize);
             AutoTranslate.SetKeep(name, true);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             inner.Children.Add(name);
-            var hint = Muted(stage == PhoneRoomStage.Away ? "Away" : "Show the screen", 12);
+            var hint = Muted(stage == PhoneRoomStage.Away ? "Away" : "Show the screen", RodaFonts.NoteSize);
             hint.TextAlignment = TextAlignment.Center;
             hint.Margin = new Thickness(0, 4, 0, 0);
             inner.Children.Add(hint);
@@ -448,7 +448,7 @@ namespace Roda.ActionCentre
                 _phoneScrollHooked = true;
                 PhoneScroll.SizeChanged += (s, e) => { if (_phoneDock.Drawn && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) RebuildPhone(); };
             }
-            PhoneBody.Children.Add(_phoneDock.Draw(Muted("Showing the screen...", 12), PlaceDocked));
+            PhoneBody.Children.Add(_phoneDock.Draw(Muted("Showing the screen...", RodaFonts.NoteSize), PlaceDocked));
         }
 
         /// <summary>The spot's height in DIP: the room's height less Android's three buttons under it.</summary>
@@ -567,7 +567,7 @@ namespace Roda.ActionCentre
             stack.Children.Add(icon);
             var name = new TextBlock
             {
-                Text = app.Name, FontSize = 11, FontFamily = RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = app.Name, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
@@ -607,7 +607,7 @@ namespace Roda.ActionCentre
             {
                 headline = Text("No backup yet");
             }
-            var headText = Plain(headline, 13.5);
+            var headText = Plain(headline, RodaFonts.MediumSize);
             headText.FontWeight = FontWeights.SemiBold;
             wellStack.Children.Add(headText);
 
@@ -683,7 +683,7 @@ namespace Roda.ActionCentre
             PhoneBody.Children.Add(actions);
 
             // Category checkboxes (3873A)
-            var catHeader = Plain("Included in this backup", 12.5);
+            var catHeader = Plain("Included in this backup", RodaFonts.MediumSize);
             catHeader.FontWeight = FontWeights.SemiBold;
             catHeader.Margin = new Thickness(2, 0, 2, 4);
             PhoneBody.Children.Add(catHeader);
@@ -710,7 +710,7 @@ namespace Roda.ActionCentre
                 int capturedFlag = flag;
                 var cb = new CheckBox
                 {
-                    Content = Plain(name, 12.5),
+                    Content = Plain(name, RodaFonts.MediumSize),
                     IsChecked = ticked,
                     IsEnabled = !b.Running && available,
                     Margin = new Thickness(2, 2, 2, 4),
@@ -731,7 +731,7 @@ namespace Roda.ActionCentre
             toggleLabel.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(toggleLabel, Dock.Right);
             toggleDock.Children.Add(toggleLabel);
-            var limitsTitle = Plain("What is not included", 12);
+            var limitsTitle = Plain("What is not included", RodaFonts.NoteSize);
             limitsTitle.FontWeight = FontWeights.SemiBold;
             toggleDock.Children.Add(limitsTitle);
 
@@ -777,14 +777,14 @@ namespace Roda.ActionCentre
 
         private TextBlock SmallMuted(string text)
         {
-            var t = Muted(text, 11);
+            var t = Muted(text, RodaFonts.SmallSize);
             t.FontFamily = RodaFonts.Small;
             return t;
         }
 
         private TextBlock SmallPlain(string text)
         {
-            var t = Plain(text, 11);
+            var t = Plain(text, RodaFonts.SmallSize);
             t.FontFamily = RodaFonts.Small;
             return t;
         }
@@ -794,7 +794,7 @@ namespace Roda.ActionCentre
 
         private Button RaisedButton(string text, bool primary, bool enabled, Action click)
         {
-            var label = new TextBlock { Text = text, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = RodaFonts.NoteSize, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, primary ? "MenuBackgroundGradient" : "RodaBarText");
             var box = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(10, 5, 10, 5), Child = label };
             box.SetResourceReference(Border.BackgroundProperty, primary ? "RodaAccent" : "RodaBarRise");

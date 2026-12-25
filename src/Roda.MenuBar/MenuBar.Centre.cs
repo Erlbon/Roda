@@ -106,6 +106,7 @@ namespace Roda.MenuBar
         private void OnPanelStarted(object sender, System.EventArgs e) => Dispatcher.BeginInvoke(new System.Action(() =>
         {
             if (System.Windows.PresentationSource.FromVisual(this) == null) return;   // not shown yet: its own setup finds the panel
+            updateHead();   // the time comes from the new panel
             StopMenuBarExtensions();
             SetupMenuBarExtensions();
             queueRoomCheck();   // the new panel has not been told yet
@@ -121,7 +122,8 @@ namespace Roda.MenuBar
         /// whole panel's width is kept clear.</summary>
         private void updateHead()
         {
-            if (_head == null) return;
+            if (_head == null || _centreClosed) return;
+            showTime(MenuBarItemSwitches.PanelOn(_settings) && !StatusColumn.PanelIsOn(Screen.DeviceName) ? ActionCentreHost.Instance : null);
             double rail = railTakes(StatusColumn.IsOpen);
             // swapped sides: the rail is at the left edge and the bar's left half keeps clear of it instead
             _head.Margin = new Thickness(0, 0, StatusColumn.OnLeft ? 0 : rail, 0);
@@ -132,7 +134,31 @@ namespace Roda.MenuBar
         private double railTakes(bool open)
         {
             bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.PanelIsOn(Screen.DeviceName));
-            return belongs ? StatusColumn.BarEndTakes(open) : 0;
+            return belongs ? StatusColumn.BarEndTakes(open) : _time?.ActualWidth ?? 0;
+        }
+
+        private ClockPlate _time;
+        private ActionCentreHost _timeFrom;
+
+        /// <summary>4341A (25 Dec 2026): on a screen without the status panel the date and time stand at the end of the bar where
+        /// the panel's screen has them. <paramref name="from"/> is the panel they come from; null takes them away.</summary>
+        private void showTime(ActionCentreHost from)
+        {
+            if (from == _timeFrom) return;
+            if (_time != null)
+            {
+                _timeFrom.SecondPassed -= _time.Tick;
+                _barGrid.Children.Remove(_time);
+                _time = null;
+            }
+            _timeFrom = from;
+            if (from == null) return;
+            _time = from.TimeForOtherBar();
+            _time.HorizontalAlignment = StatusColumn.OnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            _time.SizeChanged += (s, e) => updateHead();
+            from.SecondPassed += _time.Tick;
+            Grid.SetColumn(_time, StatusColumn.OnLeft ? 0 : 2);
+            _barGrid.Children.Add(_time);
         }
 
         /// <summary>The right side's room: its half of the bar, less what the status panel takes of it.</summary>
@@ -208,6 +234,7 @@ namespace Roda.MenuBar
             _centreClosed = true;
             if (_headSettingsHandler != null) _settings.PropertyChanged -= _headSettingsHandler;
             _headSettingsHandler = null;
+            showTime(null);
             ActionCentreHost.Started -= OnPanelStarted;
             StatusColumn.Changed -= OnColumnChanged;
             Spokes.SpokeManager.Instance.Changed -= OnPartsChanged;

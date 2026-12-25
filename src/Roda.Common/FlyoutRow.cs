@@ -13,11 +13,11 @@ namespace Roda.Common
             var grid = new Grid { MinHeight = 36 };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var name = Label(text, quiet ? "RodaBarMuted" : "RodaBarText", 13, new Thickness(14, 0, 8, 0));
+            var name = Label(text, quiet ? "RodaBarMuted" : "RodaBarText", RodaFonts.MediumSize, new Thickness(14, 0, 8, 0));
             grid.Children.Add(name);
             if (detail != null)
             {
-                TextBlock right = Label(detail, "RodaBarMuted", 12, new Thickness(0, 0, 14, 0));
+                TextBlock right = Label(detail, "RodaBarMuted", RodaFonts.NoteSize, new Thickness(0, 0, 14, 0));
                 Grid.SetColumn(right, 1);
                 grid.Children.Add(right);
             }

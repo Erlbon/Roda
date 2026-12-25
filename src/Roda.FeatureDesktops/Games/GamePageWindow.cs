@@ -31,33 +31,33 @@ namespace Roda.FeatureDesktops.Games
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = Back;
             Foreground = Text;
-            FontSize = 14;
+            FontSize = Roda.Common.RodaFonts.LargeSize;
             Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _body };
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); };
-            Add(gameName, 24, FontWeights.SemiBold, Text);
-            Add(AutoTranslate.Text("Looking up game information..."), 14, FontWeights.Normal, Dim);
+            Add(gameName, Roda.Common.RodaFonts.MediumTitleSize, FontWeights.SemiBold, Text);
+            Add(AutoTranslate.Text("Looking up game information..."), Roda.Common.RodaFonts.LargeSize, FontWeights.Normal, Dim);
         }
 
         /// <summary>Replaces what is shown: the page for <paramref name="info"/>, or only <paramref name="why"/> when there is none.</summary>
         public void Fill(string gameName, GameInfo info, string why)
         {
             _body.Children.Clear();
-            Add(gameName, 24, FontWeights.SemiBold, Text);
+            Add(gameName, Roda.Common.RodaFonts.MediumTitleSize, FontWeights.SemiBold, Text);
             if (info == null)
             {
-                Add(AutoTranslate.Text(why), 14, FontWeights.Normal, Dim);
+                Add(AutoTranslate.Text(why), Roda.Common.RodaFonts.LargeSize, FontWeights.Normal, Dim);
                 return;
             }
             string facts = string.Join(" · ", Array.FindAll(new[] { info.Developers, info.Release, info.Genres }, s => !string.IsNullOrEmpty(s)));
-            if (facts.Length > 0) Add(facts, 13, FontWeights.Normal, Dim);
+            if (facts.Length > 0) Add(facts, Roda.Common.RodaFonts.MediumSize, FontWeights.Normal, Dim);
             string players = string.Join("   ", Array.FindAll(new[]
             {
                 info.PlayersNow == null ? null : info.PlayersNow.Value.ToString("N0", CultureInfo.InvariantCulture) + " playing now",
                 info.Recommendations == null ? null : info.Recommendations.Value.ToString("N0", CultureInfo.InvariantCulture) + " recommendations",
                 info.Metacritic == null ? null : "Metacritic " + info.Metacritic.Value,
             }, s => s != null));
-            if (players.Length > 0) Add(players, 15, FontWeights.SemiBold, Text, 10);
-            if (!string.IsNullOrEmpty(info.Short)) Add(info.Short, 14, FontWeights.Normal, Text, 12);
+            if (players.Length > 0) Add(players, Roda.Common.RodaFonts.LargeSize, FontWeights.SemiBold, Text, 10);
+            if (!string.IsNullOrEmpty(info.Short)) Add(info.Short, Roda.Common.RodaFonts.LargeSize, FontWeights.Normal, Text, 12);
             if (info.Screenshots.Count > 0)
             {
                 var row = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
@@ -65,15 +65,15 @@ namespace Roda.FeatureDesktops.Games
                     row.Children.Add(new Image { Source = new BitmapImage(new Uri(url)), Width = 220, Margin = new Thickness(0, 0, 8, 8) });
                 _body.Children.Add(row);
             }
-            if (!string.IsNullOrEmpty(info.Minimum)) Add(AutoTranslate.Text("Needs"), 15, FontWeights.SemiBold, Text, 12);
-            if (!string.IsNullOrEmpty(info.Minimum)) Add(info.Minimum, 13, FontWeights.Normal, Dim, 2);
-            if (info.News.Count > 0) Add(AutoTranslate.Text("Latest news"), 15, FontWeights.SemiBold, Text, 14);
+            if (!string.IsNullOrEmpty(info.Minimum)) Add(AutoTranslate.Text("Needs"), Roda.Common.RodaFonts.LargeSize, FontWeights.SemiBold, Text, 12);
+            if (!string.IsNullOrEmpty(info.Minimum)) Add(info.Minimum, Roda.Common.RodaFonts.MediumSize, FontWeights.Normal, Dim, 2);
+            if (info.News.Count > 0) Add(AutoTranslate.Text("Latest news"), Roda.Common.RodaFonts.LargeSize, FontWeights.SemiBold, Text, 14);
             foreach (NewsItem item in info.News)
             {
-                Add(item.Title + " · " + item.Date.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture), 13, FontWeights.SemiBold, Text, 8);
-                if (!string.IsNullOrEmpty(item.Text)) Add(item.Text, 13, FontWeights.Normal, Dim, 2);
+                Add(item.Title + " · " + item.Date.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture), Roda.Common.RodaFonts.MediumSize, FontWeights.SemiBold, Text, 8);
+                if (!string.IsNullOrEmpty(item.Text)) Add(item.Text, Roda.Common.RodaFonts.MediumSize, FontWeights.Normal, Dim, 2);
             }
-            Add("From Steam's public pages, updated " + info.Fetched.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture), 12, FontWeights.Normal, Dim, 18);
+            Add("From Steam's public pages, updated " + info.Fetched.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture), Roda.Common.RodaFonts.NoteSize, FontWeights.Normal, Dim, 18);
         }
 
         private void Add(string text, double size, FontWeight weight, Brush brush, double top = 0) =>

@@ -253,7 +253,7 @@ namespace Roda.FeatureDesktops
             left.Children.Add(_note);
             dock.Children.Add(left);
 
-            FontSize = 12;
+            FontSize = Roda.Common.RodaFonts.NoteSize;
             Content = back;
             ShowLayout(desktop.Layout, desktop.HideBars);
         }

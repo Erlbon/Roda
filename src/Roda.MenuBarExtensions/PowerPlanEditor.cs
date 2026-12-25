@@ -36,7 +36,7 @@ namespace Roda.MenuBarExtensions
 
         private readonly bool _battery = BatteryItem.HasBattery();
         private readonly StackPanel _plansList = new StackPanel();
-        private readonly TextBlock _title = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _title = new TextBlock { FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _inUse = new TextBlock { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Opacity = 0.7 };
         private readonly Button _activate = new Button { Padding = new Thickness(14, 3, 14, 3), VerticalAlignment = VerticalAlignment.Center };
         private readonly ContentControl _view = new ContentControl { Margin = new Thickness(0, 10, 0, 0) };
@@ -150,13 +150,20 @@ namespace Roda.MenuBarExtensions
                 PowerPlan p = plan;
                 bool chosen = p.Id == _selected;
                 var name = new TextBlock { Text = p.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-                var inUse = new TextBlock { Text = p.Id == _active ? AutoTranslate.Text("In use") : "", FontSize = 11, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
+                var inUse = new TextBlock { Text = p.Id == _active ? AutoTranslate.Text("In use") : "", FontSize = RodaFonts.SmallSize, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
                 var row = new DockPanel { Margin = new Thickness(13, 5, 13, 5), Background = Brushes.Transparent };
                 DockPanel.SetDock(inUse, Dock.Right);
                 row.Children.Add(inUse);
+                if (chosen)   // 4334A: the mark of a chosen line, at the frame's left edge
+                {
+                    var mark = new Border { Width = 3, Margin = new Thickness(-13, -5, 10, -5) };
+                    mark.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+                    DockPanel.SetDock(mark, Dock.Left);
+                    row.Children.Add(mark);
+                }
                 row.Children.Add(name);
                 var frame = new DecoBorder { Child = row, Cursor = Cursors.Hand, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1) };
-                frame.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
+                frame.SetResourceReference(Border.BackgroundProperty, chosen ? "RodaListChosen" : "SettingsContentBackground");
                 frame.MouseLeftButtonUp += async (s, e) => await Choose(p.Id);
                 IconFrame.MakeKeyboardButton(frame, async () => await Choose(p.Id), p.Name);
                 System.Windows.Automation.AutomationProperties.SetItemStatus(frame, string.Join(", ", new[] { chosen ? AutoTranslate.Text("Selected") : "", inUse.Text }.Where(s => s.Length > 0)));
@@ -248,7 +255,7 @@ namespace Roda.MenuBarExtensions
             List<string> labels = steps.Select(TimerText).ToList();
             int at = steps.IndexOf(current);
             var strip = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
-            if (_battery) strip.Children.Add(new TextBlock { Text = AutoTranslate.Text(pluggedIn ? "Plugged in" : "On battery"), FontSize = 12, Opacity = 0.7, Margin = new Thickness(0, 0, 0, 4) });
+            if (_battery) strip.Children.Add(new TextBlock { Text = AutoTranslate.Text(pluggedIn ? "Plugged in" : "On battery"), FontSize = RodaFonts.NoteSize, Opacity = 0.7, Margin = new Thickness(0, 0, 0, 4) });
             strip.Children.Add(StepBars.Build(labels, labels, at + 1, at, 10, 4, async i =>
             {
                 if (await Set(timer, pluggedIn, steps[i]) && _all.IsChecked != true) IconFrame.KeepKeyboard(_view, () => _view.Content = SimpleView());
@@ -321,7 +328,7 @@ namespace Roda.MenuBarExtensions
 
         private static TextBlock Head(string text, int column)
         {
-            var head = new TextBlock { Text = AutoTranslate.Text(text), FontSize = 12, Opacity = 0.7 };
+            var head = new TextBlock { Text = AutoTranslate.Text(text), FontSize = RodaFonts.NoteSize, Opacity = 0.7 };
             Grid.SetColumn(head, column);
             return head;
         }
