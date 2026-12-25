@@ -173,6 +173,12 @@ namespace Roda.ActionCentre
         /// <summary>Runs a Roda command by identifier (2553A: the menu bar's light/dark button, "SwitchLightDark").</summary>
         public void RunCommand(string id) => _runCommand?.Invoke(id);
 
+        /// <summary>Once a second, for the bars' times.</summary>
+        public event Action SecondPassed;
+
+        /// <summary>4341A: the date and time for the menu bar of a screen without the panel, with the panel's own menus.</summary>
+        public ClockPlate TimeForOtherBar() => new ClockPlate(_panel, _options, onOtherBar: true);
+
         /// <summary>Raised after Start (2553A): a menu bar button made before the host follows its alert store from then on.</summary>
         public static event EventHandler Started;
 
@@ -457,6 +463,7 @@ namespace Roda.ActionCentre
             Center.ExpireOld();   // expired alerts go to the history
             PollClock();          // timers, alarms, the day's task alert
             _panel.TickRailClock();
+            SecondPassed?.Invoke();
             _panel.KeepRailOnTopTick();
             if (!_edgeTimer.IsEnabled && _panel.RailBounds.Contains(Cursor.Position)) StartEdgeCheck();   // a mouse-enter that was missed
         }

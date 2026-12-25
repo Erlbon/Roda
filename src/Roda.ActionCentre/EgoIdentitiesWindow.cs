@@ -17,8 +17,8 @@ namespace Roda.ActionCentre
         private readonly string _pipeName;
         private readonly StackPanel _body = new StackPanel();
         private readonly StackPanel _auditList = new StackPanel();
-        private readonly TextBlock _statusLine = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _auditBadge = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _statusLine = new TextBlock { FontSize = RodaFonts.SmallSize, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _auditBadge = new TextBlock { FontSize = RodaFonts.SmallSize, VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<string, Button> _filters = new Dictionary<string, Button>();
         private string _profileFilter;
         private bool _showAuditDetails;
@@ -92,7 +92,7 @@ namespace Roda.ActionCentre
             head.Children.Add(new TextBlock
             {
                 Text = "You \u00B7 Spoke-Ego",
-                FontSize = 16,
+                FontSize = RodaFonts.LargeSize,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center
             });
@@ -132,7 +132,7 @@ namespace Roda.ActionCentre
             auditHead.Children.Add(new TextBlock
             {
                 Text = "Recent activity",
-                FontSize = 13,
+                FontSize = RodaFonts.MediumSize,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center
             });
@@ -227,7 +227,7 @@ namespace Roda.ActionCentre
                         Text = _showAuditDetails
                             ? $"{EgoUiModel.FormatAuditLine(entry)}  [#{entry.Seq} {ShortHash(entry.EntryHash)}]"
                             : EgoUiModel.FormatAuditLine(entry),
-                        FontSize = 11,
+                        FontSize = RodaFonts.SmallSize,
                         TextWrapping = TextWrapping.Wrap,
                         Margin = new Thickness(0, 1, 0, 2)
                     };
@@ -243,7 +243,7 @@ namespace Roda.ActionCentre
             var header = new TextBlock
             {
                 Text = group.ProgramName,
-                FontSize = 11,
+                FontSize = RodaFonts.SmallSize,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 4)
             };
@@ -262,7 +262,7 @@ namespace Roda.ActionCentre
                 var sub = new TextBlock
                 {
                     Text = $"{item.PolicyText} \u00B7 {char.ToUpperInvariant(item.Profile[0]) + item.Profile.Substring(1)}",
-                    FontSize = 11
+                    FontSize = RodaFonts.SmallSize
                 };
                 sub.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 info.Children.Add(sub);
@@ -303,7 +303,7 @@ namespace Roda.ActionCentre
 
         private static Button MakeBtn(string text, Action click)
         {
-            var b = new Button { Content = text, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(9, 3, 9, 3), FontSize = 12 };
+            var b = new Button { Content = text, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(9, 3, 9, 3), FontSize = RodaFonts.NoteSize };
             if (Application.Current?.TryFindResource("RodaButtonStyle") is Style style)
                 b.Style = style;
             b.Click += (s, e) => click();

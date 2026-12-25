@@ -58,7 +58,7 @@
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Style="{DynamicResource RodaIconButton}" Width="34" Height="24"
                                                         Command="{x:Static SystemCommands.CloseWindowCommand}" AutomationProperties.Name="Close" loc:AutoTranslate.Keep="False">
-                                                    <Path Data="M2,2 L10,10 M10,2 L2,10" Stroke="{DynamicResource RodaBarText}" StrokeThickness="1.1" Width="11" Height="11" />
+                                                    <Path Data="M2,2 L10,10 M10,2 L2,10" Stroke="{DynamicResource RodaIconInk}" StrokeThickness="1.1" Width="11" Height="11" />
                                                 </Button>
                                                 <TextBlock Text="{TemplateBinding Title}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>

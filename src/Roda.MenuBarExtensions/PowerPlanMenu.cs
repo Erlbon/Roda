@@ -30,7 +30,7 @@ namespace Roda.MenuBarExtensions
         public PowerPlanMenu()
         {
             Visibility = Visibility.Collapsed;
-            _awakeDot.SetResourceReference(Shape.FillProperty, "RodaAccent");
+            _awakeDot.SetResourceReference(Shape.FillProperty, "RodaIconAmber");
             _dial.SetResourceReference(ContentControl.ContentTemplateProperty, IconSets.Key(IconSets.PowerPlan));
             _icon.Children.Add(_dial);
             _icon.Children.Add(_awakeDot);
@@ -161,7 +161,7 @@ namespace Roda.MenuBarExtensions
         {
             bool pluggedIn = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
             string text = !BatteryItem.HasBattery() ? "Power mode" : pluggedIn ? "Power mode while plugged in" : "Power mode on battery";
-            var caption = new TextBlock { Text = AutoTranslate.Text(text), FontSize = 12, Margin = new Thickness(14, 12, 14, 0) };
+            var caption = new TextBlock { Text = AutoTranslate.Text(text), FontSize = RodaFonts.NoteSize, Margin = new Thickness(14, 12, 14, 0) };
             caption.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             caption.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             return caption;
@@ -172,7 +172,7 @@ namespace Roda.MenuBarExtensions
             var grid = new Grid { MinHeight = 36, Background = Brushes.Transparent, Cursor = Cursors.Hand };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var label = new TextBlock { Text = AutoTranslate.Text("Keep awake"), FontSize = 13, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { Text = AutoTranslate.Text("Keep awake"), FontSize = RodaFonts.MediumSize, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             // The row takes the click and the switch only the keyboard: a real switch grabs the mouse on press, which closes a menu flyout before the click completes
@@ -237,7 +237,7 @@ namespace Roda.MenuBarExtensions
                 step.MouseLeftButtonUp += (s, e) => pick(index);
                 IconFrame.MakeKeyboardButton(step, () => pick(index), labels[i], Edge);
                 AutomationProperties.SetItemStatus(step, i == current ? AutoTranslate.Text("Selected") : "");
-                var label = new TextBlock { Text = labels[i], FontSize = 12, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
+                var label = new TextBlock { Text = labels[i], FontSize = RodaFonts.NoteSize, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, i == current ? text : muted);
                 label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
                 var column = new Grid { Margin = new Thickness(i == 0 ? 0 : 3, 0, 0, 0) };

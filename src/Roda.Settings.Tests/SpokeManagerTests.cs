@@ -602,6 +602,7 @@ namespace Roda.Settings.Tests
         }
     }
 
+    [Collection("Language shown")]   // the message on a file in use
     public sealed class PartFilesTests : IDisposable
     {
         private readonly string _dir = Path.Combine(Path.GetTempPath(), "roda-spoke-tests-" + Guid.NewGuid().ToString("N"));
