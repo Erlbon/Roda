@@ -427,9 +427,9 @@ Seen there and fixed since (25 Dec, PR 680), and seen to work in the second roun
 
 - The Settings menu took 5 to 12 seconds to open in Norwegian, and once over 20: the watchdog ended Roda and started it again.
   The translation asked each text for its `Inlines`, and WPF answers that with a layout of all of Roda's windows: 148 for one
-  opening, where English has 2. Fixed in a pull request of its own. Not tried in the VM since: the real menu on a hidden
-  desktop of the build PC took 4.6 to 8.3 seconds before, and 0.2 to 0.9 now, as in English. (There the first opening after
-  a start was quick before too, unless a UI Automation client listened.)
+  opening, where English has 2. Fixed in PR 708, and tried in the VM: from the click until it is drawn, 1.2 seconds, as in
+  English. The real menu on a hidden desktop of the build PC took 4.6 to 8.3 seconds before, and 0.2 to 0.9 now. (There the
+  first opening after a start was quick before too, unless a UI Automation client listened.)
 - Glass: the clock at the corner had a darker ground than the bar it lies on. The two see-through grounds added up; on the
   bar the clock has none of its own now.
 - A screen reader found nothing on the pages of Roda's settings window, only the tabs, and the boxes there had no name.
