@@ -4185,6 +4185,7 @@
   "This network uses old security (WEP, WPA1 or TKIP only), which is not supported.": "Dette nettverket bruker gammel sikkerhet (bare WEP, WPA1 eller TKIP), som ikke støttes.",
   "Phone (USB tether)": "Telefon (USB-deling)",
   "Wired": "Kablet",
+  "WIRED": "KABLET",
   "a sign-in page answered": "en påloggingsside svarte",
   "no answer": "ingen svar",
   "Router answers ": "Ruteren svarer ",
