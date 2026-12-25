@@ -171,6 +171,9 @@ namespace Roda.FeatureDesktops.Tests
             now += HandPlaces.Wait;                          // the program never came; the next one is not put there
             Assert.Equal(area, Places(area, 4).Single());
             Assert.Equal(new Box(500, 200, 700, 500), Places(new Box(0, 40, 1200, 700), 2).Single());   // a smaller screen
+            var again = new Box(300, 300, 900, 600);
+            hand.Move(1, again);                             // 4311A: only that window gets the new place
+            Assert.Equal(new[] { again, drawn, area }, Places(area, 1, 2, 3));
         }
     }
 

@@ -24,6 +24,7 @@ using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
 {
@@ -377,6 +378,8 @@ namespace Roda.FeatureDesktops
                     bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
                     bar.LauncherPicked += b => ShowLauncher(b.Desktop);
                     bar.ClosePicked += (b, hwnd) => AskToClose(hwnd);
+                    bar.CanDrawAgain = hwnd => d.Layout == FeatureLayout.ByHand && !IsGameWindow(hwnd);   // the layouts never place a game
+                    bar.DrawAgainPicked += (b, hwnd, name) => DrawAgain(b.Desktop, hwnd, name);
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
@@ -988,12 +991,29 @@ namespace Roda.FeatureDesktops
                 start();
                 return;
             }
-            if (_drawing != null) return;   // one program at a time
-            _drawing = new DrawPlaceWindow(AreaOf(d, Screens().First(s => string.Equals(s.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase)).Screen), name, place =>
+            DrawIn(d, string.Format(DisplayString.Translate("Draw where {0} opens"), name), "Let Roda choose", place =>
             {
-                _drawing = null;
                 HandOf(d).Draw(place, DateTime.Now);
                 start();
+            });
+        }
+
+        /// <summary>4311A: a new place for a program that is open already; without one it stays where it is.</summary>
+        private void DrawAgain(FeatureDesktop d, IntPtr hwnd, string name) =>
+            DrawIn(d, string.Format(DisplayString.Translate("Draw where {0} goes"), name), "Let it stay", place =>
+            {
+                if (place == null) return;
+                HandOf(d).Move(hwnd.ToInt64(), place.Value);
+                BringToLarge(d, hwnd);
+            });
+
+        private void DrawIn(FeatureDesktop d, string line, string skip, Action<Box?> done)
+        {
+            if (_drawing != null) return;   // one program at a time
+            _drawing = new DrawPlaceWindow(AreaOf(d, Screens().First(s => string.Equals(s.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase)).Screen), line, DisplayString.Translate(skip), place =>
+            {
+                _drawing = null;
+                done(place);
             });
             _drawing.Show();
             _drawing.Activate();
