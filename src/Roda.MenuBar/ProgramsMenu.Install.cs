@@ -329,16 +329,18 @@ namespace Roda.MenuBar
             int guess = maxColumns;
             for (int round = 0; round < 2; round++)
             {
-                _topHeight = TopHeightFor(best.Count, guess, false);
+                _topHeight = TopHeightFor(best.Count, 0, guess, false);
                 SetMaxHeight();
                 _columns = CategoryColumns(OfferSections(rest), programsScroller.MaxHeight - 8, maxColumns);
                 guess = Math.Max(1, _columns.Count);
             }
-            _topHeight = TopHeightFor(best.Count, guess, false);
+            _topHeight = TopHeightFor(best.Count, 0, guess, false);
             SetMaxHeight();
 
             topPanel.Visibility = best.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             topPanel.Width = TopWidthFor(guess) - 8;
+            topGroups.Orientation = Orientation.Vertical;
+            usedPanel.Visibility = Visibility.Collapsed;
             installFoot.MaxWidth = TopWidthFor(guess);   // a long status is cut short, not the menu made wider
             txtTopHint.Visibility = Visibility.Visible;
             txtTopHint.Text = AutoTranslate.Text("The very best of the list. Click a program to tick it.");

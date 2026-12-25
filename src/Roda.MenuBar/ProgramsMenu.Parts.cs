@@ -39,9 +39,15 @@ namespace Roda.MenuBar
 
         #region The icons on top
         private const double TileWidth = 84, TileHeight = 68;
+        private const double UsedHeading = 20, UsedGap = 17;   // Most used: its heading, and the line that parts it from the icons beside it
         private bool _adding;   // edit mode's plus is on: a click on a program puts it on top
         private List<ApplicationInfo> _top = new List<ApplicationInfo>();
         private List<ProgramsMenuTile> _tiles = new List<ProgramsMenuTile>();
+        private List<ApplicationInfo> _used = new List<ApplicationInfo>();   // 4320A
+        private List<ProgramsMenuTile> _usedTiles = new List<ProgramsMenuTile>();
+#if !RODAPE
+        private Dictionary<string, int> _starts;   // how often each program was started, read as the menu opens: the row keeps its order while it is open
+#endif
         private double _topHeight;
         private static TopChoices _topChoices;
         private static TopChoices Choices => _topChoices ??= TopChoices.Read();
@@ -144,30 +150,48 @@ namespace Roda.MenuBar
 
         private static double TopWidthFor(int columns) => Math.Max(3, columns) * ColumnWidth;
 
+        /// <summary>4320A: the strip's own icons and Most used fit side by side.</summary>
+        private static bool OnOneLine(int tiles, int used, int columns) =>
+            tiles > 0 && used > 0 && (tiles + used) * TileWidth + UsedGap <= TopWidthFor(columns) - 26;
+
         /// <summary>The height of the strip on top of a menu so many columns wide.</summary>
-        private static double TopHeightFor(int tiles, int columns, bool editing)
+        private static double TopHeightFor(int tiles, int used, int columns, bool editing)
         {
-            if (tiles == 0) return 0;
+            if (tiles + used == 0) return 0;
             int perRow = Math.Max(1, (int)((TopWidthFor(columns) - 26) / TileWidth));
-            return Math.Ceiling(tiles / (double)perRow) * TileHeight + 14 + (editing ? 20 : 0);
+            double rows = Math.Ceiling(tiles / (double)perRow);
+            if (used > 0 && !OnOneLine(tiles, used, columns)) rows++;   // at most six, so never more than one row
+            return rows * TileHeight + 14 + (used > 0 ? UsedHeading : 0) + (editing ? 20 : 0);
         }
 
         private void ShowTop(int columns, bool searching)
         {
             int count = _top.Count + (_editing && !IsPE ? 1 : 0);
-            topPanel.Visibility = count > 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
+            topPanel.Visibility = count + _used.Count > 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
             topPanel.Width = TopWidthFor(columns) - 8;
+            topGroups.Orientation = OnOneLine(count, _used.Count, columns) ? Orientation.Horizontal : Orientation.Vertical;
+            usedPanel.Visibility = _used.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             txtTopHint.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
             txtTopHint.Text = _adding
                 ? AutoTranslate.Text("Now click a program below to put it on top. Press + again to stop.")
                 : AutoTranslate.Text("Drag a program up here, or press + and click one. The red mark takes it off; your desktop and taskbar are not changed.");
 
-            var tiles = _top.Select(a => _tiles.FirstOrDefault(t => ReferenceEquals(t.App, a)) ?? new ProgramsMenuTile(a)).ToList();
+            List<ProgramsMenuTile> tiles = TilesOf(_top, _tiles);
             if (_editing) tiles.Add(_tiles.FirstOrDefault(t => t.IsPlus && t.IsAdding == _adding) ?? new ProgramsMenuTile(null) { IsAdding = _adding });
-            if (tiles.SequenceEqual(_tiles)) return;
-            _tiles = tiles;
-            KeepFocusOutOf(topList);
-            topList.ItemsSource = tiles;
+            ShowTiles(topList, tiles, ref _tiles);
+            ShowTiles(usedList, TilesOf(_used, _usedTiles), ref _usedTiles);
+        }
+
+        /// <summary>The tiles of these programs; one that is on show already is kept, with its icon.</summary>
+        private static List<ProgramsMenuTile> TilesOf(List<ApplicationInfo> apps, List<ProgramsMenuTile> shown) =>
+            apps.Select(a => shown.FirstOrDefault(t => ReferenceEquals(t.App, a)) ?? new ProgramsMenuTile(a)).ToList();
+
+        private void ShowTiles(ItemsControl list, List<ProgramsMenuTile> tiles, ref List<ProgramsMenuTile> shown)
+        {
+            if (tiles.SequenceEqual(shown)) return;
+            shown = tiles;
+            KeepFocusOutOf(list);
+            list.ItemsSource = tiles;
         }
 
         /// <summary>Roda (12 Dec 2026): a row pressed in the open menu has the keyboard; made anew, it is gone, the keyboard
@@ -290,9 +314,12 @@ namespace Roda.MenuBar
             List<ApplicationInfo> every = EveryEntry(elsewhere);
             _top = TopPrograms.Choose(WindowsPins.Taskbar, WindowsPins.Desktop, every, Choices);
             elsewhere.UnionWith(_top.Select(ProgramSorter.KeyOf));
-            if (AtoZ)
-                list = ByName(every.Where(a => !elsewhere.Contains(ProgramSorter.KeyOf(a)) &&
-                                               (editing || !a.IsHidden && (a.Category == null || !a.Category.IsHidden && !a.Category.HidesByHeading(a)))));
+            List<ApplicationInfo> below = every.Where(a => !elsewhere.Contains(ProgramSorter.KeyOf(a)) &&
+                                               (editing || !a.IsHidden && (a.Category == null || !a.Category.IsHidden && !a.Category.HidesByHeading(a)))).ToList();
+            if (AtoZ) list = ByName(below);
+            // 4320A: not in edit mode, where the strip is what the person arranges
+            _starts ??= every.ToDictionary(ProgramSorter.KeyOf, LaunchCounts.Count);
+            _used = editing ? new List<ApplicationInfo>() : TopPrograms.MostUsed(below, a => _starts.GetValueOrDefault(ProgramSorter.KeyOf(a)));
 #endif
             int tiles = _top.Count + (editing && !IsPE ? 1 : 0);
             List<ProgramsMenuSection> sections = list == null ? Sections(editing, elsewhere) : null;
@@ -303,13 +330,13 @@ namespace Roda.MenuBar
             int guess = maxColumns;
             for (int round = 0; round < 2; round++)
             {
-                _topHeight = TopHeightFor(tiles, guess, editing);
+                _topHeight = TopHeightFor(tiles, _used.Count, guess, editing);
                 SetMaxHeight();
                 double room = programsScroller.MaxHeight - 8;
                 columns = list != null ? ListColumns(list, room, maxColumns) : CategoryColumns(sections, room, maxColumns);
                 guess = Math.Max(1, columns.Count);
             }
-            _topHeight = TopHeightFor(tiles, guess, editing);
+            _topHeight = TopHeightFor(tiles, _used.Count, guess, editing);
             SetMaxHeight();
 
             ShowTop(columns.Count, searching);
@@ -344,7 +371,7 @@ namespace Roda.MenuBar
             ApplyMarks();
 
             // Roda change (card 485): while a search is shown, the grouped list stays hidden
-            bool empty = columns.Count == 0 && tiles == 0;
+            bool empty = columns.Count == 0 && tiles + _used.Count == 0;
             txtNoPrograms.Visibility = empty && !searching ? Visibility.Visible : Visibility.Collapsed;
             programsScroller.Visibility = empty || searching ? Visibility.Collapsed : Visibility.Visible;
             return !same;

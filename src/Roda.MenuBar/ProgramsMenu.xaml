@@ -825,13 +825,39 @@
         <deco:DecoBorder x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" Margin="8,4" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}"
                 Background="{DynamicResource RodaBarRise}" Padding="8,2" Visibility="Collapsed">
             <StackPanel>
-                <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <!-- 4320A: Most used stands beside the strip's own icons when both fit on one line, else under them (ShowTop) -->
+                <StackPanel x:Name="topGroups">
+                    <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}" VerticalAlignment="Bottom">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <Border x:Name="usedPanel" BorderBrush="{DynamicResource RodaBarLine}" Visibility="Collapsed">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Orientation, ElementName=topGroups}" Value="Horizontal">
+                                        <Setter Property="BorderThickness" Value="1,0,0,0" />
+                                        <Setter Property="Margin" Value="8,0,0,0" />
+                                        <Setter Property="Padding" Value="8,0,0,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="Most used" Height="20" Padding="4,2,0,0" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource RodaMuted}" />
+                            <ItemsControl x:Name="usedList" ItemTemplate="{StaticResource TopTileTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
                 <TextBlock x:Name="txtTopHint" Margin="4,0,4,3" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" Visibility="Collapsed" />
             </StackPanel>
         </deco:DecoBorder>

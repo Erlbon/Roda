@@ -674,6 +674,9 @@ namespace Roda.MenuBar
 #endif
             IsVisibleChanged += (s, args) =>
             {
+#if !RODAPE
+                _starts = null;
+#endif
                 // Roda (8 Dec 2026): edit mode ends when the menu closes, unless it closed for one of edit mode's questions
                 if (args.NewValue is bool shown && !shown && _editing && !_keepEditing) editToggle.IsChecked = false;
                 if (args.NewValue is bool open && !open) EndDrag();
@@ -843,7 +846,7 @@ namespace Roda.MenuBar
         /// leave the panel that holds them, and all above it, with the old size: the next opening cut off the last column.</summary>
         private void MeasureColumnsAgain()
         {
-            foreach (ItemsControl list in new[] { groupedProgramsList, topList })
+            foreach (ItemsControl list in new[] { groupedProgramsList, topList, usedList })
             {
                 DependencyObject part = list;
                 while (VisualTreeHelper.GetChildrenCount(part) > 0 && !(part is Panel)) part = VisualTreeHelper.GetChild(part, 0);
