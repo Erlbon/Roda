@@ -216,7 +216,7 @@ namespace Roda.ActionCentre
                 var none = new TextBlock
                 {
                     Text = "No programs yet. Drop a program or a shortcut here to pin it.",
-                    TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(6, 8, 6, 0),
+                    TextWrapping = TextWrapping.Wrap, FontSize = Roda.Common.RodaFonts.MediumSize, Margin = new Thickness(6, 8, 6, 0),
                 };
                 none.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 Lines.Children.Add(none);
@@ -256,7 +256,7 @@ namespace Roda.ActionCentre
             else grid.Children.Add(icon);
             if (line.IsPinned && line.Pinned.IsAndroid) grid.Children.Add(AndroidMark(new Thickness(0, 0, 8, 0)));   // 2650A
 
-            var name = new TextBlock { Text = line.Name, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            var name = new TextBlock { Text = line.Name, FontSize = Roda.Common.RodaFonts.LargeSize, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             AutoTranslate.SetKeep(name, true);   // not the button, whose menu would stay English
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             Grid.SetColumn(name, 1);
@@ -298,7 +298,7 @@ namespace Roda.ActionCentre
 
         private Button MakeWindowLine(ProgramLine line, OpenWindow w)
         {
-            var text = new TextBlock { Text = string.IsNullOrEmpty(w.Title) ? Text("(no title)") : w.Title, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            var text = new TextBlock { Text = string.IsNullOrEmpty(w.Title) ? Text("(no title)") : w.Title, FontSize = Roda.Common.RodaFonts.NoteSize, TextTrimming = TextTrimming.CharacterEllipsis };
             AutoTranslate.SetKeep(text, true);
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = text, Tag = w,

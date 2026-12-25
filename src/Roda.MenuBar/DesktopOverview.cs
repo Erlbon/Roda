@@ -69,7 +69,7 @@ namespace Roda.MenuBar
             for (int i = 0; i < windows.Count; i++) AddWindow(windows[i], WindowBoxes[i]);
             if (windows.Count == 0)
             {
-                var none = new TextBlock { Text = "No windows on this desktop.", FontSize = 16, Width = below.Width, TextAlignment = TextAlignment.Center, IsHitTestVisible = false };
+                var none = new TextBlock { Text = "No windows on this desktop.", FontSize = RodaFonts.LargeSize, Width = below.Width, TextAlignment = TextAlignment.Center, IsHitTestVisible = false };
                 SetLeft(none, below.Left);
                 SetTop(none, below.Top + below.Height / 2);
                 Children.Add(none);
@@ -92,7 +92,7 @@ namespace Roda.MenuBar
         {
             var name = new TextBlock
             {
-                Text = desktop.DisplayName, FontSize = 13, FontWeight = desktop.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = desktop.DisplayName, FontSize = RodaFonts.MediumSize, FontWeight = desktop.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(4, 0, 4, 4),
             };
             AutoTranslate.SetKeep(name, true);
@@ -119,7 +119,7 @@ namespace Roda.MenuBar
 
         private void AddWindow(OverviewWindow window, OverviewBox at)
         {
-            var title = new TextBlock { Text = window.Title, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = window.Title, FontSize = RodaFonts.MediumSize, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             AutoTranslate.SetKeep(title, true);
             var icon = new Image { Width = 16, Height = 16, Margin = new Thickness(0, 0, 6, 0) };
             var head = new DockPanel { Height = OverviewLayout.TitleHeight, Margin = new Thickness(OverviewLayout.Inset, 3, OverviewLayout.Inset, 0), VerticalAlignment = VerticalAlignment.Top, Children = { icon, title } };

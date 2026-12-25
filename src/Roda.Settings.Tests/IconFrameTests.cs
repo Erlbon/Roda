@@ -153,6 +153,17 @@ namespace Roda.Settings.Tests
                 Assert.Same(brass, frame.Background);
                 Assert.Same(enamel, icon.Foreground);
 
+                // 4339A: the close cross in an open menu stays enamel, though the icon that opened the menu is lit
+                bar.Resources["RodaIconGlyphHover"] = Frozen(Colors.Ivory);
+                var crossFrame = new Border();
+                var cross = new Button { Content = crossFrame };
+                frame.Child = cross;
+                IconFrame.Attach(cross, crossFrame);
+                IconFrame.SetOpen(icon, true);
+                IconFrame.Refresh(cross);
+                Assert.Same(enamel, crossFrame.TryFindResource("RodaIconInk"));
+                IconFrame.SetOpen(icon, false);
+
                 bar.Resources.Clear();
                 IconFrame.Refresh(icon);
                 Assert.Equal(Brushes.Transparent, frame.Background);
