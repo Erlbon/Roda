@@ -225,6 +225,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, OpenStartupListCommand>();   // Roda addition (16 Dec 2026, 3220A)
                     services.AddSingleton<IRodaCommand, OpenPrintersCommand>();      // Roda addition (24 Dec 2026, 4277A)
                     services.AddSingleton<IRodaCommand, OpenFirewallCommand>();      // Roda addition (25 Dec 2026, 4275B)
+                    services.AddSingleton<IRodaCommand, OpenQuarantineCommand>();    // Roda addition (25 Dec 2026, 4278A)
                     services.AddSingleton<IRodaCommand, OpenSomeRoomCommand>();      // Roda addition (16 Dec 2026, 3240A)
                     services.AddSingleton<IRodaCommand, FindDuplicatesCommand>();    // Roda addition (16 Dec 2026, 3293B)
                     services.AddSingleton<IRodaCommand, OpenQuaeroCommand>();        // Roda addition (16 Dec 2026, 3322A)

@@ -26,6 +26,8 @@ namespace Roda.AppGrabber
         public string DisplayIcon { get; init; }
         /// <summary>A Windows installer package (WindowsInstaller=1): removed with msiexec, quietly.</summary>
         public bool IsMsi { get; init; }
+        /// <summary>Installed for this account only: the entry is in the user's own part of the registry.</summary>
+        public bool OfUser { get; init; }
 
         /// <summary>The folders the entry's program lives in: its install folder and its icon's folder.</summary>
         public IEnumerable<string> Folders()

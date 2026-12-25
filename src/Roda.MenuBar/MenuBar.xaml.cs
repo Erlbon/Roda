@@ -126,6 +126,7 @@ namespace Roda.MenuBar
             Roda.ActionCentre.SurfaceGlass.Follow(this, SetBlur);   // 1878B (6 Dec 2026): blur follows the theme service
 
 #if !RODAPE
+            _tasks = shellManager.Tasks;
             // Roda change (5 Dec 2026, 1765): an object dragged out of the action centre can be dropped on the bar
             Roda.ActionCentre.BarObjectUi.AcceptDrops(this, Roda.ActionCentre.BarPlace.MenuBar);
 #endif
