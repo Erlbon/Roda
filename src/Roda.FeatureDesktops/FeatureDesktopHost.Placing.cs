@@ -129,7 +129,7 @@ namespace Roda.FeatureDesktops
             string title = WinApi.Title(h);
             if (string.IsNullOrWhiteSpace(title)) title = "A window";
             string kind = FeatureKinds.DisplayName(d.Kind);
-            bool admin = WinApi.IsElevated(WinApi.Pid(h)) == true;
+            bool admin = Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(h)) == true;
             try
             {
                 Note?.Invoke(NoteKey(h), "Rooms",
