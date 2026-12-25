@@ -162,7 +162,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// user's own picture, seen as the wheel or the colour takes over.</summary>
         private void KeepBefore(string now, bool tookOver)
         {
-            if (string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now) || IsSlide(now)) return;
+            if (string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now) || _slideSet.Contains(now)) return;
             if (!string.IsNullOrEmpty(_settings.WallpaperBefore) && !(tookOver && IsUsers(now))) return;
             _settings.WallpaperBefore = WindowsWallpaper.Before(now);
             ShellLogger.Info($"WheelWallpaper: kept Windows' wallpaper before the wheel: {_settings.WallpaperBefore}");

@@ -462,6 +462,31 @@ namespace Roda.Settings.Tests
             Assert.Null(settings.WallpaperBefore);
         }
 
+        // Windows may register the user's own picture under the name TranscodedWallpaper: it is kept like any other
+        [Fact]
+        public void A_picture_named_TranscodedWallpaper_is_kept_when_a_colour_takes_over_and_comes_back_when_it_goes()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "roda-transcoded-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string picture = Path.Combine(folder, "TranscodedWallpaper");
+                File.WriteAllText(picture, "");
+                var windows = new FakeWindows { File = picture, Named = picture };
+                var settings = new RodaSettings { WheelWallpaper = false };
+                using var service = windows.Start(settings, asShell: false);
+
+                settings.DesktopBackgroundType = RodaSettings.SolidColour;
+                Assert.Equal(picture, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
+                settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+                windows.Shows(picture);
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
         [Fact]
         public async Task A_picture_picked_in_Windows_ends_the_slideshow_and_stays()
         {
