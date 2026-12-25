@@ -1671,7 +1671,7 @@
   "That service is no longer there.": "Den tjenesten finnes ikke lenger.",
   "This is a driver that starts when Windows starts. Turning it off can stop Windows from starting. Turn it off anyway?": "Dette er en driver som starter når Windows starter. Hvis du slår den av, kan Windows slutte å starte. Slå den av likevel?",
   "This kind of entry cannot be turned off from here yet.": "Denne typen oppføring kan ikke slås av herfra ennå.",
-  "This needs administrator rights. Start Roda as administrator to turn it off.": "Dette krever administratorrettigheter. Start Roda som administrator for å slå det av.",
+  "This needs administrator rights. Turn it off in the Startup list, which asks Windows for them.": "Dette krever administratorrettigheter. Slå det av i oppstartslisten, som ber Windows om dem.",
   "Turned off": "Slått av",
   "Turned off on": "Slått av",
   "Turned off:": "Slått av:",

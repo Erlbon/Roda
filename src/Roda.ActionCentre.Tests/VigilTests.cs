@@ -370,10 +370,42 @@ namespace Roda.ActionCentre.Tests
             {
                 var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
                 var item = new StartupListItem { Id = "s", Name = "x", OffKind = "startup-file", OffWhere = Path.Combine(StartupTurnOff.EveryonesStartup, "RodaTest-" + Guid.NewGuid().ToString("N") + ".lnk") };
-                Assert.Equal(Environment.IsPrivilegedProcess ? "That startup file is no longer there." : StartupTurnOff.NeedsAdmin, StartupTurnOff.TurnOff(item, log, dir));
+                Assert.Equal(StartupTurnOff.NeedsAdmin, StartupTurnOff.TurnOff(item, log, dir));
                 Assert.Empty(log.Items);
             }
             finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void The_default_startup_folder_for_everyone_counts_also_when_the_folder_was_moved()
+        {
+            string moved = Path.Combine(Path.GetTempPath(), "Moved");
+            foreach (string folder in new[] { moved, StartupTurnOff.DefaultEveryonesStartup })
+            {
+                var item = new StartupListItem { OffKind = "startup-file", OffWhere = Path.Combine(folder, "x.lnk") };
+                Assert.True(StartupTurnOff.IsForAdministratorStep(item, moved, runsAsAdministrator: false));
+                Assert.Null(StartupTurnOff.NotAsAdministrator(item, moved));
+            }
+        }
+
+        [Theory]
+        [InlineData("run-value", @"HKLM\Software\Microsoft\Windows\CurrentVersion\Run", true)]
+        [InlineData("service", "Helper", true)]
+        [InlineData("task", @"\Helper", true)]
+        [InlineData("run-value", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", false)]
+        public void A_Roda_that_runs_as_administrator_leaves_what_is_everyones_to_the_administrator_step(string kind, string where, bool isForStep)
+        {
+            var item = new StartupListItem { OffKind = kind, OffWhere = where };
+            Assert.Equal(isForStep, StartupTurnOff.IsForAdministratorStep(item, StartupTurnOff.EveryonesStartup, runsAsAdministrator: true));
+            Assert.False(StartupTurnOff.IsForAdministratorStep(item, StartupTurnOff.EveryonesStartup, runsAsAdministrator: false));
+        }
+
+        [Fact]
+        public void An_alert_whose_turn_off_needs_administrator_rights_offers_the_Startup_list()
+        {
+            var entry = new StartupEntry { IsRegistry = true, RegistryValueName = "Helper" };
+            Assert.Equal("Open the list", AlertSources.CouldNotTurnOffAlert(entry, StartupTurnOff.NeedsAdmin).ActionText);
+            Assert.Null(AlertSources.CouldNotTurnOffAlert(entry, StartupTurnOff.TaskGone).ActionText);
         }
 
         [Fact]
@@ -470,7 +502,7 @@ namespace Roda.ActionCentre.Tests
                 var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
                 string name = "RodaTest-" + Guid.NewGuid().ToString("N");
                 var item = new StartupListItem { Id = "t", Name = name, OffKind = "task", OffWhere = "\\" + name };
-                Assert.Equal(StartupTurnOff.TaskGone, StartupTurnOff.TurnOff(item, log, dir));
+                Assert.Equal(Environment.IsPrivilegedProcess ? StartupTurnOff.NeedsAdmin : StartupTurnOff.TaskGone, StartupTurnOff.TurnOff(item, log, dir));
                 Assert.Empty(log.Items);
                 Assert.Equal(StartupTurnOff.TaskGone, StartupTurnOff.Undo(new TurnedOff { Kind = "task", Where = "\\" + name }, log));
             }

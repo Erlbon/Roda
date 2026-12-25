@@ -254,6 +254,25 @@ namespace Roda.ActionCentre
             return alert;
         }
 
+        /// <summary>For an entry that needs administrator rights the alert opens the Startup list, whose Turn off asks for them.</summary>
+        public static Alert CouldNotTurnOffAlert(StartupEntry entry, string error)
+        {
+            var alert = new Alert
+            {
+                Key = "startup:off:" + entry.Key,
+                Source = "Startup",
+                Title = $"Could not turn off {entry.Name}",
+                Message = error,
+                Colour = AlertColour.Yellow,
+            };
+            if (error == StartupTurnOff.NeedsAdmin)
+            {
+                alert.ActionText = "Open the list";
+                alert.Act = () => StartupList.Open?.Invoke();
+            }
+            return alert;
+        }
+
         /// <summary>The alert's Turn off goes through the same code as the Startup list window, so the value's kind is kept,
         /// the turn-off is logged for Undo after a restart and a machine-wide entry says it needs administrator rights (card 3429).</summary>
         private void TurnOffStartupEntry(StartupEntry entry)
@@ -270,14 +289,7 @@ namespace Roda.ActionCentre
                 if (_stopped) return;
                 if (t.Status != TaskStatus.RanToCompletion || t.Result.error != null)
                 {
-                    _center.Post(new Alert
-                    {
-                        Key = "startup:off:" + entry.Key,
-                        Source = "Startup",
-                        Title = $"Could not turn off {entry.Name}",
-                        Message = t.Status == TaskStatus.RanToCompletion ? t.Result.error : t.Exception.GetBaseException().Message,
-                        Colour = AlertColour.Yellow,
-                    });
+                    _center.Post(CouldNotTurnOffAlert(entry, t.Status == TaskStatus.RanToCompletion ? t.Result.error : t.Exception.GetBaseException().Message));
                     return;
                 }
                 var (_, turned, log) = t.Result;

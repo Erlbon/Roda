@@ -87,7 +87,7 @@ namespace Roda.ActionCentre
 
     public static class StartupTurnOff
     {
-        public const string NeedsAdmin = "This needs administrator rights. Start Roda as administrator to turn it off.";
+        public const string NeedsAdmin = "This needs administrator rights. Turn it off in the Startup list, which asks Windows for them.";
         public const string CloseBrowser = "Close the browser first.";
         public const string MoveItYourself = "Roda moves files as administrator only out of the startup folder for everyone on this PC. You can move this one away yourself.";
         public const string SwitchItOffInFirefox = "Roda does not turn this add-on off as administrator. Switch it off in Firefox's Add-ons page.";
@@ -104,12 +104,25 @@ namespace Roda.ActionCentre
         /// the user's own folders or settings (a browser's profile, the user's startup folder) is never moved as administrator.</summary>
         public static string NotAsAdministrator(StartupListItem item, string everyonesStartup) =>
             IsBrowserAddOn(item.OffKind) ? SwitchItOffInFirefox
-            : item.OffKind == "startup-file" && !IsIn(everyonesStartup, item) ? MoveItYourself
+            : item.OffKind == "startup-file" && !IsEveryonesFile(item, everyonesStartup) ? MoveItYourself
             : null;
+
+        // Vigil lists the default folder too when the folder has been moved
+        private static bool IsEveryonesFile(StartupListItem item, string everyonesStartup) =>
+            item.OffKind == "startup-file" && (IsIn(everyonesStartup, item) || IsIn(DefaultEveryonesStartup, item));
 
         private static bool IsIn(string folder, StartupListItem item) => string.Equals(Path.GetDirectoryName(item.OffWhere), folder, StringComparison.OrdinalIgnoreCase);
 
         public static string EveryonesStartup => Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
+
+        public static string DefaultEveryonesStartup => Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), @"ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp");
+
+        /// <summary>True when only the administrator step may turn the entry off, also when Roda has the rights already: what is
+        /// turned off as administrator belongs in the protected list (4315A). Some PCs let a user delete in everyone's startup
+        /// folder but not create: the file would go and Undo could not bring it back.</summary>
+        public static bool IsForAdministratorStep(StartupListItem item, string everyonesStartup, bool runsAsAdministrator) =>
+            IsEveryonesFile(item, everyonesStartup)
+            || runsAsAdministrator && (item.OffKind == "service" || item.OffKind == "task" || item.OffWhere?.StartsWith("HKLM", StringComparison.Ordinal) == true);
 
         private static string Me()
         {
@@ -161,8 +174,7 @@ namespace Roda.ActionCentre
         /// <param name="asAdministrator">The log and the quarantine folder are the protected ones.</param>
         public static string TurnOff(StartupListItem item, StartupTurnOffLog log, string quarantineFolder, bool asAdministrator = false)
         {
-            // Some PCs let a user delete in everyone's startup folder but not create: the file would go and Undo could not bring it back
-            if (!asAdministrator && !Environment.IsPrivilegedProcess && item.OffKind == "startup-file" && IsIn(EveryonesStartup, item)) return NeedsAdmin;
+            if (!asAdministrator && IsForAdministratorStep(item, EveryonesStartup, Environment.IsPrivilegedProcess)) return NeedsAdmin;
             var t = new TurnedOff { Id = item.Id, Key = Guid.NewGuid().ToString("N"), Kind = item.OffKind, Where = item.OffWhere, Name = item.OffName, Title = item.Name, When = DateTime.Now };
             if (t.Where != null && t.Where.StartsWith("HKCU", StringComparison.Ordinal)) t.User = Me();
             try
