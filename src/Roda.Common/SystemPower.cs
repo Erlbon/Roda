@@ -94,7 +94,7 @@ namespace Roda.Common
         {
             try
             {
-                var info = new System.Diagnostics.ProcessStartInfo("powercfg", "/hibernate on")
+                var info = new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "powercfg.exe"), "/hibernate on")
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
                 };

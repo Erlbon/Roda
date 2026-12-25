@@ -225,7 +225,7 @@ namespace Roda.ActionCentre
         private static string Schtasks(string taskName, string flag)
         {
             if (taskName.Contains('"')) return "That scheduled task's name cannot be used.";
-            var start = new ProcessStartInfo("schtasks.exe")
+            var start = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "schtasks.exe"))
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
             };

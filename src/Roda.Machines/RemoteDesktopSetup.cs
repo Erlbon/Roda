@@ -225,7 +225,7 @@ namespace Roda.Machines
         /// cancelled or failed.</summary>
         public static bool Apply(RemoteDesktopChange change)
         {
-            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(BuildScript(change)));
+            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(Roda.Common.AdministratorScript.OnlyWindowsCommands + BuildScript(change)));
             try
             {
                 using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath, "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)

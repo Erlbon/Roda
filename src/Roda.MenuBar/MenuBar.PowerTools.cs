@@ -96,10 +96,11 @@ namespace Roda.MenuBar
             string terminal = TerminalPath();
             PowerTool("Terminal", terminal);
             PowerTool("Terminal (Admin)", terminal, true);
-            PowerTool("Windows PowerShell", "powershell.exe");
-            PowerTool("Windows PowerShell (Admin)", "powershell.exe", true);
-            PowerTool("Command Prompt", "cmd.exe");
-            PowerTool("Command Prompt (Admin)", "cmd.exe", true);
+            string prompt = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+            PowerTool("Windows PowerShell", WindowsPowerShell);
+            PowerTool("Windows PowerShell (Admin)", WindowsPowerShell, true);
+            PowerTool("Command Prompt", prompt);
+            PowerTool("Command Prompt (Admin)", prompt, true);
 
             _powerTools.Items.Add(RodaMenuTitle("Settings and system"));
             PowerTool("Power Options", "powercfg.cpl");
@@ -210,10 +211,12 @@ namespace Roda.MenuBar
         }
 
         /// <summary>Windows Terminal where it is installed, else PowerShell.</summary>
+        private static string WindowsPowerShell => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+
         private static string TerminalPath()
         {
             string wt = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
-            return File.Exists(wt) ? wt : "powershell.exe";
+            return File.Exists(wt) ? wt : WindowsPowerShell;
         }
     }
 }
