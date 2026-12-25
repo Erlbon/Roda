@@ -1,5 +1,5 @@
 <!-- Roda addition (25 Dec 2026, card 4278A). Licensed under the Apache License 2.0, like the rest of this tree.
-     What was put in the quarantine from the list of leftovers, by program and day, each with a button that puts it back. -->
+     What was put in the quarantine from the list of leftovers, by program and day, each with a button that puts it back and one that deletes it for good. -->
 <Window x:Class="Roda.MenuBar.QuarantineWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -10,7 +10,7 @@
         WindowStartupLocation="CenterScreen" ShowInTaskbar="True" UseLayoutRounding="True">
     <DockPanel Margin="14">
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="8,0,8,4"
-                   Text="Folders and registry keys that uninstalled programs left behind and you put aside. Roda deletes nothing here." />
+                   Text="Folders and registry keys that uninstalled programs left behind and you put aside. Roda deletes nothing here by itself." />
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" MinWidth="80" VerticalAlignment="Bottom" IsCancel="True" Click="Close_Click" />
             <load:WaitLine x:Name="Line" Margin="8,0,12,0" MinHeight="26" />
@@ -27,6 +27,8 @@
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Border x:Name="Back" Background="Transparent" Padding="8,3">
                                     <DockPanel ToolTip="{Binding Path}">
+                                        <Button DockPanel.Dock="Right" Content="Delete for good" loc:AutoTranslate.Keep="False" MinWidth="110" Height="26" Margin="8,0,0,0"
+                                                AutomationProperties.HelpText="{Binding Path}" Click="Delete_Click" />
                                         <Button x:Name="PutBack" DockPanel.Dock="Right" Content="Put back" loc:AutoTranslate.Keep="False" MinWidth="90" Height="26" Margin="12,0,0,0"
                                                 AutomationProperties.HelpText="{Binding Path}" Click="PutBack_Click" />
                                         <TextBlock x:Name="Note" DockPanel.Dock="Bottom" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />

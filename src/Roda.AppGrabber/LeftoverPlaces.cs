@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using ManagedShell.Common.Logging;
 using Roda.Places;
 
 namespace Roda.AppGrabber
@@ -166,10 +167,24 @@ namespace Roda.AppGrabber
             return !handle.IsInvalid || Marshal.GetLastWin32Error() != 5;   // ERROR_ACCESS_DENIED; in use is found out by the move
         }
 
+        /// <summary>Deletes one file, empty folder or link; of a link only the link itself. A read-only one goes too, and its mark is not
+        /// taken off first: a file elsewhere that shares its data (a hard link) has the same mark.</summary>
+        internal static bool DeleteOne(string path)
+        {
+            using SafeFileHandle handle = CreateFileW(path, 0x10000 /* DELETE */, ShareAll, IntPtr.Zero, OpenExisting, FolderToo | TheLinkItself, IntPtr.Zero);
+            int how = 1 | 2 | 0x10;   // FILE_DISPOSITION_FLAG_DELETE, _POSIX_SEMANTICS (its name is gone at once), _IGNORE_READONLY_ATTRIBUTE
+            if (!handle.IsInvalid && SetFileInformationByHandle(handle, FileDispositionInfoEx, ref how, sizeof(int))) return true;
+            ShellLogger.Warning($"Quarantine: {path} could not be deleted: {Marshal.GetLastPInvokeErrorMessage()}");
+            return false;
+        }
+
+        private const int FileDispositionInfoEx = 21;
         private const int ShareAll = 7, OpenExisting = 3, FolderToo = 0x02000000 /* FILE_FLAG_BACKUP_SEMANTICS */, TheLinkItself = 0x00200000 /* FILE_FLAG_OPEN_REPARSE_POINT */;
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern SafeFileHandle CreateFileW(string path, int access, int share, IntPtr security, int creation, int flags, IntPtr template);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool SetFileInformationByHandle(SafeFileHandle file, int kind, ref int how, int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern int GetFinalPathNameByHandleW(SafeFileHandle file, StringBuilder path, int length, int flags);
     }

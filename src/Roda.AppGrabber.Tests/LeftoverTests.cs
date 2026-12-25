@@ -59,6 +59,14 @@ namespace Roda.AppGrabber.Tests
             return Dir(below);
         }
 
+        /// <param name="kind">"/J" for a junction to a folder, "/H" for a second name of a file.</param>
+        private static void MakeLink(string kind, string link, string target)
+        {
+            using var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink {kind} \"{link}\" \"{target}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true });
+            p.WaitForExit();
+            Assert.Equal(0, p.ExitCode);
+        }
+
         private RegistryKey Key(string below) => Registry.CurrentUser.CreateSubKey(_keys.Substring(5) + "\\" + below);
 
         // the program is gone from its folder, as after an uninstall
@@ -198,8 +206,7 @@ namespace Roda.AppGrabber.Tests
             string real = Folder("Elsewhere");
             Folder(@"Elsewhere\Old Player");
             string[] links = { @"Roaming\OldPlayer", "Programs" };
-            foreach (string link in links)
-                using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Dir(link)}\" \"{real}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })) p.WaitForExit();
+            foreach (string link in links) MakeLink("/J", Dir(link), real);
             Assert.True(Directory.Exists(Dir(@"Programs\Old Player")));
 
             try
@@ -340,6 +347,86 @@ namespace Roda.AppGrabber.Tests
             File.WriteAllText(Path.Combine(item, "record.json"), "{");
 
             Assert.Equal(new QuarantineItem(item, null), _quarantine.List().Single());
+        }
+
+        [Fact]
+        public void Delete_for_good_takes_one_line_and_nothing_outside_the_quarantine()
+        {
+            string folder = Folder(@"Roaming\OldPlayer"), elsewhere = Folder("Elsewhere"), file = Path.Combine(elsewhere, "a file.txt");
+            MakeLink("/J", Path.Combine(folder, "link"), elsewhere);
+            MakeLink("/H", Path.Combine(folder, "second name.txt"), file);
+            File.SetAttributes(file, FileAttributes.ReadOnly);   // both its names have the mark
+            string locked = Folder(@"Roaming\OldPlayer\locked");
+            File.SetAttributes(Path.Combine(locked, "a file.txt"), FileAttributes.ReadOnly | FileAttributes.Hidden);
+            File.SetAttributes(locked, FileAttributes.ReadOnly);
+            Directory.CreateDirectory(@"\\?\" + Path.Combine(folder, "ends in a dot.", new string('a', 200), new string('b', 200)));
+            using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 5);
+            foreach (Leftover x in Find()) Assert.Null(_quarantine.Take(x));
+            Folder(@"Roaming\OldPlayer");   // the program was installed again
+            using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 7);
+
+            try
+            {
+                Assert.Null(_quarantine.DeleteForGood(_quarantine.List().Single(i => i.Record.Key == null)));
+
+                Assert.Equal(_keys + @"\OldPlayer", _quarantine.List().Single().Record.From);   // the key of the same uninstall stays
+                Assert.Single(Directory.GetDirectories(Dir("Quarantine")));
+                Assert.Equal("something", File.ReadAllText(file));
+                Assert.True((File.GetAttributes(file) & FileAttributes.ReadOnly) != 0);
+            }
+            finally
+            {
+                File.SetAttributes(file, FileAttributes.Normal);   // for the clearing away
+            }
+
+            Assert.Null(_quarantine.DeleteForGood(_quarantine.List().Single()));
+            Assert.Empty(Directory.GetFileSystemEntries(Dir("Quarantine")));
+            Assert.True(File.Exists(Path.Combine(folder, "a file.txt")));
+            using (RegistryKey k = Key("OldPlayer")) Assert.Equal(7, k.GetValue("Volume"));
+        }
+
+        [Fact]
+        public void A_folder_in_use_is_not_deleted_and_can_still_be_put_back()
+        {
+            string folder = Folder(@"Roaming\OldPlayer");
+            Folder(@"Roaming\OldPlayer\below");
+            Assert.Null(_quarantine.Take(Find().Single()));
+            QuarantineItem item = _quarantine.List().Single();
+
+            using (File.OpenRead(Path.Combine(item.Folder, "Folder", "below", "a file.txt"))) Assert.StartsWith("Nothing was deleted", _quarantine.DeleteForGood(item));
+
+            Assert.Equal(item, _quarantine.List().Single());
+            Assert.Null(_quarantine.PutBack(item));
+            Assert.True(File.Exists(Path.Combine(folder, "a file.txt")));
+            Assert.True(File.Exists(Path.Combine(folder, "below", "a file.txt")));
+        }
+
+        [Fact]
+        public void A_deletion_that_stopped_halfway_says_so_and_can_be_finished()
+        {
+            Folder(@"Roaming\OldPlayer");
+            Folder(@"Roaming\OldPlayer\closed to you");
+            Assert.Null(_quarantine.Take(Find().Single()));
+            QuarantineItem item = _quarantine.List().Single();
+            var closed = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.ListDirectory, AccessControlType.Deny);
+            void Change(string folder, Action<DirectorySecurity> change)
+            {
+                var at = new DirectoryInfo(Path.Combine(item.Folder, folder, "closed to you"));
+                DirectorySecurity rights = at.GetAccessControl();
+                change(rights);
+                at.SetAccessControl(rights);
+            }
+            Change("Folder", r => r.AddAccessRule(closed));
+
+            string said = _quarantine.DeleteForGood(item);
+            QuarantineItem left = _quarantine.List().Single();
+            Change("Deleting", r => r.RemoveAccessRule(closed));
+
+            Assert.StartsWith("Not all of it could be deleted", said);
+            Assert.Equal((true, item.Record), (left.PartGone, left.Record));
+            Assert.Equal(new[] { "closed to you" }, Directory.GetFileSystemEntries(Path.Combine(item.Folder, "Deleting")).Select(Path.GetFileName));
+            Assert.Null(_quarantine.DeleteForGood(left));
+            Assert.Empty(Directory.GetFileSystemEntries(Dir("Quarantine")));
         }
 
         [Fact]

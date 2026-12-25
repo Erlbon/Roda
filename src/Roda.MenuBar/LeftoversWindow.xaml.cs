@@ -29,7 +29,7 @@ namespace Roda.MenuBar
             {
                 Item = item;
                 _tickChanged = tickChanged;
-                _ticked = CanTick && IsSure;
+                _ticked = CanTick && IsSure && item.IsKey;   // 4317A: a folder may hold the user's own files
                 _note = item.Blocked == null ? null : AutoTranslate.Text(item.Blocked);
             }
 

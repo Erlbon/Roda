@@ -5,6 +5,9 @@
 // A folder is renamed, in one step, never copied and never deleted, so it is always whole in the one place or the other, with
 // its dates and rights; what is in use cannot be renamed and stays. That is why it must be on the quarantine's own drive. A key
 // is deleted only after its record is on the disk and reads the same as the key. Nothing in here is deleted by itself.
+//
+// Delete for good (card 4318A) first renames Folder to Deleting, in one step and only when nothing in it is in use. So Folder is
+// always whole, and Deleting is what a deletion that stopped has left. The record goes last.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -22,7 +25,8 @@ namespace Roda.AppGrabber
 
     /// <param name="Record">Null when it is damaged; what was put aside may still be in the folder.</param>
     /// <param name="StillThere">The key is at its old place too: Roda was stopped before it was deleted, or it has come back.</param>
-    public sealed record QuarantineItem(string Folder, QuarantineRecord Record, bool StillThere = false);
+    /// <param name="PartGone">Its deletion was begun and did not finish, so it cannot be put back.</param>
+    public sealed record QuarantineItem(string Folder, QuarantineRecord Record, bool StillThere = false, bool PartGone = false);
 
     public sealed class Quarantine
     {
@@ -37,6 +41,7 @@ namespace Roda.AppGrabber
 
         private static string RecordOf(string item) => Path.Combine(item, "record.json");
         private static string ContentOf(string item) => Path.Combine(item, "Folder");
+        private static string DeletingOf(string item) => Path.Combine(item, "Deleting");
 
         /// <summary>Puts it aside. Null when that was done, else why it was left, for the translation table.</summary>
         public string Take(Leftover leftover)
@@ -132,17 +137,18 @@ namespace Roda.AppGrabber
             if (!Directory.Exists(_folder)) return items;
             foreach (string item in Directory.GetDirectories(_folder))
             {
-                if (!File.Exists(RecordOf(item)) && !Directory.Exists(ContentOf(item))) continue;   // Roda ended while it was made or cleared away
+                bool partGone = Directory.Exists(DeletingOf(item));
+                if (!File.Exists(RecordOf(item)) && !Directory.Exists(ContentOf(item)) && !partGone) continue;   // Roda ended while it was made or cleared away
                 try
                 {
                     QuarantineRecord record = ReadRecord(item);
                     if (record.Key != null) items.Add(new QuarantineItem(item, record, IsAt(record.From, record.Key)));
-                    else if (Directory.Exists(ContentOf(item))) items.Add(new QuarantineItem(item, record));   // else Roda ended before the folder was moved
+                    else if (partGone || Directory.Exists(ContentOf(item))) items.Add(new QuarantineItem(item, record, PartGone: partGone));   // else Roda ended before the folder was moved
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
                 {
                     ShellLogger.Warning($"Quarantine: {item} cannot be read: {ex.Message}");
-                    items.Add(new QuarantineItem(item, null));
+                    items.Add(new QuarantineItem(item, null, PartGone: partGone));
                 }
             }
             return items.OrderByDescending(i => i.Record?.TakenUtc).ToList();
@@ -177,6 +183,48 @@ namespace Roda.AppGrabber
             }
             Drop(item.Folder);
             return null;
+        }
+
+        /// <summary>Deletes it for good, with its record. Where it came from is not touched. Null when that was done, else what is left,
+        /// for the translation table.</summary>
+        public string DeleteForGood(QuarantineItem item)
+        {
+            string deleting = DeletingOf(item.Folder);
+            try
+            {
+                if ((File.GetAttributes(item.Folder) & FileAttributes.ReparsePoint) != 0) throw new IOException("it is a link to another folder");
+                if (Directory.Exists(ContentOf(item.Folder))) Directory.Move(ContentOf(item.Folder), deleting);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning($"Quarantine: {item.Folder} was not deleted: {ex.Message}");
+                return "Nothing was deleted: something in it is in use, or you may not delete it. All of it is still here.";
+            }
+            bool all = (!Directory.Exists(deleting) || DeleteAll(LongDirectory(deleting))) && DeleteAll(LongDirectory(item.Folder));
+            return all ? null : "Not all of it could be deleted: something in it is in use, or you may not delete it. What is left is still here.";
+        }
+
+        // written this way Windows takes a path of any length, and a name that ends in a dot or a space as it is
+        private static DirectoryInfo LongDirectory(string path) => new DirectoryInfo(@"\\?\" + path);
+
+        /// <summary>Deletes a file, or a folder with all that is in it. A link is deleted itself and never gone into. What cannot be
+        /// deleted is left, and the rest goes: false then.</summary>
+        private static bool DeleteAll(FileSystemInfo what)
+        {
+            bool all = true;
+            if (what is DirectoryInfo folder && (what.Attributes & FileAttributes.ReparsePoint) == 0)
+            {
+                try
+                {
+                    foreach (FileSystemInfo below in folder.GetFileSystemInfos()) all &= DeleteAll(below);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    ShellLogger.Warning($"Quarantine: {folder.FullName} cannot be read: {ex.Message}");
+                    return false;
+                }
+            }
+            return all && LeftoverPlaces.DeleteOne(what.FullName);
         }
 
         private static QuarantineRecord ReadRecord(string item)
