@@ -380,7 +380,7 @@
                                 <GroupStyle>
                                     <GroupStyle.HeaderTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource RodaBarText}" FontSize="12" FontWeight="SemiBold" Margin="2,4,0,6"/>
+                                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource RodaBarText}" FontSize="{DynamicResource NoteFontSize}" FontWeight="SemiBold" Margin="2,4,0,6"/>
                                         </DataTemplate>
                                     </GroupStyle.HeaderTemplate>
                                 </GroupStyle>

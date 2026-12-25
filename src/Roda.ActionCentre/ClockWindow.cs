@@ -165,7 +165,7 @@ namespace Roda.ActionCentre
                 var button = new Button { Content = names[i] };
                 button.SetResourceReference(StyleProperty, "RodaSegment");
                 button.Width = width;
-                if (double.IsNaN(width)) button.Padding = new Thickness(10, 0, 10, 0);
+                button.Padding = double.IsNaN(width) ? new Thickness(10, 0, 10, 0) : new Thickness(0, 3, 0, 3);
                 if (double.IsNaN(width) && names[i] is string s) button.Content = new TextBlock { Text = s, Margin = new Thickness(10, 0, 10, 0) };
                 button.Click += (o, e) => { choose(index); Refresh(); };
                 _marks.Add(() =>

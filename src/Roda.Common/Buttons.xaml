@@ -55,6 +55,7 @@
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                         </MultiTrigger>
                         <Trigger Property="IsDefault" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">

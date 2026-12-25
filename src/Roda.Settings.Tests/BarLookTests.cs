@@ -233,7 +233,7 @@ namespace Roda.Settings.Tests
             int at = cs.IndexOf("public static void MakeWheelButton", StringComparison.Ordinal);
             Assert.True(at > 0, "the wheel button");
             string body = cs.Substring(at, cs.IndexOf("StyleButton(", at, StringComparison.Ordinal) - at);
-            Assert.DoesNotContain("RodaAccent", body);   // the wheel takes the bar's text colour (2593A, 10 Dec 2026)
+            Assert.Contains("new WheelMark(\"RodaIconInk\")", body);   // the bar's text colour (2593A, 10 Dec 2026), black enamel on brass (4339A)
         }
 
         [Fact]

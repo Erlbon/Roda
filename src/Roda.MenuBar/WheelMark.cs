@@ -34,12 +34,12 @@ namespace Roda.MenuBar
             set => SetValue(HubProperty, value);
         }
 
-        /// <param name="ink">The theme's key for the colour of the words beside it; null when <see cref="Ink"/> is bound.</param>
-        public WheelMark(string ink = null)
+        /// <param name="ink">The theme's key for the colour of the words beside it.</param>
+        public WheelMark(string ink)
         {
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
-            if (ink != null) SetResourceReference(InkProperty, ink);
+            SetResourceReference(InkProperty, ink);
             SetResourceReference(HubProperty, "Icon.WheelHub");
         }
 

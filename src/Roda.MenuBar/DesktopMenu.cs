@@ -219,13 +219,14 @@ namespace Roda.MenuBar
         {
             foreach (DesktopDot dot in dots)
             {
-                var ball = new Ellipse { Width = 7, Height = 7, Fill = Tint(Fore, 0.6), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                var ball = new Ellipse { Width = 7, Height = 7, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                ball.SetResourceReference(Shape.FillProperty, "RodaIconInk");
                 var hit = new DecoBorder { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
                 string tip = DesktopButtonLogic.DotTip(dot.DisplayName);
                 hit.ToolTip = tip;
                 AutomationProperties.SetName(hit, tip);
-                hit.MouseEnter += (s, e) => { ball.Fill = Fore; ball.Width = ball.Height = 9; };
-                hit.MouseLeave += (s, e) => { ball.Fill = Tint(Fore, 0.6); ball.Width = ball.Height = 7; };
+                hit.MouseEnter += (s, e) => { ball.Opacity = 1; ball.Width = ball.Height = 9; };
+                hit.MouseLeave += (s, e) => { ball.Opacity = 0.6; ball.Width = ball.Height = 7; };
                 Guid id = dot.Id;
                 int number = dot.Number;
                 Clickable(hit, () =>
@@ -242,7 +243,6 @@ namespace Roda.MenuBar
             var chevron = new Path
             {
                 Data = Geometry.Parse(left ? "M6.5,2 L2,6.5 L6.5,11" : "M2,2 L6.5,6.5 L2,11"),
-                Stroke = Fore,
                 StrokeThickness = 1.8,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
@@ -251,6 +251,7 @@ namespace Roda.MenuBar
                 VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
                 Opacity = enabled ? 0.85 : IconFrame.DisabledOpacity,
             };
+            chevron.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
             var hit = new DecoBorder { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
             string tip = left ? "Previous desktop" : "Next desktop";
             hit.ToolTip = tip;

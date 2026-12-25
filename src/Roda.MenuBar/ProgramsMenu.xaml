@@ -658,12 +658,12 @@
                         <Border Background="Transparent" Width="18" MouseLeftButtonUp="sectionFold_MouseLeftButtonUp">
                             <Path x:Name="fold" Data="M1,3 h8 l-4,5 z" Fill="{DynamicResource RodaMuted}" Width="10" Height="10" VerticalAlignment="Center" />
                         </Border>
-                        <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.5" Width="16" Height="16"
+                        <Path Data="{Binding Icon}" Stroke="{Binding Foreground, ElementName=heading}" StrokeThickness="1.5" Width="16" Height="16"
                               Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="{DynamicResource LargeFontSize}" VerticalAlignment="Center">
+                        <TextBlock x:Name="heading" Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="{DynamicResource LargeFontSize}" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MenuItemForeground}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding HasBoxColour}" Value="True">
                                             <Setter Property="Foreground" Value="{Binding BoxHeading}" />

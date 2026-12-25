@@ -28,6 +28,7 @@ namespace Roda.ActionCentre
         {
             _options = options;
             _onOtherBar = onOtherBar;
+            _text.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             // Jost's digits are proportional: without this the plate resized on every tick (0 to 1, 1 to 2)
             Typography.SetNumeralAlignment(_text, FontNumeralAlignment.Tabular);

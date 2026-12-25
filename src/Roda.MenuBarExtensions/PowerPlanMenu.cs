@@ -30,7 +30,7 @@ namespace Roda.MenuBarExtensions
         public PowerPlanMenu()
         {
             Visibility = Visibility.Collapsed;
-            _awakeDot.SetResourceReference(Shape.FillProperty, "RodaAccent");
+            _awakeDot.SetResourceReference(Shape.FillProperty, "RodaIconAmber");
             _dial.SetResourceReference(ContentControl.ContentTemplateProperty, IconSets.Key(IconSets.PowerPlan));
             _icon.Children.Add(_dial);
             _icon.Children.Add(_awakeDot);

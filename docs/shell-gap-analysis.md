@@ -506,6 +506,43 @@ Seen and left:
   and again when a screen comes back. Main did the same before.
 - Two quick clicks on Shut down in the status panel ask twice.
 
+## VM round of 25 Dec, evening (the choices of look, PR 704)
+
+The twelve choices of look (4330A to 4341A) in the `Roda-Test` VM: Roda beside Explorer on the VM's own screen (1024x768) and
+a virtual one (1920x1080), and at the end for a moment as the shell. Builds of the pull request's branch with main as it was
+that evening. The verdicts are read from pictures and from the colours on the screen.
+
+Faults of the choices themselves, not seen in the drawings made off screen, fixed on the branch and seen right afterwards:
+
+| Fault | Now |
+| --- | --- |
+| The wheel on the menu bar was black in every theme, so nearly gone in Metal Dark, Dark and Glass (4339A) | The colour of the icons beside it; black on Wood Dark's brass only |
+| On Wood Dark's brass the brightness sign, the power plan's arc and the arrows beside the desktop's name were not black (4339A) | Black. The battery and the small dots had the same fault in the code; they were not on the VM's screen |
+| The headings in Programs kept the accent colour (4336A) | The text's colour, or the box's own |
+| The button to press now in a question had no bold text (4335A) | Bold in all seven themes |
+| The chosen line in the Tasks window had no mark (4334A) | A 3 px mark beside the stripe that says whose the task is |
+| The time on the menu bar was not in Roda's font (4341A) | Jost |
+
+An older fault was fixed too: "Block" was cut off in the Clock window.
+
+| Tried | Result |
+| --- | --- |
+| The time on the screen without the panel: the click's menu, the right-click's, the hover text, the minute, the other screen taken away and given back, the panel on the left side | Works |
+| Programs, Machines, the status panel with alerts and the question before a shutdown in all seven themes; the settings window and Tasks in six (not Dark) | Can be read; hovered and chosen lines are told apart |
+| The keyboard's outer frame with real Tab keys in the settings, Programs, Machines, Files and Tasks | Shown whole, never cut off |
+| Glass with the blur off: a dark wallpaper, a light one, one light at the top only, and back | The menu bar and the rail turn firmer and back: within 14 s beside Explorer, 4 s as the shell |
+| The Settings menu in Norwegian (PR 708) | On the screen after 0.9 s, as in English |
+
+Not tried: Windows' blur itself (the VM draws plain white in its place whatever the wallpaper), real monitors, another scale
+than 100 percent, touch, a battery.
+
+Seen and left:
+
+- The window bar is not see-through in Glass, though its setting names it: its window is made without transparency. Main has it too.
+- The settings window's theme box does not follow when the theme is changed from outside the window.
+- As the shell, one wallpaper picture lies across both screens; Explorer shows one on each.
+- "Copy long date" follows Windows' language, not Roda's.
+
 ## The Explorer-hosted list
 
 These 13 jobs, marked ⚠ in the tables, decide how much of Windows 11 still works with Roda as the shell. For each, the

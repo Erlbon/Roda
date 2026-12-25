@@ -34,7 +34,6 @@ namespace Roda.ActionCentre
             Topmost = true;
             AllowsTransparency = true;   // see-through at the theme's step, as the rail is
             Title = "Roda clock";
-            SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             // 3202 (16 Dec 2026, the owner): the time is a plate of its own on the rail's ground, with a line on its left
             // edge; the menu bar's line runs under it. Wider than the rail, it grows to the left and the rail stays as it is.
             _plate = new ClockPlate(owner, options, onOtherBar: false);

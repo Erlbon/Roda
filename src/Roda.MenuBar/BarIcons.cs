@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Data;
 using Roda.Common;
 
 namespace Roda.MenuBar
@@ -43,23 +42,20 @@ namespace Roda.MenuBar
             ShowName(item, showName);
         }
 
-        /// <summary>The Roda menu's button: the wheel in its button's own colour, like the name beside it. Roda change
+        /// <summary>The Roda menu's button: the wheel in the colour of the bar's other icons (RodaIconInk: the bar's text colour, or
+        /// black enamel on a theme's brass plate, 4339A), like the name beside it. Roda change
         /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; the owner, "I thought the roda icon was
         /// going to turn white?", then "Yes, white". Orange is kept for the things that matter. 11 Dec 2026: the
         /// loading screen's wheel with eight spokes, as large as the icons beside it.</summary>
         public static void MakeWheelButton(MenuItem item, string name, bool showName = false)
         {
             if (item == null) return;
-            var mark = new WheelMark { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            mark.SetBinding(WheelMark.InkProperty, OwnColour(item));
+            var mark = new WheelMark("RodaIconInk") { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var dot = UpdateDot();
             Made.AddOrUpdate(item, new Parts { Icon = new Grid { Children = { mark, dot } }, Name = name, Dot = dot });
             StyleButton(item, name);
             ShowName(item, showName);
         }
-
-        /// <summary>The bar's text colour (2593A), or black enamel on a theme's brass plate (4339A): IconFrame sets it on the button.</summary>
-        private static Binding OwnColour(MenuItem item) => new Binding(nameof(Control.Foreground)) { Source = item };
 
         /// <summary>3024A (13 Dec 2026): the mark on the Roda button while a newer Roda or part is ready.</summary>
         private static UIElement UpdateDot()
@@ -69,7 +65,7 @@ namespace Roda.MenuBar
                 Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, -3, -4, 0), IsHitTestVisible = false, Visibility = Visibility.Collapsed,
             };
-            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaAccent");
+            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaIconAmber");
             return dot;
         }
 
@@ -97,7 +93,7 @@ namespace Roda.MenuBar
             }
 
             var label = new TextBlock { Text = parts.Name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
-            label.SetBinding(TextBlock.ForegroundProperty, OwnColour(item));
+            label.SetResourceReference(TextBlock.ForegroundProperty, "RodaIconInk");
             parts.Row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             parts.Row.Children.Add(parts.Icon);
             parts.Row.Children.Add(label);
