@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -257,7 +258,8 @@ namespace Roda.ActionCentre
             return (true, null);
         }
 
-        /// <summary>How much of the window's top is left to the menu bar (device pixels, 3890C); 0 where no bar lies there.</summary>
+        /// <summary>How far under the screen's top edge the window begins, below the menu bar and a room's own bar (device
+        /// pixels, 3890C); 0 where the menu bar does not lie there.</summary>
         private int _barLinePx;
 
         private int BarLinePx()
@@ -267,19 +269,19 @@ namespace Roda.ActionCentre
             return on.WorkingArea.Top - on.Bounds.Top;
         }
 
-        /// <summary>The menu bar's line: the rail's top cell, the content's top line and the time at the corner are as tall
-        /// as the menu bar (2788B, 2950, 3200).</summary>
+        /// <summary>The time at the corner is as tall as the menu bar. Where the window begins under that line there is
+        /// nothing to keep free; elsewhere the rail's top cell and the content's top line keep clear of the time (2788B,
+        /// 2950, 3200).</summary>
         private void FitRailClock()
         {
             System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
             double scale = DpiScale > 0 ? DpiScale : 1;
             _barLinePx = BarLinePx();
             StatusColumn.SetPanelScreenWidth(on.Bounds.Width / scale);
-            double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
-            RailTop.Height = line;
-            ContentTop.Height = line;
+            double time = StatusColumn.TimeHeight((on.WorkingArea.Top - on.Bounds.Top) / scale);
+            RailTop.Height = ContentTop.Height = _barLinePx > 0 ? 0 : time;
             if (_yielded) return;
-            _corner.PlaceOn(on.Bounds, line, scale);
+            _corner.PlaceOn(on.Bounds, time, scale);
         }
 
         /// <summary>Once a second (the host's slow timer): the time at the corner; and the bar's line again when the bar
@@ -385,6 +387,9 @@ namespace Roda.ActionCentre
                 row.Children.Add(words);
                 row.Children.Add(tick);
                 var item = new MenuItem { Header = row };
+                AutomationProperties.SetName(item, LevelName(level));
+                AutomationProperties.SetHelpText(item, LevelText(level));
+                AutomationProperties.SetItemStatus(item, level == now ? Roda.Common.Localization.AutoTranslate.Text("Selected") : "");
                 StateLevel picked = level;
                 item.Click += (s, args) => { ActionCentreHost.Instance?.ChooseLevel(picked); ShowAlertCount(); };
                 menu.Items.Add(item);

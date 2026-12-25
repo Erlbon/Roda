@@ -132,6 +132,14 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void The_time_is_as_tall_as_the_menu_bar_also_with_a_rooms_bar_under_it()
+        {
+            Assert.Equal(29, StatusColumn.TimeHeight(29));
+            Assert.Equal(29, StatusColumn.TimeHeight(29 + 30));
+            Assert.Equal(24, StatusColumn.TimeHeight(0));   // the menu bar is at the bottom or hides itself
+        }
+
+        [Fact]
         public void The_state_raises_Changed_only_when_it_changes() // 2614B
         {
             int raised = 0;

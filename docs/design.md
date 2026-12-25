@@ -404,8 +404,11 @@ Tab or the arrow keys reach it, an accent border shows it, Enter and Space press
 So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026). Space does in a
 menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
 
-**Screen readers.** Every button in the bars has a name for a screen reader (`AccessibleNames`: a drawing-only button
-is named by its tooltip, translated; a button with words keeps them as the name). Window buttons, list rows and tiles
+**Screen readers.** Every button in the bars needs a name for a screen reader. `AccessibleNames` names a drawing-only
+button by its tooltip, translated; a button that holds one text and nothing else is named by it. Words beside or under an
+icon are not read (`BarTextsTests` takes them for a name all the same), so such a button or line is given an
+`AutomationProperties.Name`, in English; it is translated, in a list's template or a style too (24 Dec 2026).
+Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
 Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line

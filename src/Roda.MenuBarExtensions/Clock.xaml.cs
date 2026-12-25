@@ -220,6 +220,9 @@ namespace Roda.MenuBarExtensions
             _clock?.Stop(); // RodaPE change (2 Dec 2026, card 427): null-safe
             _clock = null;
             _settings.PropertyChanged -= Settings_PropertyChanged;
+#if !RODAPE
+            OnlineCalendars.Changed -= OnlineEventsChanged;
+#endif
             CloseBox();
         }
     }

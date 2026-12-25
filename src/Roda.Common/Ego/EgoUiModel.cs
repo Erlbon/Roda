@@ -27,6 +27,11 @@ namespace Roda.Common.Ego
         /// a question, since a 403 can have other causes.</summary>
         public const string CalendarRefused = "Google refused to show the calendar. Is the Google Calendar API turned on in Google's console?";
 
+        /// <summary>One or more of the ticked calendars gave an error; the others are shown.</summary>
+        public static string CalendarsLeftOut(System.Collections.Generic.IEnumerable<string> names) =>
+            Roda.Common.Localization.AutoTranslate.Text("Google would not show: ") + string.Join(", ", names) + ". " +
+            Roda.Common.Localization.AutoTranslate.Text("The other calendars are shown.");
+
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Problems =
             new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
@@ -213,6 +218,7 @@ namespace Roda.Common.Ego
                 "signed_in" => "Signed in",
                 "sign_in_needed" => "Sign in again",
                 "removed_here_only" => "Google could not be reached",
+                "timed_out" => "Nobody answered",
                 _ => entry.Outcome
             };
             string what = entry.SecretId == "*" || IsAccount(entry.SecretId) ? "" : " " + entry.SecretId;

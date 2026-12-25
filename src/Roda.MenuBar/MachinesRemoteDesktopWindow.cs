@@ -88,6 +88,7 @@ namespace Roda.MenuBar
 
             var portRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
             portRow.Children.Add(new TextBlock { Text = L("Port"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            AutomationProperties.SetName(_port, L("Port"));
             portRow.Children.Add(_port);
             _inbound.Children.Add(_on);
             _inbound.Children.Add(portRow);
@@ -98,6 +99,8 @@ namespace Roda.MenuBar
             var accountRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             var addAccount = new Button { Content = L("Add"), Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(8, 0, 0, 0) };
             addAccount.Click += (s, e) => AddAccount();
+            AutomationProperties.SetName(_accounts, L("Who may connect (administrators always may)"));
+            AutomationProperties.SetName(_newAccount, L("User name"));
             accountRow.Children.Add(_newAccount);
             accountRow.Children.Add(addAccount);
             accountRow.Children.Add(remove);

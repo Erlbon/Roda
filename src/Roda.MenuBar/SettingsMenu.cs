@@ -26,6 +26,8 @@ using Roda.Machines;
 
 namespace Roda.MenuBar
 {
+    /// <summary>Its texts are translated here, as they are made: with this many at once AutoTranslate is not through all of them
+    /// before the menu shows, and the menu had two languages for a moment.</summary>
     internal sealed class SettingsMenu
     {
         // Roda addition (7 Dec 2026, 2049A): no card number in the text people see (Erlend, 7 Dec 2026)
@@ -352,7 +354,7 @@ namespace Roda.MenuBar
             void Look()
             {
                 RowLevel now = Level(id);
-                label.Text = now.ToString();
+                label.Text = AutoTranslate.Text(now.ToString());
                 name.Opacity = now == RowLevel.None ? 0.4 : 1;
                 label.Opacity = now == RowLevel.None ? 0.6 : 1;
                 button.SetResourceReference(Border.BorderBrushProperty, now == RowLevel.Expert ? "RodaAccent" : "RodaBarLine");
@@ -380,6 +382,7 @@ namespace Roda.MenuBar
         /// folds are kept in the settings.</summary>
         private Separator Heading(string id, string title, string glyph, int count, bool folded)
         {
+            title = AutoTranslate.Text(title);
             var heading = new Separator { Tag = id };
             MenuBoxes.SetTitle(heading, title);
             MenuBoxes.SetGlyph(heading, string.IsNullOrEmpty(glyph) ? null : glyph);
@@ -434,7 +437,7 @@ namespace Roda.MenuBar
             if (pinned.Count == 0) return;
 
             var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
-            var label = new TextBlock { Text = "Pinned", FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) };
+            var label = new TextBlock { Text = AutoTranslate.Text("Pinned"), FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) };
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             buttons.Children.Add(label);
             foreach (SettingsPage p in pinned) buttons.Children.Add(PinButton(p));
@@ -461,7 +464,7 @@ namespace Roda.MenuBar
                 mark.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
                 content.Children.Add(mark);
             }
-            content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+            content.Children.Add(new TextBlock { Text = AutoTranslate.Text(text), VerticalAlignment = VerticalAlignment.Center });
             var button = new DecoBorder
             {
                 Child = content, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(9, 2, 9, 2), Margin = new Thickness(0, 0, 6, 4),
@@ -497,8 +500,9 @@ namespace Roda.MenuBar
 
         private static void Label(Border word, string text)
         {
+            text = AutoTranslate.Text(text);
             ((StackPanel)word.Child).Children.OfType<TextBlock>().Last().Text = text;
-            System.Windows.Automation.AutomationProperties.SetName(word, AutoTranslate.Text(text));
+            System.Windows.Automation.AutomationProperties.SetName(word, text);
         }
 
         /// <summary>A button of the search line's height.</summary>
@@ -551,7 +555,7 @@ namespace Roda.MenuBar
 
         private static MenuItem Note(string text) => new MenuItem
         {
-            Header = new TextBlock { Text = text, FontStyle = FontStyles.Italic, TextWrapping = TextWrapping.NoWrap },
+            Header = new TextBlock { Text = AutoTranslate.Text(text), FontStyle = FontStyles.Italic, TextWrapping = TextWrapping.NoWrap },
             IsEnabled = false,
         };
 
@@ -679,7 +683,7 @@ namespace Roda.MenuBar
             int at = 1;
             List<SettingsSearchHit> hits = SettingsMenuRules.Search(WindowsSettingsPages.All, typed, _parts, never: _settings.SettingsMenuHidden);
             var heading = new Separator();
-            MenuBoxes.SetTitle(heading, "Results");
+            MenuBoxes.SetTitle(heading, AutoTranslate.Text("Results"));
             MenuBoxes.SetCount(heading, hits.Count.ToString());
             if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
             _results.Add(heading);
@@ -701,7 +705,7 @@ namespace Roda.MenuBar
         private MenuItem ResultLine(SettingsPage page)
         {
             var header = new StackPanel { Orientation = Orientation.Vertical };
-            header.Children.Add(new TextBlock { Text = page.Name });
+            header.Children.Add(new TextBlock { Text = page.ShownName });
             string where = page.Path;
             if (where.Length > 0)
             {
@@ -721,7 +725,7 @@ namespace Roda.MenuBar
         /// 2042B, 3081A) or one of the read submenus; <paramref name="name"/> replaces the page's own name (3080A's "Overview").</summary>
         private MenuItem Line(SettingsPage page, string name = null)
         {
-            var text = new TextBlock { Text = name ?? page.Name, VerticalAlignment = VerticalAlignment.Center };
+            var text = new TextBlock { Text = AutoTranslate.Text(name ?? page.Name), VerticalAlignment = VerticalAlignment.Center };
             var item = new MenuItem { Header = text, Tag = page };
             if (_editing) AddToggle(item, text, name == null ? page.Id : OverviewId(page));
             item.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
@@ -771,7 +775,7 @@ namespace Roda.MenuBar
             if (!_editing && page.Target != null && page.Kind != SettingsPageKind.WindowsTools)
             {
                 string first = page.Kind == SettingsPageKind.ControlPanel ? "All Control Panel items" : page.Name;
-                var self = new MenuItem { Header = new TextBlock { Text = first }, Tag = page };
+                var self = new MenuItem { Header = new TextBlock { Text = AutoTranslate.Text(first) }, Tag = page };
                 Grey(self, page);
                 self.Click += (s, e) => Launch(page);
                 self.ContextMenu = PinMenu(page, pinnedLine: false);

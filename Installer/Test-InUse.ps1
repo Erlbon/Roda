@@ -18,7 +18,9 @@ function Reset-Folders {
     Copy-Item "$env:SystemRoot\System32\cmd.exe" "$target\helper.exe"
     Copy-Item "$env:SystemRoot\System32\version.dll" "$target\loaded.dll"
     Copy-Item "$env:SystemRoot\System32\version.dll" "$target\free.dll"
-    foreach ($name in 'helper.exe', 'loaded.dll', 'free.dll') {
+    New-Item -ItemType Directory "$target\sub\deeper", "$new\sub\deeper" | Out-Null
+    Copy-Item "$env:SystemRoot\System32\version.dll" "$target\sub\deeper\loaded-deep.dll"
+    foreach ($name in 'helper.exe', 'loaded.dll', 'free.dll', 'sub\deeper\loaded-deep.dll') {
         Copy-Item "$target\$name" "$new\$name"
         Add-Content "$new\$name" 'newer'   # extra bytes after the image: another file that still runs
     }
@@ -36,6 +38,7 @@ Add-Type -Namespace Roda -Name Native -MemberDefinition @'
 
 $helper = $null
 $module = [IntPtr]::Zero
+$deepModule = [IntPtr]::Zero
 try {
     New-Item -ItemType Directory $root | Out-Null
     Set-Content "$root\setup.nsi" @"
@@ -57,8 +60,10 @@ SectionEnd
     $helper = Start-Process "$target\helper.exe" '/k' -PassThru -WindowStyle Hidden
     $module = [Roda.Native]::LoadLibraryW("$target\loaded.dll")
     Assert ($module -ne [IntPtr]::Zero) 'the library loads'
+    $deepModule = [Roda.Native]::LoadLibraryW("$target\sub\deeper\loaded-deep.dll")
+    Assert ($deepModule -ne [IntPtr]::Zero) 'the library in a sub-folder loads'
     Assert ((Install) -eq 0) 'the setup succeeds'
-    foreach ($name in 'helper.exe', 'loaded.dll', 'free.dll') {
+    foreach ($name in 'helper.exe', 'loaded.dll', 'free.dll', 'sub\deeper\loaded-deep.dll') {
         Assert ((Hash "$target\$name") -eq (Hash "$new\$name")) "$name is the new one"
     }
     Assert (-not $helper.HasExited) 'the program is still running'
@@ -66,15 +71,16 @@ SectionEnd
     # the next setup clears what was moved aside, once it is free
     $helper.Kill(); $helper.WaitForExit()
     [Roda.Native]::FreeLibrary($module) | Out-Null; $module = [IntPtr]::Zero
+    [Roda.Native]::FreeLibrary($deepModule) | Out-Null; $deepModule = [IntPtr]::Zero
     Assert ((Install) -eq 0) 'the second setup succeeds'
     Assert (-not (Test-Path "$target\in-use")) 'the moved-aside files are gone'
 
     # 2. a file that can be neither written nor renamed: the setup fails and every file stays as it was
     Reset-Folders
-    $before = Get-ChildItem $target -File | ForEach-Object { Hash $_.FullName }
+    $before = Get-ChildItem $target -File -Recurse | ForEach-Object { Hash $_.FullName }
     $held = [IO.File]::Open("$target\loaded.dll", 'Open', 'Read', 'Read')
     try { Assert ((Install) -ne 0) 'the setup fails' } finally { $held.Dispose() }
-    $after = Get-ChildItem $target -File | ForEach-Object { Hash $_.FullName }
+    $after = Get-ChildItem $target -File -Recurse | ForEach-Object { Hash $_.FullName }
     Assert (-not (Compare-Object $before $after)) 'nothing was changed'
 
     'OK: installing over running programs'
@@ -82,5 +88,6 @@ SectionEnd
 finally {
     if ($helper -and -not $helper.HasExited) { $helper.Kill(); $helper.WaitForExit() }
     if ($module -ne [IntPtr]::Zero) { [Roda.Native]::FreeLibrary($module) | Out-Null }
+    if ($deepModule -ne [IntPtr]::Zero) { [Roda.Native]::FreeLibrary($deepModule) | Out-Null }
     Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 }

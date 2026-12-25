@@ -125,6 +125,7 @@
             </ContextMenu>
 
             <Style x:Key="ProgramRow" TargetType="MenuItem">
+                <Setter Property="AutomationProperties.Name" Value="{Binding Path=Name}" />
                 <Setter Property="Foreground" Value="{DynamicResource MenuItemForeground}" />
                 <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
                 <Setter Property="FontSize" Value="{DynamicResource MediumFontSize}" />
@@ -186,7 +187,6 @@
             <DataTemplate x:Key="TopTileTemplate">
                 <Grid x:Name="root" Width="84" Height="68">
                     <MenuItem x:Name="tile" Style="{StaticResource TopTile}" Click="topTile_Click" ToolTip="{Binding Name}"
-                              AutomationProperties.Name="{Binding Name}"
                               StaysOpenOnClick="{Binding Path=(local:ProgramsMenu.Editing), RelativeSource={RelativeSource Self}}">
                         <MenuItem.Header>
                             <StackPanel Width="78" Height="66" Margin="3,0">
@@ -284,10 +284,10 @@
 
             <!-- Roda addition (16 Dec 2026, 881): a Windows Settings page found by the search; its place in Settings under the name. -->
             <DataTemplate x:Key="SettingsItemTemplate">
-                <MenuItem Style="{StaticResource ProgramRow}" Click="settingsRow_Click" ToolTip="{Binding Path=Target}">
+                <MenuItem Style="{StaticResource ProgramRow}" Click="settingsRow_Click" ToolTip="{Binding Path=Target}" AutomationProperties.Name="{Binding Path=ShownName}">
                     <MenuItem.Header>
                         <StackPanel Width="205">
-                            <TextBlock Text="{Binding Path=Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Path=ShownName}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Path=Path}" TextTrimming="CharacterEllipsis" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaMuted}" />
                         </StackPanel>
                     </MenuItem.Header>
@@ -439,7 +439,7 @@
             <DataTemplate x:Key="OfferTileTemplate">
                 <Grid Width="84" Height="68">
                     <MenuItem Style="{StaticResource TopTile}" Click="offerRow_Click" StaysOpenOnClick="True" ContextMenu="{x:Null}"
-                              ToolTip="{Binding Path=ToolTip}" AutomationProperties.Name="{Binding Path=Name}">
+                              ToolTip="{Binding Path=ToolTip}">
                         <MenuItem.Header>
                             <StackPanel Width="78" Height="66" Margin="3,0" Style="{StaticResource GreyWhenInstalled}">
                                 <Path Data="M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13" Stroke="{DynamicResource RodaMuted}" StrokeThickness="1.3" Width="32" Height="32"

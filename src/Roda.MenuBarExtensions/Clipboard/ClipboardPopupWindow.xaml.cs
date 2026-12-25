@@ -1,5 +1,6 @@
 // Roda addition (13 Dec 2026, ROADMAP 1643A, 2920A-2926A). Licensed under the Apache License 2.0.
 using Roda.Clipboard;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -231,7 +232,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                 Entry = entry,
                 DisplayText = display,
                 MetaLine = string.Join(" · ", metaParts),
-                PinLabel = entry.Pinned ? "Unpin" : "Pin",
+                PinLabel = AutoTranslate.Text(entry.Pinned ? "Unpin" : "Pin"),
                 Thumbnail = thumb,
                 ThumbnailVisibility = thumb != null ? Visibility.Visible : Visibility.Collapsed
             };
@@ -512,6 +513,14 @@ namespace Roda.MenuBarExtensions.Clipboard
             public string PinLabel { get; init; }
             public BitmapImage Thumbnail { get; init; }
             public Visibility ThumbnailVisibility { get; init; }
+
+            public string PasteName => ButtonName("Paste");
+            public string CopyName => ButtonName("Copy");
+            public string PinName => $"{PinLabel}: {DisplayText}";
+            public string DeleteName => ButtonName("Delete");
+
+            /// <summary>What a screen reader calls a row's button: its word, and what it works on.</summary>
+            private string ButtonName(string word) => $"{AutoTranslate.Text(word)}: {DisplayText}";
         }
     }
 }

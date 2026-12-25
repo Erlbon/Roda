@@ -61,6 +61,9 @@ namespace Roda.Common
             PropertyChanged += Settings_PropertyChanged;
         }
 
+        /// <summary>See <see cref="SettingsFile{T}.SaveAgain"/>.</summary>
+        public void ReplaceBackups() => _settingsFile.SaveAgain();
+
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             // Roda change (11 Dec 2026): only the live settings (Instance) save to settings.json. Another Settings object

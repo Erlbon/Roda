@@ -119,7 +119,7 @@ namespace Roda
                 StateReport.Media => " Its state comes from Windows' media controls.",
                 _ => " Shows no state.",
             };
-            box.Children.Add(Note(what + reports, 20));
+            box.Children.Add(Note(AutoTranslate.Text(what) + AutoTranslate.Text(reports), 20));   // the table has the sentences one by one
 
             bool needsFile = p.State.Report == StateReport.Hooks || p.State.Report == StateReport.Notify;
             if (!needsFile)
@@ -298,7 +298,8 @@ namespace Roda
             string keep = !fileExists ? "" : File.Exists(file + HookConnector.BackupSuffix)
                 ? $" The copy of the file from before Roda first changed it stays beside it as {backup}."
                 : $" A copy of the file as it is now is kept beside it as {backup}.";
-            var head = new TextBlock { Text = intro + keep + " Lines marked + are added, lines marked - are taken out.", TextWrapping = TextWrapping.Wrap, Foreground = text, Margin = new Thickness(0, 0, 0, 10) };
+            string marks = " Lines marked + are added, lines marked - are taken out.";
+            var head = new TextBlock { Text = AutoTranslate.Text(intro) + AutoTranslate.Text(keep) + AutoTranslate.Text(marks), TextWrapping = TextWrapping.Wrap, Foreground = text, Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(head, Dock.Top);
             root.Children.Add(head);
 

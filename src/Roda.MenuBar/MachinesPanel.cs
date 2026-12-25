@@ -349,7 +349,7 @@ namespace Roda.MenuBar
         {
             _editName = new TextBox { Text = m.DisplayName, Margin = new Thickness(0, 2, 0, 2) };
             _editTags = new TextBox { Text = string.Join(", ", m.Tags), Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
-            _editPin = new CheckBox { Content = L("Pin to the top of its box"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
+            _editPin = new CheckBox { Content = L("Pin to the top of its box"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2) };
             // a container is not pinned; it has the address of its web page to set instead (3r, 23 Dec 2026)
             _editWeb = m.Kind != MachineKind.Container ? null
                 : new TextBox { Text = m.WebAddress ?? "", Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
@@ -372,12 +372,14 @@ namespace Roda.MenuBar
                 Grid.SetRow(l, r);
                 Grid.SetRow(field, r);
                 Grid.SetColumn(field, 1);
+                AutomationProperties.SetName(field, label);   // the tick box has no label, and keeps its own words as its name
                 grid.Children.Add(l);
                 grid.Children.Add(field);
             }
             Row(0, L("Name"), _editName);
             Row(1, L("Tags"), _editTags);
-            if (_editWeb != null) Row(2, L("Web page"), _editWeb); else Row(2, "", _editPin);
+            if (_editWeb != null) Row(2, L("Web page"), _editWeb);
+            else if (!m.IsRemote) Row(2, "", _editPin);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             if (MachineActions.CanRemoveFromList(m))
             {
@@ -395,7 +397,7 @@ namespace Roda.MenuBar
             done.Margin = new Thickness(6, 0, 0, 0);
             buttons.Children.Add(done);
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(buttons, 3);
+            Grid.SetRow(buttons, grid.RowDefinitions.Count - 1);
             Grid.SetColumn(buttons, 1);
             grid.Children.Add(buttons);
             return grid;
@@ -818,7 +820,7 @@ namespace Roda.MenuBar
 
                 var more = new Button { Content = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = L("More") };
                 more.SetResourceReference(StyleProperty, "RodaSegment");
-                AutomationProperties.SetName(more, L("More"));
+                AutomationProperties.SetName(more, m.DisplayName + ": " + L("More"));
                 Press(more, () => ShowMachineMenu(m, more));
                 Put(grid, more, 5);
             }

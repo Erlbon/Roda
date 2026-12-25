@@ -121,15 +121,19 @@ namespace Roda.MenuBar
             finally { lock (_gate) _opening.Remove(app.Package); }
         }
 
-        /// <summary>The window comes a moment after the program starts; it is kept, hidden or not, from then on.</summary>
+        /// <summary>The window comes a moment after the program starts, on a slow PC or a heavy app after a long while; it is
+        /// looked for as long as the app runs, and kept, hidden or not, from then on.</summary>
         private void FindDockedWindow(Process started, DockedRun run)
         {
-            for (int i = 0; i < 300; i++)
+            for (int i = 0; ; i++)
             {
-                System.Threading.Thread.Sleep(100);
+                if (i == 300) ShellLogger.Warning($"Android room: {run.Package} showed no docked window in 30 seconds, still looking");
+                System.Threading.Thread.Sleep(i < 300 ? 100 : 1000);
                 try
                 {
                     if (started.HasExited) return;
+                    lock (_gate)
+                        if (!_docked.TryGetValue(run.Package, out DockedRun current) || current != run) return;   // it left the dock meanwhile
                     started.Refresh();
                     IntPtr window = started.MainWindowHandle;
                     if (window == IntPtr.Zero) continue;
@@ -146,7 +150,6 @@ namespace Roda.MenuBar
                 }
                 catch (InvalidOperationException) { return; }
             }
-            ShellLogger.Warning($"Android room: {run.Package} showed no docked window in 30 seconds");
         }
 
         private void DockedEnded(DockedRun run, AndroidTile app, string errorFile)
@@ -178,7 +181,7 @@ namespace Roda.MenuBar
         /// <summary>"Open in its own window" on an app that runs docked (4243A): it keeps running and gets its title bar back. A
         /// style bit set from outside does nothing, so Aesop Fenestra is told by a window message; the window comes forward
         /// and the panel closes, as for an app started in a window of its own.</summary>
-        private void LeaveDock(string package)
+        private void LeaveDock(string package, bool bringForward = true)
         {
             IntPtr window;
             lock (_gate)
@@ -190,14 +193,17 @@ namespace Roda.MenuBar
             }
             PostMessage(window, RegisterWindowMessage(AesopFenestraArgs.UndockMessage), IntPtr.Zero, IntPtr.Zero);
             SetWindowPos(window, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040);   // HWND_NOTOPMOST; no move, no size, no activation, show
-            ToFront(window);
+            if (bringForward) ToFront(window);
         }
 
-        public void LeaveDocks()
+        public void LeaveDocks() => LeaveDocks(bringForward: true);
+
+        /// <param name="bringForward">False when Roda ends: the windows are shown, but the UI thread is not asked for anything.</param>
+        private void LeaveDocks(bool bringForward)
         {
             string[] packages;
             lock (_gate) packages = _docked.Keys.ToArray();
-            foreach (string package in packages) LeaveDock(package);
+            foreach (string package in packages) LeaveDock(package, bringForward);
         }
 
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);

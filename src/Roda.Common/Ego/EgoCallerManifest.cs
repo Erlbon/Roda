@@ -19,6 +19,8 @@ namespace Roda.Common.Ego
     /// </summary>
     public static class EgoCallerManifest
     {
+        private static readonly object WriteLock = new object();
+
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
         {
             WriteIndented = true
@@ -82,9 +84,12 @@ namespace Roda.Common.Ego
 
             EgoCallerManifestEntry[] result = entries.ToArray();
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(result, JsonOptions);
-            string tmp = manifestPath + ".tmp";
-            File.WriteAllBytes(tmp, bytes);
-            File.Move(tmp, manifestPath, overwrite: true);
+            lock (WriteLock)   // one temp file: two writers at once would share it
+            {
+                string tmp = manifestPath + ".tmp";
+                File.WriteAllBytes(tmp, bytes);
+                File.Move(tmp, manifestPath, overwrite: true);
+            }
             return result;
         }
     }

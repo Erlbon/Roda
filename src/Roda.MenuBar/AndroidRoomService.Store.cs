@@ -301,9 +301,12 @@ namespace Roda.MenuBar
             FetchPictures();   // the Get went before them
         }
 
-        public void Stop(StoreJob job)
+        public void Stop(StoreJob job) => StopJobOf(job.Package);
+
+        /// <summary>Ends the app's own job, one that waits for it to close as well.</summary>
+        private void StopJobOf(string package)
         {
-            lock (_gate) if (_stops.TryGetValue(job.Package ?? "", out CancellationTokenSource stop)) stop.Cancel();
+            lock (_gate) if (_stops.TryGetValue(package ?? "", out CancellationTokenSource stop)) stop.Cancel();
         }
 
         /// <summary>A new job, with what stops it; null when the same one runs already.</summary>
@@ -349,6 +352,31 @@ namespace Roda.MenuBar
                 bool same = _jobs[i].Step == step;
                 _jobs[i] = _jobs[i] with { Step = step, Done = done, Total = total, Heard = DateTime.UtcNow };
                 if (same) return;
+                if (step == StoreStep.Install) _ = WhenInstallIsSilentAsync(package);
+            }
+            StoreHasChanged();
+        }
+
+        /// <summary>An install cannot be stopped, but one that says nothing for half an hour may have hung, and every later
+        /// app waits behind it: its job then gets the step that has Stop. Aesop Fenestra's run ends it only when Stop is pressed.</summary>
+        private async Task WhenInstallIsSilentAsync(string package)
+        {
+            TimeSpan silence = TimeSpan.FromMilliseconds(AesopFenestra.InstallSilentMs);
+            while (true)
+            {
+                TimeSpan left;
+                lock (_gate)
+                {
+                    StoreJob job = _jobs.Find(j => j.Package == package);
+                    if (job == null || job.Step != StoreStep.Install) return;
+                    left = job.Heard + silence - DateTime.UtcNow;
+                    if (left <= TimeSpan.Zero)
+                    {
+                        _jobs[_jobs.IndexOf(job)] = job with { Step = StoreStep.InstallSilent };
+                        break;
+                    }
+                }
+                await Task.Delay(left);
             }
             StoreHasChanged();
         }

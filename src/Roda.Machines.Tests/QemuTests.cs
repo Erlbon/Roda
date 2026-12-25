@@ -3,6 +3,7 @@
 // no window is shown.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
@@ -770,6 +771,37 @@ namespace Roda.Machines.Tests
                 Assert.Null(Qemu.DeletionOf(new Machine { Kind = MachineKind.Qemu, QemuFolder = Path.Combine(t.Path, "elsewhere"), Qemu = machine.Qemu, State = MachineState.Off }));
             }
             finally { RodaDrive.RootOverride = null; }
+        }
+
+        [Fact]
+        public void AMachineStartedWhileAQuestionWaitedIsNeitherDeletedNorGivenToQemuImg()
+        {
+            using var t = new TempFolder();
+            Process standIn = null;
+            try
+            {
+                string folder = Make(t, true, out _);
+                var machine = new Machine { Kind = MachineKind.Qemu, QemuFolder = folder, Qemu = QemuMachineConfig.Load(folder), State = MachineState.Off };
+                var deletion = Qemu.DeletionOf(machine);
+
+                // the menu said "off"; before OK was pressed the machine was started: a process named like QEMU, pid in qemu.pid
+                string exe = Path.Combine(t.Path, "qemu-system-x86_64.exe");
+                File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exe);
+                standIn = Process.Start(new ProcessStartInfo(exe, "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true });
+                File.WriteAllText(Path.Combine(folder, QemuMachineConfig.PidName), standIn.Id.ToString());
+
+                Assert.Throws<IOException>(() => Qemu.Delete(deletion));
+                Assert.True(Directory.Exists(folder));
+                Assert.NotNull(Qemu.GoBack(machine, null, new QemuSnapshot { Tag = "snap1" }));
+                Assert.NotNull(Qemu.DeleteSnapshot(machine, null, new QemuSnapshot { Tag = "snap1" }));
+                Assert.NotNull(Qemu.MakeWhole(machine, null));
+            }
+            finally
+            {
+                try { standIn?.Kill(); standIn?.WaitForExit(); } catch { }
+                standIn?.Dispose();
+                RodaDrive.RootOverride = null;
+            }
         }
     }
 

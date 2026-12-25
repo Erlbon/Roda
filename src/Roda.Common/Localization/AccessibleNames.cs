@@ -49,7 +49,7 @@ namespace Roda.Common.Localization
             tip = AutoTranslate.Text(tip.Trim());
             Given given = _given.GetOrCreateValue(fe);
 
-            string name = AutomationProperties.GetName(fe);
+            string name = AutoTranslate.Text(AutomationProperties.GetName(fe));   // it may still be in English here
             string help = AutomationProperties.GetHelpText(fe);
             bool nameIsOurs = string.IsNullOrEmpty(name) || name == given.Name;
             bool helpIsOurs = string.IsNullOrEmpty(help) || help == given.Help;

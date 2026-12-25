@@ -29,6 +29,7 @@ namespace Roda.ActionCentre
         private readonly Dictionary<TimersTab, Button> _tabButtons = new Dictionary<TimersTab, Button>();
         private TimersTab _tab = TimersTab.Timer;
         private bool _otherOpen, _eggOpen;
+        private bool _refused;   // the length or the time typed cannot be used: the line under the boxes says so
         private ScrollViewer _timersView;
 
         /// <summary>2952A (13 Dec 2026): the timers are the clock card's fourth state.</summary>
@@ -144,18 +145,21 @@ namespace Roda.ActionCentre
             _otherOpen = false;
             _eggOpen = egg && _tab == TimersTab.Timer;
             _editing = null;
+            _refused = false;
             OpenTimersBlock();
         }
 
         internal bool TimersBlockOpen => _blockOpen;
         internal string TimersTabName => _tab.ToString();
 
-        /// <summary>The typing rows and the editor shut, the timers still on their tab, and the keyboard back to the program that had it.</summary>
+        /// <summary>The typing rows and the editor shut and emptied, the timers still on their tab, and the keyboard back to the program that had it.</summary>
         private void ResetTimersRows()
         {
             _otherOpen = false;
             _eggOpen = false;
             _editing = null;
+            _refused = false;
+            foreach (TextBox box in TypingBoxes) box.Clear();
             EndTyping(giveBack: true);
             RefreshTimers();
         }
@@ -265,21 +269,33 @@ namespace Roda.ActionCentre
             line.Children.Add(_lengthBox);
             line.Children.Add(_nameBox);
             _tabContent.Children.Add(line);
-            _tabContent.Children.Add(Label("25 = 25 min · 1:30 = 1 h 30 min · 90s · 2h · Esc goes back", 11, "RodaBarMuted", new Thickness(0, 5, 0, 0)));
+            _tabContent.Children.Add(TypingHint("25 = 25 min · 1:30 = 1 h 30 min · 90s · 2h · Esc goes back",
+                "Cannot use that length. Type it like 25, 1:30, 90s or 2h, up to 24h.", new Thickness(0, 5, 0, 0)));
+        }
+
+        /// <summary>The line under the boxes: how to type, or, in amber, that what was typed cannot be used.</summary>
+        private TextBlock TypingHint(string hint, string refusal, Thickness margin)
+        {
+            TextBlock t = Label(_refused ? refusal : hint, 11, _refused ? "RodaBarAmber" : "RodaBarMuted", margin);
+            t.TextWrapping = TextWrapping.Wrap;
+            return t;
+        }
+
+        private void Refuse(TextBox box)
+        {
+            _refused = true;
+            RefreshTimers();
+            BeginTyping(box);
         }
 
         private void StartTypedCountdown()
         {
             if (!ClockRequests.TryLength(_lengthBox.Text, out TimeSpan length))
             {
-                _lengthBox.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
-                BeginTyping(_lengthBox);
+                Refuse(_lengthBox);
                 return;
             }
-            _lengthBox.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
             T.StartCountdown(length, _nameBox.Text);
-            _lengthBox.Text = "";
-            _nameBox.Text = "";
             ResetTimersRows();
         }
 
@@ -484,7 +500,7 @@ namespace Roda.ActionCentre
             }
             days.Children.Add(dayRow);
             _tabContent.Children.Add(days);
-            _tabContent.Children.Add(Label("No day ticked = once. Esc goes back.", 11, "RodaBarMuted", new Thickness(0)));
+            _tabContent.Children.Add(TypingHint("No day ticked = once. Esc goes back.", "Cannot use that time. Type it like 07:30 or 0730.", new Thickness(0)));
         }
 
         private void SaveEditedAlarm()
@@ -494,11 +510,9 @@ namespace Roda.ActionCentre
             ClockAlarm parsed = ClockAlarm.Parse($"{_alarmName.Text.Replace("|", "/")}|{_alarmTime.Text}|{days}|on");
             if (parsed == null)
             {
-                _alarmTime.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
-                BeginTyping(_alarmTime);
+                Refuse(_alarmTime);
                 return;
             }
-            _alarmTime.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
             bool wasNew = _editingIsNew;
             if (wasNew) T.Alarms.Add(parsed);
             else

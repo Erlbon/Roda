@@ -168,10 +168,12 @@ namespace Roda.Settings.Tests
                 ["{0} min ago"] = "for {0} min siden",
                 ["Close"] = "Lukk",
                 ["Signed in at {0} on {1:d}"] = "Logget på kl. {0} den {1:d}",
+                [" A copy is kept as {0}."] = " En kopi er lagret som {0}.",   // a sentence that follows another
             };
             Assert.Equal("for 3 min siden", TextsFile.TranslateForTest(table, "3 min ago"));
             Assert.Equal("Logget på kl. 10:00 den 7.12.2026", TextsFile.TranslateForTest(table, "Signed in at 10:00 on 7.12.2026"));
             Assert.Equal("  Lukk ", TextsFile.TranslateForTest(table, "  Close "));
+            Assert.Equal(" En kopi er lagret som a.bak.", TextsFile.TranslateForTest(table, " A copy is kept as a.bak."));
             Assert.Equal("Lukk\nPaint", TextsFile.TranslateForTest(table, "Close\nPaint"));
             Assert.Equal("Paint", TextsFile.TranslateForTest(table, "Paint"));
         }

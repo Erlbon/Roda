@@ -254,7 +254,8 @@ namespace Roda.ActionCentre
         public StoreJob ReadingPage { get; init; }
     }
 
-    public enum StoreStep { Starting, Searching, Details, Pictures, Waiting, WaitingUntilClosed, Download, Check, Store, Install }
+    /// <summary>InstallSilent: an install that has said nothing for half an hour, so Stop is there (it ends the job only when pressed).</summary>
+    public enum StoreStep { Starting, Searching, Details, Pictures, Waiting, WaitingUntilClosed, Download, Check, Store, Install, InstallSilent }
 
     /// <summary>Something that takes time, so the page can say what it is and how long it has run.</summary>
     public sealed record StoreJob
@@ -341,6 +342,7 @@ namespace Roda.ActionCentre
                 case StoreStep.Waiting: return $"Waiting for its turn... {elapsed}";
                 case StoreStep.WaitingUntilClosed: return $"It is open now. It is updated when you close it. {elapsed}";
                 case StoreStep.Install: return $"Installing... {elapsed}";
+                case StoreStep.InstallSilent: return $"Installing... Nothing has come for a long time. {elapsed}";
             }
             if (utcNow - job.Heard >= TimeSpan.FromSeconds(20)) return $"Still waiting for an answer... {elapsed}";
             switch (job.Step)
