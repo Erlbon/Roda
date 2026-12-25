@@ -86,7 +86,7 @@ namespace Roda.ActionCentre
 
         /// <summary>Places a window in device pixels, topmost, without activating it. A window that is already shown and
         /// topmost keeps its place in the stack: every move of the rail, the panel or the clock used to lift it over the
-        /// screen grabber's picker, which is topmost too (Erlend, 21 Dec 2026).</summary>
+        /// screen grabber's picker, which is topmost too (the owner, 21 Dec 2026).</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {
             bool settled = IsWindowVisible(hwnd) && (GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0;
@@ -99,10 +99,10 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")]
         private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
 
-        /// <summary>Shows only the window's pixels from <paramref name="offset"/> across <paramref name="width"/>, from
-        /// <paramref name="top"/> down; the rest neither draws nor takes clicks. The system owns the region once it is set.</summary>
-        public static void Clip(IntPtr hwnd, int offset, int top, int width, int height) =>
-            SetWindowRgn(hwnd, CreateRectRgn(offset, top, offset + width, height), true);
+        /// <summary>Shows only the window's pixels from <paramref name="offset"/> across <paramref name="width"/>; the rest
+        /// neither draws nor takes clicks. The system owns the region once it is set.</summary>
+        public static void Clip(IntPtr hwnd, int offset, int width, int height) =>
+            SetWindowRgn(hwnd, CreateRectRgn(offset, 0, offset + width, height), true);
 
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOMOVE = 0x0002;
@@ -111,7 +111,7 @@ namespace Roda.ActionCentre
         private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
 
         /// <summary>13 Dec 2026: puts the window just above the highest of <paramref name="bars"/> that is above it, and
-        /// leaves it where it is when none is. A menu or tooltip over it stays in front (Erlend: the rail's menus opened
+        /// leaves it where it is when none is. A menu or tooltip over it stays in front (the owner: the rail's menus opened
         /// "underneath" while it put itself on top of everything once a second).</summary>
         public static void RaiseAbove(IntPtr hwnd, System.Collections.Generic.IReadOnlyCollection<IntPtr> bars)
         {

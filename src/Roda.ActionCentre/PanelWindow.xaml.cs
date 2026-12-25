@@ -252,20 +252,21 @@ namespace Roda.ActionCentre
             _corner.FollowPanel(edge);
         }
 
-        private (int Offset, int Top, int Width, int Height) _clip;
+        private (int Offset, int Width, int Height) _clip;
 
         /// <summary>The window is as wide as the open panel, so closed, most of it lies past its screen's edge: on the
-        /// next screen when there is one. Only the part on the panel's own screen is shown (16 Dec 2026), and under the
-        /// menu bar's line that line is left to the bar (3890C; the time's plate is a window of its own). The clip never
-        /// lags the move: it narrows before the window moves and widens after.</summary>
+        /// next screen when there is one. Only the part on the panel's own screen is shown (16 Dec 2026). The clip never
+        /// lags the move: it narrows before the window moves and widens after. The menu bar's line is not clipped away
+        /// (3890C) but left out of the window: the blur behind Glass fills the whole window, whatever the clip.</summary>
         private void PlaceAt(int x)
         {
             (int offset, int width) = EdgeGeometry.VisibleSpan(x, _target.Width, _target.Left, _target.Right);
-            var clip = (offset, _barLinePx, width, _target.Height);
+            int height = _target.Height - _barLinePx;
+            var clip = (offset, width, height);
             bool wider = width > _clip.Width;
-            if (clip != _clip && !wider) Native.Clip(_hwnd, offset, _barLinePx, width, _target.Height);
-            Native.PlaceTopmost(_hwnd, x, _target.Top, _target.Width, _target.Height);
-            if (clip != _clip && wider) Native.Clip(_hwnd, offset, _barLinePx, width, _target.Height);
+            if (clip != _clip && !wider) Native.Clip(_hwnd, offset, width, height);
+            Native.PlaceTopmost(_hwnd, x, _target.Top + _barLinePx, _target.Width, height);
+            if (clip != _clip && wider) Native.Clip(_hwnd, offset, width, height);
             _clip = clip;
         }
 
@@ -337,7 +338,7 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>7 Dec 2026: the panel's buttons are flat; one that is switched on (the pin, do not disturb, the open
-        /// timers block) looks pushed. Erlend: "keep all flat default, and then show as pushed when they are selected".</summary>
+        /// timers block) looks pushed. The owner: "keep all flat default, and then show as pushed when they are selected".</summary>
         private static void SetSelected(Button button, bool on) => Roda.Common.IconFrame.SetSelected(button, on);
 
         private void RailPin_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.TogglePin();

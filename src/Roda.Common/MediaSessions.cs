@@ -1,5 +1,6 @@
 // Roda addition (new file, 7 Dec 2026, 1969B, 2155A). Licensed under the Apache License 2.0.
-// Reads Windows' media controls (the players that show in the volume flyout) and pauses one. Reached through the raw
+// Reads Windows' media controls (the players that show in the volume flyout) and gives one a command. Used by the media
+// desktop and by the window bar's picture of a player's window (4265A). Reached through the raw
 // COM interfaces rather than the Windows 10 target framework, which would add a 25 MB library to Roda (and to RodaPE)
 // for these few calls. The vtable slots and interface ids come from Windows.Media.winmd (Windows 10 1809 and later).
 // Runs on its own thread; Snapshot is read from any thread.
@@ -7,12 +8,16 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using ManagedShell.Common.Logging;
 
-namespace Roda.FeatureDesktops
+namespace Roda.Common
 {
+    public enum MediaCommand { Previous, Play, Pause, Next }
+
     /// <summary>One player as Windows' media controls report it.</summary>
     public sealed class MediaSession
     {
@@ -21,9 +26,28 @@ namespace Roda.FeatureDesktops
         public string Artist { get; init; }
         public bool Playing { get; init; }
         public bool Paused { get; init; }
+        public bool CanPrevious { get; init; }
+        public bool CanNext { get; init; }
 
         /// <summary>"Artist - Title", or the title alone.</summary>
         public string Text => string.IsNullOrEmpty(Artist) ? Title : Artist + " - " + Title;
+
+        /// <summary>Windows names a desktop player by its program's file name, with or without ".exe".</summary>
+        public static bool IsNamedAfter(string appId, string programPath)
+        {
+            if (string.IsNullOrEmpty(appId) || string.IsNullOrEmpty(programPath)) return false;
+            return appId.Equals(Path.GetFileName(programPath), StringComparison.OrdinalIgnoreCase)
+                || appId.Equals(Path.GetFileNameWithoutExtension(programPath), StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>4265A: the player behind a window, found by the window's own app id (Store apps, browsers) or its
+        /// program's file name: the one playing, else the one paused, else none.</summary>
+        public static MediaSession OfWindow(IEnumerable<MediaSession> sessions, string windowAppId, string programPath)
+        {
+            List<MediaSession> own = sessions.Where(s => IsNamedAfter(s.AppId, programPath)
+                || (!string.IsNullOrEmpty(s.AppId) && s.AppId.Equals(windowAppId, StringComparison.OrdinalIgnoreCase))).ToList();
+            return own.Find(s => s.Playing) ?? own.Find(s => s.Paused);
+        }
     }
 
     public sealed unsafe class MediaSessions : IDisposable
@@ -35,9 +59,11 @@ namespace Roda.FeatureDesktops
         // vtable slots (IUnknown 0-2, IInspectable 3-5)
         private const int Statics_RequestAsync = 6;
         private const int Manager_GetSessions = 7;
-        private const int Session_AppId = 6, Session_TryGetMediaPropertiesAsync = 7, Session_GetPlaybackInfo = 9, Session_TryPauseAsync = 11;
+        private const int Session_AppId = 6, Session_TryGetMediaPropertiesAsync = 7, Session_GetPlaybackInfo = 9,
+            Session_TryPlayAsync = 10, Session_TryPauseAsync = 11, Session_TrySkipNextAsync = 16, Session_TrySkipPreviousAsync = 17;
         private const int Props_Title = 6, Props_Artist = 9;
-        private const int Info_PlaybackStatus = 7;
+        private const int Info_Controls = 6, Info_PlaybackStatus = 7;
+        private const int Controls_IsNextEnabled = 12, Controls_IsPreviousEnabled = 13;
         private const int Vector_GetAt = 6, Vector_Size = 7;
         private const int Async_GetResults = 8, AsyncInfo_Status = 7;
         private const int StatusPlaying = 4, StatusPaused = 5;
@@ -45,7 +71,7 @@ namespace Roda.FeatureDesktops
         private readonly Thread _thread;
         private readonly AutoResetEvent _wake = new AutoResetEvent(false);
         private readonly object _gate = new object();
-        private readonly Queue<string> _toPause = new Queue<string>();
+        private readonly Queue<(string AppId, MediaCommand What)> _commands = new Queue<(string, MediaCommand)>();
         private volatile bool _stop;
         private IReadOnlyList<MediaSession> _snapshot = Array.Empty<MediaSession>();
         private IntPtr _manager;
@@ -62,11 +88,12 @@ namespace Roda.FeatureDesktops
             _thread.Start();
         }
 
-        /// <summary>Asks the player with this app id to pause (on the reader's thread, soon).</summary>
-        public void Pause(string appId)
+        /// <summary>Gives the player with this app id a command (on the reader's thread, soon). Pause reaches every player of
+        /// the program that is playing; the others the one playing, else the one paused.</summary>
+        public void Send(string appId, MediaCommand what)
         {
             if (string.IsNullOrEmpty(appId)) return;
-            lock (_gate) _toPause.Enqueue(appId);
+            lock (_gate) _commands.Enqueue((appId, what));
             _wake.Set();
         }
 
@@ -87,10 +114,10 @@ namespace Roda.FeatureDesktops
                 string last = null;
                 while (!_stop)
                 {
-                    List<string> pause;
-                    lock (_gate) { pause = new List<string>(_toPause); _toPause.Clear(); }
-                    List<MediaSession> now = Read(pause);
-                    string key = string.Join("\n", now.ConvertAll(s => s.AppId + "|" + s.Text + "|" + s.Playing + "|" + s.Paused));
+                    List<(string AppId, MediaCommand What)> commands;
+                    lock (_gate) { commands = new List<(string, MediaCommand)>(_commands); _commands.Clear(); }
+                    List<MediaSession> now = Read(commands);
+                    string key = string.Join("\n", now.ConvertAll(s => s.AppId + "|" + s.Text + "|" + s.Playing + "|" + s.Paused + "|" + s.CanPrevious + "|" + s.CanNext));
                     _snapshot = now;
                     if (key != last)
                     {
@@ -98,7 +125,7 @@ namespace Roda.FeatureDesktops
                         try { Changed?.Invoke(now); }
                         catch (Exception ex) { ShellLogger.Warning("Feature desktops: media changed: " + ex.Message); }
                     }
-                    _wake.WaitOne(1000);
+                    _wake.WaitOne(commands.Count > 0 ? 200 : 1000);   // a player shows what it did a moment after the command
                 }
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: media controls: " + ex.Message); }
@@ -127,7 +154,50 @@ namespace Roda.FeatureDesktops
             finally { WindowsDeleteString(cls); }
         }
 
-        private List<MediaSession> Read(List<string> pause)
+        private static int StatusOf(IntPtr session)
+        {
+            int status = 0;
+            IntPtr info;
+            if (Call(session, Session_GetPlaybackInfo, &info) >= 0 && info != IntPtr.Zero)
+            {
+                CallI(info, Info_PlaybackStatus, &status);
+                Marshal.Release(info);
+            }
+            return status;
+        }
+
+        private static void Give(IntPtr vector, uint size, string appId, MediaCommand what)
+        {
+            var own = new List<(IntPtr Session, int Status)>();
+            try
+            {
+                for (uint i = 0; i < size; i++)
+                {
+                    IntPtr s;
+                    if (GetAt(vector, i, &s) < 0 || s == IntPtr.Zero) continue;
+                    if (string.Equals(GetString(s, Session_AppId), appId, StringComparison.OrdinalIgnoreCase)) own.Add((s, StatusOf(s)));
+                    else Marshal.Release(s);
+                }
+                List<(IntPtr Session, int Status)> to = own.FindAll(s => s.Status == StatusPlaying);
+                if (what != MediaCommand.Pause && to.Count == 0) to = own.FindAll(s => s.Status == StatusPaused);
+                if (what != MediaCommand.Pause) to = to.Take(1).ToList();
+                int slot = what switch
+                {
+                    MediaCommand.Previous => Session_TrySkipPreviousAsync,
+                    MediaCommand.Next => Session_TrySkipNextAsync,
+                    MediaCommand.Play => Session_TryPlayAsync,
+                    _ => Session_TryPauseAsync,
+                };
+                foreach ((IntPtr session, _) in to)
+                {
+                    IntPtr op;
+                    if (Call(session, slot, &op) >= 0) Release(Await(op, boolResult: true));
+                }
+            }
+            finally { foreach ((IntPtr session, _) in own) Marshal.Release(session); }
+        }
+
+        private List<MediaSession> Read(List<(string AppId, MediaCommand What)> commands)
         {
             var list = new List<MediaSession>();
             IntPtr vector;
@@ -136,6 +206,7 @@ namespace Roda.FeatureDesktops
             {
                 uint size;
                 if (CallU(vector, Vector_Size, &size) < 0) return list;
+                foreach ((string appId, MediaCommand what) in commands) Give(vector, size, appId, what);
                 for (uint i = 0; i < size; i++)
                 {
                     IntPtr s;
@@ -144,17 +215,19 @@ namespace Roda.FeatureDesktops
                     {
                         string appId = GetString(s, Session_AppId);
                         int status = 0;
+                        bool canPrevious = false, canNext = false;
                         IntPtr info;
                         if (Call(s, Session_GetPlaybackInfo, &info) >= 0 && info != IntPtr.Zero)
                         {
                             CallI(info, Info_PlaybackStatus, &status);
+                            IntPtr controls;
+                            if (Call(info, Info_Controls, &controls) >= 0 && controls != IntPtr.Zero)
+                            {
+                                canPrevious = IsOn(controls, Controls_IsPreviousEnabled);
+                                canNext = IsOn(controls, Controls_IsNextEnabled);
+                                Marshal.Release(controls);
+                            }
                             Marshal.Release(info);
-                        }
-
-                        if (status == StatusPlaying && pause.Exists(p => string.Equals(p, appId, StringComparison.OrdinalIgnoreCase)))
-                        {
-                            IntPtr op;
-                            if (Call(s, Session_TryPauseAsync, &op) >= 0) Release(Await(op, boolResult: true));
                         }
 
                         string title = null, artist = null;
@@ -169,7 +242,7 @@ namespace Roda.FeatureDesktops
                                 Marshal.Release(props);
                             }
                         }
-                        list.Add(new MediaSession { AppId = appId, Title = title, Artist = artist, Playing = status == StatusPlaying, Paused = status == StatusPaused });
+                        list.Add(new MediaSession { AppId = appId, Title = title, Artist = artist, Playing = status == StatusPlaying, Paused = status == StatusPaused, CanPrevious = canPrevious, CanNext = canNext });
                     }
                     finally { Marshal.Release(s); }
                 }
@@ -220,6 +293,12 @@ namespace Roda.FeatureDesktops
 
         private static int CallI(IntPtr obj, int slot, int* result) =>
             ((delegate* unmanaged[Stdcall]<IntPtr, int*, int>)Slot(obj, slot))(obj, result);
+
+        private static bool IsOn(IntPtr obj, int slot)
+        {
+            byte on = 0;
+            return ((delegate* unmanaged[Stdcall]<IntPtr, byte*, int>)Slot(obj, slot))(obj, &on) >= 0 && on != 0;
+        }
 
         private static int GetAt(IntPtr vector, uint index, IntPtr* result) =>
             ((delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr*, int>)Slot(vector, Vector_GetAt))(vector, index, result);

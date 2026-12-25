@@ -119,7 +119,7 @@ namespace Roda.MenuBar.Spokes
             SpokesFolder = Roda.Places.RodaFolder.Spokes,
             // where Spokes went before 2771B: looked in, never put in
             ProgramsFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"),
-            DataRoot = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            DataRoot = Path.GetDirectoryName(Roda.Common.Ego.EgoCallerManifest.DefaultDataDirectory),   // the folder above Spoke-Ego's own, where it keeps its vault
         };
 
         public PartEntry Find(string id) => Parts.FirstOrDefault(p => p.Id == id);

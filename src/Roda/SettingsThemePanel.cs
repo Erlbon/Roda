@@ -60,14 +60,13 @@ namespace Roda
         private void buildIconSets()
         {
             if (!(pnlSeeThrough.Parent is Panel page)) return;
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new TextBlock
             {
                 Text = "Icons:",
-                ToolTip = "Thin lines, or colour with brass buttons for sleep, sign out, restart and shut down.",
-                VerticalAlignment = VerticalAlignment.Center
+                ToolTip = "Thin lines, or colour with brass buttons for sleep, sign out, restart and shut down."
             });
-            var box = new ComboBox { IsEditable = false, Margin = new Thickness(8, 0, 0, 0) };
+            var box = new ComboBox { IsEditable = false };
             box.Items.Add("Thin lines");
             box.Items.Add("Colour and brass");
             box.SelectedIndex = string.Equals(_settings.IconSet, IconSets.Colour, StringComparison.OrdinalIgnoreCase) ? 1 : 0;

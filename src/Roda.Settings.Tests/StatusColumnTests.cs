@@ -69,7 +69,7 @@ namespace Roda.Settings.Tests
         [Fact]
         public void A_menu_from_the_rail_opens_on_its_left_level_with_the_item() // 3063
         {
-            // the open rail on Erlend's 2880x1800 screen at 175 %: rail at 2215 px, the Wi-Fi item at 2219,150
+            // the open rail on the owner's 2880x1800 screen at 175 %: rail at 2215 px, the Wi-Fi item at 2219,150
             (double x, double y) = StatusColumn.LeftOfRail(2215, 2219, 150, 665, 1200, 0, 1800);
             Assert.Equal(2215 - 665, 2219 + x);   // its right edge on the rail's left edge, never over the rail
             Assert.Equal(0, y);
@@ -129,6 +129,14 @@ namespace Roda.Settings.Tests
                 Assert.Equal(StatusColumn.PanelWidth, StatusColumn.BarEndTakes(open: true));
             }
             finally { StatusColumn.SetUnderBar(false); StatusColumn.SetPanelScreenWidth(0); }
+        }
+
+        [Fact]
+        public void The_time_is_as_tall_as_the_menu_bar_also_with_a_rooms_bar_under_it()
+        {
+            Assert.Equal(29, StatusColumn.TimeHeight(29));
+            Assert.Equal(29, StatusColumn.TimeHeight(29 + 30));
+            Assert.Equal(24, StatusColumn.TimeHeight(0));   // the menu bar is at the bottom or hides itself
         }
 
         [Fact]

@@ -45,7 +45,7 @@ namespace Roda.MenuBar
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenAppsChanged; // card 427
 
         #region Switching menus on the bar
-        // Roda change (12 Dec 2026, Erlend: "the program menu is super slippery"): while a menu is open, WPF opens the
+        // Roda change (12 Dec 2026, the owner: "the program menu is super slippery"): while a menu is open, WPF opens the
         // menu of every other button the pointer crosses on the bar; on the way from Programs to its right-hand columns
         // that was Places, so Programs vanished. Another button's menu now opens only once the pointer rests on it.
         private const int MenuSwitchDelayMs = 250;
@@ -108,7 +108,7 @@ namespace Roda.MenuBar
         }
         #endregion
 
-        public MenuBar(IRodaApplication rodaApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(rodaApplication, shellManager, windowManager, screen, edge, mode, 29)   // 1803A: 29 px, was 23
+        public MenuBar(IRodaApplication rodaApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(rodaApplication, shellManager, windowManager, screen, edge, mode, StatusColumn.MenuBarHeight)
         {
             _appBarEventService = appBarEventService;
             _appGrabber = appGrabber;

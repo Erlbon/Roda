@@ -17,6 +17,14 @@ namespace Roda.Common
         /// <summary>The open panel: the rail and the content (320 DIP) on its right.</summary>
         public const double PanelWidth = 380;
 
+        /// <summary>The menu bar's height (1803A; was 23).</summary>
+        public const double MenuBarHeight = 29;
+
+        /// <summary>How tall the time's plate at the corner is, with <paramref name="bars"/> DIP of bars along the screen's
+        /// top: the menu bar's own line, not a room's bar under it too (the time stood on the border between the two, half
+        /// covered); 24 where no bar lies there.</summary>
+        public static double TimeHeight(double bars) => Math.Max(24, Math.Min(MenuBarHeight, bars));
+
         /// <summary>The most the menu bar's right side may hold (2615A): its items never grow past this.</summary>
         public const double HeadWidth = 380;
 
@@ -105,7 +113,7 @@ namespace Roda.Common
             Changed?.Invoke();
         }
 
-        /// <summary>21 Dec 2026 (Erlend: the clock takes "as much width as the system panel in unfolded setting"): over the
+        /// <summary>21 Dec 2026 (the owner: the clock takes "as much width as the system panel in unfolded setting"): over the
         /// open panel the time's plate is as wide as the panel, where the bar has the room.</summary>
         public static bool ClockSpansPanel { get; private set; }
 
@@ -194,7 +202,7 @@ namespace Roda.Common
         /// (it closed the panel and dropped the pin).</summary>
         public static bool BellKeepsOpen(bool open, bool pinned) => open && pinned;
 
-        /// <summary>23 Dec 2026 (Erlend: "we should be able to pin it closed"): the pin is in when it holds the panel as it
+        /// <summary>23 Dec 2026 (the owner: "we should be able to pin it closed"): the pin is in when it holds the panel as it
         /// is now. A panel pinned closed can still be opened by the bell or its key; the pin is out until it closes.</summary>
         public static bool PinIsIn(bool open, bool pinned, bool pinnedClosed) => pinned || (pinnedClosed && !open);
 

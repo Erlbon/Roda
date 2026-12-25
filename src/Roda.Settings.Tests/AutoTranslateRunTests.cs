@@ -3,9 +3,13 @@
 // "Settings", "Show desktop" and "Window list" stayed English while the bound texts were Norwegian. This test puts real
 // elements in a real (invisible, off-screen) window and reads what they show.
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Roda.Common.Localization;
 using Xunit;
@@ -15,10 +19,16 @@ namespace Roda.Settings.Tests
     [Collection("Language shown")]
     public class AutoTranslateRunTests
     {
+        // The first read of the language also writes it. Done before any test runs: a test on another thread, in the middle of that first
+        // read, wrote English over the Norwegian set below.
+        [ModuleInitializer]
+        internal static void Read_the_language_first() => _ = AutoTranslate.LanguageShown;
+
         [Fact]
         public void Plain_texts_in_a_window_are_shown_in_Norwegian_and_drawing_buttons_get_a_name()
         {
             string tb = null, button = null, header = null, name = null, helpOfTextButton = null, iconName = null;
+            string nameInList = null, helpInList = null, nameOfData = null;
             Exception failed = null;
             var thread = new Thread(() =>
             {
@@ -36,8 +46,18 @@ namespace Roda.Settings.Tests
                     menu.Items.Add(item);
                     var textButton = new Button { Content = "Show desktop", ToolTip = "Every open window, with full titles." };
                     var drawingButton = new Button { Content = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse("M0,0 L8,8"), Stroke = System.Windows.Media.Brushes.Black }, ToolTip = "Keep the panel open" };
+                    // a list's template: a button whose word stands under a drawing, and one named after the row's own data
+                    var list = new ItemsControl
+                    {
+                        ItemsSource = new[] { "Settings" },
+                        ItemTemplate = (DataTemplate)XamlReader.Parse(
+                            "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><StackPanel>" +
+                            "<Button ToolTip='Sleep' AutomationProperties.Name='Sleep'><StackPanel><TextBlock Text='Sleep'/></StackPanel></Button>" +
+                            "<Button Content='...'><Button.Style><Style TargetType='Button'><Setter Property='AutomationProperties.Name' Value='{Binding}'/></Style></Button.Style></Button>" +
+                            "</StackPanel></DataTemplate>")
+                    };
                     var panel = new StackPanel();
-                    foreach (UIElement e in new UIElement[] { text, menu, textButton, drawingButton }) panel.Children.Add(e);
+                    foreach (UIElement e in new UIElement[] { text, menu, textButton, drawingButton, list }) panel.Children.Add(e);
                     var window = new Window
                     {
                         Content = panel, Left = -3000, Top = -3000, Width = 300, Height = 300, ShowActivated = false,
@@ -56,6 +76,10 @@ namespace Roda.Settings.Tests
                     helpOfTextButton = System.Windows.Automation.AutomationProperties.GetHelpText(textButton);
                     iconName = System.Windows.Automation.AutomationProperties.GetName(drawingButton);
                     name = System.Windows.Automation.AutomationProperties.GetName(textButton);
+                    var row = (StackPanel)VisualTreeHelper.GetChild(list.ItemContainerGenerator.ContainerFromIndex(0), 0);
+                    nameInList = AutomationProperties.GetName(row.Children[0]);
+                    helpInList = AutomationProperties.GetHelpText(row.Children[0]);
+                    nameOfData = AutomationProperties.GetName(row.Children[1]);
                     window.Close();
                 }
                 catch (Exception ex) { failed = ex; }
@@ -72,6 +96,9 @@ namespace Roda.Settings.Tests
             Assert.Equal("Hold panelet åpent", iconName);
             Assert.True(string.IsNullOrEmpty(name), "a button with words keeps its words as its name");
             Assert.False(string.IsNullOrEmpty(helpOfTextButton), "its tooltip becomes the help text");
+            Assert.Equal("Hvilemodus", nameInList);
+            Assert.Equal("", helpInList);   // the tooltip says the same: not read twice
+            Assert.Equal("Settings", nameOfData);   // a program's or a file's name is never translated
         }
     }
 }

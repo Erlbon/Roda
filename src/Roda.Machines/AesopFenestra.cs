@@ -546,24 +546,32 @@ namespace Roda.Machines
 
         private HashSet<string> _features;
         private string _version;
+        private DateTime? _failedAt;
+        private readonly TimeSpan _retryAfter;
 
-        public AesopFenestra(string exe, string prefix)
+        public AesopFenestra(string exe, string prefix, TimeSpan? retryFeaturesAfter = null)
         {
             Exe = exe;
             Prefix = prefix;
+            _retryAfter = retryFeaturesAfter ?? TimeSpan.FromSeconds(30);
         }
 
-        /// <summary>The features of this aesopfenestra.exe (asked once).</summary>
+        /// <summary>The features of this aesopfenestra.exe (asked until it has answered once; an answer that failed or came
+        /// late, as while Defender looks at a new program, is not kept, and is asked again after half a minute).</summary>
         public IReadOnlyCollection<string> Features
         {
             get
             {
-                if (_features == null)
+                if (_features != null) return _features;
+                if (_failedAt != null && DateTime.UtcNow - _failedAt < _retryAfter) return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                AesopFenestraResult r = Run(new List<string> { "version", "--json" }, 10000);
+                if (!r.Ok)
                 {
-                    AesopFenestraResult r = Run(new List<string> { "version", "--json" }, 10000);
-                    _features = r.Ok ? AesopFenestraOutput.ParseFeatures(r.Output) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    _version = r.Ok ? AesopFenestraOutput.ParseVersion(r.Output) : null;
+                    _failedAt = DateTime.UtcNow;
+                    return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 }
+                _features = AesopFenestraOutput.ParseFeatures(r.Output);
+                _version = AesopFenestraOutput.ParseVersion(r.Output);
                 return _features;
             }
         }
@@ -590,11 +598,12 @@ namespace Roda.Machines
             return r.Ok ? AesopFenestraOutput.ParseInspectJson(r.Output) : null;
         }
 
-        public AesopFenestraResult Install(string apk) => Run(AesopFenestraArgs.Install(apk), 120000);
+        // no time limit on installing and removing: ending Aesop Fenestra in the middle could leave half an app
+        public AesopFenestraResult Install(string apk) => Run(AesopFenestraArgs.Install(apk), Timeout.Infinite);
 
         /// <summary>2660B: keepData asks Aesop Fenestra to leave the app's data, which only an Aesop Fenestra with keep-data can.</summary>
         public AesopFenestraResult Uninstall(string package, bool keepData) =>
-            Run(AesopFenestraArgs.Uninstall(package, keepData && Can(AesopFenestraFeature.KeepData)), 60000);
+            Run(AesopFenestraArgs.Uninstall(package, keepData && Can(AesopFenestraFeature.KeepData)), Timeout.Infinite);
 
         public AesopFenestraResult ClearData(string package) => Run(AesopFenestraArgs.ClearData(package), 60000);
 
@@ -634,10 +643,14 @@ namespace Roda.Machines
             return psi;
         }
 
+        /// <summary>How long an install must be silent before Stop ends it (and before the page shows Stop).</summary>
+        public const int InstallSilentMs = 30 * 60 * 1000;
+
         /// <summary>Runs one "fdroid" command hidden and waits for it; its progress is handed over as it comes, on another
         /// thread. The run is ended when <paramref name="stop"/> asks for it, or when nothing has come from it for
-        /// <paramref name="silentMs"/>; never while it installs, which could leave half an app.</summary>
-        public FDroidResult RunFDroid(IEnumerable<string> args, Action<FDroidProgress> progress = null, CancellationToken stop = default, int silentMs = 60000)
+        /// <paramref name="silentMs"/>. While it installs, which could leave half an app if ended, only Stop ends it, and only
+        /// after <see cref="InstallSilentMs"/> without a word.</summary>
+        public FDroidResult RunFDroid(IEnumerable<string> args, Action<FDroidProgress> progress = null, CancellationToken stop = default, int silentMs = 60000, int installSilentMs = InstallSilentMs)
         {
             ProcessStartInfo psi = Start(args);
             psi.RedirectStandardOutput = true;
@@ -667,7 +680,13 @@ namespace Roda.Machines
                 while (!p.WaitForExit(200))
                 {
                     string now = Volatile.Read(ref step);
-                    if (now == "install") continue;
+                    if (now == "install")
+                    {
+                        // silence never ends an install, which could leave half an app; only Stop does, and only after a long silence
+                        if (!stop.IsCancellationRequested || Environment.TickCount64 - Volatile.Read(ref heard) < installSilentMs) continue;
+                        try { p.Kill(true); } catch { }
+                        return new FDroidResult { Code = FDroidResult.Stopped };
+                    }
                     // checking and storing the whole list takes long on a slow PC, and Aesop Fenestra promises no lines then
                     int limit = now == "check" || now == "store" ? Math.Max(silentMs, 600000) : silentMs;
                     bool silent = Environment.TickCount64 - Volatile.Read(ref heard) > limit;

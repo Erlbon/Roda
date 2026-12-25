@@ -1,5 +1,5 @@
 // Roda addition (13 Dec 2026, roadmap 3aq, slice 1). Licensed under the Apache License 2.0, like the rest of this tree.
-// The Machines menu's content in the Programs menu's form (Erlend, 13 Dec 2026): a search box, Groups / A to Z, Tools,
+// The Machines menu's content in the Programs menu's form (the owner, 13 Dec 2026): a search box, Groups / A to Z, Tools,
 // Edit, Add, and columns of boxes: what runs here (Virtual machines, Containers) and where he can go (Other computers).
 // At the bottom, outside what scrolls, one bar for each service that someone uses on this PC (23 Dec 2026). What is shown is worked out in Roda.Machines (MachinesPanelModel); this draws it.
 // Built in code, not XAML: the lines are made from the model each time it changes. Desktop build only.
@@ -75,7 +75,10 @@ namespace Roda.MenuBar
 
             // 2970B: the Edit toggle is made like the Programs menu's
             _editToggle.SetResourceReference(StyleProperty, "RodaToggle");
-            Press(_editToggle, ToggleEdit);
+            _editToggle.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the mouse as Press does it; Space and a screen reader's toggle act through Checked below
+            _editToggle.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; ToggleEdit(); };
+            _editToggle.Checked += EditToggled;
+            _editToggle.Unchecked += EditToggled;
             AutomationProperties.SetName(_editToggle, L("Edit the panel"));
             DockPanel.SetDock(_editToggle, Dock.Right);
             top.Children.Add(_editToggle);
@@ -303,6 +306,11 @@ namespace Roda.MenuBar
 
         // ---- Edit mode (2970B): a click on a line opens its editor under it, one line at a time ----
 
+        private void EditToggled(object sender, RoutedEventArgs e)
+        {
+            if ((_editToggle.IsChecked == true) != _editing) ToggleEdit();   // ShowEdit ticks it from _editing: that is no new toggle
+        }
+
         private void ToggleEdit()
         {
             CommitEditor();
@@ -341,7 +349,7 @@ namespace Roda.MenuBar
         {
             _editName = new TextBox { Text = m.DisplayName, Margin = new Thickness(0, 2, 0, 2) };
             _editTags = new TextBox { Text = string.Join(", ", m.Tags), Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
-            _editPin = new CheckBox { Content = L("Pin to the top of its box"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
+            _editPin = new CheckBox { Content = L("Pin to the top of its box"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2) };
             // a container is not pinned; it has the address of its web page to set instead (3r, 23 Dec 2026)
             _editWeb = m.Kind != MachineKind.Container ? null
                 : new TextBox { Text = m.WebAddress ?? "", Margin = new Thickness(0, 2, 0, 2), ToolTip = L("What a click opens, for example http://localhost:8080. Empty: Roda finds it from the container's ports.") };
@@ -364,12 +372,14 @@ namespace Roda.MenuBar
                 Grid.SetRow(l, r);
                 Grid.SetRow(field, r);
                 Grid.SetColumn(field, 1);
+                AutomationProperties.SetName(field, label);   // the tick box has no label, and keeps its own words as its name
                 grid.Children.Add(l);
                 grid.Children.Add(field);
             }
             Row(0, L("Name"), _editName);
             Row(1, L("Tags"), _editTags);
-            if (_editWeb != null) Row(2, L("Web page"), _editWeb); else Row(2, "", _editPin);
+            if (_editWeb != null) Row(2, L("Web page"), _editWeb);
+            else if (!m.IsRemote) Row(2, "", _editPin);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             if (MachineActions.CanRemoveFromList(m))
             {
@@ -387,7 +397,7 @@ namespace Roda.MenuBar
             done.Margin = new Thickness(6, 0, 0, 0);
             buttons.Children.Add(done);
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(buttons, 3);
+            Grid.SetRow(buttons, grid.RowDefinitions.Count - 1);
             Grid.SetColumn(buttons, 1);
             grid.Children.Add(buttons);
             return grid;
@@ -810,7 +820,7 @@ namespace Roda.MenuBar
 
                 var more = new Button { Content = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = L("More") };
                 more.SetResourceReference(StyleProperty, "RodaSegment");
-                AutomationProperties.SetName(more, L("More"));
+                AutomationProperties.SetName(more, m.DisplayName + ": " + L("More"));
                 Press(more, () => ShowMachineMenu(m, more));
                 Put(grid, more, 5);
             }

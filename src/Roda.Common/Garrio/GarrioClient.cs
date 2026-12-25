@@ -122,6 +122,7 @@ namespace Roda.Common.Garrio
 
         private volatile GarrioHistoryState _history = GarrioHistoryState.Unknown;
         private volatile bool _changesKeys;
+        private readonly object _openHistoryGate = new object();
 
         public GarrioHistoryState HistoryState => _history;
 
@@ -136,14 +137,19 @@ namespace Roda.Common.Garrio
         /// the history and save nothing, so it goes on with the old key until it is updated.</summary>
         public void OpenHistory()
         {
-            string key = _options.Secrets.HistoryKey;
-            string old = key != null ? _options.Secrets.OldHistoryKey : null;
-            bool refused = key == null ? _options.Secrets.HistoryKeyHeld : old == null && _options.Secrets.KeyChangeWaits;
-            if (refused) SetHistory(GarrioHistoryState.KeyRefused);
-            else if (old != null && _changesKeys) Send("history_open", ("password", key), ("old_password", old));
-            else if (key != null) Send("history_open", ("password", old ?? key));
-            else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
-            else SetHistory(GarrioHistoryState.KeyNeeded);
+            // the engine's read thread, a pool thread and the window thread can all come here: one that read the key before
+            // a change must not send after the one that read it after
+            lock (_openHistoryGate)
+            {
+                string key = _options.Secrets.HistoryKey;
+                string old = key != null ? _options.Secrets.OldHistoryKey : null;
+                bool refused = key == null ? _options.Secrets.HistoryKeyHeld : old == null && _options.Secrets.KeyChangeWaits;
+                if (refused) SetHistory(GarrioHistoryState.KeyRefused);
+                else if (old != null && _changesKeys) Send("history_open", ("password", key), ("old_password", old));
+                else if (key != null) Send("history_open", ("password", old ?? key));
+                else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
+                else SetHistory(GarrioHistoryState.KeyNeeded);
+            }
         }
 
         /// <summary>Sends add_account, with the account's password (if any) in the "secret" field. A password given here is

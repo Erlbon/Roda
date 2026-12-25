@@ -33,7 +33,9 @@ namespace Roda
             CheckBox Tick(string text, bool on, System.Action<bool> set)
             {
                 var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1) };
-                t.Click += (s, e) => { set(t.IsChecked == true); _settings.TimeFormat = o.Compose(); buildClockGroup(); };
+                RoutedEventHandler changed = (s, e) => { set(t.IsChecked == true); _settings.TimeFormat = o.Compose(); buildClockGroup(); };
+                t.Checked += changed;   // not Click: a screen reader's toggle raises none
+                t.Unchecked += changed;
                 row.Children.Add(t);
                 return t;
             }
@@ -110,13 +112,15 @@ namespace Roda
             var cal = new ComboBox { Width = 190, IsEditable = false, ToolTip = "The calendar shown beside today's date" };
             // handled in code with 3as (13 Dec 2026): the calendar list shows only while its tick is on
             void ShowCal() => cal.Visibility = show.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            show.Click += (s, e) =>
+            RoutedEventHandler showChanged = (s, e) =>
             {
                 ClockFaceModes m = ClockFaceModes.Parse(_settings.ClockFaces);
                 m.Set(ClockFace.Calendar, show.IsChecked == true ? ClockPlace.Box : ClockPlace.Off);
                 _settings.ClockFaces = m.ToString();
                 ShowCal();
             };
+            show.Checked += showChanged;
+            show.Unchecked += showChanged;
             calLine.Children.Add(show);
             ShowCal();
             foreach (ClockCalendar c in ClockCalendars.All.Where(c => c.Id != "Gregorian"))
@@ -143,7 +147,7 @@ namespace Roda
             header.Inlines.Add(new System.Windows.Documents.Run("  " + "(the block with the big clock, the month view and the tasks)") { FontWeight = FontWeights.Normal });
             pnlStatus.Children.Add(header);
             // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the face's dial. Every face has
-            // dials (Erlend, 9 Dec): Plain is light or dark, Classic is silver or dark, Commander has four.
+            // dials (the owner, 9 Dec): Plain is light or dark, Classic is silver or dark, Commander has four.
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };
@@ -409,7 +413,8 @@ namespace Roda
             ClockSubHeader("Working day");
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
             var show = new CheckBox { Content = new Label { Content = "A line under the status panel's clock for how far the working day has come" }, IsChecked = _settings.ShowWorkingDayLine, VerticalAlignment = VerticalAlignment.Center };
-            show.Click += (s, e) => _settings.ShowWorkingDayLine = show.IsChecked == true;
+            show.Checked += (s, e) => _settings.ShowWorkingDayLine = true;
+            show.Unchecked += (s, e) => _settings.ShowWorkingDayLine = false;
             line.Children.Add(show);
             pnlClock.Children.Add(line);
 
@@ -434,12 +439,14 @@ namespace Roda
             {
                 var t = new CheckBox { Content = new Label { Content = day.ToString().Substring(0, 3) }, IsChecked = week.FreeDays.Contains(day), Margin = new Thickness(0, 3, 10, 0), VerticalAlignment = VerticalAlignment.Center };
                 DayOfWeek captured = day;
-                t.Click += (s, e) =>
+                RoutedEventHandler dayChanged = (s, e) =>
                 {
                     WorkingWeek w = WorkingWeek.Parse(_settings.WorkingFreeDays);
                     if (t.IsChecked == true) w.FreeDays.Add(captured); else w.FreeDays.Remove(captured);
                     _settings.WorkingFreeDays = string.Join(";", WeekFromMonday.Where(w.FreeDays.Contains).Select(d => d.ToString().Substring(0, 3)));
                 };
+                t.Checked += dayChanged;
+                t.Unchecked += dayChanged;
                 free.Children.Add(t);
             }
             pnlClock.Children.Add(free);
@@ -475,6 +482,9 @@ namespace Roda
                 int i = list.SelectedIndex;
                 if (i < 0 || i >= _settings.ClockIcsFiles.Length) return;
                 var l = _settings.ClockIcsFiles.ToList();
+#if !RODAPE
+                Roda.Common.Ego.CalendarAddressStore.Forget(EgoRuntime.Store, l[i]);   // the address itself is in the secret store
+#endif
                 l.RemoveAt(i);
                 _settings.ClockIcsFiles = l.ToArray();
                 list.Items.RemoveAt(i);
@@ -490,12 +500,22 @@ namespace Roda
             addressLine.Children.Add(SmallButton("Add address", () =>
             {
                 string a = address.Text.Trim();
+                refused.Text = "Only https:// and webcal:// addresses can be read.";
                 refused.Visibility = IcsCalendar.AddressUri(a) == null ? Visibility.Visible : Visibility.Collapsed;
                 if (refused.Visibility == Visibility.Visible) return;
                 address.Clear();
-                if (_settings.ClockIcsFiles.Contains(a, StringComparer.Ordinal)) return;
-                _settings.ClockIcsFiles = _settings.ClockIcsFiles.Concat(new[] { a }).ToArray();
-                list.Items.Add(a);
+                var store = EgoRuntime.Store;
+                if (_settings.ClockIcsFiles.Any(l => (Roda.Common.Ego.CalendarAddressStore.IsEntry(l) ? Roda.Common.Ego.CalendarAddressStore.Read(store, l) : l) == a)) return;
+                string line;
+                try { line = Roda.Common.Ego.CalendarAddressStore.Add(store, a); }
+                catch (Exception)
+                {
+                    refused.Text = "Roda could not keep this address safely, so it was not added. Is Spoke-Ego working?";
+                    refused.Visibility = Visibility.Visible;
+                    return;
+                }
+                _settings.ClockIcsFiles = _settings.ClockIcsFiles.Concat(new[] { line }).ToArray();
+                list.Items.Add(IcsListItem(line));
             }));
             pnlClock.Children.Add(addressLine);
             pnlClock.Children.Add(refused);
@@ -506,10 +526,13 @@ namespace Roda
         private static object IcsListItem(string source)
         {
 #if !RODAPE
-            if (IcsCalendar.AddressUri(source) != null && OnlineCalendars.CouldNotRead(source))
+            bool kept = Roda.Common.Ego.CalendarAddressStore.IsEntry(source);
+            string shown = kept ? AutoTranslate.Text("iCal address at ") + Roda.Common.Ego.CalendarAddressStore.Host(source) + AutoTranslate.Text(" (kept private)") : source;
+            if (kept && !OnlineCalendars.CouldNotRead(source)) return shown;
+            if (OnlineCalendars.IsAddress(source) && OnlineCalendars.CouldNotRead(source))
             {
                 var item = new StackPanel();
-                item.Children.Add(new TextBlock { Text = source });
+                item.Children.Add(new TextBlock { Text = shown });
                 item.Children.Add(new TextBlock { Text = "No calendar came from this address the last time. Roda tries again.", Opacity = 0.75, MaxWidth = 290, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap });
                 return item;
             }
@@ -531,7 +554,8 @@ namespace Roda
                 Content = new Label { Content = "Warn in the status panel when the clock may be wrong (asks Windows' time service every 6 hours)" },
                 IsChecked = _settings.EnableTimeSyncCheck, Margin = new Thickness(5, 1, 5, 1)
             };
-            sync.Click += (s, e) => _settings.EnableTimeSyncCheck = sync.IsChecked == true;
+            sync.Checked += (s, e) => _settings.EnableTimeSyncCheck = true;
+            sync.Unchecked += (s, e) => _settings.EnableTimeSyncCheck = false;
             pnlClock.Children.Add(sync);
         }
 

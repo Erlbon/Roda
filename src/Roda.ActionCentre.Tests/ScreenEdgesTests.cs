@@ -5,7 +5,7 @@ namespace Roda.ActionCentre.Tests
 {
     public class ScreenEdgesTests
     {
-        // Erlend's desk (6 Dec 2026): main screen, one above it (10 px to the right), one to its left, a small one top left.
+        // The owner's desk (6 Dec 2026): main screen, one above it (10 px to the right), one to its left, a small one top left.
         private static readonly Rectangle Main = new Rectangle(0, 0, 2560, 1440);
         private static readonly Rectangle Above = new Rectangle(10, -1440, 2560, 1440);
         private static readonly Rectangle Left = new Rectangle(-2560, -14, 2560, 1440);

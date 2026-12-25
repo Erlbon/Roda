@@ -49,7 +49,7 @@ namespace Roda.Taskbar
         private static readonly TimeSpan[] IconTryAfter = { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10) };
 
         private readonly ShellManager _shellManager;
-        // Roda change (5 Dec 2026, 1621B, Erlend): the pinned programs (card 489) are removed from RodaBar, with the
+        // Roda change (5 Dec 2026, 1621B, the owner): the pinned programs (card 489) are removed from RodaBar, with the
         // Programs list it read them from; git history keeps the code.
         private readonly Settings _settings;
         private readonly ObservableCollection<RodaBarEntry> _entries = new ObservableCollection<RodaBarEntry>();
@@ -247,6 +247,7 @@ namespace Roda.Taskbar
                 if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= Desktops_Changed;
                 StatusColumn.Changed -= StatusColumn_Changed;
                 HidePicture();
+                _media?.Dispose();
                 _picture?.Close();
 #endif
             }
@@ -404,7 +405,7 @@ namespace Roda.Taskbar
                     _hiddenByShowDesktop.Clear();
                 }
                 // card 499: every bar shows the shared Show-desktop state
-                if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count == 0) btnDesktop.IsChecked = false;
+                btnDesktop.IsChecked = _hiddenByShowDesktop.Count > 0;
             }
             catch (Exception ex)
             {
@@ -647,6 +648,9 @@ namespace Roda.Taskbar
         private RodaBarEntry _pointed;
         private FrameworkElement _pointedButton;
         private DateTime _pictureLeftAt = DateTime.MinValue;
+        // 4265A: read from the first rest on a button until the pointer has left the bar and the picture
+        private MediaSessions _media;
+        private DispatcherTimer _pictureStay;
 #endif
 
         private void Entry_MouseEnter(object sender, MouseEventArgs e)
@@ -656,10 +660,16 @@ namespace Roda.Taskbar
             var entry = EntryOf(sender);
             if (entry == null) return;
             ToolTipService.SetIsEnabled(button, false);   // the picture's words stand in for the text
+            _pictureStay?.Stop();
             _pointed = entry;
             _pointedButton = button;
+            if (_media == null)
+            {
+                _media = new MediaSessions();
+                _media.Changed += _ => Dispatcher.BeginInvoke(new Action(ShowPlayer));
+            }
             // 3261A: a rest before the first picture, then it follows the pointer from button to button
-            if (DateTime.Now - _pictureLeftAt < PictureFollow) { ShowPicture(); return; }
+            if (_picture?.IsVisible == true || DateTime.Now - _pictureLeftAt < PictureFollow) { ShowPicture(); return; }
             if (_pictureRest == null)
             {
                 _pictureRest = new DispatcherTimer { Interval = PictureRest };
@@ -674,7 +684,9 @@ namespace Roda.Taskbar
         {
 #if !RODAPE
             if (_picture?.IsVisible == true) _pictureLeftAt = DateTime.Now;
-            HidePicture();
+            // 4265A: with a player's buttons on it, the picture stays while the pointer moves over to it
+            if (_picture?.IsVisible == true && _picture.ShowsPlayer) LeavePictureSoon();
+            else HidePicture();
 #endif
         }
 
@@ -685,21 +697,62 @@ namespace Roda.Taskbar
             if (_pointed == null || !_pointedButton.IsVisible) return;
             try
             {
-                _picture ??= new Roda.VirtualDesktops.DesktopPreview();
+                if (_picture == null)
+                {
+                    _picture = new Roda.VirtualDesktops.DesktopPreview();
+                    _picture.MouseLeave += (s, a) => LeavePictureSoon();
+                    _picture.PlayerPressed += (appId, what) => _media?.Send(appId, what);
+                }
                 Point at = _pointedButton.PointToScreen(new Point());
                 Point end = _pointedButton.PointToScreen(new Point(_pointedButton.ActualWidth, _pointedButton.ActualHeight));
                 _picture.ShowAbove(new Rect(at, end), _pointed.Handle, _pointed.DisplayTitle, $"{_pointed.FileName} · {_pointed.StateText}",
                     (Brush)FindResource("MenuBarBackground"), (Brush)FindResource("RodaBarText"), (Brush)FindResource("RodaBarLine"),
-                    below: AppBarEdge == AppBarEdge.Top);
+                    below: AppBarEdge == AppBarEdge.Top, media: PlayerOf(_pointed));
             }
             catch (Exception ex) { ShellLogger.Warning("RodaBar: picture: " + ex.Message); }
+        }
+
+        private MediaSession PlayerOf(RodaBarEntry entry) =>
+            _media == null ? null : MediaSession.OfWindow(_media.Snapshot, entry.Window?.AppUserModelID, entry.ExePath);
+
+        private void ShowPlayer()
+        {
+            if (_pointed == null || _picture?.IsVisible != true) return;
+            MediaSession player = PlayerOf(_pointed);
+            if (player != null == _picture.ShowsPlayer) _picture.ShowPlayer(player);
+            else ShowPicture();   // the buttons came or went: the box gets another height
+        }
+
+        private void LeavePictureSoon()
+        {
+            if (_pictureStay == null)
+            {
+                _pictureStay = new DispatcherTimer { Interval = PictureFollow };
+                _pictureStay.Tick += (s, a) => { _pictureStay.Stop(); if (!_picture.IsMouseOver) HidePicture(); };
+            }
+            _pictureStay.Stop();
+            _pictureStay.Start();
+        }
+
+        protected override void OnMouseLeave(MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (_picture?.IsVisible != true) StopMedia();
+        }
+
+        private void StopMedia()
+        {
+            _media?.Dispose();
+            _media = null;
         }
 
         private void HidePicture()
         {
             _pictureRest?.Stop();
+            _pictureStay?.Stop();
             _pointed = null;
             _picture?.HidePicture();
+            if (!IsMouseOver) StopMedia();
         }
 #endif
         #endregion
@@ -955,6 +1008,13 @@ namespace Roda.Taskbar
             return item;
         }
 
+        // The code sets these three buttons' ticks itself, from the real state, after their work (a list opened or closed, windows hidden or restored):
+        // only a tick that differs from that state was taken by the user (mouse, Space or a screen reader's toggle), so only that works the button.
+        private void ListToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if ((btnList.IsChecked == true) != listPopup.IsOpen) ListToggle_Click(sender, e);
+        }
+
         private void ListToggle_Click(object sender, RoutedEventArgs e)
         {
             // The click that closed the popup (StaysOpen=False) must not open it again at once.
@@ -1002,7 +1062,12 @@ namespace Roda.Taskbar
             btnList.IsChecked = false;
         }
 
-        /// <summary>Question 118 (Erlend, 1 Dec: "a"): the Switch overlay, opened by its button only. Alt+Tab is left
+        private void SwitchToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if ((btnSwitch.IsChecked == true) != switchPopup.IsOpen) SwitchToggle_Click(sender, e);
+        }
+
+        /// <summary>Question 118 (the owner, 1 Dec: "a"): the Switch overlay, opened by its button only. Alt+Tab is left
         /// to Windows; taking it over would need a keyboard hook in the shell ("later, when we do a fullscale Roda").</summary>
         private void SwitchToggle_Click(object sender, RoutedEventArgs e)
         {
@@ -1065,7 +1130,10 @@ namespace Roda.Taskbar
         }
 
         /// <summary>Question 119A: minimise every window; a second click brings back the same ones.</summary>
-        private void ShowDesktop_Click(object sender, RoutedEventArgs e) => ToggleShowDesktop(this);
+        private void ShowDesktop_Changed(object sender, RoutedEventArgs e)
+        {
+            if ((btnDesktop.IsChecked == true) != (_hiddenByShowDesktop.Count > 0)) ToggleShowDesktop(this);
+        }
 
         /// <summary>Roda change (2 Dec 2026, card 499, question 452A): Win+D does what the Show-desktop button does.
         /// Called on the UI thread. Returns false when no bar is open (the taskbar is switched off).</summary>
@@ -1079,7 +1147,7 @@ namespace Roda.Taskbar
             return true;
         }
 
-        /// <summary>Show desktop on one screen only (16 Dec 2026, Erlend: a right-click on the desktop button, "should only
+        /// <summary>Show desktop on one screen only (16 Dec 2026, the owner: a right-click on the desktop button, "should only
         /// minimize the monitor it is on"): minimises that screen's windows, a second use brings the same ones back. Kept
         /// apart from Win+D's state. Called on the UI thread; false when no bar is open on that screen.</summary>
         public static bool IsDesktopShownOn(string screenDevice) =>

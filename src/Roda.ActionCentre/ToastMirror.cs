@@ -15,6 +15,10 @@ namespace Roda.ActionCentre
         /// <summary>The sending app's AppUserModelId (what Windows' per-app settings are keyed by, and what opens the app);
         /// null when Windows does not say which app sent it.</summary>
         public string AppId { get; set; }
+        /// <summary>The name of a sender Windows does not name: kept in English here, and translated where it is shown, so
+        /// a list that names it keeps matching when Roda's language changes.</summary>
+        public const string UnknownApp = "Unknown program";
+
         /// <summary>The sending app's name, as Windows shows it.</summary>
         public string App { get; set; }
         public string Title { get; set; }
@@ -170,7 +174,8 @@ namespace Roda.ActionCentre
             return list.Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Trim())
                 .Any(s => s.Length > 0 && (string.Equals(s, t.App, StringComparison.OrdinalIgnoreCase)
-                                           || string.Equals(s, t.AppId, StringComparison.OrdinalIgnoreCase)));
+                                           || string.Equals(s, t.AppId, StringComparison.OrdinalIgnoreCase)
+                                           || (t.App == ToastInfo.UnknownApp && string.Equals(s, Roda.Common.Localization.AutoTranslate.Text(ToastInfo.UnknownApp), StringComparison.OrdinalIgnoreCase))));   // typed as it is shown
         }
     }
 }

@@ -52,6 +52,9 @@ namespace Roda.MenuBar
             AndroidRooms.Current = _instance;
             _instance.Refresh();
             RegisterApkFiles();
+            // a docked app's window is hidden while the panel is closed; when Roda ends with the panel open or closed (also its own
+            // restart after an error, which ends in Environment.Exit) the apps get their title bars back and do not outlive it hidden
+            AppDomain.CurrentDomain.ProcessExit += (s, e) => _instance?.LeaveDocks(bringForward: false);
             return _instance;
         }
 
@@ -439,7 +442,7 @@ namespace Roda.MenuBar
                 File.Delete(errorFile);
                 string why = AesopFenestraOutput.LaunchError(text);
                 if (why == null) return;
-                ShellLogger.Warning($"Android room: {app.Package} closed with an error: {text.Trim()}");
+                ShellLogger.Warning($"Android room: {app.Package} closed with an error: {why}");
                 Ui(() => RodaMessage.Show(L("{0} closed because of an error: {1}", app.Name, why), L("Android apps"), RodaMessageImage.Error));
             }
             catch (Exception ex) { ShellLogger.Warning($"Android room: the error file of {app.Package}: {ex.Message}"); }
@@ -641,6 +644,7 @@ namespace Roda.MenuBar
             var w = new RemoveAndroidAppWindow(app.Package, app.Name, canKeep);
             if (w.ShowDialog() != true) return;
             bool alsoData = w.AlsoData || !canKeep;
+            StopJobOf(app.Package);   // an update that waits for the app to close would install it again once "Remove" has closed it
             Task.Run(() =>
             {
                 using (Process p = FindProcess(app)) { try { if (p != null) { CloseApp(p, app.Package); if (!p.WaitForExit(3000)) p.Kill(); } } catch { } }

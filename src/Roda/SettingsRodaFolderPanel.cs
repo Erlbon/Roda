@@ -165,6 +165,9 @@ namespace Roda
             _languageDrawn = _settings.Language; // the Roda that takes over draws it; no restart from the old folder
             Watchdog.EndWithRoda();
             _rodaApplication.ExitRoda();
+            // Still running half a minute later: Roda did not close after all, so the watchdog is to help at its next end again
+            await Task.Delay(TimeSpan.FromSeconds(30));
+            Watchdog.KeepWatching();
         }
 
         private async Task moveRodaFolder(string from, string to, FolderMeasure measure, List<Process> running)

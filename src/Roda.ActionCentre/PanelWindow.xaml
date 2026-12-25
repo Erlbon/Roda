@@ -60,7 +60,7 @@
         <!-- the power buttons' look and every icon on them belong to the icon set (Roda.Common/Icons) -->
 
         <!-- 8 Dec 2026: an alert's own action ("Switch W11PPI's panel off", "Restart Roda") as a real button: an outlined
-             box that lights on hover. As amber link text it read as more of the message (Erlend, real-PC test). -->
+             box that lights on hover. As amber link text it read as more of the message (the owner, real-PC test). -->
         <!-- the status panel's sizes for the shared button classes (Roda.Common/Buttons.xaml) -->
         <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource RodaButton}">
             <Setter Property="Height" Value="30"/>
@@ -185,10 +185,10 @@
                  2026): every item keeps its height, the program icons take what is left, and what is over is shared
                  evenly between the items (RailPanel). -->
             <local:RailPanel x:Name="Rail" Grid.Column="0" Background="{DynamicResource RodaRailBack}">
-                <!-- 3200 (16 Dec 2026, Erlend): the rail starts under the menu bar; this cell is the menu bar's line, and the
-                     time's plate covers it (CornerClock). -->
+                <!-- 3200 (16 Dec 2026, the owner): the rail starts under the menu bar. Where no bar lies along the top, this cell
+                     keeps the bar's line free for the time's plate (CornerClock); under the bar it has no height. -->
                 <Border x:Name="RailTop" Height="28"/>
-                <!-- 3200 (16 Dec 2026, Erlend): the pin is the rail's first spot, always there. Pinned open, the panel stays
+                <!-- 3200 (16 Dec 2026, the owner): the pin is the rail's first spot, always there. Pinned open, the panel stays
                      open and keeps its 380 DIP of the screen, so windows end at it; pinned closed (23 Dec 2026), the
                      screen's edge does not open it. The menu bar's arrow is gone (3201). -->
                 <Button x:Name="RailPin" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
@@ -208,7 +208,7 @@
                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-4,0" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
-                <!-- 16 Dec 2026 (Erlend: "I want the alarm bell to have four different states that you choose on click"): the
+                <!-- 16 Dec 2026 (the owner: "I want the alarm bell to have four different states that you choose on click"): the
                      bell and the Do not disturb / Presenting button are one. A click opens a menu of Full Alert, Quiet Alert,
                      Do not disturb and Presentation Mode, and Show alerts; the icon shows the level (Presentation Mode adds
                      the red dot that blinks slowly, 3125C), the number under it counts the alerts showing. -->
@@ -232,8 +232,8 @@
                 </Button>
 
                 <!-- The foot: You, and power the last item, in the corner. The window list and Show desktop left the rail
-                     (16 Dec 2026, Erlend: the list "is just an alt-tab alternative"; Show desktop is a right-click on the desktop button).
-                     12 Dec 2026 (Erlend, A): You and power are only here, open or closed; the content's card with them is gone.
+                     (16 Dec 2026, the owner: the list "is just an alt-tab alternative"; Show desktop is a right-click on the desktop button).
+                     12 Dec 2026 (the owner, A): You and power are only here, open or closed; the content's card with them is gone.
                      You opens the account's settings, as the card did. -->
                 <Button x:Name="RailUser" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click">
                     <Grid Width="30" Height="30">
@@ -243,7 +243,7 @@
                         <Rectangle x:Name="RailUserPicture" RadiusX="7" RadiusY="7" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
-                <!-- 3123B (15 Dec 2026): power opens a popup with Sleep, Sign out, Restart and Shut down. 16 Dec 2026 (Erlend):
+                <!-- 3123B (15 Dec 2026): power opens a popup with Sleep, Sign out, Restart and Shut down. 16 Dec 2026 (the owner):
                      it stays on the rail, also when the panel is open and the rail has slid left. -->
                 <Button x:Name="RailPower" Style="{StaticResource StripButton}" Margin="0,2,0,6" Click="RailPower_Click"
                         ToolTip="Sleep, sign out, restart or shut down" AutomationProperties.Name="Power">
@@ -265,7 +265,7 @@
             <!-- 3. Do not disturb (1763): moved into the row above as a button (7 Dec 2026) -->
             <!-- Roda addition (6 Dec 2026, 1911B, 1922A; redone 7 Dec, 2170-2184): the timers block (folded away until
                  the clock icon opens it) and the live cards of what is going, built in PanelWindow.Timers.cs -->
-            <!-- 2950 (13 Dec 2026): as tall as the menu bar, so the clock card starts one slot down; the time is drawn
+            <!-- 2950 (13 Dec 2026): as tall as the rail's top cell, so the clock card starts under the time, which is drawn
                  over its right end by CornerClock, the same place open or closed -->
             <Border x:Name="ContentTop" Grid.Row="0" Height="28" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource RodaBarLine}"/>
             <StackPanel Grid.Row="3" Margin="12,10,12,0">
@@ -335,7 +335,7 @@
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,2,0,6">
                     <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{DynamicResource RodaLinkButton}" Click="Clear_Click"/>
-                    <!-- 10 Dec 2026 (Erlend): the History / "< Back to alerts" link lives here, in the list's own header, not in
+                    <!-- 10 Dec 2026 (the owner): the History / "< Back to alerts" link lives here, in the list's own header, not in
                          the footer beside the name, where it cut a long name short -->
                     <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{DynamicResource RodaLinkButton}" Margin="0,0,8,0"
                             Click="History_Click"/>
@@ -349,7 +349,7 @@
                                 <DataTemplate>
                                     <deco:DecoBorder Margin="0,0,0,8" CornerRadius="6" Background="{DynamicResource RodaBarRise}"
                                             BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1" Opacity="{Binding Opacity}">
-                                        <!-- 14 Dec 2026 (Erlend: "Is it so that nothing can live in the same vertical area as the
+                                        <!-- 14 Dec 2026 (the owner: "Is it so that nothing can live in the same vertical area as the
                                              'x to close' button? That is a huge design flaw"): the X sits in the top-right corner
                                              over the card; only the source and title lines keep clear of it, the rest of the card
                                              has its full width -->
@@ -363,7 +363,7 @@
                                                  line; open, the headline wraps in full, then the message, then one foot line: the category at the left, the buttons smaller
                                                  and at the right ("Not now" before the alert's own button) -->
                                             <StackPanel Grid.Column="1" Margin="4,0,8,0">
-                                                <Button Style="{StaticResource FoldRow}" Tag="{Binding Id}" Click="Fold_Click" MinHeight="30" Padding="0,0,30,0">
+                                                <Button Style="{StaticResource FoldRow}" Tag="{Binding Id}" AutomationProperties.Name="{Binding Title}" Click="Fold_Click" MinHeight="30" Padding="0,0,30,0">
                                                     <DockPanel LastChildFill="True" Margin="0,5">
                                                         <!-- as high as one headline line, so both stay beside the first when it wraps -->
                                                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Height="20" VerticalAlignment="Top">
@@ -430,25 +430,25 @@
             <!-- 3122D (15 Dec 2026): the bottom line, open panel only, four plates as in the rail's first version, the word under the icon: Sleep (Roda says when this PC cannot sleep and
                  offers Hibernate, SystemPower.SleepOrExplain), Sign out, Restart and Shut down. -->
             <UniformGrid Grid.Row="5" Columns="4" Margin="4,4,4,6">
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="Sleep" Click="Power_Click" ToolTip="Sleep" AutomationProperties.Name="Sleep">
                     <StackPanel>
                         <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Sleep" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="LogOff" Click="Power_Click" ToolTip="Sign out" AutomationProperties.Name="Sign out">
                     <StackPanel>
                         <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.SignOut}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Sign out" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="Restart" Click="Power_Click" ToolTip="Restart">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="Restart" Click="Power_Click" ToolTip="Restart" AutomationProperties.Name="Restart">
                     <StackPanel>
                         <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.Restart}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Restart" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="{DynamicResource Icon.PowerRowHeight}" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down" AutomationProperties.Name="Shut down">
                     <StackPanel>
                         <Viewbox Width="{DynamicResource Icon.PowerSignWidth}" Height="{DynamicResource Icon.PowerSignHeight}"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
                         <TextBlock Text="Shut down" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" HorizontalAlignment="Center"/>

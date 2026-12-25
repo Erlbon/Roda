@@ -175,8 +175,16 @@ Section "Roda"
   ${OrIf} $1 == "\Roda"
     StrCpy $2 1
   ${EndIf}
+  ; the new folder inside the old one (an install straight into Roda, now Roda\System) must not be taken away with it
+  StrLen $3 $OldDir
+  IntOp $3 $3 + 1
+  StrCpy $3 $INSTDIR $3
   ${If} $OldDir != $INSTDIR
   ${AndIf} $2 == 1
+  ${AndIf} $3 != "$OldDir\"
+  ${AndIfNot} ${FileExists} "$OldDir\Home"       ; a Roda folder that holds the owner's things is not only a program folder
+  ${AndIfNot} ${FileExists} "$OldDir\Machines"
+  ${AndIfNot} ${FileExists} "$OldDir\Android"
   ${AndIf} ${FileExists} "$OldDir\Roda.exe"
     DetailPrint "Removing Roda's old copy in $OldDir"
     RMDir /r "$OldDir"

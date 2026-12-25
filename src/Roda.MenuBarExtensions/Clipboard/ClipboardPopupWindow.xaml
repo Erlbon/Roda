@@ -275,22 +275,22 @@
 
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Content="Paste"
-                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Paste: {0}}"
+                                                AutomationProperties.Name="{Binding PasteName}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowPasteClick" />
                                         <Button Content="Copy"
-                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Copy: {0}}"
+                                                AutomationProperties.Name="{Binding CopyName}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowCopyClick" />
                                         <Button Content="{Binding PinLabel}"
-                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Pin or unpin: {0}}"
+                                                AutomationProperties.Name="{Binding PinName}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowPinClick" />
                                         <Button Content="Delete"
-                                                AutomationProperties.Name="{Binding DisplayText, StringFormat=Delete: {0}}"
+                                                AutomationProperties.Name="{Binding DeleteName}"
                                                 Style="{StaticResource ClipRowButton}"
                                                 Tag="{Binding}"
                                                 Click="OnRowDeleteClick" />

@@ -131,7 +131,7 @@
                             </StackPanel>
                         </Button>
                         <!-- 4233A: in its place while "Get apps" is open -->
-                        <CheckBox x:Name="StoreByItself" Style="{DynamicResource RodaCheckBox}" Margin="8,6,8,6" VerticalContentAlignment="Center" Visibility="Collapsed" Click="StoreByItself_Click"
+                        <CheckBox x:Name="StoreByItself" Style="{DynamicResource RodaCheckBox}" Margin="8,6,8,6" VerticalContentAlignment="Center" Visibility="Collapsed" Checked="StoreByItself_Changed" Unchecked="StoreByItself_Changed"
                                   ToolTip="Once a day Roda looks for newer versions of the apps you have from F-Droid, and updates them. An app that is open is left alone until you close it.">
                             <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Update the apps by itself" TextWrapping="Wrap"/>
                         </CheckBox>

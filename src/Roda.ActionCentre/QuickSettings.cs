@@ -1,4 +1,4 @@
-// Roda addition (11 Dec 2026, 1629B; Erlend: "Screen brightness can also go here. And airplane mode"). Licensed under
+// Roda addition (11 Dec 2026, 1629B; the owner: "Screen brightness can also go here. And airplane mode"). Licensed under
 // the Apache License 2.0, like the rest of this tree. The Windows side of the search fields' "bri 60" and
 // "airplane on" commands (the rules are Roda.Common.QuickCommands).
 

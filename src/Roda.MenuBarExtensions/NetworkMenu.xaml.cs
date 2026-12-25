@@ -39,11 +39,9 @@ namespace Roda.MenuBarExtensions
         {
             InitializeComponent();
             Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
-#if RODAPE
-            airplaneSwitch.Click += airplaneSwitch_Changed;
-#else
             airplaneSwitch.Checked += airplaneSwitch_Changed;
             airplaneSwitch.Unchecked += airplaneSwitch_Changed;
+#if !RODAPE
             airplaneSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
 #endif
         }
@@ -388,7 +386,7 @@ namespace Roda.MenuBarExtensions
             ShellLogger.Debug("Network: dropdown opening");
             if (!_busy) statusText.Visibility = Visibility.Collapsed;
             if (_pending == null && !_pendingHidden) HideKeyPanel();
-            // the list Windows holds already; it scans only on Rescan (Erlend, 14 Dec 2026: "we don't have to scan for
+            // the list Windows holds already; it scans only on Rescan (the owner, 14 Dec 2026: "we don't have to scan for
             // networks unless we hit a button")
             Refresh(true);
             CheckInternet();

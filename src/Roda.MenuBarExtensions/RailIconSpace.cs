@@ -17,7 +17,7 @@ using ManagedShell.WindowsTray;
 namespace Roda.MenuBarExtensions
 {
     /// <summary>
-    /// The program icons on the status panel's rail (3062, Erlend 14 Dec 2026: "Make a big white one up and down that uses
+    /// The program icons on the status panel's rail (3062, the owner 14 Dec 2026: "Make a big white one up and down that uses
     /// the rail space. One on each side of the allotted icon space, they scroll the space up and down. Inside the space, we
     /// do two rows of icons"): two icons side by side in a space as tall as the rail leaves, with a chevron above and below,
     /// as wide as the rail, only while the icons do not all fit (3064A). A click scrolls two rows, the mouse wheel one. A
@@ -87,7 +87,7 @@ namespace Roda.MenuBarExtensions
             Loaded += (s, e) => Watch();
         }
 
-        /// <summary>The menu of a right-click on the rail (Erlend, 18 Dec 2026, option A): each program icon as a tick for
+        /// <summary>The menu of a right-click on the rail (the owner, 18 Dec 2026, option A): each program icon as a tick for
         /// being on the rail, the tray list, and the two swaps. Made each time it opens, for the icons there are then.</summary>
         public ContextMenu Menu { get; }
 
@@ -108,7 +108,7 @@ namespace Roda.MenuBarExtensions
                     string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
                     var item = new MenuItem { Header = icon.Title, IsCheckable = true, StaysOpenOnClick = true,
                                               IsChecked = TrayRailIcons.IsOn(Settings.Instance.TrayRailOff, key) };
-                    item.Click += (s2, e2) => Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, item.IsChecked);
+                    item.OnTick(() => Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, item.IsChecked));
                     menu.Items.Add(item);
                 }
                 if (menu.Items.Count > 0) menu.Items.Add(new Separator());

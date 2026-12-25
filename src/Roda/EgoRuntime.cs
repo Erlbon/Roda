@@ -92,6 +92,14 @@ namespace Roda
             }
         }
 
+        /// <summary>Wires the key store without starting Spoke-Ego, so safe mode, which starts nothing else, still knows
+        /// that Ego holds the chat key (Credential Manager keeps a note of it).</summary>
+        public static void UseStore()
+        {
+            _store ??= new EgoSecretStore();
+            GarrioSecrets.DefaultStore = _store;
+        }
+
         public static void Start(Action<Action> dispatchToUi)
         {
             if (Interlocked.Exchange(ref _started, 1) != 0)
@@ -99,9 +107,8 @@ namespace Roda
 
             ActionCentreHost.ResolveEgoDaemonPath = ResolveDaemonPath;
 
-            _store = new EgoSecretStore();
+            UseStore();
             _store.ApprovalPromptHandler = req => ShowApprovalOnUiAsync(dispatchToUi, req);
-            GarrioSecrets.DefaultStore = _store;
 
             RefreshCallerManifest();
             Roda.MenuBarExtensions.OnlineCalendars.Start(_store);

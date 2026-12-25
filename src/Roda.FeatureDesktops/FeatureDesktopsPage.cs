@@ -162,7 +162,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(tickRow);
             string device = s.DeviceName, monitor = s.MonitorId;
             string kindNow = d?.Kind ?? (_kinds.TryGetValue(monitor, out string wanted) ? wanted : FeatureKinds.Media);
-            tick.Click += (o, e) =>
+            RoutedEventHandler tickChanged = (o, e) =>
             {
                 // 2166A: at once
                 if (tick.IsChecked == true) _host.Make(device, kindNow);
@@ -173,6 +173,8 @@ namespace Roda.FeatureDesktops
                 }
                 Fill();
             };
+            tick.Checked += tickChanged;   // not Click: a screen reader's toggle raises none
+            tick.Unchecked += tickChanged;
 
             ComboBox kind = Menu(d != null || s.WhyNot == null);
             // handled in code with 3as (13 Dec 2026): a kind not built yet is not listed (it was greyed, "(later)")
@@ -202,7 +204,9 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Layout", layout));
 
             var hide = new CheckBox { Content = new Label { Content = "Hide them here", Padding = new Thickness(2, 0, 0, 0) }, IsChecked = d?.HideBars == true, IsEnabled = d != null };
-            hide.Click += (o, e) => { if (d != null) _host.SetHideBars(d, hide.IsChecked == true); };
+            RoutedEventHandler hideChanged = (o, e) => { if (d != null) _host.SetHideBars(d, hide.IsChecked == true); };
+            hide.Checked += hideChanged;
+            hide.Unchecked += hideChanged;
             _details.Children.Add(Row("Roda's bars", hide));
 
 #if !RODAPE

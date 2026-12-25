@@ -43,7 +43,7 @@ namespace Roda.MenuBar
         }
 
         /// <summary>The Roda menu's button: the wheel in the menu bar's text colour (MenuItemForeground), like the words. Roda change
-        /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; Erlend, "I thought the roda icon was
+        /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; the owner, "I thought the roda icon was
         /// going to turn white?", then "Yes, white". Orange is kept for the things that matter. 11 Dec 2026: the
         /// loading screen's wheel with eight spokes, as large as the icons beside it.</summary>
         public static void MakeWheelButton(MenuItem item, string name, bool showName = false)
@@ -106,7 +106,7 @@ namespace Roda.MenuBar
             item.ToolTip = name;
             AutomationProperties.SetName(item, name);
             item.Width = BarLayout.IconButtonWidth;
-            item.MinWidth = BarLayout.IconButtonWidth;   // a minimum: flat needs room (Erlend, 11 Dec 2026)
+            item.MinWidth = BarLayout.IconButtonWidth;   // a minimum: flat needs room (the owner, 11 Dec 2026)
             item.Height = ButtonHeight;
             item.Padding = new Thickness(0);
             item.Effect = null;   // 16 Dec 2026: the words' engraved shadow (MenuHeaderShadow) thickened the icon's thin line; the rail's icons have none

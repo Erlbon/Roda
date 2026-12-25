@@ -159,6 +159,8 @@ namespace Roda
             private readonly Button _button = new Button { MinWidth = 90, Padding = new Thickness(12, 3, 12, 3), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
             private readonly CancellationTokenSource _cancel = new CancellationTokenSource();
             private bool _working = true;
+            private Func<Task> _again;   // set when the new Roda could not be started: the button tries once more
+            private int _notesWritten;
 
             public MoveWindow(string from, string to)
             {
@@ -172,7 +174,7 @@ namespace Roda
                 Topmost = true;
                 _note.Text = T("Roda starts again from {0} when this is done. Your programs keep running.", to);
                 _button.Content = T("Cancel");
-                _button.Click += (s, e) => { if (_working) _cancel.Cancel(); else Close(); };
+                _button.Click += (s, e) => { if (_working) _cancel.Cancel(); else if (_again != null) _ = _again(); else Close(); };
                 var panel = new StackPanel { Margin = new Thickness(18) };
                 panel.Children.Add(new TextBlock { Text = from + "  →  " + to, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
                 panel.Children.Add(_bar);
@@ -237,8 +239,14 @@ namespace Roda
                 }
 
                 var notes = left.Select(f => $"Left in the old place (this account may not read it): {f}").ToList();
-                string oldSystem = Path.Combine(_from, RodaFolder.SystemName);
-                // The new Roda starts first: if it cannot, both copies stay and nothing is deleted (card 3427)
+                await StartNewRodaAndFinish(left, notes, Path.Combine(_from, RodaFolder.SystemName));
+            }
+
+            /// <summary>The new Roda starts first: if it cannot, both copies stay and nothing is deleted (card 3427). Then the
+            /// window offers "Try again" (the old Roda is no use: its settings have moved), and with no desktop left Explorer
+            /// is started, so there is a screen to press it on.</summary>
+            private async Task StartNewRodaAndFinish(List<string> left, List<string> notes, string oldSystem)
+            {
                 try
                 {
                     StartRoda(_to, _from);
@@ -246,12 +254,17 @@ namespace Roda
                 catch (Exception e)
                 {
                     _working = false;
-                    _status.Text = T("Roda is moved to {0} but could not be started: {1} The old copy is still in {2}.", _to, e.Message, _from);
+                    bool explorer = !WindowsAppsHost.AnotherShell();
+                    if (explorer) await Task.Run(Watchdog.StartExplorer);
+                    _status.Text = T("Roda is moved to {0} but could not be started: {1} The old copy is still in {2}.", _to, e.Message, _from)
+                        + (explorer ? " " + T("Explorer is your desktop until Roda starts.") : "");
                     _note.Text = "";
-                    _button.Content = T("Close");
+                    _button.Content = T("Try again");
+                    _again = () => StartNewRodaAndFinish(left, notes, oldSystem);
                     WriteNotes(notes);
                     return;
                 }
+                _again = null;
                 try
                 {
                     await Task.Run(() => RodaFolderMove.Delete(oldSystem));
@@ -303,13 +316,15 @@ namespace Roda
             /// <summary>What did not move goes in a note beside the new place's logs, for the log reader.</summary>
             private void WriteNotes(List<string> notes)
             {
-                if (notes.Count == 0) return;
+                var fresh = notes.Skip(_notesWritten).ToList();   // a second go after "Try again" writes only what was not written
+                _notesWritten = notes.Count;
+                if (fresh.Count == 0) return;
                 try
                 {
                     string logs = Path.Combine(_to, RodaFolder.HomeName, Environment.UserName, "Logs");
                     Directory.CreateDirectory(logs);
                     File.AppendAllLines(Path.Combine(logs, "roda-folder-move.txt"),
-                        notes.Select(n => $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {_from} -> {_to}: {n}"));
+                        fresh.Select(n => $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {_from} -> {_to}: {n}"));
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
             }

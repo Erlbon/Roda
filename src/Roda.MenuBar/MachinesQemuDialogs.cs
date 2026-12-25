@@ -35,6 +35,8 @@ namespace Roda.MenuBar
             Grid.SetRow(content, r);
             Grid.SetColumn(content, 1);
             Grid.Children.Add(content);
+            Control box = content as Control ?? (content as Panel)?.Children.OfType<Control>().FirstOrDefault();   // a Browse button may stand beside the box
+            if (box != null) System.Windows.Automation.AutomationProperties.SetName(box, label);
             return new List<FrameworkElement> { l, content };
         }
 

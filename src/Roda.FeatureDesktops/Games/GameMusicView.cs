@@ -43,8 +43,7 @@ namespace Roda.FeatureDesktops.Games
 
     public sealed class GameMusicView : DecoBorder
     {
-        private const string PreviousIcon = "M3,2 L3,14 M13,2 L5,8 L13,14 Z", NextIcon = "M13,2 L13,14 M3,2 L11,8 L3,14 Z",
-            PlayIcon = "M4,2 L13,8 L4,14 Z", PauseIcon = "M4,2 L6,2 L6,14 L4,14 Z M10,2 L12,2 L12,14 L10,14 Z", PencilIcon = "M3,13 L4,10 L11,3 L13,5 L6,12 Z M10,4 L12,6";
+        private const string PencilIcon = "M3,13 L4,10 L11,3 L13,5 L6,12 Z M10,4 L12,6";
         private const double WedgeWidth = 96, WedgeLow = 6, WedgeHigh = 28;
 
         private readonly GameMusicSource _source;
@@ -52,7 +51,7 @@ namespace Roda.FeatureDesktops.Games
         private readonly StackPanel _rows = new StackPanel();
         private readonly ScrollViewer _scroll;
         private readonly Button _music, _effects, _play;
-        private readonly Path _playIcon = Icon(PlayIcon);
+        private readonly Path _playIcon = Icon(PlayerIcons.Play);
         private readonly TextBlock _now = Words(), _time = Words();
         private readonly ProgressBar _progress = new ProgressBar { Height = 8, Maximum = 1, Margin = new Thickness(0, 4, 0, 0), Cursor = Cursors.Hand };
         private readonly DockPanel _note = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -98,7 +97,7 @@ namespace Roda.FeatureDesktops.Games
 
             _play = Pressed(_playIcon, "Play", PlayOrPause);
             var transport = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
-            foreach (Button b in new[] { Pressed(Icon(PreviousIcon), "Previous", () => Step(-1)), _play, Pressed(Icon(NextIcon), "Next", () => Step(1)) }) transport.Children.Add(b);
+            foreach (Button b in new[] { Pressed(Icon(PlayerIcons.Previous), "Previous", () => Step(-1)), _play, Pressed(Icon(PlayerIcons.Next), "Next", () => Step(1)) }) transport.Children.Add(b);
             DockPanel.SetDock(_wedge, Dock.Right);
             transport.Children.Add(_wedge);
             transport.Children.Add(Display());
@@ -157,7 +156,9 @@ namespace Roda.FeatureDesktops.Games
             {
                 var tick = new CheckBox { IsChecked = !_source.Skipped(_game, sound), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0), ToolTip = "Play this track in the list" };
                 tick.SetResourceReference(StyleProperty, "RodaCheckBox");
-                tick.Click += (s, e) => _source.Skip(_game, sound, tick.IsChecked != true);
+                RoutedEventHandler tickChanged = (s, e) => _source.Skip(_game, sound, tick.IsChecked != true);   // not Click: a screen reader's toggle raises none
+                tick.Checked += tickChanged;
+                tick.Unchecked += tickChanged;
                 row.Children.Add(tick);
             }
             var pencil = new Button { Content = Icon(PencilIcon), Width = 28, Height = 26, ToolTip = "Rename" };
@@ -244,7 +245,7 @@ namespace Roda.FeatureDesktops.Games
             foreach (var (sound, line) in _lines) line.Tag = here && sound == player.Sound ? "sel" : null;
             if (here && player.Sound != _shown && player.Sound != null && _lines.TryGetValue(player.Sound, out Button current)) current.BringIntoView();
             _shown = player.Sound;
-            _playIcon.Data = Geometry.Parse(player.Playing ? PauseIcon : PlayIcon);
+            _playIcon.Data = Geometry.Parse(player.Playing ? PlayerIcons.Pause : PlayerIcons.Play);
             _play.ToolTip = player.Playing ? "Pause" : "Play";
             _now.Text = player.Sound == null ? "" : here ? NameOf(player.Sound) : player.Game.Name + ": " + NameOf(player.Game, player.Sound);
             ShowVolume();

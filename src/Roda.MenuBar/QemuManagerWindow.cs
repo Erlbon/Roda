@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common;
@@ -76,6 +77,7 @@ namespace Roda.MenuBar
                 _selectedId = (string)item.Tag;
                 Show(Current());
             };
+            AutomationProperties.SetName(_list, Title);
             Grid.SetRow(_list, 1);
             root.Children.Add(_list);
 
@@ -197,6 +199,7 @@ namespace Roda.MenuBar
                 foreach (var m in machines)
                 {
                     var item = new ListBoxItem { Tag = m.Id, Content = Line(m), Padding = new Thickness(8, 6, 8, 6) };
+                    AutomationProperties.SetName(item, $"{m.DisplayName}, {QemuManagerModel.StateWord(m.State)}");
                     _list.Items.Add(item);
                     if (m.Id == _selectedId) _list.SelectedItem = item;
                 }

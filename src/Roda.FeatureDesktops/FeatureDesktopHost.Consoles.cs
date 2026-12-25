@@ -2,7 +2,7 @@
 // Licensed under the Apache License 2.0.
 // The console games in the Games room. Spoke-Otium, a program of its own (OtiumClient.cs), finds the games in the folders
 // the person chose (2801A) and starts them: with ares (2800D), a part of its own on the Spokes page that Roda fetches
-// from ares's releases on the person's yes and never ships (Erlend, 16 Dec 2026), or with the emulator the person has for
+// from ares's releases on the person's yes and never ships (the owner, 16 Dec 2026), or with the emulator the person has for
 // a newer console (2803A). Roda keeps the library file in the Roda folder (2770A), says before a game starts which system
 // file its console lacks and takes it from a button (2804A), and holds the running game on the games screen as it does a
 // Steam game (2243C). ScummVM's games (3340A, 17 Dec 2026) are folders that ScummVM's own detection names; ScummVM is a
@@ -777,7 +777,7 @@ namespace Roda.FeatureDesktops
             folders.Items.Add(add);
             menu.Items.Add(folders);
             var covers = new MenuItem { Header = "Download covers", IsCheckable = true, IsChecked = ConsoleLibrary.Covers == true };
-            covers.Click += (s, e) => AnswerCovers(covers.IsChecked);
+            covers.OnTick(() => AnswerCovers(covers.IsChecked));
             menu.Items.Add(covers);
         }
 

@@ -1,4 +1,4 @@
-// Roda addition (7 Dec 2026, Erlend: "please finish translation or set default language to english for testing. this
+// Roda addition (7 Dec 2026, the owner: "please finish translation or set default language to english for testing. this
 // half-norwegian version is driving me nuts"). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
@@ -134,8 +134,8 @@ namespace Roda.Common.Localization
             }
             TranslateToolTip(fe);
             // 10 Dec 2026 (W2): the names a screen reader speaks are Roda's words too
-            TranslateProperty(fe, System.Windows.Automation.AutomationProperties.NameProperty);
-            TranslateProperty(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
+            TranslateName(fe, System.Windows.Automation.AutomationProperties.NameProperty);
+            TranslateName(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
         }
 
         private static void TranslateTextBlock(TextBlock tb)
@@ -185,6 +185,15 @@ namespace Roda.Common.Localization
             if (d.ReadLocalValue(p) is not string s || s.Length == 0) return;
             string t = Text(s);
             if (t != s) d.SetValue(p, t);
+        }
+
+        /// <summary>A name is often set in a list's template or a style, where it is no local value. The texts above are read
+        /// as local values only: what a template hands on from its owner (a TemplateBinding) may be a name out of the user's data.</summary>
+        private static void TranslateName(FrameworkElement fe, DependencyProperty p)
+        {
+            if (BindingOperations.IsDataBound(fe, p)) return;
+            string s = (string)fe.GetValue(p), t = Text(s);
+            if (t != s) fe.SetCurrentValue(p, t);
         }
 
         // Texts set by code after the element is loaded (a status line, a menu item that flips between two words).

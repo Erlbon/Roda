@@ -47,7 +47,7 @@ namespace Roda.ActionCentre
                 e.Handled = true;
                 CopyFirstFormat();
             };
-            // the folded line is the digital time: a click opens the choices (Erlend: "click on the digital time to get
+            // the folded line is the digital time: a click opens the choices (the owner: "click on the digital time to get
             // the options")
             MouseButtonEventHandler foldedClick = (s, e) =>
             {

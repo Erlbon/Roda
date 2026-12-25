@@ -284,7 +284,11 @@ namespace Roda.Common.Spokes
                     foreach (var entry in Directory.GetFileSystemEntries(target))
                     {
                         if (string.Equals(entry, unpack, StringComparison.OrdinalIgnoreCase) || string.Equals(entry, old, StringComparison.OrdinalIgnoreCase)) continue;
-                        MoveEntry(entry, System.IO.Path.Combine(old, System.IO.Path.GetFileName(entry)));
+                        try { MoveEntry(entry, System.IO.Path.Combine(old, System.IO.Path.GetFileName(entry))); }
+                        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                        {
+                            throw new IOException(string.Format(Roda.Common.Localization.AutoTranslate.Text("{0} is in use. Close the program or app that uses it, then try again."), System.IO.Path.GetFileName(entry)), e);
+                        }
                         moved.Add(entry);
                     }
                     foreach (var entry in Directory.GetFileSystemEntries(root))

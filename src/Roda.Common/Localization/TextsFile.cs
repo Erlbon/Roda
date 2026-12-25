@@ -1,4 +1,4 @@
-// Roda addition (7 Dec 2026, Erlend: "it is mixing english and norwegian"). Licensed under the Apache License 2.0,
+// Roda addition (7 Dec 2026, the owner: "it is mixing english and norwegian"). Licensed under the Apache License 2.0,
 // like the rest of this tree.
 using System;
 using System.Collections.Generic;
@@ -144,8 +144,9 @@ namespace Roda.Common.Localization
             foreach (var kv in table)
                 if (!string.IsNullOrEmpty(kv.Value) && Holes.IsMatch(kv.Key)) keys.Add(kv.Key);
             keys.Sort((a, b) => Holes.Replace(b, "").Length.CompareTo(Holes.Replace(a, "").Length));
-            foreach (string key in keys)
+            foreach (string whole in keys)
             {
+                string key = whole.Trim();   // TranslateWith has taken the text's outer spaces off when it gets here
                 int letters = 0;
                 foreach (char c in Holes.Replace(key, "")) if (char.IsLetter(c)) letters++;
                 if (letters < 4) continue;
@@ -158,7 +159,7 @@ namespace Roda.Common.Localization
                         "^" + rx + "$",
                         System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
                         TimeSpan.FromMilliseconds(50)),
-                    Translation = table[key],
+                    Translation = table[whole].Trim(),
                     Anchor = LongestAnchor(key),
                     OneLine = key.IndexOf('\n') < 0,
                 });

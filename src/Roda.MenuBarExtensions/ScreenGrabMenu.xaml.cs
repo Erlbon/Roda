@@ -2,6 +2,7 @@
 // The camera item in the menu bar (920A). Every grab goes through ScreenGrabService, so all menu bars share one grabber.
 
 using ManagedShell.Common.Helpers;
+using Roda.Common;
 using Roda.Common.Fanum;
 using System.IO;
 using System.Linq;
@@ -51,7 +52,7 @@ namespace Roda.MenuBarExtensions
         private void AddReadAs(string header, string tag, bool ticked)
         {
             var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = ticked, Style = (Style)FindResource(typeof(MenuItem)) };
-            item.Click += (s, e) => ScreenGrabService.TextLanguage = tag;
+            item.OnTick(() => ScreenGrabService.TextLanguage = tag);
             ReadAsItem.Items.Add(item);
         }
 

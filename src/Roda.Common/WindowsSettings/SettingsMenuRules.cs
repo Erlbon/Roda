@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Roda.Common.Localization;
 
 namespace Roda.Common.WindowsSettings
 {
@@ -144,7 +143,7 @@ namespace Roda.Common.WindowsSettings
             return hits
                 .Select((h, i) => (h, i))
                 .OrderBy(x => x.h.Rank)
-                .ThenBy(x => AutoTranslate.Text(x.h.Page.Name).Length)
+                .ThenBy(x => x.h.Page.ShownName.Length)
                 .ThenBy(x => x.i)
                 .Select(x => x.h)
                 .Take(max)
@@ -185,7 +184,7 @@ namespace Roda.Common.WindowsSettings
 
         /// <summary>The better of the English name and the one on the screen; 3 when neither holds the text.</summary>
         private static int NameRank(SettingsPage page, string term) =>
-            Math.Min(NameRank(page.Name, term), NameRank(AutoTranslate.Text(page.Name), term));
+            Math.Min(NameRank(page.Name, term), NameRank(page.ShownName, term));
 
         private static int NameRank(string name, string term)
         {

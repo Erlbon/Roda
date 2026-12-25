@@ -214,6 +214,17 @@ namespace Roda.Clock
             return true;
         }
 
+        private static readonly Regex TimeOfDayRx = new Regex(@"^(?<h>[01]?[0-9]|2[0-3])(?:[:., ]?(?<m>[0-5][0-9]))?$", RegexOptions.CultureInvariant);
+
+        /// <summary>A time of day as people type it: "07:30", "7.30", "7,30" (a Norwegian number pad has a comma), "0730", "730",
+        /// and "7" for seven o'clock.</summary>
+        public static bool TryTimeOfDay(string text, out TimeSpan time)
+        {
+            Match m = TimeOfDayRx.Match((text ?? "").Trim());
+            time = m.Success ? new TimeSpan(int.Parse(m.Groups["h"].Value), m.Groups["m"].Success ? int.Parse(m.Groups["m"].Value) : 0, 0) : TimeSpan.Zero;
+            return m.Success;
+        }
+
         /// <summary>A timer preset (2182B): a length, then an optional name, "25" or "4 Tea" or "1:30 Bread".</summary>
         public static bool TryPreset(string text, out TimeSpan length, out string name)
         {

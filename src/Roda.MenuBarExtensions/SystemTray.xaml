@@ -70,7 +70,7 @@
     </UserControl.Resources>
     <StackPanel x:Name="TrayRow" Orientation="Horizontal">
         <ItemsControl ItemsSource="{Binding Path=UnpinnedIcons}" Name="UnpinnedItems" Visibility="Collapsed" />
-        <ToggleButton Name="btnToggle" Click="btnToggle_Click" Visibility="Collapsed" ToolTip="{Binding Path=(l10n:DisplayString.sMenuBar_ToggleNotificationArea)}" ToolTipService.Placement="Bottom" Style="{StaticResource RodaSystrayExpanderStyle}" />
+        <ToggleButton Name="btnToggle" Checked="btnToggle_Changed" Unchecked="btnToggle_Changed" Visibility="Collapsed" ToolTip="{Binding Path=(l10n:DisplayString.sMenuBar_ToggleNotificationArea)}" ToolTipService.Placement="Bottom" Style="{StaticResource RodaSystrayExpanderStyle}" />
         <ItemsControl ItemsSource="{Binding Path=PromotedIcons, ElementName=RodaSystemTray}" Name="PromotedItems" />
         <ItemsControl ItemsSource="{Binding Path=PinnedIcons}" Name="PinnedItems" />
     </StackPanel>

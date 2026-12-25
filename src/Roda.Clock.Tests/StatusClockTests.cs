@@ -80,7 +80,7 @@ namespace Roda.Clock.Tests
         [Fact]
         public void Folded_line_is_the_menu_bar_clocks_own_text()
         {
-            // Erlend, 10 Dec 2026: "You are clearly not using the same settings as the clock": the same format, the
+            // The owner, 10 Dec 2026: "You are clearly not using the same settings as the clock": the same format, the
             // same words, as the bar's Clock.FaceText (IsoWeek.Format with TimeFormat)
             var nb = new System.Globalization.CultureInfo("nb-NO");
             Assert.Equal(IsoWeek.Format(Mockup, "ddd HH:mm", nb), StatusClock.FoldedLine(Mockup, "ddd HH:mm", nb));

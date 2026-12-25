@@ -110,6 +110,14 @@ namespace Roda
             using (leave) leave.Set();
         }
 
+        /// <summary>Takes back <see cref="EndWithRoda"/> for a Roda that did not close after all: the watchdog helps at its
+        /// next end again.</summary>
+        internal static void KeepWatching()
+        {
+            if (!EventWaitHandle.TryOpenExisting(LeaveEventName, out EventWaitHandle leave)) return;
+            using (leave) leave.Reset();
+        }
+
         /// <summary>Called first in Main of a normal start: the Shift escape, then the watchdog's start.
         /// True means "stop here" (Explorer was started instead of Roda).</summary>
         internal static bool BeforeShellStart(string[] args)
@@ -412,7 +420,7 @@ namespace Roda
             CloseHandle(process);
         }
 
-        private static void StartExplorer()
+        internal static void StartExplorer()
         {
             try
             {

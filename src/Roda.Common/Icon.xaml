@@ -4,6 +4,7 @@
              Loaded="UserControl_Loaded"
              Unloaded="UserControl_Unloaded">
     <Button x:Name="btnFile" 
+            AutomationProperties.Name="{Binding Path=DisplayName, Mode=OneWay}"
             CommandParameter="{Binding Path=Path}" 
             Style="{StaticResource RodaFileButtonStyle}" 
             PreviewMouseDown="btnFile_PreviewMouseDown" 
