@@ -142,10 +142,13 @@ namespace Roda.Taskbar
         // 871 (16 Dec 2026, RetroBar's way, Apache): Move and Size as on the window's own system menu: the window comes
         // forward, then the arrow keys or the mouse move or size it, Enter ends, Esc puts it back.
         private const int SC_MOVE = 0xF010, SC_SIZE = 0xF000;
-        private const long WS_THICKFRAME = 0x40000;
+        private const long WS_THICKFRAME = 0x40000, WS_CAPTION = 0xC00000;
 
         /// <summary>Windows' own system menu offers Size only for a window with a sizing border.</summary>
         internal static bool CanSize(IntPtr h) => (GetWindowLongPtr(h, GWL_STYLE).ToInt64() & WS_THICKFRAME) != 0;
+
+        /// <summary>A program takes this style away when it goes full screen.</summary>
+        internal static bool HasTitle(IntPtr h) => (GetWindowLongPtr(h, GWL_STYLE).ToInt64() & WS_CAPTION) == WS_CAPTION;
 
         internal static void StartMove(IntPtr h) => StartSystemCommand(h, SC_MOVE);
         internal static void StartSize(IntPtr h) => StartSystemCommand(h, SC_SIZE);
