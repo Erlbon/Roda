@@ -111,6 +111,14 @@ namespace Roda.Common
             set => Set(ref _filesMenuLastFolder, value);
         }
 
+        // 4313A: the strip of folders beside other programs' Open and Save boxes (4254A), on by default; desktop build only.
+        private bool _enableFolderStrip = true;
+        public bool EnableFolderStrip
+        {
+            get => _enableFolderStrip;
+            set => Set(ref _enableFolderStrip, value);
+        }
+
         #endregion
 
         #region Settings menu (2040A-2051A)
