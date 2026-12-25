@@ -3,6 +3,7 @@
 // "Settings", "Show desktop" and "Window list" stayed English while the bound texts were Norwegian. This test puts real
 // elements in a real (invisible, off-screen) window and reads what they show.
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
@@ -13,6 +14,7 @@ using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using Roda.Common.Localization;
 using Xunit;
 
@@ -81,7 +83,6 @@ namespace Roda.Settings.Tests
         {
             InNorwegian(() =>
             {
-                static string Said(UIElement e) => UIElementAutomationPeer.CreatePeerForElement(e).GetName();
                 static UIElement Icon() => new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = Brushes.Black };
                 static TextBlock AtTheRight(TextBlock text) { DockPanel.SetDock(text, Dock.Right); return text; }
 
@@ -98,17 +99,20 @@ namespace Roda.Settings.Tests
                 var close = new Button { Content = "×", ToolTip = "Close" };
                 var named = new Button { Content = new StackPanel { Children = { Icon(), new TextBlock { Text = "Tasks" } } } };
                 AutomationProperties.SetName(named, "Jobs");
+                var machine = new Button { Content = "…" };
+                AutomationProperties.SetName(machine, AccessibleNames.Escape("Kontor_PC"));
                 // a program's own name, in a text that is taken for a word of Roda's, under a letter that is its icon
                 var windows = new TextBlock { Text = "3 windows" };
                 var program = new Button { Content = new StackPanel { Children = { new TextBlock { Text = "S" }, new TextBlock { Text = "Settings" }, windows } } };
                 AccessibleNames.Say(program, "Settings", windows);
 
-                Window window = Show(jobs, new Menu { Items = { line, lineWithButton } }, play, close, named, program);
+                Window window = Show(jobs, new Menu { Items = { line, lineWithButton } }, play, close, named, machine, program);
                 Assert.Equal("Oppgaver, 3", Said(jobs));
                 Assert.Equal("Settings, 4 kB, 12:00", Said(line));
                 Assert.Equal("Maskiner", Said(lineWithButton));
                 Assert.Equal("Lukk", Said(close));
                 Assert.Equal("Jobber", Said(named));
+                Assert.Equal("Kontor_PC", Said(machine));
                 Assert.Equal("Settings, 3 vinduer", Said(program));
 
                 count.Text = "4";
@@ -120,6 +124,89 @@ namespace Roda.Settings.Tests
                 Assert.Equal("Spill", Said(play));
                 window.Close();
             });
+        }
+
+        // The boxes in Roda's settings said what they held and not what they were for
+        [Fact]
+        public void A_box_is_named_by_the_words_before_it_in_its_row()
+        {
+            InNorwegian(() =>
+            {
+                static StackPanel Row(params UIElement[] parts)
+                {
+                    var row = new StackPanel { Orientation = Orientation.Horizontal };
+                    foreach (UIElement part in parts) row.Children.Add(part);
+                    return row;
+                }
+                static UIElement AtTheRight(UIElement part) { DockPanel.SetDock(part, Dock.Right); return part; }
+
+                ComboBox zone = new(), key = new(), secondKey = new();
+                TextBox first = new(), file = new(), named = new();
+                AutomationProperties.SetName(named, "Search");
+                Window window = Show(
+                    Row(new TextBlock { Text = "Time zone" }, zone),
+                    Row(new CheckBox { Content = new Label { Content = "Show desktop" } }, key, secondKey),
+                    Row(first, new TextBlock { Text = "Time" }),
+                    new DockPanel { Children = { new TextBlock { Text = "Files" }, AtTheRight(new TextBlock { Text = "4 kB" }), file } },
+                    Row(new TextBlock { Text = "Time zone" }, named));
+                Assert.Equal(new[]
+                {
+                    "Text Tidssone", "ComboBox Tidssone",
+                    "CheckBox Vis skrivebordet", "ComboBox Vis skrivebordet", "ComboBox Vis skrivebordet",
+                    "Edit ", "Text Klokkeslett",   // the words after a box are the next one's
+                    "Text Filer", "Text 4 kB", "Edit Filer",
+                    "Text Tidssone", "Edit Søk"
+                }, Read(UIElementAutomationPeer.CreatePeerForElement(window)));
+                window.Close();
+            });
+        }
+
+        // WPF put rows of its own around them, named by their class; in Programs a row found again by the next letter was silent
+        [Fact]
+        public void A_plain_list_is_read_by_what_its_rows_show()
+        {
+            InNorwegian(() =>
+            {
+                var found = new ItemsControl
+                {
+                    ItemsSource = new[] { "Paint", "Notepad" },
+                    ItemTemplate = (DataTemplate)XamlReader.Parse(
+                        "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><Button Content='{Binding}'/></DataTemplate>")
+                };
+                Window window = Show(found);
+                Assert.Equal(new[] { "Button Paint", "Button Notepad" }, Read(UIElementAutomationPeer.CreatePeerForElement(window)));
+                window.Close();
+            });
+        }
+
+        // WPF finds a tab's page by the name of its place in the template. In the settings window that had none, and no page was read
+        [Fact]
+        public void The_page_of_a_settings_tab_is_read()
+        {
+            InNorwegian(() =>
+            {
+                XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+                XElement style = XDocument.Load(System.IO.Path.Combine(LanguageTests.SourceFolder(), "Roda", "SettingsUI.xaml"))
+                    .Descendants().Single(e => (string)e.Attribute(x + "Key") == "SettingsTabControl");
+                style.ReplaceAttributes(new XAttribute(XNamespace.Xmlns + "x", x), style.Attribute("TargetType"));
+                var tabs = new TabControl
+                {
+                    Style = (Style)XamlReader.Parse(style.ToString()),
+                    Items = { new TabItem { Header = "Look", Content = new Button { Content = "Paint" } }, new TabItem { Header = "Clock" } }
+                };
+                Window window = Show(tabs);
+                Assert.Contains("Button Paint", Read(UIElementAutomationPeer.CreatePeerForElement(tabs).GetChildren()[0]));
+                window.Close();
+            });
+        }
+
+        private static string Said(UIElement e) => UIElementAutomationPeer.CreatePeerForElement(e).GetName();
+
+        /// <summary>What a screen reader finds right under an element: the kind and the name of each.</summary>
+        private static string[] Read(AutomationPeer parent)
+        {
+            parent.ResetChildrenCache();
+            return parent.GetChildren().Select(c => $"{c.GetAutomationControlType()} {c.GetName()}").ToArray();
         }
 
         /// <summary>Runs a test on a WPF thread of its own, with Roda's words in Norwegian.</summary>

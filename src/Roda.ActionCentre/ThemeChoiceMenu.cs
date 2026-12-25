@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -47,7 +48,7 @@ namespace Roda.ActionCentre
             foreach (string theme in themes)
             {
                 (string back, string text) = Swatches.TryGetValue(theme, out var s) ? s : ("#FF12171F", "#FFD8DDE6");
-                var label = new TextBlock { Text = (theme == current ? "✓  " : "     ") + theme, Foreground = Brush(text) };
+                var label = new TextBlock { Text = (theme == current ? "✓  " : "     ") + AutoTranslate.Text(theme), Foreground = Brush(text) };
                 var item = new MenuItem
                 {
                     Header = new Border { Background = Brush(back), Padding = new Thickness(10, 4, 10, 4), CornerRadius = new CornerRadius(3), MinWidth = 150, Child = label }

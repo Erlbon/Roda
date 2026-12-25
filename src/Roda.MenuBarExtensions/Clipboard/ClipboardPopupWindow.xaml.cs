@@ -148,13 +148,13 @@ namespace Roda.MenuBarExtensions.Clipboard
             }
 
             lstItems.ItemsSource = rows;
-            txtCount.Text = rows.Count == 1 ? "1 item" : $"{rows.Count} items";
+            txtCount.Text = rows.Count == 1 ? AutoTranslate.Text("1 item") : $"{rows.Count} {AutoTranslate.Text("items")}";
 
             if (rows.Count == 0)
             {
-                txtEmpty.Text = string.IsNullOrWhiteSpace(query) && _filter == ClipboardFilter.All
+                txtEmpty.Text = AutoTranslate.Text(string.IsNullOrWhiteSpace(query) && _filter == ClipboardFilter.All
                     ? "No clipboard items yet."
-                    : "No items match this filter.";
+                    : "No items match this filter.");
                 txtEmpty.Visibility = Visibility.Visible;
             }
             else
@@ -200,7 +200,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                             catch { thumb = null; }
                         }
                     }
-                    display = $"Image ({entry.Preview})";
+                    display = AutoTranslate.Text($"Image ({entry.Preview})");
                     sizeLabel = FormatBytes(entry.Size);
                     break;
                 }
@@ -210,7 +210,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                     string[] names = paths.Take(3).Select(p => Path.GetFileName(p.TrimEnd('\\', '/'))).Where(n => !string.IsNullOrEmpty(n)).ToArray();
                     string joined = names.Length > 0 ? string.Join(", ", names) : entry.Preview;
                     display = paths.Count > 3 ? $"{joined} (+{paths.Count - 3})" : joined;
-                    sizeLabel = entry.Size == 1 ? "1 file" : $"{entry.Size} files";
+                    sizeLabel = entry.Size == 1 ? AutoTranslate.Text("1 file") : $"{entry.Size} {AutoTranslate.Text("files")}";
                     break;
                 }
                 default:
@@ -223,9 +223,9 @@ namespace Roda.MenuBarExtensions.Clipboard
 
             var metaParts = new List<string>(4);
             if (!string.IsNullOrEmpty(entry.SourceApp)) metaParts.Add(entry.SourceApp);
-            metaParts.Add(FormatRelativeTime(entry.LastAccessedUtc, nowUtc));
+            metaParts.Add(AutoTranslate.Text(FormatRelativeTime(entry.LastAccessedUtc, nowUtc)));
             metaParts.Add(sizeLabel);
-            if (entry.Pinned) metaParts.Add("Pinned");
+            if (entry.Pinned) metaParts.Add(AutoTranslate.Text("Pinned"));
 
             return new ClipboardRowView
             {
@@ -250,9 +250,9 @@ namespace Roda.MenuBarExtensions.Clipboard
         {
             TimeSpan span = nowUtc - thenUtc;
             if (span.TotalSeconds < 45) return "Just now";
-            if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes}m ago";
-            if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
-            if (span.TotalDays < 7) return $"{(int)span.TotalDays}d ago";
+            if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+            if (span.TotalHours < 24) return $"{(int)span.TotalHours} h ago";
+            if (span.TotalDays < 7) return $"{(int)span.TotalDays} d ago";
             return thenUtc.ToLocalTime().ToString("d MMM", CultureInfo.CurrentCulture);
         }
 
@@ -282,12 +282,12 @@ namespace Roda.MenuBarExtensions.Clipboard
             btn.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
             btn.SetResourceReference(BorderBrushProperty, active ? "RodaBarAmber" : "RodaBarLine");
             btn.SetResourceReference(BackgroundProperty, active ? "RodaBarActive" : "RodaBarRise");
-            AutomationProperties.SetItemStatus(btn, active ? "Selected" : "");
+            AutomationProperties.SetItemStatus(btn, AutoTranslate.Text(active ? "Selected" : ""));
         }
 
         private void ShowNotice(string text)
         {
-            txtNotice.Text = text;
+            txtNotice.Text = AutoTranslate.Text(text);
             pnlNotice.Visibility = Visibility.Visible;
         }
 
@@ -375,7 +375,7 @@ namespace Roda.MenuBarExtensions.Clipboard
             var (ok, error) = _service.RestoreEntry(entry, paste, _pasteTargetHwnd);
             if (!ok)
             {
-                ShowNotice($"Could not write to clipboard: {error}");
+                ShowNotice($"Could not write to clipboard: {AutoTranslate.Text(error)}");
                 return;
             }
 
@@ -394,7 +394,7 @@ namespace Roda.MenuBarExtensions.Clipboard
         {
             if (_service.Store.Delete(entry.Id))
             {
-                txtUndoMessage.Text = "Item removed.";
+                txtUndoMessage.Text = AutoTranslate.Text("Item removed.");
                 pnlUndo.Visibility = Visibility.Visible;
                 RefreshList(selectFirst: false);
             }
@@ -424,7 +424,7 @@ namespace Roda.MenuBarExtensions.Clipboard
             int removed = _service.Store.ClearAll(includePinned: false);
             if (removed > 0)
             {
-                txtUndoMessage.Text = removed == 1 ? "Cleared 1 item." : $"Cleared {removed} items.";
+                txtUndoMessage.Text = AutoTranslate.Text(removed == 1 ? "Cleared 1 item." : $"Cleared {removed} items.");
                 pnlUndo.Visibility = Visibility.Visible;
                 RefreshList(selectFirst: true);
             }
@@ -516,11 +516,14 @@ namespace Roda.MenuBarExtensions.Clipboard
 
             public string PasteName => ButtonName("Paste");
             public string CopyName => ButtonName("Copy");
-            public string PinName => $"{PinLabel}: {DisplayText}";
+            public string PinName => $"{PinLabel}: {AccessibleNames.Escape(DisplayText)}";
             public string DeleteName => ButtonName("Delete");
 
             /// <summary>What a screen reader calls a row's button: its word, and what it works on.</summary>
-            private string ButtonName(string word) => $"{AutoTranslate.Text(word)}: {DisplayText}";
+            private string ButtonName(string word) => $"{AutoTranslate.Text(word)}: {AccessibleNames.Escape(DisplayText)}";
+
+            /// <summary>What a screen reader calls the row.</summary>
+            public override string ToString() => $"{DisplayText}, {MetaLine}";
         }
     }
 }

@@ -57,6 +57,7 @@
                                            FontSize="{DynamicResource LargeFontSize}" FontFamily="{DynamicResource GlobalFontFamily}"
                                            Text="Search: name, language or code" />
                                 <TextBox Style="{StaticResource SearchTextBox}" Width="Auto" Background="Transparent" Name="searchStr"
+                                         AutomationProperties.Name="Search: name, language or code"
                                          GotKeyboardFocus="searchStr_GotKeyboardFocus" TextChanged="searchStr_TextChanged"
                                          PreviewKeyDown="searchStr_PreviewKeyDown" />
                             </Grid>
