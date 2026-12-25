@@ -10,13 +10,14 @@ namespace Roda.Search.Shell
     // Pc: a system command typed (913, 16 Dec 2026), Payload = Roda.Common.PcCommand
     // Web: search the web for the text (1629B, 11 Dec 2026), Payload = the text
     // Window: an open window (1629B, 11 Dec 2026), Payload = Roda.ActionCentre.OpenWindow
+    // Guide: how to do it with Roda's own buttons (4261A, 25 Dec 2026), Payload = Roda.ActionCentre.Guide
     // Volume: set the speaker's volume (1629B, 11 Dec 2026), Payload = the percent (0 mutes)
     // DarkMode: Windows and Roda light or dark, Payload = true for dark
     // Radio: Wi-Fi or Bluetooth on or off, Payload = (PcRadio, bool)
     // Brightness: set the screens' brightness, Payload = the percent; Airplane: Payload = the wanted state (bool)
     // Job: something one of Roda's parts can do (4259A, 25 Dec 2026), Payload = (PartEntry, PartJob)
     // Settings: a Windows Settings page (881, 16 Dec 2026), Payload = the Roda.Common.WindowsSettings.SettingsPage
-    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Job, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings }
+    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Job, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings, Guide }
 
     /// <summary>One row in the search box's list.</summary>
     public sealed class SearchRow : INotifyPropertyChanged
