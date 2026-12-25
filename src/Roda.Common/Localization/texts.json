@@ -8134,6 +8134,7 @@
  "_keep": {
     "' ] && echo taken || echo free": "a question to the phone's shell, never shown",
     "Self": "this computer in Tailscale's status, never shown",
+    "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree": "a place in the registry, never shown",
     "Enabled": "a value's name in Windows, never shown",
     "Inbound": "a firewall direction in PowerShell, never shown",
     "Outbound": "a firewall direction in PowerShell, never shown",
