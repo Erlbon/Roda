@@ -49,8 +49,9 @@ namespace Roda.AppGrabber
         private const string PackagesKey = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
         /// <summary>Every entry of Windows' list of installed programs (both registry views, the machine's and the
-        /// user's), leaving out Windows' own parts and updates.</summary>
-        public static List<UninstallEntry> ReadEntries()
+        /// user's), leaving out Windows' own parts and updates; with <paramref name="everything"/> those too, and the ones
+        /// without a name or an uninstaller.</summary>
+        public static List<UninstallEntry> ReadEntries(bool everything = false)
         {
             var entries = new List<UninstallEntry>();
             foreach (var (hive, view) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32),
@@ -69,19 +70,23 @@ namespace Roda.AppGrabber
                             if (k == null) continue;
                             string display = k.GetValue("DisplayName") as string;
                             string uninstall = k.GetValue("UninstallString") as string;
-                            if (string.IsNullOrWhiteSpace(display) || string.IsNullOrWhiteSpace(uninstall)) continue;
-                            if (k.GetValue("SystemComponent") is int sc && sc == 1) continue;
-                            if (k.GetValue("ParentKeyName") != null) continue;   // updates of another entry
-                            if (entries.Any(e => e.KeyName == name && e.DisplayName == display)) continue;   // the same key seen through both views
+                            if (!everything)
+                            {
+                                if (string.IsNullOrWhiteSpace(display) || string.IsNullOrWhiteSpace(uninstall)) continue;
+                                if (k.GetValue("SystemComponent") is int sc && sc == 1) continue;
+                                if (k.GetValue("ParentKeyName") != null) continue;   // updates of another entry
+                                if (entries.Any(e => e.KeyName == name && e.DisplayName == display)) continue;   // the same key seen through both views
+                            }
                             entries.Add(new UninstallEntry
                             {
                                 KeyName = name,
-                                DisplayName = display.Trim(),
+                                DisplayName = display?.Trim(),
                                 Publisher = (k.GetValue("Publisher") as string)?.Trim(),
-                                UninstallString = uninstall.Trim(),
+                                UninstallString = uninstall?.Trim(),
                                 InstallLocation = k.GetValue("InstallLocation") as string,
                                 DisplayIcon = k.GetValue("DisplayIcon") as string,
-                                IsMsi = k.GetValue("WindowsInstaller") is int wi && wi == 1
+                                IsMsi = k.GetValue("WindowsInstaller") is int wi && wi == 1,
+                                OfUser = hive == RegistryHive.CurrentUser
                             });
                         }
                         catch (Exception ex)
@@ -181,7 +186,11 @@ namespace Roda.AppGrabber
         {
             try
             {
-                if (app.IsStoreApp) return StorePackages(app.Target, out _).Count == 0;
+                if (app.IsStoreApp)
+                {
+                    using RegistryKey list = Registry.CurrentUser.OpenSubKey(PackagesKey);
+                    return list == null || !list.GetSubKeyNames().Any(full => IsPackageOf(full, app.Target));
+                }
                 return !File.Exists(app.Path) && (string.IsNullOrEmpty(app.Target) || !File.Exists(app.Target));
             }
             catch { return false; }
@@ -268,6 +277,18 @@ namespace Roda.AppGrabber
             return new UninstallResult { Plan = plan, Done = false, Problem = problem };
         }
 
+        /// <summary>True when the package with this full name is of the app's family. Some of Windows' own apps have a ResourceId.</summary>
+        internal static bool IsPackageOf(string full, string appUserModelId)
+        {
+            // Name_Version_Architecture_ResourceId_PublisherId
+            string package = OftenRemoved.PackageNameOf(appUserModelId);
+            if (package == null) return false;
+            string family = appUserModelId.Split('!')[0];
+            return full.StartsWith(package + "_", StringComparison.OrdinalIgnoreCase)
+                && full.EndsWith(family.Substring(family.LastIndexOf('_')), StringComparison.OrdinalIgnoreCase)
+                && full.Substring(package.Length + 1).Count(c => c == '_') == 3;
+        }
+
         /// <summary>The installed main packages of a Store app's family, for this user (from the user's package
         /// repository in the registry), and the publisher's name from the package's manifest.</summary>
         private static List<string> StorePackages(string appUserModelId, out string publisher)
@@ -284,9 +305,8 @@ namespace Roda.AppGrabber
             if (list == null) return found;
             foreach (string full in list.GetSubKeyNames())
             {
-                // Name_Version_Architecture_ResourceId_PublisherId; a main package has no ResourceId ("__")
-                if (!full.StartsWith(package + "_", StringComparison.OrdinalIgnoreCase) || !full.EndsWith("__" + publisherId, StringComparison.OrdinalIgnoreCase)) continue;
-                if (full.Substring(package.Length + 1).Count(c => c == '_') != 3) continue;
+                // a main package has no ResourceId ("__")
+                if (!IsPackageOf(full, appUserModelId) || !full.EndsWith("__" + publisherId, StringComparison.OrdinalIgnoreCase)) continue;
                 found.Add(full);
                 if (publisher == null)
                 {
