@@ -274,7 +274,7 @@ Detail rows: [section 3k](#3k-decided-yes-wallpaper-and-signing-in-6-dec-2026-ca
 | 1854A | Solid colour wallpaper | small | Not built | Not found | - |
 | 1855C | Desktop icons on more than one screen | medium | Not built | Not found | - |
 | 1856B | Lock-screen picture and sign-in look | small | Not built | Not found | "After the wallpaper work" |
-| 1859A | "Start Explorer for this session"; uninstaller resets every user | small | Not built | `Welcome.xaml.cs:182` says in so many words: 1859A's "Start Explorer for this session" is not built. Not found in the system menu | - |
+| 1859A | "Start Explorer for this session"; uninstaller resets every user | small | First half built 25 Dec 2026, not tried: "Start Explorer for this session" stands in the Roda menu while Roda is the shell. Roda asks first, its watchdog starts Explorer when Roda has ended, and starts Roda again if Explorer does not come; the setting stays | **Left: the uninstaller.** It still makes Explorer the shell again only for the user who uninstalls; another user on the PC who had chosen Roda gets a black screen. It needs administrator rights and each user's registry | A try in a virtual machine where Roda is the shell |
 | 1860C | "Keep Roda as your shell?" on first sign-in | small | Not built | Not found | - |
 | 1861B | As shell, start Store apps' tasks and run Active Setup, checked against the "not wanted" list | medium | Not built | Only a survey in the VM script | VM survey first |
 | 1864A | Start-up screen from sign-in until bars are ready | small | Not built | Not found | "After the VM test" |
@@ -934,7 +934,7 @@ Roda is the logon shell only for a Windows user who chooses it; it is never swit
 | 1855C | Desktop icons on more than one screen: the desktop overlay (Win+Shift+D) opens on the screen the pointer is on, and each other screen can show a folder of its own | medium | - |
 | 1856B | The lock-screen picture is set from Roda's wallpaper page too, and, with administrator rights, the look of the sign-in page through Windows' own settings: its picture, without the blur, and the accent colour. After the wallpaper work | small | - |
 | 1857A | RodaPE draws its wallpaper on every screen, each fitted to its own screen | small | - |
-| 1859A | Two more ways back to Explorer: "Start Explorer for this session" in Roda's system menu, and an uninstaller that makes Explorer the shell again for every user on the PC who had chosen Roda | small | - |
+| 1859A | Two more ways back to Explorer: "Start Explorer for this session" in Roda's system menu, and an uninstaller that makes Explorer the shell again for every user on the PC who had chosen Roda. The first is built (25 Dec 2026); the uninstaller is left | small | - |
 | 1860C | The first sign-in with Roda as the shell asks "Keep Roda as your shell?"; with no answer within a minute, Explorer comes back. An action-centre alert says how to get back later | small | - |
 | 1861B | As the shell, Roda also starts the Store apps you have set to start at sign-in, and runs Windows' Active Setup as Explorer would, but only after each entry has been checked against what Roda does not want (ads, suggested apps, programs putting themselves back) | medium | - |
 | 1862C | Windows' virtual desktops are part of Explorer. As the shell, Roda first works without them (virtual machines open as windows on the one desktop); Roda's own virtual desktops for the shell come later | small, then large | - |

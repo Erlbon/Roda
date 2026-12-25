@@ -21,6 +21,35 @@ namespace Roda.Settings.Tests
             Assert.Equal(WatchdogStep.Safe, rule.AfterEnd(handedOver: false, windowsRestartedIt, endedMs: 4 * Minute));
         }
 
+        // 1859A: with nobody to start Explorer, a Roda that ended would leave a black screen
+        [Fact]
+        public void ExplorerIsAskedForOnlyWhileAWatchdogIsThere()
+        {
+            string name = "Roda.Tests." + Guid.NewGuid().ToString("N");
+            Assert.False(ExplorerRequest.Make(name));
+            using (var watchdog = new ExplorerRequest(name))
+            {
+                Assert.False(watchdog.IsMade);
+                Assert.True(ExplorerRequest.Make(name));
+                Assert.True(watchdog.IsMade);
+            }
+            Assert.False(ExplorerRequest.Make(name));
+        }
+
+        [Fact]
+        public void ARodaThatDoesNotMakeWayInTime_IsOverdue_UntilTheRequestIsTakenBack()
+        {
+            string name = "Roda.Tests." + Guid.NewGuid().ToString("N");
+            using var watchdog = new ExplorerRequest(name);
+            Assert.False(watchdog.IsOverdue(0));
+            ExplorerRequest.Make(name);
+            Assert.False(watchdog.IsOverdue(Minute));   // seen first now
+            Assert.False(watchdog.IsOverdue(Minute + ExplorerRequest.EndWithinMs - 1));
+            Assert.True(watchdog.IsOverdue(Minute + ExplorerRequest.EndWithinMs));
+            watchdog.TakeBack();
+            Assert.False(watchdog.IsOverdue(3 * Minute));
+        }
+
         [Fact]
         public void EndsMoreThanFiveMinutesApart_RodaAgain()
         {

@@ -10,6 +10,7 @@
 //  - another shell took over (someone started Explorer): done;
 //  - a Roda that has not answered for about twenty seconds is ended and counts as a crash (card 2827), after a dump of
 //    it is saved in the log folder;
+//  - Roda asked for Explorer before it ended (1859A, ExplorerRequest): Explorer is started, and Roda again if it does not come;
 //  - otherwise Roda crashed, and WatchdogRule decides (cards 2829, 2839): start Roda again; a second end within five
 //    minutes, or a fifth in the session, starts it with its extras off (safe mode); safe mode ending within five
 //    minutes of its start shows the rescue panel (RescuePanel, 2810A): Roda again, Roda with extras off, tools, Explorer
@@ -118,6 +119,15 @@ namespace Roda
             using (leave) leave.Reset();
         }
 
+        /// <summary>1859A: the watchdog starts Explorer when this Roda has ended. False when none is there to do it, and none
+        /// can be started: Roda must then not end.</summary>
+        internal static bool StartExplorerAfterRoda()
+        {
+            if (ExplorerRequest.Make()) return true;
+            StartWatchdog(besideExplorer: false);
+            return SpinWait.SpinUntil(() => ExplorerRequest.Make(), TimeSpan.FromSeconds(10));
+        }
+
         /// <summary>Called first in Main of a normal start: the Shift escape, then the watchdog's start.
         /// True means "stop here" (Explorer was started instead of Roda).</summary>
         internal static bool BeforeShellStart(string[] args)
@@ -148,6 +158,12 @@ namespace Roda
                 SafeMode.On = true;
             }
 
+            StartWatchdog(besideExplorer);
+            return false;
+        }
+
+        private static void StartWatchdog(bool besideExplorer)
+        {
             try
             {
                 string exe = ExePath;
@@ -162,7 +178,6 @@ namespace Roda
             {
                 Log($"Could not start the watchdog: {ex.Message}");
             }
-            return false;
         }
 
         /// <param name="besideExplorer">Roda was started beside Explorer (card 2828): after an unexpected end the taskbar is put
@@ -173,6 +188,7 @@ namespace Roda
             using var mutex = new Mutex(true, MutexName, out bool first);
             if (!first) return 0;   // one watchdog per session
             using var leave = new EventWaitHandle(false, EventResetMode.ManualReset, LeaveEventName);
+            using var explorer = new ExplorerRequest();
             SetProcessShutdownParameters(CloseAfterOthers, SHUTDOWN_NORETRY);   // still here when another program's unsaved work stops the shutdown
 
             // The Win32 handle, opened at once: .NET's Process.ExitCode only works for a process it started itself
@@ -211,7 +227,7 @@ namespace Roda
             }
             while (true)
             {
-                WaitForEnd(shell, pid);
+                WaitForEnd(shell, pid, explorer);
                 long endedMs = Environment.TickCount64;
                 bool gotCode = GetExitCodeProcess(shell, out uint exitCode);
                 CloseHandle(shell);
@@ -226,6 +242,23 @@ namespace Roda
                 {
                     RecordWell();
                     return 0;
+                }
+
+                if (explorer.IsMade)
+                {
+                    WaitUntilCalledOff();
+                    if (code != IntentionalExitCode)   // Windows may have started Roda again
+                    {
+                        int again = WaitForOtherRoda(TakeOverWait);
+                        if (again != 0) End(again, IntentionalExitCode);
+                    }
+                    PutBackAfterRoda();
+                    RecordWell();
+                    if (WindowsAppsHost.AnotherShell() || StartExplorer()) return 0;
+                    Log("Explorer did not become the desktop: starting Roda again.");
+                    explorer.TakeBack();
+                    if (!StartRoda("/restart=true")) return 0;
+                    continue;
                 }
 
                 // 2816A: an end on purpose (/quit, the developer channel's quit, "End task") leaves the rescue panel, never an
@@ -268,10 +301,7 @@ namespace Roda
                     if (other != 0 && !besideExplorer) End(other, IntentionalExitCode);   // the panel or a safe Roda is next, and cannot start beside a running Roda
                 }
 
-                // 1807A: Roda ended without tidying up and no new Roda takes over (one that restarted itself keeps
-                // Explorer's taskbar hidden, and its own note holds the setting): give the taskbar its setting back
-                if (TaskbarNote.PutBackAfterCrash()) Log("Explorer's taskbar setting put back after Roda's unexpected end.");
-                if (Roda.ActionCentre.NightLightService.PutBackAfterCrash()) Log("Night light: the screens' normal colours put back after Roda's unexpected end.");
+                PutBackAfterRoda();
 
                 if (besideExplorer)
                 {
@@ -303,10 +333,10 @@ namespace Roda
                     if (choice == RescueChoice.Explorer)
                     {
                         if (!onPurpose) SignInHistory.RecordExplorer(history);
-                        StartExplorer();
-                        return 0;
+                        if (StartExplorer()) return 0;
+                        Log("Explorer did not become the desktop: starting Roda in safe mode.");
                     }
-                    safe = choice == RescueChoice.RodaSafe;
+                    safe = choice != RescueChoice.Roda;
                     rule = new WatchdogRule(safe, Environment.TickCount64);   // a fresh start from the panel is not "again soon after"
                 }
                 else if (safe) Log($"Roda ended unexpectedly (exit code 0x{code:X8}) again soon after: starting it in safe mode.");
@@ -317,6 +347,14 @@ namespace Roda
                     : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + Program.AfterErrorArgument;
                 if (!StartRoda(args)) return 0;
             }
+        }
+
+        /// <summary>1807A: Roda ended without tidying up and no new Roda takes over (one that restarted itself keeps
+        /// Explorer's taskbar hidden, and its own note holds the setting): give the taskbar its setting back.</summary>
+        private static void PutBackAfterRoda()
+        {
+            if (TaskbarNote.PutBackAfterCrash()) Log("Explorer's taskbar setting put back after Roda's unexpected end.");
+            if (Roda.ActionCentre.NightLightService.PutBackAfterCrash()) Log("Night light: the screens' normal colours put back after Roda's unexpected end.");
         }
 
         private static bool SessionIsEnding => GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
@@ -346,17 +384,24 @@ namespace Roda
 
         /// <summary>Waits until the watched Roda ends. Every few seconds it asks Roda's windows for an answer (card 2827):
         /// a Roda that has not answered for about twenty seconds, outside its first minute, is ended with
-        /// ExitCodes.Hung, which the rule counts as any other unexpected end.</summary>
-        private static void WaitForEnd(IntPtr shell, int pid)
+        /// ExitCodes.Hung, which the rule counts as any other unexpected end. A Roda that is to make way for Explorer and does
+        /// not end in time is ended too.</summary>
+        private static void WaitForEnd(IntPtr shell, int pid, ExplorerRequest explorer)
         {
             var watch = new HangWatch(Environment.TickCount64);
             while (WaitForSingleObject(shell, ProbeEveryMs) == WAIT_TIMEOUT)
             {
+                if (explorer.IsOverdue(Environment.TickCount64))
+                {
+                    Log($"Roda did not close within {ExplorerRequest.EndWithinMs / 1000} s to make way for Explorer: ended.");
+                    End(pid, IntentionalExitCode);
+                    return;
+                }
                 bool answered = HangProbe.Answers(pid, ProbeTimeoutMs, DesktopShown(), out string silent);
                 if (!watch.IsHung(answered, Environment.TickCount64)) continue;
                 Log($"Roda has not answered for {HangWatch.SilentLimitMs / 1000} s ({silent}): ended.");
                 SaveDump(pid);
-                End(pid, ExitCodes.Hung);
+                End(pid, explorer.IsMade ? IntentionalExitCode : ExitCodes.Hung);
                 WaitForSingleObject(shell, (uint)TakeOverWait.TotalMilliseconds);
                 return;
             }
@@ -420,12 +465,13 @@ namespace Roda
             CloseHandle(process);
         }
 
-        internal static void StartExplorer()
+        /// <summary>True when Explorer is the desktop afterwards.</summary>
+        internal static bool StartExplorer()
         {
             try
             {
                 // With no shell window, Explorer started without arguments becomes the shell (taskbar and desktop).
-                WindowsAppsHost.HandOver(() =>
+                return WindowsAppsHost.HandOver(() =>
                 {
                     using var p = Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false });
                 });
@@ -433,6 +479,7 @@ namespace Roda
             catch (Exception ex)
             {
                 Log($"Could not start Explorer: {ex.Message}");
+                return false;
             }
         }
 

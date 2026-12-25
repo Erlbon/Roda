@@ -255,6 +255,9 @@ namespace Roda
                     // an update is ready (3024A, desktop build).
                     // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<IRodaCommand, ExitRodaCommand>();
+#if !RODAPE
+                    services.AddSingleton<IRodaCommand, StartExplorerCommand>();   // 1859A
+#endif
                     services.AddSingleton<IRodaCommand, HibernateCommand>();
                     services.AddSingleton<IRodaCommand, LockCommand>();
                     services.AddSingleton<IRodaCommand, SwitchLightDarkCommand>();   // Roda addition (6 Dec 2026, 1887C)
