@@ -158,6 +158,7 @@
                                 <Style TargetType="ListViewItem">
                                     <Setter Property="Cursor" Value="Hand" />
                                     <Setter Property="ToolTip" Value="Click to connect" />
+                                    <Setter Property="AutomationProperties.ItemStatus" Value="{Binding Status}" />
                                     <EventSetter Event="PreviewMouseLeftButtonUp" Handler="NetworkItem_Click" />
                                     <EventSetter Event="KeyDown" Handler="NetworkItem_KeyDown" />
                                     <Setter Property="Template">

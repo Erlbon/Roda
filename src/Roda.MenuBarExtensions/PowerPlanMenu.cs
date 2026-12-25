@@ -235,6 +235,7 @@ namespace Roda.MenuBarExtensions
                 Edge(false);
                 step.MouseLeftButtonUp += (s, e) => pick(index);
                 IconFrame.MakeKeyboardButton(step, () => pick(index), labels[i], Edge);
+                AutomationProperties.SetItemStatus(step, i == current ? AutoTranslate.Text("Selected") : "");
                 var label = new TextBlock { Text = labels[i], FontSize = 12, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, i == current ? text : muted);
                 label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");

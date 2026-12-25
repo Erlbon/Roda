@@ -1,4 +1,5 @@
 // Roda addition (new file). Licensed under the Apache License 2.0.
+using Roda.Clock;
 using Roda.MenuBarExtensions;
 using System.Collections.Generic;
 using System.Linq;
@@ -739,10 +740,8 @@ namespace Roda.Network.Tests
             Assert.True(sleep.IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
         });
 
-        /// <summary>A flyout shows the radio's state each time it opens, and that must never work the radio. A person's flip does, also with a
-        /// screen reader, whose toggle raises no Click.</summary>
-        [Fact]
-        public void Showing_a_radios_state_never_works_it_and_a_screen_readers_toggle_does() => RailTrayTests.OnSta(() =>
+        /// <summary>The styles the network menu takes from the theme as it is made.</summary>
+        private static void MakeMenuStyles()
         {
             ResourceDictionary theme = (System.Windows.Application.Current ?? new System.Windows.Application()).Resources;
             theme["RodaMenuBarMainContainerStyle"] = new Style(typeof(Menu));
@@ -750,6 +749,14 @@ namespace Roda.Network.Tests
             theme["RodaCheckBox"] = new Style(typeof(CheckBox));
             theme["RodaPasswordBox"] = new Style(typeof(PasswordBox));
             theme["RodaTextBox"] = new Style(typeof(TextBox));
+        }
+
+        /// <summary>A flyout shows the radio's state each time it opens, and that must never work the radio. A person's flip does, also with a
+        /// screen reader, whose toggle raises no Click.</summary>
+        [Fact]
+        public void Showing_a_radios_state_never_works_it_and_a_screen_readers_toggle_does() => RailTrayTests.OnSta(() =>
+        {
+            MakeMenuStyles();
             var worked = new List<string>();   // counted here: this PC's radios are left alone
             var bluetooth = new BluetoothFlyout { SetRadio = on => { worked.Add("Bluetooth " + on); return new TaskCompletionSource<bool>().Task; } };
             var network = new NetworkMenu { SetAirplane = on => { worked.Add("airplane mode " + on); return true; } };
@@ -796,6 +803,77 @@ namespace Roda.Network.Tests
                 Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => VisualTreeHelper.GetChild(at, i)).SelectMany(c => Under(c).Prepend(c));
             Assert.Equal(new[] { "Columns: 2", "Expert view" }, Under(menu).Where(e => AutomationProperties.GetItemStatus(e) == "Selected").Select(AutomationProperties.GetName));
         });
+
+        private static string Said(AutomationPeer part) => (part.GetName() + " " + part.GetItemStatus()).Trim();
+
+        /// <summary>Only a dot, a colour or a sign in the text told which speaker, step or network is the one in use.</summary>
+        [Fact]
+        public void The_speaker_the_power_step_and_the_network_in_use_say_so_and_keep_their_own_names() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "nb_NO";
+            Roda.Common.Localization.AutoTranslate.Install();
+            try
+            {
+                static void LayOut(UIElement part)
+                {
+                    part.Measure(new Size(400, 400));
+                    part.Arrange(new Rect(0, 0, 400, 400));
+                    part.UpdateLayout();
+                    Pump();
+                }
+
+                // "Speakers" is a word of Roda's too
+                var speakers = new StackPanel { Children = { VolumeFlyout.SpeakerRow("Speakers", true, false, () => { }), VolumeFlyout.SpeakerRow("Headset", false, true, () => { }) } };
+                LayOut(speakers);
+                Assert.Equal(new[] { "Speakers Valgt", "Headset" }, speakers.Children.Cast<UIElement>().Select(row => Said(UIElementAutomationPeer.CreatePeerForElement(row))));
+
+                // the first two are lit, the second is the one in use
+                Grid steps = StepBars.Build(new[] { "5 min", "10 min", "20 min" }, new[] { "", "", "" }, 2, 1, 10, 4, i => { });
+                LayOut(steps);
+                Assert.Equal(new[] { "5 min", "10 min Valgt", "20 min" }, steps.Children.Cast<Grid>().Select(column => Said(UIElementAutomationPeer.CreatePeerForElement(column.Children[0]))));
+
+                MakeMenuStyles();
+                ListView networks = new NetworkMenu().lstNetworks;
+                ((Panel)networks.Parent).Children.Remove(networks);   // its menu's popup would show on the screen
+                networks.ItemsSource = new[] { new WifiNetwork { Ssid = "Home", Kind = WifiKind.Open, Signal = 80, Connected = true }, new WifiNetwork { Ssid = "Office", Kind = WifiKind.Open, Signal = 40 } };
+                using var window = new HwndSource(new HwndSourceParameters("networks", 400, 400) { ParentWindow = (System.IntPtr)(-3), WindowStyle = 0 }) { RootVisual = networks };
+                Pump();
+                List<AutomationPeer> rows = UIElementAutomationPeer.CreatePeerForElement(networks).GetChildren();
+                Assert.Equal(new[] { ("Home", "Valgt"), ("Office", "") }, rows.Select(row => (row.GetName().Split(',')[0], row.GetItemStatus())));
+            }
+            finally { Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US"; }
+        });
+
+        [Fact]
+        public void The_Tasks_window_says_which_group_it_shows() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            const BindingFlags inside = BindingFlags.Instance | BindingFlags.NonPublic;
+            var window = (Window)System.Activator.CreateInstance(typeof(Roda.MenuBar.TaskWindow), true);   // never shown, so it reads no tasks
+            var tiles = (Panel)typeof(Roda.MenuBar.TaskWindow).GetField("_tiles", inside).GetValue(window);
+            var row = (Panel)((ScrollViewer)tiles.Children[1]).Content;
+            Button[] groups = row.Children.OfType<Button>().Prepend((Button)tiles.Children[0]).Take(4).ToArray();
+            string Chosen() => string.Join(", ", groups.Select(g => Said(UIElementAutomationPeer.CreatePeerForElement(g))));
+
+            typeof(Roda.MenuBar.TaskWindow).GetMethod("Redraw", inside).Invoke(window, null);
+            Assert.Equal("Everything Selected, Your programs, Roda, Windows", Chosen());
+            groups[2].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Equal("Everything, Your programs, Roda Selected, Windows", Chosen());
+            window.Close();
+        });
+
+        [Fact]
+        public void The_clock_menus_face_lines_are_in_the_chosen_language()
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "nb_NO";
+            try
+            {
+                ClockCalendar hebrew = ClockCalendars.Get("Hebrew");
+                Assert.Equal("Rund urskive: av", MenuBarExtensions.Clock.FaceLine(ClockFace.Round, ClockPlace.Off, hebrew));
+                Assert.Equal("Dato i en annen kalender: i boksen (Hebraisk)", MenuBarExtensions.Clock.FaceLine(ClockFace.Calendar, ClockPlace.Box, hebrew));
+            }
+            finally { Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US"; }
+        }
 
         [Fact]
         public void Ssid_text()
