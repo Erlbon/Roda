@@ -4665,6 +4665,7 @@
   "Prompts to user to the specified file.": "Ber brukeren bekrefte sletting av den angitte filen.",
   "File path to delete": "Filbane som skal slettes",
   "Opens the Exit Roda window.": "Åpner vinduet Avslutt Roda.",
+  "Closes Roda and starts Explorer as the desktop until you sign out.": "Lukker Roda og starter Utforsker som skrivebord til du logger av.",
   "Hibernate": "Dvalemodus",
   "Hibernates the system.": "Setter systemet i dvalemodus.",
   "Lock": "Lås",
