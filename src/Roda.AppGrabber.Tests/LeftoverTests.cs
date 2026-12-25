@@ -445,6 +445,12 @@ namespace Roda.AppGrabber.Tests
             }
         }
 
+        private void AssertRefused(QuarantineItem item)
+        {
+            Assert.StartsWith("Nothing was deleted", _quarantine.DeleteForGood(item));
+            Assert.False(Directory.Exists(Path.Combine(item.Folder, "Deleting")));   // that would take Put back away
+        }
+
         [Fact]
         public void A_folder_in_use_is_not_deleted_and_can_still_be_put_back()
         {
@@ -453,7 +459,7 @@ namespace Roda.AppGrabber.Tests
             Assert.Null(_quarantine.Take(Find().Single()));
             QuarantineItem item = _quarantine.List().Single();
 
-            using (File.OpenRead(Path.Combine(item.Folder, "Folder", "below", "a file.txt"))) Assert.StartsWith("Nothing was deleted", _quarantine.DeleteForGood(item));
+            using (File.OpenRead(Path.Combine(item.Folder, "Folder", "below", "a file.txt"))) AssertRefused(item);
 
             Assert.Equal(item, _quarantine.List().Single());
             Assert.Null(_quarantine.PutBack(item));
@@ -476,7 +482,7 @@ namespace Roda.AppGrabber.Tests
             {
                 try
                 {
-                    Assert.StartsWith("Nothing was deleted", _quarantine.DeleteForGood(item));
+                    AssertRefused(item);
                     Assert.False(p.HasExited);
                 }
                 finally
@@ -507,7 +513,7 @@ namespace Roda.AppGrabber.Tests
                 at.SetAccessControl(rights);
             }
             Change("Folder", r => r.AddAccessRule(closed));
-            Assert.StartsWith("Nothing was deleted", _quarantine.DeleteForGood(item));
+            AssertRefused(item);
             Assert.True(File.Exists(Path.Combine(item.Folder, "Folder", "a file.txt")));
             Directory.Move(Path.Combine(item.Folder, "Folder"), Path.Combine(item.Folder, "Deleting"));   // as when Roda is ended on the way
 

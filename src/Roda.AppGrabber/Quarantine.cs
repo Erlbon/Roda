@@ -6,9 +6,9 @@
 // its dates and rights; what is in use cannot be renamed and stays. That is why it must be on the quarantine's own drive. A key
 // is deleted only after its record is on the disk and reads the same as the key. Nothing in here is deleted by itself.
 //
-// Delete for good (card 4318A) first renames Folder to Deleting, in one step. Windows refuses that while a file in it is open, but not
-// while a program in it runs, so each file is asked for too, and the name goes back when one cannot go. So Folder is always
-// whole, and Deleting is what a deletion that stopped has left. The record goes last.
+// Delete for good (card 4318A) first asks Windows for each file in Folder: a program that runs from it does not stop a rename. Only
+// when all can go is Folder renamed to Deleting, in one step. So Folder is whole, and Deleting is what a deletion that stopped has
+// left. The one exception: Roda ended by force in the middle of asking for a file can lose that file. The record goes last.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -209,12 +209,8 @@ namespace Roda.AppGrabber
             {
                 if (Directory.Exists(ContentOf(item.Folder)))
                 {
+                    if (!ForAll(LongDirectory(ContentOf(item.Folder)), LeftoverPlaces.CanDelete)) return nothingDeleted;
                     Directory.Move(ContentOf(item.Folder), deleting);
-                    if (!ForAll(LongDirectory(deleting), LeftoverPlaces.CanDelete))
-                    {
-                        Directory.Move(deleting, ContentOf(item.Folder));
-                        return nothingDeleted;
-                    }
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
