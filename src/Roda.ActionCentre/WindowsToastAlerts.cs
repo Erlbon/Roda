@@ -160,6 +160,7 @@ namespace Roda.ActionCentre
                 App = app?.DisplayInfo.DisplayName ?? ToastInfo.UnknownApp,
                 Title = texts.FirstOrDefault() ?? "",
                 Body = string.Join("\n", texts.Skip(1)),
+                Time = n.CreationTime.LocalDateTime,
             };
         }
 

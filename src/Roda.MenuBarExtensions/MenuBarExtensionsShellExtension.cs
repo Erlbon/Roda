@@ -35,7 +35,7 @@ namespace Roda.MenuBarExtensions
         }
 
 #if !RODAPE
-        private static string ScreenDesktopPath => System.IO.Path.Combine(RodaPaths.DataFolder, "screen-desktops.json");
+        public static string ScreenDesktopPath => System.IO.Path.Combine(RodaPaths.DataFolder, "screen-desktops.json");
 #endif
 
         public void Start()

@@ -83,6 +83,7 @@ namespace Roda.MenuBarExtensions
         public bool Available => _available;
         public int Percent => _percent;
         public bool Muted => _muted;
+        /// <summary>The name Windows or the person gave it; null when it has none.</summary>
         public string DefaultSpeakerName => _defaultName;
         public string DefaultSpeakerId => _defaultId;
 
@@ -172,7 +173,7 @@ namespace Roda.MenuBarExtensions
             {
                 def = _enum.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia);
                 _defaultId = def.GetId();
-                _defaultName = NameOf(def) ?? "Speakers";
+                _defaultName = NameOf(def);
                 _vol = Activate<IAudioEndpointVolume>(def);
                 _vol.RegisterControlChangeNotify(_sink);
                 _vol.GetMasterVolumeLevelScalar(out float v);
