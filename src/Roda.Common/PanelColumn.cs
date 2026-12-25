@@ -10,7 +10,7 @@ namespace Roda.Common
     /// 2360A: what opens from the menu bar's icons (right side: volume, Wi-Fi, keyboard, the screen grabber, the clock,
     /// the search box) and from the action centre takes the action centre's column: exactly its width (380 px), right
     /// edge to the screen's right edge, top under the menu bar (or under the item, inside the action centre).
-    /// Erlend: "they should not take more space than the action centre does. It needs to be aligned."
+    /// The owner: "they should not take more space than the action centre does. It needs to be aligned."
     /// </summary>
     public static class PanelColumn
     {
@@ -72,7 +72,7 @@ namespace Roda.Common
 
         private static bool OnRail(FrameworkElement target) => Rail != null && ReferenceEquals(Window.GetWindow(target), Rail);
 
-        /// <summary>3063 (14 Dec 2026, Erlend: "Be sure to have their menus open so that the rail is not disturbed"): on the
+        /// <summary>3063 (14 Dec 2026, the owner: "Be sure to have their menus open so that the rail is not disturbed"): on the
         /// rail's left, open or closed, the top level with the item, moved up when it would leave the screen. The rail
         /// stays free, so the next icon is one click away.</summary>
         private static CustomPopupPlacement[] BesideRail(FrameworkElement target, Size popupSize)

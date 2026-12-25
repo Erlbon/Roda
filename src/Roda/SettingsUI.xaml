@@ -804,8 +804,9 @@
                                   Style="{StaticResource SettingsSwitch}">
                             <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarMultiMon)}" />
                         </CheckBox>
-                        <!-- Roda addition (21 Dec 2026, 3931): the tick that used to be in the desktop list; shown only with a second screen, never in RodaPE -->
-                        <CheckBox IsChecked="{Binding Path=ScreenDesktops, Mode=OneWay}" Click="chkScreenDesktops_Click"
+                        <!-- Roda addition (21 Dec 2026, 3931): the tick that used to be in the desktop list; shown only with a second screen, never in RodaPE.
+                             With a Source of its own: a page has no DataContext for a moment when a card takes it over, and the box went off there, and the setting with it -->
+                        <CheckBox IsChecked="{Binding Path=ScreenDesktops, Source={x:Static Settings:Settings.Instance}, Mode=OneWay}" Checked="chkScreenDesktops_Changed" Unchecked="chkScreenDesktops_Changed"
                                   Name="chkScreenDesktops"
                                   Style="{StaticResource SettingsSwitch}">
                             <Label Content="A desktop for each screen" />
@@ -829,7 +830,7 @@
                                     <ColumnDefinition Width="56" />
                                 </Grid.ColumnDefinitions>
                                 <RadioButton GroupName="rdoMenuBarEdge" Name="radMenuBarEdgeTop" Grid.ColumnSpan="3" Margin="0,0,0,2"
-                                             Style="{StaticResource SettingsEdgeStrip}" Click="radMenuBarEdgeTop_Click"
+                                             Style="{StaticResource SettingsEdgeStrip}" Checked="radMenuBarEdgeTop_Checked"
                                              AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sSettings_PositionTop)}" />
                                 <Border Name="picPrograms" Grid.Row="1" Grid.Column="0" Margin="0,0,2,2" BorderThickness="1"
                                         BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarPanel}">
@@ -843,7 +844,7 @@
                                                Foreground="{DynamicResource RodaBarMuted}" />
                                 </Border>
                                 <RadioButton GroupName="rdoMenuBarEdge" Name="radMenuBarEdgeBottom" Grid.Row="2" Grid.ColumnSpan="3"
-                                             Style="{StaticResource SettingsEdgeStrip}" Click="radMenuBarEdgeBottom_Click"
+                                             Style="{StaticResource SettingsEdgeStrip}" Checked="radMenuBarEdgeBottom_Checked"
                                              AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sSettings_PositionBottom)}" />
                             </Grid>
                             <StackPanel VerticalAlignment="Center">
@@ -927,12 +928,12 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoDesktopIconSize"
                                          Name="radDesktopIconSize2"
-                                         Click="radDesktopIconSize2_Click">
+                                         Checked="radDesktopIconSize2_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_IconSizeLarge)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoDesktopIconSize"
                                          Name="radDesktopIconSize0"
-                                         Click="radDesktopIconSize0_Click">
+                                         Checked="radDesktopIconSize0_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_IconSizeSmall)}" />
                             </RadioButton>
                         </StackPanel>
@@ -945,17 +946,17 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoDesktopLabelPos"
                                          Name="radDesktopLabelPos0"
-                                         Click="radDesktopLabelPos0_Click">
+                                         Checked="radDesktopLabelPos0_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Desktop_LabelPositionRight)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoDesktopLabelPos"
                                          Name="radDesktopLabelPos1"
-                                         Click="radDesktopLabelPos1_Click">
+                                         Checked="radDesktopLabelPos1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Desktop_LabelPositionBottom)}" />
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>
-                    <!-- Roda change (6 Dec 2026, Erlend): the "dynamic desktop navigation toolbar" tick is gone with the toolbar -->
+                    <!-- Roda change (6 Dec 2026, the owner): the "dynamic desktop navigation toolbar" tick is gone with the toolbar -->
 
                     <StackPanel Name="rodaBackgroundSettingsStackPanel"
                                 Orientation="Vertical">
@@ -1011,7 +1012,7 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <!-- Roda change (5 Dec 2026, 1649A, Erlend): Cairo's video wallpaper panel is removed -->
+                        <!-- Roda change (5 Dec 2026, 1649A, the owner): Cairo's video wallpaper panel is removed -->
 
                     </StackPanel>
 
@@ -1053,17 +1054,17 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoTaskbarSize"
                                          Name="radTaskbarSize1"
-                                         Click="radTaskbarSize1_Click">
+                                         Checked="radTaskbarSize1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_IconSizeSmall)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarSize"
                                          Name="radTaskbarSize10"
-                                         Click="radTaskbarSize10_Click">
+                                         Checked="radTaskbarSize10_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_IconSizeMedium)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarSize"
                                          Name="radTaskbarSize0"
-                                         Click="radTaskbarSize0_Click">
+                                         Checked="radTaskbarSize0_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_IconSizeLarge)}" />
                             </RadioButton>
                         </StackPanel>
@@ -1077,12 +1078,12 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoTaskbarPos"
                                          Name="radTaskbarPosTop"
-                                         Click="radTaskbarPosTop_Click">
+                                         Checked="radTaskbarPosTop_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_PositionTop)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarPos"
                                          Name="radTaskbarPosBottom"
-                                         Click="radTaskbarPosBottom_Click">
+                                         Checked="radTaskbarPosBottom_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_PositionBottom)}" />
                             </RadioButton>
                         </StackPanel>
@@ -1096,17 +1097,17 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoTaskbarMode"
                                          Name="radTaskbarMode0"
-                                         Click="radTaskbarMode0_Click">
+                                         Checked="radTaskbarMode0_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeAppBar)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarMode"
                                          Name="radTaskbarMode1"
-                                         Click="radTaskbarMode1_Click">
+                                         Checked="radTaskbarMode1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeOverlap)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarMode"
                                          Name="radTaskbarMode2"
-                                         Click="radTaskbarMode2_Click">
+                                         Checked="radTaskbarMode2_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeAutoHide)}" />
                             </RadioButton>
                         </StackPanel>
@@ -1179,17 +1180,17 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoTaskbarGrouping"
                                          Name="radTaskbarGrouping0"
-                                         Click="radTaskbarGrouping0_Click">
+                                         Checked="radTaskbarGrouping0_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_GroupByProgramsMenuCategory)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarGrouping"
                                          Name="radTaskbarGrouping1"
-                                         Click="radTaskbarGrouping1_Click">
+                                         Checked="radTaskbarGrouping1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_GroupByApplication)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarGrouping"
                                          Name="radTaskbarGrouping2"
-                                         Click="radTaskbarGrouping2_Click">
+                                         Checked="radTaskbarGrouping2_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_GroupByApplicationCombined)}" />
                             </RadioButton>
                         </StackPanel>
@@ -1204,17 +1205,17 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoTaskbarMultiMonMode"
                                          Name="radTaskbarMultiMonMode0"
-                                         Click="radTaskbarMultiMonMode0_Click">
+                                         Checked="radTaskbarMultiMonMode0_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_MultiMonMode_All)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarMultiMonMode"
                                          Name="radTaskbarMultiMonMode1"
-                                         Click="radTaskbarMultiMonMode1_Click">
+                                         Checked="radTaskbarMultiMonMode1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_MultiMonMode_PerMonitor)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarMultiMonMode"
                                          Name="radTaskbarMultiMonMode2"
-                                         Click="radTaskbarMultiMonMode2_Click">
+                                         Checked="radTaskbarMultiMonMode2_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_MultiMonMode_Primary)}" />
                             </RadioButton>
                         </StackPanel>
@@ -1230,12 +1231,12 @@
                         <StackPanel Orientation="Vertical">
                             <RadioButton GroupName="rdoTaskbarMiddleClick"
                                          Name="radTaskbarMiddleClick0"
-                                         Click="radTaskbarMiddleClick0_Click">
+                                         Checked="radTaskbarMiddleClick0_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_MiddleClickNewWindow)}" />
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarMiddleClick"
                                          Name="radTaskbarMiddleClick1"
-                                         Click="radTaskbarMiddleClick1_Click">
+                                         Checked="radTaskbarMiddleClick1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_MiddleClickCloseWindow)}" />
                             </RadioButton>
                         </StackPanel>
@@ -1368,17 +1369,17 @@
                             <StackPanel Orientation="Vertical">
                                 <RadioButton GroupName="rdoTrayMode"
                                              Name="radTrayMode0"
-                                             Click="radTrayMode0_Click">
+                                             Checked="radTrayMode0_Checked">
                                     <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ShowNotifyIconsCollapsed)}" />
                                 </RadioButton>
                                 <RadioButton GroupName="rdoTrayMode"
                                              Name="radTrayMode1"
-                                             Click="radTrayMode1_Click">
+                                             Checked="radTrayMode1_Checked">
                                     <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ShowNotifyIconsAlways)}" />
                                 </RadioButton>
                             </StackPanel>
                         </StackPanel>
-                        <!-- 13 Dec 2026 (Erlend): the programs' icons without their colours, on the menu bar or the rail -->
+                        <!-- 13 Dec 2026 (the owner): the programs' icons without their colours, on the menu bar or the rail -->
                         <CheckBox IsChecked="{Binding Path=GreyTrayIcons, UpdateSourceTrigger=PropertyChanged}"
                                   Name="chkGreyTrayIcons">
                             <Label Content="Show the program icons in grey" />

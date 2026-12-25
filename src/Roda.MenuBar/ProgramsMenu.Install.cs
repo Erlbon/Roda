@@ -50,6 +50,16 @@ namespace Roda.MenuBar
             OnPress(tglOpenOnly, () => Flip(tglOpenOnly));
             OnPress(tglClassic, () => TickTier("classic"));
             OnPress(tglChoice, () => TickTier("choice"));
+            // OnPress wires Click for a Button only: on these ToggleButtons Space and a screen reader's toggle act through Checked and Unchecked
+            RoutedEventHandler openOnly = (s, e) => { if (!_settingTicks) RebuildGroups(); };
+            tglOpenOnly.Checked += openOnly;
+            tglOpenOnly.Unchecked += openOnly;
+            foreach ((ToggleButton button, string stamp) in new[] { (tglClassic, "classic"), (tglChoice, "choice") })
+            {
+                RoutedEventHandler tier = (s, e) => { if (!_settingTicks) TickTier(stamp); };
+                button.Checked += tier;
+                button.Unchecked += tier;
+            }
             // like edit mode, it ends when the menu closes, unless programs are being installed (their window takes the keyboard)
             IsVisibleChanged += (s, e) =>
             {
@@ -57,9 +67,13 @@ namespace Roda.MenuBar
             };
         }
 
+        private bool _settingTicks;   // set while the code ticks the three buttons itself: that must not work them again
+
         private void Flip(ToggleButton button)
         {
+            _settingTicks = true;
             button.IsChecked = button.IsChecked != true;
+            _settingTicks = false;
             RebuildGroups();
         }
 
@@ -72,7 +86,9 @@ namespace Roda.MenuBar
             ShowPage();
             SetInstalling(programsScroller, true);
             topList.ItemTemplate = (DataTemplate)FindResource("OfferTileTemplate");
+            _settingTicks = true;
             tglOpenOnly.IsChecked = false;
+            _settingTicks = false;
             _installStatus = "";
             txtSearch.Text = "";
             try
@@ -283,7 +299,9 @@ namespace Roda.MenuBar
             {
                 List<ProgramOffer> rows = InTier(stamp);
                 button.IsEnabled = rows.Count > 0;
+                _settingTicks = true;
                 button.IsChecked = rows.Count > 0 && rows.All(o => o.IsTicked);
+                _settingTicks = false;
             }
             txtInstallStatus.Text = _installStatus.ReplaceLineEndings(" ");
             txtInstallStatus.ToolTip = _installStatus.Length > 0 ? _installStatus : null;

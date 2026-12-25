@@ -74,7 +74,7 @@ namespace Roda.DynamicDesktop
             setBackground(waitBriefly: true);
 
             _settings.PropertyChanged += Settings_PropertyChanged;
-            // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper, so nothing to pause for full-screen programs
+            // Roda change (5 Dec 2026, 1649A, the owner): no video wallpaper, so nothing to pause for full-screen programs
         }
 
         private void SetupPostInit()
@@ -383,9 +383,9 @@ namespace Roda.DynamicDesktop
             {
                 case "imageWallpaper":
                     return GetRodaBackgroundBrush_Image(area);
-                // RodaPE change (5 Dec 2026, Erlend): the Bing picture of the day is removed from both builds; a saved
+                // RodaPE change (5 Dec 2026, the owner): the Bing picture of the day is removed from both builds; a saved
                 // "bingWallpaper" falls through to the Windows background.
-                // Roda change (5 Dec 2026, 1649A, Erlend): Cairo's video wallpaper is removed too; a saved
+                // Roda change (5 Dec 2026, 1649A, the owner): Cairo's video wallpaper is removed too; a saved
                 // "cairoVideoWallpaper" also falls through to the Windows background.
                 case "colorWallpaper":
                     return GetRodaBackgroundBrush_Color();

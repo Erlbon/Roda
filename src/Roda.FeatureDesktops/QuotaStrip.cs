@@ -1,7 +1,7 @@
-// Roda addition (new file, 12 Dec 2026; card 2751A, Erlend's answer A of 12 Dec 2026 and the placement he picked from the
+// Roda addition (new file, 12 Dec 2026; card 2751A, the owner's answer A of 12 Dec 2026 and the placement he picked from the
 // mockups: "A, on the bar"). Licensed under the Apache License 2.0.
 // The Code room's quota strip, drawn on the right of the room's bar, before the layout button:
-//   5 h  [bar] 45%      (two rows beneath each other, 12 Dec 2026: Erlend, "make the 5h and weekly quota stand
+//   5 h  [bar] 45%      (two rows beneath each other, 12 Dec 2026: the owner, "make the 5h and weekly quota stand
 //   Week [bar] 27%       beneath each other. We can spend two lines on each bar"; dim, with "read 3 h ago" to the
 //                        right of both rows, when the reading is old)
 //   Quota unknown        (dim, when there is no reading)

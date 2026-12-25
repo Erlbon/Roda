@@ -1,10 +1,10 @@
-// Roda addition (new file, 13 Dec 2026, 3000A as Erlend changed it, and 3003A). Licensed under the Apache License 2.0,
+// Roda addition (new file, 13 Dec 2026, 3000A as the owner changed it, and 3003A). Licensed under the Apache License 2.0,
 // like the rest of this tree.
 // 18 Dec 2026 (3840A-3845A): the boxes are a list in the settings (FilesMenuList); the Edit button on the top line moves,
 // takes off and adds them. The text below is the standard four.
 // The Files menu (the Places menu before 3003A): a line on top to find any file, with This PC beside it; under it, in
 // boxes side by side, Recent (the newest files of all your folders) and Downloads, Documents and Desktop, each with its
-// subfolders and their size and its newest files. Music, Pictures and Videos get no box (Erlend: "generally not used
+// subfolders and their size and its newest files. Music, Pictures and Videos get no box (the owner: "generally not used
 // much, if at all"); their files still come up in Recent. Home, Program Files and the Recycle Bin are gone (the bin
 // cannot take a drop in a menu). Nothing waits: the folders' tops are read with a time limit (as 2833 B5), the sizes
 // and Recent by a walk in the background, and the menu shows them as soon as they are in.

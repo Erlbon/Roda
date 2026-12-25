@@ -229,7 +229,9 @@ namespace Roda.ActionCentre
             SearchPill.Visibility = If(drawer || (store?.Stage == StoreStage.Ready && !page));
             GetAppsButton.Visibility = If(store == null);
             StoreByItself.Visibility = If(store?.Stage is StoreStage.NoList or StoreStage.Ready);
+            _showingByItself = true;
             StoreByItself.IsChecked = _android?.UpdatesByItself;
+            _showingByItself = false;
         }
 
         private FrameworkElement IconFor(AndroidTile app, double size) => IconFor(app.Icon, AndroidDrawer.Letter(app), size);

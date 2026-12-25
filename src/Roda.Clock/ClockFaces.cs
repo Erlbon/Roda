@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Roda.Clock
 {
-    /// <summary>The faces (1907C, Erlend's picks, 1915B): each a formula from the time of day.</summary>
+    /// <summary>The faces (1907C, the owner's picks, 1915B): each a formula from the time of day.</summary>
     public static class ClockFaces
     {
         /// <summary>Swatch Internet Time: Biel Mean Time (UTC+1, no summer time), the day in 1000 beats, "@000"-"@999".</summary>

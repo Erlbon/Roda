@@ -179,7 +179,7 @@ namespace Roda.Search.Shell
             return row;
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Also add volume control. Vol 0 mutes, Vol 100 is full"): "vol 40"
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Also add volume control. Vol 0 mutes, Vol 100 is full"): "vol 40"
         // sets the speaker to 40 %, "vol 0" mutes it. Chosen, so Enter does it.
         private void VolumeRow(string text)
         {
@@ -212,7 +212,7 @@ namespace Roda.Search.Shell
             catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not set the volume: {ex.Message}"); }
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Screen brightness can also go here"): "bri 60" sets every screen
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Screen brightness can also go here"): "bri 60" sets every screen
         // that allows it to 60 %. Chosen, so Enter does it.
         private void BrightnessRow(string text)
         {
@@ -246,7 +246,7 @@ namespace Roda.Search.Shell
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "And airplane mode"): "airplane mode" switches it, "airplane on"
+        // Roda addition (11 Dec 2026, 1629B; the owner: "And airplane mode"): "airplane mode" switches it, "airplane on"
         // and "airplane off" turn it that way. Not in RodaPE (no radios to speak of, and no Settings app).
         private void AirplaneRow(string text)
         {
@@ -275,7 +275,7 @@ namespace Roda.Search.Shell
                 ShellHelper.StartProcess("ms-settings:network-airplanemode");   // Windows' own switch, then
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add Wi-Fi and Bluetooth on/off too"): "wifi off", "bluetooth on".
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Add Wi-Fi and Bluetooth on/off too"): "wifi off", "bluetooth on".
         // Not in RodaPE (no Windows radio switches there).
         private void RadioRow(string text)
         {
@@ -311,7 +311,7 @@ namespace Roda.Search.Shell
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add dark mode on/off too"): "dark mode" switches it, "dark mode on"
+        // Roda addition (11 Dec 2026, 1629B; the owner: "Add dark mode on/off too"): "dark mode" switches it, "dark mode on"
         // and "dark mode off" turn it that way. It is Roda's light/dark switch: Windows and Roda's theme go together.
         private void DarkModeRow(string text)
         {
@@ -465,7 +465,7 @@ namespace Roda.Search.Shell
                 ShellLogger.Warning($"{_logName}: could not copy because the clipboard stayed busy.");
         }
 
-        // Roda addition (11 Dec 2026, 1629B; Erlend: "add switching to open windows by name"): open windows whose
+        // Roda addition (11 Dec 2026, 1629B; the owner: "add switching to open windows by name"): open windows whose
         // title or program name holds every word, the one used last first, as many as there are program rows. The
         // first is chosen, so Enter switches to it (to its desktop first if it is on another).
         private List<Roda.ActionCentre.OpenWindow> FindWindows(string text)
@@ -628,7 +628,7 @@ namespace Roda.Search.Shell
             WebRow(text);
         }
 
-        // Roda addition (11 Dec 2026, 1629B): the last row searches the web for the text, in the browser. Bing (Erlend:
+        // Roda addition (11 Dec 2026, 1629B): the last row searches the web for the text, in the browser. Bing (the owner:
         // "Might as well use straight bing"). Not for a sum or a clock command, which are answered here, and not in the
         // PE, which has no browser to open it in.
         private const string WebSearchAddress = "https://www.bing.com/search?q=";
@@ -806,7 +806,7 @@ namespace Roda.Search.Shell
                 case SearchRowKind.Clock:
                     _close();
                     RunClockRequest((ClockRequest)row.Payload);
-                    _input.Text = "";   // done; a file search keeps its text (Erlend, 6 Dec 2026)
+                    _input.Text = "";   // done; a file search keeps its text (the owner, 6 Dec 2026)
                     break;
 
                 case SearchRowKind.Machine:

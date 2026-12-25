@@ -11,7 +11,7 @@ using Roda.FeatureDesktops;
 namespace Roda.MenuBarExtensions
 {
     /// <summary>
-    /// The tray list (3707A, Erlend 17 Dec 2026: "We needed to show all icons at one place there, but as long as the icons
+    /// The tray list (3707A, the owner 17 Dec 2026: "We needed to show all icons at one place there, but as long as the icons
     /// are at ONE screen, they do not have to be at the main rail"): every program icon in one popup, each working as on
     /// the rail, with a tick to put it on the rail and a room it belongs to (3700A: that room's bar then shows it, and
     /// the main places do not). Windows' doubles of Roda's own items are left out.

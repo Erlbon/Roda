@@ -515,13 +515,15 @@ namespace Roda
             var all = new StackPanel();
             var timed = new CheckBox { Content = Text("Only at set hours"), IsChecked = area.Timed, Margin = new Thickness(0, 3, 0, 3) };
             timed.SetResourceReference(ForegroundProperty, "MenuItemForeground");
-            timed.Click += (s, e) =>
+            RoutedEventHandler timedChanged = (s, e) =>
             {
                 area.Timed = timed.IsChecked == true;
                 area.AwakeUntil = null;
                 _model.AreaChanged();
                 redraw();
             };
+            timed.Checked += timedChanged;
+            timed.Unchecked += timedChanged;
             all.Children.Add(timed);
             if (!area.Timed) return all;
 
@@ -686,7 +688,9 @@ namespace Roda
                     var tick = new CheckBox { Content = words, IsChecked = area.Accounts.Contains(a.Id), Margin = new Thickness(0, 3, 0, 3) };
                     tick.SetResourceReference(ForegroundProperty, "MenuItemForeground");
                     System.Windows.Automation.AutomationProperties.SetName(tick, full);
-                    tick.Click += (s, e) => { _model.PutInArea(a.Id, tick.IsChecked == true ? area : null); Settings(); };
+                    RoutedEventHandler tickChanged = (s, e) => { _model.PutInArea(a.Id, tick.IsChecked == true ? area : null); Settings(); };
+                    tick.Checked += tickChanged;
+                    tick.Unchecked += tickChanged;
                     settings.Children.Add(tick);
                 }
                 if (_model.Accounts.Count == 0) settings.Children.Add(Muted(Text("No account yet. Add one in Settings."), 13));
@@ -2787,7 +2791,8 @@ namespace Roda
             var advanced = new StackPanel { Visibility = Visibility.Collapsed };
             var more = new CheckBox { Content = Text("Advanced settings"), Margin = new Thickness(0, 0, 0, 8) };
             more.SetResourceReference(ForegroundProperty, "MenuItemForeground");
-            more.Click += (s, e) => advanced.Visibility = more.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            more.Checked += (s, e) => advanced.Visibility = Visibility.Visible;   // not Click: a screen reader's toggle raises none
+            more.Unchecked += (s, e) => advanced.Visibility = Visibility.Collapsed;
             var settings = new List<(SomeRoomModel.Setting Setting, FrameworkElement Box, Func<object> Read)>();
             void Settings()
             {
@@ -2985,7 +2990,8 @@ namespace Roda
             var advanced = new StackPanel { Visibility = Visibility.Collapsed };
             var more = new CheckBox { Content = Text("Advanced settings"), Margin = new Thickness(0, 0, 0, 8), Visibility = Visibility.Collapsed };
             more.SetResourceReference(ForegroundProperty, "MenuItemForeground");
-            more.Click += (s, e) => advanced.Visibility = more.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            more.Checked += (s, e) => advanced.Visibility = Visibility.Visible;
+            more.Unchecked += (s, e) => advanced.Visibility = Visibility.Collapsed;
             panel.Children.Add(common);
             panel.Children.Add(more);
             panel.Children.Add(advanced);

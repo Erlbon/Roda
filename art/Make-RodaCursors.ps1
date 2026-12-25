@@ -1,5 +1,5 @@
 <#
-  Make-RodaCursors.ps1 - Roda's mouse cursors, with the rolling wagon wheel (Erlend 11 Dec 2026; mockup 7). Writes
+  Make-RodaCursors.ps1 - Roda's mouse cursors, with the rolling wagon wheel (the owner 11 Dec 2026; mockup 7). Writes
     src\Roda\Cursors\<colour>-<theme>\*.cur and *.ani   colour AmberBorder (mockup B) or AmberBody (mockup C); theme Light or Dark
   Files carry Windows' own cursor names (HKCU\Control Panel\Cursors). The five built on the arrow come in two arrows,
   as WheelDrop-<name> and FatArrow-<name>; the other twelve are shared. Each holds 32, 48 and 64 px.

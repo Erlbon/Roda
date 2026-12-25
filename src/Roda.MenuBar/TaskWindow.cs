@@ -521,7 +521,7 @@ namespace Roda.MenuBar
                 {
                     TaskColumn column = c;
                     var item = new MenuItem { Header = _headers[column], IsCheckable = true, IsChecked = _shown.Contains(column) };
-                    item.Click += (a, b) => { if (item.IsChecked) _shown.Add(column); else _shown.Remove(column); ApplyColumns(); };
+                    item.OnTick(() => { if (item.IsChecked) _shown.Add(column); else _shown.Remove(column); ApplyColumns(); });
                     menu.Items.Add(item);
                 }
                 menu.IsOpen = true;

@@ -113,7 +113,7 @@ namespace Roda.Common
             Changed?.Invoke();
         }
 
-        /// <summary>21 Dec 2026 (Erlend: the clock takes "as much width as the system panel in unfolded setting"): over the
+        /// <summary>21 Dec 2026 (the owner: the clock takes "as much width as the system panel in unfolded setting"): over the
         /// open panel the time's plate is as wide as the panel, where the bar has the room.</summary>
         public static bool ClockSpansPanel { get; private set; }
 
@@ -202,7 +202,7 @@ namespace Roda.Common
         /// (it closed the panel and dropped the pin).</summary>
         public static bool BellKeepsOpen(bool open, bool pinned) => open && pinned;
 
-        /// <summary>23 Dec 2026 (Erlend: "we should be able to pin it closed"): the pin is in when it holds the panel as it
+        /// <summary>23 Dec 2026 (the owner: "we should be able to pin it closed"): the pin is in when it holds the panel as it
         /// is now. A panel pinned closed can still be opened by the bell or its key; the pin is out until it closes.</summary>
         public static bool PinIsIn(bool open, bool pinned, bool pinnedClosed) => pinned || (pinnedClosed && !open);
 

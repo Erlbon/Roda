@@ -1,4 +1,4 @@
-﻿// Roda addition (12 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree. Erlend: "We are
+﻿// Roda addition (12 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree. The owner: "We are
 // going to build a second set." The icons are named resources, each a DataTemplate; a set is a resource dictionary of
 // them. The thin set (Icons/Thin.xaml) lies underneath, so a set may draw some icons and leave the rest, and a set
 // that is missing or broken leaves Roda with its icons. The coloured set is built in beside the thin one, with a second

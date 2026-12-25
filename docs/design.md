@@ -184,7 +184,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Clock window | A window, centre of the screen | The time on the bar and the panel's clock as they look, with what each shows beside them (Off, Block, Both) and the time format | A click on the time, then "Roda clock"; the other choice there is Windows' date and time. A right click has the four copy lines | 3100 |
 | Status panel | Right side, full height, under the menu bar (3890C) | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned | 2534A, 2613A, 1795A |
 | Program panel | Left side | Decided: a launcher only, with pinned favourites, all programs A to Z, search, folders (2596A). Built today: pinned programs, then open ones with their windows (1798A, 1816A). Rooms as tabs (Android) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
-| Window bar | Bottom | One button per open window, on the screen where the window is | Always there. Resting on a button half a second shows that window's live picture above it (desktop build) | 2536A, 3260A, 3261A |
+| Window bar | Bottom | One button per open window, on the screen where the window is | Always there. Resting on a button half a second shows that window's live picture above it (desktop build), with previous, play or pause, and next under it when its program plays music or video | 2536A, 3260A, 3261A, 4265A |
 | Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
 | Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
 | Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
@@ -412,6 +412,11 @@ icon are not read (`BarTextsTests` takes them for a name all the same), so such 
 Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
+Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line
+through `MenuTick.OnTick`, never on `Click`: a screen reader's own toggle raises none (4281, 4290). Code that shows a state
+raises them too, so set the tick before the handlers are attached, or under a flag: opening a window changes nothing.
+A tick that is bound and does work gets a `Source` of its own: a page loses its DataContext when a settings card takes it over.
+`ScreenReaderTests` fails when something with a tick works on `Click`, or is bound without one.
 
 **Speed.** An idle Roda stays under the limit in ROADMAP 3af (2698A): 80 UI-thread wake-ups a second, 100 for all
 threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel open. Measured with the wake-up counter
@@ -421,7 +426,7 @@ threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel ope
 
 RodaPE keeps its own bars: no desktop button in the middle, no status column, RodaPE's About menu in place of Places
 (3ab, 3t). Window buttons show the file name (2592A). Bars stay solid (no see-through), no menu shadows (1890B), and the
-brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A).
+brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A). What has a tick is the same code in both builds (4290).
 
 ---
 
@@ -467,7 +472,7 @@ the review section or card that raised it.
 3. Words through the tables; no `+` (section 7)?
 4. Sizes and colours from the theme keys and constants in sections 4 and 5, not new literals?
 5. Every state in section 6 handled: rest, hover, open, active, disabled?
-6. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
+6. A screen-reader name on every new button, a visible button for every action, no tick that works on `Click` (sections 1 and 9)?
 7. No new timer at 500 ms or faster while idle (section 9)?
 8. RodaPE left as it is, or the difference written in section 10?
 9. Does it use anything another company owns: a name, a logo, a registered design, its icons, wallpapers, cursors,

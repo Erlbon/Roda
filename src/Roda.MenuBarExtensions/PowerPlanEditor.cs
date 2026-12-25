@@ -3,7 +3,7 @@
 // Left: the plans, and at the foot of the list a switch between two views of the chosen plan: Simple (3832B, the three idle
 // timers as stepped bars: turn off the screen, sleep, hibernate) and All settings (3832C, every setting Windows has, with a
 // search, the filters Visible / All / Hidden / Modified, groups that fold, plugged in and on battery, and a reset). A PC
-// without a battery shows plugged in only. Duplicate and Delete are not in it (3832, Erlend: the switch takes their place).
+// without a battery shows plugged in only. Duplicate and Delete are not in it (3832, the owner: the switch takes their place).
 
 using Roda.Common;
 using Roda.Common.Localization;

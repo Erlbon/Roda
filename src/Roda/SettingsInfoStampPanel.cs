@@ -37,7 +37,8 @@ namespace Roda
                 ToolTip = "The host name, network addresses, Windows, uptime, disks and more, kept up to date. Right-click the stamp to copy from it.",
                 IsChecked = _settings.InfoStampOn == true,
             };
-            on.Click += (s, e) => _settings.InfoStampOn = on.IsChecked == true;
+            on.Checked += (s, e) => _settings.InfoStampOn = true;   // not Click: a screen reader's toggle raises none
+            on.Unchecked += (s, e) => _settings.InfoStampOn = false;
             pnlInfoStamp.Children.Add(on);
 
             _stampDetails = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(20, 0, 0, 0) };
@@ -100,7 +101,9 @@ namespace Roda
                     ToolTip = device,
                     IsChecked = StampPlacement.ShowOn(device, s.Primary, _settings.InfoStampScreens),
                 };
-                box.Click += (o, e) => _settings.InfoStampScreens = StampPlacement.WithScreen(_settings.InfoStampScreens, all, device, box.IsChecked == true);
+                RoutedEventHandler changed = (o, e) => _settings.InfoStampScreens = StampPlacement.WithScreen(_settings.InfoStampScreens, all, device, box.IsChecked == true);
+                box.Checked += changed;
+                box.Unchecked += changed;
                 list.Children.Add(box);
             }
             row.Children.Add(list);
@@ -120,6 +123,7 @@ namespace Roda
 
             void syncGroups()
             {
+                _loadingStamp = true;   // the ticks follow the setting here; only a tick taken by the user writes it
                 var hidden = StampRows.HiddenKinds(_settings.InfoStampHiddenRows);
                 foreach (var kv in kindBoxes) kv.Value.IsChecked = !hidden.Contains(kv.Key);
                 foreach (var kv in groupBoxes)
@@ -128,18 +132,22 @@ namespace Roda
                     int on = keys.Count(k => !hidden.Contains(k));
                     kv.Value.IsChecked = on == keys.Count ? true : on == 0 ? false : (bool?)null;
                 }
+                _loadingStamp = false;
             }
 
             CheckBox kindBox(StampKind kind, double indent)
             {
                 string key = kind.Key;
                 var box = new CheckBox { Content = new Label { Content = kind.Name }, MinWidth = 240, Margin = new Thickness(indent, 0, 0, 0) };
-                box.Click += (o, e) =>
+                RoutedEventHandler changed = (o, e) =>
                 {
+                    if (_loadingStamp) return;
                     string next = StampRows.WithKind(_settings.InfoStampHiddenRows, key, box.IsChecked == true);
                     _settings.InfoStampHiddenRows = next.Length == 0 ? null : next;
                     syncGroups();
                 };
+                box.Checked += changed;
+                box.Unchecked += changed;
                 kindBoxes[key] = box;
                 return box;
             }
@@ -152,14 +160,17 @@ namespace Roda
                 var kinds = StampRows.Kinds.Where(k => k.Group == group && (!StampPanelPe || k.InPe)).ToList();
                 if (kinds.Count == 0) continue;
                 var groupBox = new CheckBox { Content = new Label { Content = group, FontWeight = FontWeights.SemiBold }, MinWidth = 240 };
-                groupBox.Click += (o, e) =>
+                RoutedEventHandler changed = (o, e) =>
                 {
+                    if (_loadingStamp) return;
                     // a click on a half-ticked group ticks all its rows on
                     bool show = groupBox.IsChecked != false;
                     string next = StampRows.WithKinds(_settings.InfoStampHiddenRows, kinds.Select(k => k.Key), show);
                     _settings.InfoStampHiddenRows = next.Length == 0 ? null : next;
                     syncGroups();
                 };
+                groupBox.Checked += changed;
+                groupBox.Unchecked += changed;
                 groupBoxes[group] = groupBox;
                 columns.Children.Add(groupBox);
                 foreach (StampKind kind in kinds) columns.Children.Add(kindBox(kind, 20));

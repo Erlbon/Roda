@@ -755,8 +755,8 @@ namespace Roda.Network.Tests
         public void A_connection_name_cannot_end_the_elevated_PowerShell_string_early()
         {
             Assert.Equal("'Home'", NetworkService.PsLiteral("Home"));
-            Assert.Equal("'Erlend''s'", NetworkService.PsLiteral("Erlend's"));
-            Assert.Equal("'Erlend’’s LAN'", NetworkService.PsLiteral("Erlend’s LAN"));
+            Assert.Equal("'Owner''s'", NetworkService.PsLiteral("Owner's"));
+            Assert.Equal("'Owner’’s LAN'", NetworkService.PsLiteral("Owner’s LAN"));
             Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
         }
 

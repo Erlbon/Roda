@@ -13,7 +13,7 @@ namespace Roda.Settings.Tests
     {
         private const string Folder = @"C:\Roda\Cursors";
 
-        // Erlend's own: "Windows Black", with an empty hand and two values that name %SystemRoot%
+        // The owner's own: "Windows Black", with an empty hand and two values that name %SystemRoot%
         private static List<CursorValue> Own() => CursorSets.Names.Select(n => new CursorValue
         {
             Name = n,

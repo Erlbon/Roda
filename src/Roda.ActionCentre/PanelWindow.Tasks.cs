@@ -138,7 +138,7 @@ namespace Roda.ActionCentre
             DockPanel.SetDock(ring, Dock.Left);
             row.Children.Add(ring);
 
-            // the remove sign at the row's end (Erlend, 10 Dec 2026: "an option to remove tasks"): shown while the
+            // the remove sign at the row's end (the owner, 10 Dec 2026: "an option to remove tasks"): shown while the
             // pointer is on the row, so the list stays quiet; the hint line under the list offers Undo
             var remove = new Button
             {

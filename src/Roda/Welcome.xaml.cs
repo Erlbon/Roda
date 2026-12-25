@@ -87,7 +87,8 @@ namespace Roda
         private void AddSunClockLine()
         {
             chkBarsFollowDay.IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, EnvironmentHelper.IsAppRunningAsShell);
-            chkBarsFollowDay.Click += (s, e) => _settings.BarsFollowDay = chkBarsFollowDay.IsChecked == true;
+            chkBarsFollowDay.Checked += (s, e) => _settings.BarsFollowDay = true;
+            chkBarsFollowDay.Unchecked += (s, e) => _settings.BarsFollowDay = false;
         }
 
         /// <summary>
@@ -98,7 +99,8 @@ namespace Roda
         {
             bool shell = EnvironmentHelper.IsAppRunningAsShell;
             chkWheelWallpaper.IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell);
-            chkWheelWallpaper.Click += (s, e) => _settings.WheelWallpaper = chkWheelWallpaper.IsChecked == true;
+            chkWheelWallpaper.Checked += (s, e) => _settings.WheelWallpaper = true;
+            chkWheelWallpaper.Unchecked += (s, e) => _settings.WheelWallpaper = false;
             txtWheelNote.Text = shell ? DisplayString.sSetup_WheelShell : DisplayString.sSetup_WheelBeside;
 #if !RODAPE
             AddGetWallpapers();

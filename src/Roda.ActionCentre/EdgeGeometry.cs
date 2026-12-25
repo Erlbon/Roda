@@ -43,7 +43,7 @@ namespace Roda.ActionCentre
 
         /// <summary>The part of a window that lies on one screen, as an (offset, width) pair in the window's own pixels.
         /// The panel's window is as wide as the open panel, so closed, most of it lies past the screen's edge: on the next
-        /// screen when there is one (Erlend's VM test, 16 Dec 2026).</summary>
+        /// screen when there is one (the owner's VM test, 16 Dec 2026).</summary>
         public static (int Offset, int Width) VisibleSpan(int left, int width, int screenLeft, int screenRight)
         {
             int from = Math.Max(0, screenLeft - left);

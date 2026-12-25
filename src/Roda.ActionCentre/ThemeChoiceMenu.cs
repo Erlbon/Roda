@@ -8,7 +8,7 @@ using Roda.Common;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// 16 Dec 2026 (Erlend: a right-click on the light/dark button "should give us the option to choose all the themes,
+    /// 16 Dec 2026 (the owner: a right-click on the light/dark button "should give us the option to choose all the themes,
     /// ordered by whether they are dark or light", the dark ones on a dark ground, the light ones on a light one): the
     /// menu of Roda's own themes, the dark group first, then the light group. Choosing one puts it in its mode's list
     /// ("When Windows is dark / light") and switches Windows and Roda to that mode, so the light/dark button comes back to

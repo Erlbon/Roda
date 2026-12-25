@@ -176,8 +176,11 @@ namespace Roda
             }
         }
 
+        private bool _loadingRadios;   // set while the radios are ticked from the settings: that must not write them back
+
         private void loadRadioGroups()
         {
+            _loadingRadios = true;
             switch (_settings.DesktopLabelPosition)
             {
                 case 0:
@@ -343,6 +346,7 @@ namespace Roda
                     radTrayMode1.IsChecked = true;
                     break;
             }
+            _loadingRadios = false;
         }
 
         // Roda change (6 Dec 2026, 1883B 1884A): the list shows Dark, Light, Glass, Metal Light, Metal Dark; the saved
@@ -892,8 +896,8 @@ namespace Roda
             }
         }
 
-        // 3931: through the manager, which also gives each screen its desktop, or gives them back
-        private void chkScreenDesktops_Click(object sender, RoutedEventArgs e)
+        // 3931: through the manager, which also gives each screen its desktop, or gives them back (it ignores a value it already has, as the binding ticks the box on opening)
+        private void chkScreenDesktops_Changed(object sender, RoutedEventArgs e)
         {
 #if !RODAPE
             if (Roda.VirtualDesktops.ScreenDesktops.Current is { } screens) screens.Enabled = chkScreenDesktops.IsChecked == true;
@@ -914,30 +918,35 @@ namespace Roda
             }
         }
 
-        private void radMenuBarEdgeTop_Click(object sender, RoutedEventArgs e)
+        private void radMenuBarEdgeTop_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.MenuBarEdge = AppBarEdge.Top;
             _settings.TaskbarEdge = AppBarEdge.Bottom;   // the picture shows the window bar on the other edge
         }
 
-        private void radMenuBarEdgeBottom_Click(object sender, RoutedEventArgs e)
+        private void radMenuBarEdgeBottom_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.MenuBarEdge = AppBarEdge.Bottom;
             _settings.TaskbarEdge = AppBarEdge.Top;
         }
 
-        private void radTaskbarMode0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMode0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMode = 0;
         }
 
-        private void radTaskbarMode1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMode1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMode = 1;
         }
 
-        private void radTaskbarMode2_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMode2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMode = 2;
         }
 
@@ -951,98 +960,117 @@ namespace Roda
             _settings.SwapPanelSides = !_settings.SwapPanelSides;
         }
 
-        private void radTaskbarPosBottom_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarPosBottom_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarEdge = AppBarEdge.Bottom;
         }
 
-        private void radTaskbarPosTop_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarPosTop_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarEdge = AppBarEdge.Top;
         }
 
-        private void radTaskbarSize0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarSize0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarIconSize = IconSize.Large;
         }
 
-        private void radTaskbarSize1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarSize1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarIconSize = IconSize.Small;
         }
 
-        private void radTaskbarSize10_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarSize10_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarIconSize = IconSize.Medium;
         }
 
-        private void radTaskbarMiddleClick0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMiddleClick0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMiddleClick = 0;
         }
 
-        private void radTaskbarMiddleClick1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMiddleClick1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMiddleClick = 1;
         }
 
-        private void radTaskbarGrouping0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarGrouping0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarGroupingStyle = 0;
         }
 
-        private void radTaskbarGrouping1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarGrouping1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarGroupingStyle = 1;
         }
 
-        private void radTaskbarGrouping2_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarGrouping2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarGroupingStyle = 2;
         }
 
-        private void radTaskbarMultiMonMode0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMultiMonMode0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMultiMonMode = 0;
         }
 
-        private void radTaskbarMultiMonMode1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMultiMonMode1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMultiMonMode = 1;
         }
 
-        private void radTaskbarMultiMonMode2_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMultiMonMode2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMultiMonMode = 2;
         }
 
-        private void radDesktopLabelPos0_Click(object sender, RoutedEventArgs e)
+        private void radDesktopLabelPos0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopLabelPosition = 0;
         }
 
-        private void radDesktopLabelPos1_Click(object sender, RoutedEventArgs e)
+        private void radDesktopLabelPos1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopLabelPosition = 1;
         }
 
-        private void radDesktopIconSize0_Click(object sender, RoutedEventArgs e)
+        private void radDesktopIconSize0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopIconSize = IconSize.Large;
         }
 
-        private void radDesktopIconSize2_Click(object sender, RoutedEventArgs e)
+        private void radDesktopIconSize2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopIconSize = IconSize.ExtraLarge;
         }
 
-        private void radTrayMode0_Click(object sender, RoutedEventArgs e)
+        private void radTrayMode0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.SysTrayAlwaysExpanded = false;
         }
 
-        private void radTrayMode1_Click(object sender, RoutedEventArgs e)
+        private void radTrayMode1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.SysTrayAlwaysExpanded = true;
         }
 
@@ -1199,8 +1227,8 @@ namespace Roda
                 txtRodaBackgroundPath.Text = _settings.BackgroundImagePath;
                 #endregion
 
-                // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper (Cairo's "Video" choice is removed)
-                // RodaPE change (5 Dec 2026, Erlend): no Bing picture of the day in either build (was desktop-only, card 412)
+                // Roda change (5 Dec 2026, 1649A, the owner): no video wallpaper (Cairo's "Video" choice is removed)
+                // RodaPE change (5 Dec 2026, the owner): no Bing picture of the day in either build (was desktop-only, card 412)
 
                 var listBoxItems = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().ToList();
                 var listBoxItem = listBoxItems.FirstOrDefault(l => l.Name == _settings.DesktopBackgroundType);

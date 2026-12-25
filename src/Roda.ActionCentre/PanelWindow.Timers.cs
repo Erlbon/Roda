@@ -429,11 +429,9 @@ namespace Roda.ActionCentre
                 System.Windows.Automation.AutomationProperties.SetName(tick, $"Alarm {alarmLabel}");
                 tick.SetResourceReference(StyleProperty, "SlideSwitch");
                 void Switched(object s, RoutedEventArgs e) { a.On = tick.IsChecked == true; SaveAlarmsChanged(); }
-#if RODAPE
-                tick.Click += Switched;
-#else
                 tick.Checked += Switched;   // not Click: a screen reader's toggle raises none
                 tick.Unchecked += Switched;
+#if !RODAPE
                 tick.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
                 tick.Margin = new Thickness(0, 0, 7, 0);   // room for that frame: the list's scroll area cuts off what sticks out
                 // the list is made again on every change, and until WPF looks again the switch taken out still has the keyboard: the same alarm's new one takes it over

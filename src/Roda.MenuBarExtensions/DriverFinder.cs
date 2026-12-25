@@ -1,5 +1,5 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
-// 1198A (Erlend, 4 Dec 2026): when RodaPE sees no Wi-Fi adapter on a real laptop, the adapter is usually there without
+// 1198A (the owner, 4 Dec 2026): when RodaPE sees no Wi-Fi adapter on a real laptop, the adapter is usually there without
 // a driver. The PC's own Windows on its disk almost always has the right one. This finds the devices that have no
 // driver, looks for network drivers (Class=Net) that name one of their hardware IDs in that Windows' driver store,
 // and loads them with drvload (the PE's own driver loader). Nothing is copied or installed into the PC's Windows.
