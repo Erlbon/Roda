@@ -8,6 +8,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 
 namespace Roda.Machines
@@ -89,6 +91,49 @@ namespace Roda.Machines
             if (code == null) return error;
             return string.IsNullOrWhiteSpace(error) ? MachinesText.L("{0} ended with code {1}.", Path.GetFileName(program), code) : error.Trim();
         }
+
+        /// <summary>Runs a program hidden, by its full path: whether it ended well, and all it wrote, its errors last. No output when it
+        /// did not start or did not end in time (Timeout.Infinite waits as long as it takes). A cancel ends the program.</summary>
+        public static async Task<(bool ok, string output)> RunAsync(string program, IEnumerable<string> args, int timeoutMs, CancellationToken cancel)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(program)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8,
+                    WorkingDirectory = Path.GetDirectoryName(program),
+                };
+                foreach (string a in args) psi.ArgumentList.Add(a);
+                using var p = Process.Start(psi);
+                if (p == null) return (false, null);
+                var output = p.StandardOutput.ReadToEndAsync(cancel);
+                var error = p.StandardError.ReadToEndAsync(cancel);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                timeout.CancelAfter(timeoutMs);
+                try { await p.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    try { p.Kill(true); } catch (InvalidOperationException) { }
+                    cancel.ThrowIfCancellationRequested();
+                    return (false, null);
+                }
+                string text = await output.ConfigureAwait(false) + await error.ConfigureAwait(false);
+                return (p.ExitCode == 0, text);
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is IOException || e is InvalidOperationException)
+            {
+                return (false, null);
+            }
+        }
+
+        /// <summary>A program's own words for why it failed: the last line it wrote.</summary>
+        public static string LastLine(string output) =>
+            (output ?? "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0) ?? MachinesText.L("it did not say why");
 
         private static string CaptureCore(ProcessStartInfo psi, Encoding encoding, int timeoutMs)
         {
