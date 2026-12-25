@@ -125,7 +125,7 @@ namespace Roda
                 (ProgramFirewall firewall, List<FirewallProgram> programs) = await Task.Run(() =>
                 {
                     ProgramFirewall read = _read();
-                    return (read, read.Programs(StartMenu(), System.IO.File.Exists, NameOf));
+                    return (read, read.Programs(StartMenu(), IsThere, NameOf));
                 });
                 Show(firewall, programs);
                 Line.End("");
@@ -142,6 +142,9 @@ namespace Roda
         private IEnumerable<(string, string)> StartMenu() =>
             _appGrabber.GetInstalledApps().Where(a => !a.IsStoreApp && !a.IsHelper && a.Target?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true)
                 .OrderBy(a => !string.IsNullOrEmpty(a.Arguments)).Select(a => (a.Name, Environment.ExpandEnvironmentVariables(a.Target)));
+
+        // the firewall knows a program on a network drive by another name than its letter
+        private static bool IsThere(string path) => new System.IO.DriveInfo(path).DriveType != System.IO.DriveType.Network && System.IO.File.Exists(path);
 
         private static string NameOf(string path)
         {
@@ -186,14 +189,23 @@ namespace Roda
             string said;
             try
             {
-                FirewallChange change = row.Firewall.Plan(row.Path, incoming, on);
-                (bool? made, ProgramFirewall firewall) = await Task.Run(() => (_apply(change), _read()));
+                (bool? made, ProgramFirewall firewall) = await Task.Run(() =>
+                {
+                    // read again first: the PC can be on another kind of network than when the window was opened
+                    FirewallChange change = _read().Plan(row.Path, incoming, on);
+                    return (change == null ? false : _apply(change), _read());
+                });
                 Say(firewall);
                 foreach (Row r in ((ListCollectionView)Items.ItemsSource).SourceCollection) r.Firewall = firewall;
                 said = made == null ? "You answered No, so nothing was changed."
                     : made == false ? "Windows did not make the change. The switch shows what counts."
                     : row.IsOn(incoming) != on ? "The change was made, but something else in the firewall still decides. The switch shows what counts."
                     : "";
+            }
+            catch (TimeoutException)
+            {
+                row.Firewall = row.Firewall;
+                said = "Windows is not done with the change yet. Press Check again in a moment.";
             }
             catch (Exception ex)
             {

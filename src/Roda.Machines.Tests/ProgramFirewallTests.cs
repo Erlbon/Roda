@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text;
 using Roda.Machines;
@@ -154,11 +155,15 @@ namespace Roda.Machines.Tests
 
             """;
 
-        private static string[] Run(FirewallChange change)
+        private static string[] Run(FirewallChange change) => Run(Pretend + ProgramFirewall.Script(change));
+
+        private static string[] Run(string script, string folderInPath = null)
         {
-            string script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + Pretend + ProgramFirewall.Script(change);
-            using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath, "-NoProfile -NonInteractive -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
-            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 });
+            script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + script;
+            var start = new ProcessStartInfo(Remote.PowerShellPath, "-NoProfile -NonInteractive -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };
+            if (folderInPath != null) start.Environment["PATH"] += ";" + folderInPath;
+            using var p = Process.Start(start);
             string said = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
             return said.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Append("exit: " + p.ExitCode).ToArray();
@@ -173,6 +178,20 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "looked in: Roda programs", $"made: Roda: game.exe; Roda programs; Inbound; Allow; {Game}; Private+Public", "removed: in", "exit: 0" },
                 Run(new FirewallChange(Game, true, FirewallAction.Allow, NetworkKinds.Private | NetworkKinds.Public)));
             Assert.Equal(new[] { "looked in: Roda programs", "removed: out", "exit: 0" }, Run(new FirewallChange(Game, false, FirewallAction.Clear, NetworkKinds.All)));
+        }
+
+        [Fact]
+        public void A_program_named_as_a_firewall_command_in_the_users_PATH_is_not_run()
+        {
+            string folder = Directory.CreateTempSubdirectory("roda-path-").FullName;
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "Get-NetFirewallApplicationFilter.cmd"), "@echo off");
+                const string which = "[Console]::WriteLine((Get-Command Get-NetFirewallApplicationFilter).CommandType)";
+                Assert.Equal("Application", Run(which, folder)[0]);
+                Assert.Equal("Function", Run(RemoteDesktopSetup.OnlyWindowsCommands + which, folder)[0]);
+            }
+            finally { Directory.Delete(folder, true); }
         }
 
         [Theory]

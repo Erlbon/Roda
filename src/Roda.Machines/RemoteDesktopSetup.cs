@@ -225,16 +225,22 @@ namespace Roda.Machines
         /// cancelled or failed.</summary>
         public static bool Apply(RemoteDesktopChange change) => RunAsAdministrator(BuildScript(change)) == 0;
 
+        internal const int StillRunning = -2;
+
+        // PowerShell looks for a command in PATH before it loads the module that has it, and both PATH and PSModulePath can name
+        // folders the user can write to: a program there would run with administrator rights
+        public const string OnlyWindowsCommands = "$env:PATH = [Environment]::SystemDirectory\n$env:PSModulePath = \"$PSHOME\\Modules\"\n";
+
         /// <summary>Runs a script in Windows' own PowerShell with administrator rights and gives its exit code: -1 when it could
-        /// not start or did not end in time, null when Windows' box was answered No.</summary>
+        /// not start, <see cref="StillRunning"/> when it did not end in a minute, null when Windows' box was answered No.</summary>
         internal static int? RunAsAdministrator(string script)
         {
-            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(OnlyWindowsCommands + script));
             try
             {
                 using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath, "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
-                return p != null && p.WaitForExit(60000) ? p.ExitCode : -1;
+                return p == null ? -1 : p.WaitForExit(60000) ? p.ExitCode : StillRunning;
             }
             catch (System.ComponentModel.Win32Exception ex)
             {

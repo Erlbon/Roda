@@ -218,15 +218,16 @@ namespace Roda.Machines
         // ---- the part with administrator rights --------------------------------------------------------------------------
 
         /// <summary>Makes the change; Windows' own box asks first. True when it was made, false when it failed, null when the answer was No.</summary>
+        /// <exception cref="TimeoutException">The script is still at it after a minute.</exception>
         public static bool? Apply(FirewallChange change)
         {
             int? exit = RemoteDesktopSetup.RunAsAdministrator(Script(change));
+            if (exit == RemoteDesktopSetup.StillRunning) throw new TimeoutException();
             return exit == null ? null : exit == 0;
         }
 
         /// <summary>The PowerShell that makes the change. The path goes in as data, never as code, and is checked again there. It
-        /// touches rules of the group "Roda programs" for that path and direction, and no others. PSModulePath is set first, so
-        /// that no command comes from a folder the user can write to.</summary>
+        /// touches rules of the group "Roda programs" for that path and direction, and no others.</summary>
         public static string Script(FirewallChange change) =>
             "$path = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('" + Convert.ToBase64String(Encoding.Unicode.GetBytes(change.Program)) + "'))\n" +
             "$allowed = '" + LocalProgram + "'\n" +
@@ -238,10 +239,9 @@ namespace Roda.Machines
 
         private const string Body = """
             $ErrorActionPreference = 'Stop'
-            $env:PSModulePath = "$PSHOME\Modules"
             if ($path -notmatch $allowed) { exit 2 }
             # all programs at once: asking rule by rule takes a fifth of a second each
-            $forPath = @(Get-NetFirewallApplicationFilter | Where-Object { $_.Program -eq $path } | ForEach-Object { $_.InstanceID })
+            $forPath = @(Get-NetFirewallApplicationFilter | Where-Object { [string]::Equals($_.Program, $path, 'OrdinalIgnoreCase') } | ForEach-Object { $_.InstanceID })
             $old = @()
             try { $old = @(Get-NetFirewallRule -Group $group | Where-Object { $_.Direction -eq $direction -and $forPath -contains $_.InstanceID }) }
             catch { if ($_.CategoryInfo.Category -ne 'ObjectNotFound') { throw } }

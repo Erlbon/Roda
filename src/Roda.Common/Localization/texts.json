@@ -1723,6 +1723,7 @@
   "Rules for every program at once, for some ports or addresses, are not in the switches: {0}.": "Regler for alle programmer på en gang, for noen porter eller adresser, vises ikke i bryterne: {0}.",
   "You answered No, so nothing was changed.": "Du svarte nei, så ingenting ble endret.",
   "Windows did not make the change. The switch shows what counts.": "Windows gjorde ikke endringen. Bryteren viser hva som gjelder.",
+  "Windows is not done with the change yet. Press Check again in a moment.": "Windows er ikke ferdig med endringen ennå. Trykk Sjekk igjen om litt.",
   "The change was made, but something else in the firewall still decides. The switch shows what counts.": "Endringen ble gjort, men noe annet i brannmuren bestemmer fortsatt. Bryteren viser hva som gjelder.",
   "Windows' firewall rules could not be read, so Roda cannot tell what the programs may do.": "Reglene i Windows' brannmur kunne ikke leses, så Roda vet ikke hva programmene får gjøre.",
   "Windows' firewall rules could not be read after the change. Press Check again.": "Reglene i Windows' brannmur kunne ikke leses etter endringen. Trykk Sjekk igjen.",
