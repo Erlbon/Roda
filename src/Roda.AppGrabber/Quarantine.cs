@@ -2,7 +2,7 @@
 // The quarantine: what was ticked in the list of leftovers is put aside here, and can be put back. One folder per thing:
 //   <item>\record.json   what it was, where it was, when it was taken; for a registry key all that was in it
 //   <item>\Folder        for a folder: the folder itself
-// A folder is renamed, in one step, never copied and never deleted, so it is always whole in the one place or the other, with
+// A folder is renamed, in one step, never copied or deleted on the way, so it is always whole in the one place or the other, with
 // its dates and rights; what is in use cannot be renamed and stays. That is why it must be on the quarantine's own drive. A key
 // is deleted only after its record is on the disk and reads the same as the key. Nothing in here is deleted by itself.
 //
