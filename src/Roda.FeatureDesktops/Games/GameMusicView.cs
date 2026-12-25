@@ -52,14 +52,14 @@ namespace Roda.FeatureDesktops.Games
         private readonly Button _music, _effects, _play;
         private readonly Path _playIcon = Icon(PlayerIcons.Play);
         private readonly TextBlock _now = Words(), _time = Words();
-        private readonly ProgressBar _progress = new ProgressBar { Height = 8, Maximum = 1, Margin = new Thickness(0, 4, 0, 0), Cursor = Cursors.Hand };
+        private readonly Slider _progress = new Slider { Height = 8, Maximum = 1, SmallChange = 0.05, LargeChange = 0.1, Margin = new Thickness(0, 4, 0, 0), Cursor = Cursors.Hand };
         private readonly DockPanel _note = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         private readonly StackPanel _wedge = new StackPanel { Orientation = Orientation.Horizontal, Width = WedgeWidth, Height = WedgeHigh, Background = Brushes.Transparent, Margin = new Thickness(12, 0, 0, 0), Cursor = Cursors.Hand, ToolTip = "Volume" };
         private readonly DispatcherTimer _tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         private readonly Dictionary<GameSound, Button> _lines = new Dictionary<GameSound, Button>();
         private IReadOnlyList<GameSound> _sounds = Array.Empty<GameSound>();
         private GameSound _shown;
-        private bool _showEffects, _unreadable;
+        private bool _showEffects, _unreadable, _showing;
 
         public GameMusicView(GameMusicSource source, GameEntry game)
         {
@@ -103,7 +103,8 @@ namespace Roda.FeatureDesktops.Games
             _wedge.MouseLeftButtonDown += (s, e) => { _wedge.CaptureMouse(); SetVolume(e); };
             _wedge.MouseMove += (s, e) => { if (_wedge.IsMouseCaptured) SetVolume(e); };
             _wedge.MouseLeftButtonUp += (s, e) => _wedge.ReleaseMouseCapture();
-            _progress.MouseLeftButtonDown += (s, e) => _source.Player.Position = _source.Player.Length * (e.GetPosition(_progress).X / _progress.ActualWidth);
+            _progress.ValueChanged += (s, e) => { if (!_showing) _source.Player.Position = _source.Player.Length * e.NewValue; };   // a click, a key or a screen reader's command
+            System.Windows.Automation.AutomationProperties.SetName(_progress, AutoTranslate.Text("Position"));
 
             var all = new DockPanel();
             DockPanel.SetDock(headBox, Dock.Top);
@@ -283,7 +284,9 @@ namespace Roda.FeatureDesktops.Games
             GameMusic player = _source.Player;
             TimeSpan at = player.Position, length = player.Length;
             _time.Text = player.Sound == null ? "" : Time(at) + " / " + Time(length);
+            _showing = true;   // the bar follows the sound; that is not a move of the person's
             _progress.Value = length > TimeSpan.Zero ? Math.Min(1, at / length) : 0;
+            _showing = false;
         }
 
         private static string Time(TimeSpan t) => string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", (int)t.TotalMinutes, t.Seconds);
@@ -325,7 +328,7 @@ namespace Roda.FeatureDesktops.Games
             var words = new DockPanel();
             words.Children.Add(_time);
             words.Children.Add(_now);
-            _progress.SetResourceReference(StyleProperty, "RodaProgressBar");
+            _progress.SetResourceReference(StyleProperty, "RodaSeekBar");
             var inside = new StackPanel();
             inside.Children.Add(words);
             inside.Children.Add(_progress);
