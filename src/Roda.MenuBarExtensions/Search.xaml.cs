@@ -131,7 +131,7 @@ namespace Roda.MenuBarExtensions
 
         private void searchStr_PreviewLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
-            if (RodaSearchMenu.IsKeyboardFocusWithin)
+            if (RodaSearchMenu.IsSubmenuOpen && RodaSearchMenu.IsKeyboardFocusWithin)
             {
                 e.Handled = true;
             }
@@ -162,7 +162,7 @@ namespace Roda.MenuBarExtensions
                 return;
             }
 
-            RodaSearchMenu.IsSubmenuOpen = !RodaSearchMenu.IsSubmenuOpen;
+            Roda.Common.MenuKeyboard.Toggle(RodaSearchMenu);
         }
     }
 }

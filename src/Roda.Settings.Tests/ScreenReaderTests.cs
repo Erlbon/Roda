@@ -26,7 +26,7 @@ namespace Roda.Settings.Tests
             var wrong = new List<string>();
             var named = new HashSet<(string Folder, string Name)>();   // in XAML; the code beside it may hook them up
             foreach (string file in files.Where(f => f.EndsWith(".xaml")))
-                foreach (Match tag in Regex.Matches(Text(file), $"<({Ticked})\\b[^>]*>"))
+                foreach (Match tag in Regex.Matches(Text(file), $"<({Ticked}|MenuItem(?=[^>]*\\sIsCheckable=\"True\"))\\b[^>]*>"))
                 {
                     if (Regex.Match(tag.Value, "\\sClick=\"(\\w+)") is { Success: true } click) wrong.Add($"{file}: {click.Groups[1].Value}");
                     if (Regex.Match(tag.Value, "\\b(?:x:)?Name=\"(\\w+)") is { Success: true } name) named.Add((Folder(file), name.Groups[1].Value));

@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using ManagedShell.Common.Logging;
+using Roda.Common.Localization;
 using static Roda.FeatureDesktops.FeatureBar;
 using static Roda.FeatureDesktops.Games.ConsoleLibraryView;
 
@@ -220,7 +221,9 @@ namespace Roda.FeatureDesktops.Games
                 row.Children.Add(new Image { Source = pic, MaxHeight = 360, MaxWidth = 480, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
             words.Children.Add(new TextBlock { Text = g.Kind, Foreground = Accent, FontSize = 16, FontWeight = FontWeights.SemiBold });
-            words.Children.Add(new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 });
+            var name = new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
+            AutoTranslate.SetKeep(name, true);
+            words.Children.Add(name);
             row.Children.Add(words);
             _hero.Children.Add(row);
         }
@@ -230,7 +233,9 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = ConsoleLibraryView.Text });
+            var name = new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = ConsoleLibraryView.Text };
+            AutoTranslate.SetKeep(name, true);
+            _line.Children.Add(name);
             _line.Children.Add(new TextBlock { Text = "From " + Packages.First(p => p.PartId == g.PartId).From, Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             buttons.Children.Add(Flat("Play", true, true, () => PlayAsked?.Invoke(g), bold: true));
@@ -260,6 +265,7 @@ namespace Roda.FeatureDesktops.Games
                 Select(g, false);
                 e.Handled = true;
             };
+            AutoTranslate.SetKeep(tile, true);
             System.Windows.Automation.AutomationProperties.SetName(tile, g.Name);
             _tiles[g] = tile;
             return tile;

@@ -1,6 +1,6 @@
 using Roda.AppGrabber;
+using Roda.SupportingClasses;
 using System;
-using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -55,6 +55,7 @@ namespace Roda.Search.Shell
             calc.Attach(searchStr);
             ShowHelp();
             _session.ShowsGuides = true;
+            this.HideInsteadOfClose(HideView);
         }
 
         /// <summary>Shown and not on its way out.</summary>
@@ -359,14 +360,6 @@ namespace Roda.Search.Shell
             return (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0
                 || (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0
                 || (GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0;
-        }
-
-        // Alt+F4 hides it, so the one window stays for the next Alt+Space; Roda's own exit closes it.
-        private void Window_Closing(object sender, CancelEventArgs e)
-        {
-            if (Dispatcher.HasShutdownStarted || System.Windows.Application.Current == null) return;
-            e.Cancel = true;
-            HideView();
         }
 
         private const uint SWP_NOZORDER = 0x0004;

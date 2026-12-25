@@ -65,6 +65,7 @@ namespace Roda
         {
             _id = call.Id;
             _call = call;
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through Text; the rest are people's names
             Title = call.Name;
             (Width, Height, MinWidth, MinHeight) = call.Video ? (820, 580, 460, 360) : (500, 380, 460, 320);
             WindowStyle = WindowStyle.None;

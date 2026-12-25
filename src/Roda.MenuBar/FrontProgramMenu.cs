@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.VirtualDesktops;
 
 namespace Roda.MenuBar
@@ -267,7 +268,12 @@ namespace Roda.MenuBar
                 service.MoveWindow(h, d);
             }))).Concat((screens?.All ?? Array.Empty<DesktopInfo>()).Select(d => (d, (Action)(() => screens.MoveWindow(h, d.Id)))));
             foreach (var (d, go) in targets.OrderBy(t => t.Desktop.Number))
-                if (on != d.Id) move.Items.Add(Action(d.DisplayName, go));   // not where it already is
+            {
+                if (on == d.Id) continue;   // not where it already is
+                MenuItem desktop = Action(d.DisplayName, go);
+                AutoTranslate.SetKeep(desktop, true);
+                move.Items.Add(desktop);
+            }
             if (move.Items.Count > 0) move.Items.Add(new Separator());
             move.Items.Add(Action("New desktop", () =>
             {
@@ -283,8 +289,8 @@ namespace Roda.MenuBar
             string program = ProgramNameOf(h);
             foreach (EveryDesktopLine line in EveryDesktopLines.Build(service, h, windowLine: true, string.IsNullOrWhiteSpace(program) ? null : program, manage))
             {
-                MenuItem mi = Action(line.Text, line.Toggle, line.Enabled);
-                mi.IsChecked = line.Checked;
+                var mi = new MenuItem { Header = line.Text, IsEnabled = line.Enabled, IsCheckable = true, IsChecked = line.Checked };
+                mi.OnTick(() => line.Set(mi.IsChecked));
                 if (!manage) { mi.ToolTip = move.ToolTip; ToolTipService.SetShowOnDisabled(mi, true); }
                 _menu.Items.Add(mi);
             }

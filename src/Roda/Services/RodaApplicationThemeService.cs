@@ -236,6 +236,8 @@ namespace Roda.Services
         /// MenuBarBackground is set at the step as well, over a clear window. A gradient (Metal) fades as a whole: the brush's opacity.
         /// 2880A 2881A 2882A (12 Dec 2026): MenuDropBack is the ground of the bar's own menus at the step; the boxes in them
         /// stay solid. MenuBackgroundGradient itself stays whole: it is also a text colour on accent buttons.
+        /// RodaClockBack is the ground of the time where it lies on the menu bar: the bar's own shows through it, or the two
+        /// add up to a darker corner (seen in Glass, 25 Dec 2026). Not quite clear, or the time would take no clicks.
         /// RodaSurfaceBlur says whether the four, and those menus, draw Windows' blur behind them. The PE build stays solid.
         /// </summary>
         private void ApplySeeThrough(ResourceDictionary values)
@@ -245,6 +247,7 @@ namespace Roda.Services
             values["RodaSurfaceBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, opacity);
             values["RodaRailBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaRailBase") as Brush, opacity);
             values["MenuDropBack"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBackgroundGradient") as Brush, opacity);
+            values["RodaClockBack"] = step == SeeThroughStep.Off ? values["RodaSurfaceBack"] : new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
             if (step != SeeThroughStep.Off)
             {
                 values["MenuBarBackground"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBarBackground") as Brush, opacity);

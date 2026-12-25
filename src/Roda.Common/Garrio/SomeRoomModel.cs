@@ -11,6 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Roda.Common.Localization;
 
 namespace Roda.Common.Garrio
 {
@@ -351,7 +352,7 @@ namespace Roda.Common.Garrio
         {
             bool Jid(string s) => s.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) || s.EndsWith("@lid", StringComparison.Ordinal)
                 || s.EndsWith("@g.us", StringComparison.Ordinal);
-            string plain = group ? "Unnamed group" : "Unknown person";
+            string plain = AutoTranslate.Text(group ? "Unnamed group" : "Unknown person");
             if (!Jid(id))
             {
                 // The engine falls back to the id when it knows no name

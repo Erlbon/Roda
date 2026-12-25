@@ -1,9 +1,11 @@
 // Roda addition (16 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -47,11 +49,13 @@ namespace Roda.ActionCentre
             foreach (string theme in themes)
             {
                 (string back, string text) = Swatches.TryGetValue(theme, out var s) ? s : ("#FF12171F", "#FFD8DDE6");
-                var label = new TextBlock { Text = (theme == current ? "✓  " : "     ") + theme, Foreground = Brush(text) };
+                var label = new TextBlock { Text = (theme == current ? "✓  " : "     ") + AutoTranslate.Text(theme), Foreground = Brush(text) };
                 var item = new MenuItem
                 {
                     Header = new Border { Background = Brush(back), Padding = new Thickness(10, 4, 10, 4), CornerRadius = new CornerRadius(3), MinWidth = 150, Child = label }
                 };
+                AutomationProperties.SetName(item, theme);   // not the tick drawn before it
+                AutomationProperties.SetItemStatus(item, theme == current ? AutoTranslate.Text("Selected") : "");
                 string picked = theme;
                 item.Click += (sender, e) => Choose(picked);
                 menu.Items.Add(item);

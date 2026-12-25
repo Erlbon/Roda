@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops.Tabs
 {
@@ -88,6 +89,7 @@ namespace Roda.FeatureDesktops.Tabs
             Hook(owner);
             var tab = new Tab { Name = name, Content = content, Background = background };
             tab.Button = SegmentButton(name, () => Select(tab, focus: true));
+            AutoTranslate.SetKeep(tab.Button, true);
             tab.Closer = SegmentButton("\u2715", () => Remove(tab));
             tab.Closer.ToolTip = "Close";
             _strip.Children.Add(tab.Button);
@@ -154,6 +156,7 @@ namespace Roda.FeatureDesktops.Tabs
             TabNative.Own(window, new WindowInteropHelper(owner).Handle);
             var tab = new Tab { Name = name, ProcessId = processId, Window = window };
             tab.Button = SegmentButton(name, () => Select(tab, focus: true));
+            AutoTranslate.SetKeep(tab.Button, true);
             _strip.Children.Add(tab.Button);
             _tabs.Add(tab);
             _strip.Visibility = Visibility.Visible;

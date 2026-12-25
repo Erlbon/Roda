@@ -1,6 +1,8 @@
 // Roda addition (24 Dec 2026, 4270A). Licensed under the Apache License 2.0, like the rest of this tree.
+using Roda.Common;
 using Roda.Common.Emoji;
 using Roda.MenuBarExtensions.Clipboard;
+using Roda.SupportingClasses;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,7 +39,7 @@ namespace Roda.MenuBarExtensions.Emoji
                 return;
             }
 
-            IntPtr target = WindowsClipboardInterop.GetForegroundWindow();
+            IntPtr target = MenuKeyboard.WindowInUse;
             if (_instance == null)
             {
                 EmojiGlyphs glyphs = EmojiGlyphs.Load();
@@ -65,6 +67,7 @@ namespace Roda.MenuBarExtensions.Emoji
 
             PreviewKeyDown += OnPreviewKeyDown;
             Deactivated += OnDeactivated;
+            this.HideInsteadOfClose(Dismiss);
         }
 
         private void Open(IntPtr target)

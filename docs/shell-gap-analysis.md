@@ -195,7 +195,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Light and dark mode | Has | `WindowsMode.cs`, theme service | - |
 | Roda's own themes | Has | | 3o |
 | Windows' accent colour | Missing | 19 Dec: no longer read; the unused reader was removed in the code review (455729e5) and no theme follows Windows' colour. Later | 1882B |
-| Screen added, removed, DPI changed | Part | Handled; the .NET 10 fix untested with a screen change. 19 Dec: switching virtual screens off and on was tried with the per-screen desktops (VM, 17 Dec); a real monitor unplugged was not | 908 |
+| Screen added, removed, DPI changed | Part | Handled; the .NET 10 fix untested with a screen change. 19 Dec: switching virtual screens off and on was tried with the per-screen desktops (VM, 17 Dec); a real monitor unplugged was not. 25 Dec: three screens in the VM, going and coming back in every order, another scale and another main screen while Roda runs: the bars follow and the windows come back (below) | 908 |
 | Settings app (ms-settings) | Has ⚠ | 13 Dec: `ms-settings:` and `ms-actioncenter:` links failed with error 0x80040900; classic Control Panel worked. 16 Dec: no fix for the error. The Settings menu greys the Windows pages in shell mode and says why (2049A). 19 Dec, evening: Roda as the shell starts Windows' app host and Settings opens (PR #473; VM: at a fresh sign-in, after a host crash and after a Roda crash). Not in safe mode, which runs without the host; `ms-actioncenter:` not tried | 484 |
 | Windows Update, Display links | Has | Pages in the Settings menu (`WindowsSettingsPages.cs`) and a default pin for Windows Update; 19 Dec, evening: no longer greyed as the shell while the app host is up (PR #473). VM: an alert's "Open Windows Update" button and `ms-settings:display` opened Settings, and the Settings menu showed no greyed lines. The old "Windows tools strip" is gone | 1778 |
 | Roda's own updates | Has | `SettingsUpdatesPanel.cs` (Check now, Update now, Go back, Update all), `RodaUpdater.cs`, a daily check; PR #19 is in main. The installer end to end was not tried. 19 Dec: updates are now read from one signed manifest (8f07c952; not released) | 490, 500 |
@@ -355,14 +355,13 @@ it says [I]: read in the code.
 | Switched-on buttons in the seven themes, Dark's amber hover, the information stamp in Wood Light, the dialogs in Metal Dark | Not compared in the VM | Can be read; the hover shows |
 | Norwegian: the status panel's clock card, the wheel's theme names, the question before a shutdown | Partly English; the days "On" and "To" read "På" and "Til" | Norwegian |
 
-Not tried: Roda beside Explorer (in the VM it was the shell; that it comes back there too after a called-off shutdown
-is read in the code), a second screen (the Windows key there, a room made live), a sound device, the download question
-(no network), a real second drive, Cancel in the three seconds Roda's own files are copied, "Show" on a Tailscale computer, the saved
-keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
-Restart and Show what happened; RodaPE.
+Not tried: a sound device, the download question (no network), a real second drive, "Show" on a Tailscale computer, the
+saved keys' filter, a console game's missing system file; on the rescue panel Start with extras off, Task Manager, Sign out,
+Restart and Show what happened. Tried the day after, in the next section: Roda beside Explorer, more screens, Cancel in the
+three seconds Roda's own files are copied, and RodaPE.
 
 Seen and left then, since main had it too. All but the last two points have been fixed since (24 and 25 Dec), from reading
-the code; none of it has been looked at on a screen again:
+the code. The first eight (PR 646) were then seen to work, in the round of 25 Dec below:
 
 - Glass: the open status panel's blur covered the menu bar from the panel's edge to the clock. The panel's window begins
   under the bar now. It was cut off there before, and Windows' blur does not heed the cut.
@@ -383,13 +382,126 @@ the code; none of it has been looked at on a screen again:
 - Found with the names: other buttons and lines whose words stand beside an icon had no name either, among them the
   desktop button, the folder menus, the program panel's lines and a room's programs. They are named by the words they show,
   and the boxes for timers, alarms and tasks have a name (25 Dec). Tried in tests only, not with Narrator.
-- Not fixed, found with those: which one is chosen is not said for the program panel's tabs, the choices in the Settings
-  menu and the desktops in the desktop menu, nor that a program runs; the Data room's tabs and the Settings menu's pinned
-  buttons are no buttons for a screen reader and cannot be reached with the keyboard. A program, an app or a desktop called
-  one of Roda's own words ("Settings") is shown translated in the program panel, the desktop menu and a room's bar; a screen
-  reader is given its own name.
+- Found with those: only the drawing said which one is chosen of the program panel's tabs, the choices in the Settings menu
+  and the desktops in the desktop menu, and that a program or an Android app runs; a screen reader is told now. The Data
+  room's tabs, their pencils and "+", and the Settings menu's pinned buttons were only drawn; they are buttons that Tab
+  reaches. Tried in those windows alone, with key presses and a program that reads the screen as a screen reader does; not in
+  a running Roda and not with Narrator. The program panel still cannot be reached without the mouse: design.md, section 11.
+- Found with those: with Roda in Norwegian, a name that is one of Roda's words too was shown translated: a program called
+  "Settings", a desktop called "Home", a chat called "Family". Programs (Windows' own too), windows, Android apps, desktops,
+  machines, games, chats, alarms, jobs and what the Data room holds keep their names now, on the screen and for a screen
+  reader, and Roda's sentences around a name are Norwegian (25 Dec). Tried in Norwegian with the program panel, the desktop
+  menu, a room's bar and wallpaper, the games, Machines, the chats and the Data room, each alone on a desktop nobody sees;
+  the rest is read in the code. Not tried in a running Roda or with Narrator. A name in an alert is still translated.
+- Fixed after those (25 Dec): a menu line that is ticked because it is the one in use (an Android app's window size, the
+  clock's faces, a program's category) says so, and one that is turned on and off (the clock's "Pin the box", a web app's
+  browser, a window or a program on every desktop) is a switch. The Data room's dialog has names on its boxes, and its row of
+  places keeps the keyboard when a place is added or taken away. In Norwegian the Settings menu's headings are no longer read
+  as "Fold sammen sammen System", and "+ place", "+ link", the program panel's "(pinned)" and "(running)", and the current
+  theme in the list of themes are Norwegian.
+- Fixed after those (25 Dec): a screen reader is told which speaker is the chosen one in the volume box, for the PC and for one
+  program, which step the power plan and the idle timers stand on, which group the Tasks window shows and which network is
+  in use, whose name no longer begins with "✓". In Norwegian the clock menu's lines for its faces and the title over a new
+  place in the Data room are Norwegian. Read with UI Automation in Norwegian, each part alone on a desktop nobody sees, the
+  volume box's and the Wi-Fi list's rows with made-up names; not tried in a running Roda or with Narrator.
+- Not fixed, found with those by reading: a plan that is none of Windows' four is read without the "In use" that is written
+  beside it, and so are the plans in the power plan editor, where only a colour tells which one is chosen; the filters over
+  the editor's table are only drawn, so the keyboard does not reach them; the volume box's line with the speaker in use is
+  called only "Speakers"; the Data room's title "Rename ..." is English in Norwegian.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
-  button, a chosen card), and tooltips are Windows' white box in every theme.
+  button, a chosen card), and tooltips are Windows' white box in every theme. The Data room is light in every theme: in the
+  dark ones the keyboard's frame is faint there and "+ place" is dark blue on a dark button, and in Glass the words on its
+  other buttons can hardly be seen.
+
+## VM round of 25 Dec (PR 646)
+
+Build 0.4.1743 in the `Roda-Test2` VM, one screen, no graphics card: as the logon shell in Norwegian (Glass, Dark and Metal
+Light, the panel on either side, 1600x1200, 150 percent, the menu bar at the bottom), and most of it again beside Explorer,
+in English and partly in Norwegian. Names were read with UI Automation, not with Narrator. What the pull request set out to
+fix works. Not tried: two screens, RodaPE, a graphics card.
+
+Seen there and fixed since (25 Dec, PR 680), and seen to work in the second round below unless it says otherwise there:
+
+- Glass: the clock at the corner had a darker ground than the bar it lies on. The two see-through grounds added up; on the
+  bar the clock has none of its own now.
+- A screen reader found nothing on the pages of Roda's settings window, only the tabs, and the boxes there had no name.
+- Programs and settings found by a search in Programs were not read. WPF gives a plain list rows of its own for a screen
+  reader, and a row found again by the next letter kept its old line there, off the screen.
+- Rows in the clipboard history and the search box were read by the name of their class. So were those of the networks, the
+  tasks, the Startup list and the printers, found by reading.
+- A machine called "Kontor_PC" was read as "KontorPC".
+- The arrow keys did not work in the menu of the power button, nor in the other menus with a title line and a cross.
+- Still English in Norwegian: "No alerts." and the other headings of the alerts, "once" under an alarm, the lines of the
+  search box and of the clipboard history, and the tooltips of the network, the desktop switch and the panel's pin.
+
+Seen there and still open:
+
+- As the logon shell, a click on the empty desktop puts it in front of every window. Windows no longer keeps ManagedShell's
+  shell window down since the app host holds that place (19 Dec), and the desktop is a child of it.
+- The Settings menu opens in about 5 seconds in Norwegian and in less than half a second in English. The cause is not known;
+  it is not the look-up of the texts. In the second round, with the later builds, it took 6 to 12 seconds against 1 to 2, in
+  a Roda that no screen reader had asked anything; and once, with UI Automation reading while it opened, over 20: the
+  watchdog ended Roda and started it again. The window thread was then working out the bounds of the menu's lines for UI
+  Automation, in a layout asked for by a size change in `Roda.Common`.
+
+### Second round, 25 Dec (PR 680 and 681 together)
+
+The same VM, one screen of 1024x768, as the logon shell in Norwegian. Names were read with UI Automation. Both pull requests
+do what they say, with a web page open in the Data room too. Not tried: Narrator, two screens, RodaPE, a graphics card, and
+of PR 680 the rows of the tasks, the Startup list, the printers and the Wi-Fi networks.
+
+Seen there and fixed in the same pull request:
+
+- Still English in Norwegian: the theme in use in the menu of themes, and two lines of the network menu. Tried again there.
+- The text boxes of the search and of the keyboard menu had no name for a screen reader. Not tried again.
+
+Seen there and still open:
+
+- With another program in front, no menu on the rail gets the keyboard: the arrows and Esc go to that program, and a click there
+  leaves the menu open. So the arrow keys in the power button's menu, fixed above, work only with a window of Roda's own in
+  front. PR 691 (3153A) gives every menu the keyboard, and gives it back.
+- With the menu bar at the bottom, the clock's ground in Glass is still darker than the rail.
+
+## VM round of 25 Dec (Roda beside Explorer, three screens)
+
+Roda beside Explorer in the `Roda-Test` VM: first on its own screen (1024x768), then with two virtual ones (1920x1080)
+from a driver that went again with the round. They stood side by side, or above and to the left of the main one, some at
+another scale. Builds 0.4.1739 to 0.4.1810: main as it was that day, and the fixes. What failed was fixed and tried
+again; the last column says how the last try went. "Before" was seen in the VM on a build without the fix.
+
+| Case | Before | Now |
+| --- | --- | --- |
+| Roda's watchdog | None after 2 of 9 starts by something else than Explorer, and after 2 of 3 starts within five seconds of Exit Roda | One after each of 12 such starts |
+| Shut down, restart or sign out with unsaved text, then Cancel | Not compared | Roda is back after 5 to 6 s, the text is still there |
+| Roda's folder moved, also to another drive letter (`subst`) and back; called off in the window that moves it, or while Roda copies its own files | Called off in the window: an empty folder stayed that only an administrator could delete | Moved, and Roda is watched in the new place. Called off, nothing stays |
+| Menus and flyouts with the keyboard (3153A) | One opened with its key did not answer the arrows or Esc, those of the rail never had the keyboard, and after Esc typing went to the bar | Each takes the keyboard, and gives it back after Esc, Alt+F4, a second click or a click beside it |
+| Alt+F4 in the status panel, the clipboard history or the emoji panel | Gone until Roda was started again | Closed, and there again at the next click |
+| A screen with windows on it becomes a room | They were only centred there, and a minimised one came up | They go to a screen that is free |
+| The status panel and the program panel | An empty column at each free right edge; the pointer opened the status panel from the screen beside it; the program panel slid in over that screen | The panel and its column stand on one screen, and neither panel is drawn over the one beside it |
+| Another scale, or another main screen, while Roda runs | The menu bar and the window bar kept their size until Roda was started again. An empty strip above a room's bar, or under the window bar | The bars follow in some seconds, with no strip |
+| Screens unplugged and plugged in again, one or more, in every order | Windows stayed on the main screen, or minimised | They stand where they stood, also those on a desktop that was not shown |
+| A room's screen goes and comes back | A media program could come back on another screen | The room and its programs are back, also in a place drawn by hand |
+| Only the room's screen is left | The rail lay over the room, and an alert came for every other window | The rail has its own space, and no alerts |
+| All screens go at once | The menu bar stopped with an error | No error |
+| "Keep here" beside the rail (4257A), with a real drag | 2 pixels wide, which could not be seen | It shows. A shortcut went in from the desktop, and out into a folder on another screen |
+| A place drawn by hand in a room, and drawn again (4260A, 4311A) | Not compared | Windows Media Player opened exactly there, moved when it was drawn again, and stayed after Esc |
+| RodaPE, started once as the shell | The search icon was black on black | It starts, its menus and its search work with the keyboard, and the icon shows |
+
+The last build was also tried for a moment with Roda as the shell: the Windows key, Win+X and Win+. take the keyboard and
+give it back, and the bars follow another scale and the menu bar moved to the bottom and back.
+
+Not tried: real monitors (all were virtual), a screen that goes within half a minute of a start, the volume flyout (no sound
+device), sending to a device from "Keep here", touch, and, with Roda as the shell, a click on the empty desktop beside an open
+menu: the desktop then no longer gets the keyboard, a rule that came after the round.
+
+Seen and left:
+
+- As the shell, a room's bar stays where it is when the menu bar is switched off, with an empty strip above it: Explorer is
+  not there to tell it.
+- Two monitors of the same make without a serial number count as one: a room can come up on the twin when its own is gone.
+- Every bar that takes its place tells the others to take theirs, about 1,000 times in all at a start with three screens
+  and again when a screen comes back. Main did the same before.
+- Two quick clicks on Shut down in the status panel ask twice.
 
 ## The Explorer-hosted list
 
@@ -448,7 +560,7 @@ the same run.
 | Volume and brightness pop-up | Keys, with a working sound device | Real PC |
 | Touch and touchpad gestures | Three and four fingers | Real touchpad |
 | Screen reader names | Narrator over the bars and menus | VM |
-| Screen added, removed, DPI | Unplug a monitor, change scaling | Real PC |
+| Screen added, removed, DPI | Unplug a real monitor, a docking station | Real PC |
 
 ### Stage B: what stands in the way of Roda as the shell (1 row)
 

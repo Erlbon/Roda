@@ -13,12 +13,16 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using ManagedShell.Common.Logging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
 {
@@ -40,8 +44,8 @@ namespace Roda.FeatureDesktops
 
         private readonly FeatureDesktop _desktop;
         private readonly Action _save;
-        private readonly StackPanel _row1 = new StackPanel { Orientation = Orientation.Horizontal, Focusable = true };
-        private readonly StackPanel _row2 = new StackPanel { Orientation = Orientation.Horizontal, Focusable = true };
+        private readonly StackPanel _row1 = new StackPanel { Orientation = Orientation.Horizontal };
+        private readonly StackPanel _row2 = new StackPanel { Orientation = Orientation.Horizontal };
         private readonly StackPanel _strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 4, 8, 4) };
         private readonly Grid _content = new Grid { Background = Brushes.White };
         private readonly StackPanel _note = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -79,6 +83,7 @@ namespace Roda.FeatureDesktops
             root.Children.Add(_row2);
             root.Children.Add(_strip);
 
+            AutoTranslate.SetKeep(_noteText, true);   // it can have an environment's name in it
             _note.Children.Add(_noteText);
             _note.Children.Add(_noteButton);
             _noteButton.Click += (s, e) => _noteClick?.Invoke();
@@ -100,40 +105,55 @@ namespace Roda.FeatureDesktops
 
         private void Build()
         {
+            IconFrame.KeepKeyboard(_row1, BuildTabs);
+            IconFrame.KeepKeyboard(_row2, BuildEnvironments);
+            BuildStrip();
+        }
+
+        /// <summary>The user's own name for a tab, or its kind in the chosen language.</summary>
+        private static string NameOf(DataTab tab) => string.IsNullOrWhiteSpace(tab.Name) ? AutoTranslate.Text(tab.Shown) : tab.Shown;
+
+        private void BuildTabs()
+        {
             _row1.Children.Clear();
             foreach (DataTab t in _desktop.DataTabs.ToList())
             {
                 DataTab tab = t;
-                var chip = new Chip(tab.Shown, tab == _tab, Row1Line, false);
+                string name = NameOf(tab);
+                var chip = new Chip(name, name, tab == _tab, Row1Line, false);
                 chip.Picked += () => { _tab = tab; _env = tab.Environments.FirstOrDefault(); Build(); Show(false); };
-                chip.ContextMenu = Menu(("Change...", () => ChangeTab(tab)), ("Remove " + tab.Shown, () => RemoveTab(tab)));
+                chip.ContextMenu = Menu(("Change...", () => ChangeTab(tab)), ("Remove " + name, () => RemoveTab(tab)));
                 _row1.Children.Add(chip);
             }
-            var addTab = new Chip("+", false, Row1Line, false) { ToolTip = "Add a tab: Snowflake, Databricks or another place" };
+            var addTab = new Chip("+", AutoTranslate.Text("Add a tab"), false, Row1Line, false) { ToolTip = "Add a tab: Snowflake, Databricks or another place" };
             addTab.Picked += AddTab;
             _row1.Children.Add(addTab);
+        }
 
+        private void BuildEnvironments()
+        {
             _row2.Children.Clear();
             if (_tab != null)
             {
                 foreach (DataEnvironment e in _tab.Environments.ToList())
                 {
                     DataEnvironment env = e;
-                    var chip = new Chip(env.Shown, env == _env, Row2Line, true);
+                    var chip = new Chip(env.Shown, env.Shown, env == _env, Row2Line, true);
                     chip.Picked += () => { _env = env; Build(); Show(true); };
                     chip.Pencil += () => ChangeEnvironment(env);
                     chip.Renamed += () => RenameEnvironment(env);
                     chip.ContextMenu = Menu(("Change...", () => ChangeEnvironment(env)), ("Remove " + env.Shown, () => RemoveEnvironment(env)));
                     _row2.Children.Add(chip);
                 }
-                var addLink = new Chip("+ link", false, Row2Line, false) { ToolTip = "Add an environment. Ctrl+V of a web address in the clipboard does it too." };
+                var addLink = new Chip(AutoTranslate.Text("+ link"), AutoTranslate.Text("Add an environment"), false, Row2Line, false) { ToolTip = "Add an environment. Ctrl+V of a web address in the clipboard does it too." };
                 addLink.Picked += AddEnvironment;
                 _row2.Children.Add(addLink);
             }
-            BuildStrip();
         }
 
-        private void BuildStrip()
+        private void BuildStrip() => IconFrame.KeepKeyboard(_strip, FillStrip);
+
+        private void FillStrip()
         {
             _strip.Children.Clear();
             if (_env == null) return;
@@ -142,7 +162,9 @@ namespace Roda.FeatureDesktops
             foreach (DataPlace p in env.Places.ToList())
             {
                 DataPlace place = p;
-                Button b = StripButton(string.IsNullOrWhiteSpace(place.Name) ? place.Address : place.Name, () => Go(env, place.Address));
+                var name = new TextBlock { Text = string.IsNullOrWhiteSpace(place.Name) ? place.Address : place.Name };
+                AutoTranslate.SetKeep(name, true);   // not the button, whose menu would stay English
+                Button b = StripButton(name, () => Go(env, place.Address));
                 b.ContextMenu = Menu(("Change...", () => ChangePlace(env, place)), ("Remove " + place.Name, () => { env.Places.Remove(place); Changed(); BuildStrip(); }));
                 _strip.Children.Add(b);
             }
@@ -171,11 +193,11 @@ namespace Roda.FeatureDesktops
             catch (IOException) { return null; }
         }
 
-        private static Button StripButton(string text, Action click)
+        private static Button StripButton(object content, Action click)
         {
             var b = new Button
             {
-                Content = text,
+                Content = content,
                 Padding = new Thickness(10, 1, 10, 1),
                 Margin = new Thickness(0, 0, 6, 0),
             };
@@ -213,7 +235,7 @@ namespace Roda.FeatureDesktops
             if (_env.InBrowser)
             {
                 DataEnvironment env = _env;
-                Note(env.Shown + " opens in your browser.", "Open in my browser", () => OpenInBrowser(env.Address));
+                Note($"{env.Shown} opens in your browser.", "Open in my browser", () => OpenInBrowser(env.Address));
                 if (fromClick) OpenInBrowser(env.Address);
                 return;
             }
@@ -222,7 +244,7 @@ namespace Roda.FeatureDesktops
 
         private void Note(string text, string button, Action click)
         {
-            _noteText.Text = text;
+            _noteText.Text = AutoTranslate.Text(text);
             _noteButton.Visibility = button == null ? Visibility.Collapsed : Visibility.Visible;
             _noteButton.Content = button;
             _noteClick = click;
@@ -302,7 +324,7 @@ namespace Roda.FeatureDesktops
 
         private void ChangeTab(DataTab tab)
         {
-            if (!new DataEntryDialog("Change " + tab.Shown, tab.Name, null, null, tab.Kind).ShowFor(this, out var r)) return;
+            if (!new DataEntryDialog("Change " + NameOf(tab), tab.Name, null, null, tab.Kind).ShowFor(this, out var r)) return;
             tab.Kind = r.Kind;
             tab.Name = string.IsNullOrWhiteSpace(r.Name) ? null : r.Name.Trim();
             Changed();
@@ -359,7 +381,7 @@ namespace Roda.FeatureDesktops
 
         private void RenameEnvironment(DataEnvironment env)
         {
-            if (!new DataEntryDialog("Rename " + env.Shown, env.Name, null, null, null).ShowFor(this, out var r)) return;
+            if (!new DataEntryDialog($"Rename {env.Shown}", env.Name, null, null, null).ShowFor(this, out var r)) return;
             env.Name = DataRules.UniqueName(_tab.Environments.Where(x => x != env).Select(x => x.Shown), string.IsNullOrWhiteSpace(r.Name) ? WebRules.HostOf(env.Address) : r.Name);
             Changed();
             Build();
@@ -377,10 +399,17 @@ namespace Roda.FeatureDesktops
 
         private void AddPlace(DataEnvironment env)
         {
-            if (!new DataEntryDialog("Add a place in " + env.Shown, null, "", null, null).ShowFor(this, out var r)) return;
+            if (!AddPlaceDialog(env).ShowFor(this, out var r)) return;
             env.Places.Add(new DataPlace { Name = string.IsNullOrWhiteSpace(r.Name) ? WebRules.HostOf(r.Address) : r.Name.Trim(), Address = r.Address });
             Changed();
             BuildStrip();
+        }
+
+        internal static DataEntryDialog AddPlaceDialog(DataEnvironment env)
+        {
+            var dialog = new DataEntryDialog(string.Format(AutoTranslate.Text("Add a place in {0}"), env.Shown), null, "", null, null);
+            dialog.SetBinding(Window.TitleProperty, new Binding { Source = dialog.Title });   // bound, so AutoTranslate leaves the name in it alone
+            return dialog;
         }
 
         private void ChangePlace(DataEnvironment env, DataPlace place)
@@ -404,8 +433,9 @@ namespace Roda.FeatureDesktops
 
         #endregion
 
-        /// <summary>One tab: flat at rest, lit under the pointer, pushed in when chosen; the 45 degree cut on its top right.</summary>
-        private sealed class Chip : Grid
+        /// <summary>One tab: flat at rest, lit under the pointer, pushed in when chosen, framed while it has the keyboard; the 45 degree
+        /// cut on its top right.</summary>
+        private sealed class Chip : DecoBorder
         {
             private readonly System.Windows.Shapes.Path _shape = new System.Windows.Shapes.Path();
             private readonly bool _chosen;
@@ -416,43 +446,60 @@ namespace Roda.FeatureDesktops
             public event Action Pencil;
             public event Action Renamed;
 
-            public Chip(string text, bool chosen, Brush line, bool pencil)
+            /// <param name="text">The user's own name for it, or Roda's words in the chosen language.</param>
+            /// <param name="name">What a screen reader calls it, in the same way.</param>
+            public Chip(string text, string name, bool chosen, Brush line, bool pencil)
             {
                 _chosen = chosen;
                 _line = line;
                 Margin = new Thickness(0, 0, 2, 0);
-                Children.Add(new Canvas { Children = { _shape } });   // its line, half outside the tab, must not make the tab grow at each layout
+                var box = new Grid();
+                box.Children.Add(new Canvas { Children = { _shape } });   // its line, half outside the tab, must not make the tab grow at each layout
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 3, 10, 3) };
                 row.Children.Add(new TextBlock { Text = text, Foreground = Ink, FontWeight = chosen ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
+                AutoTranslate.SetKeep(row.Children[0], true);
                 if (pencil)
                 {
-                    var pen = new TextBlock { Text = "✎", Margin = new Thickness(8, 0, 0, 0), Foreground = Brushes.Gray, Cursor = Cursors.Hand, ToolTip = "Change", VerticalAlignment = VerticalAlignment.Center };
+                    var pen = new DecoBorder
+                    {
+                        Child = new TextBlock { Text = "✎", Foreground = Brushes.Gray }, Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = "Change", VerticalAlignment = VerticalAlignment.Center,
+                        BorderThickness = new Thickness(1), Margin = new Thickness(7, -1, -1, -1),   // the keyboard's frame lies outside the pencil, so nothing moves
+                    };
                     pen.MouseLeftButtonUp += (s, e) => { e.Handled = true; Pencil?.Invoke(); };
                     pen.MouseLeftButtonDown += (s, e) => e.Handled = true;
+                    string change = string.Format(AutoTranslate.Text("Change {0}"), name);
+                    IconFrame.MakeKeyboardButton(pen, () => Pencil?.Invoke(), change);
+                    AccessibleNames.Say(pen, change);
                     row.Children.Add(pen);
                 }
-                Children.Add(row);
+                box.Children.Add(row);
+                Child = box;
                 Background = Brushes.Transparent;
                 MouseEnter += (s, e) => { _hot = true; Paint(); };
                 MouseLeave += (s, e) => { _hot = false; Paint(); };
                 MouseLeftButtonUp += (s, e) => { if (e.ClickCount < 2) Picked?.Invoke(); };
                 MouseLeftButtonDown += (s, e) => { if (e.ClickCount == 2) Renamed?.Invoke(); };
                 SizeChanged += (s, e) => Paint();
+                IconFrame.MakeKeyboardButton(this, () => Picked?.Invoke(), name, focused => Paint());
+                AccessibleNames.Say(this, name);   // the user's own name is never looked up in the language tables
+                if (chosen) AutomationProperties.SetItemStatus(this, AutoTranslate.Text("Selected"));
             }
 
             private void Paint()
             {
-                double w = ActualWidth, h = ActualHeight, c = Math.Min(8, h / 2);
-                if (w <= 0 || h <= 0) return;
-                var fig = new PathFigure(new Point(0, 0), new PathSegment[]
+                double i = IsKeyboardFocused ? 1 : 0;   // the keyboard's frame lies inside the tab: the first one stands in the window's corner
+                double w = ActualWidth - i, h = ActualHeight - i, c = Math.Min(8, h / 2);
+                if (w <= i || h <= i) return;
+                var fig = new PathFigure(new Point(i, i), new PathSegment[]
                 {
-                    new LineSegment(new Point(w - c, 0), true), new LineSegment(new Point(w, c), true),
-                    new LineSegment(new Point(w, h), true), new LineSegment(new Point(0, h), true),
+                    new LineSegment(new Point(w - c, i), true), new LineSegment(new Point(w, i + c), true),
+                    new LineSegment(new Point(w, h), true), new LineSegment(new Point(i, h), true),
                 }, true);
                 _shape.Data = new PathGeometry(new[] { fig });
                 _shape.Fill = _chosen ? Pushed : _hot ? Lit : Brushes.Transparent;
-                _shape.Stroke = _chosen ? _line : null;
-                _shape.StrokeThickness = _chosen ? 1 : 0;
+                if (IsKeyboardFocused) _shape.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarAmber");
+                else _shape.Stroke = _chosen ? _line : null;
+                _shape.StrokeThickness = IsKeyboardFocused ? 2 : _chosen ? 1 : 0;   // the chosen tab's own line may be nearly the keyboard's colour
             }
         }
     }
@@ -545,6 +592,7 @@ namespace Roda.FeatureDesktops
                 Grid.SetRow(value, row);
                 Grid.SetColumn(value, 1);
                 grid.Children.Add(value);
+                AutomationProperties.SetLabeledBy(value, l);
                 row++;
             }
 

@@ -64,6 +64,7 @@ namespace Roda.MenuBar
             public string Running { get; set; }
             public string Started { get; set; }
             public RunningTask Task;
+            public override string ToString() => $"{Name} {Note}".Trim();   // what a screen reader calls its row
         }
 
         /// <summary>A group as the window shows it; Key null is every task.</summary>
@@ -83,6 +84,7 @@ namespace Roda.MenuBar
             public Tile(string name)
             {
                 SetResourceReference(StyleProperty, "TaskGroupTile");
+                AutoTranslate.SetKeep(this, true);   // Roda's own words come through T; a group can have the person's own name
                 AutomationProperties.SetName(this, name);
                 var rows = new StackPanel();
                 void Row(TextBlock left, TextBlock right)
@@ -400,6 +402,7 @@ namespace Roda.MenuBar
             void Add(string name, bool here, Action act, bool can = true)
             {
                 var item = new MenuItem { Header = new TextBlock { Text = name }, IsChecked = here, IsEnabled = can };
+                AutoTranslate.SetKeep(item, true);
                 item.Click += (s, e) => act();
                 put.Items.Add(item);
             }
@@ -420,6 +423,7 @@ namespace Roda.MenuBar
             DockPanel.SetDock(_endButtons, Dock.Right);
             DockPanel.SetDock(_chosenNote, Dock.Right);
             _chosenNote.Margin = new Thickness(10, 0, 0, 0);
+            AutoTranslate.SetKeep(_chosen, true);
             var name = new DockPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Children = { _chosenNote, _chosen } };
             var graphs = new UniformGrid { Rows = 1, Margin = new Thickness(-3, 8, -3, 0), Children = { _cpu, _memory, _disk } };
             return new StackPanel { Margin = new Thickness(10, 8, 10, 10), Children = { new DockPanel { Children = { _endButtons, name } }, graphs } };
@@ -684,6 +688,7 @@ namespace Roda.MenuBar
             foreach (Group g in _groups)
             {
                 g.Tile.Tag = g.Key == _group ? "sel" : null;
+                AutomationProperties.SetItemStatus(g.Tile, g.Key == _group ? T("Selected") : "");
                 g.Tile.Show(InGroup(g.Key));
             }
 
