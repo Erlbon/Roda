@@ -188,6 +188,29 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void OnlyJobsThatNeedAllowWaitAndAnAnswerTellsEveryPlaceThatShowsThem()   // 4262A
+        {
+            Put("queue", "20261212-180200-late", Claude("20261212-180200-late", false));
+            Put("queue", "20261212-180000-early", Claude("20261212-180000-early", false));
+            Put("queue", "20261212-180100-ok", Claude("20261212-180100-ok", true));
+            Put("queue", "20261212-180100-s", Script("20261212-180100-s"));
+            int told = 0;
+            Action count = () => told++;
+            JobQueue.Changed += count;
+            try
+            {
+                Assert.Equal(new[] { "early", "late" }, JobQueue.Waiting(_root).Select(j => j.Name));
+                Assert.True(JobQueue.Allow(_root, "20261212-180000-early", Now));
+                Assert.True(JobQueue.Cancel(_root, "20261212-180200-late", Now));
+                Assert.False(JobQueue.Cancel(_root, "20261212-180200-late", Now));
+            }
+            finally { JobQueue.Changed -= count; }
+            Assert.Equal(2, told);
+            Assert.Empty(JobQueue.Waiting(_root));
+            Assert.Empty(JobQueue.Waiting(Path.Combine(_root, "none")));
+        }
+
+        [Fact]
         public void AllowRefusesAScriptJobAMissingJobAndAnUnsafeId()
         {
             Put("queue", "20261212-180100-s", Script("20261212-180100-s"));

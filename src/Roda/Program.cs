@@ -360,6 +360,7 @@ namespace Roda
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
             // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
             AiStateChannel.Listen(app.Dispatch);
+            app.Dispatch(WaitingJobs.Start);   // 4262A
             // 1979A-1981C: Send to AI (the window used last, the camera menu's submenu, Shift+Print Screen)
             app.Dispatch(() => SendToAi.Start(Settings.Instance));
             // 2145A: the AI feature desktop's menu opens the AI page of Roda's settings (the AI desktop is one kind of

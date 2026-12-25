@@ -291,6 +291,7 @@ namespace Roda.ActionCentre
         private void Refresh()
         {
             DateTime now = DateTime.Now;
+            RefreshWaiting(now);
             if (_showHistory)
             {
                 var items = _center.History.Select(h => AlertItem.FromHistory(h, now)).ToList();
@@ -303,13 +304,13 @@ namespace Roda.ActionCentre
             }
             else
             {
-                var items = _center.Active
+                var items = _center.Active.Where(a => a.WaitingSince == null)
                     .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held)
                     .Select(g => AlertItem.FromActive(g.First(), now, _foldChoice.TryGetValue(g.First().Id, out bool open) ? open : (bool?)null, g.Count()))
                     .ToList();
                 AlertList.ItemsSource = items;
                 ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
-                ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
+                ClearButton.Content = ShownAlerts > 0 ? "Dismiss all" : null;
                 EmptyText.Text = "No alerts.";
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 HistoryLink.Content = "History";

@@ -109,6 +109,18 @@ namespace Roda.Ai
 
         public const int TodayLimit = 5;
 
+        /// <summary>Raised when Roda put a job in the queue, allowed it or cancelled it, on the thread that did, so every
+        /// place that shows the queue agrees (4262A).</summary>
+        public static event Action Changed;
+
+        /// <summary>4262A: only the jobs that wait for Allow, oldest first.</summary>
+        public static List<JobEntry> Waiting(string root)
+        {
+            List<JobEntry> waiting = Entries(Path.Combine(root, "queue"), root).Where(e => e.State == JobState.Waiting).ToList();
+            waiting.Sort(ByCreated);
+            return waiting;
+        }
+
         public static JobQueueSnapshot Read(string root, DateTime now)
         {
             var s = new JobQueueSnapshot();
@@ -337,6 +349,7 @@ namespace Roda.Ai
             n["allowedAt"] = now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             WriteAtomic(path, n);
             Log(root, "ALLOW " + id, now);
+            Changed?.Invoke();
             return true;
         }
 
@@ -356,6 +369,7 @@ namespace Roda.Ai
             WriteAtomic(Path.Combine(done, id + ".json"), n);
             File.Delete(path);
             Log(root, "CANCEL " + id, now);
+            Changed?.Invoke();
             return true;
         }
 
@@ -449,6 +463,7 @@ namespace Roda.Ai
             job["timeLimitMinutes"] = j.TimeLimitMinutes ?? 0;
             WriteAtomic(Path.Combine(queue, id + ".json"), job);
             Log(root, "NEW " + id, now);
+            Changed?.Invoke();
             return id;
         }
 
@@ -481,6 +496,7 @@ namespace Roda.Ai
             job["condition"] = null;
             WriteAtomic(Path.Combine(queue, newId + ".json"), job);
             Log(root, "RERUN " + id + " as " + newId, now);
+            Changed?.Invoke();
             return newId;
         }
 
