@@ -61,6 +61,7 @@ namespace Roda
             _timer.Tick += (_, _) =>
             {
                 if (withdrawn()) Done(KeepAnswer.NotAsked);
+                else if (Watchdog.SessionIsEnding) return;   // Windows' sign-out screen hides the question; after Cancel the count goes on
                 else if (--_left <= 0) Done(KeepAnswer.Explorer);
                 else ShowCount();
             };

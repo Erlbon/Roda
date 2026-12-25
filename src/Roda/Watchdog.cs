@@ -135,6 +135,11 @@ namespace Roda
             return SpinWait.SpinUntil(() => ExplorerRequest.Make(), TimeSpan.FromSeconds(10));
         }
 
+        private const string ExplorerFailedArg = "explorer-failed";
+
+        /// <summary>This Roda is here because Explorer was asked for and did not become the desktop. Roda says so when it is up.</summary>
+        internal static bool ExplorerDidNotCome { get; private set; }
+
         /// <summary>Called first in Main of a normal start: the Shift escape, then the watchdog's start.
         /// True means "stop here" (Explorer was started instead of Roda).</summary>
         internal static bool BeforeShellStart(string[] args)
@@ -149,6 +154,7 @@ namespace Roda
             bool shift = logon && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
             if (shift) Log("Shift held at logon: Explorer instead of Roda.");
             if (WatchdogRule.StopsForExplorer(shift, StartExplorer)) return true;
+            ExplorerDidNotCome = shift || HasArg(args, ExplorerFailedArg);
             if (shift) Log("Explorer did not become the desktop: Roda starts after all.");
 
             if (IsWatching)
@@ -268,7 +274,7 @@ namespace Roda
                     Log("Explorer did not become the desktop: starting Roda again.");
                     explorer.TakeBack();
                     _keep = KeepAnswer.NotAsked;   // the next sign-in asks again
-                    if (!StartRoda("/restart=true")) return 0;
+                    if (!StartRoda($"/restart=true /{ExplorerFailedArg}=true")) return 0;
                     continue;
                 }
 
@@ -340,6 +346,7 @@ namespace Roda
                 }
 
                 bool safe = step == WatchdogStep.Safe;
+                string noExplorer = "";
                 if (step == WatchdogStep.Explorer)
                 {
                     if (!onPurpose) Log($"Roda ended again (exit code 0x{code:X8}) in safe mode: the rescue panel.");
@@ -357,6 +364,7 @@ namespace Roda
                         if (!onPurpose) SignInHistory.RecordExplorer(history);
                         if (StartExplorer()) return 0;
                         Log("Explorer did not become the desktop: starting Roda in safe mode.");
+                        noExplorer = $" /{ExplorerFailedArg}=true";
                     }
                     safe = choice != RescueChoice.Roda;
                     rule = new WatchdogRule(safe, Environment.TickCount64);   // a fresh start from the panel is not "again soon after"
@@ -367,7 +375,7 @@ namespace Roda
                 // start from the rescue panel does not.
                 string args = safe ? "/restart=true " + SafeMode.Argument
                     : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + Program.AfterErrorArgument;
-                if (!StartRoda(args)) return 0;
+                if (!StartRoda(args + noExplorer)) return 0;
             }
         }
 
@@ -431,7 +439,7 @@ namespace Roda
             if (Roda.ActionCentre.NightLightService.PutBackAfterCrash()) Log("Night light: the screens' normal colours put back after Roda's unexpected end.");
         }
 
-        private static bool SessionIsEnding => GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
+        internal static bool SessionIsEnding => GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
 
         /// <summary>Windows asks each program before it ends the session, and Roda ends at the question. When another program has
         /// unsaved work the person can still stay ("Cancel"); otherwise Windows ends this process while it waits here.</summary>

@@ -5103,6 +5103,8 @@
   "Start Explorer": "Start Utforsker",
   "Roda closes and Windows' own desktop and taskbar take its place. Your programs stay open. Roda is your desktop again the next time you sign in.": "Roda lukkes, og Windows' eget skrivebord og oppgavelinje tar over. Programmene dine blir stående åpne. Roda er skrivebordet ditt igjen neste gang du logger på.",
   "Explorer cannot be started from here now, so Roda stays.": "Utforsker kan ikke startes herfra nå, så Roda blir.",
+  "Explorer could not take over the desktop, so Roda is here instead. Your open programs were not closed.": "Utforsker kunne ikke ta over skrivebordet, så Roda er her i stedet. De åpne programmene dine er ikke lukket.",
+  "Explorer did not take over": "Utforsker tok ikke over",
   "Until you sign out only: Start Explorer for this session, in the Roda menu.": "Bare til du logger av: Start Utforsker for denne økten, i Roda-menyen.",
   "The PC": "PC-en",
   "Sign out?": "Logge av?",

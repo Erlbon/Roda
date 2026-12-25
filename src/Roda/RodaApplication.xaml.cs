@@ -1,5 +1,6 @@
 ﻿using Roda.Application.Interfaces;
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.Common.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -227,6 +228,9 @@ namespace Roda
                     Roda.Common.Logging.StartupMarks.ElapsedMs, Roda.Common.Logging.StartupMarks.TakeDetail());
 #if !RODAPE
                 SignInStart.MoveRunValue();   // 11 Dec 2026: an earlier Roda's Run value becomes the sign-in task
+                if (Watchdog.ExplorerDidNotCome)   // a message, not an alert: safe mode has no status panel
+                    RodaMessage.Show(AutoTranslate.Text("Explorer could not take over the desktop, so Roda is here instead. Your open programs were not closed."),
+                        AutoTranslate.Text("Explorer did not take over"), MessageBoxButton.OK, RodaMessageImage.Warning, null, toFront: true);
 #endif
             }));
 
