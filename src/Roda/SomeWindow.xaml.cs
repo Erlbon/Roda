@@ -1117,7 +1117,7 @@ namespace Roda
 
         private void Redraw()
         {
-            _banner.Text = Text(_model.Banner ?? "");
+            _banner.Text = _model.Banner ?? "";
             _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
             bool on = _model.Available;
             var open = _model.Selected;
