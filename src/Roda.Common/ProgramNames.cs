@@ -1,6 +1,6 @@
 // Roda addition (10 Dec 2026, 2592A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -28,7 +28,7 @@ namespace Roda.Common
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr hProcess, int flags, StringBuilder text, ref int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetApplicationUserModelId(IntPtr hProcess, ref uint length, StringBuilder id);
 
-        private static readonly Dictionary<string, string> _byKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, string> _byKey = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The program's own name for the window <paramref name="h"/> whose process runs
         /// <paramref name="exePath"/>; null when nothing could be found (the caller then shows the file name).</summary>
@@ -60,6 +60,13 @@ namespace Roda.Common
                 return result;
             }
             catch { return null; }
+        }
+
+        /// <summary>What Windows starts the window's Store app by; null for an ordinary program.</summary>
+        public static string AppIdOf(IntPtr h, string exePath)
+        {
+            uint pid = PidOf(h);
+            return AppIdOf(string.Equals(Path.GetFileName(exePath), FrameHost, StringComparison.OrdinalIgnoreCase) ? CoreWindowPid(h, pid) : pid);
         }
 
         /// <summary>The program file of the window's process, or "" when it cannot be read.</summary>
@@ -111,22 +118,25 @@ namespace Roda.Common
             finally { CloseHandle(hp); }
         }
 
-        /// <summary>The Store app's display name, from the process's app id (null for an ordinary program).</summary>
-        private static string StoreName(uint pid)
+        private static string AppIdOf(uint pid)
         {
             if (pid == 0) return null;
             IntPtr hp = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (hp == IntPtr.Zero) return null;
-            string id = null;
             try
             {
                 uint len = 256;
                 var sb = new StringBuilder((int)len);
-                if (GetApplicationUserModelId(hp, ref len, sb) == 0 && sb.Length > 0) id = sb.ToString();
+                return GetApplicationUserModelId(hp, ref len, sb) == 0 && sb.Length > 0 ? sb.ToString() : null;
             }
-            catch { }
             finally { CloseHandle(hp); }
-            if (string.IsNullOrEmpty(id)) return null;
+        }
+
+        /// <summary>The Store app's display name, from the process's app id (null for an ordinary program).</summary>
+        private static string StoreName(uint pid)
+        {
+            string id = AppIdOf(pid);
+            if (id == null) return null;
             try { return ManagedShell.UWPInterop.StoreAppHelper.AppList.GetAppByAumid(id)?.DisplayName; }
             catch { return null; }
         }
