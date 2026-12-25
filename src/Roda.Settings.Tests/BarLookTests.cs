@@ -175,7 +175,6 @@ namespace Roda.Settings.Tests
             foreach (string weight in new[] { "Regular", "Medium", "SemiBold", "Bold", "Italic" })
                 Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-" + weight + ".ttf")), weight);
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
-            Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
 
             // Text made in code: until 24 Dec 2026 all three names gave Windows' own fonts instead.
             _ = System.Windows.Application.Current;   // wakes the class that makes pack: addresses work; without it this passes only after certain other tests
@@ -189,11 +188,25 @@ namespace Roda.Settings.Tests
             Assert.Equal("Jost", Face(Roda.Common.RodaFonts.Text));
             Assert.Equal("Atkinson Hyperlegible Mono", Face(Roda.Common.RodaFonts.Mono));
 
-            // Every 9 to 11 px text in these files names the small face on the same element.
-            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"(9|10|10\\.5|11)\"[^>]*>");
+            // Every text of the smallest size in these files names the small face on the same element.
+            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"\\{DynamicResource SmallFontSize\\}\"[^>]*>");
             foreach (var file in new[] { new[] { "Roda.Taskbar", "RodaBar.xaml" }, new[] { "Roda.ActionCentre", "PanelWindow.xaml" }, new[] { "Roda.MenuBar", "ProgramsMenu.xaml" } })
                 foreach (System.Text.RegularExpressions.Match m in small.Matches(Src(file)))
                     Assert.True(m.Value.Contains("SmallFontFamily"), file[1] + ": " + m.Value);
+        }
+
+        // 4337A (25 Dec 2026): 24 hand-written text sizes became six steps, kept in RodaFonts.
+        [Fact]
+        public void Text_sizes_are_the_shared_steps_4337A()
+        {
+            string[] drawings = { "PocketCalculator.xaml", "WatchFaces.cs", "PanelWindow.Timers.cs" };   // a real calculator's keys, a watch's date, the timer's big digits
+            var byHand = new System.Text.RegularExpressions.Regex("\\bFontSize\\s*=\\s*\"?\\s*[0-9]|Property=\"FontSize\"\\s*Value=\"[0-9]|FontSizeProperty,\\s*[0-9]");
+            foreach (string file in Directory.EnumerateFiles(SrcPath(), "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".xaml") || f.EndsWith(".cs")))
+            {
+                string[] parts = file.Split(Path.DirectorySeparatorChar);
+                if (parts.Contains("obj") || parts.Contains("bin") || parts.Any(p => p.EndsWith(".Tests")) || drawings.Contains(parts[^1])) continue;
+                Assert.False(byHand.IsMatch(File.ReadAllText(file)), file + ": use a size from RodaFonts, or its key in Default.xaml");
+            }
         }
 
         [Fact]

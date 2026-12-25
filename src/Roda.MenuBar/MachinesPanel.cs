@@ -41,7 +41,7 @@ namespace Roda.MenuBar
         private readonly Ellipse _toolsMark = new Ellipse { Width = 7, Height = 7, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
 
         private readonly ToggleButton _editToggle = new ToggleButton { Content = L("Edit"), Padding = new Thickness(13, 3, 13, 3), Margin = new Thickness(0, 0, 8, 0) };
-        private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
+        private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
 
         private bool _atoZ;
         private bool _editing;   // 2970B: Edit mode; ends when the panel opens again
@@ -613,7 +613,7 @@ namespace Roda.MenuBar
 
         private UIElement Box(PanelBox box, bool dark)
         {
-            var heading = new TextBlock { Text = box.Heading, FontWeight = FontWeights.Bold, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+            var heading = new TextBlock { Text = box.Heading, FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, VerticalAlignment = VerticalAlignment.Center };
             var count = new TextBlock { Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             if (box.Count > 0) count.Text = box.Count.ToString();
             count.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
@@ -665,7 +665,7 @@ namespace Roda.MenuBar
             }
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+            heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
         }
 
         private static SolidColorBrush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
@@ -719,7 +719,7 @@ namespace Roda.MenuBar
 
         private static TextBlock Note(string text)
         {
-            var note = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+            var note = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
             note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             return note;
         }
@@ -738,7 +738,7 @@ namespace Roda.MenuBar
 
         private static UIElement Caption(string text)
         {
-            var caption = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(4, 5, 4, 1) };
+            var caption = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, Margin = new Thickness(4, 5, 4, 1) };
             caption.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             return caption;
         }
@@ -748,7 +748,7 @@ namespace Roda.MenuBar
         {
             var word = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             if (string.IsNullOrEmpty(live)) return word;
-            var under = new TextBlock { Text = live, FontSize = 11.5, FontFamily = RodaFonts.Small, TextTrimming = TextTrimming.CharacterEllipsis };
+            var under = new TextBlock { Text = live, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, TextTrimming = TextTrimming.CharacterEllipsis };
             under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(word);
@@ -874,7 +874,7 @@ namespace Roda.MenuBar
         {
             var b = new Button
             {
-                Content = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small },
+                Content = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small },
                 Padding = new Thickness(6, 1, 6, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = tip,
             };
             b.SetResourceReference(StyleProperty, "RodaButton");
@@ -989,7 +989,7 @@ namespace Roda.MenuBar
 
         private FrameworkElement Chip(string text, Action click = null, bool tag = false)
         {
-            var label = new TextBlock { Text = text, FontSize = 10.5, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
             if (click != null)
             {
                 var b = new Button { Content = label, Padding = new Thickness(4, 0, 4, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

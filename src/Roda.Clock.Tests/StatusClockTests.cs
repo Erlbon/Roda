@@ -149,6 +149,13 @@ namespace Roda.Clock.Tests
             Assert.Equal("'w'W ddd d MMM yyyy HH:mm:ss", chosen.Bar);
         }
 
+        [Theory]
+        [InlineData("ddd HH:mm", "ddd d MMM HH:mm")]
+        [InlineData("h:mm tt", "d MMM h:mm tt")]
+        [InlineData("dddd d MMMM yyyy HH:mm", "dddd d MMMM yyyy HH:mm")]
+        public void The_other_screens_time_always_has_the_date_4341A(string format, string withDate) =>
+            Assert.Equal(withDate, ClockShows.WithDate(format));
+
         [Fact]
         public void Utc_line_is_the_same_moment_in_UTC()
         {

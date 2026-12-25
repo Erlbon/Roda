@@ -380,7 +380,7 @@ namespace Roda.MenuBar
         {
             var text = new TextBlock
             {
-                Text = "Editing: drag a box by its heading, or use ▲ ▼. × takes a box off the menu. Press Done when you are finished.", TextWrapping = TextWrapping.Wrap, FontSize = 12, MaxWidth = 440,
+                Text = "Editing: drag a box by its heading, or use ▲ ▼. × takes a box off the menu. Press Done when you are finished.", TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, MaxWidth = 440,
             };
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var line = new MenuItem { Header = text, StaysOpenOnClick = true, Focusable = false, IsHitTestVisible = false };
@@ -590,7 +590,7 @@ namespace Roda.MenuBar
                 var r = new TextBlock
                 {
                     Text = value ?? "", Width = width, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0),
-                    FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center,
                 };
                 r.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 DockPanel.SetDock(r, Dock.Right);

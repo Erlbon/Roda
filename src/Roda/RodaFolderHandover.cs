@@ -176,7 +176,7 @@ namespace Roda
                 _button.Content = T("Cancel");
                 _button.Click += (s, e) => { if (_working) _cancel.Cancel(); else if (_again != null) _ = _again(); else Close(); };
                 var panel = new StackPanel { Margin = new Thickness(18) };
-                panel.Children.Add(new TextBlock { Text = from + "  →  " + to, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+                panel.Children.Add(new TextBlock { Text = from + "  →  " + to, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
                 panel.Children.Add(_bar);
                 panel.Children.Add(_status);
                 panel.Children.Add(_note);

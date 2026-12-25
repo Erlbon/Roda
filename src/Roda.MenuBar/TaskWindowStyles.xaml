@@ -55,10 +55,10 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListHover}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListChosen}" />
                         </Trigger>
                         <DataTrigger Binding="{Binding Group}" Value="Roda">
                             <Setter TargetName="Stripe" Property="Background" Value="{DynamicResource RodaAccent}" />

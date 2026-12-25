@@ -180,7 +180,7 @@ namespace Roda.MenuBarExtensions
 
         // ---------- small building blocks ----------
 
-        private static TextBlock Text(string s, double size = 13)
+        private static TextBlock Text(string s, double size = RodaFonts.MediumSize)
         {
             var t = new TextBlock { Text = s, FontSize = size, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             t.SetResourceReference(TextBlock.ForegroundProperty, "MenuItemForeground");
@@ -252,7 +252,7 @@ namespace Roda.MenuBarExtensions
             head.Children.Add(Text(_svc.DefaultSpeakerName ?? AutoTranslate.Text("Speakers")));
             if (speakers.Count > 1)
             {
-                var arrow = Text(_speakersOpen ? "▴" : "▾", 11);
+                var arrow = Text(_speakersOpen ? "▴" : "▾", RodaFonts.SmallSize);
                 Grid.SetColumn(arrow, 1);
                 head.Children.Add(arrow);
             }
@@ -289,8 +289,8 @@ namespace Roda.MenuBarExtensions
             var g = new Grid { Margin = new Thickness(8, above, 8, above) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(small ? 16 : 18) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.Children.Add(Text(chosen ? "●" : "", small ? 10 : 11));
-            var text = Text(name, small ? 12 : 13);
+            g.Children.Add(Text(chosen ? "●" : "", RodaFonts.SmallSize));
+            var text = Text(name, small ? RodaFonts.NoteSize : RodaFonts.MediumSize);
             Grid.SetColumn(text, 1);
             g.Children.Add(text);
             Border row = Clickable(g, choose, name);
@@ -314,7 +314,7 @@ namespace Roda.MenuBarExtensions
             string extra = "";
             if (_programsFolded && playing.Count == 1) extra = "  ·  " + string.Format(AutoTranslate.Text("{0} is playing"), playing[0]);
             else if (_programsFolded && playing.Count > 1) extra = "  ·  " + string.Format(AutoTranslate.Text("{0} and {1} more are playing"), playing[0], playing.Count - 1);
-            var headText = Text((_programsFolded ? "▸ " : "▾ ") + title + extra, 12);
+            var headText = Text((_programsFolded ? "▸ " : "▾ ") + title + extra, RodaFonts.NoteSize);
             headText.Margin = new Thickness(8, 4, 8, 4);
             _body.Children.Add(Clickable(headText, () => { _programsFolded = !_programsFolded; Rebuild(); }, AutoTranslate.Text("Programs")));
             if (_programsFolded || list.Count == 0) return;
@@ -333,7 +333,7 @@ namespace Roda.MenuBarExtensions
                 var muteBtn = Clickable(new Border { Width = 24, Height = 24, Child = pr.Icon }, () => { Try(() => _svc.SetProgramMuted(key, !_rows[key].Info.Muted), Update); }, AutoTranslate.Text("Mute"));
                 grid.Children.Add(muteBtn);
 
-                var name = Text(info.IsSystem ? AutoTranslate.Text("System sounds") : info.Name, 12);
+                var name = Text(info.IsSystem ? AutoTranslate.Text("System sounds") : info.Name, RodaFonts.NoteSize);
                 AutoTranslate.SetKeep(name, true);
                 name.ToolTip = name.Text;
                 name.Margin = new Thickness(4, 0, 6, 0);
@@ -348,7 +348,7 @@ namespace Roda.MenuBarExtensions
                 pr.Level.PercentChanged += p => { Try(() => _svc.SetProgramPercent(key, p), null); _rows[key].Info.Percent = p; pr.Percent.Text = p + " %"; };
                 Grid.SetColumn(pr.Level, 2); grid.Children.Add(pr.Level);
 
-                pr.Percent = Text(info.Percent + " %", 12);
+                pr.Percent = Text(info.Percent + " %", RodaFonts.NoteSize);
                 pr.Percent.Width = 44; pr.Percent.TextAlignment = TextAlignment.Right; pr.Percent.Opacity = 0.7;
                 Grid.SetColumn(pr.Percent, 3); grid.Children.Add(pr.Percent);
 
@@ -365,7 +365,7 @@ namespace Roda.MenuBarExtensions
         private UIElement BuildProgramSpeakers(ProgramInfo info)
         {
             var box = new StackPanel { Margin = new Thickness(26, 0, 0, 4) };
-            var label = Text(AutoTranslate.Text("Play on (experimental)"), 11);
+            var label = Text(AutoTranslate.Text("Play on (experimental)"), RodaFonts.SmallSize);
             label.Opacity = 0.7; label.Margin = new Thickness(8, 2, 8, 2);
             box.Children.Add(label);
             string current = null;

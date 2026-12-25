@@ -141,7 +141,7 @@ namespace Roda.MenuBar
             _name = new TextBlock
             {
                 Text = DesktopButtonLogic.NameText(program, room == null ? model.ShortName : DesktopLogic.ShortName(room.DisplayName)),
-                FontSize = 14.5,
+                FontSize = RodaFonts.LargeSize,
                 FontWeight = FontWeights.Bold,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 TextAlignment = TextAlignment.Center,
@@ -206,7 +206,7 @@ namespace Roda.MenuBar
             grid.Children.Add(new TextBlock
             {
                 Text = number.ToString(),
-                FontSize = 15,
+                FontSize = RodaFonts.LargeSize,
                 FontWeight = FontWeights.Bold,
                 Foreground = luminance > 0.55 ? Brushes.Black : Brushes.White,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -413,7 +413,7 @@ namespace Roda.MenuBar
                 DockPanel.SetDock(plus, Dock.Right);
                 row.Children.Add(plus);
             }
-            row.Children.Add(new TextBlock { Text = text, Opacity = 0.65, FontSize = 12, FontWeight = FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = text, Opacity = 0.65, FontSize = RodaFonts.NoteSize, FontWeight = FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
             var line = new MenuItem { Header = row, StaysOpenOnClick = true };
             WhilePointedAt(line, on =>
             {
@@ -454,7 +454,7 @@ namespace Roda.MenuBar
             name.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = d.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 });
             AutoTranslate.SetKeep(name.Children[0], true);
             if (shownThere)
-                name.Children.Add(new TextBlock { Text = "shown there", Opacity = 0.65, FontSize = 11, FontWeight = FontWeights.Normal, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+                name.Children.Add(new TextBlock { Text = "shown there", Opacity = 0.65, FontSize = RodaFonts.SmallSize, FontWeight = FontWeights.Normal, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(name);
             var item = new MenuItem { Header = row, Tag = d };
             AccessibleNames.Say(item, d.DisplayName, name.Children.OfType<TextBlock>().Skip(1).Append(count).ToArray());
@@ -592,7 +592,7 @@ namespace Roda.MenuBar
         {
             List<StoredJob> jobs = JobStore.Rodas.All();
             if (jobs.Count == 0) return;
-            _root.Items.Add(new MenuItem { Header = new TextBlock { Text = "Put down", Opacity = 0.65, FontSize = 12, FontWeight = FontWeights.Normal }, StaysOpenOnClick = true, Focusable = false });
+            _root.Items.Add(new MenuItem { Header = new TextBlock { Text = "Put down", Opacity = 0.65, FontSize = RodaFonts.NoteSize, FontWeight = FontWeights.Normal }, StaysOpenOnClick = true, Focusable = false });
             foreach (StoredJob stored in jobs) _root.Items.Add(JobRow(stored, DateTime.Now, fore));
             _root.Items.Add(new Separator());
         }
@@ -610,7 +610,7 @@ namespace Roda.MenuBar
             row.Children.Add(button);
             var name = new TextBlock { Text = job?.Name ?? "A job that cannot be read", FontWeight = FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 210, HorizontalAlignment = HorizontalAlignment.Left };
             AutoTranslate.SetKeep(name, job != null);
-            var when = new TextBlock { Text = JobText.When(stored, now), Opacity = 0.65, FontSize = 12, FontWeight = FontWeights.Normal };
+            var when = new TextBlock { Text = JobText.When(stored, now), Opacity = 0.65, FontSize = RodaFonts.NoteSize, FontWeight = FontWeights.Normal };
             row.Children.Add(new StackPanel { Margin = new Thickness(0, 0, 16, 0), Children = { name, when } });
             var item = new MenuItem { Header = row };
             AccessibleNames.Say(item, name.Text, when);

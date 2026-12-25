@@ -26,8 +26,8 @@ namespace Roda.ActionCentre
 
         private readonly IActionCentreOptions _options;
         private readonly BigClockView _big;
-        private readonly TextBlock _bar = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 8, 6) };
-        private readonly TextBlock _own = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 250 };
+        private readonly TextBlock _bar = new TextBlock { FontSize = RodaFonts.MediumSize, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 8, 6) };
+        private readonly TextBlock _own = new TextBlock { FontSize = RodaFonts.SmallSize, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 250 };
         private readonly TextBlock _hours24 = new TextBlock(), _hours12 = new TextBlock();
         private readonly List<Action> _marks = new List<Action>();
 
@@ -126,7 +126,7 @@ namespace Roda.ActionCentre
             var frame = Framed(signs);
             DockPanel.SetDock(frame, Dock.Right);
             head.Children.Add(frame);
-            head.Children.Add(new TextBlock { Text = StatusClock.HeadPage(StatusBlockView.Clock), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            head.Children.Add(new TextBlock { Text = StatusClock.HeadPage(StatusBlockView.Clock), FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
 
             var body = new Grid { Height = 196 };   // the panel's BlockBody: every view of the block has this height
             body.Children.Add(_big);
