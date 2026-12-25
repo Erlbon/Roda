@@ -206,9 +206,11 @@ lock screen and Ctrl+Alt+Del are Windows' own (Winlogon, LogonUI); Roda starts a
 - 1857A RodaPE gets the per-screen drawing only: Ianitor's picture fitted on every screen; no wallpaper settings there.
 - 1858 Keep as is: each user makes Roda their own shell; never for every user.
 - 1859A "Start Explorer for this session" in Roda's system menu (the setting stays), and the uninstaller resets every
-  user on the PC whose shell is Roda (today only the uninstalling user: the others would get a black screen).
+  user on the PC whose shell is Roda (today only the uninstalling user: the others would get a black screen). The menu line
+  is built (25 Dec 2026); the uninstaller is not.
 - 1860C after the first sign-in as the shell, a "Keep Roda as your shell?" box: no answer within 60 s and Explorer
   starts now and is the shell again from the next sign-in; plus a lasting action-centre alert saying how to get back.
+  Built 25 Dec 2026 (`KeepRodaQuestion.cs`, `LogonShell.cs`, `Watchdog.AskToKeepRoda`).
 - 1861B Roda also starts Store apps' start-up tasks (honouring the switches in Settings and Task Manager) and runs
   Active Setup at sign-in as Explorer would. The owner: "We want to look VERY closely on Active Setup. I think it contains
   all the things we have written in the Roda readme that we do not want." That list is on Roda's web page
