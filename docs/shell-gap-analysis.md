@@ -389,9 +389,15 @@ the code. The first eight (PR 646) were then seen to work, in the round of 25 De
   reaches. Tried in those windows alone, with key presses and a program that reads the screen as a screen reader does; not in
   a running Roda and not with Narrator. The program panel still cannot be reached without the mouse: design.md, section 11.
 - Not fixed, found with those: a program, an app or a desktop called one of Roda's own words ("Settings") is shown translated
-  in the program panel, the desktop menu and a room's bar; a screen reader is given its own name. A menu line that is ticked
-  because it is the one in use (an Android app's window size, the clock's faces, a program's category) does not tell a screen
-  reader so.
+  in the program panel, the desktop menu and a room's bar; a screen reader is given its own name.
+- Fixed after those (25 Dec): a menu line that is ticked because it is the one in use (an Android app's window size, the
+  clock's faces, a program's category) says so, and one that is turned on and off (the clock's "Pin the box", a web app's
+  browser, a window or a program on every desktop) is a switch. The Data room's dialog has names on its boxes, and its row of
+  places keeps the keyboard when a place is added or taken away. In Norwegian the Settings menu's headings are no longer read
+  as "Fold sammen sammen System", and "+ place", "+ link", the program panel's "(pinned)" and "(running)", and the current
+  theme in the list of themes are Norwegian.
+- Not fixed, found with those: only the drawing says which speaker is the chosen one in the volume box, which step a power
+  plan stands on and which group the Tasks window shows; the network in use has a "✓" in its name.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme. The Data room is light in every theme: in the
   dark ones the keyboard's frame is faint there and "+ place" is dark blue on a dark button, and in Glass the words on its

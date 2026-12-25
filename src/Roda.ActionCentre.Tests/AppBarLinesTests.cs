@@ -203,10 +203,15 @@ namespace Roda.ActionCentre.Tests
                     Assert.Equal("Excel=, Notepad=Running, Firefox=In front", Said(panel.Lines));
                     panel.SetLines(lines, new IntPtr(1));
                     Assert.Equal("Excel=, Notepad=In front, Firefox=Running", Said(panel.Lines));
+
+                    AutoTranslate.LanguageShown = "nb_NO";   // the words after a program's name were not found, glued to it
+                    panel.SetLines(lines, IntPtr.Zero);
+                    Assert.Equal(new object[] { "Excel (festet)", "Notepad: klikk for å gå til det, Shift+klikk for en ny kopi" },
+                        panel.Lines.Children.OfType<Button>().Where(b => b.Tag is ProgramLine).Take(2).Select(b => b.ToolTip));
                     panel.Close();
                 }
                 catch (Exception ex) { failed = ex; }
-                finally { AndroidRooms.Current = null; }
+                finally { AndroidRooms.Current = null; AutoTranslate.LanguageShown = "en_US"; }
             });
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();

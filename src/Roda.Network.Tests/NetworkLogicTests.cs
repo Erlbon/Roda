@@ -785,7 +785,7 @@ namespace Roda.Network.Tests
 
             static IEnumerable<DependencyObject> Under(DependencyObject at) =>
                 Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => VisualTreeHelper.GetChild(at, i)).SelectMany(c => Under(c).Prepend(c));
-            Assert.Equal(new[] { "2", "Expert view" }, Under(menu).Where(e => AutomationProperties.GetItemStatus(e) == "Selected").Select(AutomationProperties.GetName));
+            Assert.Equal(new[] { "Columns: 2", "Expert view" }, Under(menu).Where(e => AutomationProperties.GetItemStatus(e) == "Selected").Select(AutomationProperties.GetName));
         });
 
         [Fact]

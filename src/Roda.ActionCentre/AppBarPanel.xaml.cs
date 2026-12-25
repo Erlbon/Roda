@@ -291,8 +291,8 @@ namespace Roda.ActionCentre
 
         private static string ToolTipFor(ProgramLine line)
         {
-            if (!line.IsRunning) return line.Name + (line.IsPinned ? " (pinned)" : "");
-            return line.Name + ": click to go to it, Shift+click for a new copy";
+            if (!line.IsRunning) return line.Name + (line.IsPinned ? Text(" (pinned)") : "");
+            return line.Name + Text(": click to go to it, Shift+click for a new copy");
         }
 
         private Button MakeWindowLine(ProgramLine line, OpenWindow w)

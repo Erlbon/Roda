@@ -146,7 +146,9 @@ namespace Roda.FeatureDesktops
             }
         }
 
-        private void BuildStrip()
+        private void BuildStrip() => IconFrame.KeepKeyboard(_strip, FillStrip);
+
+        private void FillStrip()
         {
             _strip.Children.Clear();
             if (_env == null) return;
@@ -574,6 +576,7 @@ namespace Roda.FeatureDesktops
                 Grid.SetRow(value, row);
                 Grid.SetColumn(value, 1);
                 grid.Children.Add(value);
+                AutomationProperties.SetLabeledBy(value, l);
                 row++;
             }
 

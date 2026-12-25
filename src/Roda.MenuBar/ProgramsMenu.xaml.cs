@@ -1257,7 +1257,7 @@ namespace Roda.MenuBar
 #if !RODAPE
                     case "miProgramsItemBrowser":
                         item.Visibility = app.IsWebApp ? Visibility.Visible : Visibility.Collapsed;
-                        ((MenuItem)item).IsChecked = app.IsWebApp && Roda.Machines.WebAppShortcuts.IsInBrowser(app.Path);
+                        if (app.IsWebApp) ((MenuItem)item).IsChecked = Roda.Machines.WebAppShortcuts.IsInBrowser(app.Path);
                         break;
 #endif
                     default:
@@ -1266,11 +1266,16 @@ namespace Roda.MenuBar
             }
         }
 
-        private void programsMenu_InBrowser(object sender, RoutedEventArgs e)
+        private void miProgramsItemBrowser_Initialized(object sender, EventArgs e)
         {
 #if !RODAPE
             var item = (MenuItem)sender;
-            Roda.Machines.WebAppShortcuts.SetInBrowser(((ApplicationInfo)item.DataContext).Path, !item.IsChecked);
+            item.OnTick(() =>
+            {
+                string shortcut = ((ApplicationInfo)item.DataContext).Path;
+                // the menu is shared by all programs: when it opens on another one, the tick changes and nothing is to be written
+                if (item.IsChecked != Roda.Machines.WebAppShortcuts.IsInBrowser(shortcut)) Roda.Machines.WebAppShortcuts.SetInBrowser(shortcut, item.IsChecked);
+            });
 #endif
         }
 

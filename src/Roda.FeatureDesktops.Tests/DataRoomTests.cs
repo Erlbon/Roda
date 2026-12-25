@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Roda.Common.Localization;
@@ -110,39 +112,69 @@ namespace Roda.FeatureDesktops.Tests
 
         // 25 Dec 2026: the tabs were only drawn, so a screen reader found no buttons there and the keyboard went past them
         [Fact]
-        public void The_tabs_and_pencils_are_buttons_that_keep_the_persons_own_names_and_say_which_one_is_chosen()
+        public void The_tabs_and_pencils_are_buttons_that_keep_the_persons_own_names_and_say_which_one_is_chosen() => OnSta(() =>
+        {
+            ResourceDictionary theme = new Application().Resources;
+            foreach (string style in new[] { "RodaButton", "RodaTextBox", "RodaPasswordBox", "RodaComboBox", "RodaCheckBox", "RodaRadioButton", "SettingsListBox", "SettingsListView", "SettingsListHeader" })
+                theme[style] = new Style();
+            AutoTranslate.LanguageShown = "nb_NO";
+            AutoTranslate.Install();
+
+            // two names that are words of Roda's too, and a tab without a name
+            var settings = new DataEnvironment { Name = "Settings", Places = { new DataPlace { Name = "Nightly" }, new DataPlace { Name = "Billing" } } };
+            var work = new DataTab { Name = "Programs", Environments = { settings } };
+            var window = new DataRoomWindow(new FeatureDesktop { DataTabs = { work, new DataTab { Kind = DataKinds.Other } } }, () => { });
+            var content = (DockPanel)window.Content;   // laid out here, never shown
+            string Said(int row)
+            {
+                content.Measure(new Size(800, 600));
+                content.Arrange(new Rect(0, 0, 800, 600));
+                content.UpdateLayout();
+                return string.Join(" | ", Buttons(content.Children[row]).Select(b => (b.GetName() + " " + b.GetItemStatus()).Trim()));
+            }
+
+            Assert.Equal("Programs Valgt | Annet | Legg til en fane", Said(0));
+            Assert.Equal("Settings Valgt | Endre Settings | Legg til et miljø", Said(1));
+
+            // a place taken away with the keys: the keyboard was lost with the strip that was drawn before
+            using (InAHiddenWindow(window))
+            {
+                Button nightly = ((StackPanel)content.Children[2]).Children.OfType<Button>().Single(b => (string)b.Content == "Nightly");
+                nightly.Focus();
+                ((MenuItem)nightly.ContextMenu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal("Billing", (Keyboard.FocusedElement as Button)?.Content);
+            }
+
+            ((IInvokeProvider)Buttons(content.Children[0]).ElementAt(1).GetPattern(PatternInterface.Invoke)).Invoke();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            Assert.Equal("Programs | Annet Valgt | Legg til en fane", Said(0));
+            Assert.Equal("Legg til et miljø", Said(1));
+        });
+
+        [Fact]
+        public void The_boxes_of_the_dialog_are_named_by_the_words_before_them() => OnSta(() =>
+        {
+            var dialog = new DataEntryDialog("Add", "Test", "https://acme.example/", true, DataKinds.Snowflake);
+            var grid = (Grid)((StackPanel)dialog.Content).Children[0];
+            using HwndSource hidden = InAHiddenWindow(dialog);
+            Assert.Equal(new[] { "Name", "Name", "Kind", "Kind", "Address", "Address", "Open in", "Open in" },   // the words, then their box
+                grid.Children.Cast<UIElement>().Select(part => UIElementAutomationPeer.CreatePeerForElement(part).GetName()));
+        });
+
+        /// <summary>What the window holds, in a window that is never shown: it can have the keyboard and is read as on the screen.</summary>
+        private static HwndSource InAHiddenWindow(Window window)
+        {
+            var content = (Visual)window.Content;
+            window.Content = null;
+            return new HwndSource(new HwndSourceParameters("test") { WindowStyle = 0, Width = 800, Height = 600 }) { RootVisual = content };
+        }
+
+        private static void OnSta(Action test)
         {
             Exception failed = null;
             var thread = new Thread(() =>
             {
-                try
-                {
-                    ResourceDictionary theme = new Application().Resources;
-                    foreach (string style in new[] { "RodaButton", "RodaTextBox", "RodaPasswordBox", "RodaComboBox", "RodaCheckBox", "RodaRadioButton", "SettingsListBox", "SettingsListView", "SettingsListHeader" })
-                        theme[style] = new Style();
-                    AutoTranslate.LanguageShown = "nb_NO";
-                    AutoTranslate.Install();
-
-                    // two names that are words of Roda's too, and a tab without a name
-                    var work = new DataTab { Name = "Programs", Environments = { new DataEnvironment { Name = "Settings" } } };
-                    var window = new DataRoomWindow(new FeatureDesktop { DataTabs = { work, new DataTab { Kind = DataKinds.Other } } }, () => { });
-                    var content = (DockPanel)window.Content;   // laid out here, never shown
-                    string Said(int row)
-                    {
-                        content.Measure(new Size(800, 600));
-                        content.Arrange(new Rect(0, 0, 800, 600));
-                        content.UpdateLayout();
-                        return string.Join(" | ", Buttons(content.Children[row]).Select(b => (b.GetName() + " " + b.GetItemStatus()).Trim()));
-                    }
-
-                    Assert.Equal("Programs Valgt | Annet | Legg til en fane", Said(0));
-                    Assert.Equal("Settings Valgt | Endre Settings | Legg til et miljø", Said(1));
-
-                    ((IInvokeProvider)Buttons(content.Children[0]).ElementAt(1).GetPattern(PatternInterface.Invoke)).Invoke();
-                    Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
-                    Assert.Equal("Programs | Annet Valgt | Legg til en fane", Said(0));
-                    Assert.Equal("Legg til et miljø", Said(1));
-                }
+                try { test(); }
                 catch (Exception ex) { failed = ex; }
             });
             thread.SetApartmentState(ApartmentState.STA);

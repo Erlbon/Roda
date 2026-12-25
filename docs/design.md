@@ -426,6 +426,10 @@ are `AccessibleBorder`: a button named by the window's title that does a left cl
 A weight, a colour, a line or a dot says nothing to a screen reader. What is chosen, runs or is in front is given on the button
 or the menu line with `AutomationProperties.SetItemStatus`, and an empty text when it is not (25 Dec 2026). Translate it there,
 `AutoTranslate.Text("Selected")`: a status is not translated where it is shown, as a name is.
+A menu line ticked because it is the one in use, of several, needs nothing: `AccessibleNames` gives every line that has a tick
+and is not `IsCheckable` that status. A line that is turned on and off is `IsCheckable`, and is then a switch to a screen
+reader. A sign drawn in the text ("✓", "●") is read out as it stands: give the name without it, and the status by hand. A box
+in a `Grid` gets the words before it with `AutomationProperties.SetLabeledBy`.
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
 Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line
 through `MenuTick.OnTick`, never on `Click`: a screen reader's own toggle raises none (4281, 4290). Code that shows a state
