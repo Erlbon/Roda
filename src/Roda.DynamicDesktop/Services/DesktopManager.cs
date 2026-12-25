@@ -321,28 +321,21 @@ namespace Roda.DynamicDesktop.Services
             Rect rect = new Rect();
 
             int top = SystemInformation.WorkingArea.Top;
-            int taskbarHeight = 0;
+            int bottom = SystemInformation.WorkingArea.Bottom;
 
             if (_settings.TaskbarMode != 0)
             {
                 // special case, since work area is not reduced with this setting
                 // this keeps the desktop from going beneath the TaskBar
-                // get the TaskBar's height
-                AppBarScreen screen = AppBarScreen.FromPrimaryScreen();
-                NativeMethods.Rect workAreaRect = _shellManager.AppBarManager.GetWorkArea(screen, false, false, IntPtr.Zero);
-                taskbarHeight = screen.Bounds.Bottom - workAreaRect.Bottom;
-
-                // top TaskBar means we should push down
-                if (_settings.TaskbarEdge == AppBarEdge.Top)
-                {
-                    top = workAreaRect.Top;
-                }
+                NativeMethods.Rect betweenBars = _shellManager.AppBarManager.GetWorkArea(AppBarScreen.FromPrimaryScreen(), false, false, IntPtr.Zero);
+                top = Math.Max(top, betweenBars.Top);
+                bottom = Math.Min(bottom, betweenBars.Bottom);
             }
 
             rect.X = SystemInformation.WorkingArea.Left;
             rect.Y = top;
             rect.Width = SystemInformation.WorkingArea.Width;
-            rect.Height = SystemInformation.WorkingArea.Height - taskbarHeight;
+            rect.Height = bottom - top;
 
             return rect;
         }

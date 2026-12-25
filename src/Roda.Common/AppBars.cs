@@ -1,11 +1,14 @@
 // Roda addition (25 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
 using System.Runtime.InteropServices;
 using ManagedShell.AppBar;
 
 namespace Roda.Common
 {
-    /// <summary>For the bars that are made again when the screens change: the edge strips and the rooms' bars.</summary>
+    /// <summary>What the bars at the screens' edges ask about their screen.</summary>
     public static class AppBars
     {
         /// <summary>The screen has the place and the scale the bar was made for: the bar can stay as it is. Each bar that is
@@ -16,6 +19,11 @@ namespace Roda.Common
 
         /// <summary>The screen's scale now; null when it is gone.</summary>
         public static double? ScaleOf(AppBarScreen screen) => GetDpiForMonitor(screen.HMonitor, 0, out uint dpi, out _) == 0 ? dpi / 96d : null;
+
+        /// <summary>No other screen lies beyond this top or bottom edge, so the pointer cannot run past it.</summary>
+        public static bool PointerStopsAt(AppBarEdge edge, Rectangle screen, IEnumerable<Rectangle> all) =>
+            !all.Any(other => other.Left < screen.Right && screen.Left < other.Right
+                && (edge == AppBarEdge.Top ? other.Top < screen.Top && other.Bottom >= screen.Top : other.Bottom > screen.Bottom && other.Top <= screen.Bottom));
 
         [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
     }
