@@ -262,6 +262,9 @@ namespace Roda.DynamicDesktop
                     LastIconSelected?.BeginRename();
                     handled = true;
                     break;
+                case CommonContextMenuVerb.Delete:
+                    handled = FileInUse.HoldsUpDelete(items[0].Path);
+                    break;
                 default:
                     // handle Roda actions
                     if (uint.TryParse(action, out uint rodaAction) && ContextMenuCommandUIDs.TryGetValue(rodaAction, out string identifier))
@@ -269,7 +272,7 @@ namespace Roda.DynamicDesktop
                         _commandService.InvokeCommand(identifier, ("Path", items[0].Path), ("NoOverlay", true));
                         handled = true;
                     }
-                    else if (action != CommonContextMenuVerb.Cut && action != CommonContextMenuVerb.Copy && action != CommonContextMenuVerb.Delete)
+                    else if (action != CommonContextMenuVerb.Cut && action != CommonContextMenuVerb.Copy)
                     {
                         // these actions are handled for us, but we should hide the desktop overlay
                         _desktopManager.IsOverlayOpen = false;
@@ -410,8 +413,12 @@ namespace Roda.DynamicDesktop
                 }
 
                 bool move = (effect & DropEffectMove) != 0;
-                _fileWorker.PerformOperation(move ? FileOperation.Move : FileOperation.Copy, files, targetFolder);
-                if (move) Clipboard.Clear(); // as Explorer: a cut is pasted once
+                if (move)
+                {
+                    FileInUse.Move(files, targetFolder);
+                    Clipboard.Clear(); // as Explorer: a cut is pasted once
+                }
+                else _fileWorker.PerformOperation(FileOperation.Copy, files, targetFolder);
             }
             catch (Exception ex)
             {

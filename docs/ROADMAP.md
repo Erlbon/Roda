@@ -210,7 +210,7 @@ Detail rows: [section 3c](#3c-decided-yes-from-powertoys-4-dec-2026).
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 915 | VM round: install PowerToys with Roda as shell | small | Not built | Test only | VM round |
-| 918 | "This file is in use": show the program that holds the file, with End task | medium | Not built | No Restart Manager use | - |
+| 918 | **"This file is in use"**: when a delete or move on the desktop would fail because a program holds the file, a box names the program, with End task and Try again. Windows' own part tells Roda nothing when it fails and shows a box of its own, so Roda looks first and does not hand a held file to Windows: one box, not two. Files that are free go at once. End task asks the program to close; End now, on the same button two seconds later, stops it. Windows' core tasks, services and Roda itself have no button. Windows' Restart Manager says who holds a file, but not a folder: for a folder, and when it names nobody, Windows' own box comes as before (`FileHolders.cs`, `FileInUse.cs`) | medium | Built 25 Dec 2026 | Tests cover a file another program writes to, a running program's own file (stops a delete, not a move), that only the held files wait, that Roda is not offered for ending, and that a double-click does not end by force. The box was drawn off screen in Metal Light and Dark, English and Norwegian. Not seen in a running Roda, and Windows' own box was not brought up to compare | A try in the test VM: a file open in a program, deleted with the Delete key and the right-click menu, dragged and pasted; End task with unsaved work; a folder with an open file in it |
 
 ### Section 3e: From the GitHub sweep
 
@@ -777,7 +777,7 @@ PowerToys (microsoft/PowerToys) is MIT; its launcher also carries Wox's MIT noti
 | 912 | Find an open window by typing: a "Windows" group in type-to-find, Enter brings it forward | medium | `launcher\Plugins\Microsoft.Plugin.WindowWalker\Components\Window.cs`, `FuzzyMatching.cs`; **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 913 | Commands by typing: lock, sleep, hibernate, sign out, switch user (885), restart, shut down, empty Recycle Bin (900), my IP; "week" and "date" answers | small | `launcher\Plugins\Microsoft.PowerToys.Run.Plugin.System\Components\Commands.cs:43-217`; TimeDate plugin; **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 915 | VM round: install PowerToys with Roda as the shell; check its tray icon, FancyZones, PowerDisplay, Awake, Keyboard Manager. If they work, 892, 895 and 904 need no Roda code | small | - |
-| 918 | "This file is in use": when a delete or move on the desktop fails, show the program that holds the file, with End task | medium | Windows' Restart Manager (documented); File Locksmith (`FileLocksmith`, C++) as reference |
+| 918 | "This file is in use": when a delete or move on the desktop fails, show the program that holds the file, with End task. **Built 25 Dec 2026** for files; not for folders, which Restart Manager does not answer for | medium | Windows' Restart Manager (documented); nothing was taken from File Locksmith |
 
 ## 3d. Decided Yes: a screen grabber (4 Dec 2026)
 
