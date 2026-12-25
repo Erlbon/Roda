@@ -2,6 +2,8 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -38,7 +40,8 @@ namespace Roda.DynamicDesktop.Wallpaper
         private string _lastSeen;          // Windows' wallpaper as Roda last saw or set it
         private bool _started;
         private bool _pickedElsewhere;     // the wheel goes off because the user picked a picture: nothing is put back
-        private DispatcherTimer _watch;    // looks at Windows' picture every 10 seconds (CheckPicked)
+        private string _lookedAt;          // Windows' picture when its brightness was last looked at
+        private DispatcherTimer _watch;    // looks at Windows' picture every 10 seconds (CheckPicked, LookAtBrightness)
 
         public WheelWallpaperService(Settings settings, DayClock clock, bool asShell)
         {
@@ -62,10 +65,32 @@ namespace Roda.DynamicDesktop.Wallpaper
             _settings.PropertyChanged += Settings_PropertyChanged;
             SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
             _watch = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
-            _watch.Tick += (s, e) => CheckPicked();
+            _watch.Tick += (s, e) => { CheckPicked(); LookAtBrightness(); };
             _watch.Start();
             ShellLogger.Info($"WheelWallpaper: {(IsOn ? "on" : "off")}, {DayCycle.ShareName(_clock.Share)}, {(DrawsItself() ? "Roda draws it" : "Windows shows it")}; Windows' wallpaper is {_lastSeen}");
             if (IsOn) Apply(tookOver: true);
+            LookAtBrightness();
+        }
+
+        /// <summary>4338A: beside Explorer Windows shows the picture, so Roda reads it, small, to see whether it is light. As the shell
+        /// Roda's own desktop does it with the picture it draws.</summary>
+        private void LookAtBrightness()
+        {
+            if (DrawsItself()) return;
+            string path = WindowsWallpaper.Current();
+            if (path == _lookedAt) return;
+            _lookedAt = path;
+            WallpaperLight.Look(() =>
+            {
+                if (!File.Exists(path)) return new SolidColorBrush(System.Windows.SystemColors.DesktopColor);
+                var small = new BitmapImage();
+                small.BeginInit();
+                small.CacheOption = BitmapCacheOption.OnLoad;
+                small.DecodePixelWidth = 192;
+                small.UriSource = new Uri(path);
+                small.EndInit();
+                return new ImageBrush(small);
+            });
         }
 
         /// <summary>The picture for the theme and the share now, or null when its file is missing.</summary>

@@ -11,8 +11,26 @@ namespace Roda.ActionCentre.Tests
 {
     public class ToastMirrorTests
     {
-        private static ToastInfo T(uint id, string app = "Chat", string title = "Anna", string body = "Lunch?") =>
-            new ToastInfo { Id = id, AppId = app + "!App", App = app, Title = title, Body = body };
+        private static readonly DateTime Noon = new DateTime(2026, 12, 25, 12, 0, 0);
+
+        private static ToastInfo T(uint id, string app = "Chat", string title = "Anna", string body = "Lunch?", int daysAgo = 0) =>
+            new ToastInfo { Id = id, AppId = app + "!App", App = app, Title = title, Body = body, Time = Noon.AddDays(-daysAgo) };
+
+        [Fact]
+        public void ClaudeToasts_areOneAlertPerDay_stampedWithWindowsTime()
+        {
+            ToastMirror m = Make();
+            ToastInfo[] all = { T(1, "Claude", "old", daysAgo: 1), T(2, "Claude", "new a"), T(3, "Claude", "new b") };
+            m.Sync(all);
+
+            Assert.Equal(new[] { Noon, Noon.AddDays(-1) }, _center.Active.Select(a => a.Created).ToArray());
+            Assert.Equal("Claude: 2 sessions", _center.Active[0].Title);
+            Assert.Contains("12:00  new a", _center.Active[0].Message);
+
+            _center.Dismiss(_center.Active[0].Id);   // today's card only: yesterday's stays, in Windows too
+            Assert.Equal(new uint[] { 2, 3 }, _removed.OrderBy(i => i));
+            Assert.Equal("old", _center.Active.Single().Title);
+        }
 
         private readonly AlertCenter _center = new AlertCenter();
         private readonly List<uint> _removed = new List<uint>();
