@@ -34,7 +34,7 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Volume: return new VolumePanelItem();
                 // Roda change (7 Dec 2026): no battery item on a PC without a battery (nothing behind the icon)
                 case BarObject.Battery: return BatteryItem.HasBattery() ? new BatteryItem() : null;
-                // 7 Dec 2026: the keyboard layout item moves too; Erlend: "Keyboard doesn't need to be on the top bar"
+                // 7 Dec 2026: the keyboard layout item moves too; the owner: "Keyboard doesn't need to be on the top bar"
                 case BarObject.Keyboard: return Settings.Instance.EnableMenuExtraKeyboardLayout ? new KeyboardLayoutMenu() : null;
 #if !RODAPE
                 // 2891B, 2892A (13 Dec 2026): Logitech mice and keyboards; hidden while no device answers

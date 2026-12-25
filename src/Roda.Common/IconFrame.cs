@@ -12,7 +12,7 @@ using System.Windows.Media.Effects;
 namespace Roda.Common
 {
     /// <summary>
-    /// The one frame of every icon on the status panel's rail and on the menu bar (Erlend, 16 Dec 2026: "a unified design
+    /// The one frame of every icon on the status panel's rail and on the menu bar (the owner, 16 Dec 2026: "a unified design
     /// model ... Convert all existing buttons", "this is not just only the buttons, these are all of the icons"). The
     /// place draws the frame, the icon only supplies its picture: an icon hands its frame Border to <see cref="Attach"/>
     /// and the frame follows the pointer, the keyboard focus, the open flyout, <see cref="SelectedProperty"/> and IsEnabled.
@@ -240,7 +240,7 @@ namespace Roda.Common
             foreach (var icon in _entries) Refresh(icon.Key);
         }
 
-        /// <summary>A theme may light the icon as the power button's brass sign is lit (Erlend, 17 Dec 2026: "the hover effect should be the
+        /// <summary>A theme may light the icon as the power button's brass sign is lit (the owner, 17 Dec 2026: "the hover effect should be the
         /// same as the one on the power button"): RodaIconGlyphHover is the drawing's colour while lit and RodaIconGlow a halo round the plate.</summary>
         private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit, Brush mark)
         {

@@ -9,7 +9,7 @@ using Roda.Common;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// 2950 (13 Dec 2026, Erlend: "show on the top bar, and keep its space unchanged while the status panel unfolds"):
+    /// 2950 (13 Dec 2026, the owner: "show on the top bar, and keep its space unchanged while the status panel unfolds"):
     /// the time at the screen's top-right corner, on the menu bar's line, in the menu bar clock's own format (Settings'
     /// TimeFormat). A window of its own, owned by the panel, so it stays put while the panel slides under it and can be
     /// wider than the rail; the menu bar's right side leaves room for it (StatusColumn.CornerWidth). A click has two
@@ -48,7 +48,7 @@ namespace Roda.ActionCentre
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             // Jost's digits are proportional: without this the plate resized on every tick (0 to 1, 1 to 2)
             System.Windows.Documents.Typography.SetNumeralAlignment(_text, FontNumeralAlignment.Tabular);
-            // 3202 (16 Dec 2026, Erlend): the time is a plate of its own on the rail's ground, with a line on its left
+            // 3202 (16 Dec 2026, the owner): the time is a plate of its own on the rail's ground, with a line on its left
             // edge; the menu bar's line runs under it. Wider than the rail, it grows to the left and the rail stays as it is.
             if (_onLeft) _text.HorizontalAlignment = HorizontalAlignment.Left;
             var plate = new Border { BorderThickness = _onLeft ? new Thickness(0, 0, 1, 0) : new Thickness(1, 0, 0, 0), Child = _text };

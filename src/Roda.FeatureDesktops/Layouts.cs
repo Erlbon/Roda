@@ -130,7 +130,7 @@ namespace Roda.FeatureDesktops
             for (int i = 0; i < count; i++)
             {
                 int row = i / c, col = i % c;
-                // the last row, when short, shares the whole width, so no corner is left empty (Erlend, 7 Dec 2026)
+                // the last row, when short, shares the whole width, so no corner is left empty (the owner, 7 Dec 2026)
                 int inRow = row == rowsN - 1 ? count - row * c : c;
                 int w = inRow == c ? tileW : (area.Width - Gap * (inRow - 1)) / inRow;
                 r.Tiles.Add(new Box(area.Left + col * (w + Gap), area.Top + row * (tileH + Gap), w, tileH));

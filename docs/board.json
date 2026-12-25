@@ -2736,17 +2736,21 @@
     {
       "number": "GAP-4.14",
       "title": "Thumbnail toolbar buttons (play/pause in preview)",
-      "column": "Idea",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "",
-      "notes": "Gap analysis status: Missing. Not decided; needs 931\nFrom docs/shell-gap-analysis.md, section 4.",
+      "notes": "Gap analysis status: Part. Previous, play or pause, and next under a window's live picture, card 4265A, for programs that play music or video. A program's own buttons are not shown. Not seen in a running Roda.\nFrom docs/shell-gap-analysis.md, section 4.",
       "history": [
         {
           "when": "2026-12-16 13:52",
           "text": "Added from the shell gap analysis as Idea"
+        },
+        {
+          "when": "2026-12-25 01:00",
+          "text": "Moved to Built: the three player buttons of card 4265A, not seen in a running Roda"
         }
       ]
     },

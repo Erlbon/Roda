@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Roda.FeatureDesktops.Tabs
 {
     /// <summary>
-    /// Other programs may not take the focus from the active tab (Erlend, 17 Dec 2026: "The other programs are then
+    /// Other programs may not take the focus from the active tab (the owner, 17 Dec 2026: "The other programs are then
     /// prohibited from stealing the focus from the active tab"). While a tab's program is showing, a change of the
     /// foreground window to a program that is neither Roda nor that tab's program, with no key or mouse input in the
     /// last two seconds, is undone: the tab's window gets the focus back. A change the person caused (a click, Alt+Tab,

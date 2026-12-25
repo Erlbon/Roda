@@ -65,7 +65,7 @@ namespace Roda.InfoStamp
         public const string GroupSecurity = "Security";
 
         /// <summary>
-        /// The groups, in the stamp's order (2335A). Erlend, 7 Dec 2026: no "W11PPI" heading; W11PPI's rows go where one
+        /// The groups, in the stamp's order (2335A). The owner, 7 Dec 2026: no "W11PPI" heading; W11PPI's rows go where one
         /// looks for them: the access check in Reach under Remote Desktop, unexpected restarts in This PC, disk errors in
         /// Storage, the install passwords and the updates in Security.
         /// </summary>

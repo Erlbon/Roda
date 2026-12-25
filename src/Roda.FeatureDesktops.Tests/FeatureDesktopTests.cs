@@ -287,6 +287,21 @@ namespace Roda.FeatureDesktops.Tests
             Assert.False(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
             Assert.False(OnePlayer.Belongs(null, @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
         }
+
+        [Fact]
+        public void A_windows_player_is_the_one_playing_then_the_one_paused_and_never_another_programs() // 4265A
+        {
+            var paused = new Roda.Common.MediaSession { AppId = "Chrome", Paused = true };
+            var playing = new Roda.Common.MediaSession { AppId = "Chrome", Playing = true };
+            var stopped = new Roda.Common.MediaSession { AppId = "vlc.exe" };
+            var all = new[] { paused, playing, stopped };
+
+            Assert.Same(playing, Roda.Common.MediaSession.OfWindow(all, "Chrome", @"C:\x\chrome.exe"));
+            Assert.Same(paused, Roda.Common.MediaSession.OfWindow(new[] { paused, stopped }, "chrome", @"C:\x\browser.exe"));
+            Assert.Null(Roda.Common.MediaSession.OfWindow(all, null, @"C:\x\vlc.exe"));   // stopped: nothing to press
+            Assert.Null(Roda.Common.MediaSession.OfWindow(all, "", ""));
+            Assert.Null(Roda.Common.MediaSession.OfWindow(all, "Notepad", @"C:\x\notepad.exe"));
+        }
     }
 
     public class EfficiencyTests

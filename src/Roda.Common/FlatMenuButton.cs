@@ -10,11 +10,11 @@ namespace Roda.Common
 {
     /// <summary>
     /// The menu bar's icons on the right (and the same items inside the action centre) are flat: no frame or fill until
-    /// the pointer is on them, and pushed (the menus' open look) only while their menu is open. Erlend, 7 Dec 2026:
+    /// the pointer is on them, and pushed (the menus' open look) only while their menu is open. The owner, 7 Dec 2026:
     /// "Better to keep all flat default, and then show as pushed when they are selected". The left menus (Roda,
     /// Programs, Places, Machines, Settings, Desktop and the stacks) were left framed on 7 Dec; since 10 Dec 2026
     /// (2590A, the UX review) they are flat at rest too.
-    /// Roda change (11 Dec 2026): flat at rest, raised under the pointer, pushed in while open. Erlend, 11 Dec 2026: "The
+    /// Roda change (11 Dec 2026): flat at rest, raised under the pointer, pushed in while open. The owner, 11 Dec 2026: "The
     /// ux review said we should not have buttons in the top all the time. So I tried to do that, it only took the
     /// folders, but not the system menus. That was the flat part I referred to. When hovering, they should have depth".
     /// The system menus lost the flat look whenever the theme was loaded again (a theme change, the light/dark switch,
@@ -59,7 +59,7 @@ namespace Roda.Common
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MenuItem, object> _boxed = new();
 
         /// <summary>2616A (10 Dec 2026): an icon button on the menu bar's left side. Its box is the flat items' own (2590A):
-        /// nothing round it at rest, a little rounded frame under the pointer and while its menu is open. (Erlend, 10 Dec
+        /// nothing round it at rest, a little rounded frame under the pointer and while its menu is open. (the owner, 10 Dec
         /// 2026, after seeing the first build with a thin box at rest: "the top icons needs more space. And they should be
         /// flat.")</summary>
         public static void Box(MenuItem item)

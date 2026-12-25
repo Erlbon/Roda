@@ -1,4 +1,4 @@
-// Roda addition (7 Dec 2026, Erlend: "it is mixing english and norwegian"). Licensed under the Apache License 2.0,
+// Roda addition (7 Dec 2026, the owner: "it is mixing english and norwegian"). Licensed under the Apache License 2.0,
 // like the rest of this tree.
 using System;
 using System.Collections.Generic;

@@ -43,6 +43,9 @@ namespace Roda.ActionCentre
         /// <summary>Alerts that are shown (not held back by do not disturb), newest first.</summary>
         public IReadOnlyList<Alert> Visible => Active.Where(a => !a.Held).ToList();
 
+        /// <summary>4262A: the alerts that wait for an answer, held ones too, the one that has waited longest first.</summary>
+        public IReadOnlyList<Alert> Waiting => _active.Where(a => a.WaitingSince != null).OrderBy(a => a.WaitingSince).ToList();
+
         public int HeldCount => _active.Count(a => a.Held);
 
         /// <summary>Newest first.</summary>
@@ -132,7 +135,7 @@ namespace Roda.ActionCentre
 
         public void DismissAllVisible()
         {
-            foreach (Alert a in _active.Where(x => !x.Held).ToList())
+            foreach (Alert a in _active.Where(x => !x.Held && x.WaitingSince == null).ToList())
                 MoveToHistory(a, AlertEndReason.Dismissed);
             Changed?.Invoke(this, EventArgs.Empty);
         }

@@ -13,7 +13,7 @@ namespace Roda.FeatureDesktops.Tests
 {
     public class FoldedLayoutTests
     {
-        private const int WideW = 2752, WideH = 1152;       // Erlend's wide screen (2.39:1)
+        private const int WideW = 2752, WideH = 1152;       // the owner's wide screen (2.39:1)
         private const int LaptopW = 1646, LaptopH = 1029;   // 1.6:1
         private static readonly Box WideArea = new Box(0, 52, 2752, 1100);
 

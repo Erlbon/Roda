@@ -147,7 +147,7 @@ namespace Roda
             header.Inlines.Add(new System.Windows.Documents.Run("  " + "(the block with the big clock, the month view and the tasks)") { FontWeight = FontWeights.Normal });
             pnlStatus.Children.Add(header);
             // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the face's dial. Every face has
-            // dials (Erlend, 9 Dec): Plain is light or dark, Classic is silver or dark, Commander has four.
+            // dials (the owner, 9 Dec): Plain is light or dark, Classic is silver or dark, Commander has four.
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };

@@ -1,6 +1,6 @@
 """Make-Wallpapers.py - compresses Roda's wheel pictures for the Wallpapers part (1999A, 7 Dec 2026).
 
-Reads Erlend's original pictures (Roda_desktop_<key>.jpg/.png) from the folder given, writes a compressed JPEG of
+Reads the owner's original pictures (Roda_desktop_<key>.jpg/.png) from the folder given, writes a compressed JPEG of
 each to src/Roda/Wallpapers in this repo, and writes the list Roda reads (wallpapers.json: key -> file name). Prints
 every file it reads and writes, with the sizes before and after. The pictures keep their size in pixels; a new set
 (2001A, 4K) is made the same way and replaces the old files, with no change to Roda's code.

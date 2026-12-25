@@ -91,6 +91,9 @@ Roda aims to take one step back to a simpler shell design, and from there take t
 
 How to build Roda, the RodaPE build, and where the code comes from are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
+Roda's goal is a whole Windows desktop from open code. [The open code map](docs/open-code-map.md) shows how far that has
+come, part by part, and how to suggest a project.
+
 ## Credits
 
 Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell). Credit for the desktop it is

@@ -7,9 +7,9 @@
 
 name: Build
 
-# Erlend, 6 Dec 2026: "I don't think github should be building anything of Roda before we release a build" (commit
-# a473b7e). Erlend, 12 Dec 2026: "we wanted to turn off ALL the auto-builds for Roda" ("we build locally"): it builds
-# only by hand (Actions > Build > Run workflow), for a release. Erlend, 21 Dec 2026: no build on commit or push; a full
+# The owner, 6 Dec 2026: "I don't think github should be building anything of Roda before we release a build" (commit
+# a473b7e). The owner, 12 Dec 2026: "we wanted to turn off ALL the auto-builds for Roda" ("we build locally"): it builds
+# only by hand (Actions > Build > Run workflow), for a release. The owner, 21 Dec 2026: no build on commit or push; a full
 # build and the tests run when a bigger pull request is merged and when a release is compiled. Runs only once GitHub
 # Actions is turned on in the repository's settings.
 on:

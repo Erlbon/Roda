@@ -1,5 +1,5 @@
 // Roda addition (new file, 9 Dec 2026). Licensed under the Apache License 2.0. Desktop build only.
-// Erlend, 9 Dec 2026 ("Both, B and A"): an AI thread started Roda from its own shell, the thread was archived, the app
+// The owner, 9 Dec 2026 ("Both, B and A"): an AI thread started Roda from its own shell, the thread was archived, the app
 // ended the thread's processes and Roda with them, and Explorer's taskbar was left on auto-hide (1807A puts it back only
 // at the next Roda start; a Roda a thread starts has no watchdog). So a Roda whose parent is not the shell's Explorer
 // asks the running Explorer desktop to start it again (ShellRelaunchRule says when) and ends. The new copy is then

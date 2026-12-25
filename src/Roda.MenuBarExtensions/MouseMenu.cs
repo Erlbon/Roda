@@ -1,7 +1,7 @@
 // Roda addition (15 Dec 2026, 3135B). Licensed under the Apache License 2.0.
 // The mouse and keyboard item: one ring on the bar for each mouse or keyboard that answers (Logitech's, and other Bluetooth
 // ones, battery only). A mouse ring opens the pop-up (MouseFlyout); a keyboard ring opens Roda's keyboard settings, kept apart
-// from the mouse (Erlend: "It makes sense to keep them separated"). Hidden while no device answers. The desktop build only.
+// from the mouse (the owner: "It makes sense to keep them separated"). Hidden while no device answers. The desktop build only.
 
 using OpenLogi.Core.DeviceInfo;
 using Roda.ActionCentre;

@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
-  Wood Light, "Birch" (Roda, 16 Dec 2026, Erlend's request): pale birch, Metal Light's layout in wood colours: the bar
+  Wood Light, "Birch" (Roda, 16 Dec 2026, the owner's request): pale birch, Metal Light's layout in wood colours: the bar
   #EEE8E0 to #D8CBB8 with a #B59B75 edge, raised buttons #F6F4F1 to #E3D9CB framed #BDA785, dark text #32291B, grey
   #816945. The highlight (menu frames, the wheel, the window in front) is walnut #865A3C. Status colours are unchanged.
   Loaded on top of the base layer (Default.xaml, Roda's shape); every key Light.xaml sets is set here too. Windows'
@@ -128,7 +128,7 @@
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarBatteryLow" />
     <SolidColorBrush Color="#FF7FA383" x:Key="RodaBarBatteryGood" />
     <SolidColorBrush Color="#FF1F6FB5" x:Key="RodaBarBatteryFull" />
-    <!-- 3210 (16 Dec 2026, Erlend): the battery item is a full circle with a wipe in the charge's colour at 40 %, and a white battery on top -->
+    <!-- 3210 (16 Dec 2026, the owner): the battery item is a full circle with a wipe in the charge's colour at 40 %, and a white battery on top -->
     <sys:Double x:Key="RodaBarBatteryDiscTint">0.40</sys:Double>
     <SolidColorBrush Color="#FF8E2A20" x:Key="RodaBarHungText" />
     <SolidColorBrush Color="#FFF1E3BF" x:Key="RodaBarAttention" />
