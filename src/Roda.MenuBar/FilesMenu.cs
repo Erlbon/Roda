@@ -219,7 +219,7 @@ namespace Roda.MenuBar
         /// <summary>A file's icon by its type, as Windows' lists draw it. Asked without opening the file, so a slow or
         /// online-only file never holds the menu, and on the UI thread: on other threads Windows' icon calls failed now
         /// and then (seen in the Roda-Test VM, 13 Dec 2026). Null where Windows has none.</summary>
-        private static ImageSource IconOf(string path)
+        internal static ImageSource IconOf(string path)
         {
             string type = System.IO.Path.GetExtension(path);
             if (TypeIcons.TryGetValue(type, out ImageSource known)) return known;
@@ -291,11 +291,17 @@ namespace Roda.MenuBar
 
         private void RecentBox()
         {
-            bool any = _recent?.Count > 0;
-            if (!any && !_editing) return;
             _root.Items.Add(_editing ? EditHeading(FilesMenuList.Recent, "Recent", null) : Heading("Recent"));
             DateTime now = DateTime.Now;
             foreach (FileLine file in _recent ?? new List<FileLine>()) _root.Items.Add(Droppable(FileItem(file, now), FilesMenuList.Recent));
+#if !RODAPE
+            if (_editing) return;
+            DecoBorder button = TopButton("Where was I", () => WhereWasIWindow.ShowOne(_commands));   // 4255A
+            button.HorizontalAlignment = HorizontalAlignment.Left;
+            var line = new MenuItem { Header = button, StaysOpenOnClick = true, Focusable = false };
+            line.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            _root.Items.Add(line);
+#endif
         }
 
         private void FolderBox(string key, bool waiting)
