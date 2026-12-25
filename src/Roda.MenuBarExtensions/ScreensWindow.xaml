@@ -61,6 +61,8 @@
         <StackPanel x:Name="Waiting" DockPanel.Dock="Bottom" Margin="0,12,0,0" Visibility="Collapsed">
             <TextBlock Text="The screens go back by themselves in" />
             <TextBlock x:Name="TimeLeft" FontSize="40" FontWeight="SemiBold" Margin="0,2,0,8" />
+            <TextBlock x:Name="StaysOff" Margin="0,0,0,8" TextWrapping="Wrap"
+                       Text="After Keep, a screen that is off stays off until you switch it on here or with Win+P." />
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="BackNow" Content="Go back now" MinWidth="110" Click="Back_Click" />
                 <Button Content="Keep" MinWidth="110" Margin="8,0,0,0" Click="Keep_Click" />

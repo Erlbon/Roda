@@ -30,6 +30,7 @@ namespace Roda.ActionCentre.Tests
             public bool Refuses;   // the places, for good, and not because of a lock screen
             public bool NothingSaved;   // Windows has no saved places for the screens that are left
             public bool RefusesLight;
+            public bool Silent;   // Windows does not say how the screens stand, until its saved setup is on
             public int Denied;   // so many ways back find that Windows lets nothing be changed
             public Action<string> OnGuard = _ => { };
             public Action OnWayBack = () => { };
@@ -37,7 +38,7 @@ namespace Roda.ActionCentre.Tests
             public FakeScreens(params ScreenState[] screens) { Now = screens.ToList(); Saved = screens.ToList(); }
 
             // of a screen that is off, Windows tells neither place nor scale nor HDR
-            public List<LiveScreen> Read() => Now.Select(s => new LiveScreen(s.Off ? s with { X = 0, Y = 0, Scale = 0, Hdr = null } : s, new List<ScreenMode>(), new List<int>())).ToList();
+            public List<LiveScreen> Read() => Silent ? null : Now.Select(s => new LiveScreen(s.Off ? s with { X = 0, Y = 0, Scale = 0, Hdr = null } : s, new List<ScreenMode>(), new List<int>())).ToList();
 
             public int Place(IReadOnlyList<ScreenState> screens)
             {
@@ -65,6 +66,7 @@ namespace Roda.ActionCentre.Tests
                 if (Refuses || NothingSaved) return 87;
                 if (Denied > 0) return ScreenChange.AccessDenied;
                 Take(Saved);
+                Silent = false;
                 return 0;
             }
 
@@ -83,6 +85,8 @@ namespace Roda.ActionCentre.Tests
                 return 0;
             }
         }
+
+        private void Start(FakeScreens screens) => ScreenChange.PutBackAtStart(screens, _folder, _ => throw new InvalidOperationException("no second copy is needed"));
 
         private ScreenChange Change(FakeScreens screens, double seconds = 60) =>
             new ScreenChange(screens, _folder, note => { screens.OnGuard(note); return true; }, TimeSpan.FromSeconds(seconds));
@@ -221,7 +225,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Single(Notes);
 
             screens.OnWayBack = () => { };
-            ScreenChange.PutBackAtStart(screens, _folder);
+            Start(screens);
             Assert.Equal(new[] { Left, Right }, screens.Now);
             Assert.Empty(Notes);
         }
@@ -235,7 +239,7 @@ namespace Roda.ActionCentre.Tests
             Change(screens).Try(Wanted);
             ScreenChange.Guard(screens, note, _ =>
             {
-                ScreenChange.PutBackAtStart(screens, _folder);
+                Start(screens);
                 Assert.Equal(Wanted, screens.Now);
                 return true;
             }, TimeSpan.FromMinutes(1));
@@ -244,7 +248,7 @@ namespace Roda.ActionCentre.Tests
             Change(screens).Try(Wanted);
             ScreenState later = Wanted[0] with { Width = 1280, Height = 720, Scale = 150 };
             screens.Now[0] = later;
-            ScreenChange.PutBackAtStart(screens, _folder);
+            Start(screens);
             Assert.Equal(later with { Hdr = false }, screens.Now[0]);   // HDR was still as tried
             Assert.Empty(Notes);
         }
@@ -345,7 +349,7 @@ namespace Roda.ActionCentre.Tests
 
             if (how == "the time runs out") Assert.True(up.Wait(TimeSpan.FromSeconds(10)));
             else if (how == "Roda is gone") ScreenChange.Guard(screens, note, _ => true, TimeSpan.FromMinutes(1));
-            else ScreenChange.PutBackAtStart(screens, _folder);
+            else Start(screens);
             Assert.Equal(new[] { Left, Right }, screens.Now);
             Assert.Empty(Notes);
         }
@@ -363,7 +367,7 @@ namespace Roda.ActionCentre.Tests
                 change.Try(LeftOff);
                 screens.Now.RemoveAll(s => s.Id == "right");
                 (screens.NothingSaved, screens.Error) = (nothingSaved, refusesPlace ? 87 : 0);
-                if (atStart) ScreenChange.PutBackAtStart(screens, _folder);
+                if (atStart) Start(screens);
                 else change.GoBack();
                 Assert.False(screens["left"].Off);
                 if (!refusesPlace) Assert.Equal(Left, screens["left"]);
@@ -385,6 +389,37 @@ namespace Roda.ActionCentre.Tests
             screens.Refuses = false;
             change.GoBack();
             Assert.Equal(new[] { Left }, screens.Now);
+        }
+
+        [Fact]
+        public void When_Windows_does_not_say_how_the_screens_stand_its_saved_setup_is_asked_for()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens);
+            change.Try(LeftOff);
+            screens.Silent = true;
+            Assert.Equal(WayBack.Back, change.GoBack());
+            Assert.Equal(new[] { Left, Right }, screens.Now);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void When_the_next_start_finds_it_dark_and_cannot_light_it_a_second_copy_goes_on_trying(bool silent)
+        {
+            var screens = new FakeScreens(Left, Right);
+            Change(screens).Try(LeftOff);
+            screens.Now.RemoveAll(s => s.Id == "right");
+            screens.Refuses = screens.RefusesLight = true;
+            screens.Silent = silent;
+            string handedOver = null;
+            ScreenChange.PutBackAtStart(screens, _folder, note => { handedOver = note; return true; });
+            Assert.Equal(Notes.Single(), handedOver);
+
+            screens.Refuses = false;
+            ScreenChange.Guard(screens, handedOver, _ => true, TimeSpan.FromMinutes(1));
+            Assert.Equal(new[] { Left }, screens.Now);
+            Assert.Empty(Notes);
         }
 
         [Fact]

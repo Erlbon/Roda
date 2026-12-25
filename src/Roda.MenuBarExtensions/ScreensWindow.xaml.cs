@@ -79,7 +79,11 @@ namespace Roda.MenuBarExtensions
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e) => Dispatcher.InvokeAsync(async () =>
         {
-            if (!AtRest) return;
+            if (!AtRest)
+            {
+                WorkAreaFit.Fit(this);   // its own screen may have been pulled out, and Keep and Go back now must be seen
+                return;
+            }
             List<LiveScreen> screens = await Task.Run(_control.Read);
             // Windows tells of more than the screens here: what has not been tried yet stays as long as they stand as before
             if (AtRest && (screens == null || !ScreenSets.SameSetup(screens.Select(s => s.State), _now) || !ScreenSets.SameScreens(screens.Select(s => s.State), _now))) Show(screens);
@@ -123,6 +127,7 @@ namespace Roda.MenuBarExtensions
             DrawMap();
             FillChoices();
             Waiting.Visibility = _change.Waiting ? Visibility.Visible : Visibility.Collapsed;
+            StaysOff.Visibility = _now.Exists(s => s.Off) ? Visibility.Visible : Visibility.Collapsed;
             Choices.Visibility = Hint.Visibility = _change.Waiting ? Visibility.Collapsed : Visibility.Visible;
             Choices.IsEnabled = Map.IsEnabled = AtRest && _wanted.Count > 0;
             _clock.IsEnabled = _change.Waiting;

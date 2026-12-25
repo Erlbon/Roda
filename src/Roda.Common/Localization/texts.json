@@ -1722,6 +1722,7 @@
   "{0} is in use": "{0} er i bruk",
   "The last screen that is on cannot be switched off": "Den siste skjermen som er på, kan ikke slås av",
   "Two screens that show the same picture are switched off in Windows' own page": "To skjermer som viser det samme bildet, slås av i Windows' egen side",
+  "After Keep, a screen that is off stays off until you switch it on here or with Win+P.": "Etter Behold blir en skjerm som er av, værende av til du slår den på her eller med Win+P.",
   "Not known while the screen is off": "Ikke kjent mens skjermen er av",
   "One screen must stay on. Nothing was changed.": "Én skjerm må være på. Ingenting ble endret.",
   "{0} was saved without a screen that is in use now: {1}. Nothing was changed.": "{0} ble lagret uten en skjerm som er i bruk nå: {1}. Ingenting ble endret.",
