@@ -31,6 +31,17 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AStripStandsRightOfABox_elseLeftOfIt_andNeverOverIt()
+        {
+            var area = new Rect(-1920, 0, 1920, 1040);   // a screen left of the main one
+            var strip = new Size(230, 160);
+
+            Assert.Equal(new Point(-894, 100), WorkAreaFit.Beside(new Rect(-1800, 100, 900, 600), strip, area, 6));
+            Assert.Equal(new Point(-1236, 880), WorkAreaFit.Beside(new Rect(-1000, 990, 900, 600), strip, area, 6));   // low on the screen: moved up into it
+            Assert.Null(WorkAreaFit.Beside(new Rect(-1900, 0, 1880, 1000), strip, area, 6));
+        }
+
+        [Fact]
         public void AWindowThatFitsIsOnlyMovedInFromTheEdges()
         {
             var area = new Rect(0, 28, 1540, 1000);

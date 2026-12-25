@@ -440,6 +440,7 @@ namespace Roda.MenuBar
                 name.Children.Add(new TextBlock { Text = "shown there", Opacity = 0.65, FontSize = 11, FontWeight = FontWeights.Normal, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(name);
             var item = new MenuItem { Header = row, Tag = d };
+            AccessibleNames.Say(item, d.DisplayName, name.Children.OfType<TextBlock>().Skip(1).Append(count).ToArray());
             // Hidden, not Collapsed: keeps the width, so the row does not jump
             WhilePointedAt(item, on => closeButton.Visibility = renameButton.Visibility = on ? Visibility.Visible : Visibility.Hidden);
             return item;

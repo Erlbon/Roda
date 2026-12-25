@@ -105,6 +105,7 @@ namespace Roda.ActionCentre
                 row.Children.Add(icon);
                 row.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center });
                 var mi = new MenuItem { Header = row };
+                Roda.Common.Localization.AccessibleNames.Say(mi, d.DisplayName);   // not the number drawn in the icon
                 DesktopInfo target = d;
                 mi.Click += (s, e) => { foreach (OpenWindow w in windows) service.MoveWindow(w.Handle, target); };
                 move.Items.Add(mi);

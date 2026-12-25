@@ -202,9 +202,11 @@
   </ItemGroup>
 
   <!-- Roda addition (22 Dec 2026): otium.exe beside Roda.exe is Roda's starting copy of Spoke-Otium, the same way
-       (OtiumClient). Never in RodaPE. -->
+       (OtiumClient). Never in RodaPE. Roda addition (24 Dec 2026, card 4286A): aedilis.exe is the starting copy of
+       Spoke-Aedilis (the administration tools), the same way. -->
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <ProjectReference Include="..\..\Spokes\Spoke-Otium\src\Otium.Cli\Otium.Cli.csproj" PrivateAssets="compile" />
+    <ProjectReference Include="..\..\Spokes\Spoke-Aedilis\src\Aedilis\Aedilis.csproj" PrivateAssets="compile" />
   </ItemGroup>
 
   <!-- Roda change (4 Dec 2026, Ianitor VM round): the build copies both helpers' .deps.json beside Roda.exe, but
@@ -230,17 +232,19 @@
     </ItemGroup>
   </Target>
 
-  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe and otium.exe (desktop build only) -->
+  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe, otium.exe and aedilis.exe (desktop build only) -->
   <Target Name="RodaPublishProgramsDepsJson" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RodaPE)'!='true'">
     <Error Condition="!Exists('$(OutDir)RodaPrograms.deps.json')" Text="RodaPrograms.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)capio.deps.json')" Text="capio.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)vigil.deps.json')" Text="vigil.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)otium.deps.json')" Text="otium.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)aedilis.deps.json')" Text="aedilis.deps.json is missing in $(OutDir)" />
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json' or '%(Filename)%(Extension)'=='aedilis.deps.json'" />
       <ResolvedFileToPublish Include="$(OutDir)capio.deps.json" RelativePath="capio.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)vigil.deps.json" RelativePath="vigil.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)otium.deps.json" RelativePath="otium.deps.json" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(OutDir)aedilis.deps.json" RelativePath="aedilis.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)RodaPrograms.deps.json" RelativePath="RodaPrograms.deps.json" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>

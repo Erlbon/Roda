@@ -50,7 +50,7 @@ namespace Roda.MenuBarExtensions
 
         public VolumeSurface(FrameworkElement hit, Action<VolumeState, bool> showIcon, Action<string> showTip, Action<bool> showAvailable, FrameworkElement framed = null)
         {
-            _hit = hit; _framed = framed ?? hit; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
+            _hit = hit; _framed = framed ?? hit; _framed.Name = "SoundButton"; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
             hit.Loaded += (s, e) => { Connect(); Refresh(); };
             hit.Unloaded += (s, e) => Disconnect();
             hit.MouseWheel += OnWheel;
@@ -229,7 +229,7 @@ namespace Roda.MenuBarExtensions
             // 1. the speaker button, the stepped edge with a needle, the percent (2701A, 2707A)
             _masterIcon = SpeakerIcon(22);
             _masterButton = Clickable(new Border { Width = 30, Height = 30, Child = _masterIcon }, ToggleMute, AutoTranslate.Text("Mute"));
-            _master = new SteppedControl(SteppedKind.Edge) { VerticalAlignment = VerticalAlignment.Center };
+            _master = new SteppedControl(SteppedKind.Edge) { Name = "SoundLevel", VerticalAlignment = VerticalAlignment.Center };
             _master.PercentChanged += p => Try(() => _svc.SetPercent(p), UpdateMaster);
             System.Windows.Automation.AutomationProperties.SetName(_master, AutoTranslate.Text("Volume"));
             _masterPercent = Text("");

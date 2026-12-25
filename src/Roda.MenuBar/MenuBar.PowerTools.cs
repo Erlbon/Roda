@@ -28,6 +28,7 @@ namespace Roda.MenuBar
         {
             if (_powerTools != null || !(RodaMenu.Parent is Menu left)) return;
             _powerTools = new MenuItem { Name = "PowerToolsMenu", Width = 1, Opacity = 0, IsHitTestVisible = false, Focusable = false };
+            System.Windows.Automation.AutomationProperties.SetName(_powerTools, "Power tools");
             MenuBoxes.SetOn(_powerTools, true);
             MenuBoxes.SetColumns(_powerTools, 3);
             MenuBoxes.SetMaxColumns(_powerTools, 3);
@@ -108,14 +109,14 @@ namespace Roda.MenuBar
             PowerTool("Network Connections", "ncpa.cpl");
             PowerTool("Device Manager", "devmgmt.msc");
             PowerTool("Disk Management", "diskmgmt.msc");
-            PowerTool("Services", "services.msc");
+            AdminTool("Services", "services", "services.msc");
             PowerTool("Registry Editor", "regedit.exe");
             PowerTool("Task Scheduler", "taskschd.msc");
             PowerTool("Windows Firewall", "wf.msc");
 
             _powerTools.Items.Add(RodaMenuTitle("Monitor and manage"));
             PowerCommand("StartTaskManager", "Task Manager");
-            PowerTool("Event Viewer", "eventvwr.msc");
+            AdminTool("Event Viewer", "events", "eventvwr.msc");
             PowerTool("Computer Management", "compmgmt.msc");
             PowerCommand("CheckThisPc", "Check this PC");
             PowerCommand("OpenStartupList", "Startup list");
@@ -156,6 +157,36 @@ namespace Roda.MenuBar
             MenuItem line = RodaMenuLine(null, AutoTranslate.Text(label));
             line.Click += (s, e) => StartTool(file, admin);
             _powerTools.Items.Add(line);
+        }
+
+        // Roda addition (24 Dec 2026, cards 4274A 4285A): Services and Event Viewer open a page of Spoke-Aedilis (the
+        // administration tools), or come to the page if the Spoke is already open. The Spoke takes its look and language
+        // from Roda's settings file. Where the Spoke is not (RodaPE carries none) or does not start, Windows' own tool opens.
+        private void AdminTool(string label, string page, string windowsTool)
+        {
+            MenuItem line = RodaMenuLine(null, AutoTranslate.Text(label));
+            line.Click += (s, e) => StartAdminTool(page, windowsTool);
+            _powerTools.Items.Add(line);
+        }
+
+        private static void StartAdminTool(string page, string windowsTool)
+        {
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            var part = spokes.Find("aedilis");
+            var place = spokes.PlaceOf(part);
+            if (place.There)
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(Path.Combine(place.Folder, part.Check), $"{page} --settings \"{RodaPaths.SettingsFile}\"") { UseShellExecute = true, WorkingDirectory = place.Folder });
+                    return;
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    // it does not start: Windows' own tool opens below
+                }
+            }
+            StartTool(windowsTool, false);
         }
 
         private void PowerCommand(string id, string label)

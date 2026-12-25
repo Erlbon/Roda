@@ -137,6 +137,7 @@ namespace Roda.Search.Shell
                 _rows.Add(SearchRow.Header("Programs"));
                 foreach (var row in programRows) _rows.Add(row);
             }
+            if (ShowsGuides) GuideRows(text);
             SettingsRows(text);
             _rows.Add(SearchRow.Header("Files and folders"));
             _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
@@ -631,6 +632,29 @@ namespace Roda.Search.Shell
             return rows;
         }
 
+        /// <summary>4261A: the guides that point at Roda's own buttons, for the search in the centre.</summary>
+        public bool ShowsGuides { get; set; }
+
+        // Nothing is chosen, so Enter still means "Show all".
+        private void GuideRows(string text)
+        {
+#if !RODAPE
+            var guides = Roda.ActionCentre.Guide.Match(text);
+            if (guides.Count == 0) return;
+            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Show me how")));
+            foreach (var guide in guides)
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Guide,
+                    Title = Roda.Common.Localization.DisplayString.Translate(guide.Title),
+                    Subtitle = Roda.Common.Localization.DisplayString.Translate("Points at the button on your screen"),
+                    Payload = guide
+                });
+            }
+#endif
+        }
+
         // 881 (16 Dec 2026): Windows Settings pages whose name or extra words match ("bluetooth", "night light"), under the
         // programs. Not where Windows Settings cannot open (484; the Settings menu greys its lines the same way,
         // 2049A) and not in the PE (no Settings app). Nothing is chosen, so Enter still means
@@ -892,6 +916,11 @@ namespace Roda.Search.Shell
                     var page = (Roda.Common.WindowsSettings.SettingsPage)row.Payload;
                     if (!ShellHelper.StartProcess(page.Target))
                         ShellLogger.Warning($"{_logName}: could not open the Settings page {page.Name} ({page.Target})");
+                    break;
+
+                case SearchRowKind.Guide:
+                    _close();
+                    Roda.ActionCentre.GuideOverlay.Start((Roda.ActionCentre.Guide)row.Payload);
                     break;
 
                 case SearchRowKind.Web:

@@ -53,13 +53,13 @@ namespace Roda.ActionCentre
         /// <summary>Where the rail's middle starts: the item after the pin.</summary>
         private int MiddleStart => Rail.Children.IndexOf(RailPin) + 1;
 
-        /// <summary>Puts the rail's middle together, between the pin and the alerts: every object placed in the panel, in
+        /// <summary>Puts the rail's middle together, between the pin and the drop slot: every object placed in the panel, in
         /// <see cref="Placements.All"/>'s order, one under the other; the program icons take what height is left (3060).</summary>
         private void RebuildRail()
         {
             ActionCentreHost host = ActionCentreHost.Instance;
             int start = MiddleStart;
-            while (!ReferenceEquals(Rail.Children[start], RailAlerts)) Rail.Children.RemoveAt(start);
+            while (!ReferenceEquals(Rail.Children[start], RailDrop)) Rail.Children.RemoveAt(start);
             Rail.Space = null;
             Rail.ContextMenu = null;
             _railObjects.Clear();
@@ -365,7 +365,7 @@ namespace Roda.ActionCentre
         /// unfolded"): a popup with Sleep, Sign out, Restart and Shut down, each through Roda's confirmation.</summary>
         private void RailPower_Click(object sender, RoutedEventArgs e)
         {
-            var menu = new ContextMenu();
+            var menu = new ContextMenu { Name = "PowerMenu" };   // a guide's ring finds it by its name (4261A)
             menu.Items.Add(FlyoutTitleStrip.AsMenuItem("M12 3v8 M6.3 6.8a8 8 0 1 0 11.4 0", "Power"));
             foreach ((string tag, string words) in new[] { ("Sleep", "Sleep"), ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") })
             {

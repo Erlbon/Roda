@@ -54,6 +54,7 @@ namespace Roda.Search.Shell
                                          MaxPrograms, MaxFiles, "Centre search", MaxJobs);
             calc.Attach(searchStr);
             ShowHelp();
+            _session.ShowsGuides = true;
         }
 
         /// <summary>Shown and not on its way out.</summary>

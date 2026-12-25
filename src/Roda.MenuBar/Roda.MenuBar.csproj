@@ -35,6 +35,12 @@
 		<Compile Remove="StacksContainer.xaml.cs;StacksScroller.xaml.cs" />
 	</ItemGroup>
 
+	<!-- the strip beside Open and Save boxes (4254A) is the desktop build's, as the Files menu is -->
+	<ItemGroup Condition="'$(RodaPE)'=='true'">
+		<Page Remove="FolderStrip.xaml" />
+		<Compile Remove="FolderStrip.xaml.cs" />
+	</ItemGroup>
+
 	<!-- "Where was I" (4255A) is the desktop build's: Windows PE keeps no list of what was opened -->
 	<ItemGroup Condition="'$(RodaPE)'=='true'">
 		<Page Remove="WhereWasIWindow.xaml" />
