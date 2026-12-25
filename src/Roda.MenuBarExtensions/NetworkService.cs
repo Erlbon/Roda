@@ -291,7 +291,7 @@ namespace Roda.MenuBarExtensions
         {
             try
             {
-                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(AdministratorScript.OnlyWindowsCommands + script));
                 string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
                 using (Process p = Process.Start(new ProcessStartInfo(ps,
                     "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
@@ -326,7 +326,7 @@ namespace Roda.MenuBarExtensions
             {
                 if (!IsSafeConnectionName(link.ConnectionName)) return "Could not renew the address: invalid adapter name.";
                 string nameLit = PsLiteral(link.ConnectionName);
-                string script = $"$n = {nameLit}; & \"$env:SystemRoot\\System32\\ipconfig.exe\" /release $n; & \"$env:SystemRoot\\System32\\ipconfig.exe\" /renew $n; exit $LASTEXITCODE";
+                string script = $"$n = {nameLit}; & \"$([Environment]::SystemDirectory)\\ipconfig.exe\" /release $n; & \"$([Environment]::SystemDirectory)\\ipconfig.exe\" /renew $n; exit $LASTEXITCODE";
                 return RunElevatedPowerShell(script, out string m)
                     ? "Address renewed for " + link.ConnectionName + "."
                     : "Could not renew the address: " + m;
@@ -391,8 +391,8 @@ namespace Roda.MenuBarExtensions
             {
                 string nameArg = PsLiteral("name=" + name);
                 string script = on
-                    ? $"$a = {nameArg}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 set dnsservers $a source=static address={NetworkLogic.PublicDns[0]} register=none validate=no; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 add dnsservers $a address={NetworkLogic.PublicDns[1]} index=2 validate=no; exit $LASTEXITCODE"
-                    : $"$a = {nameArg}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 set dnsservers $a source=dhcp; exit $LASTEXITCODE";
+                    ? $"$a = {nameArg}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 set dnsservers $a source=static address={NetworkLogic.PublicDns[0]} register=none validate=no; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 add dnsservers $a address={NetworkLogic.PublicDns[1]} index=2 validate=no; exit $LASTEXITCODE"
+                    : $"$a = {nameArg}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 set dnsservers $a source=dhcp; exit $LASTEXITCODE";
                 return RunElevatedPowerShell(script, out string m) ? done : "Could not change the DNS servers: " + m;
             }
             string netsh = Path.Combine(Environment.SystemDirectory, "netsh.exe");
