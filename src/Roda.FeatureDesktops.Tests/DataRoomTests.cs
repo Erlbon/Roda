@@ -161,6 +161,17 @@ namespace Roda.FeatureDesktops.Tests
                 grid.Children.Cast<UIElement>().Select(part => UIElementAutomationPeer.CreatePeerForElement(part).GetName()));
         });
 
+        // "{0} is playing" is one of Roda's texts: the name must not be taken for it
+        [Fact]
+        public void The_title_over_a_new_place_is_translated_around_the_persons_own_name() => OnSta(() =>
+        {
+            AutoTranslate.LanguageShown = "nb_NO";
+            AutoTranslate.Install();
+            DataEntryDialog dialog = DataRoomWindow.AddPlaceDialog(new DataEnvironment { Name = "Nobody is playing" });
+            dialog.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));   // as when it is shown
+            Assert.Equal("Legg til et sted i Nobody is playing", dialog.Title);
+        });
+
         /// <summary>What the window holds, in a window that is never shown: it can have the keyboard and is read as on the screen.</summary>
         private static HwndSource InAHiddenWindow(Window window)
         {

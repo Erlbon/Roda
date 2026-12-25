@@ -1,6 +1,7 @@
 using Roda.ActionCentre;
 using Roda.Clock;
 using Roda.Common;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -98,6 +99,12 @@ namespace Roda.MenuBarExtensions
             return item;
         }
 
+        /// <summary>A face and where it is shown, "Round face: off", and which calendar the other date is in.</summary>
+        internal static string FaceLine(ClockFace face, ClockPlace place, ClockCalendar other)
+            => AutoTranslate.Text(ClockFaceModes.NameOf(face)) + ": "
+               + AutoTranslate.Text(place == ClockPlace.Off ? "off" : place == ClockPlace.Bar ? "on the bar" : "in the box")
+               + (face == ClockFace.Calendar ? " (" + AutoTranslate.Text(other.Name) + ")" : "");
+
         private void ClockMenuItem_SubmenuOpened(object sender, RoutedEventArgs e)
         {
             if (!ReferenceEquals(e.OriginalSource, ClockMenuItem)) return;   // a face's submenu, not the clock's menu
@@ -129,8 +136,7 @@ namespace Roda.MenuBarExtensions
             foreach (var pair in _faceItems)
             {
                 ClockPlace place = _modes[pair.Key];
-                pair.Value.Header = ClockFaceModes.NameOf(pair.Key) + ": " + (place == ClockPlace.Off ? "off" : place == ClockPlace.Bar ? "on the bar" : "in the box")
-                                    + (pair.Key == ClockFace.Calendar ? " (" + _otherCalendar.Name + ")" : "");
+                pair.Value.Header = FaceLine(pair.Key, place, _otherCalendar);
                 foreach (object o in pair.Value.Items)
                 {
                     if (o is MenuItem choice && choice.Tag is ClockPlace p) choice.IsChecked = p == place;
