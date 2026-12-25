@@ -44,13 +44,13 @@ namespace Roda.ActionCentre
         int SetHdr(string id, bool on);
     }
 
-    /// <summary>How the way back went. Partly: back, but a screen is gone or Windows refused something for good. NotYet: Windows did
+    /// <summary>How the way back went. Partly: as far as it goes, a screen is gone or Windows refused something for good. NotYet: Windows did
     /// not let it happen now (likely so while its lock screen or an administrator question shows), and it is tried again.</summary>
     public enum WayBack { Nothing, Back, Partly, NotYet }
 
     public sealed class ScreenChange
     {
-        internal const int AccessDenied = 5;
+        internal const int AccessDenied = 5, MostRefusals = 60;   // a try a second: about a minute
         private const string Switch = "/screens-back", NoteName = "screens-note-";
         private static readonly TimeSpan KeepTime = TimeSpan.FromSeconds(15), GuardTime = TimeSpan.FromSeconds(25);
 
@@ -65,6 +65,7 @@ namespace Roda.ActionCentre
         private string _note;   // the file, while a change waits
         private List<ScreenState> _before;
         private bool _placed;
+        private int _refusals;
         private long _ends;
 
         /// <summary>The time ran out. Raised on a thread of its own, and once more after each try while the answer is NotYet.</summary>
@@ -100,7 +101,7 @@ namespace Roda.ActionCentre
                     OnDisk(() => File.Delete(note));
                     return "Roda could not make sure of the way back. Nothing was changed.";
                 }
-                (_note, _before, _placed) = (note, before, !SamePlaces(before, wanted));
+                (_note, _before, _placed, _refusals) = (note, before, !SamePlaces(before, wanted), 0);
                 StartTime();
                 int error = _placed ? _screens.Place(wanted) : 0;
                 if (error != 0)
@@ -109,7 +110,7 @@ namespace Roda.ActionCentre
                 if (!File.Exists(note))   // it took so long that the second copy went back: undo what was set after that
                 {
                     _note = null;
-                    return Words(PutBack(_screens, before));
+                    return Words(PutBack(_screens, before, ref _refusals) == WayBack.Back ? WayBack.Back : WayBack.Partly);
                 }
                 OnDisk(() => File.SetLastWriteTimeUtc(note, DateTime.UtcNow));   // the second copy counts its time from here
                 StartTime();
@@ -154,7 +155,7 @@ namespace Roda.ActionCentre
             {
                 if (!Waiting) return WayBack.Nothing;
                 _ends = Environment.TickCount64;
-                WayBack back = GoBack(_screens, _note);
+                WayBack back = GoBack(_screens, _note, ref _refusals);
                 if (back == WayBack.Nothing) back = Compare(_screens, _before);   // the second copy was first
                 if (back != WayBack.NotYet) _note = null;
                 return back;
@@ -164,7 +165,7 @@ namespace Roda.ActionCentre
         public static string Words(WayBack back) => back switch
         {
             WayBack.Back => "The screens are back as they were.",
-            WayBack.Partly => "The screens went back, but not everything is as it was.",
+            WayBack.Partly => "Not everything is back as it was.",
             _ => "Windows does not let Roda put the screens back now. Roda tries again until it does.",
         };
 
@@ -189,31 +190,37 @@ namespace Roda.ActionCentre
         // ---- the way back ----
 
         /// <summary>For the change with this note. Nothing: the note is gone, so the change is kept or has gone back.</summary>
-        private static WayBack GoBack(IScreenControl screens, string note)
+        private static WayBack GoBack(IScreenControl screens, string note, ref int refusals)
         {
             try
             {
                 using FileStream claim = Claim(note);
                 if (claim == null) return WayBack.Nothing;
-                WayBack back = PutBack(screens, JsonSerializer.Deserialize<Note>(claim).Before);
+                WayBack back = PutBack(screens, JsonSerializer.Deserialize<Note>(claim).Before, ref refusals);
                 if (back != WayBack.NotYet) File.Delete(note);
                 return back;
             }
             catch (Exception ex) when (IsDisk(ex)) { return WayBack.NotYet; }   // the other copy is at it, or another program looks at the file
         }
 
-        private static WayBack PutBack(IScreenControl screens, List<ScreenState> before)
+        /// <summary>NotYet as long as Windows denies it. Any other refusal of the places is tried for about a minute only: a try that
+        /// went on for good could undo what the person sets by hand meanwhile.</summary>
+        private static WayBack PutBack(IScreenControl screens, List<ScreenState> before, ref int refusals)
         {
             if (screens.Read() == null) return WayBack.NotYet;
             int error = 0;
+            bool denied = false;
             if (!SamePlaces(States(screens), before))
             {
                 // Windows' own saved places first: they fit whatever is connected now, also when a screen was pulled out meanwhile
                 error = screens.PlaceSaved();
+                denied = error == AccessDenied;
                 List<ScreenState> now = States(screens);
                 if (ScreenSets.SameScreens(now, before) && !SamePlaces(now, before) && screens.Place(before) == 0) error = 0;
             }
-            return error != 0 || ScaleAndHdr(screens, before).Denied ? WayBack.NotYet : Compare(screens, before);
+            denied = ScaleAndHdr(screens, before).Denied || (denied && error != 0);
+            if (denied || (error != 0 && ++refusals < MostRefusals)) return WayBack.NotYet;
+            return Compare(screens, before);
         }
 
         private static WayBack Compare(IScreenControl screens, List<ScreenState> before) => ScreenSets.SameSetup(States(screens), before) ? WayBack.Back : WayBack.Partly;
@@ -313,12 +320,13 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>Waits until the change is settled (its note is gone), Roda has ended or the time is out. In the last two cases
-        /// the screens go back, and it does not end before that has worked.</summary>
+        /// the screens go back, and it does not end before that has worked or been given up.</summary>
         internal static void Guard(IScreenControl screens, string note, Func<int, bool> rodaEnded, TimeSpan time)
         {
             using var atWork = new Mutex(false, GuardName(note));
             var clock = Stopwatch.StartNew();
             DateTime made = default;
+            int refusals = 0;
             while (File.Exists(note))
             {
                 DateTime written = File.GetLastWriteTimeUtc(note);
@@ -328,7 +336,7 @@ namespace Roda.ActionCentre
                     clock.Restart();
                 }
                 if (!rodaEnded(250) && clock.Elapsed < time) continue;
-                if (GoBack(screens, note) != WayBack.NotYet) return;
+                if (GoBack(screens, note, ref refusals) != WayBack.NotYet) return;
                 Thread.Sleep(1000);
             }
         }

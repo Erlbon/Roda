@@ -27,6 +27,7 @@ namespace Roda.ActionCentre.Tests
             public List<ScreenState> Now, Saved;
             public int Error;
             public bool RefusesScale;
+            public bool Refuses;   // the places, for good, and not because of a lock screen
             public int Denied;   // so many ways back find that Windows lets nothing be changed
             public Action<string> OnGuard = _ => { };
             public Action OnWayBack = () => { };
@@ -37,6 +38,7 @@ namespace Roda.ActionCentre.Tests
 
             public int Place(IReadOnlyList<ScreenState> screens)
             {
+                if (Refuses) return 87;
                 if (Denied > 0)
                 {
                     Denied--;
@@ -49,6 +51,7 @@ namespace Roda.ActionCentre.Tests
             public int PlaceSaved()
             {
                 OnWayBack();
+                if (Refuses) return 87;
                 if (Denied > 0) return ScreenChange.AccessDenied;
                 Take(Saved);
                 return 0;
@@ -176,6 +179,21 @@ namespace Roda.ActionCentre.Tests
             ScreenChange.Guard(screens, note, _ => true, TimeSpan.FromMinutes(1));
             Assert.Equal(new[] { Left, Right }, screens.Now);
             Assert.Empty(Notes);
+        }
+
+        [Fact]
+        public void A_way_back_that_Windows_refuses_is_given_up_after_a_while_and_scale_and_HDR_go_back_all_the_same()
+        {
+            var screens = new FakeScreens(Left, Right);
+            ScreenChange change = Change(screens);
+            change.Try(Wanted);
+            screens.Refuses = true;
+            Assert.Equal(WayBack.NotYet, change.GoBack());
+            Assert.Equal((125, false), (screens.Now[0].Scale, screens.Now[0].Hdr));
+
+            for (int tries = 1; tries < ScreenChange.MostRefusals; tries++) change.GoBack();   // the change's own clock may take some of them
+            Assert.False(change.Waiting);   // the window can be closed
+            Assert.Empty(Notes);            // and the second copy ends
         }
 
         [Fact]
