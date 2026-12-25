@@ -139,7 +139,13 @@ namespace Roda.FeatureDesktops
             ShowActivated = false;
             ProcessScreenChanges = false;   // the host rebuilds the bars when the screens change
             Title = "Roda " + FeatureKinds.DisplayName(desktop.Kind) + " bar";
-            SourceInitialized += (s, e) => Roda.Common.MenuKeyboard.Follow(this);
+            SourceInitialized += (s, e) =>
+            {
+                Roda.Common.MenuKeyboard.Follow(this);
+                // ManagedShell gives it the main screen's scale as it last heard it: the old one while that scale changes
+                DpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+                UpdatePosition();
+            };
 
             // a shade darker than the menu bar: the bar's own colour with a dark veil, and the thin double line under it (2881A)
             var back = new Border { BorderThickness = new Thickness(0, 0, 0, 1) };

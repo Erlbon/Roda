@@ -750,12 +750,7 @@ namespace Roda.MenuBar
         public override bool UpdatePosition()
         {
             var changed = base.UpdatePosition();
-
-            if (changed)
-            {
-                setShadowPosition();
-            }
-
+            setShadowPosition();   // also when the bar has its place already: a new scale may have moved it there
             return changed;
         }
 
