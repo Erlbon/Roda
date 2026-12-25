@@ -6,7 +6,9 @@ password or API key, and sends nothing to an AI by itself.
 ## Where profiles live
 
 - `AiClients\` beside `Roda.exe`: the profiles Roda ships (Claude Code, Claude, ChatGPT, Copilot, Gemini, Codex CLI,
-  Gemini CLI, LM Studio, Ollama).
+  Gemini CLI, LM Studio, Ollama), and the programming tools of the Code room (Visual Studio Code, Cursor, Antigravity,
+  Visual Studio, Git GUI, Zed, GitHub Desktop and the JetBrains programs). Nothing is sent to a programming tool and it
+  reports no state, so it is not on Roda's AI page.
 - `<Roda folder>\Home\<account>\AiClients\` (`%LOCALAPPDATA%\Roda\AiClients\` for a Roda not installed in its folder):
   your own. A file there with the same `id` replaces the shipped one.
 
@@ -33,7 +35,7 @@ password or API key, and sends nothing to an AI by itself.
 | `id` | Lower-case letters, digits and dashes. Also the file's name (`claude-code.json`). |
 | `name` | The name Roda shows. |
 | `kind` | The feature desktop kind it belongs to: `ai`, `media`, `machine`, `hardware` or `web`. |
-| `windows.programs` | Program file names, without a folder (`claude.exe`). |
+| `windows.programs` | Program file names, without a folder (`claude.exe`). For a Tcl program the name of its script (`git-gui`), not `wish.exe`. |
 | `windows.appIds` | App ids of Store apps or site apps. A package family name (`Claude_pzs8sxrjxfjjc`) matches every app in the package. |
 | `windows.sites` | Web addresses a site app of the program opens (`chatgpt.com`). |
 | `windows.terminal` | `true` for a tool that runs in a terminal. Its window is found from the state command, not from a program file. |

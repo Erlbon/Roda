@@ -1,0 +1,8 @@
+{
+  "id": "antigravity-ide",
+  "name": "Antigravity IDE",
+  "kind": "ai",
+  "windows": { "programs": [ "Antigravity IDE.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

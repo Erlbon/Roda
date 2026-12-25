@@ -67,7 +67,8 @@ namespace Roda
             // ---- AI clients ----
             pnlAi.Children.Add(new TextBlock { Text = "AI clients", Style = GroupHeader });
             pnlAi.Children.Add(Note("The AI programs Roda knows. Connect lets a client tell Roda when it is working, waiting for you or done. Roda first shows you the change to the client's settings file. It keeps a copy of the old file and adds only its own lines. Disconnect removes those lines."));
-            foreach (ClientProfile p in AiHub.Profiles.Profiles)
+            // 4324A: a programming tool is only on the Code room's list; it takes nothing and has nothing to connect
+            foreach (ClientProfile p in AiHub.Profiles.Profiles.Where(p => p.Takes != SendTakes.None || p.State.Report != StateReport.None))
                 pnlAi.Children.Add(ClientRow(p));
             foreach (string problem in AiHub.Profiles.Problems)
             {
