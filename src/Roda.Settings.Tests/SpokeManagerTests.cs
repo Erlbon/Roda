@@ -382,6 +382,14 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Garrio_says_where_the_saved_chats_stay_and_names_no_folder_that_Remove_may_take()
+        {
+            PartEntry garrio = SpokeList.BuiltInList().Single(p => p.Id == "garrio");
+            Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "purple"), garrio.DataStays);
+            Assert.Null(garrio.Data);
+        }
+
+        [Fact]
         public void FitsRoda_follows_the_list_2623B()
         {
             var e = new PartEntry { Id = "x", Name = "x", Kind = PartKind.Spoke, MinRoda = new Version(0, 4, 770), MaxRoda = new Version(0, 9, 0) };
