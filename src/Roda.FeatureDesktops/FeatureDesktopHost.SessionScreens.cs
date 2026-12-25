@@ -16,6 +16,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
+using Microsoft.Win32;
 using Roda.VirtualDesktops;
 
 namespace Roda.FeatureDesktops
@@ -32,6 +33,8 @@ namespace Roda.FeatureDesktops
         public bool Main { get; set; }
         /// <summary>The number its desktop button showed (2340A), or 0.</summary>
         public int Number { get; set; }
+        /// <summary>It has been unplugged since the note.</summary>
+        public bool WasAway { get; set; }
     }
 
     /// <summary>A window Roda moved to a screen's desktop, with where it was, so it can go back.</summary>
@@ -80,16 +83,17 @@ namespace Roda.FeatureDesktops
 
         public T Current { get; private set; }
 
-        public void Offer(string screens, Func<T> take, DateTime now)
+        /// <returns>The screens have changed since the last time.</returns>
+        public bool Offer(string screens, Func<T> take, DateTime now)
         {
             if (_screens != null && screens != _screens)
             {
                 _screens = screens;
                 _heldUntil = now + Hold;
                 Current = _previous;
-                return;
+                return true;
             }
-            if (now < _heldUntil) return;
+            if (now < _heldUntil) return false;
             T taken = take();
             if (_screens == null || _heldUntil != default)
             {
@@ -104,6 +108,7 @@ namespace Roda.FeatureDesktops
             }
             Current = taken;
             _screens = screens;
+            return false;
         }
     }
 
@@ -115,6 +120,10 @@ namespace Roda.FeatureDesktops
             s.Monitor != null
                 ? now.Any(n => string.Equals(n.Monitor, s.Monitor, StringComparison.OrdinalIgnoreCase))
                 : now.Any(n => string.Equals(n.DeviceName, s.DeviceName, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>The window's screen has been away, and Windows did not put the window back on it as it was.</summary>
+        public static bool LeftBehind(NotedScreen home, NotedScreen on, bool wasMinimised, bool isMinimised) =>
+            home.WasAway && (on != home || (isMinimised && !wasMinimised));
 
         /// <summary>The screens that become desktops: every noted screen but the main one that is gone now, in the order of
         /// their numbers at the PC, or without numbers from left to right (then top to bottom). Each is named after where it
@@ -148,8 +157,17 @@ namespace Roda.FeatureDesktops
     public sealed partial class FeatureDesktopHost
     {
         /// <summary>The PC's screens and, per window on the current desktop, the screen it is on (index into Screens)
-        /// and its place. Kept while the PC's own screens are there; default with one screen.</summary>
-        private SteadyNote<(List<NotedScreen> Screens, Dictionary<IntPtr, (int Screen, uint Process, WINDOWPLACEMENT Place)> Windows)> _screenNote = new();
+        /// and its place.</summary>
+        private sealed class ScreenNote
+        {
+            public string Arrangement { get; init; }
+            /// <summary>From left to right.</summary>
+            public List<NotedScreen> Screens { get; init; }
+            public Dictionary<IntPtr, (int Screen, uint Process, WINDOWPLACEMENT Place)> Windows { get; init; }
+        }
+
+        /// <summary>Kept while the PC's own screens are there; null with one screen.</summary>
+        private SteadyNote<ScreenNote> _screenNote = new();
 
         private FoldedScreens _folded;
 
@@ -166,38 +184,97 @@ namespace Roda.FeatureDesktops
                 }
                 else if (remote)
                 {
-                    if (_screenNote.Current.Screens != null) FoldScreens();
+                    if (_screenNote.Current != null) FoldScreens();
                 }
                 else
                 {
-                    var screens = AppBarScreen.FromAllScreens().ToList();
-                    _screenNote.Offer(string.Join("|", screens.Select(s => $"{s.DeviceName} {s.Bounds} {s.Primary}")),
-                        () => TakeScreenNote(screens), DateTime.UtcNow);
+                    List<NotedScreen> screens = AppBarScreen.FromAllScreens().Select(s =>
+                    {
+                        ScreenId id = ScreenFacts(s.DeviceName).Id;
+                        var b = s.Bounds;
+                        return new NotedScreen { Monitor = id?.Monitor, DeviceName = s.DeviceName, Bounds = new Box(b.Left, b.Top, b.Width, b.Height), Main = s.Primary,
+                            Number = _screenDesktops?.NumberOf(s.DeviceName) ?? 0 };
+                    }).OrderBy(s => s.Bounds.Left).ThenBy(s => s.Bounds.Top).ToList();
+                    string arrangement = string.Join("|", screens.Select(s => $"{s.Monitor ?? s.DeviceName} {s.Bounds} {s.Main}"));
+                    if (_screenNote.Offer(arrangement, () => TakeScreenNote(arrangement, screens), DateTime.UtcNow)) ScreensWentOrCame(arrangement, screens);
                 }
             }
             catch (Exception ex) { ShellLogger.Warning("Session screens: " + ex.Message); }
         }
 
-        private (List<NotedScreen>, Dictionary<IntPtr, (int, uint, WINDOWPLACEMENT)>) TakeScreenNote(List<AppBarScreen> screens)
+        private static ScreenNote TakeScreenNote(string arrangement, List<NotedScreen> screens)
         {
-            if (screens.Count < 2) return default;
-            var noted = screens.Select(s =>
-            {
-                ScreenId id = ScreenFacts(s.DeviceName).Id;
-                var b = s.Bounds;
-                return new NotedScreen { Monitor = id?.Monitor, DeviceName = s.DeviceName, Bounds = new Box(b.Left, b.Top, b.Width, b.Height), Main = s.Primary,
-                    Number = _screenDesktops?.NumberOf(s.DeviceName) ?? 0 };
-            }).ToList();
+            if (screens.Count < 2) return null;
             var windows = new Dictionary<IntPtr, (int, uint, WINDOWPLACEMENT)>();
             foreach (IntPtr w in TopWindows())
             {
-                int screen = noted.FindIndex(n => string.Equals(n.DeviceName, Native.ScreenOf(w).Device, StringComparison.OrdinalIgnoreCase));
+                int screen = IndexOfScreen(screens, w);
                 var place = new WINDOWPLACEMENT { length = Marshal.SizeOf<WINDOWPLACEMENT>() };
                 if (screen < 0 || !GetWindowPlacement(w, ref place)) continue;
+                if (place.showCmd is SW_SHOWMINIMIZED or SW_SHOWMAXIMIZED) place.rcNormalPosition = Moved(place.rcNormalPosition, 1);
+                else Native.GetWindowRect(w, out place.rcNormalPosition);   // a snapped window stands elsewhere than in its normal place
                 Native.GetWindowThreadProcessId(w, out uint pid);
                 windows[w] = (screen, pid, place);
             }
-            return (noted, windows);
+            return new ScreenNote { Arrangement = arrangement, Screens = screens, Windows = windows };
+        }
+
+        private static int IndexOfScreen(List<NotedScreen> screens, IntPtr window)
+        {
+            string device = Native.ScreenOf(window).Device;
+            return screens.FindIndex(s => string.Equals(s.DeviceName, device, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Windows counts a window's normal place from the corner of its screen's free area, and that corner is another
+        /// one until Roda's bars stand again: from that to the place on the screen (1), or back (-1).</summary>
+        private static Native.RECT Moved(Native.RECT r, int way)
+        {
+            var screen = System.Windows.Forms.Screen.FromRectangle(System.Drawing.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
+            int x = way * (screen.WorkingArea.Left - screen.Bounds.Left), y = way * (screen.WorkingArea.Top - screen.Bounds.Top);
+            return new Native.RECT { Left = r.Left + x, Top = r.Top + y, Right = r.Right + x, Bottom = r.Bottom + y };
+        }
+
+        // ---- a screen that comes back at the PC (25 Dec 2026) ----
+        // Windows puts a returning screen's windows back on it, unless "Remember window locations based on monitor connection"
+        // is off in its settings. It forgets them when the free area of a second screen changes about three times meanwhile, and
+        // each of Roda's bars is such a change when several screens go and come. Roda puts back what Windows left behind.
+
+        private readonly Dictionary<string, ScreenNote> _left = new();   // by arrangement, as it was just before the screens changed
+        private ScreenNote _cameBack;
+
+        private void ScreensWentOrCame(string arrangement, List<NotedScreen> screens)
+        {
+            if (_screenNote.Current != null) _left[_screenNote.Current.Arrangement] = _screenNote.Current;
+            // by its name too: two of the same make with no serial number share an id
+            foreach (NotedScreen s in _left.Values.SelectMany(n => n.Screens)) s.WasAway |= !screens.Any(n => n.Monitor == s.Monitor && n.DeviceName == s.DeviceName);
+            _putBackSoon.Stop();
+            using RegistryKey desktop = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
+            if (!_left.TryGetValue(arrangement, out _cameBack) || desktop?.GetValue("RestorePreviousStateRecalcBehavior") is 1) return;
+            // the same monitor in the same place can have another name now (a docking station)
+            for (int i = 0; i < screens.Count; i++) _cameBack.Screens[i].DeviceName = screens[i].DeviceName;
+            _putBackSoon.Start();
+        }
+
+        private void PutLeftBehindBack()
+        {
+            _putBackSoon.Stop();
+            IntPtr front = Native.GetForegroundWindow();
+            int back = 0;
+            foreach (var (w, noted) in _cameBack.Windows)
+            {
+                NotedScreen home = _cameBack.Screens[noted.Screen];
+                if (!SameWindow(w, noted.Process) || !IsTopWindow(w) || IsFeatureScreen(home.DeviceName)) continue;
+                NotedScreen on = _cameBack.Screens.ElementAtOrDefault(IndexOfScreen(_cameBack.Screens, w));
+                if (!SessionScreens.LeftBehind(home, on, noted.Place.showCmd == SW_SHOWMINIMIZED, Native.IsIconic(w))) continue;
+                PutBack(w, noted.Place.showCmd, noted.Place.rcNormalPosition);
+                back++;
+            }
+            foreach (NotedScreen s in _cameBack.Screens) s.WasAway = false;
+            _screenNote = new();   // as it stands now, should a screen go again soon
+            if (back == 0) return;
+            if (front != IntPtr.Zero) SetForegroundWindow(front);   // a maximised window put back takes the front
+            _screenDesktops?.Refresh();
+            ShellLogger.Info($"Screens: windows that Windows had left behind and Roda put back on their screen: {back}");
         }
 
         private void FoldScreens()
@@ -226,7 +303,7 @@ namespace Roda.FeatureDesktops
                     IntPtr w = pair.Key;
                     if (!SameWindow(w, pair.Value.Process) || desktops.DesktopOf(w) != current || desktops.IsOnEveryDesktop(w)) continue;
                     if (!desktops.MoveWindow(w, d)) continue;
-                    RECT r = pair.Value.Place.rcNormalPosition;
+                    Native.RECT r = pair.Value.Place.rcNormalPosition;
                     folded.Windows.Add(new MovedWindow
                     {
                         Window = w.ToInt64(), Process = pair.Value.Process, From = current, ShowCmd = pair.Value.Place.showCmd,
@@ -250,7 +327,7 @@ namespace Roda.FeatureDesktops
                 if (!SameWindow(w, m.Process)) continue;
                 DesktopInfo from = desktops.Desktops.FirstOrDefault(d => d.Id == m.From);
                 if (from != null) desktops.MoveWindow(w, from);
-                PutBack(w, m);
+                PutBack(w, m.ShowCmd, new Native.RECT { Left = m.Left, Top = m.Top, Right = m.Right, Bottom = m.Bottom });
             }
             foreach (Guid id in _folded.Desktops)
             {
@@ -262,19 +339,16 @@ namespace Roda.FeatureDesktops
             _options.SessionScreens = "";
         }
 
-        /// <summary>The window's place as noted at the PC: its normal rectangle, and minimised or maximised again.</summary>
-        private static void PutBack(IntPtr w, MovedWindow m)
+        /// <summary>The window's place as noted at the PC: its rectangle on the screen, and minimised or maximised again.</summary>
+        private static void PutBack(IntPtr w, int showCmd, Native.RECT normal)
         {
             var place = new WINDOWPLACEMENT { length = Marshal.SizeOf<WINDOWPLACEMENT>() };
-            if (!GetWindowPlacement(w, ref place)) return;
-            place.rcNormalPosition = new RECT { Left = m.Left, Top = m.Top, Right = m.Right, Bottom = m.Bottom };
-            place.showCmd = m.ShowCmd switch
-            {
-                SW_SHOWMAXIMIZED => SW_SHOWMAXIMIZED,
-                SW_SHOWMINIMIZED => SW_SHOWMINNOACTIVE,
-                _ => Native.SW_SHOWNOACTIVATE,
-            };
+            if (IsHungAppWindow(w) || !GetWindowPlacement(w, ref place)) return;   // moving a hung window would hang Roda with it
+            place.rcNormalPosition = Moved(normal, -1);
+            place.showCmd = showCmd == SW_SHOWMINIMIZED ? SW_SHOWMINNOACTIVE : Native.SW_SHOWNOACTIVATE;
             SetWindowPlacement(w, ref place);
+            SetWindowPlacement(w, ref place);   // twice: a window that Windows had minimised comes up on the screen it was minimised on
+            if (showCmd == SW_SHOWMAXIMIZED) Native.ShowWindow(w, SW_SHOWMAXIMIZED);   // a maximised window is not moved to another screen in one go
         }
 
         private static bool SameWindow(IntPtr w, uint process)
@@ -290,9 +364,6 @@ namespace Roda.FeatureDesktops
         private const int SW_SHOWMINNOACTIVE = 7;
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct RECT { public int Left, Top, Right, Bottom; }
-
-        [StructLayout(LayoutKind.Sequential)]
         private struct WINDOWPLACEMENT
         {
             public int length;
@@ -300,10 +371,11 @@ namespace Roda.FeatureDesktops
             public int showCmd;
             public POINT ptMinPosition;
             public POINT ptMaxPosition;
-            public RECT rcNormalPosition;
+            public Native.RECT rcNormalPosition;
         }
 
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern bool GetWindowPlacement(IntPtr hwnd, ref WINDOWPLACEMENT place);
         [DllImport("user32.dll")] private static extern bool SetWindowPlacement(IntPtr hwnd, ref WINDOWPLACEMENT place);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);

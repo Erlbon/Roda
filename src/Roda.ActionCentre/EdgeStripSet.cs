@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ManagedShell;
 using ManagedShell.AppBar;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -45,6 +46,7 @@ namespace Roda.ActionCentre
         /// <summary>The pointer came into one of the strips (2690A): the host starts its fast edge check.</summary>
         public event Action<EdgeStrip> StripEntered;
 
+        /// <summary>The strips as the screens are now. One that stands right stays (<see cref="AppBars.StandsOn"/>).</summary>
         public void Build(bool pinned, double panelWidthDip)
         {
             if (_shell == null) return;
@@ -56,14 +58,22 @@ namespace Roda.ActionCentre
             if (_panelScreenOnly)
             {
                 if (!wanted.Any()) wanted = screens;   // only rooms' screens are left: the rail stands on one of them
-                System.Drawing.Rectangle place = Roda.Common.StatusColumn.PanelScreen(wanted.Select(s => s.Bounds), screens.Select(s => s.Bounds), Side == PanelSide.Left);
+                System.Drawing.Rectangle place = StatusColumn.PanelScreen(wanted.Select(s => s.Bounds), screens.Select(s => s.Bounds), Side == PanelSide.Left);
                 wanted = wanted.Where(s => s.Bounds == place);
             }
             foreach (AppBarScreen s in byRoom[true].Except(wanted))
                 ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");
-            foreach (AppBarScreen s in wanted) BuildOne(s);
+            List<AppBarScreen> stand = wanted.ToList();
+            List<EdgeStrip> right = Strips.Where(strip => stand.Any(strip.StandsOn)).ToList();
+            CloseThese(Strips.Except(right));
+            Strips.Clear();
+            foreach (AppBarScreen s in stand)
+            {
+                if (right.Find(strip => strip.StandsOn(s)) is EdgeStrip strip) Strips.Add(strip);
+                else BuildOne(s);
+            }
             Current = Strips.FirstOrDefault(x => x.Screen.Primary) ?? Strips.FirstOrDefault();
-            if (pinned) Current?.SetReservedWidth(panelWidthDip);
+            foreach (EdgeStrip strip in Strips) strip.SetReservedWidth(pinned && strip == Current ? panelWidthDip : _restWidthDip);
         }
 
         private void BuildOne(AppBarScreen s)
@@ -83,13 +93,18 @@ namespace Roda.ActionCentre
 
         public void Close()
         {
-            foreach (EdgeStrip strip in Strips)
+            CloseThese(Strips);
+            Strips.Clear();
+            Current = null;
+        }
+
+        private void CloseThese(IEnumerable<EdgeStrip> strips)
+        {
+            foreach (EdgeStrip strip in strips)
             {
                 try { strip.CloseStrip(); }
                 catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning(_owner + ": closing a strip: " + ex.Message); }
             }
-            Strips.Clear();
-            Current = null;
         }
 
         /// <summary>The pin widens the current strip to the panel (programs end at the panel, 1796A); unpinning narrows it.</summary>

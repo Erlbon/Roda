@@ -1,4 +1,5 @@
 ﻿using Roda.Application.Interfaces;
+using Roda.Common;
 using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Interop;
@@ -56,10 +57,7 @@ namespace Roda.Infrastructure.ObjectModel
         // (ManagedShell's EnableWin11DpiWorkaround would show the bars as programs in Task Manager instead.)
         public override bool UpdatePosition()
         {
-            if (GetDpiForMonitor(Screen.HMonitor, 0, out uint dpi, out _) == 0 && DpiScale != dpi / 96d)
-            {
-                TellScale(Handle, dpi / 96d, WindowRect);
-            }
+            if (AppBars.ScaleOf(Screen) is double scale && DpiScale != scale) TellScale(Handle, scale, WindowRect);
             bool moved = base.UpdatePosition();
             // a room's bar can follow a change of screens sooner than the menu bar
             if (RequiresScreenEdge && WindowRect.Top != Screen.Bounds.Top && WindowRect.Bottom != Screen.Bounds.Bottom) DockOthersAgain();
@@ -73,7 +71,6 @@ namespace Roda.Infrastructure.ObjectModel
             SendMessage(window, (int)NativeMethods.WM.DPICHANGED, (IntPtr)(dpi | dpi << 16), ref place);
         }
 
-        [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, ref NativeMethods.Rect lParam);
 
         protected override void SetScreenProperties(ScreenSetupReason reason)

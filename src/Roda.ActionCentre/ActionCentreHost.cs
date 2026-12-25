@@ -271,11 +271,10 @@ namespace Roda.ActionCentre
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
-            // Screens came, went or moved: every strip is made again, and a pinned panel follows its strip.
+            // Screens came, went or moved: the strips follow, and a pinned panel follows its strip.
             _panel?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_panel == null) return;
-                CloseStrips();
                 BuildStrips();
                 _panel.MoveTo(Target());
             }), DispatcherPriority.Background);
