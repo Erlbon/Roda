@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -280,7 +281,7 @@ namespace Roda.ActionCentre
             stack.Children.Add(name);
 
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
-                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? " (running)" : "") };
+                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? Text(" (running)") : "") };
             Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
             System.Windows.Automation.AutomationProperties.SetItemStatus(b, app.IsRunning ? Text("Running") : "");
             b.Click += (s, e) => OpenApp(app);
@@ -570,9 +571,14 @@ namespace Roda.ActionCentre
             InfoPage.Children.Add(Heading("Window size"));
             foreach (AndroidTileSize size in new[] { AndroidTileSize.Phone, AndroidTileSize.LargePhone, AndroidTileSize.Tablet })
             {
-                string mark = app.Size == size ? "●  " : "○  ";
-                string detail = !_android.CanSetSize ? "Needs a newer Aesop Fenestra" : app.Size == size ? "Used at the next start" : null;
-                InfoPage.Children.Add(InfoLine(mark + AndroidDrawer.SizeName(size), detail, _android.CanSetSize, () => _android.SetSize(app, size)));
+                bool inUse = app.Size == size;
+                string words = AndroidDrawer.SizeName(size);
+                string detail = !_android.CanSetSize ? "Needs a newer Aesop Fenestra" : inUse ? "Used at the next start" : "";
+                Button line = InfoLine((inUse ? "●  " : "○  ") + Text(words), detail, _android.CanSetSize, () => _android.SetSize(app, size));
+                AutomationProperties.SetName(line, words);   // not the sign drawn before them
+                AutomationProperties.SetHelpText(line, detail);
+                AutomationProperties.SetItemStatus(line, inUse ? Text("Selected") : "");
+                InfoPage.Children.Add(line);
             }
 
             InfoPage.Children.Add(Heading("More"));

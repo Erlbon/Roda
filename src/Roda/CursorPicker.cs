@@ -13,6 +13,7 @@ using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Services;
 
 namespace Roda
@@ -86,7 +87,7 @@ namespace Roda
             {
                 box.BorderThickness = new Thickness(2);
                 box.SetResourceReference(Control.BorderBrushProperty, "SettingsTabSelectedMarker");
-                AutomationProperties.SetItemStatus(box, "Selected");
+                AutomationProperties.SetItemStatus(box, AutoTranslate.Text("Selected"));
             }
             box.Cursor = LoadCursor(cursor) ?? Cursors.Arrow;
             box.Click += (s, e) => _settings.CursorSet = key;

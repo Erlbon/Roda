@@ -18,7 +18,8 @@ namespace Roda.Common.Localization
     /// chosen language. Where the words are the name, the tooltip is the help text. A control that already has an
     /// AutomationProperties.Name (set in the XAML, in a style or in code) is left alone. Roda's tooltips are in English in the
     /// code; the language tables turn them into the chosen language here, so a name set in the XAML is translated by
-    /// <see cref="AutoTranslate"/>. A box to type or choose in is called by the words before it in its row.</summary>
+    /// <see cref="AutoTranslate"/>. A box to type or choose in is called by the words before it in its row. A menu line whose tick
+    /// marks the one in use, of several, says "Selected".</summary>
     public static class AccessibleNames
     {
         private static bool _installed;
@@ -34,6 +35,17 @@ namespace Roda.Common.Localization
             EventManager.RegisterClassHandler(typeof(MenuItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnSized), true);
             foreach (Type box in new[] { typeof(ComboBox), typeof(TextBoxBase), typeof(PasswordBox), typeof(Slider) })
                 EventManager.RegisterClassHandler(box, FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnBoxSized), true);
+            EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.CheckedEvent, new RoutedEventHandler(OnTicked), true);
+            EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.UncheckedEvent, new RoutedEventHandler(OnTicked), true);
+        }
+
+        /// <summary>WPF tells a screen reader of a tick only on a line that a click turns on and off (IsCheckable). On another line
+        /// the tick marks the one in use, and the line's status says so.</summary>
+        private static void OnTicked(object sender, RoutedEventArgs e)
+        {
+            // the event bubbles up to the line whose menu this line stands in
+            if (e.OriginalSource == sender && sender is MenuItem { IsCheckable: false } line)
+                AutomationProperties.SetItemStatus(line, line.IsChecked ? AutoTranslate.Text("Selected") : "");
         }
 
         /// <summary>A box without a name says what it holds, not what it is for: the text or the tick before it in its row is its label.</summary>

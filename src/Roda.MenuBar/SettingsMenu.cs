@@ -403,7 +403,8 @@ namespace Roda.MenuBar
             };
             // a keyboard stop in the menu's column walk (MenuBoxes.OnColumnKeys); Enter or Space folds it
             MenuBoxes.MakeKeyStop(heading);
-            System.Windows.Automation.AutomationProperties.SetName(heading, string.Format(AutoTranslate.Text(folded ? "Show {0}" : "Fold {0}"), title));
+            // a name set by hand is looked up again, and "Fold sammen System" fits "Fold {0}"
+            AccessibleNames.Say(heading, string.Format(AutoTranslate.Text(folded ? "Show {0}" : "Fold {0}"), title));
             heading.KeyDown += (s, e) =>
             {
                 if (e.Key == Key.Delete && level.Button != null)
@@ -524,8 +525,10 @@ namespace Roda.MenuBar
             for (int n = 0; n <= 4; n++)
             {
                 int chosen = n;
-                columns.Children.Add(Choice(n == 0 ? "Auto" : n.ToString(), "", () => _settings.SettingsMenuColumns == chosen,
-                    () => _settings.SettingsMenuColumns = chosen));
+                string words = n == 0 ? "Auto" : n.ToString();
+                Border button = Choice(words, "", () => _settings.SettingsMenuColumns == chosen, () => _settings.SettingsMenuColumns = chosen);
+                System.Windows.Automation.AutomationProperties.SetName(button, AutoTranslate.Text("Columns") + ": " + AutoTranslate.Text(words));
+                columns.Children.Add(button);
             }
             var hint = new TextBlock
             {

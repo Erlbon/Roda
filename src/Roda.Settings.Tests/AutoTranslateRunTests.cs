@@ -9,6 +9,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Markup;
@@ -158,6 +159,27 @@ namespace Roda.Settings.Tests
                     "Text Tidssone", "Edit Søk"
                 }, Read(UIElementAutomationPeer.CreatePeerForElement(window)));
                 window.Close();
+            });
+        }
+
+        // WPF says nothing of a tick on a line that a click does not turn on and off
+        [Fact]
+        public void The_ticked_line_of_several_says_it_is_the_one_in_use()
+        {
+            InNorwegian(() =>
+            {
+                MenuItem phone = new() { Header = "Phone", IsChecked = true }, tablet = new() { Header = "Tablet" };
+                var size = new MenuItem { Header = "Window size", Items = { phone, tablet } };
+                var pin = new MenuItem { Header = "Pin the box", IsCheckable = true, IsChecked = true };
+                static string Status(MenuItem line) => UIElementAutomationPeer.CreatePeerForElement(line).GetItemStatus();
+                Assert.Equal(new[] { "Valgt", "", "" }, new[] { phone, tablet, size }.Select(Status));
+
+                phone.IsChecked = false;   // a menu that stays, opened again
+                tablet.IsChecked = true;
+                Assert.Equal(new[] { "", "Valgt", "" }, new[] { phone, tablet, size }.Select(Status));
+
+                Assert.Equal("", Status(pin));   // WPF says on or off itself
+                Assert.Equal(ToggleState.On, ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(pin).GetPattern(PatternInterface.Toggle)).ToggleState);
             });
         }
 
