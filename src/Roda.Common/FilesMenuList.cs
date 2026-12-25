@@ -1,5 +1,6 @@
 // Roda addition (new file, 18 Dec 2026, 3840A-3845A). Licensed under the Apache License 2.0, like the rest of this tree.
-// The boxes of the Files menu, in order: a list of keys, saved in the settings. "recent" is the Recent box; the Windows
+// The boxes of the Files menu, in order: a list of keys, saved in the settings. "recent" is the Recent box and "searches"
+// the kept searches (4256A); the Windows
 // folders have a key each (they follow the folder if Windows moves it); any other folder is its path. The menu bar draws
 // the boxes (FilesMenu.cs); this only keeps the list.
 using System;
@@ -12,13 +13,19 @@ namespace Roda.Common
     public static class FilesMenuList
     {
         public const string Recent = "recent";
-        public static readonly string[] Standard = { Recent, "documents", "downloads", "desktop" };
+        public const string Searches = "searches";
+        /// <summary>Saved for a searches box that was taken off: a list saved before 4256A has none and is to get it.</summary>
+        private const string NoSearches = "-searches";
+        public static readonly string[] Standard = { Recent, Searches, "documents", "downloads", "desktop" };
         /// <summary>The Windows folders the menu offers as a click, after the standard ones that were taken off.</summary>
         public static readonly string[] Offered = { "music", "pictures", "videos", "home" };
 
+        /// <summary>A box that is a folder, not a list of its own.</summary>
+        public static bool IsFolder(string key) => !new[] { Recent, Searches }.Contains(key, StringComparer.OrdinalIgnoreCase);
+
         public static bool IsKey(string key) => Standard.Concat(Offered).Contains(key, StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>The saved list; nothing saved is the standard four. A key twice, or blank, is dropped.</summary>
+        /// <summary>The saved list; nothing saved is the standard five. A key twice, or blank, is dropped.</summary>
         public static List<string> Read(string[] saved)
         {
             if (saved == null) return Standard.ToList();
@@ -29,14 +36,16 @@ namespace Roda.Common
                 if (key.Length == 0 || list.Contains(key, StringComparer.OrdinalIgnoreCase)) continue;
                 list.Add(IsKey(key) ? key.ToLowerInvariant() : key);
             }
+            if (!list.Remove(NoSearches) && !list.Contains(Searches)) list.Insert(list.IndexOf(Recent) + 1, Searches);
             return list;
         }
 
-        /// <summary>What to save: nothing when the list is the standard four, so a new Roda's changes to them reach the user.</summary>
+        /// <summary>What to save: nothing when the list is the standard five, so a new Roda's changes to them reach the user.</summary>
         public static string[] ToSave(IEnumerable<string> list)
         {
             string[] keys = list.ToArray();
-            return keys.SequenceEqual(Standard, StringComparer.OrdinalIgnoreCase) ? null : keys;
+            if (keys.SequenceEqual(Standard, StringComparer.OrdinalIgnoreCase)) return null;
+            return keys.Contains(Searches, StringComparer.OrdinalIgnoreCase) ? keys : keys.Append(NoSearches).ToArray();
         }
 
         public static List<string> Add(IEnumerable<string> list, string key)

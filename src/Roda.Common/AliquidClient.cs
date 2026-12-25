@@ -111,6 +111,18 @@ namespace Roda.Common.Aliquid
         {
             var args = new List<string>();
             if (!string.IsNullOrWhiteSpace(query)) args.AddRange(new[] { "--query", query });
+#if !RODAPE
+            args.AddRange(new[] { "--kept", KeptSearches.FilePath });   // 4256A: gives the window its "Keep this search" button
+#endif
+            Open(args);
+        }
+
+        /// <summary>4256A: the search window with a kept search, which it runs again; with <paramref name="edit"/> its
+        /// button saves the search back.</summary>
+        public static void OpenKept(string name, bool edit)
+        {
+            var args = new List<string> { "--kept", KeptSearches.FilePath, "--search", name };
+            if (edit) args.Add("--edit");
             Open(args);
         }
 

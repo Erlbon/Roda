@@ -1,7 +1,8 @@
 // Roda addition (new file, 13 Dec 2026, 3000A as Erlend changed it, and 3003A). Licensed under the Apache License 2.0,
 // like the rest of this tree.
 // 18 Dec 2026 (3840A-3845A): the boxes are a list in the settings (FilesMenuList); the Edit button on the top line moves,
-// takes off and adds them. The text below is the standard four.
+// takes off and adds them. The text below is the standard ones.
+// 25 Dec 2026 (4256A): the searches kept in Find files are a box too, which stands while there are any.
 // The Files menu (the Places menu before 3003A): a line on top to find any file, with This PC beside it; under it, in
 // boxes side by side, Recent (the newest files of all your folders) and Downloads, Documents and Desktop, each with its
 // subfolders and their size and its newest files. Music, Pictures and Videos get no box (Erlend: "generally not used
@@ -56,6 +57,7 @@ namespace Roda.MenuBar
         private Dictionary<string, long> _sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         private HashSet<string> _empty = new HashSet<string>();
         private List<FileLine> _recent;
+        private List<string> _kept = new List<string>();   // the kept searches, by name
         private DateTime _walked = DateTime.MinValue;
         private bool _walking, _walkStale;
         private TextBox _search;
@@ -102,17 +104,17 @@ namespace Roda.MenuBar
 
         /// <summary>A folder picked by hand that is one of Windows' own is kept as its key, so it follows the folder and its chip returns.</summary>
         private static string KeyFor(string path) =>
-            FilesMenuList.Standard.Skip(1).Concat(FilesMenuList.Offered).FirstOrDefault(k => SamePath(PathOf(k), path)) ?? path;
+            FilesMenuList.Standard.Where(FilesMenuList.IsFolder).Concat(FilesMenuList.Offered).FirstOrDefault(k => SamePath(PathOf(k), path)) ?? path;
 
         /// <summary>The folders with a box, in the list's order, each once.</summary>
-        private static string[] Boxed() => Keys().Where(k => !IsRecent(k)).Select(PathOf)
+        private static string[] Boxed() => Keys().Where(FilesMenuList.IsFolder).Select(PathOf)
             .Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
         /// <summary>The folders Recent looks in: the boxed ones, and Music, Pictures and Videos (3844A). The home folder
         /// comes last: it holds the rest, and the walk's time is shared.</summary>
         private static string[] Walked()
         {
-            var boxed = Keys().Where(k => !IsRecent(k)).ToList();
+            var boxed = Keys().Where(FilesMenuList.IsFolder).ToList();
             bool home = boxed.RemoveAll(k => string.Equals(k, "home", StringComparison.OrdinalIgnoreCase)) > 0;
             return boxed.Select(PathOf).Concat(new[] { PathOf("music"), PathOf("pictures"), PathOf("videos") }).Concat(home ? new[] { PathOf("home") } : new string[0])
                 .Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -138,6 +140,9 @@ namespace Roda.MenuBar
             _keepEditing = false;
             if (_search != null) _search.Text = "";   // starts empty each time, as the Programs and Settings menus' search
             Walk();
+#if !RODAPE
+            ReadKept();
+#endif
             MenuBoxes.LimitToWorkArea(_root, 0.6);   // 16 Dec 2026: the boxes list everything, so the menu stops at 60% of the screen and they scroll
             if (_tops == null) Fill(waiting: true);
             await Load();
@@ -272,6 +277,7 @@ namespace Roda.MenuBar
             foreach (string key in keys)
             {
                 if (IsRecent(key)) RecentBox();
+                else if (key == FilesMenuList.Searches) SearchesBox();
                 else if (shown.Add(PathOf(key) ?? "")) FolderBox(key, waiting);
             }
             if (_editing) AddBox(keys);
@@ -297,6 +303,86 @@ namespace Roda.MenuBar
             DateTime now = DateTime.Now;
             foreach (FileLine file in _recent ?? new List<FileLine>()) _root.Items.Add(Droppable(FileItem(file, now), FilesMenuList.Recent));
         }
+
+        private void SearchesBox()
+        {
+#if !RODAPE
+            if (_kept.Count == 0 && !_editing) return;
+            _root.Items.Add(_editing ? EditHeading(FilesMenuList.Searches, "Kept searches", null) : Heading("Kept searches"));
+            if (_kept.Count == 0) _root.Items.Add(Droppable(Note("None yet. Find a file, then press Keep this search.", keep: false), FilesMenuList.Searches));
+            foreach (string name in _kept) _root.Items.Add(Droppable(KeptItem(name), FilesMenuList.Searches));
+#endif
+        }
+
+#if !RODAPE
+        private MenuItem KeptItem(string name)
+        {
+            MenuItem line = Item(name, null, null, null, null);
+            if (_editing) return line;
+            line.Click += (s, e) => OpenKept(name, edit: false);
+            var edit = new MenuItem { Header = "Edit" };
+            edit.Click += (s, e) => OpenKept(name, edit: true);
+            var rename = new MenuItem { Header = "Rename" };
+            rename.Click += (s, e) => RenameKept(name);
+            var remove = new MenuItem { Header = "Remove" };
+            remove.Click += (s, e) => ChangeKept(() => KeptSearches.Remove(KeptSearches.FilePath, name));
+            line.ContextMenu = new ContextMenu { Items = { edit, rename, remove } };
+            return line;
+        }
+
+        private void OpenKept(string name, bool edit)
+        {
+            _root.IsSubmenuOpen = false;
+            try
+            {
+                AliquidPrograms.OpenKept(name, edit);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"MenuBar: Files: could not open {AliquidPrograms.WindowExeName}: {ex.Message}");
+            }
+        }
+
+        private void RenameKept(string name)
+        {
+            _root.IsSubmenuOpen = false;
+            string question = "New name:", typed = name;
+            do
+            {
+                typed = TextPrompt.Ask("Rename", question, typed)?.Trim();
+                if (string.IsNullOrEmpty(typed) || typed == name) return;
+                question = "Another kept search has that name. New name:";
+            } while (_kept.Any(k => k != name && k.Equals(typed, StringComparison.CurrentCultureIgnoreCase)));
+            ChangeKept(() => KeptSearches.Rename(KeptSearches.FilePath, name, typed));
+        }
+
+        private void ChangeKept(Action change)
+        {
+            try
+            {
+                change();
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ShellLogger.Warning($"MenuBar: Files: the kept searches could not be changed: {ex.Message}");
+            }
+            ReadKept();
+            if (_root.IsSubmenuOpen) Fill(waiting: false);
+        }
+
+        private void ReadKept()
+        {
+            try
+            {
+                _kept = KeptSearches.Names(KeptSearches.FilePath);
+            }
+            catch (Exception ex)   // a file someone has changed by hand can hold anything
+            {
+                _kept = new List<string>();
+                ShellLogger.Warning($"MenuBar: Files: the kept searches could not be read: {ex.Message}");
+            }
+        }
+#endif
 
         private void FolderBox(string key, bool waiting)
         {
