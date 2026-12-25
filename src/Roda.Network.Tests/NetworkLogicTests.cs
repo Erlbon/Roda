@@ -875,7 +875,7 @@ namespace Roda.Network.Tests
             ShowPlans();
             Assert.Equal(new[] { "Office", "Night Selected, In use" }, Buttons(Part<Panel>("_plansList")));
 
-            var shown = new Roda.Common.PowerSetting { Name = "Shown", GroupName = "One", Ac = 1 };
+            var shown = new Roda.Common.PowerSetting { Name = "Shown", GroupName = "One", Units = "Seconds", Ac = 1 };
             var hidden = new Roda.Common.PowerSetting { Name = "Not shown", GroupName = "One", Ac = 1, Hidden = true };
             Give("_settings", new List<Roda.Common.PowerSetting> { shown, hidden });
             Part<CheckBox>("_all").IsChecked = true;
@@ -893,6 +893,17 @@ namespace Roda.Network.Tests
             Assert.Equal(new[] { "Visible", "All", "Hidden Selected", "Modified" }, Buttons(filters));
             Assert.True(filters.Children[2].IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
             Assert.Contains(Part<Panel>("_table").Children.OfType<Grid>(), row => row.Children.OfType<TextBlock>().Any(t => t.Text == "Not shown"));
+
+            var table = Part<Panel>("_table");
+            filters.Children[0].Focus();
+            Press(window, Enter);
+            for (int i = 0; i < 4; i++) Press(window, Tab);
+            Assert.Equal(new[] { "One (1) Folded" }, Buttons(table));
+            Press(window, Enter);
+            Assert.Equal(new[] { "One (1) Unfolded" }, Buttons(table));
+            Assert.True(table.Children[0].IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
+            Press(window, Tab);
+            Assert.Equal("Shown, Plugged in, Seconds", AutomationProperties.GetName((DependencyObject)Keyboard.FocusedElement));
             editor.Close();
         });
 

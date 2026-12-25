@@ -407,9 +407,10 @@ the code. The first eight (PR 646) were then seen to work, in the round of 25 De
 - Fixed after those (25 Dec): a power plan that is in use says so in the menu and in the plan editor, where the chosen one is
   told too; Tab reaches the filters over the editor's table; the volume box's line names the speaker in use, and a speaker
   called "Speakers" keeps its name in Norwegian.
-- Not fixed, found with those by reading: in the plan editor's table the headings that fold are only drawn, so the keyboard
-  does not reach them, and the boxes have no names; a power plan the person called "Fast" is shown and read in Norwegian,
-  since every plan's name is looked up.
+  In the editor's table Tab reaches the headings that fold, which say if they are folded, and each box and "back" button is
+  named by its setting.
+- Not fixed, found with those by reading: a power plan the person called "Fast" is shown and read in Norwegian, since every
+  plan's name is looked up.
 - Not fixed, choices of look: the keyboard's frame cannot be seen on a thing that is all accent colour (a switched-on
   button, a chosen card), and tooltips are Windows' white box in every theme. The Data room is light in every theme: in the
   dark ones the keyboard's frame is faint there and "+ place" is dark blue on a dark button, and in Glass the words on its
