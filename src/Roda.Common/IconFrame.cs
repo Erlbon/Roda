@@ -266,13 +266,13 @@ namespace Roda.Common
         /// all of them for as long as the pointer is over it.</summary>
         private static void Tint(FrameworkElement host, Entry entry, Brush mark)
         {
-            if (mark != null && !entry.Tinted)
+            if (mark != null)   // also while it is tinted: the theme may have changed under the pointer
             {
                 host.Resources["RodaBarText"] = mark;
                 if (host is Control control) control.SetCurrentValue(Control.ForegroundProperty, mark);
                 entry.Tinted = true;
             }
-            else if (mark == null && entry.Tinted)
+            else if (entry.Tinted)
             {
                 host.Resources.Remove("RodaBarText");
                 host.InvalidateProperty(Control.ForegroundProperty);

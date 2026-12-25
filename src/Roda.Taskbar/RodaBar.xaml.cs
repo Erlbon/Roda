@@ -187,6 +187,9 @@ namespace Roda.Taskbar
         protected override void OnSourceInitialized(object sender, EventArgs e)
         {
             base.OnSourceInitialized(sender, e);
+            MenuKeyboard.Follow(this, always: true);
+            MenuKeyboard.Follow(listPopup);
+            MenuKeyboard.Follow(switchPopup);
             SetFullWidth();
             SetBlur(SurfaceBlur);
         }
@@ -256,9 +259,6 @@ namespace Roda.Taskbar
 #if !RODAPE
         private void StatusColumn_Changed() => Dispatcher.BeginInvoke(new Action(ApplyButtonNames));
 #endif
-
-        /// <summary>Popups and menus of a no-activate window only close on an outside click if it has the focus.</summary>
-        private void TakeFocus() => NativeMethods.SetForegroundWindow(Handle);
         #endregion
 
         #region The list of windows
@@ -883,6 +883,7 @@ namespace Roda.Taskbar
             var settings = new MenuItem { Header = "Window bar settings..." };
             settings.Click += (s, a) => OpenSettings();
             menu.Items.Add(settings);
+            MenuKeyboard.Take(this);
             menu.IsOpen = true;
         }
 
@@ -932,7 +933,7 @@ namespace Roda.Taskbar
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
-            TakeFocus();
+            MenuKeyboard.Take(this);
             menu.IsOpen = true;
         }
 
@@ -1027,7 +1028,7 @@ namespace Roda.Taskbar
             else
             {
                 switchPopup.IsOpen = false;
-                TakeFocus();
+                MenuKeyboard.Take(this);
                 Refresh();
                 listPopup.IsOpen = true;
             }
@@ -1080,7 +1081,7 @@ namespace Roda.Taskbar
             else
             {
                 listPopup.IsOpen = false;
-                TakeFocus();
+                MenuKeyboard.Take(this);
                 Refresh();
                 switchPopup.IsOpen = true;
             }
@@ -1099,23 +1100,12 @@ namespace Roda.Taskbar
             Size size = switchPanel.DesiredSize;
             switchPopup.HorizontalOffset = area.Left + Math.Max(0, (area.Width - size.Width) / 2);
             switchPopup.VerticalOffset = area.Top + Math.Max(0, (area.Height - size.Height) / 2);
-            switchPanel.Focus();
-            Keyboard.Focus(switchPanel);
         }
 
         private void SwitchPopup_Closed(object sender, EventArgs e)
         {
             _switchClosedAt = DateTime.Now;
             btnSwitch.IsChecked = false;
-        }
-
-        private void SwitchPanel_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-        {
-            if (e.Key == Key.Escape)
-            {
-                switchPopup.IsOpen = false;
-                e.Handled = true;
-            }
         }
 
         private void SwitchClose_Click(object sender, RoutedEventArgs e) => switchPopup.IsOpen = false;

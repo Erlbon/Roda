@@ -1,6 +1,8 @@
 // Roda addition (13 Dec 2026, ROADMAP 1643A, 2920A-2926A). Licensed under the Apache License 2.0.
 using Roda.Clipboard;
+using Roda.Common;
 using Roda.Common.Localization;
+using Roda.SupportingClasses;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -30,6 +32,7 @@ namespace Roda.MenuBarExtensions.Clipboard
 
             PreviewKeyDown += OnWindowPreviewKeyDown;
             Deactivated += OnWindowDeactivated;
+            this.HideInsteadOfClose(Dismiss);
             UpdateFilterChips();
         }
 
@@ -50,7 +53,7 @@ namespace Roda.MenuBarExtensions.Clipboard
             UpdateLayout();
             if (!BesideRail(from)) PositionWindow(nearPointer);
             Opacity = 1;
-            Activate();
+            MenuKeyboard.Take(this);
             txtSearch.Focus();
             txtSearch.SelectAll();
 
@@ -62,6 +65,13 @@ namespace Roda.MenuBarExtensions.Clipboard
             if (!IsVisible) return;
             UpdatePauseButton();
             RefreshList(selectFirst: false);
+        }
+
+        /// <summary>Hides it and gives the keyboard back to the program it came from; before it is hidden, or Windows picks a window itself.</summary>
+        internal void Dismiss()
+        {
+            MenuKeyboard.GiveBack();
+            HidePopup();
         }
 
         internal void HidePopup()
@@ -309,7 +319,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                 }
                 else
                 {
-                    HidePopup();
+                    Dismiss();
                 }
                 e.Handled = true;
                 return;

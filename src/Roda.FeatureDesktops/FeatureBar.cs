@@ -139,6 +139,7 @@ namespace Roda.FeatureDesktops
             ShowActivated = false;
             ProcessScreenChanges = false;   // the host rebuilds the bars when the screens change
             Title = "Roda " + FeatureKinds.DisplayName(desktop.Kind) + " bar";
+            SourceInitialized += (s, e) => Roda.Common.MenuKeyboard.Follow(this);
 
             // a shade darker than the menu bar: the bar's own colour with a dark veil, and the thin double line under it (2881A)
             var back = new Border { BorderThickness = new Thickness(0, 0, 0, 1) };
@@ -251,14 +252,21 @@ namespace Roda.FeatureDesktops
         {
             var menu = new ContextMenu { PlacementTarget = _menuButton, Placement = PlacementMode.Bottom };
             MenuOpening?.Invoke(this, menu);
-            if (menu.Items.Count > 0) { menu.IsOpen = true; _openMenu = menu; }
+            Open(menu);
         }
 
         private void OpenLayoutMenu()
         {
             var menu = new ContextMenu { PlacementTarget = _layoutButton, Placement = PlacementMode.Bottom };
             LayoutMenuOpening?.Invoke(this, menu);
-            if (menu.Items.Count > 0) { menu.IsOpen = true; _openMenu = menu; }
+            Open(menu);
+        }
+
+        private void Open(ContextMenu menu)
+        {
+            if (menu.Items.Count == 0) return;
+            Roda.Common.MenuKeyboard.Open(menu);
+            _openMenu = menu;
         }
 
         /// <summary>Opens the desktop's menu or the layout list as a click would ("close" closes it), for the control

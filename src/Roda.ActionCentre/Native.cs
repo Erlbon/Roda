@@ -78,16 +78,8 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-        /// <summary>Gives a never-focused window the focus for a moment: a right-click menu only closes on a click
-        /// outside it when its window has the focus (as RodaBar does).</summary>
+        /// <summary>Makes a window the keyboard's, so a box on it can be typed in. A menu's or a pop-up's: MenuKeyboard.</summary>
         public static void TakeFocus(IntPtr hwnd) => SetForegroundWindow(hwnd);
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
-
-        /// <summary>The window that has the keyboard now (2551A): remembered before the panel takes the keyboard for
-        /// its task line, and given it back with <see cref="TakeFocus"/> on Esc.</summary>
-        public static IntPtr FocusedWindow() => GetForegroundWindow();
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int cmd);

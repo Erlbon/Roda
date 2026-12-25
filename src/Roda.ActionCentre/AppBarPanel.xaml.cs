@@ -85,6 +85,7 @@ namespace Roda.ActionCentre
             _programs = programs;
             _pickWindow = pickWindow;
             _hwnd = Native.MakeNoActivate(this);
+            Roda.Common.MenuKeyboard.Follow(this);
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open app bar
             _slideTimer.Tick += SlideTick;
             Drop += OnDrop;
@@ -429,8 +430,7 @@ namespace Roda.ActionCentre
         {
             var menu = new ContextMenu { PlacementTarget = at, Placement = PlacementMode.MousePoint };
             foreach (object i in items) menu.Items.Add(i);
-            // A menu of a window that never takes focus only closes on an outside click if the window has the focus.
-            Native.TakeFocus(_hwnd);
+            Roda.Common.MenuKeyboard.Take(this);
             _openMenu = menu;
             menu.Closed += (s, e) =>
             {

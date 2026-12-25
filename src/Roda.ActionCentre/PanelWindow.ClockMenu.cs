@@ -103,7 +103,7 @@ namespace Roda.ActionCentre
         {
             _clockCard.IsOpen = false;
             _clockMenu = menu;   // the hover card stays away while it is open
-            menu.IsOpen = true;
+            MenuKeyboard.Open(menu);
             return menu;
         }
 

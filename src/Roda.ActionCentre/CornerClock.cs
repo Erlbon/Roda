@@ -57,19 +57,18 @@ namespace Roda.ActionCentre
             // owned by the panel's window, so always above it; the native owner, since the panel may not be shown yet
             new System.Windows.Interop.WindowInteropHelper(this).Owner = new System.Windows.Interop.WindowInteropHelper(owner).Handle;
             _hwnd = Native.MakeNoActivate(this);
+            MenuKeyboard.Follow(this, always: true);
             // 3120B: the strip is wider than the time while the panel is open; only the time takes clicks
             System.Windows.Interop.HwndSource.FromHwnd(_hwnd)?.AddHook(OnlyTheTimeHits);
             MouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                Native.TakeFocus(_hwnd);   // or a click outside would not close the menu
                 owner.ShowClockChoices(this);
             };
             MouseRightButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                Native.TakeFocus(_hwnd);   // or a click outside would not close the menu
-                PanelWindow.CopyMenu(this).IsOpen = true;
+                MenuKeyboard.Open(PanelWindow.CopyMenu(this));
             };
         }
 
