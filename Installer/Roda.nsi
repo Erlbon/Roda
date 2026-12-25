@@ -436,6 +436,7 @@ Section "Uninstall"
 
   ExecWait '"$INSTDIR\Roda.exe" /signin-start=off'   ; the sign-in task
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\Erlbon.Roda"   ; 1860C: Roda's name in Windows' notification centre
   DeleteRegKey HKCU "${UNINSTKEY}"
   RMDir /r "$SMPROGRAMS\Roda"
   ; Guard against /D= pointing outside a Roda folder

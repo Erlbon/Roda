@@ -181,14 +181,14 @@ namespace Roda
         }
 
         /// <summary>2011: what Roda changes, and only the ways back that exist (Exit Roda beside Explorer; as the shell
-        /// the Start-menu item, Roda Settings and the uninstaller). 1859A's "Start Explorer for this session" is not built:
-        /// add it here when it is.</summary>
+        /// the Start-menu item, Roda Settings, the uninstaller and 1859A's "Start Explorer for this session").</summary>
         private void ShowWhatChanged()
         {
             if (EnvironmentHelper.IsAppRunningAsShell)
             {
                 txtChanged.Text = DisplayString.sSetup_ChangedShell;
-                txtWaysBack.Text = DisplayString.sSetup_WaysBackShell;
+                txtWaysBack.Text = DisplayString.sSetup_WaysBackShell + " "
+                    + AutoTranslate.Text("Until you sign out only: Start Explorer for this session, in the Roda menu.");
             }
             else
             {
