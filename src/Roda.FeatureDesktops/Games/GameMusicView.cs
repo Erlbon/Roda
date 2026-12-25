@@ -72,7 +72,7 @@ namespace Roda.FeatureDesktops.Games
             SetResourceReference(BackgroundProperty, "RodaBarPanel");
             SetResourceReference(BorderBrushProperty, "RodaBarLine");
 
-            var title = Words(18);
+            var title = Words(RodaFonts.MediumTitleSize);
             title.Text = game.Name;
             AutoTranslate.SetKeep(title, true);
             AutoTranslate.SetKeep(_now, true);
@@ -163,7 +163,7 @@ namespace Roda.FeatureDesktops.Games
                 tick.Unchecked += tickChanged;
                 row.Children.Add(tick);
             }
-            var pencil = new Button { Content = Icon(PencilIcon), Width = 28, Height = 26, ToolTip = "Rename" };
+            var pencil = new Button { Content = Icon(PencilIcon, "RodaIconInk"), Width = 28, Height = 26, ToolTip = "Rename" };
             pencil.SetResourceReference(StyleProperty, "RodaIconButton");
             DockPanel.SetDock(pencil, Dock.Right);
             row.Children.Add(pencil);
@@ -341,17 +341,17 @@ namespace Roda.FeatureDesktops.Games
             return display;
         }
 
-        private static TextBlock Words(double size = 14)
+        private static TextBlock Words(double size = RodaFonts.LargeSize)
         {
             var t = new TextBlock { FontSize = size, VerticalAlignment = VerticalAlignment.Center };
             t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             return t;
         }
 
-        private static Path Icon(string shape)
+        private static Path Icon(string shape, string ink = "RodaBarText")
         {
             var icon = new Path { Data = Geometry.Parse(shape), StrokeThickness = IconLine.Width, Width = 16, Height = 16 };
-            icon.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+            icon.SetResourceReference(Shape.StrokeProperty, ink);
             return icon;
         }
 

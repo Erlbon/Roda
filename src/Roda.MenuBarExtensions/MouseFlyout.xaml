@@ -13,7 +13,7 @@
         <!-- while Logitech's own program drives the devices: say so, with the one button that hands them to Roda -->
         <deco:FlyoutFrame.Foot>
             <StackPanel x:Name="ownerNote" Visibility="Collapsed">
-                <TextBlock x:Name="ownerText" Margin="0,2,6,6" TextWrapping="Wrap" FontSize="12"
+                <TextBlock x:Name="ownerText" Margin="0,2,6,6" TextWrapping="Wrap" FontSize="{DynamicResource NoteFontSize}"
                            Foreground="{DynamicResource RodaBarText}" FontFamily="{DynamicResource GlobalFontFamily}" />
                 <Button x:Name="takeOverButton" Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left"
                         Content="Let Roda control them" Click="TakeOver_Click" />

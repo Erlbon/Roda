@@ -237,7 +237,7 @@ namespace Roda.ActionCentre
                 }
                 eggRow.Children.Add(Chip("Back", "Chip", () => { _eggOpen = false; RefreshTimers(); }));
                 _tabContent.Children.Add(eggRow);
-                _tabContent.Children.Add(Label("Start when the water boils · the lengths are in Settings, Clock", 11, "RodaBarMuted", new Thickness(0, 5, 0, 0)));
+                _tabContent.Children.Add(Label("Start when the water boils · the lengths are in Settings, Clock", Roda.Common.RodaFonts.SmallSize, "RodaBarMuted", new Thickness(0, 5, 0, 0)));
                 return;
             }
 
@@ -276,7 +276,7 @@ namespace Roda.ActionCentre
         /// <summary>The line under the boxes: how to type, or, in amber, that what was typed cannot be used.</summary>
         private TextBlock TypingHint(string hint, string refusal, Thickness margin)
         {
-            TextBlock t = Label(_refused ? refusal : hint, 11, _refused ? "RodaBarAmber" : "RodaBarMuted", margin);
+            TextBlock t = Label(_refused ? refusal : hint, Roda.Common.RodaFonts.SmallSize, _refused ? "RodaBarAmber" : "RodaBarMuted", margin);
             t.TextWrapping = TextWrapping.Wrap;
             return t;
         }
@@ -339,8 +339,8 @@ namespace Roda.ActionCentre
             int row = 0;
             void Cell(string text, int col, string brush, Brush fixedBrush = null, Action<TextBlock> tick = null)
             {
-                var t = Label(text, col == 0 && row == 0 ? 11 : 13, brush, new Thickness(2, 3, 2, 3));
-                if (row == 0) { t.FontSize = 11; t.FontFamily = Roda.Common.RodaFonts.Small; }
+                var t = Label(text, col == 0 && row == 0 ? Roda.Common.RodaFonts.SmallSize : Roda.Common.RodaFonts.MediumSize, brush, new Thickness(2, 3, 2, 3));
+                if (row == 0) { t.FontSize = Roda.Common.RodaFonts.SmallSize; t.FontFamily = Roda.Common.RodaFonts.Small; }
                 if (fixedBrush != null) t.Foreground = fixedBrush;
                 t.HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
                 Grid.SetRow(t, row);
@@ -402,7 +402,7 @@ namespace Roda.ActionCentre
                 BuildAlarmEditor();
                 return;
             }
-            if (T.Alarms.Count == 0) _tabContent.Children.Add(Label("No alarms.", 13, "RodaBarMuted", new Thickness(0, 2, 0, 4)));
+            if (T.Alarms.Count == 0) _tabContent.Children.Add(Label("No alarms.", Roda.Common.RodaFonts.MediumSize, "RodaBarMuted", new Thickness(0, 2, 0, 4)));
             bool first = true;
             foreach (ClockAlarm a in T.Alarms.ToList())
             {
@@ -418,12 +418,12 @@ namespace Roda.ActionCentre
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var text = new StackPanel();
                 var top = new TextBlock();
-                top.Inlines.Add(new System.Windows.Documents.Run(a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture)) { FontSize = 18 });
-                if (!string.IsNullOrEmpty(a.Name)) top.Inlines.Add(new System.Windows.Documents.Run("   " + a.Name) { FontSize = 13 });
+                top.Inlines.Add(new System.Windows.Documents.Run(a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture)) { FontSize = Roda.Common.RodaFonts.MediumTitleSize });
+                if (!string.IsNullOrEmpty(a.Name)) top.Inlines.Add(new System.Windows.Documents.Run("   " + a.Name) { FontSize = Roda.Common.RodaFonts.MediumSize });
                 AutoTranslate.SetKeep(top, true);
                 top.SetResourceReference(TextBlock.ForegroundProperty, a.On ? "RodaBarText" : "RodaBarMuted");
                 text.Children.Add(top);
-                text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(d))), 11, "RodaBarMuted", new Thickness(0)));
+                text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(d))), Roda.Common.RodaFonts.SmallSize, "RodaBarMuted", new Thickness(0)));
                 grid.Children.Add(text);
                 var tick = new CheckBox { IsChecked = a.On, VerticalAlignment = VerticalAlignment.Center };
                 string alarmLabel = string.IsNullOrEmpty(a.Name) ? a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : a.Name;
@@ -540,7 +540,7 @@ namespace Roda.ActionCentre
             foreach (ClockCountdown c in T.Countdowns)
             {
                 ClockCountdown cd = c;
-                var time = new TextBlock { FontSize = 22 };
+                var time = new TextBlock { FontSize = Roda.Common.RodaFonts.MediumTitleSize };
                 var line = ProgressLine(out Action<double> setLine);
                 _tickers.Add(() =>
                 {
@@ -557,7 +557,7 @@ namespace Roda.ActionCentre
             // the stopwatch's card; not while the block shows the stopwatch itself
             if (T.StopwatchActive && !(_blockOpen && _tab == TimersTab.Stopwatch))
             {
-                var time = new TextBlock { FontSize = 22, Background = Brushes.Transparent };
+                var time = new TextBlock { FontSize = Roda.Common.RodaFonts.MediumTitleSize, Background = Brushes.Transparent };
                 time.ContextMenu = CopyMenu();
                 _tickers.Add(() => time.Text = ClockTimers.Show(T.StopwatchElapsed, tenths: true));
                 string what = T.Laps.Count > 0
@@ -583,7 +583,7 @@ namespace Roda.ActionCentre
             mark.VerticalAlignment = VerticalAlignment.Center;
             grid.Children.Add(mark);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(Label(what, 11, "RodaBarMuted", new Thickness(0)));
+            text.Children.Add(Label(what, Roda.Common.RodaFonts.SmallSize, "RodaBarMuted", new Thickness(0)));
             text.Children.Add(time);
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
@@ -632,7 +632,7 @@ namespace Roda.ActionCentre
 
         private Button RoundButton(string icon, string tip, Action click)
         {
-            var b = new Button { Content = Icon(icon, 14, "RodaBarText"), ToolTip = tip, Width = 30, Height = 30, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var b = new Button { Content = Icon(icon, 14, "RodaIconInk"), ToolTip = tip, Width = 30, Height = 30, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             b.SetResourceReference(StyleProperty, "RodaIconButton");
             b.Click += (s, e) => click();
             return b;
@@ -676,7 +676,7 @@ namespace Roda.ActionCentre
         {
             var box = new TextBox
             {
-                Width = width, Height = 28, Margin = new Thickness(0, 0, 6, 0), ToolTip = hint, FontSize = 13,
+                Width = width, Height = 28, Margin = new Thickness(0, 0, 6, 0), ToolTip = hint, FontSize = Roda.Common.RodaFonts.MediumSize,
                 VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(4, 0, 4, 0)
             };
             box.SetResourceReference(FrameworkElement.StyleProperty, "RodaTextBox");

@@ -90,7 +90,7 @@ namespace Roda
             var face = SomeWindow.Disc(SomeWindow.ReadPicture(_model.Picture(call.AccountId, call.Conversation), 240), call.Name, 120);
             face.HorizontalAlignment = HorizontalAlignment.Center;
             _who.Children.Add(face);
-            _who.Children.Add(new TextBlock { Text = call.Name, FontSize = 20, FontWeight = FontWeights.Bold, Margin = new Thickness(20, 12, 20, 0), HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            _who.Children.Add(new TextBlock { Text = call.Name, FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.Bold, Margin = new Thickness(20, 12, 20, 0), HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             _mineFrame = new Border { Child = _mine, BorderThickness = new Thickness(1), Margin = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed };
             _mineFrame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
 

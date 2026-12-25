@@ -5,7 +5,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
-        Width="260" Height="600" Background="{DynamicResource RodaSurfaceBack}"
+        Width="260" Height="600" Background="{DynamicResource RodaPanelBack}"
         FontFamily="{DynamicResource GlobalFontFamily}" AllowDrop="True" Title="Roda program panel">
     <Window.Resources>
         <ResourceDictionary>
@@ -47,7 +47,7 @@
                 <!-- 2662A (10 Dec 2026): a tab per room, Android-style (the name, a line under the one shown); with
                      only Programs there is no tab row, just the title -->
                 <StackPanel x:Name="Tabs" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed"/>
-                <TextBlock x:Name="RoomTitle" Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                <TextBlock x:Name="RoomTitle" Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="{DynamicResource NoteFontSize}" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </DockPanel>
 
             <Border x:Name="ProgramsView" Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
@@ -81,14 +81,14 @@
                             <Ellipse Width="10" Height="10" StrokeThickness="1.6" Stroke="{DynamicResource RodaBarMuted}"/>
                             <Line X1="8.6" Y1="8.6" X2="13" Y2="13" StrokeThickness="1.8" Stroke="{DynamicResource RodaBarMuted}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         </Canvas>
-                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Search apps" FontSize="13" VerticalAlignment="Center"
+                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Search apps" FontSize="{DynamicResource MediumFontSize}" VerticalAlignment="Center"
                                    Foreground="{DynamicResource RodaBarMuted}" IsHitTestVisible="False"/>
-                        <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="13" VerticalAlignment="Center"
+                        <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="{DynamicResource MediumFontSize}" VerticalAlignment="Center"
                                  Style="{StaticResource RodaSearchBox}" AutomationProperties.Name="Search apps"/>
                     </Grid>
                 </deco:DecoBorder>
 
-                <TextBlock x:Name="AndroidProblem" Grid.Row="2" TextWrapping="Wrap" FontSize="12" Margin="2,0,2,8"
+                <TextBlock x:Name="AndroidProblem" Grid.Row="2" TextWrapping="Wrap" FontSize="{DynamicResource NoteFontSize}" Margin="2,0,2,8"
                            Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
                 <StackPanel x:Name="StoreStatus" Grid.Row="2" Visibility="Collapsed"/>
 
@@ -96,7 +96,7 @@
                     <StackPanel>
                         <!-- four columns in the 260 DIP panel, as Android's drawer on a phone -->
                         <UniformGrid x:Name="Drawer" Columns="4" VerticalAlignment="Top"/>
-                        <TextBlock x:Name="DrawerEmpty" TextWrapping="Wrap" FontSize="13" Margin="2,8,2,8"
+                        <TextBlock x:Name="DrawerEmpty" TextWrapping="Wrap" FontSize="{DynamicResource MediumFontSize}" Margin="2,8,2,8"
                                    Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
                         <StackPanel x:Name="DrawerToStore"/>
                     </StackPanel>
@@ -127,17 +127,17 @@
                         <Button x:Name="GetAppsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="GetApps_Click"
                                 AutomationProperties.Name="Get apps from F-Droid" AutomationProperties.HelpText="{Binding Text, ElementName=GetAppsDetail}">
                             <StackPanel>
-                                <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Get apps from F-Droid"/>
-                                <TextBlock x:Name="GetAppsDetail" FontSize="11.5" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                <TextBlock FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Get apps from F-Droid"/>
+                                <TextBlock x:Name="GetAppsDetail" FontSize="{DynamicResource NoteFontSize}" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Visibility="Collapsed"/>
                             </StackPanel>
                         </Button>
                         <!-- 4233A: in its place while "Get apps" is open -->
                         <CheckBox x:Name="StoreByItself" Style="{DynamicResource RodaCheckBox}" Margin="8,6,8,6" VerticalContentAlignment="Center" Visibility="Collapsed" Checked="StoreByItself_Changed" Unchecked="StoreByItself_Changed"
                                   ToolTip="Once a day Roda looks for newer versions of the apps you have from F-Droid, and updates them. An app that is open is left alone until you close it.">
-                            <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Update the apps by itself" TextWrapping="Wrap"/>
+                            <TextBlock FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Update the apps by itself" TextWrapping="Wrap"/>
                         </CheckBox>
                         <Button x:Name="AddApkButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="AddApk_Click">
-                            <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Add app..."/>
+                            <TextBlock FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Add app..."/>
                         </Button>
                     </StackPanel>
                 </Border>
@@ -167,7 +167,7 @@
                     x:Name="DesktopsRow" Visibility="Collapsed">
                 <Button x:Name="AllDesktopsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Margin="-6,6,-6,0"
                         Click="AllDesktops_Click">
-                    <TextBlock x:Name="AllDesktopsText" FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Show all desktops"/>
+                    <TextBlock x:Name="AllDesktopsText" FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Show all desktops"/>
                 </Button>
             </Border>
         </Grid>
