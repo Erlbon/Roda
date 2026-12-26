@@ -1659,96 +1659,119 @@
                                 Background="{DynamicResource ResourceKey=MenuSeparator}" />
                         <!-- 11 Dec 2026: the heading of a box (MenuBoxes). 14 Dec 2026 (3085B, 2051A): a heading that folds its
                              box has an arrow, may have an icon before the title and a count at its right. -->
-                        <DockPanel x:Name="head"
-                                   Background="Transparent"
-                                   Margin="8,1,8,4">
-                            <DockPanel.Resources>
-                                <!-- 18 Dec 2026 (3840A, the Files menu's Edit mode): the grip and the three small buttons; the menu hears
-                                     a click by the name of the element under the pointer (editUp, editDown, editRemove). -->
-                                <Style x:Key="editPart"
-                                       TargetType="TextBlock">
-                                    <Setter Property="Background"
-                                            Value="Transparent" />
-                                    <Setter Property="Padding"
-                                            Value="6,0,6,0" />
-                                    <Setter Property="FontSize"
-                                            Value="{DynamicResource NoteFontSize}" />
-                                    <Setter Property="VerticalAlignment"
-                                            Value="Center" />
-                                    <Setter Property="Foreground"
-                                            Value="{DynamicResource ResourceKey=RodaMuted}" />
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver"
-                                                 Value="True">
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource ResourceKey=RodaAccent}" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </DockPanel.Resources>
-                            <TextBlock x:Name="editRemove"
-                                       Style="{StaticResource editPart}"
-                                       Visibility="Collapsed"
-                                       DockPanel.Dock="Right"
-                                       Cursor="Hand"
-                                       Text="&#x00D7;"
-                                       FontSize="{DynamicResource LargeFontSize}"
-                                       ToolTip="Take off the menu" />
-                            <TextBlock x:Name="editDown"
-                                       Style="{StaticResource editPart}"
-                                       Visibility="Collapsed"
-                                       DockPanel.Dock="Right"
-                                       Cursor="Hand"
-                                       Text="&#x25BC;"
-                                       ToolTip="Move down" />
-                            <TextBlock x:Name="editUp"
-                                       Style="{StaticResource editPart}"
-                                       Visibility="Collapsed"
-                                       DockPanel.Dock="Right"
-                                       Cursor="Hand"
-                                       Text="&#x25B2;"
-                                       ToolTip="Move up" />
-                            <ContentPresenter DockPanel.Dock="Right"
-                                              VerticalAlignment="Center"
-                                              Content="{TemplateBinding common:MenuBoxes.HeadingButton}" />
-                            <TextBlock x:Name="editGrip"
-                                       Style="{StaticResource editPart}"
-                                       Visibility="Collapsed"
-                                       DockPanel.Dock="Left"
-                                       Cursor="SizeAll"
-                                       Padding="0,0,6,0"
-                                       FontFamily="Segoe UI Symbol"
-                                       Text="&#x22EE;&#x22EE;"
-                                       ToolTip="Drag to move the box" />
-                            <TextBlock x:Name="arrow"
-                                       Visibility="Collapsed"
-                                       DockPanel.Dock="Left"
-                                       Text="&#x25BE;"
-                                       FontSize="{DynamicResource SmallFontSize}"
-                                       Width="12"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource ResourceKey=RodaMuted}" />
-                            <TextBlock x:Name="count"
-                                       DockPanel.Dock="Right"
-                                       Text="{TemplateBinding common:MenuBoxes.Count}"
-                                       Margin="12,0,0,0"
-                                       FontSize="{DynamicResource SmallFontSize}"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource ResourceKey=RodaMuted}" />
-                            <TextBlock x:Name="glyph"
-                                       DockPanel.Dock="Left"
-                                       Text="{TemplateBinding common:MenuBoxes.Glyph}"
-                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                       FontSize="{DynamicResource LargeFontSize}"
-                                       Width="22"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource ResourceKey=MenuItemForeground}" />
-                            <TextBlock x:Name="title"
-                                       Text="{TemplateBinding common:MenuBoxes.Title}"
-                                       FontSize="{DynamicResource LargeFontSize}"
-                                       FontWeight="SemiBold"
-                                       Foreground="{TemplateBinding common:MenuBoxes.HeadingBrush}" />
-                        </DockPanel>
+                        <Grid>
+                            <DockPanel x:Name="head"
+                                       Background="Transparent"
+                                       Margin="8,1,8,4">
+                                <DockPanel.Resources>
+                                    <!-- 18 Dec 2026 (3840A, the Files menu's Edit mode): the grip and the three small buttons; the menu hears
+                                         a click by the name of the element under the pointer (editUp, editDown, editRemove). -->
+                                    <Style x:Key="editPart"
+                                           TargetType="TextBlock">
+                                        <Setter Property="Background"
+                                                Value="Transparent" />
+                                        <Setter Property="Padding"
+                                                Value="6,0,6,0" />
+                                        <Setter Property="FontSize"
+                                                Value="{DynamicResource NoteFontSize}" />
+                                        <Setter Property="VerticalAlignment"
+                                                Value="Center" />
+                                        <Setter Property="Foreground"
+                                                Value="{DynamicResource ResourceKey=RodaMuted}" />
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver"
+                                                     Value="True">
+                                                <Setter Property="Foreground"
+                                                        Value="{DynamicResource ResourceKey=RodaAccent}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DockPanel.Resources>
+                                <TextBlock x:Name="editRemove"
+                                           Style="{StaticResource editPart}"
+                                           Visibility="Collapsed"
+                                           DockPanel.Dock="Right"
+                                           Cursor="Hand"
+                                           Text="&#x00D7;"
+                                           FontSize="{DynamicResource LargeFontSize}"
+                                           ToolTip="Take off the menu" />
+                                <TextBlock x:Name="editDown"
+                                           Style="{StaticResource editPart}"
+                                           Visibility="Collapsed"
+                                           DockPanel.Dock="Right"
+                                           Cursor="Hand"
+                                           Text="&#x25BC;"
+                                           ToolTip="Move down" />
+                                <TextBlock x:Name="editUp"
+                                           Style="{StaticResource editPart}"
+                                           Visibility="Collapsed"
+                                           DockPanel.Dock="Right"
+                                           Cursor="Hand"
+                                           Text="&#x25B2;"
+                                           ToolTip="Move up" />
+                                <ContentPresenter DockPanel.Dock="Right"
+                                                  VerticalAlignment="Center"
+                                                  Content="{TemplateBinding common:MenuBoxes.HeadingButton}" />
+                                <TextBlock x:Name="editGrip"
+                                           Style="{StaticResource editPart}"
+                                           Visibility="Collapsed"
+                                           DockPanel.Dock="Left"
+                                           Cursor="SizeAll"
+                                           Padding="0,0,6,0"
+                                           FontFamily="Segoe UI Symbol"
+                                           Text="&#x22EE;&#x22EE;"
+                                           ToolTip="Drag to move the box" />
+                                <TextBlock x:Name="arrow"
+                                           Visibility="Collapsed"
+                                           DockPanel.Dock="Left"
+                                           Text="&#x25BE;"
+                                           FontSize="{DynamicResource SmallFontSize}"
+                                           Width="12"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ResourceKey=RodaMuted}" />
+                                <TextBlock x:Name="count"
+                                           DockPanel.Dock="Right"
+                                           Text="{TemplateBinding common:MenuBoxes.Count}"
+                                           Margin="12,0,0,0"
+                                           FontSize="{DynamicResource SmallFontSize}"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ResourceKey=RodaMuted}" />
+                                <TextBlock x:Name="glyph"
+                                           DockPanel.Dock="Left"
+                                           Text="{TemplateBinding common:MenuBoxes.Glyph}"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="{DynamicResource LargeFontSize}"
+                                           Width="22"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ResourceKey=MenuItemForeground}" />
+                                <Path x:Name="glyphPath"
+                                      DockPanel.Dock="Left"
+                                      Data="{TemplateBinding common:MenuBoxes.GlyphPath}"
+                                      Stroke="{Binding Foreground, ElementName=title}"
+                                      StrokeThickness="1.5"
+                                      Width="16"
+                                      Height="16"
+                                      Stretch="None"
+                                      SnapsToDevicePixels="True"
+                                      Margin="0,0,7,0"
+                                      VerticalAlignment="Center" />
+                                <TextBlock x:Name="title"
+                                           Text="{TemplateBinding common:MenuBoxes.Title}"
+                                           TextTrimming="CharacterEllipsis"
+                                           FontSize="{DynamicResource LargeFontSize}"
+                                           FontWeight="SemiBold"
+                                           Foreground="{TemplateBinding common:MenuBoxes.HeadingBrush}" />
+                            </DockPanel>
+                            <!-- the keyboard is on the heading: the accent border of docs/design.md, as the lighter ground alone does not
+                                 show on a light box -->
+                            <deco:DecoBorder x:Name="keyFrame"
+                                             Margin="3,0,3,2"
+                                             CornerRadius="4"
+                                             BorderThickness="1"
+                                             BorderBrush="{DynamicResource ResourceKey=RodaBarAmber}"
+                                             IsHitTestVisible="False"
+                                             Visibility="Collapsed" />
+                        </Grid>
                         <Border x:Name="markBelow"
                                 Height="3"
                                 Margin="4,0,4,2"
@@ -1788,6 +1811,9 @@
                             <Setter TargetName="head"
                                     Property="Background"
                                     Value="{DynamicResource ResourceKey=RodaBarHover}" />
+                            <Setter TargetName="keyFrame"
+                                    Property="Visibility"
+                                    Value="Visible" />
                         </Trigger>
                         <Trigger Property="common:MenuBoxes.Editing"
                                  Value="True">
@@ -1819,6 +1845,12 @@
                         <Trigger Property="common:MenuBoxes.Glyph"
                                  Value="{x:Null}">
                             <Setter TargetName="glyph"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.GlyphPath"
+                                 Value="{x:Null}">
+                            <Setter TargetName="glyphPath"
                                     Property="Visibility"
                                     Value="Collapsed" />
                         </Trigger>
