@@ -162,6 +162,12 @@ namespace Roda.Settings.Tests
                 Assert.Equal(start + 2, raised);
                 Assert.True(StatusColumn.IsOpen);
                 Assert.True(StatusColumn.IsPinned);
+
+                Assert.False(StatusColumn.StandsOpen);   // it is still sliding
+                StatusColumn.SetStandsOpen();
+                Assert.True(StatusColumn.StandsOpen);
+                StatusColumn.Set(false, true);           // the bar's ground is back before the panel uncovers it
+                Assert.False(StatusColumn.StandsOpen);
             }
             finally
             {

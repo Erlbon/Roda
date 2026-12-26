@@ -189,6 +189,17 @@ namespace Roda.Common
             if (_open == open && _pinned == pinned) return;
             _open = open;
             _pinned = pinned;
+            StandsOpen &= open;
+            Changed?.Invoke();
+        }
+
+        /// <summary>The panel has finished sliding open and covers <see cref="PanelWidth"/>; false again as soon as it starts to close.</summary>
+        public static bool StandsOpen { get; private set; }
+
+        /// <summary>Set by the status panel at the end of its slide.</summary>
+        public static void SetStandsOpen()
+        {
+            StandsOpen = true;
             Changed?.Invoke();
         }
 

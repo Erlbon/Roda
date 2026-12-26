@@ -54,7 +54,7 @@ namespace Roda.FeatureDesktops.Games
         private readonly TextBlock _now = Words(), _time = Words();
         private readonly Slider _progress = new Slider { Height = 8, Maximum = 1, SmallChange = 0.05, LargeChange = 0.1, Margin = new Thickness(0, 4, 0, 0), Cursor = Cursors.Hand };
         private readonly DockPanel _note = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-        private readonly StackPanel _wedge = new StackPanel { Orientation = Orientation.Horizontal, Width = WedgeWidth, Height = WedgeHigh, Background = Brushes.Transparent, Margin = new Thickness(12, 0, 0, 0), Cursor = Cursors.Hand, ToolTip = "Volume" };
+        private readonly Wedge _wedge = new Wedge(percent => SpeakerVolume.Set(percent)) { Margin = new Thickness(12, 0, 0, 0), Cursor = Cursors.Hand, ToolTip = "Volume" };
         private readonly DispatcherTimer _tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         private readonly Dictionary<GameSound, Button> _lines = new Dictionary<GameSound, Button>();
         private IReadOnlyList<GameSound> _sounds = Array.Empty<GameSound>();
@@ -102,11 +102,12 @@ namespace Roda.FeatureDesktops.Games
             DockPanel.SetDock(_wedge, Dock.Right);
             transport.Children.Add(_wedge);
             transport.Children.Add(Display());
-            _wedge.MouseLeftButtonDown += (s, e) => { _wedge.CaptureMouse(); SetVolume(e); };
+            _wedge.PreviewMouseLeftButtonDown += (s, e) => { _wedge.CaptureMouse(); SetVolume(e); };   // the slider takes the press itself and marks it handled
             _wedge.MouseMove += (s, e) => { if (_wedge.IsMouseCaptured) SetVolume(e); };
             _wedge.MouseLeftButtonUp += (s, e) => _wedge.ReleaseMouseCapture();
             _progress.ValueChanged += (s, e) => { if (!_showing) _source.Player.Position = _source.Player.Length * e.NewValue; };   // a click, a key or a screen reader's command
             System.Windows.Automation.AutomationProperties.SetName(_progress, AutoTranslate.Text("Position"));
+            System.Windows.Automation.AutomationProperties.SetName(_wedge, AutoTranslate.Text("Volume"));
 
             var all = new DockPanel();
             DockPanel.SetDock(headBox, Dock.Top);
@@ -296,30 +297,69 @@ namespace Roda.FeatureDesktops.Games
 
         #region Volume: the PC's own, as the volume menu's stepped wedge
 
-        private int _lit = -1;
-
         private void ShowVolume()
         {
             var level = SpeakerVolume.Current?.Invoke();
             _wedge.Visibility = level == null ? Visibility.Collapsed : Visibility.Visible;
-            if (level is not var (percent, muted)) return;
-            int lit = muted ? 0 : VolumeLogic.LitBars(percent);
-            if (lit == _lit) return;
-            _lit = lit;
-            _wedge.Children.Clear();
-            for (int i = 0; i < VolumeLogic.Bars; i++)
-            {
-                var bar = new Rectangle { Width = WedgeWidth / VolumeLogic.Bars - 2, Height = VolumeLogic.BarHeight(i, WedgeLow, WedgeHigh), Margin = new Thickness(0, 0, 2, 0), VerticalAlignment = VerticalAlignment.Bottom };
-                bar.SetResourceReference(Shape.FillProperty, i < lit ? "RodaBarAmber" : "RodaBarLine");
-                if (i >= lit) bar.Opacity = 0.5;
-                _wedge.Children.Add(bar);
-            }
+            if (level is var (percent, muted)) _wedge.Show(muted ? 0 : percent);
         }
 
-        private void SetVolume(MouseEventArgs e)
+        private void SetVolume(MouseEventArgs e) => _wedge.Value = VolumeLogic.PercentAt(e.GetPosition(_wedge).X / WedgeWidth);
+
+        /// <summary>A slider, so the keys and a screen reader move it; drawn as the stepped wedge.</summary>
+        internal sealed class Wedge : Slider
         {
-            SpeakerVolume.Set(VolumeLogic.PercentAt(e.GetPosition(_wedge).X / WedgeWidth));
-            ShowVolume();
+            private readonly Action<int> _asked;
+            private bool _showing;
+
+            public Wedge(Action<int> asked)
+            {
+                _asked = asked;
+                Maximum = 100;
+                SmallChange = VolumeLogic.StepPercent(false);   // the volume menu's keys: 2 a step, 10 a page
+                LargeChange = 10;
+                Width = WedgeWidth;
+                Height = WedgeHigh;
+                Template = new ControlTemplate();   // not the theme's slider: drawn below
+                SetResourceReference(ForegroundProperty, "RodaBarAmber");   // the lit bars
+                SetResourceReference(BackgroundProperty, "RodaBarLine");    // the others
+                SetResourceReference(FocusVisualStyleProperty, "RodaKeyFocus");
+            }
+
+            /// <summary>Shows the speaker's level. Unlike a move of the person's, it is not asked of the speaker.</summary>
+            public void Show(int percent)
+            {
+                _showing = true;
+                Value = percent;
+                _showing = false;
+            }
+
+            protected override void OnValueChanged(double oldValue, double newValue)
+            {
+                base.OnValueChanged(oldValue, newValue);
+                InvalidateVisual();
+                if (!_showing) _asked((int)Math.Round(newValue));
+            }
+
+            protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+            {
+                base.OnPropertyChanged(e);
+                if (e.Property == ForegroundProperty || e.Property == BackgroundProperty) InvalidateVisual();   // the theme changed
+            }
+
+            protected override void OnRender(DrawingContext dc)
+            {
+                dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));   // all of it takes the mouse
+                int lit = VolumeLogic.LitBars((int)Value);
+                double step = WedgeWidth / VolumeLogic.Bars;
+                for (int i = 0; i < VolumeLogic.Bars; i++)
+                {
+                    double height = VolumeLogic.BarHeight(i, WedgeLow, WedgeHigh);
+                    dc.PushOpacity(i < lit ? 1 : 0.5);
+                    dc.DrawRectangle(i < lit ? Foreground : Background, null, new Rect(i * step, WedgeHigh - height, step - 2, height));
+                    dc.Pop();
+                }
+            }
         }
 
         #endregion
