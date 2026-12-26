@@ -45,22 +45,22 @@ namespace Roda.ActionCentre.Tests
             public string Room { get; set; } = PanelRooms.Linux;
         }
 
-        /// <summary>A stand-in for one of the panel's interfaces: it answers the one thing the test gives it; its other lists are empty.</summary>
+        /// <summary>A stand-in for one of the panel's interfaces: it answers what the test gives it; its other lists are empty.</summary>
         public class StandIn : DispatchProxy
         {
-            private (string Property, object Value) _known;
+            private Dictionary<string, object> _known;
 
-            public static T For<T>(string property = null, object value = null)
+            public static T For<T>(params (string Property, object Value)[] known)
             {
                 T made = Create<T, StandIn>();
-                ((StandIn)(object)made)._known = ("get_" + property, value);
+                ((StandIn)(object)made)._known = known.ToDictionary(k => "get_" + k.Property, k => k.Value);
                 return made;
             }
 
             protected override object Invoke(MethodInfo asked, object[] with)
             {
                 Type type = asked.ReturnType;
-                return asked.Name == _known.Property ? _known.Value
+                return _known.TryGetValue(asked.Name, out object known) ? known
                     : type.IsGenericType ? Array.CreateInstance(type.GetGenericArguments()[0], 0)
                     : type.IsValueType && type != typeof(void) ? Activator.CreateInstance(type) : null;
             }
@@ -73,7 +73,7 @@ namespace Roda.ActionCentre.Tests
             {
                 try { test(); }
                 catch (Exception ex) { failed = ex; }
-                finally { AndroidRooms.Current = null; LinuxRooms.Current = null; AutoTranslate.LanguageShown = "en_US"; }
+                finally { AndroidRooms.Current = null; LinuxRooms.Current = null; PhoneRooms.Current = null; AutoTranslate.LanguageShown = "en_US"; }
             });
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
@@ -188,6 +188,29 @@ namespace Roda.ActionCentre.Tests
                 AppBarPanel.QuestionText(new LinuxSetupOffer { WslMissing = true }));
         }
 
+        // 26 Dec 2026: a long name stood beside the switch as a column of a few letters a line
+        [Theory]
+        [InlineData("P8", false)]
+        [InlineData("CMF by Nothing Phone 2 Pro", true)]
+        public void The_phones_name_stays_on_one_line_and_the_switch_goes_under_one_too_long_to_share_it(string name, bool under)
+        {
+            OnPanelThread(() =>
+            {
+                PhoneRooms.Current = StandIn.For<IPhoneRoom>(("Stage", PhoneRoomStage.Ready), ("PhoneName", name));
+                var panel = new AppBarPanel(new Options { Room = PanelRooms.Phone });   // never shown
+
+                panel.PhoneHead.Measure(new Size(300, double.PositiveInfinity));
+                panel.PhoneHead.Arrange(new Rect(0, 0, 300, panel.PhoneHead.DesiredSize.Height));
+                var row = (Panel)panel.PhoneHead.Children[0];
+                TextBlock title = row.Children.OfType<TextBlock>().Single();
+                UIElement switcher = row.Children.Cast<UIElement>().Single(c => c != title);
+
+                Assert.InRange(title.ActualHeight, 1, 2 * title.FontSize);
+                Assert.Equal(under, switcher.TranslatePoint(new Point(), row).Y >= title.TranslatePoint(new Point(0, title.ActualHeight), row).Y);
+                panel.Close();
+            });
+        }
+
         // 25 Dec 2026: only the drawing said it (a line under the tab, a mark, a dot, a ground)
         [Fact]
         public void The_panel_tells_a_screen_reader_which_room_is_shown_and_what_runs()
@@ -195,7 +218,7 @@ namespace Roda.ActionCentre.Tests
             OnPanelThread(() =>
             {
                 AutoTranslate.LanguageShown = "en_US";
-                AndroidRooms.Current = StandIn.For<IAndroidRoom>("Apps", new[] { new AndroidTile { Package = "a", Name = "Clock", IsRunning = true }, new AndroidTile { Package = "b", Name = "Notes" } });
+                AndroidRooms.Current = StandIn.For<IAndroidRoom>(("Apps", new[] { new AndroidTile { Package = "a", Name = "Clock", IsRunning = true }, new AndroidTile { Package = "b", Name = "Notes" } }));
                 var panel = new AppBarPanel(new Options { Room = PanelRooms.Android });   // never shown
                 static string Said(Panel part) => string.Join(", ", part.Children.OfType<Button>()
                     .Select(b => (b.Tag switch { AndroidTile t => t.Name, _ => b.Tag }) + "=" + UIElementAutomationPeer.CreatePeerForElement(b).GetItemStatus()));
