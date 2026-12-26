@@ -40,7 +40,7 @@ namespace Roda.MenuBarExtensions
             {
                 bool on = _settings.EnableDeveloperTools;
                 control.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-                Roda.Common.EndlessAnimation.Run(icon, UIElement.OpacityProperty, on ? PanelWindow.SlowBlink : null);
+                Roda.Common.EndlessAnimation.Run(icon, UIElement.OpacityProperty, on ? PanelWindow.ChannelBlink : null);
             }
             System.ComponentModel.PropertyChangedEventHandler follow = (s, e) =>
             {
