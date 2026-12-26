@@ -38,10 +38,15 @@ namespace Roda.FeatureDesktops.Deck
         private readonly Button _get = new Button { Content = "Get VLC...", Style = DeckStyles.GlassAction, Focusable = false, Visibility = Visibility.Collapsed };
         private readonly Dictionary<DialBand, RadioButton> _bands = new Dictionary<DialBand, RadioButton>();
         private readonly Knob _volume = new Knob("Volume", 50) { OnGlass = true };
+        private readonly Knob _bass = new Knob("Bass", 42), _treble = new Knob("Treble", 42), _balance = new Knob("Balance", 42);
+        private readonly TextBlock _bassReadout = Readout(), _trebleReadout = Readout(), _balanceReadout = Readout();
         private int _lastVolumeSet = -1;
         private readonly Border _playDotHalo = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(1), Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent };
         private readonly Border _playDot = new Border { Width = 5, Height = 5, CornerRadius = new CornerRadius(2.5), Background = DeckPaint.Solid("#2C343B") };
+        private readonly Border _toneDotHalo = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(1), Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent };
+        private readonly Border _toneDot = new Border { Width = 5, Height = 5, CornerRadius = new CornerRadius(2.5), Background = DeckPaint.Solid("#2C343B") };
         private readonly Popup _list = new Popup { StaysOpen = false, AllowsTransparency = true, Placement = PlacementMode.Top };
+        private readonly Popup _tonePopup = new Popup { StaysOpen = false, AllowsTransparency = true, Placement = PlacementMode.Top };
         private readonly DispatcherTimer _needles, _slow;
 
         public FeatureDesktop Desktop { get; }
@@ -79,6 +84,7 @@ namespace Roda.FeatureDesktops.Deck
                 _needles.Stop();
                 _slow.Stop();
                 _list.IsOpen = false;
+                _tonePopup.IsOpen = false;
                 _deck.Changed -= Refresh;
             };
             if (_deck.Band == DialBand.Tv) _ = _deck.ReadChannels();
@@ -86,6 +92,22 @@ namespace Roda.FeatureDesktops.Deck
         }
 
         #region The face
+
+        private static TextBlock Readout()
+        {
+            var tb = new TextBlock
+            {
+                FontFamily = RodaFonts.Mono,
+                FontSize = RodaFonts.SmallSize,
+                Opacity = 0.72,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 2, 0, 0),
+            };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            return tb;
+        }
+
+        private static double Decibels(double knob) => Math.Round((knob - 0.5) * 24);
 
         private Button StripKey(string name, object label, Action pressed, double width = 62, bool loadStyle = false)
         {
@@ -294,6 +316,17 @@ namespace Roda.FeatureDesktops.Deck
             listKey.Margin = new Thickness(14, 0, 0, 0);
             _list.PlacementTarget = listKey;
             transportRow.Children.Add(listKey);
+
+            _toneDotHalo.Child = _toneDot;
+            var toneLabel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            toneLabel.Children.Add(_toneDotHalo);
+            toneLabel.Children.Add(new TextBlock { Text = "TONE", VerticalAlignment = VerticalAlignment.Center });
+            var toneKey = StripKey("Tone and balance: bass, treble and balance", toneLabel, ToggleTone, width: 68);
+            toneKey.Margin = new Thickness(6, 0, 0, 0);
+            _tonePopup.PlacementTarget = toneKey;
+            transportRow.Children.Add(toneKey);
+            BuildTonePopup();
+
             strip.Children.Add(transportRow);
 
             stripHost.Child = strip;
@@ -463,6 +496,121 @@ namespace Roda.FeatureDesktops.Deck
         {
             var dialog = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = "Playlists (*.m3u;*.m3u8)|*.m3u;*.m3u8" };
             if (dialog.ShowDialog() == true) Inserted(() => picked(dialog.FileName));
+        }
+
+        private void ToggleTone()
+        {
+            _list.IsOpen = false;
+            _tonePopup.IsOpen = !_tonePopup.IsOpen;
+            if (_tonePopup.IsOpen) Refresh();
+        }
+
+        private void BuildTonePopup()
+        {
+            _bass.Turned += v =>
+            {
+                double db = Decibels(v);
+                _deck.SetTone(db, _deck.Memory.Treble);
+                UpdateToneReadouts();
+            };
+            _treble.Turned += v =>
+            {
+                double db = Decibels(v);
+                _deck.SetTone(_deck.Memory.Bass, db);
+                UpdateToneReadouts();
+            };
+            _balance.Turned += v =>
+            {
+                SpeakerVolume.SetBalance?.Invoke((float)(v * 2 - 1));
+                UpdateToneReadouts();
+            };
+
+            var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var reset = new Button
+            {
+                Content = "Reset",
+                Padding = new Thickness(10, 3, 10, 3),
+                FontFamily = RodaFonts.Small,
+                FontSize = RodaFonts.SmallSize,
+            };
+            reset.Click += (s, e) =>
+            {
+                Sound(DeckSounds.Key);
+                _deck.SetTone(0, 0);
+                SpeakerVolume.SetBalance?.Invoke(0f);
+                Refresh();
+            };
+            DockPanel.SetDock(reset, Dock.Right);
+            header.Children.Add(reset);
+
+            var title = new TextBlock
+            {
+                Text = "Tone and balance",
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.LargeSize,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            header.Children.Add(title);
+
+            UIElement KnobColumn(string caption, Knob knob, TextBlock readout)
+            {
+                var col = new StackPanel { Width = 84, HorizontalAlignment = HorizontalAlignment.Center };
+                knob.HorizontalAlignment = HorizontalAlignment.Center;
+                knob.Margin = new Thickness(0, 2, 0, 6);
+                col.Children.Add(knob);
+                var cap = new TextBlock
+                {
+                    Text = caption,
+                    FontFamily = RodaFonts.Small,
+                    FontSize = RodaFonts.SmallSize,
+                    FontWeight = FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                };
+                cap.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+                col.Children.Add(cap);
+                col.Children.Add(readout);
+                return col;
+            }
+
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            row.Children.Add(KnobColumn("BASS", _bass, _bassReadout));
+            row.Children.Add(KnobColumn("TREBLE", _treble, _trebleReadout));
+            row.Children.Add(KnobColumn("BALANCE", _balance, _balanceReadout));
+
+            var stack = new StackPanel { Width = 264 };
+            stack.Children.Add(header);
+            stack.Children.Add(row);
+
+            var frame = new DecoBorder
+            {
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(14),
+                Margin = new Thickness(8, 8, 8, 6),
+                Child = stack,
+                Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 4, Opacity = 0.45, Color = Colors.Black },
+            };
+            frame.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            frame.SetResourceReference(DecoBorder.RuleProperty, "RodaBarLine");
+            if (Application.Current?.TryFindResource("RodaButton") != null)
+                ButtonLook.Use(frame);
+            frame.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { _tonePopup.IsOpen = false; e.Handled = true; } };
+            _tonePopup.Child = frame;
+        }
+
+        private void UpdateToneReadouts()
+        {
+            double b = _deck.Memory.Bass, t = _deck.Memory.Treble;
+            _bassReadout.Text = b > 0 ? $"+{b:0} dB" : $"{b:0} dB";
+            _trebleReadout.Text = t > 0 ? $"+{t:0} dB" : $"{t:0} dB";
+            int bal = (int)Math.Round((_balance.Value * 2 - 1) * 100);
+            _balanceReadout.Text = Math.Abs(bal) < 3 ? "0" : bal < 0 ? $"L {-bal}%" : $"R {bal}%";
+            bool active = Math.Abs(b) >= 1 || Math.Abs(t) >= 1 || Math.Abs(bal) >= 3;
+            _toneDot.Background = active ? DeckPaint.Solid("#FFAA3B") : DeckPaint.Solid("#2C343B");
+            _toneDotHalo.Background = active ? DeckPaint.Solid("#44FFAA3B") : Brushes.Transparent;
         }
 
         /// <summary>Everything on the band, styled in Roda's cut-corner DecoBorder look, with a search box to narrow it.</summary>
@@ -711,6 +859,15 @@ namespace Roda.FeatureDesktops.Deck
                 else _dial.ShowNames(band, _deck.Names.Select(n => n.Name).ToList(), _deck.Tuned,
                     band == DialBand.Radio ? "No stations yet: LIST, then Add a station" : "No channels yet: LIST, then choose a channel list");
             }
+
+            // 4348B: always drawn in the TONE popover, dimmed when they cannot work (bass/treble affect the deck's own engine only)
+            _bass.IsEnabled = _treble.IsEnabled = _deck.HasEngine && (state.Active || other?.Playing != true);
+            if (!_bass.IsMouseCaptured) _bass.Value = 0.5 + _deck.Memory.Bass / 24;
+            if (!_treble.IsMouseCaptured) _treble.Value = 0.5 + _deck.Memory.Treble / 24;
+            float? balance = SpeakerVolume.Balance?.Invoke();
+            _balance.IsEnabled = balance != null;
+            if (!_balance.IsMouseCaptured) _balance.Value = ((balance ?? 0) + 1) / 2;
+            UpdateToneReadouts();
 
             var volume = SpeakerVolume.Current?.Invoke();
             _volume.IsEnabled = volume != null;
