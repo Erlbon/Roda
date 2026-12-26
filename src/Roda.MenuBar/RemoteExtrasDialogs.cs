@@ -16,14 +16,19 @@ using static Roda.Machines.MachinesText;
 namespace Roda.MenuBar
 {
     /// <summary>2563A: proportional drawing of this PC's screens; clicking a screen toggles it in the selection.</summary>
-    internal sealed class ScreenDrawingPicker : Border
+    public sealed class ScreenDrawingPicker : Border
     {
-        private readonly Canvas _canvas = new Canvas { Width = 320, Height = 104 };
+        /// <summary>1851C: a screen was clicked (its index and where it lies); the Wallpaper page picks a picture for it.</summary>
+        public event Action<int, System.Drawing.Rectangle> ScreenClicked;
+
+        private readonly Canvas _canvas;
         private readonly HashSet<int> _selected = new HashSet<int>();
         private readonly List<(int index, int left, int top, int width, int height, bool primary)> _monitors;
 
-        public ScreenDrawingPicker(IEnumerable<int> initialIndices)
+        /// <param name="width">The drawing's size: the Wallpaper page draws larger, to name each screen's picture (1851C).</param>
+        public ScreenDrawingPicker(IEnumerable<int> initialIndices, double width = 320, double height = 104)
         {
+            _canvas = new Canvas { Width = width, Height = height };
             _monitors = EnumerateMonitors();
             if (initialIndices != null)
             {
@@ -95,14 +100,14 @@ namespace Roda.MenuBar
                 {
                     Text = (idx + 1).ToString(),
                     FontWeight = FontWeights.SemiBold,
-                    FontSize = RodaFonts.MediumSize,
+                    FontSize = RodaFonts.MediumSize, MinWidth = 0, Margin = new Thickness(0),
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
                 label.Children.Add(new TextBlock
                 {
                     Text = $"{mon.width}×{mon.height}",
                     FontSize = RodaFonts.SmallSize,
-                    FontFamily = RodaFonts.Small,
+                    FontFamily = RodaFonts.Small, MinWidth = 0, Margin = new Thickness(0),
                     Opacity = 0.8,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
@@ -111,9 +116,9 @@ namespace Roda.MenuBar
                 {
                     Width = w,
                     Height = h,
-                    Content = label,
+                    Content = new Viewbox { Child = label, StretchDirection = StretchDirection.DownOnly },   // a narrow screen shows its whole size
                     Padding = new Thickness(2),
-                    Tag = picked ? "sel" : null,
+                    Tag = picked ? "sel" : null, HorizontalContentAlignment = HorizontalAlignment.Center,
                 };
                 btn.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
                 AutomationProperties.SetName(btn, L("Screen {0} ({1}×{2})", idx + 1, mon.width, mon.height));
@@ -128,6 +133,7 @@ namespace Roda.MenuBar
                         _selected.Add(idx);
                     }
                     Redraw();
+                    ScreenClicked?.Invoke(idx, new System.Drawing.Rectangle(mon.left, mon.top, mon.width, mon.height));
                 };
 
                 Canvas.SetLeft(btn, x);

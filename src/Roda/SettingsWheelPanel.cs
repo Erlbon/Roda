@@ -12,10 +12,9 @@ using System.Windows.Controls;
 
 namespace Roda
 {
-    // Roda addition (7 Dec 2026, 1995D 2032-2039): the Desktop page's "Wallpaper" section (2036A), built in code so the
+    // Roda addition (7 Dec 2026, 1995D 2032-2039): the Wallpaper page's wheel section (2036A), built in code so the
     // XAML keeps one host panel (pnlWheel). Two ticks (2038B): Roda's wheel as the wallpaper, and the bars following the
-    // time of day; the picture for each theme (1995D, each can be changed); and what is shown now. It moves to the
-    // wallpaper page when that is built (1850B).
+    // time of day; the picture for each theme (1995D, each can be changed); and what is shown now.
     public partial class SettingsUI
     {
         private TextBlock _txtWheelNow;
@@ -27,7 +26,7 @@ namespace Roda
             return;
 #endif
             bool shell = EnvironmentHelper.IsAppRunningAsShell;
-            pnlWheel.Children.Add(new TextBlock { Text = "Wallpaper", Style = TryFindResource("SettingGroupHeader") as Style });
+            pnlWheel.Children.Add(new TextBlock { Text = "Roda's wheel", Style = TryFindResource("SettingGroupHeader") as Style });
 
             var wheel = new CheckBox
             {
