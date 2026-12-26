@@ -68,6 +68,11 @@ namespace Roda
             {
                 return startupAdminExit;
             }
+            // 1982C: "--mcp" (started by a user's AI program) is an MCP server on standard input and output; starts nothing else
+            if (McpHost.TryRunFromCommandLine(args, out int mcpExit))
+            {
+                return mcpExit;
+            }
 #endif
             // RodaPE change (2 Dec 2026, card 423): crash-note hooks first, so a crash while the host is built leaves a note
             RodaApplication.HookCrashNotes();
@@ -383,6 +388,8 @@ namespace Roda
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
             // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
             AiStateChannel.Listen(app.Dispatch);
+            // 1982C: Roda's read-only MCP server for the user's AI programs, open only while ticked on the AI page
+            McpHost.Attach(Settings.Instance, _host.Services);
             app.Dispatch(WaitingJobs.Start);   // 4262A
             // 1979A-1981C: Send to AI (the window used last, the camera menu's submenu, Shift+Print Screen)
             app.Dispatch(() => SendToAi.Start(Settings.Instance));

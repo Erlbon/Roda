@@ -44,6 +44,13 @@ namespace Roda.ActionCentre
             return words.All(word => hay.IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0);
         }
 
+        /// <summary>1982C: every open window, as Find sees them. UI thread only.</summary>
+        public static List<OpenWindow> All(ShellManager shell)
+        {
+            _watcher ??= new WindowWatcher(shell);
+            return _watcher.Read();
+        }
+
         /// <summary>Brings the window forward, going to its desktop first when it is on another one (as the app bar
         /// does, 1845B).</summary>
         public static void GoTo(IntPtr handle)
