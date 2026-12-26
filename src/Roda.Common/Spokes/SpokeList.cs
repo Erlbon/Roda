@@ -16,7 +16,7 @@
 //                                          roda: a file on Roda's own release (the wallpapers, 2672C);
 //                                          program / spoke: a file on the part's own repository's release
 //         "repository": "Erlbon/Roda",     whose releases hold it (2623B)
-//         "asset": "Roda-wallpapers*.zip", the release file to fetch; "*" for any run of characters
+//         "asset": "Roda-wallpapers*.zip", the release file to fetch, a .zip or a .7z; "*" for any run of characters
 //         "folder": "roda:Wallpapers",     where it goes (see PartPlaces): roda:<name> next to Roda.exe, drive:<name>
 //                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in the Roda folder's
 //                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
@@ -261,7 +261,7 @@ namespace Roda.Common.Spokes
                 if (e.Setup != null || ReleaseRules.DownloadUrl(e.Download, "v1.0.0") == null) return null;
             }
             else if (string.IsNullOrWhiteSpace(e.Asset)) return null;
-            else if (e.Setup == null ? !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+            else if (e.Setup == null ? !(e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || e.Asset.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
                                 : !(e.Asset.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && PartFiles.SetupIdOk(e.Setup))) return null;
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;

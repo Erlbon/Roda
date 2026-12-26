@@ -229,7 +229,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "imagemagick", "effingo" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -308,13 +308,19 @@ namespace Roda.Settings.Tests
             Assert.Equal("programs:Spoke-Compitum", compitum.Folder);
             Assert.Equal("Compitum.exe", compitum.Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Compitum-0.1.0-win-x64.zip", compitum.Asset));
+            var imageMagick = list[30];                                         // 4354A: ImageMagick's own release, one of its many files
+            Assert.True(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-x64.7z", imageMagick.Asset));
+            Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-HDRI-x64.7z", imageMagick.Asset));
+            Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-arm64.7z", imageMagick.Asset));
+            Assert.Equal("drive:ImageMagick", imageMagick.Folder);              // where Effingo looks for it
+            Assert.Equal("imagemagick", list[31].Needs);
         }
 
         [Fact]
         public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
         {
             // Quadrum needs a computer to connect to: started alone it only shows an error
-            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "effingo" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
         }
 
         [Fact]
@@ -687,6 +693,34 @@ namespace Roda.Settings.Tests
             Assert.Throws<InvalidDataException>(() => PartFiles.UnpackInto(Zip("bad.zip", ("readme.txt", "x")), target, "qemu-system-x86_64.exe"));
             Assert.Equal("the old one", File.ReadAllText(Path.Combine(target, "qemu-system-x86_64.exe")));
             Assert.Single(Directory.GetFileSystemEntries(target));
+        }
+
+        private string SevenZip(string name, string from, params string[] what)
+        {
+            string file = Path.Combine(_dir, name);
+            using var tar = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "tar.exe"),
+                new[] { "-P", "--format", "7zip", "-cf", file }.Concat(what)) { WorkingDirectory = from, CreateNoWindow = true });
+            tar.WaitForExit();
+            Assert.Equal(0, tar.ExitCode);
+            return file;
+        }
+
+        [Fact]
+        public void UnpackInto_reads_a_7z_and_keeps_the_old_files_when_it_is_damaged_or_reaches_outside_the_folder()
+        {
+            string from = Path.Combine(_dir, "from"), target = Path.Combine(_dir, "Bjørn 日本", "ImageMagick"), exe = Path.Combine(target, "magick.exe");
+            Directory.CreateDirectory(Path.Combine(from, "x"));
+            File.WriteAllText(Path.Combine(from, "magick.exe"), "the program");
+            File.WriteAllText(Path.Combine(from, "outside.txt"), "x");
+            string good = SevenZip("good.7z", from, "magick.exe"), evil = SevenZip("evil.7z", Path.Combine(from, "x"), "../magick.exe", "../outside.txt");
+            PartFiles.UnpackInto(good, target, "magick.exe");
+            Assert.Equal("the program", File.ReadAllText(exe));
+
+            File.WriteAllBytes(Path.Combine(_dir, "bad.7z"), File.ReadAllBytes(good)[..^20]);
+            Assert.Throws<InvalidDataException>(() => PartFiles.UnpackInto(Path.Combine(_dir, "bad.7z"), target, "magick.exe"));
+            Assert.Throws<InvalidDataException>(() => PartFiles.UnpackInto(evil, target, "magick.exe"));
+            Assert.Equal(new[] { exe }, Directory.GetFileSystemEntries(target));
+            Assert.Empty(Directory.GetFiles(_dir, "outside.txt", SearchOption.AllDirectories).Where(f => !f.StartsWith(from)));
         }
 
         [Fact]

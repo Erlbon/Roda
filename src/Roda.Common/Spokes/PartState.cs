@@ -3,6 +3,7 @@
 // what the manager put on this PC, and the folder work behind Add, Update and Remove. No network, no windows.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -268,7 +269,8 @@ namespace Roda.Common.Spokes
             string old = System.IO.Path.Combine(target, ".old-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             try
             {
-                ZipFile.ExtractToDirectory(zip, unpack);   // refuses entries that would land outside the folder
+                if (zip.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)) Unpack7z(zip, unpack);
+                else ZipFile.ExtractToDirectory(zip, unpack);   // refuses entries that would land outside the folder
                 string root = File.Exists(System.IO.Path.Combine(unpack, mustHave)) ? unpack
                     : Directory.GetDirectories(unpack).FirstOrDefault(d => File.Exists(System.IO.Path.Combine(d, mustHave)));
                 if (root == null) throw new InvalidDataException($"the package has no {mustHave}");
@@ -314,6 +316,27 @@ namespace Roda.Common.Spokes
                 if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
                 if (Directory.Exists(old) && !Directory.EnumerateFileSystemEntries(old).Any()) Directory.Delete(old);
             }
+        }
+
+        /// <summary>Unpacks a .7z (ImageMagick's, 4354A) with Windows' own tar, which refuses entries that would land outside
+        /// the folder. The tar of an older Windows does not read .7z. It also loses letters outside the PC's code page in a
+        /// path it is given, so it works in the folder, on a copy with a plain name.</summary>
+        private static void Unpack7z(string file, string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string copy = System.IO.Path.Combine(folder, ".package.7z");
+            File.Copy(file, copy);
+            var start = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "tar.exe"), new[] { "-xf", ".package.7z" })
+            {
+                WorkingDirectory = folder,
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+            };
+            using var tar = Process.Start(start);
+            string error = tar.StandardError.ReadToEnd().Trim();
+            tar.WaitForExit();
+            if (tar.ExitCode != 0) throw new InvalidDataException($"Windows could not unpack {System.IO.Path.GetFileName(file)}: {error}");
+            File.Delete(copy);
         }
 
         private static void MoveEntry(string from, string to)

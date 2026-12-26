@@ -400,6 +400,31 @@
       "asksFolder": "Choose the folder that the tools work in",
       "dataStays": "%LOCALAPPDATA%\\Compitum",
       "licence": "Apache-2.0, like Roda; carries the terminal of RoyalTerminal (MIT) and the fonts Jost and Atkinson Hyperlegible (SIL Open Font License 1.1)"
+    },
+    {
+      "id": "imagemagick",
+      "name": "ImageMagick",
+      "kind": "program",
+      "about": "Changes pictures: their size, type, shape and light. It has no window of its own; Effingo is the window in front of it.",
+      "repository": "ImageMagick/ImageMagick",
+      "asset": "ImageMagick-*-portable-Q16-x64.7z",
+      "folder": "drive:ImageMagick",
+      "check": "magick.exe",
+      "licence": "ImageMagick License, a program of its own by ImageMagick Studio LLC, fetched from ImageMagick's own releases and checked against GitHub's fingerprint; Roda never ships it",
+      "neededBy": "Spoke-Effingo"
+    },
+    {
+      "id": "effingo",
+      "name": "Spoke-Effingo",
+      "kind": "spoke",
+      "about": "Makes copies of your pictures: smaller, as another type, cropped, turned, in better light, or several on one page. The originals are never changed.",
+      "repository": "Erlbon/Spoke-Effingo",
+      "asset": "Spoke-Effingo-*-win-x64.zip",
+      "folder": "programs:Spoke-Effingo",
+      "check": "Effingo.exe",
+      "opens": true,
+      "needs": "imagemagick",
+      "licence": "Apache-2.0, like Roda; carries the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)"
     }
   ]
 }
