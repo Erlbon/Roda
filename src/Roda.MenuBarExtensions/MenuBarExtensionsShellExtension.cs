@@ -56,6 +56,9 @@ namespace Roda.MenuBarExtensions
             if (SafeMode.On) return;
 #endif
 
+            // 874: the program icons in the order the person gave them; dead icons taken off
+            if (_settings.EnableSysTray) _rodaApplication.Dispatch(() => TrayOrder.Start(_shellManager.NotificationArea, _settings));
+
             // RodaPE change (2 Dec 2026, card 418): Volume and Search are desktop-build only (the PE has no audio
             // service and no Windows Search; its settings turned them off already).
 #if RODAPE
