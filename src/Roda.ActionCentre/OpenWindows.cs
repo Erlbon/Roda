@@ -7,11 +7,29 @@ using Roda.VirtualDesktops;
 
 namespace Roda.ActionCentre
 {
+    /// <summary>An open window that a taskbar would show.</summary>
+    public sealed class OpenWindow
+    {
+        public IntPtr Handle { get; set; }
+        public string Title { get; set; }
+        /// <summary>The program file of the window's process.</summary>
+        public string ExePath { get; set; }
+        /// <summary>A Store app's id (its windows belong to ApplicationFrameHost, so the file says nothing).</summary>
+        public string AppId { get; set; }
+        /// <summary>The program's name for a line of its own (file description, Store name, or the file name).</summary>
+        public string ProgramName { get; set; }
+        public object Icon { get; set; }
+        /// <summary>The virtual desktop it is on (2195A), or null when Windows does not say.</summary>
+        public Guid? DesktopId { get; set; }
+        /// <summary>Shown on every desktop, itself or its whole program (2200A).</summary>
+        public bool OnEveryDesktop { get; set; }
+    }
+
     /// <summary>
     /// Roda addition (11 Dec 2026, 1629B; the owner: "add switching to open windows by name"): the open windows for the
     /// search fields, so typing a window's title or its program's name switches to it (an idea from LaunchyQt's Tasky
-    /// plugin; Roda's own code). The same windows the app bar and RodaBar show (WindowWatcher: ManagedShell's list
-    /// plus the classic taskbar rule), on every desktop, the most recently used first. UI thread only.
+    /// plugin; Roda's own code). The same windows RodaBar shows (WindowWatcher: ManagedShell's list plus the classic
+    /// taskbar rule), on every desktop, the most recently used first. UI thread only.
     /// </summary>
     public static class OpenWindows
     {
@@ -44,8 +62,7 @@ namespace Roda.ActionCentre
             return words.All(word => hay.IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0);
         }
 
-        /// <summary>Brings the window forward, going to its desktop first when it is on another one (as the app bar
-        /// does, 1845B).</summary>
+        /// <summary>Brings the window forward, going to its desktop first when it is on another one (1845B).</summary>
         public static void GoTo(IntPtr handle)
         {
             var desktops = DesktopService.Instance;
