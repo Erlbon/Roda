@@ -500,7 +500,6 @@ namespace Roda.FeatureDesktops
         private static string PlayingFile => Path.Combine(GamesFolder, "playing.json");
         private PlayingNote _note;
         private System.Windows.Threading.DispatcherTimer _noteBeat;
-        private bool _noteChecked;
 
         private static DateTime? ProcessStartUtc(int processId)
         {
@@ -540,8 +539,6 @@ namespace Roda.FeatureDesktops
         /// first start; one that has ended counts up to the last time Roda saw it running. A damaged note counts nothing.</summary>
         private void SettleNote()
         {
-            if (_noteChecked) return;
-            _noteChecked = true;
             PlayingNote note;
             try { note = PlayingNote.Read(PlayingFile); }
             catch (Exception ex) when (ex is IOException || ex is JsonException)
@@ -690,7 +687,6 @@ namespace Roda.FeatureDesktops
         private void SetUpConsoles(GameLibraryWindow w)
         {
             ReadStores();
-            SettleNote();
             w.Consoles.Starter = StarterFor;
             w.Consoles.PlayMinutes = g => PlayTimes.Minutes(g.Path);
             w.Consoles.DosMt32 = g => Mt32RomsFound ? ConsoleLibrary.DosMt32.Contains(g.Path) : null;
