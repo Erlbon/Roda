@@ -822,7 +822,7 @@ namespace Roda.Network.Tests
             Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
             var settings = new Roda.Common.Settings { SettingsMenuPins = new[] { "display", "fonts" }, SettingsMenuColumns = 2, SettingsMenuExpertView = true };
             var made = new Roda.MenuBar.SettingsMenu(settings);
-            typeof(Roda.MenuBar.SettingsMenu).GetMethod("Build", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(made, new object[] { false });   // as when it opens
+            typeof(Roda.MenuBar.SettingsMenu).GetMethod("Build", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(made, new object[] { false, false });   // as when it opens
             var menu = new Menu();
             foreach (MenuItem line in made.Root.Items.OfType<MenuItem>().Take(2).ToList())
             {
