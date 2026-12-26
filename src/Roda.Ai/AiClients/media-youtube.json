@@ -1,0 +1,9 @@
+{
+  // The site's web app manifest has no id; its start_url is "/?feature=ytca" (read 26 Dec 2026).
+  "id": "media-youtube",
+  "name": "YouTube",
+  "kind": "media",
+  "windows": { "programs": [], "appIds": [], "sites": [ "https://www.youtube.com/?feature=ytca" ] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

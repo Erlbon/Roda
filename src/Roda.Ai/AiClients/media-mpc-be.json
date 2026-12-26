@@ -1,0 +1,8 @@
+{
+  "id": "media-mpc-be",
+  "name": "MPC-BE",
+  "kind": "media",
+  "windows": { "programs": [ "mpc-be64.exe", "mpc-be.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

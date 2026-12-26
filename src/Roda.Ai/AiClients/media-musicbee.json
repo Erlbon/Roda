@@ -1,0 +1,8 @@
+{
+  "id": "media-musicbee",
+  "name": "MusicBee",
+  "kind": "media",
+  "windows": { "programs": [ "MusicBee.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}
