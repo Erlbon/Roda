@@ -28,13 +28,6 @@ namespace Roda.MenuBarExtensions
             set => _settings.AppBarPinned = value;
         }
 
-        // Roda addition (7 Dec 2026, 1845B)
-        public bool AllDesktops
-        {
-            get => _settings.AppBarAllDesktops;
-            set => _settings.AppBarAllDesktops = value;
-        }
-
         // Roda addition (10 Dec 2026, 2662A)
         public string Room
         {
@@ -49,12 +42,17 @@ namespace Roda.MenuBarExtensions
         private Category _pins;
 
         public event EventHandler PinnedChanged;
+        public event EventHandler ProgramsChanged;
 
         public AppBarProgramsAdapter(IAppGrabber appGrabber)
         {
             _appGrabber = appGrabber;
             _pins = appGrabber?.QuickLaunch;
             if (_pins != null) _pins.CollectionChanged += OnPinsChanged;
+            if (appGrabber == null) return;
+            appGrabber.InstalledAppsChanged += OnProgramsChanged;
+            appGrabber.CategoryList.CollectionChanged += OnProgramsChanged;
+            appGrabber.CategoryList.CategoryChanged += OnProgramsChanged;
         }
 
         /// <summary>Stops listening to the Programs list (the app bar was switched off).</summary>
@@ -62,41 +60,84 @@ namespace Roda.MenuBarExtensions
         {
             if (_pins != null) _pins.CollectionChanged -= OnPinsChanged;
             _pins = null;
+            if (_appGrabber == null) return;
+            _appGrabber.InstalledAppsChanged -= OnProgramsChanged;
+            _appGrabber.CategoryList.CollectionChanged -= OnProgramsChanged;
+            _appGrabber.CategoryList.CategoryChanged -= OnProgramsChanged;
         }
 
         private void OnPinsChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
             PinnedChanged?.Invoke(this, EventArgs.Empty);
 
-        public IReadOnlyList<PinnedProgram> Pinned
+        private void OnProgramsChanged(object sender, EventArgs e) => ProgramsChanged?.Invoke(this, EventArgs.Empty);
+
+        private HashSet<string> PinKeys() =>
+            new HashSet<string>((_pins?.ToList() ?? new List<ApplicationInfo>()).Where(a => a != null).Select(ProgramSorter.KeyOf), StringComparer.Ordinal);
+
+        private static PinnedProgram Made(ApplicationInfo a, bool pinned) => new PinnedProgram
+        {
+            Source = a,
+            Name = a.Name,
+            Target = a.Target,
+            Path = a.Path,
+            IsStoreApp = a.IsStoreApp,
+            IsAndroid = a.IsAndroid,   // 2650A
+            IsPinned = pinned,
+        };
+
+        public IReadOnlyList<PinnedProgram> Pinned =>
+            (_pins?.ToList() ?? new List<ApplicationInfo>()).Where(a => a != null).Select(a => Made(a, true)).ToList();
+
+        public IReadOnlyList<PinnedProgram> All
         {
             get
             {
-                if (_pins == null) return Array.Empty<PinnedProgram>();
-                return _pins.ToList().Where(a => a != null).Select(a => new PinnedProgram
-                {
-                    Source = a,
-                    Name = a.Name,
-                    Target = a.IsStoreApp ? a.Target : FixTarget(a.Target),
-                    Path = a.Path,
-                    IsStoreApp = a.IsStoreApp,
-                    IsAndroid = a.IsAndroid,   // 2650A
-                    Icon = a.Icon,   // loads in the background the first time; the app bar reads it again
-                }).ToList();
+                if (_appGrabber == null) return Array.Empty<PinnedProgram>();
+                HashSet<string> pins = PinKeys();
+                var leftOut = new HashSet<string>(_appGrabber.LeftOut.Keys, StringComparer.Ordinal);
+                return ProgramList.Every(_appGrabber.CategoryList, _appGrabber.InstalledApps ?? Array.Empty<ApplicationInfo>(), leftOut)
+                    .Where(ProgramList.IsShown)
+                    .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(a => Made(a, pins.Contains(ProgramSorter.KeyOf(a)))).ToList();
             }
         }
 
-        /// <summary>The pin's program file as it is on disk now (a taskbar pin read by a 32-bit program can name
-        /// "Program Files (x86)" for a 64-bit program). Only for matching windows to the pin; nothing is saved.</summary>
-        private static string FixTarget(string target)
+        public IReadOnlyList<ProgramFolder> Folders
         {
-            if (string.IsNullOrEmpty(target)) return target;
-            string expanded = Environment.ExpandEnvironmentVariables(target);
-            string pf64 = Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-            return AppBarLines.FixProgramFiles(expanded, System.IO.File.Exists, pf64, pf86);
+            get
+            {
+                if (_appGrabber == null) return Array.Empty<ProgramFolder>();
+                HashSet<string> pins = PinKeys();
+                return _appGrabber.CategoryList
+                    .Where(c => c.Type == AppCategoryType.Standard && c.ShowInMenu && !c.IsHidden)
+                    .Select(c => new ProgramFolder
+                    {
+                        Name = c.DisplayName,
+                        Programs = c.Where(a => a != null && ProgramList.IsShown(a)).Select(a => Made(a, pins.Contains(ProgramSorter.KeyOf(a)))).ToList(),
+                    })
+                    .Where(f => f.Programs.Count > 0).ToList();
+            }
+        }
+
+        public IReadOnlyList<PinnedProgram> Find(string query)
+        {
+            if (_appGrabber == null) return Array.Empty<PinnedProgram>();
+            HashSet<string> pins = PinKeys();
+            return ProgramList.Find(_appGrabber.CategoryList, _appGrabber.InstalledApps ?? Array.Empty<ApplicationInfo>(), query, 60)
+                .Select(a => Made(a, pins.Contains(ProgramSorter.KeyOf(a)))).ToList();
         }
 
         private static ApplicationInfo App(PinnedProgram p) => p?.Source as ApplicationInfo;
+
+        /// <summary>The favourite that stands for the program (the panel's entry for a program from the full list is another object).</summary>
+        private ApplicationInfo InPins(PinnedProgram p)
+        {
+            ApplicationInfo app = App(p);
+            if (app == null || _pins == null) return null;
+            if (_pins.Contains(app)) return app;
+            string key = ProgramSorter.KeyOf(app);
+            return _pins.ToList().FirstOrDefault(a => a != null && ProgramSorter.KeyOf(a) == key);
+        }
 
         public void Start(PinnedProgram program)
         {
@@ -135,14 +176,14 @@ namespace Roda.MenuBarExtensions
 
         public void Unpin(PinnedProgram program)
         {
-            ApplicationInfo app = App(program);
-            if (app != null && _pins != null && _pins.Remove(app)) _appGrabber.Save();
+            ApplicationInfo app = InPins(program);
+            if (app != null && _pins.Remove(app)) _appGrabber.Save();
         }
 
         public void Move(PinnedProgram program, int step)
         {
-            ApplicationInfo app = App(program);
-            if (app == null || _pins == null) return;
+            ApplicationInfo app = InPins(program);
+            if (app == null) return;
             int i = _pins.IndexOf(app);
             int j = i + step;
             if (i < 0 || j < 0 || j >= _pins.Count) return;

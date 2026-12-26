@@ -38,6 +38,9 @@ namespace Roda.Services
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + id); _ = SettingsUi.AddSpoke(id); }));
             Roda.MenuBar.Spokes.SpokeManager.AddParts = ids =>
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + ids[0]); _ = SettingsUi.AddSpokes(ids); }));
+            Roda.MenuBar.Spokes.SpokeManager.CheckForUpdates = () => Roda.Updates.UpdateLook.LookAsync(_settings);
+            Roda.MenuBar.Spokes.SpokeManager.ShowUpdater = () =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => Roda.Updates.UpdateWindow.ShowSingle(_settings)));
 #endif
         }
         

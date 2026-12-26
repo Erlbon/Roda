@@ -280,18 +280,6 @@ namespace Roda.MenuBarExtensions
         private static bool IsSafeConnectionName(string name) =>
             !string.IsNullOrWhiteSpace(name) && !name.Any(c => char.IsControl(c));
 
-        // PowerShell ends a single-quoted string at ' and at the typographic quotes U+2018, U+2019, U+201A and U+201B too
-        internal static string PsLiteral(string s)
-        {
-            var sb = new System.Text.StringBuilder("'");
-            foreach (char c in s ?? "")
-            {
-                sb.Append(c);
-                if (c == '\'' || (c >= '‘' && c <= '‛')) sb.Append(c);
-            }
-            return sb.Append('\'').ToString();
-        }
-
         /// <summary>Runs a PowerShell script elevated (one UAC prompt) via -EncodedCommand, avoiding cmd.exe shell parsing.</summary>
         private static bool RunElevatedPowerShell(string script, out string message)
         {
@@ -331,7 +319,7 @@ namespace Roda.MenuBarExtensions
             if (!IsAdmin())
             {
                 if (!IsSafeConnectionName(link.ConnectionName)) return "Could not renew the address: invalid adapter name.";
-                string nameLit = PsLiteral(link.ConnectionName);
+                string nameLit = AdministratorScript.PsLiteral(link.ConnectionName);
                 string script = $"$n = {nameLit}; & \"$([Environment]::SystemDirectory)\\ipconfig.exe\" /release $n; & \"$([Environment]::SystemDirectory)\\ipconfig.exe\" /renew $n; exit $LASTEXITCODE";
                 return RunElevatedPowerShell(script, out string m)
                     ? "Address renewed for " + link.ConnectionName + "."
@@ -395,7 +383,7 @@ namespace Roda.MenuBarExtensions
                              : link.ConnectionName + " uses the router's DNS again.";
             if (!IsAdmin())
             {
-                string nameArg = PsLiteral("name=" + name);
+                string nameArg = AdministratorScript.PsLiteral("name=" + name);
                 string script = on
                     ? $"$a = {nameArg}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 set dnsservers $a source=static address={NetworkLogic.PublicDns[0]} register=none validate=no; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 add dnsservers $a address={NetworkLogic.PublicDns[1]} index=2 validate=no; exit $LASTEXITCODE"
                     : $"$a = {nameArg}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 set dnsservers $a source=dhcp; exit $LASTEXITCODE";

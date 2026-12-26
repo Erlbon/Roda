@@ -45,6 +45,14 @@ namespace Roda.Common
             set => Set(ref _aiStripSide, value);
         }
 
+        // 1982C: Roda's read-only MCP server for the user's own AI programs. Off until ticked (window titles can be private).
+        private bool _enableMcpForUsers;
+        public bool EnableMcpForUsers
+        {
+            get => _enableMcpForUsers;
+            set => Set(ref _enableMcpForUsers, value);
+        }
+
         // Shift+Print Screen crops and sends to AI (2135A); a tick in the Keys list (1906A). On by default.
         private bool _enableSendToAiHotKey = true;
         public bool EnableSendToAiHotKey

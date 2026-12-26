@@ -301,6 +301,7 @@ namespace Roda
             private static string CloseFrom(string from)
             {
                 string system = Path.Combine(from, RodaFolder.SystemName);
+                McpHost.EndHelpers(from);   // a helper of the AI programs stays open for days: it does not end by itself
                 var waited = Stopwatch.StartNew();
                 while (waited.Elapsed < TimeSpan.FromSeconds(20))
                 {

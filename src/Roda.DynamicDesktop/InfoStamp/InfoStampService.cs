@@ -425,6 +425,26 @@ namespace Roda.DynamicDesktop.InfoStamp
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
+#if !RODAPE
+        /// <summary>1982C: the readings the stamp has now, for Roda's MCP server; null while the stamp is off or has not
+        /// read yet. Nothing is read for the call. Throws TimeoutException when a reading is under way and takes long.</summary>
+        public HardwareReading HardwareNow()
+        {
+            if (!_running || !_haveSlow) return null;
+            if (!System.Threading.Monitor.TryEnter(_readLock, 500)) throw new TimeoutException();
+            try
+            {
+                StampFacts f = _facts;
+                return new HardwareReading(f.Cpu, f.CpuCores, f.CpuThreads, f.CpuLoad * 100, f.CpuTemperature,
+                    f.Graphics, f.GpuTemperature, f.GpuMemoryTotalBytes, f.GpuMemoryUsedBytes,
+                    f.MemoryTotalBytes, f.MemoryFreeBytes, f.Uptime?.TotalSeconds,
+                    f.Disks.Select(d => new DiskReading(d.Name, d.FreeBytes, d.SizeBytes)).ToList(),
+                    f.Drives.Select(d => new DriveReading(d.Name, d.SizeBytes, d.Health, d.Temperature)).ToList());
+            }
+            finally { System.Threading.Monitor.Exit(_readLock); }
+        }
+#endif
+
         /// <summary>2337A, 2338B: every 5 seconds, the CPU's load, the memory and the temperatures, and the stamp redrawn.</summary>
         private void RefreshLoad()
         {

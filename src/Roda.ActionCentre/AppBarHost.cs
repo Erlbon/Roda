@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Windows.Forms;
 using System.Windows.Threading;
-using ManagedShell.Common.Logging;
 using ManagedShell;
 using Microsoft.Win32;
 
@@ -12,7 +12,7 @@ namespace Roda.ActionCentre
     /// <summary>
     /// Runs the app bar (1798A-1800A, 1816A-1821A): a reserved strip at the left edge of every screen (1799A), one
     /// panel that opens on the screen the pointer rests on (as 1797A), the pin that keeps its width free (1796A),
-    /// and the list of pinned and open programs. The same edge mechanism as the action centre (EdgeStripSet,
+    /// and the launcher's programs (2596A). The same edge mechanism as the action centre (EdgeStripSet,
     /// EdgeTrigger). Start and Stop on the UI thread; one per Roda process.
     /// </summary>
     public sealed class AppBarHost
@@ -27,22 +27,20 @@ namespace Roda.ActionCentre
         private readonly EdgeStripSet _edges;
         private readonly EdgeTrigger _trigger = new EdgeTrigger();
         // 2690A (11 Dec 2026): as in ActionCentreHost, the 100 ms edge check runs only while it has work (EdgePolling),
-        // and the slow jobs (the foreground note, the list while the fast check is off, the panel's place) run once a second.
+        // and the slow job (the panel's place) runs once a second.
         private readonly DispatcherTimer _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        private readonly WindowWatcher _windows;
         private AppBarPanel _panel;
+        private int _refreshWaiting;
         private readonly PanelSide _side;
-        private int _tick;
-        private bool _listDirty = true;
+        private readonly ShellManager _shell;
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
-        private List<ProgramLine> _lines = new List<ProgramLine>();
 
         private AppBarHost(IAppBarOptions options, IAppBarPrograms programs, ShellManager shell)
         {
             _options = options;
             _programs = programs;
-            _windows = new WindowWatcher(shell);
+            _shell = shell;
             // a file dragged onto a strip opens the app bar there, so it can be dropped to pin it (1820A)
             // the program panel takes the edge the status panel leaves: the left one, or the right one when swapped
             _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Right : PanelSide.Left;
@@ -53,8 +51,7 @@ namespace Roda.ActionCentre
             });
         }
 
-        /// <param name="shell">Roda's ShellManager: the strips are app bars through it, and its window list feeds the
-        /// open programs. Null = no strips (the preview rig): the left 2 pixels of the primary screen open it.</param>
+        /// <param name="shell">Roda's ShellManager: the strips are app bars through it. Null = no strips (the preview rig): the left 2 pixels of the primary screen open it.</param>
         public static AppBarHost Start(IAppBarOptions options, IAppBarPrograms programs, ShellManager shell = null)
         {
             if (_instance != null) return _instance;
@@ -72,11 +69,11 @@ namespace Roda.ActionCentre
 
         private void Begin()
         {
-            _panel = new AppBarPanel(_options, _programs, line => AppBarLines.PickWindow(line, _windows.LastUsed), _side);
+            _panel = new AppBarPanel(_options, _programs, _side, p => OpenWindows.Running(_shell, p));
             _panel.PinChanged += OnPinChanged;
             _panel.WidthChanged += OnWidthChanged;
-            _programs.PinnedChanged += OnPinnedChanged;
-            _windows.IconsArrived += MarkDirty;
+            _programs.PinnedChanged += OnProgramsChanged;
+            _programs.ProgramsChanged += OnProgramsChanged;
             _edges.StripEntered += OnStripEntered;
             _edges.Build(_options.Pinned, _panel.WidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -85,10 +82,6 @@ namespace Roda.ActionCentre
             _slowTimer.Tick += OnSlowTick;
             _slowTimer.Start();
             if (!_edges.Any) _edgeTimer.Start();   // no strips (the preview rig): the old check, all the time
-            // 1845B, 2195A: the list follows the desktop you are on
-            _desktops = Roda.VirtualDesktops.DesktopService.Start();
-            _desktops.Changed += OnDesktopsChanged;
-            _panel.AllDesktopsChanged += OnDesktopsChanged;
             Roda.Interop.DockedWindows.Listed = () => AndroidRooms.Current?.DockedWindows ?? Array.Empty<IntPtr>();
             Roda.Interop.DockedWindows.Show = ShowDocked;
             if (_options.Pinned) Open(manual: true);
@@ -103,34 +96,32 @@ namespace Roda.ActionCentre
             return true;
         }
 
-        private Roda.VirtualDesktops.DesktopService _desktops;
-
-        private void OnDesktopsChanged(object sender, EventArgs e)
-        {
-            _listDirty = true;
-            if (_panel != null && _panel.IsShown) RefreshList();
-        }
-
         private void End()
         {
             _edgeTimer.Stop();
             _slowTimer.Stop();
             _edges.StripEntered -= OnStripEntered;
-            if (_desktops != null) _desktops.Changed -= OnDesktopsChanged;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
-            _programs.PinnedChanged -= OnPinnedChanged;
-            _windows.IconsArrived -= MarkDirty;
+            _programs.PinnedChanged -= OnProgramsChanged;
+            _programs.ProgramsChanged -= OnProgramsChanged;
             _panel?.Close();
             _panel = null;
             _edges.Close();
         }
 
-        private void MarkDirty() => _listDirty = true;
-
-
-        private void OnPinnedChanged(object sender, EventArgs e) =>
-            _panel?.Dispatcher.BeginInvoke(new Action(() => { _listDirty = true; RefreshList(); }), DispatcherPriority.Background);
+        /// <summary>A favourite, a program or a folder changed (the programs list can say so on any thread).</summary>
+        private void OnProgramsChanged(object sender, EventArgs e)
+        {
+            // the list says so once for each program: the panel is drawn once for all that came meanwhile, not once for each
+            AppBarPanel panel = _panel;   // it may be closed on its own thread meanwhile
+            if (panel == null || Interlocked.Exchange(ref _refreshWaiting, 1) == 1) return;
+            panel.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                Interlocked.Exchange(ref _refreshWaiting, 0);
+                _panel?.RefreshPrograms();
+            }), DispatcherPriority.Background);
+        }
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
@@ -196,8 +187,8 @@ namespace Roda.ActionCentre
         public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
         public IReadOnlyList<System.Drawing.Rectangle> Strips => _edges.Strips.Select(s => s.Bounds).ToList();
 
-        /// <summary>The lines as shown: name, pinned, and the number of windows.</summary>
-        public IReadOnlyList<ProgramLine> Lines => _lines;
+        /// <summary>The favourites, in their order.</summary>
+        public IReadOnlyList<PinnedProgram> Favourites => _programs.Pinned;
 
         public void OpenPanel()
         {
@@ -243,9 +234,6 @@ namespace Roda.ActionCentre
         private void Open(bool manual)
         {
             if (manual) _trigger.OpenManually(DateTime.Now);
-            _windows.NoteForeground();   // the window in front before the panel came (it is no longer noted ten times a second)
-            _listDirty = true;
-            RefreshList();
             StartEdgeCheck();
             if (_edges.Current != null) _panel.SlideIn(TargetFor(_edges.Current));
             else _panel.SlideIn();
@@ -257,35 +245,12 @@ namespace Roda.ActionCentre
             _panel.SlideOut();
         }
 
-        /// <summary>Reads the windows and the pins and hands the lines to the panel (it redraws only on a change).</summary>
-        private void RefreshList()
-        {
-            if (_panel == null) return;
-            try
-            {
-                List<OpenWindow> windows = _windows.Read();
-                bool many = _desktops != null && _desktops.Desktops.Count > 1;
-                windows = AppBarLines.OnDesktop(windows, _desktops?.Current?.Id, _options.AllDesktops || !many);
-                _lines = AppBarLines.Build(_programs.Pinned, windows);
-                _panel.SetLines(_lines, _windows.Foreground);
-                _listDirty = false;
-            }
-            catch (Exception ex) { ShellLogger.Warning("App bar: reading the programs: " + ex.Message); }
-        }
-
-        /// <summary>Once a second (2690A): the foreground note, the list and the panel's place when the fast check is
-        /// off (a pinned panel), and a safety net for the edge check (a mouse-enter that was missed).</summary>
+        /// <summary>Once a second (2690A): the panel's place, and a safety net for the edge check (a mouse-enter that was missed).</summary>
         private void OnSlowTick(object sender, EventArgs e)
         {
             if (_panel == null) return;
-            _windows.NoteForeground();
 
-            if (_panel.IsShown)
-            {
-                // the list follows windows opening, closing and changing titles; the panel follows its work area
-                if (!_edgeTimer.IsEnabled) RefreshList();
-                if (_edges.Any && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
-            }
+            if (_panel.IsShown && _edges.Any && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));   // the panel follows its work area
 
             if (!_edgeTimer.IsEnabled
                 && EdgePolling.NeedsFast(_edges.Any, _panel.IsShown, _options.Pinned, !_panel.IsShown && _edges.Hit(Cursor.Position) != null))
@@ -295,11 +260,6 @@ namespace Roda.ActionCentre
         private void OnTick(object sender, EventArgs e)
         {
             if (_panel == null) return;
-            _tick++;
-
-            // While shown, the list follows windows opening, closing and changing titles (twice a second).
-            if (_panel.IsShown && (_listDirty || _tick % 5 == 0)) RefreshList();
-
             System.Drawing.Point p = Cursor.Position;
             bool nearEdge;
             if (_edges.Any)

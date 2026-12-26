@@ -336,11 +336,11 @@ namespace Roda.MenuBar
             List<ApplicationInfo> list = null;
 #if !RODAPE
             elsewhere.UnionWith(Grabber.LeftOut.Keys);
-            List<ApplicationInfo> every = EveryEntry(elsewhere);
+            List<ApplicationInfo> every = ProgramList.Every(Grabber.CategoryList, _installed, elsewhere);
             _top = TopPrograms.Choose(WindowsPins.Taskbar, WindowsPins.Desktop, every, Choices);
             elsewhere.UnionWith(_top.Select(ProgramSorter.KeyOf));
             List<ApplicationInfo> below = every.Where(a => !elsewhere.Contains(ProgramSorter.KeyOf(a)) &&
-                                               (editing || !a.IsHidden && (a.Category == null || !a.Category.IsHidden && !a.Category.HidesByHeading(a)))).ToList();
+                                               (editing || ProgramList.IsShown(a))).ToList();
             if (AtoZ) list = ByName(below);
             // 4320A: not in edit mode, where the strip is what the person arranges
             _starts ??= every.ToDictionary(ProgramSorter.KeyOf, LaunchCounts.Count);
@@ -401,18 +401,6 @@ namespace Roda.MenuBar
             txtNoPrograms.Visibility = empty && !searching ? Visibility.Visible : Visibility.Collapsed;
             programsScroller.Visibility = empty || searching ? Visibility.Collapsed : Visibility.Visible;
             return !same;
-        }
-
-        /// <summary>Every program there is, once: the menu's own entries, then the installed programs it has none of.</summary>
-        private List<ApplicationInfo> EveryEntry(ISet<string> leftOut)
-        {
-            var seen = new HashSet<string>(leftOut, StringComparer.Ordinal);
-            return Grabber.CategoryList
-                .Where(c => c.Type == AppCategoryType.Uncategorized || c.Type == AppCategoryType.Standard && c.ShowInMenu)
-                .SelectMany(c => c)
-                .Concat(_installed.Where(a => !a.IsHelper))
-                .Where(a => seen.Add(ProgramSorter.KeyOf(a)))
-                .ToList();
         }
 
         /// <summary>A to Z, running down one column and on into the next.</summary>

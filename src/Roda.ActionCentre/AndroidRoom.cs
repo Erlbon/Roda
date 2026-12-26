@@ -495,9 +495,11 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>The letter in the circle when an app has no icon (yet).</summary>
-        public static string Letter(AndroidTile app)
+        public static string Letter(AndroidTile app) => Letter(app?.Name ?? app?.Package);
+
+        public static string Letter(string name)
         {
-            string n = (app?.Name ?? app?.Package ?? "").Trim();
+            string n = (name ?? "").Trim();
             return n.Length == 0 ? "?" : char.ToUpper(n[0], CultureInfo.CurrentCulture).ToString();
         }
 

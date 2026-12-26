@@ -4,6 +4,7 @@
 
 using ManagedShell.Common.Logging;
 using OpenLogi.Hid;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -123,7 +124,7 @@ namespace Roda.MenuBarExtensions
             var slider = new Slider
             {
                 Style = (Style)FindResource("SpeedSlider"), Minimum = 0, Maximum = steps.Count - 1, Value = at,
-                IsEnabled = canChange, Margin = new Thickness(0, 0, 10, 0),
+                IsEnabled = canChange, Margin = new Thickness(0, 0, 10, 0), Tag = new[] { AutoTranslate.Text("Slower"), AutoTranslate.Text("Faster") },
             };
             System.Windows.Automation.AutomationProperties.SetName(slider, "Speed");
             slider.ValueChanged += (s, e) =>

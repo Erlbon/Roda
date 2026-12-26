@@ -541,7 +541,7 @@ namespace Roda.MenuBar
             RodaMenu.Items.Clear();
             MenuBoxes.SetOn(RodaMenu, true);
 #if !RODAPE
-            MenuBoxes.SetColumns(RodaMenu, 2);   // the boxes fill two columns under the card, as the Files menu (3022B as changed)
+            MenuBoxes.SetColumns(RodaMenu, 2);   // 2 columns (Roda | Tools) under header card + horizontal power bar at foot
             AddRodaCard();
 #endif
 
@@ -596,45 +596,34 @@ namespace Roda.MenuBar
                     MenuItem menuItem = RodaMenuLine(identifier, command.Label);
                     menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
                     menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(command.Identifier);
-                    // Roda addition (16 Dec 2026, 3242A): grey with the reason beside the label (the Spoke rule)
-                    MenuItem getItem = null;
-                    if (command is IRodaCommandGreyed) getItem = RodaMenuLine(identifier, "");
+                    // Hide uninstalled Spokes from the everyday Roda menu instead of showing a disabled row + duplicate "Get ..." row.
                     Action applyGrey = () =>
                     {
                         string why = (command as IRodaCommandGreyed)?.GreyedReason;
                         menuItem.IsEnabled = why == null;
-                        menuItem.Header = why == null ? command.Label : command.Label + "  (" + why + ")";
-                        if (getItem == null) return;
-                        // 3251A: "Get Spoke-Garrio..." under the greyed line, only where parts can be added (not in RodaPE)
-                        string getId = why == null ? null : ((IRodaCommandGreyed)command).GetPartId;
-                        var part = getId == null || Roda.MenuBar.Spokes.SpokeManager.ReadOnly ? null : Roda.MenuBar.Spokes.SpokeManager.Instance.Find(getId);
-                        getItem.Visibility = part != null ? Visibility.Visible : Visibility.Collapsed;
-                        getItem.Tag = getId;
-                        if (part != null) getItem.Header = string.Format(Roda.Common.Localization.DisplayString.Translate("Get {0}..."), part.ShownName);
+                        menuItem.Header = command.Label;
+                        menuItem.Visibility = why == null && command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
                     };
-                    if (getItem != null) getItem.Click += (_sender, _e) => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(getItem.Tag as string);
                     applyGrey();
                     if (command is INotifyPropertyChanged notifyPropertyChangedCommand)
                     {
                         PropertyChangedEventHandler changeHandler = (_sender, _e) =>
                         {
-                            if (_e.PropertyName == "Label" || _e.PropertyName == "GreyedReason")
+                            if (_e.PropertyName == "Label" || _e.PropertyName == "GreyedReason" || _e.PropertyName == "IsAvailable")
                             {
                                 applyGrey();
-                            }
-                            if (_e.PropertyName == "IsAvailable")
-                            {
-                                menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
                             }
                         };
                         notifyPropertyChangedCommand.PropertyChanged += changeHandler;
                         _commandPropertyChangedHandlers.Add(notifyPropertyChangedCommand, changeHandler);
                     }
                     RodaMenu.Items.Add(menuItem);
-                    if (getItem != null) RodaMenu.Items.Add(getItem);
                 }
             }
 
+#if !RODAPE
+            AddPowerBar();
+#endif
             isRodaMenuInitialized = true;
         }
 

@@ -421,7 +421,7 @@ namespace Roda.Common.Localization
             { "sDesktop_BrowseTitle", "Selecione uma pasta para exibir como sua área de trabalho:"},
             { "sDesktop_CurrentFolder", "Pasta atual:"},
             { "sDesktop_Back", "Voltar"},
-            { "sDesktop_Forward", "Avaçar"},
+            { "sDesktop_Forward", "Avançar"},
             { "sDesktop_Browse", "Escolher pasta"},
             { "sDesktop_Home", "Principal"},
             { "sTaskbar_Empty", "Abrir janelas para vê-las listadas aqui." },

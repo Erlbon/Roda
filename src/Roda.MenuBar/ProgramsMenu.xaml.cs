@@ -891,20 +891,7 @@ namespace Roda.MenuBar
                 return;
             }
 
-            var favourites = Grabber.CategoryList
-                .Where(c => c.Type == AppCategoryType.Standard || c.Type == AppCategoryType.Uncategorized)
-                .SelectMany(c => c);
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string[] words = query.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);   // 879
-            var results = favourites.Concat(_findable)
-                .Where(a => NameMatch.EachWordStartsAWord(a?.Name, words))
-                .Where(a => seen.Add(a.Name + "|" + (a.Target ?? a.Path)))
-                .OrderBy(a => a.IsHelper ? 1 : 0)
-                .ThenBy(a => a.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
-                .ThenByDescending(LaunchCounts.Count)   // 878: the most started first
-                .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Take(MaxResults)
-                .ToList();
+            var results = ProgramList.Find(Grabber.CategoryList, _findable, query, MaxResults);
 
             resultsList.ItemsSource = results;
             txtNoResults.Visibility = results.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

@@ -1,5 +1,6 @@
 // Roda addition (new file). Licensed under the Apache License 2.0.
 using Roda.Clock;
+using Roda.Common;
 using Roda.MenuBarExtensions;
 using System.Collections.Generic;
 using System.Linq;
@@ -988,10 +989,10 @@ namespace Roda.Network.Tests
         [Fact]
         public void A_connection_name_cannot_end_the_elevated_PowerShell_string_early()
         {
-            Assert.Equal("'Home'", NetworkService.PsLiteral("Home"));
-            Assert.Equal("'Owner''s'", NetworkService.PsLiteral("Owner's"));
-            Assert.Equal("'Owner’’s LAN'", NetworkService.PsLiteral("Owner’s LAN"));
-            Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
+            Assert.Equal("'Home'", AdministratorScript.PsLiteral("Home"));
+            Assert.Equal("'Owner''s'", AdministratorScript.PsLiteral("Owner's"));
+            Assert.Equal("'Owner’’s LAN'", AdministratorScript.PsLiteral("Owner’s LAN"));
+            Assert.Equal("'‘‘x‚‚‛‛'", AdministratorScript.PsLiteral("‘x‚‛"));
         }
 
         /// <summary>The bar under a sound (RodaSeekBar) is a slider, so a click, the arrow keys and a screen reader move it. It is drawn as the
@@ -1028,6 +1029,32 @@ namespace Roda.Network.Tests
             RailTrayTests.Find<System.Windows.Controls.Slider>(flyout).RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(
                 System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.Input.Mouse.MouseUpEvent });
             Assert.False(reached);
+        });
+
+        /// <summary>The parts left and right of a slider's block are buttons to a screen reader, and "Slower" and "Faster" are right for the mouse only.</summary>
+        [Fact]
+        public void The_brightness_sliders_say_what_each_side_does() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var flyout = new BrightnessFlyout();
+            object Part(string name) => typeof(BrightnessFlyout).GetField(name, Inside).GetValue(flyout);
+            var screen = (UIElement)typeof(BrightnessFlyout).GetMethod("Row", Inside).Invoke(flyout, new object[] { "Screen 1", 70, new List<string> { "none" } });
+            ((Panel)Part("_rows")).Children.Add(screen);
+            flyout.Measure(new Size(380, 900));
+            flyout.Arrange(new Rect(0, 0, 380, 900));
+
+            static string Sides(Slider slider)
+            {
+                slider.ApplyTemplate();   // the night light's own are folded away while it is off
+                Pump();
+                return string.Join(" / ", UIElementAutomationPeer.CreatePeerForElement(slider).GetChildren()
+                    .Where(part => part.GetAutomationControlType() == AutomationControlType.Button).Select(part => part.GetName()));
+            }
+            Assert.Equal("Darker / Brighter", Sides(RailTrayTests.Find<Slider>(screen)));
+            Assert.Equal("Cooler / Warmer", Sides((Slider)Part("_warmth")));
+            Assert.Equal("Brighter / Darker", Sides((Slider)Part("_dim")));
+            Assert.Equal("Earlier / Later", Sides((Slider)Part("_from")));
+            Assert.Equal("Earlier / Later", Sides((Slider)Part("_to")));
         });
     }
 }
