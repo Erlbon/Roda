@@ -128,15 +128,15 @@ namespace Roda.Common.Mcp
         internal NamedPipeServerStream[] OpenPipes => _open.Keys.ToArray();
 
         /// <summary>The first pipe exists when this returns, so a client that asks at once finds it. It must be the first of its name:
-        /// Roda never joins a pipe another program made under it.</summary>
+        /// Roda never joins a pipe another program made under it. While the name is taken (a moment after a quick off and on, or by
+        /// another program) Listen tries again until it is free.</summary>
         public void Start()
         {
-            NamedPipeServerStream first;
+            NamedPipeServerStream first = null;
             try { first = Create(first: true); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                ShellLogger.Warning($"MCP channel: the pipe {_name} could not be made, so nothing is offered (another program may hold the name): {ex.Message}");
-                return;
+                ShellLogger.Warning($"MCP channel: the pipe {_name} could not be made yet, tried again until it can (another program may hold the name): {ex.Message}");
             }
             Task.Run(() => Listen(first));
         }
@@ -175,17 +175,22 @@ namespace Roda.Common.Mcp
 
         private async Task Listen(NamedPipeServerStream pipe)
         {
+            bool begun = pipe != null;
             while (!_closed)
             {
                 if (pipe == null)
                 {
-                    try { pipe = Create(); }
-                    catch (IOException)   // every instance is in use
+                    try
                     {
-                        await Task.Delay(50);
+                        pipe = Create(first: !begun);
+                        begun = true;
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)   // every instance is in use, or the name is taken
+                    {
+                        await Task.Delay(begun ? 50 : 250);
                         continue;
                     }
-                    catch (Exception ex) when (ex is UnauthorizedAccessException || ex is ObjectDisposedException) { return; }
+                    catch (ObjectDisposedException) { return; }
                 }
                 try { await pipe.WaitForConnectionAsync(_stop.Token); }
                 catch (Exception ex) when (ex is OperationCanceledException || ex is ObjectDisposedException || ex is IOException)

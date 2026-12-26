@@ -222,6 +222,11 @@ namespace Roda.Settings.Tests
                 mark("first answers");
                 Assert.Empty(second.OpenPipes);
                 Assert.Contains("first", McpPipe.Ask(name, "roda_screens").Text);
+
+                first.Dispose();
+                mark("the name is free: the second takes over");
+                Assert.True(SpinWait.SpinUntil(() => second.OpenPipes.Length > 0, 3000));
+                Assert.Contains("second", McpPipe.Ask(name, "roda_screens").Text);
             });
         }
 
