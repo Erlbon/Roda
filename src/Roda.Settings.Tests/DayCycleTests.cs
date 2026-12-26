@@ -521,6 +521,41 @@ namespace Roda.Settings.Tests
             Assert.Equal(Mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
         }
 
+        // The owner picks the very picture that was the wallpaper when the slideshow began: that is a pick once Windows has taken a slide,
+        // for the slideshow and for a wheel ticked under it. While Windows takes no slide, the picture standing is still no pick.
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public async Task Picking_the_picture_the_slideshow_began_over_is_a_pick_once_a_slide_was_taken(bool wheelTicked, bool windowsTakesSlides)
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = wheelTicked, SlideshowFolder = "x" };
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, NoSuchPicture, false);
+            using var service = windows.Start(settings, asShell: false);
+            service.Screens = () => 1;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.SetOnScreens = p => { if (windowsTakesSlides) windows.File = windows.Named = p[0]; };
+
+            settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            await service.SlidesChanging;
+            windows.File = windows.Named = Mine;
+            service.CheckPicked();
+
+            if (windowsTakesSlides)
+            {
+                Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+                Assert.False(settings.WheelWallpaper);
+                Assert.Null(settings.WallpaperBefore);
+                Assert.Equal(Mine, windows.Named);
+            }
+            else
+            {
+                Assert.Equal(RodaSettings.SlideshowType, settings.DesktopBackgroundType);
+            }
+        }
+
         [Fact]
         public async Task A_picture_picked_in_Windows_ends_the_slideshow_and_stays()
         {

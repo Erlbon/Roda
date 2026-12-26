@@ -45,6 +45,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         private string[] _shown;               // what the screens show now
         private string _said;                  // the folder that was last logged as giving nothing, so it is said once and not at every change
         private string _slideBase;             // Windows' picture when the slideshow began
+        private bool _slideTaken;              // Windows has taken one of the slides: from then on _slideBase showing is a pick
         private SlideshowOrder _order;
         private DispatcherTimer _slideTimer;
         private readonly HashSet<string> _slideSet = new(StringComparer.OrdinalIgnoreCase);   // the pictures Roda set in Windows
@@ -54,13 +55,14 @@ namespace Roda.DynamicDesktop.Wallpaper
             && (_slideSet.Contains(picture) || Path.GetFileName(picture) == "TranscodedWallpaper");
 
         // what the slideshow may have left in Windows: a picture it set, one from its folder (Roda was closed and opened since), or the
-        // one Windows showed when it began, while the folder had nothing yet
+        // one Windows showed when it began, until Windows has taken a slide (the folder had nothing yet, or Windows refused it)
         private bool IsShown(string picture) => IsSlide(picture) || DayCycle.IsUnder(picture, _settings.SlideshowFolder)
-            || (!string.IsNullOrEmpty(picture) && DayCycle.SamePath(picture, _slideBase));
+            || (!_slideTaken && !string.IsNullOrEmpty(picture) && DayCycle.SamePath(picture, _slideBase));
 
         private void StartSlides()
         {
             _slideBase = Picture();
+            _slideTaken = false;
             BeginSlides();
         }
 
@@ -129,6 +131,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                 }
                 foreach (string picture in shown.Where(p => p != null)) _slideSet.Add(picture);
                 SetOnScreens(shown);
+                if (IsSlide(Picture())) _slideTaken = true;
             }
             catch (Exception ex)
             {
@@ -189,6 +192,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
             if (!IsSlide(Picture())) _slideSet.Clear();
             _slideBase = null;
+            _slideTaken = false;
         }
 
         private void PutBackBefore()
@@ -215,7 +219,9 @@ namespace Roda.DynamicDesktop.Wallpaper
             Alert("slides:picked", "Roda's slideshow is off: you picked a picture in Windows",
                 $"Windows shows {now}. Roda will not change it.",
                 "Back to the slideshow", () => _settings.DesktopBackgroundType = Settings.SlideshowType);
+            _lastSeen = null;   // so the wheel, if ticked, sees the pick too and goes off with it
             _settings.DesktopBackgroundType = Settings.WindowsBackground;
+            CheckPicked();
         }
     }
 }
