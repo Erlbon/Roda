@@ -58,9 +58,9 @@ namespace Roda.ActionCentre
         public void Stop() => _center.Ended -= OnEnded;
 
         /// <summary>Whether to ask Windows for its list: its store was written since the last time, or a moment ago (the list may come
-        /// after the file), or a minute has passed, or there is no such file to go by.</summary>
+        /// after the file), or ten minutes have passed, or there is no such file to go by.</summary>
         internal static bool MustRead(DateTime written, DateTime writtenThen, DateTime readAt, DateTime now) =>
-            written != writtenThen || now - written < TimeSpan.FromSeconds(5) || now - readAt >= TimeSpan.FromMinutes(1) || written.Year == 1601;   // .NET's time of a missing file
+            written != writtenThen || now - written < TimeSpan.FromSeconds(5) || now - readAt >= TimeSpan.FromMinutes(10) || written.Year == 1601;   // .NET's time of a missing file
 
         /// <summary>What is listed now, each read only the first time; one that could not be read (null) is tried again the next time.</summary>
         internal static List<ToastInfo> ReadNew<T>(Dictionary<uint, ToastInfo> known, IEnumerable<T> listed, Func<T, uint> idOf, Func<T, ToastInfo> read)

@@ -79,7 +79,7 @@ namespace Roda.ActionCentre.Tests
             Assert.False(ToastMirror.MustRead(written, written, read, read.AddSeconds(2)));
             Assert.True(ToastMirror.MustRead(read.AddSeconds(1), written, read, read.AddSeconds(2)));
             Assert.True(ToastMirror.MustRead(written, written, Noon.AddSeconds(1), Noon.AddSeconds(3)));   // just written: once more
-            Assert.True(ToastMirror.MustRead(written, written, read, read.AddMinutes(1)));
+            Assert.True(ToastMirror.MustRead(written, written, read, read.AddMinutes(10)));
             DateTime none = File.GetLastWriteTimeUtc(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
             Assert.True(ToastMirror.MustRead(none, none, read, read.AddSeconds(2)));
         }
