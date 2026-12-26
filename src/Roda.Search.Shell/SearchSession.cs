@@ -614,9 +614,12 @@ namespace Roda.Search.Shell
 
             // 879: every typed word starts a word of the name. 878: names that start with the text first, then the most
             // started (Roda's count plus Windows'), then A to Z.
+            // 1629B: what was picked for these letters before goes first, the latest pick at the top.
+            List<string> picked = SearchPicks.PickedFor(text);
             var found = _programs
                 .Where(app => !string.IsNullOrEmpty(app?.Name) && NameMatch.EachWordStartsAWord(app.Name, words))
-                .OrderBy(app => app.Name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .OrderBy(app => { int at = picked.IndexOf(ProgramSorter.KeyOf(app)); return at < 0 ? int.MaxValue : at; })
+                .ThenBy(app => app.Name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
                 .ThenByDescending(LaunchCounts.Count)
                 .ThenBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Take(_maxPrograms);
@@ -844,6 +847,11 @@ namespace Roda.Search.Shell
             switch (row.Kind)
             {
                 case SearchRowKind.Program:
+                    var picked = (ApplicationInfo)row.Payload;
+                    string typed = _input.Text.Trim();   // before _close, which may empty the field
+                    // only letters that start words of the program's own name are kept, never anything else that was typed
+                    if (NameMatch.EachWordStartsAWord(picked.Name, typed.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)))
+                        SearchPicks.Record(typed, picked);
                     _close();
                     try { _appGrabber.LaunchProgram((ApplicationInfo)row.Payload); }
                     catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not start {row.Title}: {ex.Message}"); }

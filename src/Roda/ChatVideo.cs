@@ -21,6 +21,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.Common.Garrio;
+using Roda.Common.Localization;
 
 namespace Roda
 {
@@ -340,6 +341,9 @@ namespace Roda
             _sound = glyph("Mute", mark(SoundShape), () => SetMuted(!_muted));
             Larger = glyph("Show larger", mark("M1,4 V1 H4 M7,10 H10 V7 M1,1 L4.5,4.5 M10,10 L6.5,6.5"), larger);
             _line = new Slider { Maximum = Math.Max(facts.Seconds, 0.1), IsSnapToTickEnabled = false, IsMoveToPointEnabled = true, SmallChange = 1, LargeChange = 5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 8, 0) };
+            _line.Tag = new[] { DisplayString.sDesktop_Back, DisplayString.sDesktop_Forward };
+            // SpeedSlider is kept with the menus' controls, which the chat window does not load
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
             _line.SetResourceReference(StyleProperty, "SpeedSlider");
             _line.PreviewMouseLeftButtonUp += (s, e) => Dispatcher.BeginInvoke(() => Jump(_line.Value));   // after the slider has let go of the mouse
             // a key or a screen reader's command moves it with no mouse; every jump starts the video's two ffmpeg runs anew, so it waits until the moving stops

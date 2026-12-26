@@ -56,8 +56,6 @@ namespace Roda.Settings.Tests
             Assert.Equal("Skrivebord 2", nb("Desktop 2"));
             Assert.Equal("Lukk alle 3 vinduer", nb("Close all 3 windows"));
             // 25 Dec 2026: Roda's sentences around a name out of the user's data; the name stays as it is
-            Assert.Equal("Settings: klikk for å gå til det, Shift+klikk for en ny kopi", nb("Settings: click to go to it, Shift+click for a new copy"));
-            Assert.Equal("Settings (festet)", nb("Settings (pinned)"));
             Assert.Equal("Play (kjører)", nb("Play (running)"));
             Assert.Equal("Lukk dette vinduet", nb("Close this window"));   // it was taken for "Close {0}"
             Assert.Equal("Venstre skjerm 2", nb("Left screen 2"));

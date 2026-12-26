@@ -437,10 +437,8 @@ namespace Roda
                 pinned = h.Pinned,
                 panel = Rect(h.PanelBounds),
                 strips = h.Strips.Select(r => Rect(r)).ToList(),
-                lines = withLines
-                    ? h.Lines.Select(l => (object)new { name = l.Name, pinned = l.IsPinned, windows = l.Windows.Count }).ToList()
-                    : null,
-                lineCount = h.Lines.Count,
+                favourites = withLines ? h.Favourites.Select(p => p.Name).ToList() : null,
+                favouriteCount = h.Favourites.Count,
             };
         }
 
@@ -586,6 +584,7 @@ namespace Roda
             nameof(Settings.FileManager),
             nameof(Settings.EnableDeveloperTools),
             nameof(Settings.KeepDeveloperChannelOn),
+            nameof(Settings.EnableMcpForUsers),   // 1982C: only the person ticks what AI programs may read
             nameof(Settings.AesopFenestraPath),   // a program Roda would start (card 3406)
         };
 
