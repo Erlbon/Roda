@@ -463,7 +463,8 @@ namespace Roda.FeatureDesktops
             d.Layout = FeatureKinds.DefaultLayout(kind);
             Save();
             SyncWebPages();
-            foreach (IntPtr w in TopWindows()) Guard(w, WindowEvent.Opened);
+            if (d.VirtualDesktop != null) SafetyScan();   // not as opened: Roda would go along with a window that is sent away
+            else foreach (IntPtr w in TopWindows()) Guard(w, WindowEvent.Opened);
             BuildBars();
             Changed?.Invoke(this, EventArgs.Empty);
             ArrangeSoon();

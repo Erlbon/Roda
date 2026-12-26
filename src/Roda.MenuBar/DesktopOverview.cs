@@ -398,8 +398,9 @@ namespace Roda.MenuBar
 
         private static bool Elsewhere(IntPtr h)
         {
-            string device = Screen.FromHandle(h).DeviceName;
-            return ScreenDesktops.Current?.RowFor(device) != null || ScreenRoles.IsFeature(device);
+            Screen screen = Screen.FromHandle(h);
+            // a room on the main screen is one of these desktops itself (2353A)
+            return ScreenDesktops.Current?.RowFor(screen.DeviceName) != null || (!screen.Primary && ScreenRoles.IsFeature(screen.DeviceName));
         }
 
         private Size? PictureOf(IntPtr h, double scale)

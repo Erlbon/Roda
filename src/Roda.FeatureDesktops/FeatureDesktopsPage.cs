@@ -180,7 +180,7 @@ namespace Roda.FeatureDesktops
                 else
                 {
                     _kinds[monitor] = kindNow;
-                    _host.Unmake(monitor);
+                    _host.Unmake(d);
                 }
                 Fill();
             };
