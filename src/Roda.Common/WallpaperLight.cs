@@ -1,5 +1,6 @@
 // Roda addition (25 Dec 2026, 4338A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -44,6 +45,7 @@ namespace Roda.Common
 
         public static bool Of(Brush wallpaper)
         {
+            if (wallpaper is DrawingBrush { Drawing: Drawing slides } && FirstPicture(slides) is { } first) wallpaper = new ImageBrush(first);   // a slideshow: the first screen's picture
             if (wallpaper is SolidColorBrush plain) return Grey(plain.Color.R, plain.Color.G, plain.Color.B) > LightGrey;
             if (!(wallpaper is ImageBrush { ImageSource: BitmapSource picture })) return false;
 
@@ -65,6 +67,13 @@ namespace Roda.Common
             }
             return light > edge * Allowed;
         }
+
+        private static BitmapSource FirstPicture(Drawing drawing) => drawing switch
+        {
+            ImageDrawing { ImageSource: BitmapSource picture } => picture,
+            DrawingGroup group => group.Children.Select(FirstPicture).FirstOrDefault(p => p != null),
+            _ => null,
+        };
 
         private static double Grey(byte r, byte g, byte b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }

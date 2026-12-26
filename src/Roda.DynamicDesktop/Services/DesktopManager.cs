@@ -103,7 +103,10 @@ namespace Roda.DynamicDesktop.Services
             Wheel = new Wallpaper.WheelWallpaperService(_settings, DayClock.Shared, EnvironmentHelper.IsAppRunningAsShell)
             {
                 DrawsItself = () => ShellWindow != null,
+                BackgroundType = () => WallpaperOfThisDesktop?.Kind ?? _settings.DesktopBackgroundType,
                 Draw = path => DesktopWindow?.ShowWheel(),
+                DrawSlides = () => DesktopWindow?.ShowSlides(),
+                FullScreenApp = () => _shellManager.FullScreenHelper.FullScreenApps.Count > 0,
             };
         }
 
@@ -112,6 +115,10 @@ namespace Roda.DynamicDesktop.Services
 
         /// <summary>Roda's wheel wallpaper (1995D 2032); the desktop window asks it for the picture to draw.</summary>
         public Wallpaper.WheelWallpaperService Wheel { get; }
+
+        /// <summary>1852A: the wallpaper of the desktop Windows shows now, or null when it has none of its own (as the shell only: beside
+        /// Explorer Windows keeps each desktop's picture).</summary>
+        public DesktopWallpaper WallpaperOfThisDesktop => ShellWindow == null ? null : _settings.WallpaperOfDesktop(Roda.VirtualDesktops.DesktopService.Instance?.Current?.Id);
 
         // started once Roda's shell window is there (or is known not to come), so it knows who draws the picture
         private void StartWheel()
@@ -559,6 +566,7 @@ namespace Roda.DynamicDesktop.Services
 
         private void ScreensChanged(object sender, WindowManagerEventArgs e)
         {
+            Wheel?.ScreensChanged();
             if (e.Reason == WindowManagerEventReason.DpiChange)
             {
                 // treat dpi change as display change

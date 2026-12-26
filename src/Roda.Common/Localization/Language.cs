@@ -260,7 +260,7 @@ namespace Roda.Common.Localization
             { "sSetup_BarsFollowDay", "Light and dark bars follow the time of day (light 10-16)" },
             { "sSetup_Wallpaper", "Wallpaper" },
             { "sSetup_WheelWallpaper", "Use Roda's wheel as the wallpaper" },
-            { "sSetup_WheelBeside", "The picture changes with the time of day: Roda sets Windows' wallpaper at 04, 10, 16 and 22 o'clock. Your picture now is kept and comes back when you untick this (Roda settings, Desktop)." },
+            { "sSetup_WheelBeside", "The picture changes with the time of day: Roda sets Windows' wallpaper at 04, 10, 16 and 22 o'clock. Your picture now is kept and comes back when you untick this (Roda settings, Wallpaper)." },
             { "sSetup_WheelShell", "The picture changes with the time of day, at 04, 10, 16 and 22 o'clock, fading over a minute. Untick it to keep Windows' wallpaper." },
             { "sSetup_Programs", "Programs" },
             { "sSetup_ProgramsSorted", "Roda sorts your programs into groups in the Programs menu. Right-click a program to move, rename or remove it; a program you install later turns up under \"New\"." },

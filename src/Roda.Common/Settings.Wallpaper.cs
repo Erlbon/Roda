@@ -1,7 +1,7 @@
 namespace Roda.Common
 {
     // Roda addition (7 Dec 2026, 1995D 2032-2039): Roda's wheel wallpaper and its day cycle, in a file of their own.
-    // The settings are on the Desktop page (2036A) until the wallpaper page (1850B) is built.
+    // The settings are on the Wallpaper page (1850B).
     public partial class Settings
     {
         #region Wheel wallpaper and the day cycle
@@ -42,17 +42,78 @@ namespace Roda.Common
             set => Set(ref _wallpaperBefore, value);
         }
 
+        // 1851C: Windows' per-screen pictures as they were, when they differed, kept beside WallpaperBefore (DayCycle.ScreensBeforeText).
+        // A separate setting, so that a Roda from before reads WallpaperBefore as it always did. Only meant with a WallpaperBefore.
+        private string _wallpaperBeforeScreens;
+        public string WallpaperBeforeScreens
+        {
+            get => _wallpaperBeforeScreens;
+            set => Set(ref _wallpaperBeforeScreens, value);
+        }
+
+        // 1851C: each screen has a picture of its own (ScreenPictureChoices). Span is not here: it is still the fit "Span", as before.
+        private bool _pictureEach;
+        public bool PictureEach
+        {
+            get => _pictureEach;
+            set => Set(ref _pictureEach, value);
+        }
+
+        private string _screenPictures;
+        public string ScreenPictures
+        {
+            get => _screenPictures;
+            set => Set(ref _screenPictures, value);
+        }
+
         // 1854A: the DesktopBackgroundType of a solid colour, and of what Windows shows. The colour itself is Windows' own.
         public const string SolidColour = "colorWallpaper", WindowsBackground = "windowsDefaultBackground";
 
-        /// <summary>The wheel is the wallpaper now: it is on, and no solid colour lies over it.</summary>
-        public bool WheelShows(bool asShell) => DayCycle.IsOn(WheelWallpaper, asShell) && DesktopBackgroundType != SolidColour;
+        // 1853A: the DesktopBackgroundType of a slideshow from a folder. Like a solid colour it lies over the wheel, which is kept.
+        public const string SlideshowType = "slideshow";
 
-        /// <summary>Turns the wheel on; a solid colour gives way.</summary>
+        private string _slideshowFolder;
+        public string SlideshowFolder
+        {
+            get => _slideshowFolder;
+            set => Set(ref _slideshowFolder, value);
+        }
+
+        private int _slideshowMinutes = 10;
+        public int SlideshowMinutes
+        {
+            get => _slideshowMinutes;
+            set => Set(ref _slideshowMinutes, System.Math.Max(1, value));
+        }
+
+        private bool _slideshowShuffle;
+        public bool SlideshowShuffle
+        {
+            get => _slideshowShuffle;
+            set => Set(ref _slideshowShuffle, value);
+        }
+
+        // 1852A: the virtual desktops that have a wallpaper of their own (DesktopWallpaperChoices). Null = every desktop uses the main one.
+        private string _desktopWallpapers;
+        public string DesktopWallpapers
+        {
+            get => _desktopWallpapers;
+            set => Set(ref _desktopWallpapers, value);
+        }
+
+        public DesktopWallpaper WallpaperOfDesktop(System.Guid? desktop) => DesktopWallpaperChoices.Get(DesktopWallpapers, desktop);
+
+        /// <summary>The background type shown on a desktop: its own kind, or the main wallpaper's.</summary>
+        public string BackgroundTypeOn(System.Guid? desktop) => WallpaperOfDesktop(desktop)?.Kind ?? DesktopBackgroundType;
+
+        /// <summary>The wheel is the wallpaper now: it is on, and no solid colour or slideshow lies over it.</summary>
+        public bool WheelShows(bool asShell) => DayCycle.IsOn(WheelWallpaper, asShell) && DesktopBackgroundType != SolidColour && DesktopBackgroundType != SlideshowType;
+
+        /// <summary>Turns the wheel on; a solid colour or a slideshow gives way.</summary>
         public void PickWheel()
         {
             WheelWallpaper = true;
-            if (DesktopBackgroundType == SolidColour) DesktopBackgroundType = WindowsBackground;
+            if (DesktopBackgroundType == SolidColour || DesktopBackgroundType == SlideshowType) DesktopBackgroundType = WindowsBackground;
         }
 
         #endregion
