@@ -66,7 +66,7 @@ namespace Roda.FeatureDesktops.Deck
             Build();
 
             // the needles move only while the deck is on the screen (4346A)
-            _needles = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) };
+            _needles = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
             _needles.Tick += (s, e) => Needles();
             _slow = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             _slow.Tick += (s, e) => Refresh();

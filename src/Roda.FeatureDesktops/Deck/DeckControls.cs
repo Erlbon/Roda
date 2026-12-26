@@ -932,6 +932,8 @@ namespace Roda.FeatureDesktops.Deck
     {
         private double _needle;
         private readonly string _side;
+        private DrawingGroup _face;
+        private double _faceDpi;
 
         public Meter(string side)
         {
@@ -945,76 +947,99 @@ namespace Roda.FeatureDesktops.Deck
         {
             // the ear hears ratios: a quiet passage still moves the needle
             double target = level <= 0.001 ? 0 : Math.Clamp(1 + Math.Log10(level) / 2, 0, 1);
-            double next = target > _needle ? _needle + (target - _needle) * 0.6 : _needle + (target - _needle) * 0.15;
-            if (Math.Abs(next - _needle) < 0.002) return;
+            double next = target > _needle ? _needle + (target - _needle) * 0.62 : _needle + (target - _needle) * 0.14;
+            if (target == 0 && next < 0.003) next = 0;
+            if (Math.Abs(next - _needle) < 0.0015 && (next != 0 || _needle == 0)) return;
             _needle = next;
             InvalidateVisual();
+        }
+
+        private DrawingGroup Face()
+        {
+            double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            if (_face != null && _faceDpi == dpi) return _face;
+            _faceDpi = dpi;
+            double w = Width, h = Height;
+            var group = new DrawingGroup();
+            using (DrawingContext dc = group.Open())
+            {
+                // soft cyan light spill onto the blackout glass surround
+                dc.DrawRoundedRectangle(DeckPaint.Solid("#2634D4FF"), null, new Rect(-2.5, -2.5, w + 5, h + 5), 4, 4);
+                // recessed dark frame
+                var faceRect = new Rect(1, 1, w - 2, h - 2);
+                dc.DrawRoundedRectangle(DeckPaint.Solid("#040709"), DeckPaint.Pen("#2E3E48", 0.9), new Rect(0, 0, w, h), 2.5, 2.5);
+
+                // backlit cyan-ice lamp glow
+                var glow = new RadialGradientBrush
+                {
+                    Center = new Point(0.5, 0.34),
+                    GradientOrigin = new Point(0.5, 0.24),
+                    RadiusX = 0.78,
+                    RadiusY = 0.88,
+                };
+                glow.GradientStops.Add(new GradientStop(Color.FromRgb(0xB4, 0xF8, 0xFF), 0));
+                glow.GradientStops.Add(new GradientStop(Color.FromRgb(0x60, 0xDF, 0xFA), 0.45));
+                glow.GradientStops.Add(new GradientStop(Color.FromRgb(0x28, 0xB4, 0xDF), 0.84));
+                glow.GradientStops.Add(new GradientStop(Color.FromRgb(0x13, 0x7E, 0xA8), 1));
+                glow.Freeze();
+                dc.DrawRoundedRectangle(glow, null, faceRect, 1.5, 1.5);
+
+                dc.PushClip(new RectangleGeometry(faceRect, 1.5, 1.5));
+
+                // subtle recessed top & side shadow inside the meter window
+                dc.DrawRectangle(DeckPaint.Gradient(90, ("#48001A28", 0), ("#00001A28", 1)), null, new Rect(faceRect.Left, faceRect.Top, faceRect.Width, 9));
+                dc.DrawRectangle(DeckPaint.Gradient(0, ("#32001A28", 0), ("#00001A28", 0.12), ("#00001A28", 0.88), ("#32001A28", 1)), null, faceRect);
+
+                var pivot = new Point(w / 2, h + 26);
+                double arcR = h - 7;
+                const double startDeg = -41, endDeg = 41, zeroFrac = 0.72;
+                double zeroDeg = startDeg + (endDeg - startDeg) * zeroFrac;
+
+                // curved normal arc (-20 to 0 dB) and bold crimson peak arc (0 to +3 dB)
+                DrawArc(dc, pivot, arcR, startDeg, zeroDeg, DeckPaint.Pen("#072D3F", 1.2));
+                DrawArc(dc, pivot, arcR + 0.6, zeroDeg, endDeg, DeckPaint.Pen("#C62024", 2.6));
+
+                // graduated dB ticks along the arc
+                var normTick = DeckPaint.Pen("#072D3F", 1.0);
+                var majorTick = DeckPaint.Pen("#052230", 1.3);
+                var redTick = DeckPaint.Pen("#C62024", 1.2);
+                int steps = 14;
+                for (int i = 0; i <= steps; i++)
+                {
+                    double frac = (double)i / steps;
+                    double a = (startDeg + (endDeg - startDeg) * frac) * Math.PI / 180;
+                    var dir = new Vector(Math.Sin(a), -Math.Cos(a));
+                    bool isRed = frac > zeroFrac - 0.01;
+                    bool major = i == 0 || i == 5 || i == 10 || i == steps;
+                    double inner = arcR - (major ? 3.5 : 2.0);
+                    double outer = arcR + (major ? 4.2 : 2.6);
+                    dc.DrawLine(isRed ? redTick : (major ? majorTick : normTick), pivot + dir * inner, pivot + dir * outer);
+                }
+
+                // crisp VU scale markings positioned cleanly above the arc with zero tick collision
+                var inkBrush = DeckPaint.Solid("#06293A");
+                var redBrush = DeckPaint.Solid("#B8181D");
+                DeckPaint.Text(dc, this, "-20", RodaFonts.SmallSize, inkBrush, new Point(6, 15), 26, TextAlignment.Left, bold: true);
+                DeckPaint.Text(dc, this, "0", RodaFonts.SmallSize, inkBrush, new Point(w * 0.69, 9), 16, TextAlignment.Center, bold: true);
+                DeckPaint.Text(dc, this, "+3", RodaFonts.SmallSize, redBrush, new Point(w - 6, 15), 22, TextAlignment.Right, bold: true);
+                DeckPaint.Text(dc, this, _side, RodaFonts.SmallSize, inkBrush, new Point(w / 2, h - 22), 36, TextAlignment.Center, bold: true);
+                dc.Pop();
+            }
+            group.Freeze();
+            return _face = group;
         }
 
         protected override void OnRender(DrawingContext dc)
         {
             double w = Width, h = Height;
-            // soft cyan light spill onto the blackout glass surround
-            dc.DrawRoundedRectangle(DeckPaint.Solid("#2634D4FF"), null, new Rect(-2.5, -2.5, w + 5, h + 5), 4, 4);
-            // recessed dark frame
+            dc.DrawDrawing(Face());
+
             var faceRect = new Rect(1, 1, w - 2, h - 2);
-            dc.DrawRoundedRectangle(DeckPaint.Solid("#040709"), DeckPaint.Pen("#2E3E48", 0.9), new Rect(0, 0, w, h), 2.5, 2.5);
-
-            // backlit cyan-ice lamp glow
-            var glow = new RadialGradientBrush
-            {
-                Center = new Point(0.5, 0.34),
-                GradientOrigin = new Point(0.5, 0.24),
-                RadiusX = 0.78,
-                RadiusY = 0.88,
-            };
-            glow.GradientStops.Add(new GradientStop(Color.FromRgb(0xB4, 0xF8, 0xFF), 0));
-            glow.GradientStops.Add(new GradientStop(Color.FromRgb(0x60, 0xDF, 0xFA), 0.45));
-            glow.GradientStops.Add(new GradientStop(Color.FromRgb(0x28, 0xB4, 0xDF), 0.84));
-            glow.GradientStops.Add(new GradientStop(Color.FromRgb(0x13, 0x7E, 0xA8), 1));
-            dc.DrawRoundedRectangle(glow, null, faceRect, 1.5, 1.5);
-
             dc.PushClip(new RectangleGeometry(faceRect, 1.5, 1.5));
-
-            // subtle recessed top & side shadow inside the meter window
-            dc.DrawRectangle(DeckPaint.Gradient(90, ("#48001A28", 0), ("#00001A28", 1)), null, new Rect(faceRect.Left, faceRect.Top, faceRect.Width, 9));
-            dc.DrawRectangle(DeckPaint.Gradient(0, ("#32001A28", 0), ("#00001A28", 0.12), ("#00001A28", 0.88), ("#32001A28", 1)), null, faceRect);
 
             var pivot = new Point(w / 2, h + 26);
             double arcR = h - 7;
-            const double startDeg = -41, endDeg = 41, zeroFrac = 0.72;
-            double zeroDeg = startDeg + (endDeg - startDeg) * zeroFrac;
-
-            // curved normal arc (-20 to 0 dB) and bold crimson peak arc (0 to +3 dB)
-            DrawArc(dc, pivot, arcR, startDeg, zeroDeg, DeckPaint.Pen("#072D3F", 1.2));
-            DrawArc(dc, pivot, arcR + 0.6, zeroDeg, endDeg, DeckPaint.Pen("#C62024", 2.6));
-
-            // graduated dB ticks along the arc
-            var normTick = DeckPaint.Pen("#072D3F", 1.0);
-            var majorTick = DeckPaint.Pen("#052230", 1.3);
-            var redTick = DeckPaint.Pen("#C62024", 1.2);
-            int steps = 14;
-            for (int i = 0; i <= steps; i++)
-            {
-                double frac = (double)i / steps;
-                double a = (startDeg + (endDeg - startDeg) * frac) * Math.PI / 180;
-                var dir = new Vector(Math.Sin(a), -Math.Cos(a));
-                bool isRed = frac > zeroFrac - 0.01;
-                bool major = i == 0 || i == 5 || i == 10 || i == steps;
-                double inner = arcR - (major ? 3.5 : 2.0);
-                double outer = arcR + (major ? 4.2 : 2.6);
-                dc.DrawLine(isRed ? redTick : (major ? majorTick : normTick), pivot + dir * inner, pivot + dir * outer);
-            }
-
-            // crisp VU scale markings positioned cleanly above the arc with zero tick collision
-            var inkBrush = DeckPaint.Solid("#06293A");
-            var redBrush = DeckPaint.Solid("#B8181D");
-            DeckPaint.Text(dc, this, "-20", RodaFonts.SmallSize, inkBrush, new Point(6, 15), 26, TextAlignment.Left, bold: true);
-            DeckPaint.Text(dc, this, "0", RodaFonts.SmallSize, inkBrush, new Point(w * 0.69, 9), 16, TextAlignment.Center, bold: true);
-            DeckPaint.Text(dc, this, "+3", RodaFonts.SmallSize, redBrush, new Point(w - 6, 15), 22, TextAlignment.Right, bold: true);
-
-            // channel badge cleanly above the pivot cap
-            DeckPaint.Text(dc, this, _side, RodaFonts.SmallSize, inkBrush, new Point(w / 2, h - 22), 36, TextAlignment.Center, bold: true);
+            const double startDeg = -41, endDeg = 41;
 
             // needle with soft drop shadow on the backlit card
             double needleDeg = startDeg + (endDeg - startDeg) * _needle;
@@ -1023,11 +1048,9 @@ namespace Roda.FeatureDesktops.Deck
             var perp = new Vector(-way.Y, way.X);
             Point tip = pivot + way * (arcR + 3.2);
 
-            // shadow
             var shadowOffset = new Vector(1.6, 1.4);
             dc.DrawLine(DeckPaint.Pen("#32001824", 2.0), pivot + shadowOffset, tip + shadowOffset);
 
-            // tapered dark needle
             var needleGeo = new StreamGeometry();
             using (StreamGeometryContext ctx = needleGeo.Open())
             {
