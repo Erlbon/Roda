@@ -38,6 +38,9 @@ namespace Roda.Common.Spokes
         public GitHubRelease Release { get; init; }
         /// <summary>The release's file for the part (the entry's asset); null when the release has none.</summary>
         public ReleaseFile File { get; init; }
+        /// <summary>The release's file with its own .NET, for when the .NET the Spokes share cannot be fetched; null when
+        /// <see cref="File"/> does not need that.</summary>
+        public ReleaseFile FullFile { get; init; }
         /// <summary>2626A: false when the release's part.json says it does not fit this Roda.</summary>
         public bool Fits { get; init; } = true;
         public bool NewerRodaFits { get; init; }
@@ -176,6 +179,7 @@ namespace Roda.Common.Spokes
             {
                 Release = before.Release,
                 File = before.File,
+                FullFile = before.FullFile,
                 Fits = before.Fits,
                 NewerRodaFits = before.NewerRodaFits,
                 Error = now.Error,
@@ -339,6 +343,77 @@ namespace Roda.Common.Spokes
             File.Delete(copy);
         }
 
+        /// <summary>
+        /// Puts .NET's checked zips in its folder, each version beside those already there, so a running Spoke keeps its
+        /// files and one started later takes the newest. Older versions with the same first number go when nothing runs
+        /// on them. <paramref name="mustHave"/> goes in last: without it the part counts as not there.
+        /// </summary>
+        public static void UnpackDotNet(IEnumerable<string> zips, string target, string mustHave)
+        {
+            Directory.CreateDirectory(target);
+            string unpack = System.IO.Path.Combine(target, ".new-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            try
+            {
+                foreach (string zip in zips) ZipFile.ExtractToDirectory(zip, unpack, overwriteFiles: true);
+                if (!File.Exists(System.IO.Path.Combine(unpack, mustHave))) throw new InvalidDataException($"the package has no {mustHave}");
+                foreach (string from in VersionFolders(unpack))
+                {
+                    string to = System.IO.Path.Combine(target, System.IO.Path.GetRelativePath(unpack, from));
+                    if (Directory.Exists(to)) FillIn(from, to);   // what an interrupted removal left
+                    else
+                    {
+                        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(to));
+                        MoveEntry(from, to);
+                    }
+                    RemoveOlder(to);
+                }
+                foreach (string file in Directory.GetFiles(unpack).OrderBy(f => System.IO.Path.GetFileName(f) == mustHave))
+                    File.Move(file, System.IO.Path.Combine(target, System.IO.Path.GetFileName(file)), overwrite: true);
+            }
+            finally
+            {
+                if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
+            }
+        }
+
+        // host\fxr\10.0.16, shared\Microsoft.NETCore.App\10.0.16, ...
+        private static IEnumerable<string> VersionFolders(string root) =>
+            new[] { "host", "shared" }.Select(d => System.IO.Path.Combine(root, d)).Where(Directory.Exists)
+                .SelectMany(Directory.GetDirectories).SelectMany(Directory.GetDirectories);
+
+        private static void FillIn(string from, string to)
+        {
+            foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
+                string there = System.IO.Path.Combine(to, System.IO.Path.GetRelativePath(from, file));
+                if (File.Exists(there) && new FileInfo(there).Length == new FileInfo(file).Length) continue;
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(there));
+                File.Move(file, there, overwrite: true);
+            }
+        }
+
+        private static void RemoveOlder(string kept)
+        {
+            if (!Version.TryParse(System.IO.Path.GetFileName(kept), out var version)) return;
+            foreach (string folder in Directory.GetDirectories(System.IO.Path.GetDirectoryName(kept)))
+            {
+                if (!Version.TryParse(System.IO.Path.GetFileName(folder), out var other) || other.Major != version.Major || other >= version) continue;
+                try
+                {
+                    DeleteUnused(folder);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }   // the next update tries again
+            }
+        }
+
+        // Throws, with nothing deleted, while a program runs from the folder: its files cannot be opened for writing, though
+        // Windows lets the folder be renamed.
+        private static void DeleteUnused(string folder)
+        {
+            foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories)) File.OpenWrite(file).Dispose();
+            Directory.Delete(folder, true);
+        }
+
         private static void MoveEntry(string from, string to)
         {
             // a folder cannot be renamed while another program still reads a file just unpacked into it (21 Dec 2026)
@@ -411,9 +486,7 @@ namespace Roda.Common.Spokes
             {
                 try
                 {
-                    // the files of a running program cannot be opened for writing; found out before the others are gone (26 Dec 2026)
-                    foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories)) File.OpenWrite(file).Dispose();
-                    Directory.Delete(folder, true);
+                    DeleteUnused(folder);
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {

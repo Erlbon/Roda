@@ -148,6 +148,7 @@
       "about": "Roda's remote desktop and machine viewer: opens each VNC, QEMU and remote session in a Roda window of its own.",
       "repository": "Erlbon/Spoke-Quadrum",
       "asset": "Spoke-Quadrum-*-win-x64.zip",
+      "shared": "Spoke-Quadrum-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Quadrum",
       "check": "Quadrum.exe",
       "licence": "Apache-2.0; carries MIT code from OpenUU and MarcusW.VncClient",
@@ -426,6 +427,24 @@
       "opens": true,
       "needs": "imagemagick",
       "licence": "Apache-2.0, like Roda; carries the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)"
+    },
+    {
+      "id": "dotnet",
+      "name": ".NET",
+      "kind": "program",
+      "about": "What the Spokes written for .NET run on: one copy that they share, straight from Microsoft.",
+      "repository": "dotnet/dotnet",
+      "version": "10.0.16",
+      "packages": [
+        { "url": "https://builds.dotnet.microsoft.com/dotnet/Runtime/10.0.16/dotnet-runtime-10.0.16-win-x64.zip", "size": 36983775,
+          "sha512": "49d59abed15d08c1369a9b8b4441dc472ef95a915d38c0c1090d0b2d6b5fa9e430cf4e6a410629afeab54dac4b3b0d102ebcdc07ae3930f5954dcf8fe0c30858" },
+        { "url": "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.16/windowsdesktop-runtime-10.0.16-win-x64.zip", "size": 39173088,
+          "sha512": "081637c3a6da892d79d44b7590bbfb5d773788999b91b56dc3a944bc292f5c52a158861b3d71f685037702604aec89e48b2d938407d44b582eb80513de361a76" }
+      ],
+      "folder": "programs:Spoke-DotNet",
+      "check": "dotnet.exe",
+      "licence": "MIT, by Microsoft and the .NET contributors; Roda never ships this copy",
+      "neededBy": "Spokes that share it; it comes with the first of them"
     }
   ]
 }

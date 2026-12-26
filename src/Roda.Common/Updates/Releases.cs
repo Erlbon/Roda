@@ -245,6 +245,17 @@ namespace Roda.Common.Updates
             Assets = new[] { new ReleaseFile { Name = Uri.UnescapeDataString(new Uri(url).Segments.Last()), Size = size, Url = url, Sha256 = sha256 } },
         };
 
+        /// <summary>The "release" of a part whose zips the list itself names (.NET): the list's version, and each zip with
+        /// the list's SHA-512 as its fingerprint.</summary>
+        public static GitHubRelease Listed(string repository, string version, IEnumerable<Roda.Common.Spokes.PartPackage> packages) => new GitHubRelease
+        {
+            Repository = repository,
+            Tag = version,
+            Version = UpdateRules.ParsePartVersion(version),
+            Pinned = true,
+            Assets = packages.Select(p => new ReleaseFile { Name = PinnedName(p.Url), Size = p.Size, Url = p.Url, Sha512 = p.Sha512 }).ToList(),
+        };
+
         /// <summary>
         /// 2319A, 2627A: a downloaded file may be used only if its fingerprint is the one in the release's SHA256SUMS,
         /// and also the one GitHub shows when GitHub shows one. Returns null when it may be used, else the reason.

@@ -217,6 +217,28 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void The_shared_NET_comes_from_Microsoft_and_a_part_with_an_unchecked_zip_is_left_out()
+        {
+            var net = SpokeList.BuiltInList().Single(p => p.Id == SpokeList.DotNetId);
+            var release = ReleaseRules.Listed(net.Repository, net.PinnedVersion, net.Packages);
+            Assert.Equal(new[] { $"dotnet-runtime-{net.PinnedVersion}-win-x64.zip", $"windowsdesktop-runtime-{net.PinnedVersion}-win-x64.zip" }, release.Assets.Select(a => a.Name));
+            Assert.All(release.Assets, a => Assert.StartsWith("https://builds.dotnet.microsoft.com/", a.Url));
+
+            static string Net(string sha) => "{\"id\":\"dotnet\",\"name\":\".NET\",\"kind\":\"program\",\"repository\":\"dotnet/dotnet\",\"version\":\"10.0.16\"," +
+                "\"folder\":\"programs:Spoke-DotNet\",\"check\":\"dotnet.exe\",\"packages\":[{\"url\":\"https://x/a.zip\",\"size\":1,\"sha512\":\"" + sha + "\"}]}";
+            Assert.Single(SpokeList.Parse(List(Net(new string('a', 128)))));
+            Assert.Empty(SpokeList.Parse(List(Net(new string('a', 64)))));
+        }
+
+        [Fact]
+        public void The_small_file_of_a_Spoke_is_never_taken_by_a_Roda_that_does_not_know_the_shared_NET()
+        {
+            var sharing = SpokeList.BuiltInList().Where(p => p.Shared != null).ToList();
+            Assert.NotEmpty(sharing);
+            Assert.All(sharing, p => Assert.False(ReleaseRules.NameFits(p.Shared.Replace("*", "1.2.3"), p.Asset)));
+        }
+
+        [Fact]
         public void The_setup_runs_silently_with_no_optional_tasks_into_the_part_folder()
         {
             string args = PartFiles.SetupArguments(@"C:\Roda\Dossier");
@@ -229,7 +251,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "imagemagick", "imaguncula" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "imagemagick", "imaguncula", "dotnet" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -644,6 +666,42 @@ namespace Roda.Settings.Tests
             Assert.False(File.Exists(Path.Combine(target, "old.jpg")));
             Assert.Empty(Directory.GetDirectories(target));
             Assert.True(PartFiles.IsThere(target, "wallpapers.json"));
+        }
+
+        private string DotNetZip(string version) => Zip($"net-{version}.zip", ("dotnet.exe", version), ($"host/fxr/{version}/hostfxr.dll", "fxr"),
+            ($"shared/Microsoft.NETCore.App/{version}/coreclr.dll", "clr"), ($"shared/Microsoft.NETCore.App/{version}/System.dll", "sys"));
+
+        [Fact]
+        public void A_newer_shared_NET_goes_beside_one_that_a_Spoke_runs_on_and_replaces_it_when_nothing_does()
+        {
+            string target = Path.Combine(_dir, "DotNet"), apps = Path.Combine(target, "shared", "Microsoft.NETCore.App");
+            PartFiles.UnpackDotNet(new[] { DotNetZip("10.0.16"), Zip("desk.zip", ("LICENSE.txt", "MIT"), ("shared/Microsoft.WindowsDesktop.App/10.0.16/wpf.dll", "wpf")) }, target, "dotnet.exe");
+            Assert.True(File.Exists(Path.Combine(target, "shared", "Microsoft.WindowsDesktop.App", "10.0.16", "wpf.dll")));
+
+            // a real library, loaded as a running Spoke has it: Windows would let its folder be renamed
+            string runsOn = Path.Combine(apps, "10.0.16", "coreclr.dll");
+            File.Copy(Path.Combine(Environment.SystemDirectory, "version.dll"), runsOn, overwrite: true);
+            IntPtr loaded = System.Runtime.InteropServices.NativeLibrary.Load(runsOn);
+            try { PartFiles.UnpackDotNet(new[] { DotNetZip("10.0.17") }, target, "dotnet.exe"); }
+            finally { System.Runtime.InteropServices.NativeLibrary.Free(loaded); }
+            Assert.Equal(new[] { "10.0.16", "10.0.17" }, Directory.GetDirectories(apps).Select(Path.GetFileName).Order());
+            Assert.Equal(2, Directory.GetFiles(Path.Combine(apps, "10.0.16")).Length);   // whole: the Spoke still loads from it
+
+            PartFiles.UnpackDotNet(new[] { DotNetZip("10.0.18") }, target, "dotnet.exe");
+            Assert.Equal(new[] { "10.0.18" }, Directory.GetDirectories(apps).Select(Path.GetFileName));
+        }
+
+        [Fact]
+        public void The_shared_NET_put_back_after_a_broken_off_removal_is_whole()
+        {
+            string target = Path.Combine(_dir, "DotNet"), system = Path.Combine(target, "shared", "Microsoft.NETCore.App", "10.0.16", "System.dll");
+            string zip = DotNetZip("10.0.16");
+            PartFiles.UnpackDotNet(new[] { zip }, target, "dotnet.exe");
+            File.Delete(Path.Combine(target, "dotnet.exe"));
+            File.Delete(system);
+            PartFiles.UnpackDotNet(new[] { zip }, target, "dotnet.exe");
+            Assert.True(File.Exists(system));
+            Assert.True(PartFiles.IsThere(target, "dotnet.exe"));
         }
 
         [Fact]
