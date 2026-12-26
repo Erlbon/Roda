@@ -189,11 +189,11 @@ namespace Roda.Updates
                 if (parts.Count > 0)
                 {
                     body += "\n\n" + string.Format(DisplayString.Translate("Also updating {0} part(s): {1}"),
-                        parts.Count, string.Join(", ", parts.Select(p => p.ShownName)));
+                        parts.Count, string.Join(", ", parts.Select(p => p.ShownName))) + SettingsUI.dotNetToo(parts);
                 }
                 _notes.Text = body;
                 _status.Text = string.Format(DisplayString.Translate("Download size: {0}"),
-                    UpdateRules.SizeText(roda.Setup.Size + parts.Sum(p => manager.StateOf(p).Size)));
+                    UpdateRules.SizeText(roda.Setup.Size + parts.Sum(p => manager.StateOf(p).Size) + manager.DotNetWith(parts)));
                 _btnPrimary.Content = DisplayString.Translate("Update & restart");
             }
             else if (parts.Count > 0)
@@ -201,13 +201,13 @@ namespace Roda.Updates
                 _title.Text = parts.Count == 1
                     ? DisplayString.Translate("An update for a part is ready")
                     : string.Format(DisplayString.Translate("Updates for {0} parts are ready"), parts.Count);
-                _notes.Text = string.Join("\n", parts.Select(p =>
+                _notes.Text = (string.Join("\n", parts.Select(p =>
                 {
                     var s = manager.StateOf(p);
                     return $"• {p.ShownName}: {s.Installed} → {s.Available} ({UpdateRules.SizeText(s.Size)})";
-                }));
+                })) + "\n" + SettingsUI.dotNetToo(parts).Trim()).TrimEnd();
                 _status.Text = string.Format(DisplayString.Translate("Download size: {0}"),
-                    UpdateRules.SizeText(parts.Sum(p => manager.StateOf(p).Size)));
+                    UpdateRules.SizeText(parts.Sum(p => manager.StateOf(p).Size) + manager.DotNetWith(parts)));
                 _btnPrimary.Content = DisplayString.Translate("Update parts");
             }
             else
