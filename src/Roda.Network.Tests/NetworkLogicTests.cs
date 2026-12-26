@@ -1030,5 +1030,31 @@ namespace Roda.Network.Tests
                 System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.Input.Mouse.MouseUpEvent });
             Assert.False(reached);
         });
+
+        /// <summary>The parts left and right of a slider's block are buttons to a screen reader, and "Slower" and "Faster" are right for the mouse only.</summary>
+        [Fact]
+        public void The_brightness_sliders_say_what_each_side_does() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var flyout = new BrightnessFlyout();
+            object Part(string name) => typeof(BrightnessFlyout).GetField(name, Inside).GetValue(flyout);
+            var screen = (UIElement)typeof(BrightnessFlyout).GetMethod("Row", Inside).Invoke(flyout, new object[] { "Screen 1", 70, new List<string> { "none" } });
+            ((Panel)Part("_rows")).Children.Add(screen);
+            flyout.Measure(new Size(380, 900));
+            flyout.Arrange(new Rect(0, 0, 380, 900));
+
+            static string Sides(Slider slider)
+            {
+                slider.ApplyTemplate();   // the night light's own are folded away while it is off
+                Pump();
+                return string.Join(" / ", UIElementAutomationPeer.CreatePeerForElement(slider).GetChildren()
+                    .Where(part => part.GetAutomationControlType() == AutomationControlType.Button).Select(part => part.GetName()));
+            }
+            Assert.Equal("Darker / Brighter", Sides(RailTrayTests.Find<Slider>(screen)));
+            Assert.Equal("Cooler / Warmer", Sides((Slider)Part("_warmth")));
+            Assert.Equal("Brighter / Darker", Sides((Slider)Part("_dim")));
+            Assert.Equal("Earlier / Later", Sides((Slider)Part("_from")));
+            Assert.Equal("Earlier / Later", Sides((Slider)Part("_to")));
+        });
     }
 }
