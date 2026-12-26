@@ -54,7 +54,7 @@ namespace Roda.Settings.Tests
         {
             int drawings = 0;
             var light = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
-            using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("", 40, 40) { WindowStyle = unchecked((int)0x80000000) }) { RootVisual = light };   // a popup that is never shown
+            using var source = NeverShown(light);
             Dispatcher.CurrentDispatcher.Hooks.OperationCompleted += (s, e) => { if (e.Operation.Priority == DispatcherPriority.Render) drawings++; };
             var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(1)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
             object clock = null;
@@ -72,6 +72,35 @@ namespace Roda.Settings.Tests
             Assert.Equal(1.0, light.Opacity);
             GC.KeepAlive(clock);
         });
+
+        [Fact]
+        public void Two_lights_with_the_same_blink_blink_in_step_and_one_goes_on_when_the_other_is_put_out() => OnSta(() =>
+        {
+            var clocks = new HashSet<object>();
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(1)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+            blink.CurrentTimeInvalidated += (s, e) => clocks.Add(s);
+            var sent = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
+            var received = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
+            using var source = NeverShown(new System.Windows.Controls.StackPanel { Children = { sent, received } });
+            void Until(Func<bool> so) { var asked = System.Diagnostics.Stopwatch.StartNew(); while (!so() && asked.ElapsedMilliseconds < 15000) Wait(50); Assert.True(so()); }
+            void Blink(UIElement light, bool on) => Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, on ? blink : null);
+
+            Blink(sent, true);
+            Until(() => sent.Opacity < 0.9);
+            Blink(received, true);
+            Until(() => received.Opacity < 0.9);
+            Assert.Single(clocks);
+            Assert.Equal(sent.Opacity, received.Opacity);
+
+            Blink(sent, false);
+            Assert.Equal(1.0, sent.Opacity);
+            double then = received.Opacity;
+            Until(() => received.Opacity != then);
+            Blink(received, false);
+        });
+
+        private static System.Windows.Interop.HwndSource NeverShown(Visual root) =>
+            new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("", 40, 40) { WindowStyle = unchecked((int)0x80000000) }) { RootVisual = root };   // a popup
 
         private static void Wait(int ms)
         {
