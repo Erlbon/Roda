@@ -107,6 +107,11 @@ namespace Roda.Common
             return string.Compare(aName ?? "", bName ?? "", StringComparison.CurrentCultureIgnoreCase);
         }
 
+        /// <summary>The speaker a program's line names (4360A): the chosen one, or the one it plays on when the program itself
+        /// went to another than the default; null when it follows the default.</summary>
+        public static string SpeakerShown(string chosen, bool active, string playsOn, string defaultId) =>
+            chosen ?? (active && playsOn != defaultId ? playsOn : null);
+
         /// <summary>The name to show for a program: the session's own display name if it is plain text, else the name
         /// found from the program (<paramref name="fallback"/>). Windows gives some names as resource references
         /// ("@%SystemRoot%\...,-100") that are no name at all.</summary>

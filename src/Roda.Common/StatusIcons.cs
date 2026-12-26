@@ -40,6 +40,10 @@ namespace Roda.Common
         /// <summary>A terminal window with its prompt: the developer channel is on.</summary>
         public const string Terminal = "M4 5h16v14H4z M8 9l3 3-3 3 M13 15h3";
 
+        /// <summary>4363A: a microphone on its foot, and the same with a stroke across it.</summary>
+        public static string MicrophonePath(bool muted) => Microphone + (muted ? " M4 4l16 16" : "");
+        private const string Microphone = "M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z M5.5 11.5a6.5 6.5 0 0 0 13 0 M12 18v3 M8.5 21h7";
+
         /// <summary>A magnifying glass: a ring and a handle.</summary>
         public const string Search = "M11.1 4.6a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M16.1 16.1l5 5";
 

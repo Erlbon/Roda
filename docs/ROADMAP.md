@@ -465,7 +465,7 @@ Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
 | 1852 (tint) | Wallpaper tinted in a colour | - | Not built | Not found | "Later" |
 | 1882B | Windows' accent colour as Roda's highlight | - | Not built | Read only (gap analysis) | "Later" |
 | 1983A | AI agent working inside a machine | - | Not built | Not found | "After that window (step 2 of 1942A)" |
-| 1971B | Sound device per feature desktop | - | Not built | Not found | "Until then, Windows' own setting" |
+| 1971B | Sound device per feature desktop | - | Not built | Not found | "Until then, the speaker under each program's name" (4362A) |
 | 2158C | Local music and video player | - | Not built | Not found | "comes later, tried first with the Pluteus player" |
 | (none) | Screen recording; sound recording | - | Not built | Not found | "Later" |
 | (none) | SoMe room (named in 2530A) | - | Not built | SoMe is a window (3240A, `OpenSomeRoomCommand.cs`), not a room | "Ask again when this list is planned" |
@@ -1702,6 +1702,13 @@ per-program volume, a 2 s polling timer, the popup stale while open, two differe
 | 2706A | No Roda on-screen display for now; wait for the logon-shell VM round to show whether Windows' own volume pop-up is missing | decided, not built (waits for the VM round) |
 | 2707A | The master is the stepped edge with a needle (12 steps); each program is a stepped line (8 segments, 6 px) with its needle shown when pointed at | built |
 | 2708A | A volume meter in both the stepped edge and the stepped lines, on the master and on every program that makes sound; it runs only while the popup is open | built |
+| 4360A | Under a program's name stands the speaker it plays on; a click opens the choice (before, only a click on the name did, and nothing said so). Its own speaker is darker and bolder than the default. Not shown when the PC has one speaker | built |
+| 4361A | A program whose own speaker is not connected plays on the default one, and the popup says so, with "Stay on (the default speaker)" to make it last. The same place says when Windows refuses to move a program | built; not tried with a real cable |
+| 4362A | A speaker for a whole room (1971B) stays later | later |
+| 4363A | The microphone under the speaker: a button that mutes it (also the one Windows keeps for calls), and a list to choose another. Hidden when the PC has none | built |
+
+The four answers above are from 26 Dec 2026, after a look at AudioFork (MIT), which uses the same unofficial Windows call: nothing was taken from it.
+With them, a game in a background tab (3709A) is muted on every speaker, not only the default one.
 
 The meter's timer (about 20 a second) exists only while the popup is open. It is the one timer under a second this work adds, with that reason; the
 idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the meter) are in the review folder outside the repository.
@@ -2826,7 +2833,7 @@ Tried in the test VM on 23 Dec 2026: the list, the switch, a tick and a name tha
     - 2641A Before a sign-out or shutdown, Roda saves each running QEMU machine as 2635A does; Windows shows that Roda is saving, and the sign-out can still be forced.
     - Settled by earlier rules, no card: QEMU stays a program of its own (GPL-2.0); the "QEMU" engine tag in the one list (1947A), folders (1951B), Roda names (1847C); click to connect and stop while starting (1931A); Shut down, Save, Turn off (1933A); alerts for what Roda did not do (1936B); VNC as the default screen (2580B); boot CDs on AHCI (Q4); Windows Hypervisor Platform off: the menu says so and offers to switch it on, as 1935A; machines keep running when Roda closes or restarts.
     - **Built** (found in the code, 11 Dec 2026; this bullet is newer than the lines above, which say "there is no QEMU code in Roda" as it was on 10 Dec): cards 2630A-2641A. `src/Roda.Machines` has `Qemu.cs`, `QemuCommandLine.cs`, `QemuConfig.cs`, `QemuInstall.cs`, `QemuProcess.cs`, `QemuSnapshots.cs`, `QmpClient.cs`, `Whpx.cs` and `RodaDrive.cs`; `src/Roda.MenuBar` has `MachinesQemuDialogs.cs`; tests are in `src/Roda.Machines.Tests/QemuTests.cs`; QEMU is a part in `src/Roda.Common/Spokes/spokes.json`. Seen in the code: machine folders (2631A), sockets in the folder (2632A), "Open in SPICE viewer" (2633A), UEFI or BIOS (2634C), Save and "Start fresh" (2635A), snapshots (2636A), "Run with" (2637A), "Make it whole" (2638C), a driver CD (2639A), ports passed through (2640A), saving before a sign-out (2641A). Each card's exact rule was not read line by line.
-- A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
+- A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, the speaker under each program's name in the volume popup (4360A, 4362A).
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
