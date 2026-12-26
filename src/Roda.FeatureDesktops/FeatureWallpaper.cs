@@ -46,7 +46,7 @@ namespace Roda.FeatureDesktops
             ShowInTaskbar = false;
             ShowActivated = false;
             Focusable = false;
-            Content = Build(players);
+            Fill(players);
             SourceInitialized += OnSourceInitialized;
             DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(Place));   // a screen of another scale: the size again in pixels
             MouseRightButtonUp += (s, e) =>
@@ -56,6 +56,9 @@ namespace Roda.FeatureDesktops
                 e.Handled = true;
             };
         }
+
+        /// <summary>The poster with these programs on it: at the start, and again when the kind's list changes (1988A).</summary>
+        public void Fill(IReadOnlyList<InstalledProgram> players) => Content = Build(players);
 
         private UIElement Build(IReadOnlyList<InstalledProgram> players)
         {

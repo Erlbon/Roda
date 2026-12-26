@@ -245,7 +245,7 @@ namespace Roda.FeatureDesktops
                 Header = (listKind == FeatureKinds.Ai ? "The Code list (" : "The Media list (") + list.Count + " programs, " + installed.Count + " installed)",
                 IsExpanded = false,
             };
-            var names = new WrapPanel { MaxWidth = 470, Margin = new Thickness(4, 4, 0, 0) };
+            var names = new WrapPanel { MaxWidth = 415, Margin = new Thickness(4, 4, 0, 0) };
             foreach (KindProgram p in list)
             {
                 bool here = installed.Any(i => i.Program == p);

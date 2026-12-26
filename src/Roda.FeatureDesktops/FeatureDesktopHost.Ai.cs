@@ -86,6 +86,7 @@ namespace Roda.FeatureDesktops
         private void BeginAi()
         {
             AiHub.Sessions.Changed += OnAiSessionChanged;
+            AiHub.ProfilesChanged += FillWalls;
             JobQueue.Changed += ShowJobs;   // 4262A: Allow or Deny in the status panel
             SendToAiHook.AiDesktopFront = AiFront;
             // 2751A: the quota file is read again every 30 seconds (and its age drawn again) while a Code bar is up
@@ -101,9 +102,15 @@ namespace Roda.FeatureDesktops
             _quotaTimer.Start();
         }
 
+        private void FillWalls()
+        {
+            foreach (FeatureWallpaper wall in _walls) wall.Fill(WallpaperPrograms(wall.Desktop));
+        }
+
         private void EndAi()
         {
             AiHub.Sessions.Changed -= OnAiSessionChanged;
+            AiHub.ProfilesChanged -= FillWalls;
             JobQueue.Changed -= ShowJobs;
             if (SendToAiHook.AiDesktopFront == AiFront) SendToAiHook.AiDesktopFront = null;
             _quotaTimer?.Stop();
