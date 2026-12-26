@@ -18,7 +18,8 @@ namespace Roda.Common.Localization
     /// chosen language. Where the words are the name, the tooltip is the help text. A control that already has an
     /// AutomationProperties.Name (set in the XAML, in a style or in code) is left alone. Roda's tooltips are in English in the
     /// code; the language tables turn them into the chosen language here, so a name set in the XAML is translated by
-    /// <see cref="AutoTranslate"/>.</summary>
+    /// <see cref="AutoTranslate"/>. A box to type or choose in is called by the words before it in its row. A menu line whose tick
+    /// marks the one in use, of several, says "Selected".</summary>
     public static class AccessibleNames
     {
         private static bool _installed;
@@ -32,7 +33,35 @@ namespace Roda.Common.Localization
             // raises SizeChanged for every element when it is first laid out (see AutoTranslate.Install)
             EventManager.RegisterClassHandler(typeof(ButtonBase), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnSized), true);
             EventManager.RegisterClassHandler(typeof(MenuItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnSized), true);
+            foreach (Type box in new[] { typeof(ComboBox), typeof(TextBoxBase), typeof(PasswordBox), typeof(Slider) })
+                EventManager.RegisterClassHandler(box, FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnBoxSized), true);
+            EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.CheckedEvent, new RoutedEventHandler(OnTicked), true);
+            EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.UncheckedEvent, new RoutedEventHandler(OnTicked), true);
         }
+
+        /// <summary>WPF tells a screen reader of a tick only on a line that a click turns on and off (IsCheckable). On another line
+        /// the tick marks the one in use, and the line's status says so.</summary>
+        private static void OnTicked(object sender, RoutedEventArgs e)
+        {
+            // the event bubbles up to the line whose menu this line stands in
+            if (e.OriginalSource == sender && sender is MenuItem { IsCheckable: false } line)
+                AutomationProperties.SetItemStatus(line, line.IsChecked ? AutoTranslate.Text("Selected") : "");
+        }
+
+        /// <summary>A box without a name says what it holds, not what it is for: the text or the tick before it in its row is its label.</summary>
+        private static void OnBoxSized(object sender, RoutedEventArgs e)
+        {
+            var box = (FrameworkElement)sender;
+            if (box.Parent is not (StackPanel { Orientation: Orientation.Horizontal } or DockPanel)) return;
+            if (!string.IsNullOrEmpty(AutomationProperties.GetName(box)) || AutomationProperties.GetLabeledBy(box) != null) return;
+            // what is docked at the right end comes before the box in the row's list, but stands after it
+            AutomationProperties.SetLabeledBy(box, ((Panel)box.Parent).Children.Cast<UIElement>().TakeWhile(part => part != box)
+                .LastOrDefault(part => part is TextBlock or ToggleButton && DockPanel.GetDock(part) == Dock.Left));
+        }
+
+        /// <summary>A name out of the user's data, for a button whose content is a plain string: WPF takes the first "_" in the name of such a
+        /// button for the mark of an access key and leaves it out, so "Kontor_PC" was read as "KontorPC".</summary>
+        public static string Escape(string name) => name.Replace("_", "__");
 
         private static void OnSized(object sender, RoutedEventArgs e)
         {
@@ -66,24 +95,24 @@ namespace Roda.Common.Localization
                 else if (fe.ToolTip is DependencyObject) bound.UpdateTarget();   // the words in a tooltip of its own making change unheard
             }
 
-            string tip = TipText(fe.ToolTip);
+            string tip = Tip(fe);
             if (string.IsNullOrWhiteSpace(tip)) return;
-            tip = AutoTranslate.Text(tip.Trim());
-            string name = AutoTranslate.Text(AutomationProperties.GetName(fe));   // it may still be in English here
+            string name = AutomationProperties.GetName(fe);
+            if (name == tip || AutoTranslate.Text(name) == tip) return;   // the name may still be in English here
             string help = AutomationProperties.GetHelpText(fe);
-            if (name == tip || help == tip || !(string.IsNullOrEmpty(help) || help == given?.Help)) return;
-            AutomationProperties.SetHelpText(fe, tip);
+            if (help == tip || !(string.IsNullOrEmpty(help) || help == given?.Help)) return;
+            fe.SetBinding(AutomationProperties.HelpTextProperty, new Binding { Source = tip });   // bound, so AutoTranslate leaves a name in it alone
             _given.GetOrCreateValue(fe).Help = tip;
         }
 
         /// <summary>Names <paramref name="fe"/> by these texts in it, or by its tooltip while none of them is on the screen. Called for a
         /// button or a line whose other words do not belong in its name: a letter or a number drawn as an icon, a line with buttons in it.
         /// <paramref name="own"/>, said first, is a name out of the user's data (a program, a desktop): it is never looked up in the
-        /// language tables, though the text that shows it on the screen may be.</summary>
+        /// language tables.</summary>
         public static BindingExpressionBase Say(FrameworkElement fe, string own, params TextBlock[] texts)
         {
             // bound, so that a count or a state that changes is read as it is now, and AutoTranslate leaves the name alone
-            var name = new MultiBinding { Converter = new Words(), ConverterParameter = own };
+            var name = new MultiBinding { Converter = new Words { Named = fe }, ConverterParameter = own };
             void Follow(DependencyObject source, DependencyProperty p) => name.Bindings.Add(new Binding { Source = source, Path = new PropertyPath(p) });
             Follow(fe, FrameworkElement.ToolTipProperty);
             foreach (TextBlock text in texts)
@@ -97,16 +126,25 @@ namespace Roda.Common.Localization
         /// <summary>The tooltip, then each text with whether it is on the screen; the parameter is the name out of the user's data.</summary>
         private sealed class Words : IMultiValueConverter
         {
+            public FrameworkElement Named;
+
             public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
             {
                 var said = new List<string>();
                 if (parameter is string own && own.Length > 0) said.Add(own);
                 for (int i = 1; i < values.Length; i += 2)
                     if (values[i] is string text && HasWord(text) && values[i + 1] is true) said.Add(text.Trim());
-                return said.Count > 0 ? string.Join(", ", said) : AutoTranslate.Text(TipText(values[0])?.Trim()) ?? "";
+                return said.Count > 0 ? string.Join(", ", said) : Tip(Named) ?? "";
             }
 
             public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
+        }
+
+        /// <summary>The words of an element's tooltip, as it shows them.</summary>
+        private static string Tip(FrameworkElement fe)
+        {
+            string tip = TipText(fe.ToolTip)?.Trim();
+            return AutoTranslate.ToolTipIsBound(fe) ? tip : AutoTranslate.Text(tip);
         }
 
         /// <summary>False for a sign (← × ...), which a screen reader cannot make a name of.</summary>

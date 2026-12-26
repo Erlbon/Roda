@@ -71,6 +71,14 @@ the flyout's top is level with its icon, moved up until it fits. Under the bar i
 - No flyout opens on hover except the Clock card's, and that one uses the same frame.
 - Keyboard: a flyout takes the keyboard when it opens (arrow keys move over the rows, Enter picks, Esc closes, Tab goes
   through the controls); the one that has a search box focuses it. Focus goes back to where it was on close.
+- That rule is code in one place, `MenuKeyboard` in `Roda.Common` (25 Dec 2026): a bar calls `Follow` once, and what opens a
+  menu or a pop-up itself uses its `Open`, `Toggle` or `Take`. How it works out:
+  - The menu bar, the program panel and a room's bar give the keyboard back when a menu is dismissed (Esc, Alt, a second
+    click on its button, its key, a click that hits nothing), not after a pick: that may start a program, whose window has
+    to come to the front. The rail, the clock, the window bar and pop-ups give it back every time.
+  - Alt+F4 never closes the bar a flyout stands on.
+  - After a change of desktop, or when one of Roda's own windows closes, the window on top gets the keyboard, not a bar.
+  - With a menu of the menu bar open, resting on another button opens that one, and so does a click, however fast.
 - In a menu, Space and Enter press the button, switch or choice the keyboard is on (4281; `IconFrame.InstallKeys`, for every
   menu, flyout or not), and after a click in a flyout `FlyoutFrame` gives the keyboard back to the menu item round it
   (desktop build). Left to itself, WPF gives it to the window, where Esc does nothing.
@@ -80,7 +88,8 @@ the flyout's top is level with its icon, moved up until it fits. Under the bar i
   so do not let a panel stretch it, and leave room for it at the edge of a scroll area, which cuts it off.
 - No part of the frame outside the drawn box takes clicks (the clipboard window's open complaint, 15 Dec 2026): no
   transparent margin or shadow area in a window; prefer a `Popup` to a `Window`.
-- Close and reopen: a 300 ms guard so the click that closed a flyout does not reopen it (Volume has it; make it shared).
+- Close and reopen: the click that closed a flyout does not reopen it (`MenuKeyboard.Open` and `Toggle` see to it; the window
+  bar still has its own 300 ms guard).
 
 ## Order of work (each step one PR, build and tests first)
 1. `FlyoutFrame` plus the shared row, section, foot and button styles in `Roda.Common`; one flyout moved over (Bluetooth,

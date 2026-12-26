@@ -1,0 +1,8 @@
+{
+  "id": "phpstorm",
+  "name": "PhpStorm",
+  "kind": "ai",
+  "windows": { "programs": [ "phpstorm64.exe", "phpstorm.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

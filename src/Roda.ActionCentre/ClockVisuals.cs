@@ -163,7 +163,7 @@ namespace Roda.ActionCentre
                 for (int k = 0; k < 4; k++)
                 {
                     double a = k * Math.PI / 2;
-                    var label = new TextBlock { Text = hours[k], FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, Width = 30, Height = 18, TextAlignment = TextAlignment.Center };
+                    var label = new TextBlock { Text = hours[k], FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, Width = 30, Height = 18, TextAlignment = TextAlignment.Center };
                     label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                     SetLeft(label, Mid + 42 * Math.Sin(a) - 15);
                     SetTop(label, Mid - 42 * Math.Cos(a) - 9);
@@ -349,7 +349,7 @@ namespace Roda.ActionCentre
 
         private static TextBlock Link(string text, Action click, string tip)
         {
-            var t = new TextBlock { Text = text, Padding = new Thickness(7, 1, 7, 2), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center, FontSize = text.Length == 1 ? 15 : 12 };
+            var t = new TextBlock { Text = text, Padding = new Thickness(7, 1, 7, 2), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center, FontSize = text.Length == 1 ? Roda.Common.RodaFonts.LargeSize : Roda.Common.RodaFonts.NoteSize };
             t.MouseLeftButtonUp += (s, e) => { click(); e.Handled = true; };
             t.MouseEnter += (s, e) => t.TextDecorations = TextDecorations.Underline;
             t.MouseLeave += (s, e) => t.TextDecorations = null;
@@ -379,10 +379,10 @@ namespace Roda.ActionCentre
             _title.Text = _month.ToString("MMMM yyyy", StatusClock.Culture);
             _days.Children.Clear();
 
-            Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
+            Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
             for (int i = 0; i < 7; i++)
             {
-                var dayHead = new TextBlock { Text = AutoTranslate.Text(DayHeads[i]), Opacity = 0.7, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center };
+                var dayHead = new TextBlock { Text = AutoTranslate.Text(DayHeads[i]), Opacity = 0.7, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center };
                 AutoTranslate.SetKeep(dayHead, true);   // Norwegian for We and Th is On and To: AutoTranslate takes those for English
                 Add(dayHead, 0, i + 1);
             }
@@ -394,7 +394,7 @@ namespace Roda.ActionCentre
             for (int r = 0; r < 6; r++)
             {
                 DateTime monday = first.AddDays(r * 7);
-                Add(new TextBlock { Text = IsoWeek.Of(monday).ToString(), Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, r + 1, 0);
+                Add(new TextBlock { Text = IsoWeek.Of(monday).ToString(), Opacity = 0.55, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, r + 1, 0);
                 for (int c = 0; c < 7; c++)
                 {
                     DateTime d = monday.AddDays(c);

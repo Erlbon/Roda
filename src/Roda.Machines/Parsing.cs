@@ -2,6 +2,7 @@
 // Pure helpers: no WMI, no registry, no processes. Tested in Roda.Machines.Tests.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -76,6 +77,25 @@ namespace Roda.Machines
                 names.Add(line);
             }
             return names;
+        }
+
+        /// <summary>2924C: how long a distribution has run, from "cat /proc/uptime /proc/1/stat" run in it: the Linux
+        /// machine's uptime less the start of the distribution's own init (process 1, in ticks of 100 a second).
+        /// WSL 2's distributions share one machine, so its uptime alone would be wrong. Null when the text is not that.</summary>
+        public static TimeSpan? RunningFor(string output)
+        {
+            if (string.IsNullOrWhiteSpace(output)) return null;
+            string[] lines = output.Replace("\0", "").Split('\n');
+            string[] uptime = lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string stat = lines.Skip(1).FirstOrDefault(l => l.StartsWith("1 ("));
+            int close = stat?.LastIndexOf(')') ?? -1;
+            if (uptime.Length == 0 || close < 0) return null;
+            // after the name: state is field 3, the start is field 22
+            string[] fields = stat.Substring(close + 1).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (fields.Length < 20 || !double.TryParse(uptime[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double up)
+                || !long.TryParse(fields[19], NumberStyles.None, CultureInfo.InvariantCulture, out long ticks)) return null;
+            double seconds = up - ticks / 100.0;
+            return seconds >= 0 ? TimeSpan.FromSeconds(seconds) : null;
         }
     }
 

@@ -1,0 +1,8 @@
+{
+  "id": "media-deezer",
+  "name": "Deezer",
+  "kind": "media",
+  "windows": { "programs": [ "Deezer.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

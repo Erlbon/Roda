@@ -60,7 +60,7 @@
         <!-- the time and its two buttons, while a change waits -->
         <StackPanel x:Name="Waiting" DockPanel.Dock="Bottom" Margin="0,12,0,0" Visibility="Collapsed">
             <TextBlock Text="The screens go back by themselves in" />
-            <TextBlock x:Name="TimeLeft" FontSize="40" FontWeight="SemiBold" Margin="0,2,0,8" />
+            <TextBlock x:Name="TimeLeft" FontSize="{DynamicResource LargeTitleFontSize}" FontWeight="SemiBold" Margin="0,2,0,8" />
             <TextBlock x:Name="StaysOff" Margin="0,0,0,8" TextWrapping="Wrap"
                        Text="After Keep, a screen that is off stays off until you switch it on here or with Win+P." />
             <StackPanel Orientation="Horizontal">
@@ -75,7 +75,7 @@
                 <CheckBox x:Name="UseSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaSwitch}" FocusVisualStyle="{DynamicResource RodaSwitchFocus}"
                           VerticalAlignment="Center" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding Text, ElementName=UseText}" Checked="Use_Changed" Unchecked="Use_Changed" />
                 <TextBlock x:Name="UseText" DockPanel.Dock="Right" Style="{StaticResource Field}" loc:AutoTranslate.Keep="True" />
-                <TextBlock x:Name="ChosenName" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" loc:AutoTranslate.Keep="True" />
+                <TextBlock x:Name="ChosenName" FontSize="{DynamicResource LargeFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" loc:AutoTranslate.Keep="True" />
             </DockPanel>
             <Grid>
                 <Grid.ColumnDefinitions>

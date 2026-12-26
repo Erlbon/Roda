@@ -2,8 +2,10 @@
 // The Windows calls the feature desktops need: monitor ids, window facts, moving windows, window events.
 
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Roda.FeatureDesktops
 {
@@ -126,6 +128,8 @@ namespace Roda.FeatureDesktops
             return (mi.szDevice, new Box(mi.rcMonitor.Left, mi.rcMonitor.Top, mi.rcMonitor.Right - mi.rcMonitor.Left, mi.rcMonitor.Bottom - mi.rcMonitor.Top));
         }
 
+        /// <summary>The program file of a window's process. For a Tcl program it is the script (4324A): wish.exe only runs
+        /// it, so Git GUI can be on a room's list without every other Tcl program.</summary>
         public static string ProgramPath(IntPtr hwnd, out uint pid)
         {
             GetWindowThreadProcessId(hwnd, out pid);
@@ -135,9 +139,23 @@ namespace Roda.FeatureDesktops
             {
                 var sb = new StringBuilder(1024);
                 int size = sb.Capacity;
-                return QueryFullProcessImageName(p, 0, sb, ref size) ? sb.ToString() : null;
+                if (!QueryFullProcessImageName(p, 0, sb, ref size)) return null;
+                string path = sb.ToString();
+                return RunsTcl(path) ? TclScript(Roda.Machines.Remote.CommandLineOf((int)pid)) ?? path : path;
             }
             finally { CloseHandle(p); }
+        }
+
+        /// <summary>wish.exe and tclsh.exe, also with a version in the name (wish86.exe, tclsh86t.exe).</summary>
+        internal static bool RunsTcl(string path) =>
+            Regex.IsMatch(Path.GetFileName(path), @"^(wish|tclsh)\d*t?\.exe$", RegexOptions.IgnoreCase);
+
+        /// <summary>The script's full path out of the command line of wish or tclsh; null when it names none.</summary>
+        internal static string TclScript(string commandLine)
+        {
+            Match m = Regex.Match(commandLine ?? "", @"^\s*(?:""[^""]*""|\S+)\s+(?:""(?<script>[^""]+)""|(?<script>\S+))");
+            string script = m.Groups["script"].Value;
+            return Path.IsPathFullyQualified(script) ? script : null;
         }
 
         public static string ClassOf(IntPtr hwnd)

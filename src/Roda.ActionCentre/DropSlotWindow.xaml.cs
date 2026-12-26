@@ -72,8 +72,9 @@ namespace Roda.ActionCentre
         private readonly DropSlot _slot;
         private readonly Button _railButton;
 
-        /// <summary>A drag that only passes over the rail opens the slot; this closes it when the drag has left both.</summary>
-        private readonly DispatcherTimer _dragLeft = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        /// <summary>A drag that only passes over the rail opens the slot; this closes it when the drag has left both. The time is for
+        /// the way from the top of the rail straight to the slot.</summary>
+        private readonly DispatcherTimer _dragLeft = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
 
         /// <summary>A phone wakes and a PC is switched off while the slot stands open.</summary>
         private readonly DispatcherTimer _lookAgain = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
@@ -305,7 +306,6 @@ namespace Roda.ActionCentre
         {
             _railButton.Visibility = IsVisible || _slot.Items.Count > 0 || _sending != null || _unseen ? Visibility.Visible : Visibility.Collapsed;
             IconFrame.SetOpen(_railButton, IsVisible);
-            _railButton.UpdateLayout();
         }
 
         private void ShowRows()

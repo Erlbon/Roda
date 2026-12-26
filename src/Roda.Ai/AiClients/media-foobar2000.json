@@ -1,0 +1,8 @@
+{
+  "id": "media-foobar2000",
+  "name": "foobar2000",
+  "kind": "media",
+  "windows": { "programs": [ "foobar2000.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

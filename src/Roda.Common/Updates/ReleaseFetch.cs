@@ -249,7 +249,8 @@ namespace Roda.Common.Updates
             // 3341A: a file on its project's own server is checked against the "<file>.sha256" beside it (ScummVM's)
             ReleaseFile sumsFile = release.OwnServer ? release.Find(file.Name + ".sha256") : release.Sums;
             // 3342A: a project that publishes no SHA256SUMS (ares) is checked against GitHub's own fingerprint alone
-            bool fingerprintOnly = sumsFile == null && !release.OwnServer && file.Sha256 != null;
+            string fingerprint = file.Sha512 ?? file.Sha256;
+            bool fingerprintOnly = sumsFile == null && !release.OwnServer && fingerprint != null;
             if (sumsFile == null && !fingerprintOnly)
                 return (null, release.OwnServer ? "the release has no SHA256SUMS file" : "the release has neither a SHA256SUMS file nor GitHub's fingerprint");
             if (string.IsNullOrWhiteSpace(file.Name) || file.Name == "." || file.Name == ".." || file.Name != Path.GetFileName(file.Name))
@@ -260,7 +261,7 @@ namespace Roda.Common.Updates
             try
             {
                 Directory.CreateDirectory(folder);
-                string sumsHex = file.Sha256;
+                string sumsHex = fingerprint;
                 if (!fingerprintOnly)
                 {
                     ShellLogger.Info($"Releases: downloading {sumsFile.Url}");
@@ -281,8 +282,8 @@ namespace Roda.Common.Updates
 
                 string actual;
                 using (var stream = File.OpenRead(part))
-                    actual = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-                string why = ReleaseRules.WhyNotSafe(actual, sumsHex, file.Sha256);
+                    actual = Convert.ToHexString(file.Sha512 != null ? SHA512.HashData(stream) : SHA256.HashData(stream)).ToLowerInvariant();
+                string why = ReleaseRules.WhyNotSafe(actual, sumsHex, fingerprint);
                 if (why != null && release.OwnServer) why = sumsHex == null ? "the checksum published beside the file could not be read" : "the downloaded file does not match the checksum published beside it";
                 if (why != null && fingerprintOnly) why = release.Pinned ? "the downloaded file does not match the checksum in Roda's parts list" : "the downloaded file does not match GitHub's fingerprint";
                 if (why != null)

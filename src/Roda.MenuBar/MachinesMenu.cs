@@ -66,7 +66,12 @@ namespace Roda.MenuBar
             _root.Items.Add(host);
 
             _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Open(); };
-            _root.SubmenuClosed += (s, e) => { if (e.OriginalSource == _root) Service.Updated -= OnUpdated; };
+            _root.SubmenuClosed += (s, e) =>
+            {
+                if (e.OriginalSource != _root) return;
+                Service.Updated -= OnUpdated;
+                _panel.MenuClosed();
+            };
         }
 
         private void Open()

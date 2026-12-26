@@ -1,0 +1,8 @@
+{
+  "id": "pycharm",
+  "name": "PyCharm",
+  "kind": "ai",
+  "windows": { "programs": [ "pycharm64.exe", "pycharm.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

@@ -216,5 +216,19 @@ namespace Roda.Common
             if (parts.Length < 3) return (text, null, null);
             return (parts[2], parts[0], parts[1]);
         }
+
+        /// <summary>1851C: Windows' picture on each screen as it was, "position|screen|picture|screen|picture...". Kept apart from
+        /// <see cref="BeforeText"/>, whose last part is read to the end of the text by a Roda from before.</summary>
+        public static string ScreensBeforeText(string position, IEnumerable<(string Screen, string Picture)> screens) =>
+            string.Join("|", new[] { position }.Concat(screens.SelectMany(s => new[] { s.Screen, s.Picture })));
+
+        public static (string Position, List<(string Screen, string Picture)> Screens) ParseScreensBefore(string text)
+        {
+            var screens = new List<(string, string)>();
+            if (string.IsNullOrEmpty(text)) return (null, screens);
+            string[] parts = text.Split('|');
+            for (int i = 1; i + 1 < parts.Length; i += 2) screens.Add((parts[i], parts[i + 1]));
+            return (parts[0], screens);
+        }
     }
 }

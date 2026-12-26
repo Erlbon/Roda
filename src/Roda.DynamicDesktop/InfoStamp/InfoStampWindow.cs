@@ -65,7 +65,7 @@ namespace Roda.DynamicDesktop.InfoStamp
         {
             _view.Show(title, rows);
             if (!IsVisible) Show();
-            ScreenScale.Follow(_handle, VisualTreeHelper.GetDpi(this).DpiScaleX, AppBarScreen.FromScreen(screen).HMonitor);   // 4276A
+            ScreenScale.Follow(_handle, VisualTreeHelper.GetDpi(this).DpiScaleX, AppBarScreen.FromScreen(screen));   // 4276A
             UpdateLayout();
 
             // in physical pixels, relative to the desktop layer, which starts at the virtual screen's corner

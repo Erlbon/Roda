@@ -36,4 +36,6 @@ real gap it cannot close. Prefer a surgical slice or a small flag on an existing
 
 **Public repository.** No drive paths or personal details from the owner's PCs in code, tests or docs.
 
-**Builds.** The desktop build and RodaPE (`-p:RodaPE=true`); RodaPE keeps its own bars unless a card says otherwise.
+**Builds.** The desktop build. RodaPE (`-p:RodaPE=true`) is built by Ianitor when it needs a newer one, not here for
+every change or release (the owner, 26 Dec 2026). A break in it is found and fixed when Ianitor builds it. Its
+`#if RODAPE` code stays, and it keeps its own bars unless a card says otherwise.

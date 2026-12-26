@@ -211,7 +211,7 @@ namespace Roda.ActionCentre
         private const string Icon = "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M12 11.5a0.5 0.5 0 1 0 .01 0z";
 
         private readonly Guide _guide;
-        private readonly TextBlock _text = Line(15, "RodaBarText"), _inside = Line(13, "RodaBarMuted"), _count = Line(12, "RodaBarMuted");
+        private readonly TextBlock _text = Line(RodaFonts.LargeSize, "RodaBarText"), _inside = Line(RodaFonts.MediumSize, "RodaBarMuted"), _count = Line(RodaFonts.NoteSize, "RodaBarMuted");
         private readonly Button _back, _next;
 
         public GuideCard(Guide guide, Action<int> go, Action stop)

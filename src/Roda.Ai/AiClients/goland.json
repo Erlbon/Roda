@@ -1,0 +1,8 @@
+{
+  "id": "goland",
+  "name": "GoLand",
+  "kind": "ai",
+  "windows": { "programs": [ "goland64.exe", "goland.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

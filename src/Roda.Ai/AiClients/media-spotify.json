@@ -1,0 +1,8 @@
+{
+  "id": "media-spotify",
+  "name": "Spotify",
+  "kind": "media",
+  "windows": { "programs": [ "Spotify.exe" ], "appIds": [ "SpotifyAB.SpotifyMusic_zpdnekdrzrea0" ], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

@@ -31,7 +31,7 @@
                                                 AutomationProperties.HelpText="{Binding Path}" Click="Delete_Click" />
                                         <Button x:Name="PutBack" DockPanel.Dock="Right" Content="Put back" loc:AutoTranslate.Keep="False" MinWidth="90" Height="26" Margin="12,0,0,0"
                                                 AutomationProperties.HelpText="{Binding Path}" Click="PutBack_Click" />
-                                        <TextBlock x:Name="Note" DockPanel.Dock="Bottom" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <TextBlock x:Name="Note" DockPanel.Dock="Bottom" Text="{Binding Note}" FontSize="{DynamicResource NoteFontSize}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         <TextBlock Text="{Binding Kind}" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,8,0" />
                                         <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     </DockPanel>
@@ -44,7 +44,7 @@
                                         <Setter TargetName="PutBack" Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListHover}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -56,7 +56,7 @@
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="8,12,0,4" />
+                            <TextBlock Text="{Binding Name}" FontSize="{DynamicResource LargeFontSize}" FontWeight="SemiBold" Margin="8,12,0,4" />
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
                 </GroupStyle>

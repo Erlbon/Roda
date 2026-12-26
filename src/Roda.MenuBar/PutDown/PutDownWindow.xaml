@@ -39,12 +39,12 @@
                                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="330" />
                                                 <TextBlock Text="{Binding ProgramName}" Opacity="0.7" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
-                                            <TextBlock x:Name="AboutText" Text="{Binding About}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                                            <TextBlock x:Name="Note" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="AboutText" Text="{Binding About}" FontSize="{DynamicResource NoteFontSize}" Opacity="0.7" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="Note" Text="{Binding Note}" FontSize="{DynamicResource NoteFontSize}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         </StackPanel>
                                         <Border x:Name="Pill" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" Padding="10,2" CornerRadius="10" BorderThickness="1"
                                                 BorderBrush="{DynamicResource SettingsButtonBorder}">
-                                            <TextBlock Text="{Binding State}" FontSize="12" />
+                                            <TextBlock Text="{Binding State}" FontSize="{DynamicResource NoteFontSize}" />
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -59,7 +59,7 @@
                                         <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource SettingsWarning}" />
                                     </DataTrigger>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListHover}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>

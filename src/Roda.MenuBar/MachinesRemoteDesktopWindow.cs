@@ -180,7 +180,7 @@ namespace Roda.MenuBar
             }, System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
 
-        private static TextBlock Heading(string text) => new TextBlock { Text = text, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 0, 0, 6) };
+        private static TextBlock Heading(string text) => new TextBlock { Text = text, FontWeight = FontWeights.Bold, FontSize = Roda.Common.RodaFonts.LargeSize, Margin = new Thickness(0, 0, 0, 6) };
 
         private void ShowState(RemoteDesktopState s)
         {

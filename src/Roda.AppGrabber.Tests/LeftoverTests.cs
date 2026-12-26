@@ -50,6 +50,16 @@ namespace Roda.AppGrabber.Tests
             Registry.CurrentUser.DeleteSubKey(@"Software\RodaLeftoverTests");
         }
 
+        /// <summary>It is done, at the latest after five seconds: another program (a virus scanner) may have a file open that was
+        /// made a moment ago, and Windows then moves no folder around it.</summary>
+        private static void AssertDone(Func<string> act)
+        {
+            var waited = Stopwatch.StartNew();
+            string refused;
+            while ((refused = act()) != null && waited.ElapsedMilliseconds < 5000) System.Threading.Thread.Sleep(100);
+            Assert.Null(refused);
+        }
+
         private string Dir(string below) => Path.Combine(_dir, below);
 
         private string Folder(string below)
@@ -228,13 +238,13 @@ namespace Roda.AppGrabber.Tests
             Directory.SetCreationTimeUtc(folder, made);
             Directory.SetLastWriteTimeUtc(folder, made.AddDays(1));
 
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             Assert.False(Directory.Exists(folder));
             Directory.Delete(Dir(@"Roaming\Old Media"), true);
 
             QuarantineItem item = new Quarantine(Dir("Quarantine")).List().Single();   // after a restart
             Assert.Equal(folder, item.Record.From);
-            Assert.Null(_quarantine.PutBack(item));
+            AssertDone(() => _quarantine.PutBack(item));
             Assert.Equal((made, made.AddDays(1)), (Directory.GetCreationTimeUtc(folder), Directory.GetLastWriteTimeUtc(folder)));
             Assert.Equal("something", File.ReadAllText(Path.Combine(folder, "below", "a file.txt")));
             Assert.Empty(Directory.GetFileSystemEntries(Dir("Quarantine")));
@@ -254,7 +264,7 @@ namespace Roda.AppGrabber.Tests
         {
             string folder = Folder(@"Roaming\OldPlayer");
             using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 5);
-            foreach (Leftover x in Find()) Assert.Null(_quarantine.Take(x));
+            foreach (Leftover x in Find()) AssertDone(() => _quarantine.Take(x));
             Directory.CreateDirectory(folder);
             using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 7);
 
@@ -285,12 +295,12 @@ namespace Roda.AppGrabber.Tests
             string rightsBelow = RightsBelow();
             Assert.Contains("WD", rightsBelow);   // it has them from the key above it
 
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             Assert.Null(KeyTree.Read(path));
 
             // as after a putting back that was cut off: a part of it is there already
             using (RegistryKey k = Key(@"OldPlayer\a/b")) k.SetValue("deep", BitConverter.ToInt64(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }), RegistryValueKind.QWord);
-            Assert.Null(_quarantine.PutBack(_quarantine.List().Single()));
+            AssertDone(() => _quarantine.PutBack(_quarantine.List().Single()));
             KeyTree after = KeyTree.Read(path);
             Assert.True(after.IsSameAs(before));
             Assert.Equal(before.Access, after.Access);
@@ -307,10 +317,10 @@ namespace Roda.AppGrabber.Tests
                 using (RegistryKey k = Registry.CurrentUser.CreateSubKey(path.Substring(5) + @"\below")) k.SetValue("Volume", 5);
                 KeyTree before = KeyTree.Read(path);
 
-                Assert.Null(_quarantine.Take(new Leftover("Old Player", path, true, Sureness.VerySure, "same name as the program")));
+                AssertDone(() => _quarantine.Take(new Leftover("Old Player", path, true, Sureness.VerySure, "same name as the program")));
                 Assert.Null(KeyTree.Read(path));
 
-                Assert.Null(_quarantine.PutBack(_quarantine.List().Single()));
+                AssertDone(() => _quarantine.PutBack(_quarantine.List().Single()));
                 Assert.True(KeyTree.Read(path).IsSameAs(before));
             }
             finally
@@ -327,7 +337,7 @@ namespace Roda.AppGrabber.Tests
             using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 5);
             Key(@"OldPlayer\below").Dispose();
             KeyTree before = KeyTree.Read(_keys + @"\OldPlayer");
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", volume);   // what the deletion left
 
             Assert.NotNull(Quarantine.MakeWhole(_quarantine.List().Single().Folder, _keys + @"\OldPlayer", before));
@@ -342,7 +352,7 @@ namespace Roda.AppGrabber.Tests
         public void What_has_a_damaged_record_is_still_listed()
         {
             Folder(@"Roaming\OldPlayer");
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             string item = Directory.GetDirectories(Dir("Quarantine")).Single();
             File.WriteAllText(Path.Combine(item, "record.json"), "{");
 
@@ -354,14 +364,14 @@ namespace Roda.AppGrabber.Tests
         {
             string folder = Folder(@"Roaming\OldPlayer");
             Key("OldPlayer").Dispose();
-            foreach (Leftover x in Find()) Assert.Null(_quarantine.Take(x));
+            foreach (Leftover x in Find()) AssertDone(() => _quarantine.Take(x));
             string key = _quarantine.List().Single(i => i.Record.Key != null).Folder, record = Path.Combine(key, "record.json");
             File.WriteAllText(record, File.ReadAllText(record).Replace("HKCU", "HKXX"));
 
             List<QuarantineItem> list = _quarantine.List();
 
             Assert.Equal(new QuarantineItem(key, null), list.Single(i => i.Record == null));
-            Assert.Null(_quarantine.PutBack(list.Single(i => i.Record != null)));
+            AssertDone(() => _quarantine.PutBack(list.Single(i => i.Record != null)));
             Assert.True(Directory.Exists(folder));
         }
 
@@ -377,13 +387,13 @@ namespace Roda.AppGrabber.Tests
             File.SetAttributes(locked, FileAttributes.ReadOnly);
             Directory.CreateDirectory(@"\\?\" + Path.Combine(folder, "ends in a dot.", new string('a', 200), new string('b', 200)));
             using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 5);
-            foreach (Leftover x in Find()) Assert.Null(_quarantine.Take(x));
+            foreach (Leftover x in Find()) AssertDone(() => _quarantine.Take(x));
             Folder(@"Roaming\OldPlayer");   // the program was installed again
             using (RegistryKey k = Key("OldPlayer")) k.SetValue("Volume", 7);
 
             try
             {
-                Assert.Null(_quarantine.DeleteForGood(_quarantine.List().Single(i => i.Record.Key == null)));
+                AssertDone(() => _quarantine.DeleteForGood(_quarantine.List().Single(i => i.Record.Key == null)));
 
                 Assert.Equal(_keys + @"\OldPlayer", _quarantine.List().Single().Record.From);   // the key of the same uninstall stays
                 Assert.Single(Directory.GetDirectories(Dir("Quarantine")));
@@ -395,7 +405,7 @@ namespace Roda.AppGrabber.Tests
                 File.SetAttributes(file, FileAttributes.Normal);   // for the clearing away
             }
 
-            Assert.Null(_quarantine.DeleteForGood(_quarantine.List().Single()));
+            AssertDone(() => _quarantine.DeleteForGood(_quarantine.List().Single()));
             Assert.Empty(Directory.GetFileSystemEntries(Dir("Quarantine")));
             Assert.True(File.Exists(Path.Combine(folder, "a file.txt")));
             using (RegistryKey k = Key("OldPlayer")) Assert.Equal(7, k.GetValue("Volume"));
@@ -406,7 +416,7 @@ namespace Roda.AppGrabber.Tests
         {
             void Make() { using RegistryKey k = Key("OldPlayer"); k.SetValue("Volume", 5); }
             Make();
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             Make();
             QuarantineItem item = _quarantine.List().Single();
             Assert.True(item.StillThere);
@@ -416,7 +426,7 @@ namespace Roda.AppGrabber.Tests
 
             item = _quarantine.List().Single();
             Assert.False(item.StillThere);
-            Assert.Null(_quarantine.PutBack(item));
+            AssertDone(() => _quarantine.PutBack(item));
             using (RegistryKey k = Key("OldPlayer")) Assert.Equal(5, k.GetValue("Volume"));
         }
 
@@ -424,7 +434,7 @@ namespace Roda.AppGrabber.Tests
         public void Behind_a_link_in_place_of_the_quarantine_nothing_is_touched()
         {
             string folder = Folder(@"Roaming\OldPlayer");
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             Directory.Move(Dir("Quarantine"), Dir("Elsewhere"));
             MakeLink("/J", Dir("Quarantine"), Dir("Elsewhere"));
             try
@@ -456,13 +466,13 @@ namespace Roda.AppGrabber.Tests
         {
             string folder = Folder(@"Roaming\OldPlayer");
             Folder(@"Roaming\OldPlayer\below");
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             QuarantineItem item = _quarantine.List().Single();
 
             using (File.OpenRead(Path.Combine(item.Folder, "Folder", "below", "a file.txt"))) AssertRefused(item);
 
             Assert.Equal(item, _quarantine.List().Single());
-            Assert.Null(_quarantine.PutBack(item));
+            AssertDone(() => _quarantine.PutBack(item));
             Assert.True(File.Exists(Path.Combine(folder, "a file.txt")));
             Assert.True(File.Exists(Path.Combine(folder, "below", "a file.txt")));
         }
@@ -473,7 +483,7 @@ namespace Roda.AppGrabber.Tests
             string folder = Folder(@"Roaming\OldPlayer");
             Folder(@"Roaming\OldPlayer\below");
             File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), Path.Combine(folder, "below", "running.exe"));
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             QuarantineItem item = _quarantine.List().Single();
             string content = Path.Combine(item.Folder, "Folder");
 
@@ -494,7 +504,7 @@ namespace Roda.AppGrabber.Tests
 
             Assert.Equal(item, _quarantine.List().Single());
             Assert.Equal(4, Directory.GetFileSystemEntries(content, "*", SearchOption.AllDirectories).Length);
-            Assert.Null(_quarantine.PutBack(item));
+            AssertDone(() => _quarantine.PutBack(item));
         }
 
         [Fact]
@@ -502,7 +512,7 @@ namespace Roda.AppGrabber.Tests
         {
             Folder(@"Roaming\OldPlayer");
             Folder(@"Roaming\OldPlayer\closed to you");
-            Assert.Null(_quarantine.Take(Find().Single()));
+            AssertDone(() => _quarantine.Take(Find().Single()));
             QuarantineItem item = _quarantine.List().Single();
             var closed = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.ListDirectory, AccessControlType.Deny);
             void Change(string folder, Action<DirectorySecurity> change)
@@ -524,7 +534,7 @@ namespace Roda.AppGrabber.Tests
             Assert.StartsWith("Not all of it could be deleted", said);
             Assert.Equal((true, item.Record), (left.PartGone, left.Record));
             Assert.Equal(new[] { "closed to you" }, Directory.GetFileSystemEntries(Path.Combine(item.Folder, "Deleting")).Select(Path.GetFileName));
-            Assert.Null(_quarantine.DeleteForGood(left));
+            AssertDone(() => _quarantine.DeleteForGood(left));
             Assert.Empty(Directory.GetFileSystemEntries(Dir("Quarantine")));
         }
 

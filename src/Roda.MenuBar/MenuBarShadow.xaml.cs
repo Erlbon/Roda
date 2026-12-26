@@ -18,6 +18,7 @@ namespace Roda.MenuBar
         private readonly MenuBar _menuBar;
         private readonly IWindowManager _windowManager;
 
+        private double DpiScale = 1;
         public bool IsClosing;
         public bool AllowClose;
 
@@ -37,13 +38,21 @@ namespace Roda.MenuBar
         {
             if (_menuBar != null)
             {
-                // Roda change (25 Dec 2026, 4276A): from the bar's place in pixels; WPF's own numbers for it are still the old
-                // ones when the scale has just changed
-                ScreenScale.Follow(Handle, VisualTreeHelper.GetDpi(this).DpiScaleX, _menuBar.Screen.HMonitor);
-                NativeMethods.Rect bar = _menuBar.WindowRect;
+                // in pixels: right after a change of scale the bar's Left and Top are still in the old one
+                NativeMethods.GetWindowRect(_menuBar.Handle, out NativeMethods.Rect place);
                 int height = Convert.ToInt32(14 * _menuBar.DpiScale);
-                int top = _menuBar.AppBarEdge == ManagedShell.AppBar.AppBarEdge.Top ? bar.Bottom : bar.Top - height;
-                NativeMethods.SetWindowPos(Handle, IntPtr.Zero, bar.Left, top, bar.Width, height, (int)NativeMethods.SetWindowPosFlags.SWP_NOZORDER | (int)NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE);
+                place.Top = _menuBar.AppBarEdge == ManagedShell.AppBar.AppBarEdge.Top ? place.Bottom : place.Top - height;
+                place.Bottom = place.Top + height;
+
+                if (DpiScale != _menuBar.DpiScale)
+                {
+                    // we want to always match the menu bar DPI for correct positioning
+                    RodaAppBarWindow.TellScale(Handle, _menuBar.DpiScale, place);
+                }
+                else
+                {
+                    NativeMethods.SetWindowPos(Handle, IntPtr.Zero, place.Left, place.Top, place.Width, place.Height, (int)NativeMethods.SetWindowPosFlags.SWP_NOZORDER | (int)NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE);
+                }
 
                 if (_menuBar.AppBarEdge == ManagedShell.AppBar.AppBarEdge.Bottom && ShadowImage.RenderTransform != _verticalFlipTransform)
                 {
@@ -64,6 +73,11 @@ namespace Roda.MenuBar
                 handled = true;
                 return (IntPtr)HTTRANSPARENT;
             }
+            else if (msg == (int)NativeMethods.WM.DPICHANGED)
+            {
+                DpiScale = (wparam.ToInt32() & 0xFFFF) / 96d;
+                SetPosition();
+            }
             else
             {
                 handled = false;
@@ -71,19 +85,24 @@ namespace Roda.MenuBar
             return IntPtr.Zero;
         }
 
+        // before it shows: any other window of Roda's ends the start screen (WindowsToSee)
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            Handle = new WindowInteropHelper(this).Handle;
+
+            // Makes click-through by adding transparent style
+            // basically same as Shell.HideWindowFromTasks(helper.Handle);
+            NativeMethods.SetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE, NativeMethods.GetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TOOLWINDOW | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TRANSPARENT);
+        }
+
         private void MenuBarShadow_Loaded(object sender, RoutedEventArgs e)
         {
-            WindowInteropHelper helper = new WindowInteropHelper(this);
-            Handle = helper.Handle;
             HwndSource source = HwndSource.FromHwnd(Handle);
 
             source.AddHook(WndProc);
 
-            // Makes click-through by adding transparent style
-            // basically same as Shell.HideWindowFromTasks(helper.Handle);
-            NativeMethods.SetWindowLong(helper.Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE, NativeMethods.GetWindowLong(helper.Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TOOLWINDOW | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TRANSPARENT);
-
-            WindowHelper.ExcludeWindowFromPeek(helper.Handle);
+            WindowHelper.ExcludeWindowFromPeek(Handle);
 
             SetPosition();
         }

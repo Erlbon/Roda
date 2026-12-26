@@ -274,7 +274,7 @@ namespace Roda.MenuBarExtensions
         /// window's thread.</summary>
         public static IntPtr GetForegroundLayout()
         {
-            IntPtr fg = GetForegroundWindow();
+            IntPtr fg = Roda.Common.MenuKeyboard.WindowInUse;
             uint tid = fg == IntPtr.Zero ? 0 : GetWindowThreadProcessId(fg, out _);
             var gui = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
             if (tid != 0 && GetGUIThreadInfo(tid, ref gui) && gui.hwndFocus != IntPtr.Zero)
@@ -485,9 +485,6 @@ namespace Roda.MenuBarExtensions
 
         [DllImport("user32.dll")]
         private static extern int GetKeyboardLayoutList(int count, [Out] IntPtr[] list);
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
 
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);

@@ -22,6 +22,13 @@ namespace Roda.ActionCentre
         /// device name says which screen. The room button on the screen's line in the desktop button's list opens it.</summary>
         public static Action<ItemsControl, string> FillRooms { get; set; }
 
+        /// <summary>2353A: for one of Windows' desktops (its id), the kind of the room it is, or null; and why it cannot be a
+        /// room, or null.</summary>
+        public static Func<Guid, (string Room, string Blocked)> DesktopRoom { get; set; }
+
+        /// <summary>Adds the room choices of one of Windows' desktops to a menu: the room button on the desktop's row.</summary>
+        public static Action<ItemsControl, Guid> FillDesktopRooms { get; set; }
+
         /// <summary>Every connected screen: its device name, Windows' number for it, and whether it is the main one.</summary>
         public static Func<IReadOnlyList<(string Device, int Number, bool Main)>> Screens { get; set; }
 
@@ -46,8 +53,15 @@ namespace Roda.ActionCentre
         /// back (false). The device name says which screen; the menu bar of that screen hides or shows itself.</summary>
         public static event Action<string, bool> BarsAside;
 
+        private static readonly HashSet<string> Aside = new HashSet<string>();
+
+        /// <summary>The bars of this screen have stepped aside for a game.</summary>
+        public static bool AreBarsAside(string deviceName) => Aside.Contains(deviceName);
+
         public static void RaiseBarsAside(string deviceName, bool aside)
         {
+            if (aside) Aside.Add(deviceName);
+            else Aside.Remove(deviceName);
             try { BarsAside?.Invoke(deviceName, aside); }
             catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Feature desktops: bars aside on " + deviceName + ": " + ex.Message); }
         }

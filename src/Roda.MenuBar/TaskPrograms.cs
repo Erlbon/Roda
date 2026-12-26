@@ -1,6 +1,7 @@
 // Roda addition (23 Dec 2026, 4213, 4215). Licensed under the Apache License 2.0, like the rest of this tree. Desktop build only.
 #if !RODAPE
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Interop;
@@ -33,6 +34,8 @@ namespace Roda.MenuBar
         private static readonly Dictionary<string, (string File, string Group)> Tasks = new Dictionary<string, (string, string)>();
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>();   // by file
         private static readonly Dictionary<string, ImageSource> Icons = new Dictionary<string, ImageSource>();   // by file
+        private static readonly ConcurrentDictionary<string, string> Users = new ConcurrentDictionary<string, string>();   // by task
+        private static readonly ConcurrentDictionary<string, string> Publishers = new ConcurrentDictionary<string, string>();   // by file
 
         /// <summary>Gives every task its file, its program's name and its group: the one of <paramref name="own"/> that has the
         /// program, or the one its file belongs to.</summary>
@@ -58,6 +61,18 @@ namespace Roda.MenuBar
                     else if (Aliases.TryGetValue(t.Name, out string alias)) t.Title = DisplayString.Translate(alias);
                 }
                 OwnTaskGroups.Assign(tasks, own);
+            }
+        }
+
+        /// <summary>Gives every task its user or publisher, for the columns that show them. Outside the lock: an account's name can
+        /// take Windows long to find, and the window's drawing waits for the lock.</summary>
+        public static void FillDetails(IReadOnlyList<RunningTask> tasks, bool users, bool publishers)
+        {
+            if (Users.Count > 5000) Users.Clear();
+            foreach (RunningTask t in tasks)
+            {
+                if (users) t.User = Users.GetOrAdd(TaskTree.KeyOf(t), _ => TaskFiles.UserOf(t.Pid));
+                if (publishers && t.File != null) t.Publisher = Publishers.GetOrAdd(t.File, TaskFiles.PublisherOf);
             }
         }
 

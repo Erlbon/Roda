@@ -17,6 +17,8 @@ namespace Roda.Common.Updates
         public string Url { get; init; }
         /// <summary>GitHub's fingerprint of the file, as hex (from "sha256:..."); null when GitHub gave none.</summary>
         public string Sha256 { get; init; }
+        /// <summary>The SHA-512 in Roda's parts list, as hex, for a project that publishes that (.NET); null for every other file.</summary>
+        public string Sha512 { get; init; }
     }
 
     /// <summary>The newest Roda release, as far as the update buttons need it.</summary>

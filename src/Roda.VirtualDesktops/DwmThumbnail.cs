@@ -1,6 +1,6 @@
 // Roda addition (new file, 14 Dec 2026). Licensed under the Apache License 2.0.
 // Windows' live pictures of windows (DWM thumbnails, as in Alt+Tab): the room strip (2146B) and the desktop list's
-// picture of a screen (2871A) and the window bar's picture above a button (3260A).
+// picture of a screen (2871A), the window bar's picture above a button (3260A) and the overview on Win+Tab (4321A).
 
 using System;
 using System.Drawing;
@@ -20,6 +20,9 @@ namespace Roda.VirtualDesktops
 
         public static Size SourceSize(IntPtr thumb) =>
             DwmQueryThumbnailSourceSize(thumb, out SIZE s) == 0 ? new Size(s.cx, s.cy) : Size.Empty;
+
+        public static Rectangle Pixels(System.Windows.Rect r) => Rectangle.FromLTRB(
+            (int)Math.Round(r.Left), (int)Math.Round(r.Top), (int)Math.Round(r.Right), (int)Math.Round(r.Bottom));
 
         /// <summary>source: the part of the window to show (in the window's own pixels), or empty for all of it.</summary>
         public static void Show(IntPtr thumb, Rectangle dest, bool visible, Rectangle source = default)

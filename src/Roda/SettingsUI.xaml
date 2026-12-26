@@ -12,6 +12,7 @@
         Height="600"
         MinWidth="660"
         MinHeight="460"
+        Foreground="{DynamicResource SettingsText}"
         WindowStartupLocation="CenterScreen"
         Closing="Window_Closing"
         ResizeMode="CanResizeWithGrip"
@@ -49,7 +50,9 @@
                                     Background="{DynamicResource SettingsContentBackground}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               Padding="16,8">
-                                    <ContentPresenter ContentSource="SelectedContent" />
+                                    <!-- WPF finds the page by this name; without it a screen reader hears nothing of the page -->
+                                    <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                      ContentSource="SelectedContent" />
                                 </ScrollViewer>
                             </Border>
                         </Grid>
@@ -64,7 +67,7 @@
             <Setter Property="FontFamily"
                     Value="{DynamicResource GlobalFontFamily}" />
             <Setter Property="FontSize"
-                    Value="12" />
+                    Value="{DynamicResource NoteFontSize}" />
             <Setter Property="Height"
                     Value="38" />
             <Setter Property="Width"
@@ -246,7 +249,7 @@
             <Setter Property="Foreground"
                     Value="{DynamicResource SettingsMutedText}" />
             <Setter Property="FontSize"
-                    Value="11.5" />
+                    Value="{DynamicResource NoteFontSize}" />
             <Setter Property="FontWeight"
                     Value="SemiBold" />
             <Setter Property="Margin"
@@ -259,7 +262,7 @@
             <Setter Property="Foreground"
                     Value="{DynamicResource SettingsMutedText}" />
             <Setter Property="FontSize"
-                    Value="11.5" />
+                    Value="{DynamicResource NoteFontSize}" />
             <Setter Property="TextWrapping"
                     Value="Wrap" />
             <Setter Property="Margin"
@@ -361,7 +364,7 @@
             <Setter Property="Cursor"
                     Value="Hand" />
             <Setter Property="FocusVisualStyle"
-                    Value="{x:Null}" />
+                    Value="{DynamicResource RodaKeyFocus}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type RadioButton}">
@@ -375,7 +378,7 @@
                                            Text="Window bar"
                                            Margin="0"
                                            MinWidth="0"
-                                           FontSize="11"
+                                           FontSize="{DynamicResource SmallFontSize}"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Foreground="{DynamicResource RodaBarMuted}" />
@@ -384,7 +387,7 @@
                                            Visibility="Collapsed"
                                            Margin="0"
                                            MinWidth="0"
-                                           FontSize="11"
+                                           FontSize="{DynamicResource SmallFontSize}"
                                            FontWeight="SemiBold"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
@@ -450,7 +453,7 @@
                                Text="Find setting..."
                                Margin="0"
                                MinWidth="0"
-                               FontSize="12"
+                               FontSize="{DynamicResource NoteFontSize}"
                                Foreground="{DynamicResource SettingsMutedText}"
                                IsHitTestVisible="False"
                                VerticalAlignment="Center" />
@@ -461,7 +464,7 @@
                              MinHeight="20"
                              BorderThickness="0"
                              Background="Transparent"
-                             FontSize="12"
+                             FontSize="{DynamicResource NoteFontSize}"
                              Foreground="{DynamicResource SettingsText}"
                              CaretBrush="{DynamicResource SettingsText}"
                              AutomationProperties.Name="Find setting"
@@ -789,6 +792,15 @@
                                            Text="Roda menu, Programs, Files, Machines and Settings." />
                             </StackPanel>
                         </CheckBox>
+                        <CheckBox IsChecked="{Binding Path=NowPlayingTitleOnHover, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkNowPlayingTitleOnHover"
+                                  Style="{StaticResource SettingsSwitch}">
+                            <StackPanel>
+                                <Label Content="Now playing: the title only when pointed at" />
+                                <TextBlock Style="{StaticResource SettingHint}"
+                                           Text="The menu bar then shows the note sign alone, as the status panel does." />
+                            </StackPanel>
+                        </CheckBox>
                         <CheckBox IsChecked="{Binding Path=EnableMenuBarAutoHide, UpdateSourceTrigger=PropertyChanged}"
                                   Name="chkEnableMenuBarAutoHide"
                                   Style="{StaticResource SettingsSwitch}">
@@ -844,13 +856,13 @@
                                              AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sSettings_PositionTop)}" />
                                 <Border Name="picPrograms" Grid.Row="1" Grid.Column="0" Margin="0,0,2,2" BorderThickness="1"
                                         BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarPanel}">
-                                    <TextBlock Text="Programs" FontSize="10.5" Margin="0" MinWidth="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    <TextBlock Text="Programs" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" Margin="0" MinWidth="0" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Foreground="{DynamicResource RodaBarMuted}" />
                                 </Border>
                                 <Border Grid.Row="1" Grid.Column="1" Margin="0,0,0,2" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}" />
                                 <Border Name="picStatus" Grid.Row="1" Grid.Column="2" Margin="2,0,0,2" BorderThickness="1"
                                         BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarPanel}">
-                                    <TextBlock Text="Status" FontSize="10.5" Margin="0" MinWidth="0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    <TextBlock Text="Status" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" Margin="0" MinWidth="0" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Foreground="{DynamicResource RodaBarMuted}" />
                                 </Border>
                                 <RadioButton GroupName="rdoMenuBarEdge" Name="radMenuBarEdgeBottom" Grid.Row="2" Grid.ColumnSpan="3"
@@ -968,7 +980,16 @@
                         </StackPanel>
                     </StackPanel>
                     <!-- Roda change (6 Dec 2026, the owner): the "dynamic desktop navigation toolbar" tick is gone with the toolbar -->
+                </StackPanel>
+            </TabItem>
 
+            <!-- Roda addition (26 Dec 2026, 1850B): the Wallpaper page. What was the Desktop page's "Background type" group and the wheel's lines
+                 is here (the group moved as it was); the page is a part page like the Desktop page. -->
+            <TabItem Header="Wallpaper"
+                     Name="TabWallpaper"
+                     Tag="part"
+                     Visibility="Collapsed">
+                <StackPanel Orientation="Vertical">
                     <StackPanel Name="rodaBackgroundSettingsStackPanel"
                                 Orientation="Vertical">
                         <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Desktop_DesktopBackgroundSettings)}"
@@ -1025,16 +1046,36 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <!-- 1854A: the solid colour, and the edges around a picture that does not fill the screen -->
+                        <StackPanel Name="backgroundColourStackPanel"
+                                    Orientation="Horizontal"
+                                    Visibility="Collapsed">
+                            <TextBlock Text="Colour:" />
+                            <Border Name="backgroundColourSwatch"
+                                    Width="48"
+                                    Height="24"
+                                    Margin="0,5,5,5"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource RodaBarLine}" />
+                            <Button Height="24"
+                                    Padding="10,0"
+                                    ToolTip="Fills the screen, or the edges around a picture that does not fill it."
+                                    Click="btnBackgroundColour_Click">Choose colour...</Button>
+                        </StackPanel>
+
                         <!-- Roda change (5 Dec 2026, 1649A, the owner): Cairo's video wallpaper panel is removed -->
 
                     </StackPanel>
 
                     <!-- Roda addition (7 Dec 2026, 1995D 2032-2039): Roda's wheel wallpaper and the day cycle, built in
-                         SettingsWheelPanel.cs. Here until the wallpaper page is built (2036A, 1850B). -->
+                         SettingsWheelPanel.cs. -->
                     <StackPanel Name="pnlWheel"
                                 Orientation="Vertical" />
-
-
+                    <Button HorizontalAlignment="Left"
+                            Margin="5,12,5,5"
+                            Padding="10,2"
+                            Click="btnDesktopSettings_Click"
+                            Content="{Binding Path=(l10n:DisplayString.sDesktop_Personalize)}" />
                 </StackPanel>
             </TabItem>
 
@@ -1051,13 +1092,13 @@
                          build only, hidden in RodaPE (SettingsUI.xaml.cs) -->
                     <CheckBox IsChecked="{Binding Path=EnableAppBar, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableAppBar"
-                              ToolTip="Pinned and open programs in a panel that opens when the pointer rests at the left edge of a screen.">
+                              ToolTip="Your Linux programs, Android apps and phone in a panel that opens when the pointer rests at the left edge of a screen.">
                         <Label Content="Program panel" />
                     </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <!-- Roda change (13 Dec 2026, card 866): hide Cairo's dock options that RodaBar ignores; show each
-                         again with the card that gives it a meaning (867 auto-hide, 870 badges, 931 thumbnails). -->
+                         again with the card that gives it a meaning (870 badges, 931 thumbnails). -->
                     <StackPanel Orientation="Horizontal"
                                 Style="{StaticResource RadioGroup}"
                                 Visibility="Collapsed">
@@ -1102,8 +1143,7 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal"
-                                Style="{StaticResource RadioGroup}"
-                                Visibility="Collapsed">
+                                Style="{StaticResource RadioGroup}">
                         <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayMode)}"
                                    VerticalAlignment="Top"
                                    Margin="5,3,5,4" />
@@ -1115,6 +1155,7 @@
                             </RadioButton>
                             <RadioButton GroupName="rdoTaskbarMode"
                                          Name="radTaskbarMode1"
+                                         Visibility="Collapsed"
                                          Checked="radTaskbarMode1_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeOverlap)}" />
                             </RadioButton>
@@ -1122,6 +1163,11 @@
                                          Name="radTaskbarMode2"
                                          Checked="radTaskbarMode2_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeAutoHide)}" />
+                            </RadioButton>
+                            <RadioButton GroupName="rdoTaskbarMode"
+                                         Name="radTaskbarMode3"
+                                         Checked="radTaskbarMode3_Checked">
+                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeWhenNeeded)}" />
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>

@@ -3,8 +3,9 @@
 // alone and about Ctrl+Esc, and opens its own Start menu. A keyboard hook catches both first. It does not see keys typed
 // into a program run as administrator, where Windows' Start menu still opens.
 // 22 Dec 2026: the host also keeps Win+X from RegisterHotKey (tried in the VM: the power tools menu did not open on
-// it), so the hook catches Win+X as well.
+// it), so the hook catches Win+X as well. 25 Dec 2026 (4321A): and Win+Tab, which the host takes too.
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -33,25 +34,25 @@ namespace Roda.Common
     public sealed class WinKeyHook : IDisposable
     {
         private const int WH_KEYBOARD_LL = 13, WM_KEYDOWN = 0x100, WM_SYSKEYDOWN = 0x104;
-        private const int VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12, VK_ESCAPE = 0x1B, VK_X = 0x58;
+        private const int VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12, VK_ESCAPE = 0x1B;
         private const uint Extended = 1, KeyUp = 2;
         private const byte NoSuchKey = 0xE8;   // a key code nothing uses
         private static readonly IntPtr Own = new IntPtr(0x526F6461);   // marks the key this hook sends
 
         private readonly LoneWinRule _rule = new LoneWinRule();
         private readonly Action _pressed;
-        private readonly Action _winX;
+        private readonly IReadOnlyDictionary<int, Action> _withWin;
         private readonly HookProc _proc;
         private Dispatcher _dispatcher;
         private bool _escapeHeld;
-        private bool _xHeld;
+        private readonly HashSet<int> _held = new HashSet<int>();
 
         /// <param name="pressed">The Win key alone or Ctrl+Esc. Called on the hook's thread; it must hand the work on and return at once.</param>
-        /// <param name="winX">Win+X; the same rule.</param>
-        public WinKeyHook(Action pressed, Action winX)
+        /// <param name="withWin">What a key does together with Win, by its virtual key code; the same rule.</param>
+        public WinKeyHook(Action pressed, IReadOnlyDictionary<int, Action> withWin)
         {
             _pressed = pressed;
-            _winX = winX;
+            _withWin = withWin;
             _proc = OnKey;
             // a thread of its own: every key in Windows waits for the hook, so it must not wait for Roda's windows
             var ready = new ManualResetEventSlim();
@@ -85,16 +86,16 @@ namespace Roda.Common
                         _rule.Released(key.Key, true);
                         return (IntPtr)1;   // kept from Windows
                     }
-                    if (key.Key == VK_X && (down ? (Held(0x5B) || Held(0x5C)) && !Held(VK_SHIFT) && !Held(VK_CONTROL) && !Held(VK_MENU) : _xHeld))
+                    if (_withWin.TryGetValue(key.Key, out Action act) && (down ? (Held(0x5B) || Held(0x5C)) && !Held(VK_SHIFT) && !Held(VK_CONTROL) && !Held(VK_MENU) : _held.Contains(key.Key)))
                     {
-                        if (down && !_xHeld)
+                        if (!down) _held.Remove(key.Key);
+                        else if (_held.Add(key.Key))
                         {
                             // Windows has seen no key with the Win key, so its release would open the Start menu
                             keybd_event(NoSuchKey, 0, 0, Own);
                             keybd_event(NoSuchKey, 0, KeyUp, Own);
-                            _winX();
+                            act();
                         }
-                        _xHeld = down;
                         _rule.Released(key.Key, true);
                         return (IntPtr)1;
                     }

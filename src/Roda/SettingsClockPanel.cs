@@ -266,6 +266,7 @@ namespace Roda
             ClockSubHeader("Counts", "(count-downs to and count-ups from named dates; also on the status panel's Counts tab)");
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             _countList = new ListBox { Width = 340, Height = 90, Margin = new Thickness(5, 0, 5, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(_countList, "Counts");
             fillCounts(-1);
             line.Children.Add(_countList);
             var buttons = new StackPanel { Orientation = Orientation.Vertical };
@@ -329,6 +330,7 @@ namespace Roda
         {
             ClockSubHeader("World clocks", "(in the hover card on the status panel's clock)");
             var list = new ListBox { Width = 340, Height = 80, Margin = new Thickness(5, 0, 5, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            System.Windows.Automation.AutomationProperties.SetName(list, "World clocks");
             void Fill(int select)
             {
                 list.Items.Clear();
@@ -347,6 +349,7 @@ namespace Roda
 
             var edit = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             var zones = new ComboBox { Width = 250, IsEditable = false, Margin = new Thickness(5, 0, 5, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(zones, "Time zone");
             foreach (TimeZoneInfo z in TimeZoneInfo.GetSystemTimeZones())
                 zones.Items.Add(new ComboBoxItem { Content = z.DisplayName, Tag = z.Id });
             var name = new TextBox { Width = 110, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "The name shown, as Tokyo" };
@@ -466,6 +469,7 @@ namespace Roda
             ClockSubHeader("Calendar files", "(.ics, read only; their days are marked and named in the status panel's month view)");
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             var list = new ListBox { Width = 340, Height = 90, Margin = new Thickness(5, 0, 5, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(list, "Calendar files");
             foreach (string f in _settings.ClockIcsFiles) list.Items.Add(IcsListItem(f));
             line.Children.Add(list);
             var buttons = new StackPanel { Orientation = Orientation.Vertical };

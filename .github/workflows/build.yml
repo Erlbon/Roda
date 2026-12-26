@@ -1,9 +1,9 @@
-# Roda's build on GitHub (9 Dec 2026): the desktop build, the RodaPE build and the installer, built on GitHub's own
+# Roda's build on GitHub (9 Dec 2026): the desktop build and the installer, built on GitHub's own
 # Windows runners, as SignPath Foundation requires before it signs anything (roadmap 3x). No signing step yet: it is
 # added after SignPath accepts the project. The files are kept as workflow artifacts for 30 days.
 #
-# Mirrors the local build: the desktop build through the x64 publish profile (the folder the installer packs), the
-# RodaPE build with the README's command plus -p:RodaPE=true, and Installer\Roda_x64.nsi through makensis.
+# Mirrors the local build: the desktop build through the x64 publish profile (the folder the installer packs), and
+# Installer\Roda_x64.nsi through makensis. RodaPE is not built here: Ianitor builds it when it needs a newer one.
 
 name: Build
 
@@ -39,10 +39,6 @@ jobs:
       - name: Desktop build (x64 publish profile)
         working-directory: src
         run: dotnet publish Roda\Roda.csproj -p:PublishProfile=x64
-
-      - name: RodaPE build
-        working-directory: src
-        run: dotnet publish Roda\Roda.csproj -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true -o ..\out\RodaPE-x64
 
       - name: Tests
         working-directory: src
@@ -83,12 +79,6 @@ jobs:
         with:
           name: Roda-x64-${{ steps.version.outputs.version }}
           path: src/Roda/bin/Release/net10.0-windows/publish-x64/
-          retention-days: 30
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: RodaPE-x64-${{ steps.version.outputs.version }}
-          path: out/RodaPE-x64/
           retention-days: 30
 
       - uses: actions/upload-artifact@v7

@@ -49,13 +49,13 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Name}" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Name}" FontSize="{DynamicResource LargeFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <TextBlock Grid.Column="1" Text="the default" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="12,0,0,0"
                            Visibility="{Binding IsDefault, Converter={StaticResource Show}}" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
                             Visibility="{Binding ShowWait, Converter={StaticResource Show}}">
                     <load:RodaWheel Width="20" Height="20" Margin="0,0,8,0" />
-                    <TextBlock Text="{Binding Elapsed}" FontSize="18" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Elapsed}" FontSize="{DynamicResource MediumTitleFontSize}" VerticalAlignment="Center" />
                 </StackPanel>
                 <Border Grid.Column="3" Margin="12,0,0,0" Padding="8,2" VerticalAlignment="Center">
                     <Border.Style>
@@ -96,7 +96,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Name}" FontSize="{DynamicResource LargeFontSize}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="12,0,6,0" />
                 <Button Grid.Column="2" Content="{Binding PauseLabel}" Style="{StaticResource RowButton}" IsEnabled="{Binding CanAct}"
                         AutomationProperties.Name="{Binding PauseName}" Click="PauseDocument_Click" />
@@ -123,7 +123,7 @@
 
                 <DockPanel Grid.Row="0" Margin="0,0,0,10">
                     <Button DockPanel.Dock="Right" Content="Close" Style="{StaticResource RodaButtonStyle}" Padding="10,3" Click="Close_Click" />
-                    <TextBlock Text="Printers" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
+                    <TextBlock Text="Printers" FontSize="{DynamicResource MediumTitleFontSize}" FontWeight="Bold" VerticalAlignment="Center"
                                Foreground="{DynamicResource DialogWindowForeground}" />
                 </DockPanel>
 
@@ -161,7 +161,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding DocumentsHeading}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding DocumentsHeading}" FontSize="{DynamicResource LargeFontSize}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="Set as default" Click="SetDefault_Click">
                             <Button.Style>

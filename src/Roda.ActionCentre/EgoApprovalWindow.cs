@@ -108,14 +108,14 @@ namespace Roda.ActionCentre
 
             // Title bar + thin double line (2723)
             var titleRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var pcNote = new TextBlock { Text = "This PC only", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+            var pcNote = new TextBlock { Text = "This PC only", FontSize = RodaFonts.SmallSize, VerticalAlignment = VerticalAlignment.Center };
             pcNote.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             DockPanel.SetDock(pcNote, Dock.Right);
             titleRow.Children.Add(pcNote);
             titleRow.Children.Add(new TextBlock
             {
                 Text = "Spoke-Ego \u00B7 Permission request",
-                FontSize = 14,
+                FontSize = RodaFonts.LargeSize,
                 FontWeight = FontWeights.SemiBold
             });
             stack.Children.Add(titleRow);
@@ -137,7 +137,7 @@ namespace Roda.ActionCentre
                 TextWrapping = TextWrapping.Wrap
             });
             // The label is written by the program that saved the key; the ID is what Ego checks
-            var idText = new TextBlock { Text = secretId, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            var idText = new TextBlock { Text = secretId, FontSize = RodaFonts.SmallSize, TextWrapping = TextWrapping.Wrap };
             idText.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             detailInner.Children.Add(idText);
             if (!string.IsNullOrWhiteSpace(reason))
@@ -145,7 +145,7 @@ namespace Roda.ActionCentre
                 var reasonText = new TextBlock
                 {
                     Text = $"Reason: {reason}",
-                    FontSize = 11,
+                    FontSize = RodaFonts.SmallSize,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 2, 0, 0)
                 };

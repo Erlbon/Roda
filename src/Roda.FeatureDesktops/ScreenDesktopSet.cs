@@ -25,6 +25,8 @@ namespace Roda.FeatureDesktops
         public Guid Desktop { get; set; }
         /// <summary>Hidden with ShowWindow, because Windows would not cloak it.</summary>
         public bool Plain { get; set; }
+        /// <summary>It was not minimised when it was hidden.</summary>
+        public bool Up { get; set; }
     }
 
     public sealed class ScreenDesktopSet

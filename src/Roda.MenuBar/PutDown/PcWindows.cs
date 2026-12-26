@@ -257,7 +257,7 @@ namespace Roda.MenuBar.PutDown
         public string Start(JobItem item)
         {
             if (item.Kind != JobKind.Program && !File.Exists(item.Path) && !Directory.Exists(item.Path)) return "It is not there any more, or its drive is away.";
-            string given = item.Path == null ? "" : FileManagerChoice.QuotedPath(item.Path);
+            string given = item.Path == null ? "" : FileManagerChoice.Arguments(item.Program ?? "", item.Path);
             const string didNot = "The program did not start.";
             if (item.AppId != null)
             {

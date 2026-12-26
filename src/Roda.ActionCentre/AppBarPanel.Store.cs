@@ -165,7 +165,7 @@ namespace Roda.ActionCentre
             foreach (UIElement e in wanted) StoreList.Children.Add(e);
             _storeTicks.AddRange(rows.Values.Where(r => r.Tick != null).Select(r => r.Tick));
 
-            if (store.Apps.Count == 0 && store.Reading == null && store.Problem == null) StoreEnd.Children.Add(Muted("F-Droid has no app that matches.", 13));
+            if (store.Apps.Count == 0 && store.Reading == null && store.Problem == null) StoreEnd.Children.Add(Muted("F-Droid has no app that matches.", Roda.Common.RodaFonts.MediumSize));
             if (store.Total > store.Apps.Count)
             {
                 StoreEnd.Children.Add(SmallMuted($"{store.Apps.Count} of {store.Total} apps"));
@@ -184,7 +184,7 @@ namespace Roda.ActionCentre
         {
             void Say(string text, bool muted = false)
             {
-                TextBlock t = muted ? Muted(text, 12) : Plain(text, 13);
+                TextBlock t = muted ? Muted(text, Roda.Common.RodaFonts.NoteSize) : Plain(text, Roda.Common.RodaFonts.MediumSize);
                 t.Margin = new Thickness(8, 0, 8, 10);
                 StoreList.Children.Add(t);
             }
@@ -225,7 +225,7 @@ namespace Roda.ActionCentre
             StoreJob job = JobOf(app.Package);
             Button act = StoreActionButton(app, job, primary: false);
 
-            TextBlock name = OneLine(Plain(app.Name, 13));
+            TextBlock name = OneLine(Plain(app.Name, Roda.Common.RodaFonts.MediumSize));
             var first = new Grid { MinHeight = 32 };
             first.ColumnDefinitions.Add(new ColumnDefinition());
             first.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -244,14 +244,14 @@ namespace Roda.ActionCentre
 
             var texts = new StackPanel { Margin = new Thickness(StoreIconDip + 8, 0, 0, 0) };
             texts.Children.Add(first);
-            if (!string.IsNullOrWhiteSpace(app.Summary)) texts.Children.Add(OneLine(Muted(app.Summary, 11.5)));
+            if (!string.IsNullOrWhiteSpace(app.Summary)) texts.Children.Add(OneLine(Muted(app.Summary, Roda.Common.RodaFonts.NoteSize)));
             foreach (StoreWarning w in app.Warnings)
             {
                 TextBlock said = SmallPlain($"\u2022 {Text(w.Text)}");
                 said.Margin = new Thickness(0, 1, 0, 0);
                 texts.Children.Add(said);
             }
-            if (app.Problem != null) texts.Children.Add(Plain(Text(app.Problem), 12));
+            if (app.Problem != null) texts.Children.Add(Plain(Text(app.Problem), Roda.Common.RodaFonts.NoteSize));
 
             var top = new Grid();
             FrameworkElement icon = IconFor(app.Icon, AndroidDrawer.Letter(TileOf(app)), StoreIconDip);
@@ -290,7 +290,7 @@ namespace Roda.ActionCentre
             FrameworkElement icon = IconFor(app.Icon, AndroidDrawer.Letter(TileOf(app)), 64);
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             head.Children.Add(icon);
-            TextBlock name = Plain(app.Name, 16);
+            TextBlock name = Plain(app.Name, Roda.Common.RodaFonts.LargeSize);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             name.Margin = new Thickness(0, 8, 0, 0);
@@ -319,17 +319,17 @@ namespace Roda.ActionCentre
                 InfoPage.Children.Add(Heading("Before you get it"));
                 foreach (StoreWarning w in app.Warnings)
                 {
-                    TextBlock said = Plain(w.Text, 13);
+                    TextBlock said = Plain(w.Text, Roda.Common.RodaFonts.MediumSize);
                     Add(said);
                     if (string.IsNullOrWhiteSpace(w.Reason)) continue;
                     said.Margin = new Thickness(8, 2, 8, 0);
-                    Add(FromFDroid(w.Reason, 12, muted: true));
+                    Add(FromFDroid(w.Reason, Roda.Common.RodaFonts.NoteSize, muted: true));
                 }
             }
             InfoPage.Children.Add(Heading("About the app"));
-            if (!string.IsNullOrWhiteSpace(app.Summary)) Add(FromFDroid(app.Summary, 13));
+            if (!string.IsNullOrWhiteSpace(app.Summary)) Add(FromFDroid(app.Summary, Roda.Common.RodaFonts.MediumSize));
             if (store.ReadingPage != null) Add(JobLine(null, () => _android.Store?.ReadingPage, null));
-            if (!string.IsNullOrWhiteSpace(app.Description)) Add(FromFDroid(app.Description, 12.5));
+            if (!string.IsNullOrWhiteSpace(app.Description)) Add(FromFDroid(app.Description, Roda.Common.RodaFonts.MediumSize));
             if (!string.IsNullOrWhiteSpace(app.Version)) InfoPage.Children.Add(StoreFact("Version", app.Version));
             if (app.Size >= 0) InfoPage.Children.Add(StoreFact("Size", AndroidDrawer.Bytes(app.Size)));
             if (!string.IsNullOrWhiteSpace(app.Licence)) InfoPage.Children.Add(StoreFact("Licence", app.Licence));
@@ -390,7 +390,7 @@ namespace Roda.ActionCentre
 
         private TextBlock StoreHeading(string text)
         {
-            TextBlock t = Plain(text, 12);
+            TextBlock t = Plain(text, Roda.Common.RodaFonts.NoteSize);
             t.FontWeight = FontWeights.SemiBold;
             t.Margin = new Thickness(8, 0, 8, 4);
             return t;
@@ -405,7 +405,7 @@ namespace Roda.ActionCentre
 
         private void StoreProblem(string text, string button, Action action)
         {
-            TextBlock t = Plain(text, 12);
+            TextBlock t = Plain(text, Roda.Common.RodaFonts.NoteSize);
             t.Margin = new Thickness(2, 0, 2, 6);
             StoreStatus.Children.Add(t);
             StoreStatus.Children.Add(AndroidButton(button, true, action));
@@ -433,8 +433,8 @@ namespace Roda.ActionCentre
             }
             var texts = new StackPanel();
             if (stop != null) { wheel.VerticalAlignment = VerticalAlignment.Center; texts.VerticalAlignment = VerticalAlignment.Center; }   // level with the taller Stop
-            if (name != null) texts.Children.Add(FromFDroid(name, 12));
-            TextBlock said = Muted("", 12);
+            if (name != null) texts.Children.Add(FromFDroid(name, Roda.Common.RodaFonts.NoteSize));
+            TextBlock said = Muted("", Roda.Common.RodaFonts.NoteSize);
             texts.Children.Add(said);
             line.Children.Add(texts);
             void Tick()

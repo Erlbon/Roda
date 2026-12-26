@@ -8,12 +8,12 @@ namespace Roda.Common
     {
         #region Rooms and Android apps (2650-2669)
 
-        // 2662A: the room the program panel showed last, "Programs" or "Android".
-        private string _appBarRoom = "Programs";
+        // 2662A: the room the program panel showed last: "Linux", "Android" or "Phone" (an old "Programs" opens Linux).
+        private string _appBarRoom = "Linux";
         public string AppBarRoom
         {
             get => _appBarRoom;
-            set => Set(ref _appBarRoom, value ?? "Programs");
+            set => Set(ref _appBarRoom, value ?? "Linux");
         }
 
         // 2657A: an aesopfenestra.exe picked with "Use one I have..."; empty = Roda's own in C:\Roda\AesopFenestra, then PATH.

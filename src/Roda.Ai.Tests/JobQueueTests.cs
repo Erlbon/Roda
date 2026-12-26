@@ -296,6 +296,37 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void TheWebBoxIsWrittenAndShownAndAJobThatMeetsACheckWaitsForTheUser()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => j.AllowWeb = true), Now);
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.True((bool)raw["allowWeb"]);
+            Assert.Contains("May read public web pages", Assert.Single(JobQueue.Read(_root, Now).Queued).Parts);
+            Assert.DoesNotContain("allowWeb", File.ReadAllText(Path.Combine(_root, "queue", JobQueue.Enqueue(_root, Form(), Now) + ".json")));
+
+            Put("running", "20261212-184900-nightly", Script("20261212-184900-nightly").Replace("\"action\"",
+                "\"startedAt\": \"2026-12-12 18:49:05\", \"waitingFor\": { \"reason\": \"check\", \"site\": \"loc.gov\", \"url\": \"https://www.loc.gov/\" }, \"action\""));
+            JobEntry e = Assert.Single(JobQueue.Read(_root, Now).Running);
+            Assert.Equal("loc.gov", e.WaitingForSite);
+            Assert.Equal(new[] { "Waiting for you: finish the check at loc.gov", "Script", "Started 18:49" }, e.Parts);
+        }
+
+        [Theory]
+        [InlineData("claude-code", "0f8fad5b-d9cb-469f-a165-70867728950e", true)]
+        [InlineData("claude-code", "--not-an-id", false)]
+        [InlineData("agy", "0f8fad5b-d9cb-469f-a165-70867728950e", false)]
+        public void AFinishedClaudeCodeJobCanBeContinuedInTheFolderItRanIn(string agent, string session, bool can)
+        {
+            string json = $$"""
+                { "id": "20261212-184900-review", "agent": "{{agent}}", "state": "done", "endedAt": "2026-12-12 18:52:00",
+                  "action": { "command": "claude", "args": ["-p"], "workdir": null }, "result": { "sessionId": "{{session}}", "folder": "C:\\work" } }
+                """;
+            JobEntry e = JobQueue.Parse(json, inQueue: false, inRunning: false, _root);
+            Assert.Equal(can ? session : null, e.SessionId);
+            Assert.Equal(can ? "C:\\work" : null, e.SessionFolder);
+        }
+
+        [Fact]
         public void WithoutTheAllowBoxANewJobWaitsForAllowAndASecondOneKeepsItsOwnFile()
         {
             string a = JobQueue.Enqueue(_root, Form(j => j.AllowNow = false), Now);

@@ -28,7 +28,7 @@ namespace Roda.DynamicDesktop
 
         public void ResetPosition()
         {
-            ScreenScale.Follow(Handle, VisualTreeHelper.GetDpi(this).DpiScaleX, AppBarScreen.FromPrimaryScreen().HMonitor);   // 4276A
+            ScreenScale.Follow(Handle, VisualTreeHelper.GetDpi(this).DpiScaleX, AppBarScreen.FromPrimaryScreen());   // 4276A
             Rect posRect = _desktopManager.GetUsableDesktopRect();
 
             int swp = (int)NativeMethods.SetWindowPosFlags.SWP_NOZORDER | (int)NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE;

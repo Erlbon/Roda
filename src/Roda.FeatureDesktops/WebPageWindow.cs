@@ -40,8 +40,8 @@ namespace Roda.FeatureDesktops
 
         private readonly WebView2 _view = new WebView2();
         private readonly Grid _offline = new Grid { Visibility = Visibility.Collapsed };
-        private readonly TextBlock _offlineTitle = new TextBlock { FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center };
-        private readonly TextBlock _offlineReason = new TextBlock { FontSize = 13, Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(20, 6, 20, 12) };
+        private readonly TextBlock _offlineTitle = new TextBlock { FontSize = Roda.Common.RodaFonts.MediumTitleSize, HorizontalAlignment = HorizontalAlignment.Center };
+        private readonly TextBlock _offlineReason = new TextBlock { FontSize = Roda.Common.RodaFonts.MediumSize, Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(20, 6, 20, 12) };
         private readonly Border _askStrip = new Border { Visibility = Visibility.Collapsed, Padding = new Thickness(10, 5, 10, 5) };
         private readonly TextBlock _askText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
         private readonly Queue<CoreWebView2PermissionRequestedEventArgs> _asks = new Queue<CoreWebView2PermissionRequestedEventArgs>();

@@ -38,7 +38,7 @@ namespace Roda.MenuBar
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
             var panel = new StackPanel { Margin = new Thickness(14) };
-            panel.Children.Add(new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, MaxWidth = 360 });
+            panel.Children.Add(new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left });
             panel.Children.Add(_box);
             panel.Children.Add(buttons);
             Content = panel;

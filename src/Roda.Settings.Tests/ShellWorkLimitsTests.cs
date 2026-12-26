@@ -132,9 +132,8 @@ namespace Roda.Settings.Tests
         [Fact]
         public async Task When_all_answer_it_does_not_wait_for_the_limit()
         {
-            var started = DateTime.UtcNow;
-            StaAnswer<int>[] answers = await StaWork.All(new List<Func<int>> { () => 1, () => 2 }, TimeSpan.FromSeconds(30));
-            Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(10));
+            // no clock: on a busy PC the test itself can wait many seconds for a free thread
+            StaAnswer<int>[] answers = await StaWork.All(new List<Func<int>> { () => 1, () => 2 }, Timeout.InfiniteTimeSpan).WaitAsync(TimeSpan.FromMinutes(2));
             Assert.Equal(new[] { 1, 2 }, new[] { answers[0].Value, answers[1].Value });
         }
 

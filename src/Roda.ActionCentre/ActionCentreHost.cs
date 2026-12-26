@@ -32,7 +32,6 @@ namespace Roda.ActionCentre
         private readonly IActionCentreOptions _options;
         // 2788B, 2795B (12 Dec 2026): the rail is always on screen and the menu bar's arrow opens and closes the panel.
         // The pointer at the edge opens it too (below, back since 16 Dec 2026). The slow jobs run on the 1 s timer.
-        private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
         // 16 Dec 2026 (the owner: "please re-enable"): the hot edge is back. The pointer resting at the screen's right edge
         // opens the panel, and a panel the edge opened closes when the pointer has left. A panel opened by the arrow or
@@ -86,7 +85,7 @@ namespace Roda.ActionCentre
         {
             _options = options;
             _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Left : PanelSide.Right;
-            _edges = new EdgeStripSet(shell, _side, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth, freeEdgeOnly: true);
+            _edges = new EdgeStripSet(shell, _side, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth, panelScreenOnly: true);
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
@@ -173,6 +172,12 @@ namespace Roda.ActionCentre
         /// <summary>Runs a Roda command by identifier (2553A: the menu bar's light/dark button, "SwitchLightDark").</summary>
         public void RunCommand(string id) => _runCommand?.Invoke(id);
 
+        /// <summary>Once a second, for the bars' times.</summary>
+        public event Action SecondPassed;
+
+        /// <summary>4341A: the date and time for the menu bar of a screen without the panel, with the panel's own menus.</summary>
+        public ClockPlate TimeForOtherBar() => new ClockPlate(_panel, _options, onOtherBar: true);
+
         /// <summary>Raised after Start (2553A): a menu bar button made before the host follows its alert store from then on.</summary>
         public static event EventHandler Started;
 
@@ -208,6 +213,7 @@ namespace Roda.ActionCentre
             _panel.CommandRequested += id => _runCommand?.Invoke(id);
             _panel.PinChanged += OnPinChanged;
             _panel.MouseEnter += (s, e) => StartEdgeCheck();
+            _panel.Closed += (s, e) => { Roda.Common.EverySecond.Stop(OnSlowTick); _edgeTimer.Stop(); };   // when Roda ends its windows close before End: one more tick would show a closed window
             Center.ToastRequested += OnToast;
             BuildStrips();
             _panel.Rest(Target());
@@ -215,13 +221,12 @@ namespace Roda.ActionCentre
             // the time's are counted again. Background: the strip has its new scale by then.
             _panel.DpiChanged += (s, e) =>
             {
-                if (e.OriginalSource == _panel) _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target(), newScale: true)), DispatcherPriority.Background);
+                if (e.OriginalSource == _panel) _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target())), DispatcherPriority.Background);
             };
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnEdgeTick;
-            _slowTimer.Tick += OnSlowTick;
-            _slowTimer.Start();
+            Roda.Common.EverySecond.Start(OnSlowTick);
             if (!_edges.Any) _edgeTimer.Start();   // no strips (the preview rig): no mouse-enter to start it, so it runs all the time
 
             // Disk space, CPU temperature and Windows Update (1769-1771)
@@ -245,7 +250,7 @@ namespace Roda.ActionCentre
         private void End()
         {
             _edgeTimer.Stop();
-            _slowTimer.Stop();
+            Roda.Common.EverySecond.Stop(OnSlowTick);
             _options.PlacementsChanged -= _onOptionsPlacementsChanged;
             if (_options is IDisposable disp) disp.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -263,18 +268,24 @@ namespace Roda.ActionCentre
         /// <summary>The control channel's "rail" command: opens or closes a rail item's flyout (see PanelWindow.OpenRailItem).</summary>
         public string OpenRailItem(BarObject o, bool open) => _panel?.OpenRailItem(o, open) ?? "no panel";
 
-        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+        private void BuildStrips()
+        {
+            _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+            Roda.Common.StatusColumn.SetPanelScreen(PanelScreen.DeviceName);
+        }
+
+        /// <summary>The screen the panel stands on: its strip's (no strips: the primary screen).</summary>
+        private Screen PanelScreen => _edges.Current != null ? Screen.FromRectangle(_edges.Current.Bounds) : Screen.PrimaryScreen;
 
         private void CloseStrips() => _edges.Close();
 
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
-            // Screens came, went or moved: every strip is made again, and a pinned panel follows its strip.
+            // Screens came, went or moved: the strips follow, and a pinned panel follows its strip.
             _panel?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_panel == null) return;
-                CloseStrips();
                 BuildStrips();
                 _panel.MoveTo(Target());
             }), DispatcherPriority.Background);
@@ -288,14 +299,11 @@ namespace Roda.ActionCentre
             _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target())), DispatcherPriority.Background);
         }
 
-        /// <summary>The open panel's rectangle (device pixels): against the right edge of the current strip's screen (no
-        /// strips: the primary screen), from the screen's top edge to its bottom edge, over the ends of the bars (2788B).
-        /// Closed, only the rail's part of it shows.</summary>
+        /// <summary>The open panel's rectangle (device pixels): against the right edge of its screen, from the screen's top
+        /// edge to its bottom edge, over the ends of the bars (2788B). Closed, only the rail's part of it shows.</summary>
         private System.Drawing.Rectangle Target()
         {
-            System.Windows.Forms.Screen screen = _edges.Current != null
-                ? System.Windows.Forms.Screen.FromRectangle(_edges.Current.Bounds)
-                : System.Windows.Forms.Screen.PrimaryScreen;
+            Screen screen = PanelScreen;
             double scale = _edges.Current != null && _edges.Current.DpiScale > 0 ? _edges.Current.DpiScale : _panel.DpiScale;
             int w = (int)Math.Round(PanelWindow.PanelWidthDip * scale);
             int x = _side == PanelSide.Left ? screen.Bounds.Left : screen.Bounds.Right - w;
@@ -460,6 +468,7 @@ namespace Roda.ActionCentre
             Center.ExpireOld();   // expired alerts go to the history
             PollClock();          // timers, alarms, the day's task alert
             _panel.TickRailClock();
+            SecondPassed?.Invoke();
             _panel.KeepRailOnTopTick();
             if (!_edgeTimer.IsEnabled && _panel.RailBounds.Contains(Cursor.Position)) StartEdgeCheck();   // a mouse-enter that was missed
         }

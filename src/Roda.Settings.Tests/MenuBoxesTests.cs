@@ -9,6 +9,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Roda.Common;
@@ -112,6 +113,19 @@ namespace Roda.Settings.Tests
         });
 
         [Fact]
+        public void Boxes_too_many_for_the_columns_allowed_scroll_instead_of_running_off_the_menu() => OnSta(() =>
+        {
+            var panel = new BoxedMenuPanel { Boxed = true, Columns = 2, MaxColumns = 2, Room = 400 };
+            for (int i = 0; i < 60; i++) foreach (UIElement e in new UIElement[] { Title("Box " + i), Line(), Line(), Line(), Line(), Line(), Line() }) panel.Children.Add(e);
+            panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.True(panel.DesiredSize.Height <= SystemParameters.WorkArea.Height);
+            panel.Children.Insert(9, new Border { Width = 100, Height = 5000 });
+            panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            panel.Arrange(new Rect(panel.DesiredSize));
+            Assert.Equal(0, LayoutInformation.GetLayoutSlot((FrameworkElement)panel.Children[10]).Height);   // not under a gap where the tall line should be
+        });
+
+        [Fact]
         public void In_columns_the_boxes_stand_side_by_side_and_end_on_one_line() => OnSta(() =>
         {
             Border search = Line();
@@ -159,19 +173,14 @@ namespace Roda.Settings.Tests
             menu.Items.Add(above);
             menu.Items.Add(heading);
             menu.Items.Add(new MenuItem { Header = "a line under it" });
-            var window = new Window
-            {
-                Left = -32000, Top = -32000, Width = 300, Height = 300, WindowStyle = WindowStyle.None,
-                ShowActivated = false, ShowInTaskbar = false, Content = menu,
-            };
-            window.Resources.MergedDictionaries.Add(IconFrameTests.Theme("Default.xaml"));
-            window.Show();
+            menu.Resources.MergedDictionaries.Add(IconFrameTests.Theme("Default.xaml"));
+            HwndSource window = IconFrameTests.KeyWindow(menu);
             try
             {
-                window.UpdateLayout();
+                menu.UpdateLayout();
                 above.Focus();
                 Assert.True(above.IsHighlighted);
-                above.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                above.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, window, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                 Assert.True(heading.IsKeyboardFocused, "Down reached the heading");
                 Assert.False(above.IsHighlighted);
 
@@ -179,7 +188,7 @@ namespace Roda.Settings.Tests
                 var keys = new byte[256];
                 keys[0x11] = keys[0xA2] = 0x80;   // Ctrl and left Ctrl down, for this thread only
                 SetKeyboardState(keys);
-                var ctrlDown = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                var ctrlDown = new KeyEventArgs(Keyboard.PrimaryDevice, window, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                 heading.RaiseEvent(ctrlDown);
                 SetKeyboardState(new byte[256]);
                 Assert.False(ctrlDown.Handled);
@@ -193,7 +202,24 @@ namespace Roda.Settings.Tests
                 var hit = VisualTreeHelper.HitTest(heading, remove.TranslatePoint(middle, heading))?.VisualHit;
                 Assert.Equal("editRemove", (hit as FrameworkElement)?.Name);
             }
-            finally { window.Close(); }
+            finally { window.Dispose(); }
+        });
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+        /// <summary>A bar has the keyboard while one of its menus is open. Closed by Alt+F4, it would be gone until Roda starts again.</summary>
+        [Fact]
+        public void Alt_F4_closes_no_bar() => OnSta(() =>
+        {
+            var bar = new Window();   // never shown
+            IntPtr own = new WindowInteropHelper(bar).EnsureHandle();
+            bool closed = false;
+            bar.Closed += (s, e) => closed = true;
+            MenuKeyboard.Follow(bar);
+            SendMessage(own, 0x112 /* WM_SYSCOMMAND */, (IntPtr)0xF060 /* SC_CLOSE */, IntPtr.Zero);
+            Assert.False(closed);
+            bar.Close();
         });
 
         [Fact]

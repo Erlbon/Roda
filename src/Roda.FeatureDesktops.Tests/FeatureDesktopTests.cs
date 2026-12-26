@@ -5,6 +5,98 @@ using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
 {
+    /// <summary>The Media list as Roda ships it: the profiles of kind "media" in the folder beside the program.</summary>
+    internal static class ShippedMedia
+    {
+        public static Roda.Ai.ProfileStore Store() =>
+            Roda.Ai.ProfileStore.Load(System.IO.Path.Combine(AppContext.BaseDirectory, Roda.Ai.ProfileStore.FolderName));
+
+        public static IFeatureProgram[] Programs => new IFeatureProgram[] { new ProfilePrograms(FeatureKinds.Media, Store) };
+
+        public static IReadOnlyList<KindProgram> List => new ProfilePrograms(FeatureKinds.Media, Store).List();
+    }
+
+    // 1988A: the Media list was a fixed list in code; it is now profile files. The old list is kept here as data, so the
+    // same programs are still in the Media room.
+    public class MediaProfileTests
+    {
+        private static readonly (string Name, string[] Files, string[] AppIds, string[] Sites)[] Before =
+        {
+            ("Spotify", new[] { "Spotify.exe" }, new[] { "SpotifyAB.SpotifyMusic_zpdnekdrzrea0" }, new string[0]),
+            ("Apple Music", new[] { "AppleMusic.exe" }, new[] { "AppleInc.AppleMusicWin_nzyj5cx40ttqa" }, new string[0]),
+            ("Tidal", new[] { "TIDAL.exe" }, new string[0], new string[0]),
+            ("Deezer", new[] { "Deezer.exe" }, new string[0], new string[0]),
+            ("AIMP", new[] { "AIMP.exe" }, new string[0], new string[0]),
+            ("foobar2000", new[] { "foobar2000.exe" }, new string[0], new string[0]),
+            ("MusicBee", new[] { "MusicBee.exe" }, new string[0], new string[0]),
+            ("Aeri", new[] { "ytm-rs.exe" }, new string[0], new string[0]),
+            ("VLC", new[] { "vlc.exe" }, new string[0], new string[0]),
+            ("Media Player", new[] { "Microsoft.Media.Player.exe" }, new[] { "Microsoft.ZuneMusic_8wekyb3d8bbwe" }, new string[0]),
+            ("Windows Media Player Legacy", new[] { "wmplayer.exe" }, new string[0], new string[0]),
+            ("Films and TV", new[] { "Video.UI.exe" }, new[] { "Microsoft.ZuneVideo_8wekyb3d8bbwe" }, new string[0]),
+            ("MPC-HC", new[] { "mpc-hc64.exe", "mpc-hc.exe" }, new string[0], new string[0]),
+            ("MPC-BE", new[] { "mpc-be64.exe", "mpc-be.exe" }, new string[0], new string[0]),
+            ("mpv", new[] { "mpv.exe" }, new string[0], new string[0]),
+            ("PotPlayer", new[] { "PotPlayerMini64.exe", "PotPlayerMini.exe" }, new string[0], new string[0]),
+            ("Plex", new[] { "Plex.exe" }, new string[0], new string[0]),
+            ("Jellyfin Media Player", new[] { "JellyfinMediaPlayer.exe" }, new string[0], new string[0]),
+            ("Kodi", new[] { "kodi.exe" }, new string[0], new string[0]),
+            ("IPTV Smarters Pro", new[] { "IPTVSmartersPro.exe" }, new string[0], new string[0]),
+            ("IPTV Expert", new string[0], new[] { "30317JulienVermet.IPTVExpertPlayer-Smart4K_fm5hvxqdz8pr8" }, new string[0]),
+            ("YouTube", new string[0], new string[0], new[] { "https://www.youtube.com/?feature=ytca" }),
+            ("NRK TV", new string[0], new string[0], new[] { "https://tv.nrk.no/?utm_source=web_app_manifest" }),
+            ("Netflix", new string[0], new string[0], new[] { "https://www.netflix.com/", "https://www.netflix.com/no/", "https://www.netflix.com/no-en/", "https://www.netflix.com/browse" }),
+        };
+
+        [Fact]
+        public void The_shipped_profiles_hold_the_programs_the_fixed_list_held()
+        {
+            var now = ShippedMedia.List.Select(p => (p.Name, p.Files.ToArray(), p.AppIds.ToArray(), p.Sites.ToArray())).OrderBy(p => p.Name).ToArray();
+            Assert.Equal(Before.OrderBy(p => p.Name).Select(p => p.Name), now.Select(p => p.Name));
+            for (int i = 0; i < now.Length; i++)
+            {
+                (string Name, string[] Files, string[] AppIds, string[] Sites) was = Before.OrderBy(p => p.Name).ElementAt(i);
+                Assert.Equal(was.Files, now[i].Item2);
+                Assert.Equal(was.AppIds, now[i].Item3);
+                Assert.Equal(was.Sites, now[i].Item4);
+            }
+        }
+
+        [Fact]
+        public void A_damaged_file_is_skipped_and_the_others_work_and_an_own_file_adds_a_program()
+        {
+            string shipped = System.IO.Path.Combine(AppContext.BaseDirectory, Roda.Ai.ProfileStore.FolderName);
+            string own = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "roda-1988-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(own);
+            try
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(own, "broken.json"), "{ \"id\": \"broken\", ");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(own, "musicplayer.json"),
+                    "{ \"id\": \"musicplayer\", \"name\": \"My player\", \"kind\": \"media\", \"windows\": { \"programs\": [ \"myplayer.exe\" ] }, \"takes\": \"none\" }");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(own, "media-vlc.json"),
+                    "{ \"id\": \"media-vlc\", \"name\": \"VLC\", \"kind\": \"media\", \"windows\": { \"programs\": [ \"vlc.exe\", \"vlc-next.exe\" ] }, \"takes\": \"none\" }");
+                Roda.Ai.ProfileStore store = Roda.Ai.ProfileStore.Load(shipped, own);
+                var media = new ProfilePrograms(FeatureKinds.Media, () => store);
+
+                Assert.Single(store.Problems);
+                Assert.True(media.Matches(@"C:\x\myplayer.exe", null));
+                Assert.True(media.Matches(@"C:\x\vlc-next.exe", null));
+                Assert.True(media.Matches(@"C:\x\AIMP.exe", null));
+                Assert.Equal(Before.Length + 1, media.List().Count);
+            }
+            finally { System.IO.Directory.Delete(own, true); }
+        }
+
+        [Fact]
+        public void A_media_profile_is_not_an_AI_client()
+        {
+            var ai = new ProfilePrograms(FeatureKinds.Ai, ShippedMedia.Store);
+            Assert.False(ai.Matches(@"C:\Program Files\VideoLAN\VLC\vlc.exe", null));
+            Assert.Contains("Claude", ai.List().Select(p => p.Name));
+            Assert.DoesNotContain("VLC", ai.List().Select(p => p.Name));
+        }
+    }
+
     public class GameHoldTests
     {
         private static readonly DateTime Opened = new DateTime(2026, 12, 14, 14, 35, 0, DateTimeKind.Utc);
@@ -209,6 +301,76 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_streaming_site_app_goes_to_the_media_screen_and_an_ordinary_browser_window_stays() // 1962A
+        {
+            string youtube = "Chrome._crx_" + Roda.Common.SiteApps.AppId("https://www.youtube.com/?feature=ytca") + ".UserData.Default";
+            IFeatureProgram[] media = ShippedMedia.Programs;
+            WindowDecision app = WindowRule.Decide(new WindowFacts { ProgramPath = @"C:\Chrome\chrome.exe", AppId = youtube, MonitorId = "MON-A" },
+                WindowEvent.Opened, Present, media, "MON-A");
+            Assert.Equal(WindowVerdict.ToFeatureScreen, app.Verdict);
+            Assert.Equal("MON-B", app.TargetMonitorId);
+            WindowDecision web = WindowRule.Decide(new WindowFacts { ProgramPath = @"C:\Chrome\chrome.exe", AppId = "Chrome", MonitorId = "MON-A" },
+                WindowEvent.Opened, Present, media, "MON-A");
+            Assert.Equal(WindowVerdict.Stay, web.Verdict);
+        }
+
+        [Fact]
+        public void The_screen_last_worked_on_that_is_a_room_now_or_gone_is_not_where_strangers_go() // 1963B
+        {
+            string[] connected = { "MON-C", "MON-A", "MON-B" };
+            Assert.Equal("MON-A", WindowRule.FreeMonitor(connected, Present, "MON-A"));
+            Assert.Equal("MON-C", WindowRule.FreeMonitor(connected, Present, "MON-B"));   // the room
+            Assert.Equal("MON-C", WindowRule.FreeMonitor(connected, Present, "MON-X"));   // unplugged
+
+            string free = WindowRule.FreeMonitor(new[] { "MON-B" }, Present, "MON-A");   // only the room's screen is left
+            Assert.Equal(WindowVerdict.Stay, WindowRule.Decide(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" },
+                WindowEvent.Opened, Present, Programs, free).Verdict);
+        }
+
+        [Fact]
+        public void With_one_screen_a_desktop_can_be_a_room_and_only_while_it_is_shown() // 2353A
+        {
+            Guid second = Guid.NewGuid();
+            string[] one = { "MON-A" };
+            var set = new FeatureDesktopSet();
+            FeatureDesktop room = set.MakeOnDesktop(second, "MON-A", FeatureKinds.Media);
+            WindowVerdict Opening(string program) => WindowRule.Decide(new WindowFacts { ProgramPath = program, MonitorId = "MON-A" }, WindowEvent.Opened,
+                set.Present(one).ToList(), Programs, WindowRule.FreeMonitor(one, set.Present(one).ToList(), "MON-A")).Verdict;
+
+            Assert.Null(set.ForMonitor("MON-A"));   // the first desktop is shown
+            Assert.Equal(WindowVerdict.Stay, Opening("notepad.exe"));
+
+            set.ShownDesktop = second;
+            Assert.Same(room, set.ForMonitor("MON-A"));
+            Assert.Equal(WindowVerdict.ToOrdinaryDesktop, Opening("notepad.exe"));
+            Assert.Equal(WindowVerdict.Stay, Opening("Spotify.exe"));
+
+            set.ShownDesktop = Guid.NewGuid();
+            Assert.Empty(set.Present(one));
+        }
+
+        [Fact]
+        public void Rooms_on_desktops_are_kept_with_their_desktop_and_never_take_the_main_screen() // 2353A
+        {
+            Guid second = Guid.NewGuid(), third = Guid.NewGuid();
+            var set = new FeatureDesktopSet();
+            set.Make("MON-B", "Side", FeatureKinds.Web, new[] { "MON-A", "MON-B" }, "MON-A");
+            set.MakeOnDesktop(second, "MON-A", FeatureKinds.Games);
+            set.MakeOnDesktop(third, "MON-A", FeatureKinds.Media);
+            Assert.Null(set.MakeOnDesktop(second, "MON-A", FeatureKinds.Data));
+
+            string text = set.ToText();
+            Assert.DoesNotContain("MON-A", text);   // an older Roda would make a room of the whole main screen
+            FeatureDesktopSet again = FeatureDesktopSet.FromText(text);
+            again.MainScreenIs("MON-C");
+            Assert.Equal(new[] { FeatureKinds.Web, FeatureKinds.Games, FeatureKinds.Media }, again.Desktops.Select(d => d.Kind));
+            Assert.Null(again.ForMonitor("MON-C"));
+            again.ShownDesktop = third;
+            Assert.Equal(FeatureKinds.Media, again.ForMonitor("MON-C").Kind);
+            Assert.Equal(FeatureKinds.Web, again.ForMonitor("MON-B").Kind);
+        }
+
+        [Fact]
         public void A_stranger_dragged_there_goes_back_to_where_the_drag_began() // 1963B
         {
             WindowDecision d = D(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" }, WindowEvent.Moved, "MON-C");
@@ -223,6 +385,16 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(WindowVerdict.ToFeatureScreen, d.Verdict);
             Assert.Equal("MON-B", d.TargetMonitorId);
         }
+
+        [Theory] // 4324A: Git GUI runs in wish.exe, like every other Tcl program
+        [InlineData(@"""C:\Program Files\Git\ucrt64\bin\wish.exe"" ""C:\Program Files\Git\ucrt64\libexec\git-core\git-gui"" --", @"C:\Program Files\Git\ucrt64\libexec\git-core\git-gui")]
+        [InlineData(@"wish C:/Git/ucrt64/libexec/git-core/git-gui -- blame git-gui.sh", "C:/Git/ucrt64/libexec/git-core/git-gui")]
+        [InlineData(@"""C:\Tcl\bin\wish86.exe"" ""C:\My tools\clock.tcl"" ""C:\Git\git-gui""", @"C:\My tools\clock.tcl")]
+        [InlineData(@"""C:\Tcl\bin\wish86.exe"" clock.tcl", null)]
+        [InlineData(@"""C:\Tcl\bin\wish86.exe""", null)]
+        [InlineData(null, null)]
+        public void A_Tcl_program_goes_by_its_script(string commandLine, string script) =>
+            Assert.Equal(script, Native.TclScript(commandLine));
 
         [Fact]
         public void A_site_app_is_known_by_its_app_id_not_by_the_browser() // 1962A
@@ -278,17 +450,17 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void A_desktop_players_app_id_is_its_file_name() // 2155A
         {
-            Assert.True(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\VideoLAN\VLC\vlc.exe", KindPrograms.All));
-            Assert.True(OnePlayer.Belongs("Spotify", @"C:\Users\x\AppData\Roaming\Spotify\Spotify.exe", KindPrograms.All));
-            Assert.False(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+            Assert.True(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\VideoLAN\VLC\vlc.exe", ShippedMedia.Programs));
+            Assert.True(OnePlayer.Belongs("Spotify", @"D:\Apps\Spotify\Spotify.exe", ShippedMedia.Programs));
+            Assert.False(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\AIMP\AIMP.exe", ShippedMedia.Programs));
         }
 
         [Fact]
         public void A_store_players_app_id_comes_from_the_media_list() // 2155A
         {
-            Assert.True(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\WindowsApps\SpotifyAB\Spotify.exe", KindPrograms.All));
-            Assert.False(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
-            Assert.False(OnePlayer.Belongs(null, @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+            Assert.True(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\WindowsApps\SpotifyAB\Spotify.exe", ShippedMedia.Programs));
+            Assert.False(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\AIMP\AIMP.exe", ShippedMedia.Programs));
+            Assert.False(OnePlayer.Belongs(null, @"C:\Program Files\AIMP\AIMP.exe", ShippedMedia.Programs));
         }
 
         [Fact]
@@ -304,6 +476,44 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Null(Roda.Common.MediaSession.OfWindow(all, null, @"C:\x\vlc.exe"));   // stopped: nothing to press
             Assert.Null(Roda.Common.MediaSession.OfWindow(all, "", ""));
             Assert.Null(Roda.Common.MediaSession.OfWindow(all, "Notepad", @"C:\x\notepad.exe"));
+        }
+
+        [Fact]
+        public void A_player_belongs_to_the_screen_of_its_window_and_without_one_to_the_screen_given() // 1927A
+        {
+            var windows = new[]   // topmost first
+            {
+                new Roda.Common.PlayerWindow("Chrome", @"C:\x\chrome.exe", "Mail - Google Chrome", "left", "Google Chrome"),
+                new Roda.Common.PlayerWindow("Chrome", @"C:\x\chrome.exe", "Take Five - Video - Google Chrome", "right", "Google Chrome"),
+                new Roda.Common.PlayerWindow(null, @"C:\y\firefox.exe", "News", "right", "Firefox"),
+            };
+            var players = Roda.Common.NowPlaying.Place(new[]
+            {
+                new Roda.Common.MediaSession { AppId = "Chrome", Title = "Take Five", Playing = true },
+                new Roda.Common.MediaSession { AppId = "Chrome", Title = "Another tab", Paused = true },
+                new Roda.Common.MediaSession { AppId = "308046B0AF4A39CB", Paused = true },   // the id Firefox gives: only Windows' list says whose it is
+                new Roda.Common.MediaSession { AppId = "vlc.exe", Title = "So What", Playing = true },
+                new Roda.Common.MediaSession { AppId = "stopped.exe" },
+            }, windows, "main", id => id == "308046B0AF4A39CB" ? ("Firefox", @"C:\Y\firefox.exe") : (null, null));
+
+            Assert.Equal(new[] { ("right", "Google Chrome", "Take Five"), ("left", "Google Chrome", "Another tab"), ("right", "Firefox", "Firefox"), ("main", "vlc", "So What") },
+                players.Select(p => (p.Screen, p.Program, p.Title)));
+        }
+
+        [Fact]
+        public void A_screen_shows_its_own_player_the_one_playing_first_and_keeps_the_one_just_paused() // 1927A
+        {
+            Roda.Common.NowPlaying Player(string id, bool playing, string screen = "main") =>
+                new Roda.Common.NowPlaying(new Roda.Common.MediaSession { AppId = id, Playing = playing, Paused = !playing }, screen, id);
+            var paused = Player("a", false);
+            var alsoPaused = Player("b", false);
+            var playing = Player("c", true);
+
+            Assert.Same(playing, Roda.Common.NowPlaying.On(new[] { paused, playing }, "main", lastAppId: "a"));
+            Assert.Same(paused, Roda.Common.NowPlaying.On(new[] { paused, playing }, "main", lastAppId: "a", stay: true));   // its flyout is open
+            Assert.Same(alsoPaused, Roda.Common.NowPlaying.On(new[] { paused, alsoPaused }, "main", lastAppId: "b"));
+            Assert.Same(paused, Roda.Common.NowPlaying.On(new[] { paused, alsoPaused }, "main", lastAppId: "gone", stay: true));
+            Assert.Null(Roda.Common.NowPlaying.On(new[] { paused, playing }, "other"));
         }
     }
 
@@ -369,12 +579,25 @@ namespace Roda.FeatureDesktops.Tests
             note.Offer("three", () => "first", At(0));
             note.Offer("three", () => "as at the PC", At(3));
             note.Offer("three", () => "already moved", At(6));   // moved before the screen list changed
-            note.Offer("one", () => "collapsed", At(9));
-            note.Offer("other", () => "collapsed", At(12));
-            note.Offer("other", () => "collapsed", At(22));
+            Assert.True(note.Offer("one", () => "collapsed", At(9)));
+            Assert.True(note.Offer("other", () => "collapsed", At(12)));
+            Assert.False(note.Offer("other", () => "collapsed", At(22)));
             Assert.Equal("as at the PC", note.Current);
             note.Offer("other", () => "a monitor really unplugged", At(43));
             Assert.Equal("a monitor really unplugged", note.Current);
+        }
+
+        [Fact]
+        public void Only_what_Windows_left_behind_goes_back_to_a_screen_that_returned()
+        {
+            NotedScreen main = Noted("MAIN", 1, 0, main: true), right = Noted("RIGHT", 2, 1920);
+            right.WasAway = true;
+            Assert.True(SessionScreens.LeftBehind(right, main, wasMinimised: false, isMinimised: false));
+            Assert.True(SessionScreens.LeftBehind(right, right, wasMinimised: false, isMinimised: true));
+            Assert.False(SessionScreens.LeftBehind(right, right, wasMinimised: false, isMinimised: false));   // Windows put it back
+            Assert.False(SessionScreens.LeftBehind(right, right, wasMinimised: true, isMinimised: true));
+            // a game that minimises itself and gives the screen its size back: that screen was there all the time
+            Assert.False(SessionScreens.LeftBehind(main, main, wasMinimised: false, isMinimised: true));
         }
 
         [Fact]
@@ -388,5 +611,86 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(-1900, back.Windows[0].Left);
             Assert.Null(FoldedScreens.Parse(""));
         }
+
+        /// <summary>Five administrator consoles on the Code screen gave five alerts (26 Dec 2026).</summary>
+        [Fact]
+        public void Windows_that_cannot_be_moved_share_one_note_per_room_and_reason()
+        {
+            const string code = "feature-desktop-cannot-move:Code:admin", media = "feature-desktop-cannot-move:Media:admin", refused = "feature-desktop-cannot-move:Code";
+            var windows = new UnmovableWindows();
+            var panel = new Dictionary<string, (string Title, string Message)>();
+            int news = 0;
+            void Tell() => windows.Tell((k, t, m) => { news++; panel[k] = (t, m); }, (k, t, m) => { if (panel.ContainsKey(k)) panel[k] = (t, m); }, k => panel.Remove(k));
+
+            windows.Add(new IntPtr(1), "Administrator: Windows PowerShell", "Code", true);
+            windows.Add(new IntPtr(2), "Administrator: Windows PowerShell", "Code", true);
+            windows.Add(new IntPtr(3), "Administrator: Windows PowerShell ISE", "Code", true);
+            Tell();
+            Tell();
+            Assert.Equal(1, news);
+            Assert.Equal("3 windows stay on the Code screen", panel[code].Title);
+            string[] lines = panel[code].Message.Split('\n');
+            Assert.StartsWith("They run as administrator", lines[0]);
+            Assert.Equal(new[] { "\"Administrator: Windows PowerShell\" (2)", "\"Administrator: Windows PowerShell ISE\"" }, lines.Skip(1));
+
+            // another room and another reason are different things
+            windows.Add(new IntPtr(4), "Administrator: Task Manager", "Media", true);
+            windows.Add(new IntPtr(5), "Stubborn", "Code", false);
+            Tell();
+            Assert.Equal(new[] { code, media, refused }.OrderBy(k => k), panel.Keys.OrderBy(k => k));
+            Assert.Equal("\"Stubborn\" stays on the Code screen", panel[refused].Title);
+
+            // one closed: the note names what is left, and is not news
+            news = 0;
+            windows.Keep(h => h != new IntPtr(3));
+            Tell();
+            Assert.Equal("2 windows stay on the Code screen", panel[code].Title);
+
+            // dismissed: it stays away when another closes, and comes back for a new window
+            panel.Remove(code);
+            windows.Keep(h => h != new IntPtr(2));
+            Tell();
+            Assert.False(panel.ContainsKey(code));
+            Assert.Equal(0, news);
+            windows.Add(new IntPtr(6), "Administrator: cmd", "Code", true);
+            Tell();
+            Assert.Equal("2 windows stay on the Code screen", panel[code].Title);
+
+            windows.Keep(_ => false);
+            Tell();
+            Assert.Empty(panel);
+        }
+        /// <summary>Netflix and NRK TV stood on their heads in the Media room (test VM, 26 Dec 2026).</summary>
+        [Theory]
+        [InlineData(2)]    // from the bottom up
+        [InlineData(-2)]   // from the top down
+        public void An_icon_is_the_right_way_up_whichever_way_Windows_stores_its_rows(int height)
+        {
+            var header = new BitmapHeader { Size = 40, Width = 1, Height = height, Planes = 1, BitCount = 32 };
+            IntPtr bitmap = CreateDIBSection(IntPtr.Zero, ref header, 0, out IntPtr bits, IntPtr.Zero, 0);
+            try
+            {
+                const int red = unchecked((int)0xFFFF0000), blue = unchecked((int)0xFF0000FF);
+                System.Runtime.InteropServices.Marshal.WriteInt32(bits, 0, height > 0 ? blue : red);   // red is the top row of the picture
+                System.Runtime.InteropServices.Marshal.WriteInt32(bits, 4, height > 0 ? red : blue);
+
+                var rows = new int[2];
+                ProgramFinder.WithAlpha(bitmap).CopyPixels(rows, 4, 0);
+                Assert.Equal(new[] { red, blue }, rows);
+            }
+            finally { DeleteObject(bitmap); }
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct BitmapHeader
+        {
+            public int Size, Width, Height;
+            public short Planes, BitCount;
+            public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
+        }
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapHeader header, int usage, out IntPtr bits, IntPtr section, int offset);
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
     }
 }

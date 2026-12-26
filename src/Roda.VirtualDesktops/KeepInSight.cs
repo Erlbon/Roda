@@ -189,7 +189,7 @@ namespace Roda.VirtualDesktops
 
         private static TextBlock SmallText()
         {
-            var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = RodaFonts.SmallMax, FontFamily = RodaFonts.Small };
+            var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small };
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             return text;
         }

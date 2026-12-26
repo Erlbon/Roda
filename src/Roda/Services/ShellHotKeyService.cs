@@ -57,6 +57,8 @@ namespace Roda.Services
 #if !RODAPE
                     // 24 Dec 2026, 4270A: Win+. opens Roda's own emoji panel (the held key above gives way to it)
                     new HotKey(Key.OemPeriod, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => Roda.MenuBarExtensions.Emoji.EmojiPanelWindow.Toggle(), true, Roda.Common.Localization.DisplayString.sKeys_EmojiPanel);
+                    // 25 Dec 2026, 4321A: Win+Tab opens Roda's overview of windows and desktops
+                    new HotKey(Key.Tab, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => _commandService.InvokeCommand("TaskView"), true, Roda.Common.Localization.DisplayString.sTaskbar_TaskView);
 #endif
                 });
             }

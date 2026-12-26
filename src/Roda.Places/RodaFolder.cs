@@ -105,6 +105,16 @@ namespace Roda.Places
             return true;
         }
 
+        /// <summary>The Roda folder this account's note names (<paramref name="noted"/>), when another account has moved Roda from there
+        /// to <paramref name="here"/>: nothing is left, or, after a move to another drive, only accounts' own homes and machines. Else null.</summary>
+        public static string? MovedAwayFrom(string? noted, string here)
+        {
+            if (noted == null || string.Equals(noted, here, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(Path.GetPathRoot(noted))) return null;
+            bool more = Directory.Exists(noted) && Directory.EnumerateFileSystemEntries(noted)
+                .Any(e => !Path.GetFileName(e).Equals(HomeName, StringComparison.OrdinalIgnoreCase) && !Path.GetFileName(e).Equals("Machines", StringComparison.OrdinalIgnoreCase));
+            return more ? null : noted;
+        }
+
         /// <summary>The Roda folder: Roda itself, the accounts' homes, machines, QEMU, drivers, Android, parts.</summary>
         public static string Root => RootOverride ?? FromProgram ?? Chosen ?? DefaultRoot;
 

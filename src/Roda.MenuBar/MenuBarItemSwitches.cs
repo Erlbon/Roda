@@ -56,6 +56,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Volume: return "Volume";
                 case MenuBarItemOrder.Battery: return "Battery";
                 case MenuBarItemOrder.PowerPlan: return "Power plan";
+                case MenuBarItemOrder.NowPlaying: return "Now playing";
                 case MenuBarItemOrder.Bluetooth: return "Bluetooth";
                 case MenuBarItemOrder.Brightness: return "Brightness";
                 case MenuBarItemOrder.ActionCentre: return "Status panel button";
@@ -217,7 +218,7 @@ namespace Roda.MenuBar
             nameof(Settings.EnableSysTray), nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.EnableScreenGrabber),
             nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout), nameof(Settings.EnableMenuExtraMouse),
             nameof(Settings.EnableClipboardHistory),
-            nameof(Settings.EnableMenuExtraInUse),
+            nameof(Settings.EnableMenuExtraInUse), nameof(Settings.NowPlayingTitleOnHover),
             nameof(Settings.MenuBarItemOrder), nameof(Settings.MenuBarScreenModes), nameof(Settings.EnableMenuBarMultiMon),
             nameof(Settings.ClockFaces), nameof(Settings.ClockCounts), nameof(Settings.WorldClocks)
         };
