@@ -276,6 +276,8 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
+                            <TextBlock DockPanel.Dock="Right" Margin="6,0,0,0" Text="{Binding Path=KindTag, Mode=OneWay, FallbackValue={x:Null}}" FontSize="{DynamicResource SmallFontSize}"
+                                       FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Path=Name}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </MenuItem.Header>

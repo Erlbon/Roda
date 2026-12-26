@@ -629,7 +629,7 @@ namespace Roda.Search.Shell
                 {
                     Kind = SearchRowKind.Program,
                     Title = app.Name,
-                    Subtitle = Text("Program"),
+                    Subtitle = app.KindTag ?? Text("Program"),
                     ToolTip = app.Path,
                     Icon = SafeIcon(app),
                     Payload = app
