@@ -425,6 +425,32 @@
       "licence": "Apache-2.0, like Roda; carries PDFium (BSD-3-Clause and Apache-2.0), NAPS2.Sdk (LGPL-2.1-or-later, as files of its own) and the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)"
     },
     {
+      "id": "imagemagick",
+      "name": "ImageMagick",
+      "kind": "program",
+      "about": "Changes pictures: their size, type, shape and light. It has no window of its own; Imaguncula is the window in front of it.",
+      "repository": "ImageMagick/ImageMagick",
+      "asset": "ImageMagick-*-portable-Q16-x64.7z",
+      "folder": "drive:ImageMagick",
+      "check": "magick.exe",
+      "licence": "ImageMagick License, a program of its own by ImageMagick Studio LLC, fetched from ImageMagick's own releases and checked against GitHub's fingerprint; Roda never ships it",
+      "neededBy": "Spoke-Imaguncula"
+    },
+    {
+      "id": "imaguncula",
+      "name": "Spoke-Imaguncula",
+      "kind": "spoke",
+      "about": "Makes copies of your pictures: smaller, as another type, cropped, turned, in better light, or several on one page. The originals are never changed.",
+      "repository": "Erlbon/Spoke-Imaguncula",
+      "asset": "Spoke-Imaguncula-*-win-x64.zip",
+      "shared": "Spoke-Imaguncula-*-win-x64-net10.zip",
+      "folder": "programs:Spoke-Imaguncula",
+      "check": "Imaguncula.exe",
+      "opens": true,
+      "needs": "imagemagick",
+      "licence": "Apache-2.0, like Roda; carries the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)"
+    },
+    {
       "id": "dotnet",
       "name": ".NET",
       "kind": "program",
