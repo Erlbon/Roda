@@ -160,19 +160,14 @@ namespace Roda.Settings.Tests
             menu.Items.Add(above);
             menu.Items.Add(heading);
             menu.Items.Add(new MenuItem { Header = "a line under it" });
-            var window = new Window
-            {
-                Left = -32000, Top = -32000, Width = 300, Height = 300, WindowStyle = WindowStyle.None,
-                ShowActivated = false, ShowInTaskbar = false, Content = menu,
-            };
-            window.Resources.MergedDictionaries.Add(IconFrameTests.Theme("Default.xaml"));
-            window.Show();
+            menu.Resources.MergedDictionaries.Add(IconFrameTests.Theme("Default.xaml"));
+            HwndSource window = IconFrameTests.KeyWindow(menu);
             try
             {
-                window.UpdateLayout();
+                menu.UpdateLayout();
                 above.Focus();
                 Assert.True(above.IsHighlighted);
-                above.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                above.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, window, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                 Assert.True(heading.IsKeyboardFocused, "Down reached the heading");
                 Assert.False(above.IsHighlighted);
 
@@ -180,7 +175,7 @@ namespace Roda.Settings.Tests
                 var keys = new byte[256];
                 keys[0x11] = keys[0xA2] = 0x80;   // Ctrl and left Ctrl down, for this thread only
                 SetKeyboardState(keys);
-                var ctrlDown = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                var ctrlDown = new KeyEventArgs(Keyboard.PrimaryDevice, window, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                 heading.RaiseEvent(ctrlDown);
                 SetKeyboardState(new byte[256]);
                 Assert.False(ctrlDown.Handled);
@@ -194,7 +189,7 @@ namespace Roda.Settings.Tests
                 var hit = VisualTreeHelper.HitTest(heading, remove.TranslatePoint(middle, heading))?.VisualHit;
                 Assert.Equal("editRemove", (hit as FrameworkElement)?.Name);
             }
-            finally { window.Close(); }
+            finally { window.Dispose(); }
         });
 
         [DllImport("user32.dll")]
