@@ -32,8 +32,9 @@ namespace Roda.MenuBar
         private readonly int _ownPid = Environment.ProcessId;
         private bool _wanted = true;
         private IntPtr _front;
-        // A window can come to the front before it is visible or has its program's name (WSL's windows), and no event tells of
-        // either: without a name Roda looks again, every half second for five seconds at most.
+        // The event comes before the new program has activated its window: Windows may still say that nothing is in front, and WSL's
+        // windows are not visible or named at once either. No event tells of any of it, so without a name Roda looks again, every
+        // half second for five seconds at most.
         private readonly DispatcherTimer _again = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
         private const int Looks = 10;
         private int _looksLeft;
@@ -63,7 +64,11 @@ namespace Roda.MenuBar
         }
 
         // a screen or Windows changed desktop: the last program may be hidden now, and no window event says so
-        private void OnDesktopChanged(object sender, EventArgs e) => ForgetIfGone();
+        private void OnDesktopChanged(object sender, EventArgs e)
+        {
+            ForgetIfGone();
+            if (!_named) _handler();
+        }
 
         // the last program's window was closed, or is on another desktop
         private void ForgetIfGone()
@@ -127,6 +132,12 @@ namespace Roda.MenuBar
         private void Tick()
         {
             if (!_wanted || _menu.IsOpen) return;
+            Look();
+            if (!_named && _looksLeft-- > 0) _again.Start();
+        }
+
+        private void Look()
+        {
             try
             {
                 IntPtr fg = GetForegroundWindow();
@@ -136,7 +147,6 @@ namespace Roda.MenuBar
                 if ((int)pid == _ownPid) { ForgetIfGone(); return; }
                 IntPtr top = GetAncestor(fg, 3);   // GA_ROOTOWNER
                 Show(IsProgramWindow(top == IntPtr.Zero ? fg : top) ? (top == IntPtr.Zero ? fg : top) : IntPtr.Zero);
-                if (!_named && _looksLeft-- > 0) _again.Start();
             }
             catch { Show(IntPtr.Zero); }
         }
