@@ -228,7 +228,7 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The shell gives a 32-bit picture with see-through edges (premultiplied); WPF's own conversion of a
         /// bitmap handle drops the see-through part and draws it black, so the pixels are copied as they are.</summary>
-        private static ImageSource WithAlpha(IntPtr hbitmap)
+        internal static BitmapSource WithAlpha(IntPtr hbitmap)
         {
             if (GetObject(hbitmap, Marshal.SizeOf<BITMAP>(), out BITMAP b) == 0 || b.bmBitsPixel != 32 || b.bmBits == IntPtr.Zero)
             {
@@ -236,10 +236,14 @@ namespace Roda.FeatureDesktops
                 plain.Freeze();
                 return plain;
             }
-            int height = Math.Abs(b.bmHeight), stride = b.bmWidthBytes;
-            var pixels = new byte[stride * height];
-            Marshal.Copy(b.bmBits, pixels, 0, pixels.Length);
-            BitmapSource src = BitmapSource.Create(b.bmWidth, height, 96, 96, PixelFormats.Pbgra32, null, pixels, stride);
+            // the shell stores some icons from the top down and some from the bottom up, and GetObject says "bottom up" of both;
+            // Windows itself knows, so it is asked for the rows from the top (a height below zero)
+            var topDown = new BITMAPINFOHEADER { biSize = Marshal.SizeOf<BITMAPINFOHEADER>(), biWidth = b.bmWidth, biHeight = -b.bmHeight, biPlanes = 1, biBitCount = 32 };
+            var pixels = new byte[b.bmWidthBytes * b.bmHeight];
+            IntPtr dc = GetDC(IntPtr.Zero);
+            GetDIBits(dc, hbitmap, 0, b.bmHeight, pixels, ref topDown, 0);
+            ReleaseDC(IntPtr.Zero, dc);
+            BitmapSource src = BitmapSource.Create(b.bmWidth, b.bmHeight, 96, 96, PixelFormats.Pbgra32, null, pixels, b.bmWidthBytes);
             src.Freeze();
             return src;
         }
@@ -252,7 +256,18 @@ namespace Roda.FeatureDesktops
             public IntPtr bmBits;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BITMAPINFOHEADER
+        {
+            public int biSize, biWidth, biHeight;
+            public short biPlanes, biBitCount;
+            public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant;
+        }
+
         [DllImport("gdi32.dll")] private static extern int GetObject(IntPtr obj, int size, out BITMAP bitmap);
+        [DllImport("gdi32.dll")] private static extern int GetDIBits(IntPtr dc, IntPtr bitmap, int start, int lines, byte[] bits, ref BITMAPINFOHEADER info, int usage);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
 
         [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int cx, cy; }
 
