@@ -556,6 +556,8 @@ namespace Roda.FeatureDesktops
                     ProgramPath = note.ProgramPath, Started = note.Started.ToLocalTime(),
                 };
                 KeepNote();
+                _consoleOwner = _libraries.Values.FirstOrDefault();
+                _ = PutInTab(note.Name, note.ProcessId);
                 _ = FollowRun(note.ProcessId);
                 return;
             }

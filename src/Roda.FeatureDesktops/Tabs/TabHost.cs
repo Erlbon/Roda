@@ -25,6 +25,7 @@ namespace Roda.FeatureDesktops.Tabs
             public string Name;
             public int ProcessId;
             public IntPtr Window;
+            public long Style;                        // the window's own, with its frame
             public Button Button;
             public ProcessPriorityClass? Priority;   // what the program ran at before it went to the background
             public FrameworkElement Content;          // a tab of Roda's own, with no program
@@ -153,8 +154,8 @@ namespace Roda.FeatureDesktops.Tabs
             if (window == IntPtr.Zero || _tabs.Any(t => t.ProcessId == processId)) return false;
             Hook(owner);
 
-            TabNative.Own(window, new WindowInteropHelper(owner).Handle);
-            var tab = new Tab { Name = name, ProcessId = processId, Window = window };
+            long style = TabNative.Own(window, new WindowInteropHelper(owner).Handle);
+            var tab = new Tab { Name = name, ProcessId = processId, Window = window, Style = style };
             tab.Button = SegmentButton(name, () => Select(tab, focus: true));
             AutoTranslate.SetKeep(tab.Button, true);
             _strip.Children.Add(tab.Button);
@@ -241,11 +242,24 @@ namespace Roda.FeatureDesktops.Tabs
             _guard = new FocusGuard(() => Showing && _active != null ? (_active.Window, _active.ProcessId) : (IntPtr.Zero, 0));
             owner.Closed += (s, e) =>
             {
-                foreach (Tab t in _tabs) (t.Content as IDisposable)?.Dispose();
+                foreach (Tab t in _tabs)
+                {
+                    if (t.Content != null) (t.Content as IDisposable)?.Dispose();
+                    else GiveBack(t);
+                }
                 _tabs.Clear();
                 _keepMuted.Stop();
                 _guard.Dispose();
             };
+        }
+
+        /// <summary>3981A: the host goes and the program runs on (Roda quits, or the room is given up): its window is an
+        /// ordinary one again, in sight, and it runs and sounds as before.</summary>
+        private void GiveBack(Tab tab)
+        {
+            SetPriority(tab, background: false);
+            MuteProgram?.Invoke(tab.ProcessId, false);
+            TabNative.GiveBack(tab.Window, tab.Style);
         }
 
         private bool Showing => _owner != null && IsVisible && _owner.WindowState != WindowState.Minimized && _area.ActualWidth > 0;
@@ -329,7 +343,7 @@ namespace Roda.FeatureDesktops.Tabs
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
 
         private const int GWLP_HWNDPARENT = -8, GWL_STYLE = -16, SW_HIDE = 0, SW_SHOWNA = 8;
-        private const uint GW_OWNER = 4, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
+        private const uint GW_OWNER = 4, SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
         private const long WS_CAPTION = 0xC00000, WS_THICKFRAME = 0x40000;
 
         public static List<WindowInfo> WindowsOf(int processId)
@@ -349,12 +363,23 @@ namespace Roda.FeatureDesktops.Tabs
         }
 
         /// <summary>The program's window is owned by the host (it stays above it and goes with it), without a title bar or
-        /// frame, so it looks part of the tab.</summary>
-        public static void Own(IntPtr window, IntPtr owner)
+        /// frame, so it looks part of the tab. Returns the style it had.</summary>
+        public static long Own(IntPtr window, IntPtr owner)
         {
             SetWindowLongPtr(window, GWLP_HWNDPARENT, owner);
-            long style = GetWindowLongPtr(window, GWL_STYLE).ToInt64() & ~(WS_CAPTION | WS_THICKFRAME);
-            SetWindowLongPtr(window, GWL_STYLE, new IntPtr(style));
+            long style = GetWindowLongPtr(window, GWL_STYLE).ToInt64();
+            SetWindowLongPtr(window, GWL_STYLE, new IntPtr(style & ~(WS_CAPTION | WS_THICKFRAME)));
+            return style;
+        }
+
+        /// <summary>The window has no owner, and has the frame of <paramref name="style"/> again; it shows where it was.</summary>
+        public static void GiveBack(IntPtr window, long style)
+        {
+            SetWindowLongPtr(window, GWLP_HWNDPARENT, IntPtr.Zero);
+            long now = GetWindowLongPtr(window, GWL_STYLE).ToInt64();
+            SetWindowLongPtr(window, GWL_STYLE, new IntPtr(now | style & (WS_CAPTION | WS_THICKFRAME)));
+            SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            ShowWindow(window, SW_SHOWNA);
         }
 
         public static void Show(IntPtr window, Rect screen)
