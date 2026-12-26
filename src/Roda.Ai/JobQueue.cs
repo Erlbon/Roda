@@ -49,6 +49,10 @@ namespace Roda.Ai
         public bool CanRerun { get; set; }
         /// <summary>A running job that waits for the user: the site whose check they must finish (Spoke-Struo's web tool); null = it does not wait.</summary>
         public string WaitingForSite { get; set; }
+        /// <summary>A finished Claude Code job's session, for Continue in Spoke-Compitum; null when there is none to continue.</summary>
+        public string SessionId { get; set; }
+        /// <summary>The folder that session ran in: Claude Code can continue it only from there.</summary>
+        public string SessionFolder { get; set; }
     }
 
     public enum JobStart { NextCheck, After, FileAppears }
@@ -240,6 +244,12 @@ namespace Roda.Ai
                     e.Parts.Add($"about {usd.ToString("0.000", CultureInfo.InvariantCulture)} US dollars");
                 string note = Str(n["note"]);
                 if (!string.IsNullOrEmpty(note) && e.State != JobState.Done && e.State != JobState.Cancelled) e.Answer = Shorten(note, 100);
+                string folder = Str(n["result"]?["folder"]) ?? Str(action?["workdir"]);   // a job from before Struo 0.1.3 has no "folder"
+                if (claude && !string.IsNullOrEmpty(folder) && Guid.TryParse(Str(n["result"]?["sessionId"]), out Guid session))
+                {
+                    e.SessionId = session.ToString();
+                    e.SessionFolder = folder;
+                }
                 string rf = Str(n["result"]?["resultFile"]);
                 if (e.State == JobState.Done && !string.IsNullOrEmpty(rf))
                 {

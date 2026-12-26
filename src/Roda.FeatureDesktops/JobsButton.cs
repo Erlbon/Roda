@@ -116,6 +116,12 @@ namespace Roda.FeatureDesktops
         /// <summary>Set by the host: queues the job the New job form describes; returns an error to show, or null when it is queued.</summary>
         public Func<NewJob, string> JobCreate { get; set; }
 
+        /// <summary>Set by the host: opens a finished Claude Code job's session in Spoke-Compitum; returns an error to show, or null.</summary>
+        public Func<JobEntry, string> JobContinue { get; set; }
+
+        /// <summary>Set by the host: true when Spoke-Compitum is on this PC.</summary>
+        public Func<bool> CanContinue { get; set; }
+
         /// <summary>The quota as the form shows it beside the tool ("5 h 45%  ·  Week 27%"), by the quota file it was read from
         /// ("claude-code-cli", "agy-gemini", "agy-claude"); a source with no reading is not in it.</summary>
         public IReadOnlyDictionary<string, string> QuotaNotes { get; set; } = new Dictionary<string, string>();
@@ -526,6 +532,8 @@ namespace Roda.FeatureDesktops
             string id = j.Id;
             if (allow) buttons.Children.Add(Action("Allow", true, () => JobAction?.Invoke(id, true)));
             if (cancel) buttons.Children.Add(Action("Cancel", false, () => JobAction?.Invoke(id, false)));
+            if (j.SessionId != null && CanContinue?.Invoke() == true)
+                buttons.Children.Add(Action("Continue in Compitum", false, () => { _footNote = JobContinue?.Invoke(j); Build(); }));
             if (j.CanRerun) buttons.Children.Add(Action("Run again", false, () => JobRerun?.Invoke(id)));
             Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);

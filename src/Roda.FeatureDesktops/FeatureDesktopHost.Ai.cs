@@ -251,6 +251,26 @@ namespace Roda.FeatureDesktops
             return null;
         }
 
+        private const string CompitumPart = "compitum";
+
+        /// <summary>Continues a finished Claude Code job by hand: Spoke-Compitum opens its session, in the folder it ran in.
+        /// Returns an error for the list to show, or null.</summary>
+        private string AiJobContinue(JobEntry job)
+        {
+            string exe = PartExe(CompitumPart, "Compitum.exe");
+            if (exe == null) return "Spoke-Compitum is not on this PC. Add it on the Spokes page.";
+            if (!Directory.Exists(job.SessionFolder)) return $"The job's folder is not there any more: {job.SessionFolder}";
+            try
+            {
+                var start = new ProcessStartInfo(exe) { WorkingDirectory = job.SessionFolder, UseShellExecute = false };
+                start.ArgumentList.Add("--continue");
+                start.ArgumentList.Add(job.SessionId);
+                using (Process.Start(start)) { }
+                return null;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { return $"Compitum could not be started: {ex.Message}"; }
+        }
+
         /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>
         private long AiFront()
         {
