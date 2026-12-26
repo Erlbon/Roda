@@ -337,7 +337,8 @@ FunctionEnd
   ${If} "${Dir}" != ""
     ; the folder goes as a variable: a quote in its name would end the text in the command
     System::Call 'kernel32::SetEnvironmentVariable(t "RODA_HELPERS_IN", t "${Dir}")'
-    nsExec::Exec "$\"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe$\" -NoProfile -NonInteractive -Command $\"Get-Process Roda -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq ($$env:RODA_HELPERS_IN + '\Roda.exe') } | Stop-Process -Force$\""
+    ; Sysnative: this program is 32-bit, and a 32-bit PowerShell sees no path for the 64-bit Roda.exe
+    nsExec::Exec "$\"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe$\" -NoProfile -NonInteractive -Command $\"Get-Process Roda -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq ($$env:RODA_HELPERS_IN + '\Roda.exe') } | Stop-Process -Force -PassThru | Wait-Process -Timeout 5$\""
     Pop $0
   ${EndIf}
 !macroend
