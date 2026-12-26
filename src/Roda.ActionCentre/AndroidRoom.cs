@@ -70,7 +70,6 @@ namespace Roda.ActionCentre
         /// <summary>APK files dropped on the panel or opened from Explorer (2652B).</summary>
         void AddFiles(IEnumerable<string> apks);
 
-        void Pin(AndroidTile app);
         void Stop(AndroidTile app);
         void OpenFiles(AndroidTile app);
         void SetSize(AndroidTile app, AndroidTileSize size);
@@ -412,23 +411,23 @@ namespace Roda.ActionCentre
     /// <summary>The program panel's rooms (2662A), and the Phone room next to them (2740A).</summary>
     public static class PanelRooms
     {
-        public const string Programs = "Programs";
+        public const string Linux = "Linux";
         public const string Android = "Android";
         public const string Phone = "Phone";
 
-        /// <summary>The rooms to show as tabs, in this order: none when Programs is the only one (no tab row).</summary>
+        /// <summary>The rooms to show as tabs, in this order: none when Linux is the only one (no tab row).</summary>
         public static IReadOnlyList<string> Tabs(bool androidRoom, bool phoneRoom = false)
         {
-            var tabs = new List<string> { Programs };
+            var tabs = new List<string> { Linux };
             if (androidRoom) tabs.Add(Android);
             if (phoneRoom) tabs.Add(Phone);
             return tabs.Count > 1 ? tabs : (IReadOnlyList<string>)Array.Empty<string>();
         }
 
-        /// <summary>The room to open: the one remembered, when it is still there; else Programs.</summary>
+        /// <summary>The room to open: the one remembered, when it is still there; else Linux (a remembered "Programs" too).</summary>
         public static string Pick(string remembered, bool androidRoom, bool phoneRoom = false) =>
             remembered == Android && androidRoom ? Android :
-            remembered == Phone && phoneRoom ? Phone : Programs;
+            remembered == Phone && phoneRoom ? Phone : Linux;
     }
 
     /// <summary>When an Android app is docked in the program panel (2664C, 4240A-4244A). Pure (the tests use it).</summary>

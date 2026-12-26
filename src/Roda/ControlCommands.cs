@@ -351,7 +351,7 @@ namespace Roda
                 case "state": break;
                 default: throw new ControlException("appbar: open, close, pin, unpin or state.");
             }
-            return AppBarState(h, withLines: true);
+            return AppBarState(h);
         }
 
         // The Machines menu (7 Dec 2026, 1930A): open, close or state. Opening only shows the menu; nothing is
@@ -428,7 +428,7 @@ namespace Roda
             }
         }
 
-        private static object AppBarState(AppBarHost h, bool withLines = false)
+        private static object AppBarState(AppBarHost h)
         {
             if (h == null) return null;
             return new
@@ -437,8 +437,6 @@ namespace Roda
                 pinned = h.Pinned,
                 panel = Rect(h.PanelBounds),
                 strips = h.Strips.Select(r => Rect(r)).ToList(),
-                favourites = withLines ? h.Favourites.Select(p => p.Name).ToList() : null,
-                favouriteCount = h.Favourites.Count,
             };
         }
 

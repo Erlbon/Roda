@@ -5,9 +5,10 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
 
 ## What is built
 
-- **Rooms (2662A, 2663A).** The program panel (left bar) has a tab row, Programs and Android, when Roda has
+- **Rooms (2662A, 2663A).** The program panel (left bar) has a tab row, Linux and Android (and Phone), when Roda has
   registered an Android room (`AndroidRooms.Current`, desktop build only). The panel remembers the last tab
-  (`Settings.AppBarRoom`). With only Programs there is no tab row. "Show all desktops" belongs to the Programs room.
+  (`Settings.AppBarRoom`; an old "Programs" opens Linux). With only Linux there is no tab row. The Programs room was
+  removed on 26 Dec 2026 (the owner), with "Pin to the program panel".
 - **The Android room** copies Android's own app drawer (the owner: "copy the menu system from Android"):
   - a "Search apps" bar; a click in it takes the keyboard, Enter opens the first match, and Esc clears it;
   - a grid of four columns, with the icon and the name in small text beneath, A to Z;
@@ -16,7 +17,7 @@ Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built th
   - "Add APK..." at the foot.
 - **The tile menu (Android's long press):**
   - Open (brings a running app forward), App info;
-  - Pin to the program panel, Window size, Open its files, Stop;
+  - Window size, Open its files, Stop;
   - Remove...
 - **App info (2668A)**, as Android's:
   - the icon, name, version and package;

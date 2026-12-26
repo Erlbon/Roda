@@ -22,8 +22,6 @@
             <Geometry x:Key="IconPhoneStopUsing">M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M3 3l18 18</Geometry>
             <!-- the docked Android app's line (4243A): Stop is a square -->
             <Geometry x:Key="IconAppStop">M6 6h12v12H6z</Geometry>
-            <!-- a folder of the Programs room's launcher (2596A) -->
-            <Geometry x:Key="IconProgramFolder">M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z</Geometry>
 
             <!-- A line, tile or tab of the panel: full width, left-aligned, a segment that stretches. -->
             <Style x:Key="LineButton" TargetType="Button" BasedOn="{StaticResource RodaSegment}">
@@ -46,29 +44,23 @@
                     <ContentControl x:Name="PinIcon" Width="22" Height="22" Focusable="False" ContentTemplate="{DynamicResource Icon.PinOut}"/>
                 </Button>
                 <!-- 2662A (10 Dec 2026): a tab per room, Android-style (the name, a line under the one shown); with
-                     only Programs there is no tab row, just the title -->
+                     only Linux there is no tab row, just the title -->
                 <StackPanel x:Name="Tabs" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed"/>
-                <TextBlock x:Name="RoomTitle" Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="{DynamicResource NoteFontSize}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                <TextBlock x:Name="RoomTitle" Text="Linux" Foreground="{DynamicResource RodaBarMuted}" FontSize="{DynamicResource NoteFontSize}" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </DockPanel>
 
-            <!-- 2596A (26 Dec 2026): the Programs room is a launcher, as Android's app drawer: the search bar (the Android room's,
-                 moved here while this room is shown), the favourites, the folders, all programs A to Z; a folder opens in place
-                 under a back line. AppBarPanel.Launcher.cs fills it. -->
-            <Border x:Name="ProgramsView" Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
+            <!-- The Linux room (26 Dec 2026): the Linux programs WSLg put in the Start menu, as tiles, with the search bar (the Android
+                 room's, moved here while this room is shown). AppBarPanel.Linux.cs fills it: the tiles, or the offer to set WSL up,
+                 or a line and a button for the terminal. -->
+            <Border x:Name="LinuxView" Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <StackPanel x:Name="FolderBack" Grid.Row="0" Margin="-6,4,-6,0"/>
-                    <Border x:Name="ProgramsSearchSlot" Grid.Row="1" Margin="0,4,0,0"/>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
-                        <StackPanel>
-                            <StackPanel x:Name="Launcher"/>
-                            <TextBlock x:Name="LauncherEmpty" TextWrapping="Wrap" FontSize="{DynamicResource MediumFontSize}" Margin="2,8,2,8"
-                                       Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
-                        </StackPanel>
+                    <Border x:Name="LinuxSearchSlot" Grid.Row="0" Margin="0,4,0,0"/>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel x:Name="LinuxList"/>
                     </ScrollViewer>
                 </Grid>
             </Border>

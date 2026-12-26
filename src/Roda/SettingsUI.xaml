@@ -1080,7 +1080,7 @@
                          build only, hidden in RodaPE (SettingsUI.xaml.cs) -->
                     <CheckBox IsChecked="{Binding Path=EnableAppBar, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableAppBar"
-                              ToolTip="Pinned and open programs in a panel that opens when the pointer rests at the left edge of a screen.">
+                              ToolTip="Your Linux programs, Android apps and phone in a panel that opens when the pointer rests at the left edge of a screen.">
                         <Label Content="Program panel" />
                     </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"

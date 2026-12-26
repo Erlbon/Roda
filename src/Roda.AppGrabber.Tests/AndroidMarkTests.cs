@@ -33,5 +33,20 @@ namespace Roda.AppGrabber.Tests
             Assert.False(ApplicationInfo.IsWebAppShortcut(@"C:\x\Web apps\Sub\a.lnk"));
             Assert.False(ApplicationInfo.IsWebAppShortcut(null));
         }
+
+        // 26 Dec 2026: WSLg's shortcuts (microsoft/wslg): target wslg.exe, arguments "-d <system> --cd <folder> -- <command>"
+        [Fact]
+        public void AShortcutToWslgIsALinuxProgramOfTheSystemNamedAfterDashD()
+        {
+            var gimp = new ApplicationInfo { Name = "GIMP", Target = @"C:\Program Files\WSL\wslg.exe", Arguments = "-d Ubuntu --cd \"~\" -- /usr/bin/gimp" };
+            Assert.True(gimp.IsLinux);
+            Assert.Equal("Ubuntu", gimp.LinuxDistribution);
+            Assert.Equal("Linux (Ubuntu)", gimp.KindTag);
+
+            var terminal = new ApplicationInfo { Name = "Ubuntu", Target = @"C:\Windows\System32\wsl.exe", Arguments = "-d Ubuntu" };
+            Assert.False(terminal.IsLinux);
+            Assert.Null(terminal.KindTag);
+            Assert.Equal("Android", new ApplicationInfo { Path = @"C:\x\Android apps\OpenCalc.lnk" }.KindTag);
+        }
     }
 }

@@ -269,6 +269,27 @@ namespace Roda.AppGrabber
         /// Start menu folder "Android apps" (2651A). Its icon gets a small green mark.</summary>
         public bool IsAndroid => IsAndroidShortcut(path);
 
+        /// <summary>Roda addition (26 Dec 2026): a Linux program, a shortcut WSLg made (microsoft/wslg, WSLDVCPlugin): its target is
+        /// wslg.exe and its arguments are "-d distribution --cd directory -- command". Shown in the program panel's Linux room.</summary>
+        public bool IsLinux => IsLinuxShortcut(target);
+
+        /// <summary>Roda addition (26 Dec 2026): the small tag a search result carries for a Linux or Android program, which the
+        /// Programs menu no longer lists ("Linux (Ubuntu)", "Android"); null for any other program.</summary>
+        public string KindTag => IsLinux ? "Linux" + " (" + (LinuxDistribution ?? "WSL") + ")" : IsAndroid ? "Android" : null;
+
+        /// <summary>The distribution a Linux shortcut runs in (the word after "-d"), or null.</summary>
+        public string LinuxDistribution => IsLinux ? DistributionOf(Arguments) : null;
+
+        public static bool IsLinuxShortcut(string targetPath) =>
+            string.Equals(System.IO.Path.GetFileName(targetPath ?? ""), "wslg.exe", StringComparison.OrdinalIgnoreCase);
+
+        public static string DistributionOf(string arguments)
+        {
+            string[] words = (arguments ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            int d = Array.FindIndex(words, w => w == "-d" || w == "--distribution");
+            return d >= 0 && d + 1 < words.Length ? words[d + 1] : null;
+        }
+
         /// <summary>True for a shortcut in a Start menu folder named "Android apps".</summary>
         public static bool IsAndroidShortcut(string lnkPath) => InStartFolder(lnkPath, "Android apps");
 
@@ -425,11 +446,11 @@ namespace Roda.AppGrabber
                 return storeApp.GetIconImageSource(size);
             }
 
-            IntPtr hIcon = IconHelper.GetIconByFilename(Path, size);
+            IntPtr hIcon = ShellIcons.ForFile(Path, size);
             if (hIcon == IntPtr.Zero && Path.EndsWith(".lnk") && !string.IsNullOrEmpty(Target))
             {
                 // Retry with target if this is a shortcut
-                hIcon = IconHelper.GetIconByFilename(Target, size);
+                hIcon = ShellIcons.ForFile(Target, size);
             }
 
             return IconImageConverter.GetImageFromHIcon(hIcon, returnDefault);

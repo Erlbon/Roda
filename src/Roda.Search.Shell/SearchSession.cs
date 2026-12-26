@@ -629,7 +629,7 @@ namespace Roda.Search.Shell
                 {
                     Kind = SearchRowKind.Program,
                     Title = app.Name,
-                    Subtitle = Text("Program"),
+                    Subtitle = app.KindTag ?? Text("Program"),
                     ToolTip = app.Path,
                     Icon = SafeIcon(app),
                     Payload = app
@@ -821,7 +821,7 @@ namespace Roda.Search.Shell
         {
             IconWork.Shared.Run(IconWork.KindOf(path, isDirectory), () =>
             {
-                var icon = IconImageConverter.GetImageFromAssociatedIcon(path, ManagedShell.Common.Enums.IconSize.Large);
+                var icon = IconImageConverter.GetImageFromHIcon(ShellIcons.ForFile(path, ManagedShell.Common.Enums.IconSize.Large));
                 if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
                 return icon;
             }).ContinueWith(done =>

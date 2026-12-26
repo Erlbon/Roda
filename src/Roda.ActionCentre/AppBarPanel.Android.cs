@@ -19,7 +19,7 @@ namespace Roda.ActionCentre
 {
     public partial class AppBarPanel
     {
-        private string _room = PanelRooms.Programs;
+        private string _room = PanelRooms.Linux;
         private IAndroidRoom _android;
         private bool _drawerDirty = true;
         private AndroidTile _infoFor;   // the App info page is shown for this app; null = the grid
@@ -37,11 +37,15 @@ namespace Roda.ActionCentre
             EventHandler onPhoneCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
             AndroidRooms.CurrentChanged += onAndroidCurrentChanged;
             PhoneRooms.CurrentChanged += onPhoneCurrentChanged;
+            EventHandler onLinuxCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachLinux));
+            LinuxRooms.CurrentChanged += onLinuxCurrentChanged;
             Closed += (s, e) =>
             {
                 _slideTimer.Stop();
                 AndroidRooms.CurrentChanged -= onAndroidCurrentChanged;
                 PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
+                LinuxRooms.CurrentChanged -= onLinuxCurrentChanged;
+                if (_linux != null) { _linux.Changed -= OnLinuxChanged; _linux = null; }
                 if (_android != null)
                 {
                     _android.LeaveDocks();
@@ -63,11 +67,12 @@ namespace Roda.ActionCentre
             };
             SwapPhone();
             SetupStore();
+            AttachLinux();
             AttachAndroid();
             SearchBox.TextChanged += (s, e) =>
             {
                 SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-                if (_room == PanelRooms.Programs) { _launcherDirty = true; RebuildLauncher(); return; }
+                if (_room == PanelRooms.Linux) { _linuxDirty = true; RebuildLinux(); return; }
                 if (_android?.Store != null) { _storeTyped.Stop(); _storeTyped.Start(); return; }
                 _drawerDirty = true;
                 RebuildDrawer();
@@ -87,10 +92,10 @@ namespace Roda.ActionCentre
                     SearchBox.Text = "";
                     e.Handled = true;
                 }
-                else if (e.Key == Key.Enter && _room == PanelRooms.Programs)
+                else if (e.Key == Key.Enter && _room == PanelRooms.Linux)
                 {
-                    PinnedProgram first = _programs.Find(SearchBox.Text).FirstOrDefault();
-                    if (first != null) Start(first);
+                    LinuxProgram first = LinuxDrawer.Filter(_linux?.Programs, SearchBox.Text).FirstOrDefault();
+                    if (first != null) OpenLinux(first);
                     e.Handled = true;
                 }
                 else if (e.Key == Key.Enter && _android?.Store != null) { SearchTyped(); e.Handled = true; }
@@ -161,19 +166,18 @@ namespace Roda.ActionCentre
             _room = room;
             if (remember) _options.Room = room;
             bool android = room == PanelRooms.Android, phone = room == PanelRooms.Phone;
-            ProgramsView.Visibility = android || phone ? Visibility.Collapsed : Visibility.Visible;
+            LinuxView.Visibility = android || phone ? Visibility.Collapsed : Visibility.Visible;
             AndroidView.Visibility = android ? Visibility.Visible : Visibility.Collapsed;
             PhoneView.Visibility = phone ? Visibility.Visible : Visibility.Collapsed;
             if (phone != wasPhone || phone) OnPhoneRoomShown(phone);
             UpdateDock();
             MarkTabs();
-            if (!phone) MoveSearchTo(android ? AndroidSearchSlot : ProgramsSearchSlot);
+            if (!phone) MoveSearchTo(android ? AndroidSearchSlot : LinuxSearchSlot);
             if (!android && !phone)
             {
-                SearchPill.Visibility = Visibility.Visible;
-                SearchHint.Text = "Search programs";
-                _launcherDirty = true;
-                RebuildLauncher();
+                SearchHint.Text = "Search Linux programs";
+                _linuxDirty = true;
+                RebuildLinux();
             }
             if (android)
             {
@@ -189,7 +193,7 @@ namespace Roda.ActionCentre
         private void OnOpenedRooms()
         {
             if (_room == PanelRooms.Android) { _android?.Refresh(); DrawStore(); }
-            if (_room == PanelRooms.Programs) RebuildLauncher();
+            if (_room == PanelRooms.Linux) { _linux?.Refresh(); RebuildLinux(); }
             if (_room == PanelRooms.Phone) OnPhoneRoomShown(true);
         }
 
@@ -474,8 +478,6 @@ namespace Roda.ActionCentre
             {
                 Item(app.IsRunning ? "Bring forward" : "Open", true, () => OpenApp(app)),
                 Item("App info", true, () => ShowInfo(app)),
-                new Separator(),
-                Item("Pin to the program panel", true, () => _android.Pin(app)),
             };
             if (_android.CanSetSize) items.Add(SizeMenu(app));
             if (_android.CanDock)
@@ -633,7 +635,6 @@ namespace Roda.ActionCentre
 
             InfoPage.Children.Add(Heading("More"));
             InfoPage.Children.Add(InfoLine("Open its files", "The app's folder in Explorer", true, () => _android.OpenFiles(app)));
-            InfoPage.Children.Add(InfoLine("Pin to the program panel", null, true, () => _android.Pin(app)));
         }
 
         /// <summary>Three equal buttons in a row.</summary>
@@ -669,15 +670,14 @@ namespace Roda.ActionCentre
 
         // ---- Dropped APKs go to the Android room (2652B) ----
 
-        /// <summary>Hands dropped APKs to the Android room; returns the files left (to pin).</summary>
-        private string[] TakeApks(string[] files)
+        /// <summary>Hands dropped APKs to the Android room.</summary>
+        private void TakeApks(string[] files)
         {
-            if (_android == null) return files;
+            if (_android == null) return;
             List<string> apks = AndroidDrawer.Apks(files);
-            if (apks.Count == 0) return files;
+            if (apks.Count == 0) return;
             ShowRoom(PanelRooms.Android);
             _android.AddFiles(apks);
-            return files.Except(apks).ToArray();
         }
     }
 }

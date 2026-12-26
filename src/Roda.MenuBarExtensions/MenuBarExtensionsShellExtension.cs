@@ -241,7 +241,7 @@ namespace Roda.MenuBarExtensions
         }
 
         // Roda change (6 Dec 2026, 1798A-1800A, 1816A-1821A): app bar start/stop, following the "App bar" tick.
-        private AppBarProgramsAdapter _appBarPrograms;
+        private LinuxRoomService _linuxRoom;
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _appBarFullScreenChanged;
         private HotKey _appBarHotKey;
 
@@ -256,8 +256,9 @@ namespace Roda.MenuBarExtensions
             bool running = Roda.ActionCentre.AppBarHost.Instance != null;
             if (_settings.EnableAppBar && !running)
             {
-                _appBarPrograms = new AppBarProgramsAdapter(_appGrabber);
-                var host = Roda.ActionCentre.AppBarHost.Start(new AppBarSettingsAdapter(_settings), _appBarPrograms, _shellManager);
+                _linuxRoom = new LinuxRoomService(_appGrabber);
+                Roda.ActionCentre.LinuxRooms.Current = _linuxRoom;
+                var host = Roda.ActionCentre.AppBarHost.Start(new AppBarSettingsAdapter(_settings), _shellManager);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
                 _appBarFullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(FullscreenWindows()));
                 apps.CollectionChanged += _appBarFullScreenChanged;
@@ -283,8 +284,9 @@ namespace Roda.MenuBarExtensions
                 _appBarHotKey = null;
             }
             Roda.ActionCentre.AppBarHost.Stop();
-            _appBarPrograms?.Detach();
-            _appBarPrograms = null;
+            Roda.ActionCentre.LinuxRooms.Current = null;
+            _linuxRoom?.Detach();
+            _linuxRoom = null;
         }
 
         // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops, a whole screen given to one task.

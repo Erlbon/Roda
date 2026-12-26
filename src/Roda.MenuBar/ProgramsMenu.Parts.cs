@@ -336,6 +336,8 @@ namespace Roda.MenuBar
             List<ApplicationInfo> list = null;
 #if !RODAPE
             elsewhere.UnionWith(Grabber.LeftOut.Keys);
+            // 26 Dec 2026, the owner: Linux and Android programs have their own rooms in the program panel; only the search lists them here
+            elsewhere.UnionWith(_findable.Where(a => a.KindTag != null).Select(ProgramSorter.KeyOf));
             List<ApplicationInfo> every = ProgramList.Every(Grabber.CategoryList, _installed, elsewhere);
             _top = TopPrograms.Choose(WindowsPins.Taskbar, WindowsPins.Desktop, every, Choices);
             elsewhere.UnionWith(_top.Select(ProgramSorter.KeyOf));
