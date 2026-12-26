@@ -251,7 +251,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "imagemagick", "imaguncula", "dotnet" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "imaguncula", "dotnet" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -330,19 +330,27 @@ namespace Roda.Settings.Tests
             Assert.Equal("programs:Spoke-Compitum", compitum.Folder);
             Assert.Equal("Compitum.exe", compitum.Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Compitum-0.1.0-win-x64.zip", compitum.Asset));
-            var imageMagick = list[30];                                         // 4354A: ImageMagick's own release, one of its many files
+            var perdifficile = list[30];                                        // Spoke-Perdifficile: the PDF program (4370A)
+            Assert.Equal(PartKind.Spoke, perdifficile.Kind);
+            Assert.Equal("Erlbon/Spoke-Perdifficile", perdifficile.Repository);
+            Assert.Equal("programs:Spoke-Perdifficile", perdifficile.Folder);
+            Assert.Equal("Perdifficile.exe", perdifficile.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Perdifficile-0.1.0.1-win-x64.zip", perdifficile.Asset));
+            Assert.True(ReleaseRules.NameFits("Spoke-Perdifficile-0.1.0.1-win-x64-net10.zip", perdifficile.Shared));
+            Assert.NotNull(TextsFile.Lookup("nb_NO", perdifficile.About));
+            var imageMagick = list[31];                                         // 4354A: ImageMagick's own release, one of its many files
             Assert.True(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-x64.7z", imageMagick.Asset));
             Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-HDRI-x64.7z", imageMagick.Asset));
             Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-arm64.7z", imageMagick.Asset));
             Assert.Equal("drive:ImageMagick", imageMagick.Folder);              // where Imaguncula looks for it
-            Assert.Equal("imagemagick", list[31].Needs);
+            Assert.Equal("imagemagick", list[32].Needs);
         }
 
         [Fact]
         public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
         {
             // Quadrum needs a computer to connect to: started alone it only shows an error
-            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "imaguncula" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "perdifficile", "imaguncula" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
         }
 
         [Fact]
