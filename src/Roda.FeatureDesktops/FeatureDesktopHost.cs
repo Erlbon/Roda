@@ -399,6 +399,7 @@ namespace Roda.FeatureDesktops
                     bar.JobContinue = AiJobContinue;                                 // a finished job's session, in Spoke-Compitum
                     bar.JobRerun = AiJobRerun;                                       // 2984C: Run again
                     bar.DispatcherChange = AiDispatcherChange;                       // 2986C: Start it / Remove
+                    bar.InstallPowerShell = () => InstallProgram("Microsoft.PowerShell");
                     if (IsWeb(d))
                     {
                         bar.ShowWebButtons(true);   // 2279A: Back and Reload for the page in front
@@ -860,7 +861,7 @@ namespace Roda.FeatureDesktops
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: window event: " + ex.Message); }
         }
 
-        /// <param name="arrange">False for the safety scan, which arranges once at its end.</param>
+        /// <param name="arrange">False for the safety scan, which arranges, and tells of windows it could not move, once at its end.</param>
         private void Guard(IntPtr hwnd, WindowEvent what, bool arrange = true)
         {
             List<FeatureDesktop> present = Present();
@@ -897,7 +898,11 @@ namespace Roda.FeatureDesktops
             // games keep their own size and frame (2244A); exclusive full screen is left where it is (2243C)
             if (d.Verdict == WindowVerdict.ToFeatureScreen && IsGame(facts.ProgramPath)) MoveGame(hwnd, d.TargetMonitorId);
             else MoveToMonitor(hwnd, d.TargetMonitorId);
-            if (d.Verdict != WindowVerdict.ToFeatureScreen) CheckMovedOff(hwnd, facts.MonitorId);
+            if (d.Verdict != WindowVerdict.ToFeatureScreen)
+            {
+                CheckMovedOff(hwnd, facts.MonitorId);
+                if (arrange) TellCannotMove();
+            }
             if (d.Verdict == WindowVerdict.ToFeatureScreen && arrange) ArrangeSoon();
         }
 
@@ -918,6 +923,7 @@ namespace Roda.FeatureDesktops
                         Guard(w, WindowEvent.Moved, arrange: false);   // no drag start: a stranger goes to the screen last worked on
                 }
                 ForgetLeftCannotMove();
+                TellCannotMove();
                 if (!_arranging) ArrangeAll();
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: safety scan: " + ex.Message); }

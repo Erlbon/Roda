@@ -188,7 +188,10 @@ namespace Roda.FeatureDesktops
 #endif
                     w.Show();
                 }
-                w.Place(d.HideBars || _aside.Contains(d.MonitorId) ? s.Screen.Bounds : s.Screen.WorkingArea);
+                // the menu bar and the room's bar step aside for a game; the window bar and the side panels stay, so it stops at them
+                System.Drawing.Rectangle room = s.Screen.WorkingArea;
+                if (d.HideBars || _aside.Contains(d.MonitorId)) room = System.Drawing.Rectangle.FromLTRB(room.Left, s.Screen.Bounds.Top, room.Right, room.Bottom);
+                w.Place(room);
             }
         }
 

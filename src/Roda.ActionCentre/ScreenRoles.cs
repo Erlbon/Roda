@@ -46,8 +46,15 @@ namespace Roda.ActionCentre
         /// back (false). The device name says which screen; the menu bar of that screen hides or shows itself.</summary>
         public static event Action<string, bool> BarsAside;
 
+        private static readonly HashSet<string> Aside = new HashSet<string>();
+
+        /// <summary>The bars of this screen have stepped aside for a game.</summary>
+        public static bool AreBarsAside(string deviceName) => Aside.Contains(deviceName);
+
         public static void RaiseBarsAside(string deviceName, bool aside)
         {
+            if (aside) Aside.Add(deviceName);
+            else Aside.Remove(deviceName);
             try { BarsAside?.Invoke(deviceName, aside); }
             catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Feature desktops: bars aside on " + deviceName + ": " + ex.Message); }
         }
