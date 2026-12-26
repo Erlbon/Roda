@@ -37,7 +37,7 @@ password or API key, and sends nothing to an AI by itself.
 | `kind` | The feature desktop kind it belongs to: `ai`, `media`, `machine`, `hardware` or `web`. |
 | `windows.programs` | Program file names, without a folder (`claude.exe`). For a Tcl program the name of its script (`git-gui`), not `wish.exe`. |
 | `windows.appIds` | App ids of Store apps or site apps. A package family name (`Claude_pzs8sxrjxfjjc`) matches every app in the package. |
-| `windows.sites` | Web addresses a site app of the program opens (`chatgpt.com`). |
+| `windows.sites` | Web addresses a site app of the program opens (`chatgpt.com`). A window of that site installed as an app from Edge or Chrome, or made a web app in Roda, belongs to the program. A bare host is taken as the page `https://host/` the app was installed from. |
 | `windows.terminal` | `true` for a tool that runs in a terminal. Its window is found from the state command, not from a program file. |
 | `takes` | `picture` (pasted into the window), `path` (a file's path typed into the window, for terminal tools) or `none`. |
 | `state.report` | `hooks`, `notify` (a program run when a turn ends: done only), `media` (playing or paused, from Windows' media controls; no settings file) or `none` (no state is shown). |

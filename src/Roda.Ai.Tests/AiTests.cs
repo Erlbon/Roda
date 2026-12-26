@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Roda.Ai;
+using Roda.Common;
 using Xunit;
 
 namespace Roda.Ai.Tests
@@ -118,6 +119,30 @@ namespace Roda.Ai.Tests
             Assert.Equal(StateReport.Media, p.State.Report);
             Assert.Equal("media", p.Kind);
             Assert.True(p.Matches(@"C:\Users\x\AppData\Roaming\Spotify\Spotify.exe", null));
+        }
+
+        [Fact]
+        public void ASiteAppIsToldFromItsAddress() // 1962A, 1975B
+        {
+            Assert.Equal("agimnkijcaahngcdmfeangaknmldooml", SiteApps.AppId("https://www.youtube.com/?feature=ytca"));
+            Assert.Equal("kjbdgfilnfhdoflbpgamdcdgpehopbep", SiteApps.AppId("https://calendar.google.com/calendar/r"));
+            string[] youtube = { "https://www.youtube.com/?feature=ytca" };
+            Assert.True(SiteApps.Matches("Chrome._crx_agimnkijcaahngcdmfeangaknmldooml.UserData.Default", youtube));
+            // Windows' 64 letters: the browser keeps the first and last ten letters of "_crx_<id>"
+            Assert.True(SiteApps.Matches("MSEdge._crx_agimnaknmldooml.UserData.Profile1", youtube));
+            Assert.False(SiteApps.Matches("Chrome", youtube));
+            Assert.False(SiteApps.Matches("Chrome._crx_kjbdgfilnfhdoflbpgamdcdgpehopbep.UserData.Default", youtube));
+            Assert.True(SiteApps.Matches("Roda.Web.www.youtube.com", youtube));
+            Assert.False(SiteApps.Matches("Roda.Web.example.com", youtube));
+        }
+
+        [Fact]
+        public void AnAiSiteAppBelongsToItsClient() // 1975B
+        {
+            ClientProfile claude = ProfileStore.Load(Shipped).Find("claude-app");
+            Assert.True(claude.Matches(null, "Chrome._crx_" + SiteApps.AppId("https://claude.ai/") + ".UserData.Default"));
+            Assert.True(claude.Matches(null, "Roda.Web.claude.ai"));
+            Assert.False(claude.Matches(null, "Chrome"));
         }
 
         [Fact]

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
@@ -48,6 +49,17 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(2, found.Count);
             Assert.Equal(@"C:\Ai\no-such-ai.exe", found[0].Path);
             Assert.Equal("Claude_pzs8sxrjxfjjc!Claude", found[1].AppUserModelId);
+        }
+
+        [Fact]
+        public void A_site_app_is_found_by_its_shortcut_and_started_from_it() // 1962A
+        {
+            var ci = System.StringComparer.OrdinalIgnoreCase;
+            var none = new System.Collections.Generic.Dictionary<string, string>(ci);
+            var siteLinks = new System.Collections.Generic.Dictionary<string, string>(ci) { ["agimnkijcaahngcdmfeangaknmldooml"] = @"C:\Start\YouTube.lnk" };
+            var found = ProgramFinder.Find(KindPrograms.Media.Where(p => p.Sites.Count > 0), none, none, siteLinks);
+            Assert.Equal("YouTube", Assert.Single(found).Program.Name);
+            Assert.Equal(@"C:\Start\YouTube.lnk", found[0].ShellName);
         }
 
         [Fact]

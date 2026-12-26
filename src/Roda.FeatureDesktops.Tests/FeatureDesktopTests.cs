@@ -209,6 +209,20 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_streaming_site_app_goes_to_the_media_screen_and_an_ordinary_browser_window_stays() // 1962A
+        {
+            string youtube = "Chrome._crx_" + Roda.Common.SiteApps.AppId("https://www.youtube.com/?feature=ytca") + ".UserData.Default";
+            IFeatureProgram[] media = KindPrograms.Media.ToArray();
+            WindowDecision app = WindowRule.Decide(new WindowFacts { ProgramPath = @"C:\Chrome\chrome.exe", AppId = youtube, MonitorId = "MON-A" },
+                WindowEvent.Opened, Present, media, "MON-A");
+            Assert.Equal(WindowVerdict.ToFeatureScreen, app.Verdict);
+            Assert.Equal("MON-B", app.TargetMonitorId);
+            WindowDecision web = WindowRule.Decide(new WindowFacts { ProgramPath = @"C:\Chrome\chrome.exe", AppId = "Chrome", MonitorId = "MON-A" },
+                WindowEvent.Opened, Present, media, "MON-A");
+            Assert.Equal(WindowVerdict.Stay, web.Verdict);
+        }
+
+        [Fact]
         public void The_screen_last_worked_on_that_is_a_room_now_or_gone_is_not_where_strangers_go() // 1963B
         {
             string[] connected = { "MON-C", "MON-A", "MON-B" };
