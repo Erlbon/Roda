@@ -466,6 +466,70 @@ namespace Roda.Settings.Tests
             Assert.Null(settings.WallpaperBefore);
         }
 
+        // Beside Explorer Windows keeps a picture for each virtual desktop. A switch to another one is no pick, and nothing Roda does
+        // reaches that desktop's own picture: not the next picture, nor the one from before when the wheel or the slideshow goes.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Another_desktop_keeps_its_own_picture_and_the_first_gets_its_own_back_when_it_is_shown_again(bool slideshow)
+        {
+            Guid first = Guid.NewGuid(), second = Guid.NewGuid(), shown = first;
+            string theirs = typeof(Assert).Assembly.Location;
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false, SlideshowFolder = "x" };
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, Another, false);
+            using var service = windows.Start(settings, asShell: false);
+            service.Desktops = () => (shown, new[] { first, second });
+            service.Screens = () => 1;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.SetOnScreens = p => windows.File = windows.Named = p[0];
+            if (slideshow) settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            else settings.WheelWallpaper = true;
+            await service.SlidesChanging;
+            string rodas = windows.Named;
+            Assert.NotEqual(Mine, rodas);
+
+            shown = second;
+            windows.Named = theirs;
+            service.CheckPicked();
+            await service.ChangeSlides();
+            Assert.Equal(slideshow, settings.DesktopBackgroundType == RodaSettings.SlideshowType);
+            Assert.Equal(!slideshow, settings.WheelWallpaper);
+            settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+            settings.WheelWallpaper = false;
+            service.CheckPicked();
+            Assert.Equal(theirs, windows.Named);
+
+            shown = first;
+            windows.Named = rodas;
+            service.CheckPicked();
+            Assert.Equal(Mine, windows.Named);
+            Assert.Null(settings.WallpaperBefore);
+        }
+
+        [Fact]
+        public void When_the_wheel_s_desktop_is_closed_the_wheel_goes_on_on_the_one_shown_and_keeps_that_one_s_picture()
+        {
+            Guid first = Guid.NewGuid(), second = Guid.NewGuid(), shown = first;
+            var all = new List<Guid> { first, second };
+            string theirs = typeof(Assert).Assembly.Location;
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false };
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, Another, false);
+            using var service = windows.Start(settings, asShell: false);
+            service.Desktops = () => (shown, all);
+            settings.WheelWallpaper = true;
+
+            shown = second;
+            all.Remove(first);
+            windows.Named = theirs;
+            service.CheckPicked();
+            Assert.Equal(Another, windows.Named);
+            settings.WheelWallpaper = false;
+            Assert.Equal(theirs, windows.Named);
+        }
+
         // 1851C: pictures that differ per screen must not be lost when the slideshow (or the wheel) goes over them
         [Fact]
         public async Task Pictures_that_differ_per_screen_are_kept_beside_the_picture_before_and_put_back_screen_by_screen()

@@ -129,6 +129,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                     DrawSlides?.Invoke();
                     return;
                 }
+                if (Waits()) return;
                 foreach (string picture in shown.Where(p => p != null)) _slideSet.Add(picture);
                 SetOnScreens(shown);
                 if (IsSlide(Picture())) _slideTaken = true;
@@ -161,7 +162,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             ShellLogger.Info($"WheelWallpaper: the slideshow is {(on ? "the wallpaper; Windows' picture is kept" : "no longer the wallpaper")}");
             if (on)
             {
-                if (!DrawsItself()) KeepBefore(Picture(), tookOver: true);
+                if (!DrawsItself() && !Waits()) KeepBefore(Picture(), tookOver: true);
                 StartSlides();
             }
             else
@@ -187,8 +188,11 @@ namespace Roda.DynamicDesktop.Wallpaper
             _order = null;
             _shown = null;
             SlidePictures = null;
-            if (DrawsItself()) return;
+            if (!DrawsItself() && !Waits()) TakeSlidesAway();
+        }
 
+        private void TakeSlidesAway()
+        {
             // A slide is still on the screen when the wheel has no picture to put over it: then the picture from before goes back, and
             // stays kept for the wheel. Whatever is on the screen then is not one Roda set, so it is never taken for a pick in Windows.
             if (IsShown(Picture()))
@@ -201,6 +205,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (!IsSlide(Picture())) _slideSet.Clear();
             _slideBase = null;
             _slideTaken = false;
+            if (!IsOn) _home = null;
         }
 
         private void PutBackBefore()

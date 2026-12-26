@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -12,6 +13,7 @@ using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 using Roda.Common;
 using Roda.InfoStamp;
+using Roda.VirtualDesktops;
 
 namespace Roda.DynamicDesktop.Wallpaper
 {
@@ -64,6 +66,17 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         public Func<bool> Slideshow = WindowsWallpaper.IsSlideshow;
 
+        /// <summary>The virtual desktop shown now and all of them, read from Windows now (the service itself hears of a switch up to
+        /// two seconds late); null when they are not known.</summary>
+        public Func<(Guid Here, IReadOnlyList<Guid> All)?> Desktops = () =>
+        {
+            DesktopService service = DesktopService.Instance;
+            service?.Refresh();
+            return service?.Current is { } here ? (here.Id, service.Desktops.Select(d => d.Id).ToList()) : null;
+        };
+
+        private Guid? _home;               // the desktop whose picture Roda changes (Waits)
+        private bool _waits;               // a change is to be made there when it is shown again
         private string _lastSeen;          // Windows' wallpaper as Roda last saw or set it
         private bool _colour;              // a solid colour is the wallpaper now (1854A)
         private bool _told = true;         // Windows did as ShowPicture last asked
@@ -150,6 +163,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                 return;
             }
 
+            if (Waits()) return;
             string now = Picture();
             if (DayCycle.SamePath(path, now)) { _lastSeen = now; return; }
 
@@ -167,6 +181,59 @@ namespace Roda.DynamicDesktop.Wallpaper
                     : $"Roda changes the picture at 04, 10, 16 and 22 o'clock. Your picture before ({before}) is kept and comes back when you turn the wheel off on the Wallpaper page of Roda's settings.";
                 Alert("wheel:on", "Roda's wheel is your wallpaper", message, null, null);
             }
+        }
+
+        /// <summary>
+        /// Beside Explorer Windows keeps a picture for each virtual desktop, and a picture that is set reaches only the desktop shown
+        /// (observed on Windows 11). So the wheel and the slideshow belong to the desktop they began on. True while another one is
+        /// shown: its picture is the user's own and is left alone, and what was to be changed waits (<see cref="AtHome"/>).
+        /// </summary>
+        private bool Waits()
+        {
+            if (DrawsItself() || Desktops() is not { } now) return false;
+            _home ??= now.Here;
+            _waits = now.Here != _home;
+            if (_waits) ShellLogger.Info("WheelWallpaper: another desktop is shown; the change waits for the wallpaper's own desktop");
+            return _waits;
+        }
+
+        /// <summary>Whether the wheel's or the slideshow's own desktop is shown; what waited for it is done. When that desktop was
+        /// closed, the one shown takes its place.</summary>
+        private bool AtHome()
+        {
+            if (Desktops() is not { } now) return false;
+            if (!now.All.Contains(_home.Value))
+            {
+                ShellLogger.Info("WheelWallpaper: the wallpaper's own desktop was closed");
+                _home = now.Here;
+                _waits = false;
+                if (_slides)
+                {
+                    KeepBefore(Picture(), tookOver: true);
+                    StartSlides();
+                }
+                else if (IsOn) Apply(tookOver: true);
+                else Forget();   // what was to be put back went with the desktop
+                return true;
+            }
+            if (now.Here != _home) return false;
+            if (!_waits) return true;
+            _waits = false;
+            if (_slides) StartSlides();
+            else if (_slideBase != null) TakeSlidesAway();
+            else if (IsOn) Apply(tookOver: false);
+            else TurnOff();
+            return true;
+        }
+
+        private void Forget()
+        {
+            _home = null;
+            _waits = false;
+            _slideBase = null;
+            _slideSet.Clear();
+            _settings.WallpaperBefore = null;
+            _settings.WallpaperBeforeScreens = null;
         }
 
         /// <summary>Keeps Windows' picture for when the wheel or the colour goes. One that is kept gives way only to the
@@ -264,8 +331,11 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 _pickedElsewhere = false;
                 _settings.WallpaperBefore = null;
+                _home = null;
                 return;
             }
+            if (Waits()) return;
+            _home = null;
 
             var (path, style, tile) = DayCycle.ParseBefore(_settings.WallpaperBefore);
             string screens = _settings.WallpaperBeforeScreens;
@@ -318,7 +388,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (colour == _colour) return;
             _colour = colour;
             ShellLogger.Info($"WheelWallpaper: a solid colour is {(colour ? "the wallpaper; the picture is kept" : "no longer the wallpaper; the picture is back")}");
-            if (colour) KeepBefore(Picture(), tookOver: true);   // before it is hidden: Windows names no picture then, and may be late to after
+            if (colour && (_home == null || !Waits())) KeepBefore(Picture(), tookOver: true);   // before it is hidden: Windows names no picture then, and may be late to after
             _told = ShowPicture(!colour);
             _lastSeen = Chosen();
             if (!colour && !_told) GiveBack();   // hidden beside Explorer, and Roda is the shell now
@@ -343,6 +413,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 WindowsWallpaper.Look();
                 if (!_told && !_asShell) CatchUp();
+                if (_home != null && !_colour && !AtHome()) return;   // the picture of another desktop is not a pick
                 if (_slides)
                 {
                     CheckSlidesPicked();
