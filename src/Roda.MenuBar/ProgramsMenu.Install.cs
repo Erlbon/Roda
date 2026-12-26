@@ -85,7 +85,7 @@ namespace Roda.MenuBar
             _scanning = false;
             ShowPage();
             SetInstalling(programsScroller, true);
-            topList.ItemTemplate = (DataTemplate)FindResource("OfferTileTemplate");
+            SetInstalling(topBands, true);
             _settingTicks = true;
             tglOpenOnly.IsChecked = false;
             _settingTicks = false;
@@ -112,12 +112,9 @@ namespace Roda.MenuBar
             _offers = Array.Empty<ProgramOffer>();
             _shown = new List<ProgramOffer>();
             SetInstalling(programsScroller, false);
-            topList.ItemsSource = null;
-            topList.ItemTemplate = (DataTemplate)FindResource("TopTileTemplate");
-            _tiles = new List<ProgramsMenuTile>();
+            SetInstalling(topBands, false);
             ShowPage();
             txtSearch.Text = "";
-            _builtFrom = null;
             RebuildGroups();
         }
 
@@ -267,7 +264,7 @@ namespace Roda.MenuBar
         {
             if (!_installing || heading.IsFolded) return false;   // a folded heading unfolds, as outside install mode
             IEnumerable<object> rows = heading is ProgramsMenuSection section
-                ? section.Groups.SelectMany(g => g.Category.Cast<object>())
+                ? section.Groups.SelectMany(g => g.Category.Cast<object>()).Concat(section.Tiles?.Cast<object>() ?? new object[0])
                 : ((ProgramsMenuGroup)heading).Category.Cast<object>();
             List<ProgramOffer> open = rows.OfType<ProgramOffer>().Where(o => !o.IsInstalled).ToList();
             bool tick = open.Any(o => !o.IsTicked);
@@ -323,37 +320,15 @@ namespace Roda.MenuBar
             // the very best on top, as the menu keeps your own programs there; a search shows everything in the columns
             List<ProgramOffer> best = words.Length > 0 ? new List<ProgramOffer>()
                 : _shown.Where(o => o.IsPick).OrderByDescending(o => o.IsPickAndClassic).ThenBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            List<ProgramOffer> rest = _shown.Except(best).ToList();
+            List<ProgramsMenuSection> boxes = OfferSections(_shown.Except(best).ToList());
+            if (best.Count > 0) boxes.Insert(0, TileBox(BestBox, AutoTranslate.Text("The very best"), "install", best, AutoTranslate.Text("Click a program to tick it.")));
 
-            double widest = WorkWidth() - 40;
-            int maxColumns = Math.Max(1, (int)(widest / ColumnWidth));
-            int guess = maxColumns;
-            _topScrolls = false;
-            for (int round = 0; round < 2; round++)
-            {
-                _topHeight = TopHeightFor(best.Count, 0, TopWidthFor(guess, widest), false);
-                SetMaxHeight();
-                _columns = CategoryColumns(OfferSections(rest), programsScroller.MaxHeight - 8, maxColumns);
-                guess = Math.Max(1, _columns.Count);
-            }
-            _topHeight = TopHeightFor(best.Count, 0, TopWidthFor(guess, widest), false);
-            PlaceTop(TopWidthFor(guess, widest));
-
-            topPanel.Visibility = best.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            topPanel.Width = TopWidthFor(guess, widest) - 8;
-            topGroups.Orientation = Orientation.Vertical;
-            usedPanel.Visibility = Visibility.Collapsed;
-            installFoot.MaxWidth = TopWidthFor(guess, widest);   // a long status is cut short, not the menu made wider
-            txtTopHint.Visibility = Visibility.Visible;
-            txtTopHint.Text = AutoTranslate.Text("The very best of the list. Click a program to tick it.");
-            topList.ItemsSource = best;
-            leftOutPanel.Visibility = Visibility.Collapsed;
-            txtNoPrograms.Visibility = Visibility.Collapsed;
+            (List<ProgramsMenuBand> top, List<ProgramsMenuBand> rest, double width) = LayOut(MarkFolded(boxes, false), null);
+            installFoot.MaxWidth = width;   // a long status is cut short, not the menu made wider
+            ShowBands(topBands, top, ref _topBands);
+            ShowBands(bandsList, rest, ref _bands);
             resultsScroller.Visibility = Visibility.Collapsed;
-            programsScroller.Visibility = Visibility.Visible;
-            _builtFrom = null;
-            KeepFocusOutOf(groupedProgramsList);
-            groupedProgramsList.ItemsSource = _columns;
+            ShowLists();
             UpdateInstallBar();
             return false;
         }
@@ -361,9 +336,10 @@ namespace Roda.MenuBar
         private List<ProgramsMenuSection> OfferSections(List<ProgramOffer> offers)
         {
             List<Category> menu = Grabber.CategoryList.Where(c => c.Type == AppCategoryType.Standard).ToList();
+            List<string> order = BoxOrder();
             int Place(string column)
             {
-                int at = menu.FindIndex(c => string.Equals(c.Name, column, StringComparison.OrdinalIgnoreCase));
+                int at = order.FindIndex(k => string.Equals(k, column, StringComparison.OrdinalIgnoreCase));
                 return column.Length == 0 ? int.MaxValue : at < 0 ? int.MaxValue - 1 : at;
             }
 
@@ -407,7 +383,7 @@ namespace Roda.MenuBar
                 }
                 sections.Add(section);
             }
-            return MarkFolded(sections);
+            return sections;
         }
 #else
         private void WireInstallBar() { }

@@ -67,8 +67,7 @@ namespace Roda.FeatureDesktops.Games
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
         private readonly Border _lineBorder;
         private readonly StackPanel _shelves = new StackPanel { Margin = new Thickness(20, 6, 20, 18) };
-        private readonly ScrollViewer _shelvesScroll;
-        private readonly Grid _content = new Grid();
+        private readonly ShelvesPage _content;
         private readonly Grid _poster = new Grid();
         private readonly Grid _emptyPoster = new Grid();
         private readonly StackPanel _emptyPanel = new StackPanel();
@@ -118,25 +117,10 @@ namespace Roda.FeatureDesktops.Games
         public ConsoleLibraryView()
         {
             SetResourceReference(BackgroundProperty, "RodaBarBack");
-            _content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(_hero, 0);
             _lineBorder = new Border { BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
             _lineBorder.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             _lineBorder.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            Grid.SetRow(_lineBorder, 1);
-            _shelvesScroll = new ScrollViewer
-            {
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = _shelves,
-                Focusable = false,
-            };
-            Grid.SetRow(_shelvesScroll, 2);
-            _content.Children.Add(_hero);
-            _content.Children.Add(_lineBorder);
-            _content.Children.Add(_shelvesScroll);
+            _content = new ShelvesPage(_hero, _lineBorder, _shelves);
             Children.Add(_content);
 
             FeaturePoster.Band(_poster, FeatureKinds.Games);
@@ -162,7 +146,12 @@ namespace Roda.FeatureDesktops.Games
         public LibraryArea Area
         {
             get => _area;
-            set { _area = value; ShowGames(); }
+            set
+            {
+                if (_area != value) _content.ToTop();
+                _area = value;
+                ShowGames();
+            }
         }
 
         private void ShowGames()
@@ -196,24 +185,30 @@ namespace Roda.FeatureDesktops.Games
         private void Select(GameEntry g, bool scrollTo)
         {
             if (g == null) return;
+            // the cards stay as they are, so a shelf that was moved sideways stays there
+            if (_selected != null) Mark(_tiles[_selected], false);
             _selected = g.Path;
-            Redraw();
-            if (scrollTo && _tiles.TryGetValue(g.Path, out FrameworkElement tile)) tile.BringIntoView();
+            DecoBorder tile = _tiles[_selected];
+            Mark(tile, true);
+            DrawPicked(g);
+            if (scrollTo) tile.BringIntoView();
+            else _content.Uncover(tile);
         }
 
-        private readonly Dictionary<string, FrameworkElement> _tiles = new Dictionary<string, FrameworkElement>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, DecoBorder> _tiles = new Dictionary<string, DecoBorder>(StringComparer.OrdinalIgnoreCase);
 
         private void Redraw()
         {
             GameEntry sel = Selected;
-            bool start = sel == null;
-            _content.RowDefinitions[0].Height = new GridLength(start ? FeaturePoster.Share : 1, GridUnitType.Star);
-            // a picked game leaves room for one shelf, and for the covers question above it while that is asked
-            _content.RowDefinitions[2].Height = start ? new GridLength(1 - FeaturePoster.Share, GridUnitType.Star)
-                : new GridLength(TileHeight + 76 + (AskingCovers ? CoversQuestionHeight : 0));
-            DrawHero(sel);
-            DrawLine(sel);
+            DrawPicked(sel);
             DrawShelves(sel);
+        }
+
+        private void DrawPicked(GameEntry g)
+        {
+            _content.HeroIsLarge = g != null && _playerFor == g.Path;
+            DrawHero(g);
+            DrawLine(g);
         }
 
         #region The empty library (2801A)
@@ -321,7 +316,8 @@ namespace Roda.FeatureDesktops.Games
             bool open = _playerFor != g.Path;
             _playerFor = open ? g.Path : null;
             _player = open ? new GameMusicView(Music, g) : null;
-            Redraw();
+            DrawPicked(g);
+            _content.ToTop();
         }
 
         /// <summary>"NES · Last played 27 Apr 2026 · 512 KB · Started with ares".</summary>
@@ -402,8 +398,6 @@ namespace Roda.FeatureDesktops.Games
 
         private bool AskingCovers => _covers == null && _games.Any(g => g.System?.Covers == true);
 
-        private const double CoversQuestionHeight = 60;
-
         private UIElement CoversQuestion()
         {
             var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 8, 0, 4) };
@@ -429,6 +423,12 @@ namespace Roda.FeatureDesktops.Games
             return words;
         }
 
+        private static void Mark(DecoBorder tile, bool isSel)
+        {
+            tile.BorderThickness = new Thickness(isSel ? 2 : 1);
+            tile.SetResourceReference(Border.BorderBrushProperty, isSel ? "RodaBarAmber" : "RodaBarLine");
+        }
+
         private FrameworkElement Tile(GameEntry g, bool isSel)
         {
             ImageSource pic = GameLibraryWindow.LoadPicture(_images, g.Cover, 300);
@@ -452,12 +452,11 @@ namespace Roda.FeatureDesktops.Games
                 Height = TileHeight,
                 Margin = new Thickness(4),
                 CornerRadius = new CornerRadius(4),
-                BorderThickness = new Thickness(isSel ? 2 : 1),
                 ClipContent = true,
                 Child = inner,
                 Cursor = Cursors.Hand,
             };
-            tile.SetResourceReference(Border.BorderBrushProperty, isSel ? "RodaBarAmber" : "RodaBarLine");
+            Mark(tile, isSel);
             tile.SetBinding(ToolTipProperty, new Binding { Source = g.Name });
             tile.MouseLeftButtonDown += (s, e) =>
             {
@@ -605,6 +604,92 @@ namespace Roda.FeatureDesktops.Games
                 _ => null,
             };
             return next != null;
+        }
+    }
+
+    /// <summary>The page of both libraries with shelves: the picture, the picked game's line and the shelves scroll as one
+    /// (the owner, 26 Dec 2026: "Why can we not scroll the entire page?"). The line stops at the top, so Play stays in view.
+    /// The picture gives the line its room, so a pick does not move the cards.</summary>
+    internal sealed class ShelvesPage : Grid
+    {
+        private const double LeastHero = 140, HeadingRoom = 44, OneShelf = 260;
+
+        private readonly Grid _top = new Grid();
+        private readonly StackPanel _page = new StackPanel();
+        private readonly ScrollViewer _scroll;
+        private readonly Border _line;
+        private readonly Grid _hero;
+        private readonly TranslateTransform _pinned = new TranslateTransform();
+        private bool _heroIsLarge;
+
+        public ShelvesPage(Grid hero, Border line, StackPanel shelves)
+        {
+            _hero = hero;
+            _line = line;
+            line.RenderTransform = _pinned;
+            _top.RowDefinitions.Add(new RowDefinition());
+            _top.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            SetRow(line, 1);
+            _top.Children.Add(hero);
+            _top.Children.Add(line);
+            SetZIndex(_top, 1);   // the line lies over the shelves once it has stopped at the top
+            _page.Children.Add(_top);
+            _page.Children.Add(shelves);
+            _scroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = _page,
+                Focusable = false,
+            };
+            Children.Add(_scroll);
+
+            SizeChanged += (s, e) => Fit();
+            line.SizeChanged += (s, e) => Fit();
+            hero.SizeChanged += (s, e) => Fit();
+            _scroll.ScrollChanged += (s, e) => Pin();
+            shelves.RequestBringIntoView += (s, e) =>
+            {
+                e.Handled = true;
+                if (e.TargetObject is FrameworkElement shelf) Show(shelf);
+            };
+        }
+
+        /// <summary>The picture takes all but one shelf of the screen: the music player's big space (4224A).</summary>
+        public bool HeroIsLarge
+        {
+            set { _heroIsLarge = value; Fit(); }
+        }
+
+        public void ToTop() => _scroll.ScrollToTop();
+
+        /// <summary>A card that was clicked is not left under the line that the click brought.</summary>
+        public void Uncover(FrameworkElement tile)
+        {
+            UpdateLayout();
+            double hidden = _line.TranslatePoint(new Point(0, _line.ActualHeight), this).Y - tile.TranslatePoint(new Point(), this).Y;
+            if (hidden > 0) _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset - hidden - HeadingRoom);
+        }
+
+        private void Fit()
+        {
+            // DesiredSize: a collapsed line keeps its old ActualHeight
+            double share = _heroIsLarge ? ActualHeight - OneShelf : ActualHeight * FeaturePoster.Share;
+            _top.Height = Math.Max(share, _line.DesiredSize.Height + LeastHero);
+            Pin();
+        }
+
+        private void Pin() => _pinned.Y = Math.Max(0, _scroll.VerticalOffset - _hero.ActualHeight);
+
+        /// <summary>Scrolls as little as shows the whole shelf with its heading, under the line. A shelf that also shows
+        /// with the page at its top brings the picture back.</summary>
+        private void Show(FrameworkElement shelf)
+        {
+            double top = shelf.TranslatePoint(new Point(), _page).Y, bottom = top + shelf.ActualHeight;
+            double highest = top - _line.DesiredSize.Height - HeadingRoom, lowest = bottom - _scroll.ViewportHeight;
+            double now = _scroll.VerticalOffset;
+            if (now <= highest && now >= lowest) return;
+            _scroll.ScrollToVerticalOffset(lowest <= 0 ? 0 : now > highest ? highest : Math.Min(lowest, highest));
         }
     }
 }

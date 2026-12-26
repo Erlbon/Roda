@@ -1,7 +1,7 @@
 // Roda addition (11 Dec 2026, cards 887 and 888). Licensed under the Apache License 2.0, like the rest of this tree.
 // The volume popup's link to Windows' Core Audio: the default speaker's volume and mute, the list of speakers, each
-// program's own volume and speaker, and the live peak levels. Nothing is polled: Windows tells Roda when the volume,
-// the mute, the speakers or the programs' sounds change, and Roda reads them then (card 888). The one exception is the
+// program's own volume and speaker, the microphone's choice and mute (4363A), and the live peak levels.
+// Nothing is polled: Windows tells Roda when the volume, the mute, the speakers or the programs' sounds change, and Roda reads them then (card 888). The one exception is the
 // meter, read by the popup only while it is open (PeakOfSpeaker, PeakOfProgram).
 //
 // All COM work runs on the thread that made the service (the UI thread). Windows calls back on its own threads; those
@@ -41,6 +41,8 @@ namespace Roda.MenuBarExtensions
         public uint[] Pids;
         /// <summary>The speaker it plays on now.</summary>
         public string SpeakerId;
+        /// <summary>The speaker chosen for it, also while that one is not connected; null when it follows the default.</summary>
+        public string ChosenSpeakerId;
     }
 
     internal sealed class AudioService : IDisposable
@@ -54,6 +56,7 @@ namespace Roda.MenuBarExtensions
         private readonly Dictionary<string, SpeakerHook> _speakers = new Dictionary<string, SpeakerHook>();
         private IAudioEndpointVolume _vol;
         private IAudioMeterInformation _meter;
+        private readonly List<MicrophoneHook> _microphones = new List<MicrophoneHook>();
         private string _defaultId;
         private string _defaultName;
         private volatile int _percent;
@@ -86,6 +89,11 @@ namespace Roda.MenuBarExtensions
         /// <summary>The name Windows or the person gave it; null when it has none.</summary>
         public string DefaultSpeakerName => _defaultName;
         public string DefaultSpeakerId => _defaultId;
+        /// <summary>False when the PC has no microphone.</summary>
+        public bool HasMicrophone => _microphones.Count > 0;
+        /// <summary>Null when it has no name.</summary>
+        public string MicrophoneName => _microphones.FirstOrDefault()?.Name;
+        public bool MicrophoneMuted => _microphones.All(m => m.Muted);
 
         // ---------- Windows to Roda ----------
 
@@ -99,7 +107,7 @@ namespace Roda.MenuBarExtensions
             public void OnDeviceRemoved(string pwstrDeviceId) { _s.Post(true, false); }
             public void OnDefaultDeviceChanged(EDataFlow flow, ERole role, string pwstrDefaultDeviceId)
             {
-                if (flow == EDataFlow.eRender && role == ERole.eMultimedia) _s.Post(true, false);
+                if (flow == EDataFlow.eRender ? role == ERole.eMultimedia : role != ERole.eConsole) _s.Post(true, false);
             }
             public void OnPropertyValueChanged(string pwstrDeviceId, PROPERTYKEY key) { /* names change rarely and often in bursts: ignored */ }
 
@@ -189,12 +197,68 @@ namespace Roda.MenuBarExtensions
                 ShellLogger.Warning("Volume: no default speaker: " + ex.Message);
             }
             finally { Release(def); }
+            // Windows can have one microphone for calls and another for the rest: the mute covers both
+            foreach (ERole role in new[] { ERole.eMultimedia, ERole.eCommunications }) AttachMicrophone(role);
             try { ResyncSpeakers(); }
             catch (Exception ex) { ShellLogger.Warning("Volume: speakers: " + ex.Message); }
         }
 
+        private void AttachMicrophone(ERole role)
+        {
+            IMMDevice device = null;
+            try
+            {
+                device = _enum.GetDefaultAudioEndpoint(EDataFlow.eCapture, role);
+                string id = device.GetId();
+                if (_microphones.All(m => m.Id != id)) _microphones.Add(new MicrophoneHook(this, device, id));
+            }
+            catch (Exception ex) { ShellLogger.Warning("Volume: no microphone: " + ex.Message); }
+            finally { Release(device); }
+        }
+
+        /// <summary>One default microphone: only its mute, so nothing here opens it or shows it as in use.</summary>
+        private sealed class MicrophoneHook : IAudioEndpointVolumeCallback, IDisposable
+        {
+            public readonly string Id;
+            public readonly string Name;
+            public volatile bool Muted;
+            private readonly AudioService _s;
+            private readonly IAudioEndpointVolume _volume;
+
+            public MicrophoneHook(AudioService s, IMMDevice device, string id)
+            {
+                _s = s; Id = id; Name = NameOf(device);
+                _volume = Activate<IAudioEndpointVolume>(device);
+                _volume.RegisterControlChangeNotify(this);
+                Muted = _volume.GetMute() != 0;
+            }
+
+            public void Mute(bool muted)
+            {
+                Guid context = OwnContext;
+                _volume.SetMute(muted ? 1 : 0, ref context);
+                Muted = muted;
+            }
+
+            public void OnNotify(IntPtr pNotify)
+            {
+                bool muted = Marshal.PtrToStructure<AUDIO_VOLUME_NOTIFICATION_DATA>(pNotify).bMuted != 0;
+                if (muted == Muted) return;   // a call program moves the microphone's level all the time
+                Muted = muted;
+                _s.Post(false, false);
+            }
+
+            public void Dispose()
+            {
+                try { _volume.UnregisterControlChangeNotify(this); } catch { }
+                Release(_volume);
+            }
+        }
+
         private void DetachAll()
         {
+            foreach (MicrophoneHook m in _microphones) m.Dispose();
+            _microphones.Clear();
             if (_vol != null)
             {
                 try { _vol.UnregisterControlChangeNotify(_sink); } catch { }
@@ -368,6 +432,33 @@ namespace Roda.MenuBarExtensions
                 .OrderByDescending(s => s.IsDefault).ThenBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
+        /// <summary>The name of a speaker, also of one that is not connected; null when Windows no longer knows it.</summary>
+        public string SpeakerName(string id)
+        {
+            if (_speakers.TryGetValue(id, out SpeakerHook known)) return known.Name;
+            IMMDevice device = null;
+            try { device = _enum.GetDevice(id); return NameOf(device); }
+            catch (Exception ex) when (ex is COMException or ArgumentException) { return null; }
+            finally { Release(device); }
+        }
+
+        public IReadOnlyList<SpeakerInfo> Microphones()
+        {
+            var list = new List<SpeakerInfo>();
+            IMMDeviceCollection all = _enum.EnumAudioEndpoints(EDataFlow.eCapture, DeviceState.Active);
+            try
+            {
+                for (uint i = 0; i < all.GetCount(); i++)
+                {
+                    IMMDevice device = all.Item(i);
+                    try { string id = device.GetId(); list.Add(new SpeakerInfo { Id = id, Name = NameOf(device) ?? id, IsDefault = id == _microphones.FirstOrDefault()?.Id }); }
+                    finally { Release(device); }
+                }
+            }
+            finally { Release(all); }
+            return list.OrderByDescending(m => m.IsDefault).ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
         public IReadOnlyList<ProgramInfo> Programs()
         {
             var rows = new Dictionary<string, ProgramInfo>(StringComparer.Ordinal);
@@ -399,7 +490,11 @@ namespace Roda.MenuBarExtensions
                     catch (Exception ex) { ShellLogger.Warning("Volume: a program could not be read: " + ex.Message); }
                 }
             }
-            foreach (var r in rows) r.Value.Muted = allMuted[r.Key];
+            foreach (var r in rows)
+            {
+                r.Value.Muted = allMuted[r.Key];
+                r.Value.ChosenSpeakerId = ProgramSpeakerOf(r.Value.Pids);
+            }
             var list = rows.Values.ToList();
             list.Sort((a, b) => VolumeLogic.CompareProgram(a.Active, a.Name, a.IsSystem, b.Active, b.Name, b.IsSystem));
             return list;
@@ -445,6 +540,11 @@ namespace Roda.MenuBarExtensions
             _muted = muted;
         }
 
+        public void SetMicrophoneMuted(bool muted)
+        {
+            foreach (MicrophoneHook m in _microphones) m.Mute(muted);
+        }
+
         public void SetProgramPercent(string key, int percent)
         {
             percent = VolumeLogic.Clamp(percent);
@@ -469,8 +569,8 @@ namespace Roda.MenuBarExtensions
         private IEnumerable<SessionHook> SessionsOf(string key) =>
             _speakers.Values.SelectMany(sp => sp.Sessions.Values).Where(s => s.Key == key).ToList();
 
-        /// <summary>Makes a speaker Windows' default for sound, games and calls alike (as Windows 11's own list does).</summary>
-        public void SetDefaultSpeaker(string id)
+        /// <summary>Makes a speaker or a microphone Windows' default for sound, games and calls alike (as Windows 11's own list does).</summary>
+        public void SetDefaultDevice(string id)
         {
             var policy = (IPolicyConfig)new PolicyConfigClient();
             try
@@ -514,29 +614,42 @@ namespace Roda.MenuBarExtensions
         }
 
         /// <summary>The speaker chosen for a program, or null when it follows the default.</summary>
-        public string ProgramSpeakerOf(uint[] pids)
+        private string ProgramSpeakerOf(uint[] pids)
         {
-            if (!ProgramSpeakerSupported || pids == null || pids.Length == 0) return null;
-            Native.Check(_factory.GetPersistedDefaultAudioEndpoint(pids[0], EDataFlow.eRender, ERole.eMultimedia, out IntPtr h));
-            try { return VolumeLogic.EndpointIdFromPolicy(Native.ReadHString(h)); }
-            finally { if (h != IntPtr.Zero) Native.WindowsDeleteString(h); }
+            if (!ProgramSpeakerSupported) return null;
+            foreach (uint pid in pids)
+            {
+                // Windows refuses for a process without sound; another one of the program can still answer
+                if (_factory.GetPersistedDefaultAudioEndpoint(pid, EDataFlow.eRender, ERole.eMultimedia, out IntPtr h) < 0 || h == IntPtr.Zero) continue;
+                try
+                {
+                    string id = VolumeLogic.EndpointIdFromPolicy(Native.ReadHString(h));
+                    if (id != null) return _speakers.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase)) ?? id;
+                }
+                finally { Native.WindowsDeleteString(h); }
+            }
+            return null;
         }
 
-        /// <summary>Sends a program's sound to one speaker, or back to the default when <paramref name="speakerId"/> is null.</summary>
-        public void SetProgramSpeaker(uint[] pids, string speakerId)
+        /// <summary>Sends a program's sound to one speaker, or back to the default when <paramref name="speakerId"/> is null.
+        /// False when Windows refused it for every process of the program: it keeps the choice per program file, so one is enough.</summary>
+        public bool SetProgramSpeaker(uint[] pids, string speakerId)
         {
-            if (!ProgramSpeakerSupported || pids == null) return;
+            bool moved = false;
             IntPtr h = speakerId == null ? IntPtr.Zero : Native.MakeHString(VolumeLogic.PolicyDeviceId(speakerId));
             try
             {
                 foreach (uint pid in pids)
                 {
-                    Native.Check(_factory.SetPersistedDefaultAudioEndpoint(pid, EDataFlow.eRender, ERole.eMultimedia, h));
-                    Native.Check(_factory.SetPersistedDefaultAudioEndpoint(pid, EDataFlow.eRender, ERole.eConsole, h));
+                    int sound = _factory.SetPersistedDefaultAudioEndpoint(pid, EDataFlow.eRender, ERole.eMultimedia, h);
+                    int games = _factory.SetPersistedDefaultAudioEndpoint(pid, EDataFlow.eRender, ERole.eConsole, h);
+                    if (sound >= 0 && games >= 0) moved = true;
+                    else ShellLogger.Warning($"Volume: Windows refused a speaker for process {pid}: 0x{sound:X8}, 0x{games:X8}");
                 }
             }
             finally { if (h != IntPtr.Zero) Native.WindowsDeleteString(h); }
             Post(false, true);
+            return moved;
         }
 
         public void Dispose()
