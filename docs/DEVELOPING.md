@@ -52,7 +52,8 @@ numbers in its table, and the date at its top.
 RodaPE is the Roda build that runs as the desktop of [Ianitor](https://github.com/Erlbon/Ianitor), a Windows PE rescue
 stick. It keeps its settings on the stick, and it leaves out what a rescue system does not need.
 
-To build it, add `-p:RodaPE=true` to the build command.
+Ianitor builds it when it needs a newer one; Roda's own builds and releases leave it out. To build it, add
+`-p:RodaPE=true` to the build command.
 
 Notes: [the window bar](rodape-taskbar.md) and [the keyboard](rodape-keyboard.md).
 

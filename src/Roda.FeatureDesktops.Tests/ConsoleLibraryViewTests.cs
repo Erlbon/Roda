@@ -13,17 +13,23 @@ using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
 {
-    /// <summary>26 Dec 2026: the console library's surfaces followed the theme and its words did not, so in Light the games'
-    /// names were pale grey on white.</summary>
     public class ConsoleLibraryViewTests
     {
+        /// <summary>26 Dec 2026: the console library's surfaces followed the theme and its words did not, so in Light the games'
+        /// names were pale grey on white.</summary>
         [Fact]
-        public void Every_word_beside_the_games_has_a_colour_of_the_theme()
+        public void Every_word_beside_the_games_has_a_colour_of_the_theme() => OnWindowThread(Look);
+
+        /// <summary>26 Dec 2026: only a strip one shelf high scrolled once a game was picked.</summary>
+        [Fact]
+        public void The_whole_page_scrolls_a_pick_moves_no_card_and_Play_stays_in_view() => OnWindowThread(Scroll);
+
+        private static void OnWindowThread(Action test)
         {
             Exception failed = null;
             var thread = new Thread(() =>
             {
-                try { Look(); }
+                try { test(); }
                 catch (Exception ex) { failed = ex; }
             });
             thread.SetApartmentState(ApartmentState.STA);
@@ -51,6 +57,38 @@ namespace Roda.FeatureDesktops.Tests
                     foreach (Brush ink in t.Inlines.Select(run => run.Foreground).Append(t.Foreground))
                         Assert.True(inks.ContainsValue(ink), $"\"{new TextRange(t.ContentStart, t.ContentEnd).Text}\" is {ink}");
             }
+        }
+
+        private static void Scroll()
+        {
+            var systems = Enumerable.Range(1, 6).Select(i => new GameSystem("s" + i, "Console " + i, true, false, null, null, "dolphin")).ToArray();
+            GameEntry[] games = systems.Select(s => new GameEntry($"C:/games/{s.Name}.iso", s, "Game on " + s.Name, 65536, null)).ToArray();
+            var view = new ConsoleLibraryView();
+            view.SetGames(new ConsoleScan(systems, Array.Empty<GameEmulator>(), games), new[] { "C:/games" }, false, false);
+            var screen = new Size(1200, 800);
+            view.Measure(screen);
+            view.Arrange(new Rect(screen));
+            view.UpdateLayout();
+
+            DecoBorder Tile(GameEntry g) => Parts(view).OfType<DecoBorder>().Single(b => b.Cursor == Cursors.Hand && Parts(b).OfType<TextBlock>().Any(t => t.Text == g.Name));
+            double Y(UIElement part) => part.TranslatePoint(new Point(), view).Y;
+            double PlayY() => Y(Parts(view).OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>()).Single(b => Equals(b.Content, "Play")));
+
+            double before = Y(Tile(games[0]));
+            Tile(games[0]).RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+            view.UpdateLayout();
+            Assert.Equal(before, Y(Tile(games[0])), 1);
+            double playAtTop = PlayY();
+
+            view.HandleKey(Key.End);
+            view.UpdateLayout();
+            Assert.InRange(PlayY(), 0, 100);
+            Assert.InRange(Y(Tile(games[^1])), PlayY(), screen.Height - Tile(games[^1]).ActualHeight);
+
+            view.HandleKey(Key.Home);
+            view.UpdateLayout();
+            Assert.Equal(before, Y(Tile(games[0])), 1);
+            Assert.Equal(playAtTop, PlayY(), 1);
         }
 
         /// <summary>What the view shows, but for the page without games, which stands on the dark poster.</summary>

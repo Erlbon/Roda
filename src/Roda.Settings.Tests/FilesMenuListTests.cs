@@ -21,11 +21,8 @@ namespace Roda.Settings.Tests
         {
             Assert.Equal("music,recent,searches,drives,desktop", Show(FilesMenuList.Read(new[] { "music", "recent", "desktop" })));
             Assert.Equal("recent,searches,desktop", Show(FilesMenuList.Read(new[] { "recent", "desktop", "-drives" })));
-            foreach (string box in new[] { "drives", "searches" })
-            {
-                var without = FilesMenuList.Remove(FilesMenuList.Read(null), box);
-                Assert.Equal(Show(without), Show(FilesMenuList.Read(FilesMenuList.ToSave(without))));
-            }
+            var without = new[] { "recent", "documents", "downloads", "desktop" };
+            Assert.Equal(Show(without), Show(FilesMenuList.Read(FilesMenuList.ToSave(without))));
         }
 
         [Fact]
@@ -36,29 +33,12 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void A_box_moves_a_step_but_not_past_the_ends()
+        public void A_standard_box_the_list_lacks_is_missing_and_the_other_folders_are_offered()
         {
-            var list = FilesMenuList.Read(null);
-            Assert.Equal("searches,recent,drives,documents,downloads,desktop", Show(FilesMenuList.Move(list, "recent", 1)));
-            Assert.Equal("recent,searches,drives,documents,downloads,desktop", Show(FilesMenuList.Move(list, "recent", -1)));
-            Assert.Equal("recent,searches,drives,documents,downloads,desktop", Show(FilesMenuList.Move(list, "desktop", 1)));
-        }
-
-        [Fact]
-        public void A_box_dropped_on_another_takes_its_place_and_dropped_on_nothing_goes_last()
-        {
-            var list = FilesMenuList.Read(null);
-            Assert.Equal("searches,drives,documents,downloads,recent,desktop", Show(FilesMenuList.MoveTo(list, "recent", "downloads")));
-            Assert.Equal("desktop,recent,searches,drives,documents,downloads", Show(FilesMenuList.MoveTo(list, "desktop", "recent")));
-            Assert.Equal("searches,drives,documents,downloads,desktop,recent", Show(FilesMenuList.MoveTo(list, "recent", null)));
-        }
-
-        [Fact]
-        public void A_box_taken_off_is_offered_again_before_the_other_folders()
-        {
-            var list = FilesMenuList.Remove(FilesMenuList.Read(null), "downloads");
-            Assert.Equal("downloads,music,pictures,videos,home", Show(FilesMenuList.Chips(list)));
-            Assert.Equal("recent,searches,drives,documents,desktop,downloads", Show(FilesMenuList.Add(list, "downloads")));
+            var list = FilesMenuList.Read(new[] { "recent", "searches", "drives", "documents", "desktop", "music" });
+            Assert.Equal("downloads", Show(FilesMenuList.Missing(list)));
+            Assert.Equal("pictures,videos,home", Show(FilesMenuList.Chips(list)));
+            Assert.Equal("recent,searches,drives,documents,desktop,music,downloads", Show(FilesMenuList.Add(list, "downloads")));
             Assert.Equal(Show(list), Show(FilesMenuList.Add(list, "DESKTOP")));
         }
 

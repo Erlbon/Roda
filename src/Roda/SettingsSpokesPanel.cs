@@ -189,7 +189,7 @@ namespace Roda
                 if (part.Opens && SpokeManager.Instance.IsThere(part)) buttons.Children.Add(spokeButton("Open", () => openPart(part), partBusy));
                 if (state.CanAdd) buttons.Children.Add(spokeButton("Add", () => addOrUpdatePart(part), partBusy));
                 if (state.CanUpdate) buttons.Children.Add(spokeButton("Update", () => addOrUpdatePart(part), partBusy));
-                if (state.CanRemove) buttons.Children.Add(spokeButton("Remove", () => removePart(part), partBusy));
+                if (state.CanRemove && !SpokeManager.Instance.IsNeeded(part)) buttons.Children.Add(spokeButton("Remove", () => removePart(part), partBusy));
             }
 #endif
             Grid.SetColumn(buttons, 2);
@@ -360,7 +360,8 @@ namespace Roda
                 if (ready.Count == 0) return;
                 bool yes = await askAsync(
                     string.Format(DisplayString.Translate("Download {0} ({1}) from github.com/{2}?"), string.Join(", ", ready.Select(p => p.ShownName)),
-                        UpdateRules.SizeText(ready.Sum(p => manager.StateOf(p).Size)), string.Join(", github.com/", ready.Select(p => manager.LookupOf(p).Release.Repository).Distinct())),
+                        UpdateRules.SizeText(ready.Sum(p => manager.StateOf(p).Size)), string.Join(", github.com/", ready.Select(p => manager.LookupOf(p).Release.Repository).Distinct()))
+                        + dotNetToo(ready),
                     DisplayString.Translate("Add a part"), DisplayString.Translate("Download"));
                 if (!yes) return;
                 var tasks = ready.Select(installPart).ToList();
@@ -371,6 +372,13 @@ namespace Roda
                 _batchBusy = false;
                 showUpdateAll();
             }
+        }
+
+        // what else a Spoke without its own .NET brings the first time, or with a newer .NET
+        internal static string dotNetToo(IReadOnlyCollection<PartEntry> parts)
+        {
+            long size = SpokeManager.Instance.DotNetWith(parts);
+            return size == 0 ? "" : " " + string.Format(DisplayString.Translate("Microsoft's .NET ({0}) comes with it, one copy for all the Spokes that use it."), UpdateRules.SizeText(size));
         }
 
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
@@ -404,8 +412,9 @@ namespace Roda
                 }
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
-                    string.Format(DisplayString.Translate("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
-                        part.ShownName, state.AvailableName ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, folder),
+                    string.Format(DisplayString.Translate(part.Packages.Count > 0 ? "Download {0} {1} ({2}) from {3} and put it in {4}?" : "Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
+                        part.ShownName, state.AvailableName ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size),
+                        part.Packages.Count > 0 ? new Uri(part.Packages[0].Url).Host : lookup.Release.Repository, folder) + dotNetToo(new[] { part }),
                     state.CanUpdate ? DisplayString.Translate("Update a part") : DisplayString.Translate("Add a part"),
                     DisplayString.Translate("Download"));
                 if (!yes) { showSpokeProgress(part.Id, null); return false; }
@@ -422,7 +431,7 @@ namespace Roda
         /// <summary>Downloads, checks and puts one part in place, updating only its own row in place with progress and Cancel.</summary>
         private async Task<bool> installPart(PartEntry part)
         {
-            if (!await stopIfRunning(part)) { showSpokeProgress(part.Id, null); return false; }
+            if (!await StopIfRunning(this, part)) { showSpokeProgress(part.Id, null); return false; }
             string what = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName);
             var cts = new CancellationTokenSource();
             _spokeCts[part.Id] = cts;
@@ -467,7 +476,7 @@ namespace Roda
             var manager = SpokeManager.Instance;
             var window = new SpokeRemoveWindow(this, part, manager.FolderOf(part), manager.DataFolderOf(part));
             if (window.ShowDialog() != true) return;
-            if (!await stopIfRunning(part)) return;
+            if (!await StopIfRunning(this, part)) return;
             bool alsoData = window.AlsoData;
             string error = null;
 #if !RODAPE
@@ -483,7 +492,7 @@ namespace Roda
         }
 
         // 3253A: a running program cannot be replaced or deleted; ask, then stop it (nothing starts again until it is needed)
-        private async Task<bool> stopIfRunning(PartEntry part)
+        internal static async Task<bool> StopIfRunning(Window owner, PartEntry part)
         {
             // PhoneBox's agent is ended without a question: Roda starts it again when the part changes (3663A, 3665A)
             if (part.Id == "phonebox")
@@ -494,7 +503,8 @@ namespace Roda
             if (part.Id == "aliquid") await Roda.Common.Aliquid.AliquidPrograms.CloseWindowsAsync(SpokeManager.Instance.FolderOf(part));
             string question = SpokeManager.RunningQuestion?.Invoke(part.Id);
             if (question == null) return true;
-            if (!await askAsync(DisplayString.Translate(question), DisplayString.Translate("Garrio is running"), DisplayString.Translate("Stop and continue"))) return false;
+            if (!await RodaMessage.AskAsync(owner, DisplayString.Translate(question), DisplayString.Translate("Garrio is running"),
+                    RodaMessageImage.Default, DisplayString.Translate("Stop and continue"))) return false;
             await SpokeManager.StopRunning();
             return true;
         }
@@ -508,11 +518,11 @@ namespace Roda
             bool roda = includeRoda && Roda.Updates.UpdateLook.Found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
             var apps = Roda.MenuBar.AndroidRoomService.Instance?.UpdatesReady ?? Array.Empty<Roda.ActionCentre.StoreApp>();
             if (parts.Count == 0 && apps.Count == 0 && !roda) return;
-            long size = parts.Sum(p => manager.StateOf(p).Size) + apps.Sum(a => Math.Max(0, a.Size)) + (roda ? Roda.Updates.UpdateLook.Found.Setup.Size : 0);
+            long size = parts.Sum(p => manager.StateOf(p).Size) + manager.DotNetWith(parts) + apps.Sum(a => Math.Max(0, a.Size)) + (roda ? Roda.Updates.UpdateLook.Found.Setup.Size : 0);
             var names = parts.Select(p => p.ShownName).Concat(apps.Select(a => a.Name)).ToList();
             if (roda) names.Add("Roda " + Roda.Updates.UpdateLook.Found.Version);
             bool yes = await askAsync(
-                string.Format(DisplayString.Translate("Download and put in place: {0} ({1} in all)?"), string.Join(", ", names), UpdateRules.SizeText(size))
+                string.Format(DisplayString.Translate("Download and put in place: {0} ({1} in all)?"), string.Join(", ", names), UpdateRules.SizeText(size)) + dotNetToo(parts)
                 + (roda ? " " + DisplayString.Translate("Roda itself is updated last: it closes and starts again.") : ""),
                 DisplayString.Translate("Update all"), DisplayString.Translate("Download"));
             if (!yes) return;

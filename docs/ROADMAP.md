@@ -79,6 +79,20 @@ Every card the owner has decided that is not built yet, or only partly built, is
 
 Tidied on 23 Dec 2026 against main 6f317b5e, by reading the code, the merged PRs and the VM rounds in `shell-gap-analysis.md`; Roda was not run for it. 126 rows are left: 66 not built, 55 part built and 5 started or built with named work left. "Status not checked" at the end is not counted. A row can hold several cards. "Not found" means no hit in the code for those words. "Waits on" is what the roadmap's own row says. The effort word is the roadmap's own; a dash means the row gives none. How the list was checked before is under ["Earlier checks of the list"](#earlier-checks-of-the-list).
 
+### Cards 4370-4376: a PDF program of our own (26 Dec 2026)
+
+The owner, 26 Dec 2026: "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Answered the same day. A Spoke of its own, so nothing here goes into Roda's code but the way to open it. The first version is built; a scan with a real scanner is still to be tried.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 4370A | A Spoke of its own, with its own window, repository and licence; it also works alone, and Negotium can show it as one of its tools later | - | First version built on 26 Dec 2026 in a repository on the owner's PC (Spoke-Perdifficile 0.1.0.1); not on GitHub, not released | Showing it in Negotium | The owner's word to publish |
+| 4371A | The window: all pages to the left, the page you read in the middle, the tool you picked to the right (Read, Pages, Fill in, Sign, Scan) | - | Built there, in Metal Light and Dark | - | - |
+| 4372A | The first version: read (zoom, find, copy text, print), sort pages (join, split, turn, move, take out), scan (glass or feeder), fill in forms and write on papers without fields, sign. Later: make searchable first, then make smaller and lock | - | Built there; tried in the real window with mouse and keys | A real form from a bank or tax office, a real printer; searchable, smaller and lock come later | - |
+| 4373A | Signing puts your own signature on the page as a picture (drawn, or from a photo or scan), kept on this PC and locked to the Windows account; the program says that it is no digital proof. It tells when a PDF already has a digital signature and warns before a change | - | Built there | Pen and touch | - |
+| 4374A | Built on PDFium (bblanchon/pdfium-binaries) for the pages and NAPS2.Sdk (LGPL-2.1-or-later, kept as a separate file that can be replaced) for scanning, in our own window. PDFsharp is AGPL from 6.5.0 (14 Oct 2026) and is not used | - | Built there: PDFium 162.0.8230 and NAPS2.Sdk 1.6.1. Scanning tried with a stand-in only | A scan with a real scanner: the owner's was off the network | The scanner switched on |
+| 4375A | The original is never changed: the first change makes a copy beside it, saved after every change, with Undo; a tick, off at each start, puts the original in the Recycle Bin | - | Built there; tests hold it | - | - |
+| 4376 | The name is Perdifficile, the owner's own: Latin for "very difficult", with P, D and F in it in that order. Trademark records are not read yet; that comes before a first release | - | Decided | The trademark records | - |
+
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
 Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("User phone backups in the Phone room"). Spun off from Effigi: everyday user backups, not forensic imaging. Desktop build only (`#if !RODAPE`).
@@ -464,7 +478,7 @@ Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
 | 1852 (tint) | Wallpaper tinted in a colour | - | Not built | Not found | "Later" |
 | 1882B | Windows' accent colour as Roda's highlight | - | Not built | Read only (gap analysis) | "Later" |
 | 1983A | AI agent working inside a machine | - | Not built | Not found | "After that window (step 2 of 1942A)" |
-| 1971B | Sound device per feature desktop | - | Not built | Not found | "Until then, Windows' own setting" |
+| 1971B | Sound device per feature desktop | - | Not built | Not found | "Until then, the speaker under each program's name" (4362A) |
 | 2158C | Local music and video player | - | Not built | Not found | "comes later, tried first with the Pluteus player" |
 | (none) | Screen recording; sound recording | - | Not built | Not found | "Later" |
 | (none) | SoMe room (named in 2530A) | - | Not built | SoMe is a window (3240A, `OpenSomeRoomCommand.cs`), not a room | "Ask again when this list is planned" |
@@ -1702,6 +1716,13 @@ per-program volume, a 2 s polling timer, the popup stale while open, two differe
 | 2706A | No Roda on-screen display for now; wait for the logon-shell VM round to show whether Windows' own volume pop-up is missing | decided, not built (waits for the VM round) |
 | 2707A | The master is the stepped edge with a needle (12 steps); each program is a stepped line (8 segments, 6 px) with its needle shown when pointed at | built |
 | 2708A | A volume meter in both the stepped edge and the stepped lines, on the master and on every program that makes sound; it runs only while the popup is open | built |
+| 4360A | Under a program's name stands the speaker it plays on; a click opens the choice (before, only a click on the name did, and nothing said so). Its own speaker is darker and bolder than the default. Not shown when the PC has one speaker | built |
+| 4361A | A program whose own speaker is not connected plays on the default one, and the popup says so, with "Stay on (the default speaker)" to make it last. The same place says when Windows refuses to move a program | built; not tried with a real cable |
+| 4362A | A speaker for a whole room (1971B) stays later | later |
+| 4363A | The microphone under the speaker: a button that mutes it (also the one Windows keeps for calls), and a list to choose another. Hidden when the PC has none | built |
+
+The four answers above are from 26 Dec 2026, after a look at AudioFork (MIT), which uses the same unofficial Windows call: nothing was taken from it.
+With them, a game in a background tab (3709A) is muted on every speaker, not only the default one.
 
 The meter's timer (about 20 a second) exists only while the popup is open. It is the one timer under a second this work adds, with that reason; the
 idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the meter) are in the review folder outside the repository.
@@ -2670,6 +2691,17 @@ A web app is a shortcut in the user's Start menu folder "Web apps", as an Androi
 | 4222 | Install is a page of its own with a Back button. Programs already on the PC stay in their place, greyed and marked "installed", so nothing moves when Roda has read the PC's programs (they were left out before) | **Built 23 Dec 2026** |
 | 4223 | A web app is added by its address, in the last line of the Install page's Web apps box; its name and icon come from the site. Replaces "Add a web app..." in edit mode and the Web page room's box there (3912B). "Open in my browser" (3911A) is on the app's right-click menu. Reload is no longer offered for a web app; a shortcut made with it keeps it | **Built 23 Dec 2026** |
 
+**The Programs menu, one box (26 Dec 2026, answered on a decision page with working drawings; no card numbers).** The owner: "all of these needs a modular approach. We want to be able to edit them, rearrange the boxes and decide whether they will start folded or not", and "It needs to look as if they were made by the same corporation". Answers: the columns the menu has today, tidied up; the icons on top always have a heading; a box taken off goes to "Left out of the menu"; Programs first, the other top bar menus after.
+
+| What | State |
+|---|---|
+| Every part of the menu is the same box with the heading Files and Settings have: your icons, Most used, each category, what a search finds, Left out, and the boxes of the Install page. Press a heading and the box folds, in Edit too (there it used to hide the category) | **Built 26 Dec 2026** |
+| Edit: every box is moved by its heading, with ▲ ▼ or Ctrl+Up and Ctrl+Down, and taken off with × or Delete. It waits as a button in Left out and goes back to its old place | **Built 26 Dec 2026** |
+| Edit: every box starts Open, Folded or As I left it. Folding one by hand that has a start of its own holds until the menu closes | **Built 26 Dec 2026** |
+| Files, Machines, Settings and Tasks get the same Edit: fold, move, take off, Left out, and how a box starts. In Files a press on a folder's heading folds the box; the folder opens with the sign at the heading's right, or Enter. In Settings None on a whole box is now × (it goes to Left out); rows keep User, Expert and None | **Built 26 Dec 2026**, tried on a hidden desktop and in a running Roda beside Explorer in a test VM (1024x768, Metal Light and Dark) |
+
+Tried 26 Dec 2026 with the real menu and made-up programs on a hidden desktop: folding, moving, dragging, taking off and putting back, the start choices, the keyboard, search, A to Z and the Install page; Metal Light and Dark, English and Norwegian. The Files and Settings menus, which share the heading, were tried there too. Then in a running Roda beside Explorer in a test VM (Metal Light, English) with the VM's own programs: the same, and renaming a category of one's own (its place and its start follow the name), dragging a program onto the icons on top, what is remembered after a restart, quitting with Edit open, and the Files menu's Edit. Two things mended on the way: a program pulled quickly off its row was not picked up, and the heading of one's own category was taller than the others. Not tried: Roda as the only shell, more than one screen, and RodaPE.
+
 ## 3bc. Decided: the task manager, a Tasks menu and window (21 Dec 2026, questions 3960-3968, all answered)
 
 Answers, 21 Dec 2026: **3960A 3961A 3962A 3963A 3964A 3965A 3966C 3967A 3968A**, every one the recommendation except 3962, where the page's later recommendation was D (PID shown from the start); the owner's answer was A. **Changed 23 Dec 2026 to D** (the owner: "the task window is not showing pid", "that was a mistake"): PID shows from the start.
@@ -2716,13 +2748,19 @@ The games are two parts from https://github.com/Erlbon/Roda-Games: LittleJS Arca
 
 **Changed 23 Dec 2026, the owner: "yes, one Web Games tab with East Delta in it."** One tab, "Web Games", holds every package's games together; this replaces 3950B and 3951 below. The line under a picked game says whom it is from. With some packages missing, "Add more games" at the foot of the shelves gets those only.
 
+**Changed 26 Dec 2026, the owner: "there should be an arcade wallpaper, not the game".** A picked web game keeps the room's arcade poster behind its name, instead of a plain blue field with the board's picture. The board's picture stays on the game's card.
+
+**Changed 26 Dec 2026, the owner: "Why can we not scroll the entire page?"** On Web Games, Consoles, ScummVM and DOS the picture, the picked game's line and the shelves scroll as one page; until then only the shelves did, in a strip one shelf high once a game was picked. The picture and the line take the top 40% whether or not a game is picked, so a pick does not move the cards, and the line with Play stops at the top. The music player (4224A) keeps its big space. Steam, Epic and GOG are as before.
+
+**Changed 26 Dec 2026, the owner, on lines with only a few games on them: "why not flowing?"** The web games fill every line, one kind going on where the one before it ends, with the kind's name over its first game; this replaces 3952B's shelf per kind. The consoles keep a shelf each (2805B).
+
 Page "Roda: web games in the Games room" (outside the repo; it numbered these 3930-3934). Answers: **3950B, 3951 "LittleJS" and "Puzzles" (typed), 3952B, 3953A, 3954A**.
 
 | Card | What | State |
 |---|---|---|
 | 3950B | Two new tabs on the Games room's switch, after DOS: one for each package. The page drew the split by kind ("Puzzles" and the rest); with the typed names it is read as one tab per package, so LittleJS's own puzzle games are on the LittleJS tab | Replaced 23 Dec by one Web Games tab. Built, seen in the test VM 23 Dec |
 | 3951 | The tabs are called "LittleJS" and "Puzzles", the projects' own names | Replaced 23 Dec: the tab is "Web Games" |
-| 3952B | Shelves by kind, each game a card with a picture of its own board, made when the package is built. The packages' shelves of the same kind are one shelf | Built, seen in the test VM 23 Dec. East Delta has its picture from v0.1.1 (23 Dec), which also put it under Apache 2.0 (the owner: "Yes, Apache 2.0") |
+| 3952B | Shelves by kind, each game a card with a picture of its own board, made when the package is built. The packages' shelves of the same kind are one shelf | The shelves were replaced 26 Dec by lines that flow, the cards stay. Built, seen in the test VM 23 Dec. East Delta has its picture from v0.1.1 (23 Dec), which also put it under Apache 2.0 (the owner: "Yes, Apache 2.0") |
 | 3953A | Only the finished games, 79 in all: the three that copy a famous game and the 21 their maker marks "Under Construction" are left out | Released as Roda-Games v1.0.0 (21 Dec) and v1.1.0 (22 Dec, new graphics) |
 | 3954A | The tabs are always there; with no games, one "Add the games" button gets every part after one question that gives the size (411) | Built; in the test VM 23 Dec all three parts came down from their releases (Roda-Games v1.1.0, East Delta v0.1.0) and the games showed at once. On 21 Dec one part had failed because Windows refused to rename a folder just unpacked into; the part installer now waits and tries again |
 | 3955 | The Games room's switch and tab strip take the theme's bar colour (answered in chat: "Theme's bar colour"). Their text already followed the theme, so a light theme's was unreadable on the library's dark ground | Built, seen in the test VM 21 Dec in Dark and Metal Light |
@@ -2820,7 +2858,7 @@ Tried in the test VM on 23 Dec 2026: the list, the switch, a tick and a name tha
     - 2641A Before a sign-out or shutdown, Roda saves each running QEMU machine as 2635A does; Windows shows that Roda is saving, and the sign-out can still be forced.
     - Settled by earlier rules, no card: QEMU stays a program of its own (GPL-2.0); the "QEMU" engine tag in the one list (1947A), folders (1951B), Roda names (1847C); click to connect and stop while starting (1931A); Shut down, Save, Turn off (1933A); alerts for what Roda did not do (1936B); VNC as the default screen (2580B); boot CDs on AHCI (Q4); Windows Hypervisor Platform off: the menu says so and offers to switch it on, as 1935A; machines keep running when Roda closes or restarts.
     - **Built** (found in the code, 11 Dec 2026; this bullet is newer than the lines above, which say "there is no QEMU code in Roda" as it was on 10 Dec): cards 2630A-2641A. `src/Roda.Machines` has `Qemu.cs`, `QemuCommandLine.cs`, `QemuConfig.cs`, `QemuInstall.cs`, `QemuProcess.cs`, `QemuSnapshots.cs`, `QmpClient.cs`, `Whpx.cs` and `RodaDrive.cs`; `src/Roda.MenuBar` has `MachinesQemuDialogs.cs`; tests are in `src/Roda.Machines.Tests/QemuTests.cs`; QEMU is a part in `src/Roda.Common/Spokes/spokes.json`. Seen in the code: machine folders (2631A), sockets in the folder (2632A), "Open in SPICE viewer" (2633A), UEFI or BIOS (2634C), Save and "Start fresh" (2635A), snapshots (2636A), "Run with" (2637A), "Make it whole" (2638C), a driver CD (2639A), ports passed through (2640A), saving before a sign-out (2641A). Each card's exact rule was not read line by line.
-- A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
+- A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, the speaker under each program's name in the volume popup (4360A, 4362A).
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.

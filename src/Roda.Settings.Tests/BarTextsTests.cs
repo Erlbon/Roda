@@ -64,6 +64,9 @@ namespace Roda.Settings.Tests
             Assert.Equal("3 Windows-oppdateringer venter", nb("3 Windows updates are waiting"));
             Assert.Equal("Gå til skrivebord 4", nb("Go to desktop 4"));
             Assert.Equal("i går", nb("yesterday"));
+            Assert.Equal("5 vinduer blir værende på Code-skjermen", nb("5 windows stay on the Code screen"));
+            Assert.Equal("Windows lot ikke Roda flytte dem. Dra dem til en annen skjerm eller minimer dem; rommets vinduer ligger foran dem så lenge.\n\"Settings\" (2)",
+                nb("Windows did not let Roda move them. Drag them to another screen or minimise them; the room's windows stay in front of them meanwhile.\n\"Settings\" (2)"));
             Assert.Equal("Skrivebord 2 (skrivebord 2 av 3). Bruk musehjulet her for å bytte skrivebord.",
                 nb("Skrivebord 2 (desktop 2 of 3). Turn the mouse wheel here to change desktop."));
             // 10 Dec 2026: the clock alert, one sentence per unit and one line per part

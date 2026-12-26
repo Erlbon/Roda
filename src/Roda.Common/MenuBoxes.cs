@@ -114,8 +114,19 @@ namespace Roda.Common
         public static string GetGlyph(DependencyObject d) => (string)d.GetValue(GlyphProperty);
         public static void SetGlyph(DependencyObject d, string value) => d.SetValue(GlyphProperty, value);
 
+        /// <summary>A drawn icon (16 x 16, strokes) before the title, in place of a font's Glyph: the Programs menu's.</summary>
+        public static readonly DependencyProperty GlyphPathProperty =
+            DependencyProperty.RegisterAttached("GlyphPath", typeof(Geometry), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static Geometry GetGlyphPath(DependencyObject d) => (Geometry)d.GetValue(GlyphPathProperty);
+        public static void SetGlyphPath(DependencyObject d, Geometry value) => d.SetValue(GlyphPathProperty, value);
+
+        /// <summary>The name of the heading's part under the pointer: arrow, editUp, editDown, editRemove. Found by the visual:
+        /// InputHitTest gives a TextBlock's Run for the text of ▲ ▼ ×, and a Run has no Name.</summary>
+        public static string PartAt(Visual heading, MouseEventArgs e) =>
+            VisualTreeHelper.HitTest(heading, e.GetPosition((IInputElement)heading))?.VisualHit is FrameworkElement part ? part.Name : null;
+
         /// <summary>3840A (18 Dec 2026, the Files menu's Edit mode): the heading shows its grip, ▲ ▼ and ×; the menu draws
-        /// nothing of what they do, it hears the clicks on the elements named editUp, editDown and editRemove.</summary>
+        /// nothing of what they do, it hears the clicks on the elements named editUp, editDown and editRemove (PartAt).</summary>
         public static readonly DependencyProperty EditingProperty =
             DependencyProperty.RegisterAttached("Editing", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
         public static bool GetEditing(DependencyObject d) => (bool)d.GetValue(EditingProperty);
@@ -224,6 +235,12 @@ namespace Roda.Common
         public BoxedMenuPanel()
         {
             PreviewKeyDown += OnColumnKeys;
+            GotKeyboardFocus += (s, e) =>
+            {
+                // Tab, or a heading given the keyboard back after its box moved, can land on a line that is scrolled away
+                UIElement line = _places.FirstOrDefault(p => p.Key.IsKeyboardFocusWithin).Key;
+                if (InColumns && line is FrameworkElement { ActualHeight: 0 }) ScrollTo(line);
+            };
         }
 
         protected override Size MeasureOverride(Size constraint)
@@ -335,16 +352,28 @@ namespace Roda.Common
             public double Cap = double.PositiveInfinity;
             public double Avail;   // room for lines, set by the last layout
             public double ListTop;   // where the lines start, set by the last layout
-            /// <summary>The one column's list: its scroll position is kept by this line, which outlives a rebuild of the rest.</summary>
-            public UIElement Anchor;
-            public UIElement Key => Anchor ?? Heading ?? Lines[0];
+            /// <summary>A whole column's list: its scroll position is kept by the menu's top line, which outlives a rebuild of the rest, and the column's number.</summary>
+            public object Anchor;
+            public object Key => Anchor ?? Heading ?? Lines[0];
+
+            /// <summary>Boxes that do not fit under each other: their headings and lines are one list that scrolls.</summary>
+            public static Box Joined(IEnumerable<Box> boxes, object anchor)
+            {
+                var one = new Box { Anchor = anchor };
+                foreach (Box b in boxes)
+                {
+                    if (b.Heading != null) one.Lines.Add(b.Heading);
+                    one.Lines.AddRange(b.Lines);
+                }
+                return one;
+            }
             public double Height => Math.Min(Cap, 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Lines.Sum(l => l.DesiredSize.Height));
             public double Width => Math.Max(Heading?.DesiredSize.Width ?? 0, Lines.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max()) + 2 * PadX;
         }
 
         private const double ColumnGap = 10;
         private readonly Dictionary<UIElement, int> _columnOf = new Dictionary<UIElement, int>();
-        private readonly Dictionary<UIElement, int> _first = new Dictionary<UIElement, int>();   // a box's first shown line, by its Key
+        private readonly Dictionary<object, int> _first = new Dictionary<object, int>();   // a box's first shown line, by its Key
         private readonly Dictionary<UIElement, Box> _boxOf = new Dictionary<UIElement, Box>();
         private readonly List<(Rect Area, Box Box)> _boxViews = new List<(Rect, Box)>();
 
@@ -414,10 +443,10 @@ namespace Roda.Common
                 e.Handled = true;
                 return;
             }
-            // the press on a heading lands on the panel too (see OnMouseLeftButtonUp): the heading being edited needs it to start a drag
+            // the press on a heading lands on the panel too (see OnMouseLeftButtonUp)
             foreach (var place in _places)
             {
-                if (place.Key is Separator heading && MenuBoxes.GetEditing(heading) && place.Value.Contains(at))
+                if (place.Key is Separator heading && (MenuBoxes.GetFoldable(heading) || MenuBoxes.GetEditing(heading)) && place.Value.Contains(at))
                 {
                     heading.RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = PreviewMouseLeftButtonDownEvent, Source = heading });
                     e.Handled = true;
@@ -560,24 +589,13 @@ namespace Roda.Common
             ForgetColumns();
             _places = new List<KeyValuePair<UIElement, Rect>>();
             var (plain, boxes, nowhere, lead, feet) = Group();
-            // all the boxes cannot fit under each other: in one column their headings and lines are one list that scrolls
-            if (Columns == 1 && boxes.Count > 0)
-            {
-                var one = new Box { Anchor = plain.FirstOrDefault() };
-                foreach (Box b in boxes)
-                {
-                    if (b.Heading != null) one.Lines.Add(b.Heading);
-                    one.Lines.AddRange(b.Lines);
-                }
-                boxes = new List<Box> { one };
-            }
-            var current = new HashSet<UIElement>(boxes.Select(b => b.Key));   // lines rebuilt since: their old keys go (card 3447)
-            foreach (UIElement gone in _first.Keys.Where(k => !current.Contains(k)).ToList()) _first.Remove(gone);
+            if (Columns == 1 && boxes.Count > 0) boxes = new List<Box> { Box.Joined(boxes, (plain.FirstOrDefault(), 0)) };
             double leadHeight = lead.Sum(l => l.DesiredSize.Height), leadWidth = lead.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max();
             foreach (UIElement e in nowhere) _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
 
             double top = plain.Sum(p => p.DesiredSize.Height + Gap) + feet.Sum(f => f.DesiredSize.Height + Gap);
-            double room = (double.IsNaN(Room) ? SystemParameters.WorkArea.Height - 80 : Room) - top - 2 * Edge;
+            double screen = SystemParameters.WorkArea.Height - 80 - top - 2 * Edge;
+            double room = double.IsNaN(Room) ? screen : Room - top - 2 * Edge;
             List<List<int>> packed;
             int most = MaxColumns > 0 ? Math.Max(Columns, MaxColumns) : int.MaxValue;
             while (true)
@@ -607,6 +625,18 @@ namespace Roda.Common
             }
             break;
             }
+            // a column whose boxes are as short as they go and still run off the screen (Edit on a small screen) scrolls as a whole
+            double limit = Math.Max(room, screen);
+            for (int c = 0; c < packed.Count; c++)
+            {
+                if (packed[c].Count < 2 || packed[c].Sum(i => boxes[i].Height) + Gap * (packed[c].Count - 1) <= limit + 0.5) continue;
+                Box one = Box.Joined(packed[c].Select(i => boxes[i]), (plain.FirstOrDefault(), c));
+                one.Cap = Math.Max(120, room);
+                boxes.Add(one);
+                packed[c] = new List<int> { boxes.Count - 1 };
+            }
+            var current = new HashSet<object>(packed.SelectMany(c => c).Select(i => boxes[i].Key));   // lines rebuilt since: their old keys go (card 3447)
+            foreach (object gone in _first.Keys.Where(k => !current.Contains(k)).ToList()) _first.Remove(gone);
             var widths = packed.Select(c => c.Max(i => boxes[i].Width)).ToList();
             if (widths.Count > 0) widths[0] = Math.Max(widths[0], leadWidth + 2 * PadX);
             double natural = 2 * Side + widths.Sum() + ColumnGap * Math.Max(0, widths.Count - 1);
@@ -653,12 +683,14 @@ namespace Roda.Common
                     first = Math.Max(0, Math.Min(first, LastFirst(box)));
                     _first[box.Key] = first;
                     double used = 0;
+                    bool full = false;   // a short line after one that did not fit stays away too
                     for (int i = 0; i < box.Lines.Count; i++)
                     {
                         UIElement e = box.Lines[i];
                         _boxOf[e] = box;
                         double h = e.DesiredSize.Height;
-                        if (i < first || used + h > box.Avail + 0.5)
+                        full |= i >= first && used + h > box.Avail + 0.5;
+                        if (i < first || full)
                         {
                             _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
                             _columnOf[e] = c;   // still in the key order; ScrollTo brings it into view

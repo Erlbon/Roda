@@ -388,6 +388,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Set by the host: registers (true) or removes (false) the dispatcher's scheduled task (2986C); returns an error or null.</summary>
         public Func<bool, System.Threading.Tasks.Task<string>> DispatcherChange { get => _jobs.DispatcherChange; set => _jobs.DispatcherChange = value; }
+
+        /// <summary>Set by the host: installs PowerShell 7, which the jobs run in; false when it was not installed.</summary>
+        public Func<System.Threading.Tasks.Task<bool>> InstallPowerShell { get => _jobs.InstallPowerShell; set => _jobs.InstallPowerShell = value; }
 #endif
 
         /// <summary>A dim line after the programs, such as a game Steam is updating (2247B); null hides it.</summary>
