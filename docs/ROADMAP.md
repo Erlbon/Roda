@@ -81,7 +81,7 @@ Tidied on 23 Dec 2026 against main 6f317b5e, by reading the code, the merged PRs
 
 ### Cards 4370-4376: a PDF program of our own (26 Dec 2026)
 
-The owner, 26 Dec 2026: "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Answered the same day. A Spoke of its own, so nothing here goes into Roda's code but the way to open it. Before any building: try NAPS2.Sdk with a real network scanner.
+The owner, 26 Dec 2026: "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Answered the same day. A Spoke of its own, so nothing here goes into Roda's code but the way to open it. The first version is built; a scan with a real scanner is still to be tried.
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
