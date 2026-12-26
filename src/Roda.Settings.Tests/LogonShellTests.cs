@@ -111,14 +111,23 @@ namespace Roda.Settings.Tests
         [Fact]
         public void The_administrator_step_names_who_could_not_be_put_back_and_never_runs_unasked()
         {
-            var accounts = new[] { new OtherUsersShell.Account("S-1-5-21-1-2-3-1001", "ann", @"D:\Accounts\ann"), new OtherUsersShell.Account("S-1-5-21-1-2-3-1002", "bob", @"D:\Accounts\bob"),
-                new OtherUsersShell.Account("S-1-5-21-1-2-3-1003", "cy", @"D:\Accounts\cy") };
+            const string Sid = "S-1-5-21-1-2-3-";
+            var accounts = new[] { new OtherUsersShell.Account(Sid + "1001", "ann", @"D:\Accounts\ann"), new OtherUsersShell.Account(Sid + "1002", "bob", @"D:\Accounts\bob"),
+                new OtherUsersShell.Account(Sid + "1003", "cy", @"D:\Accounts\cy"), new OtherUsersShell.Account(Sid + "1004", "ann", @"D:\Other\ann") };
             string script = null;
-            var outcome = OtherUsersShell.Run(Exe, accounts, true, (s, pipe) => { script = s; return new[] { "reset\tann", "failed\tbob\tits registry could not be opened" }; });
+            var outcome = OtherUsersShell.Run(Exe, accounts, true, (s, pipe) =>
+            {
+                script = s;
+                return new[] { "reset\t" + Sid + "1001", "stuck\t" + Sid + "1002", "failed\t" + Sid + "1003\tits registry could not be opened", "none\t" + Sid + "1004", "failed\tS-1-5-21-9-9-9-1\tnot ours" };
+            });
             Assert.Equal(OtherUsersShell.Status.NotAllDone, outcome.Status);
-            Assert.Equal(new[] { "bob", "cy" }, outcome.Failed);   // cy gave no answer
-            Assert.Equal(new[] { "ann" }, outcome.Reset);
+            Assert.Equal(new[] { "cy" }, outcome.Failed);
+            Assert.Equal(new[] { "bob" }, outcome.Restart);   // Explorer is back, but Windows kept its registry: restart first
             Assert.Empty(RunPowerShell("$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(), [ref]$null, [ref]$errors); $errors | ForEach-Object { $_.Message }", script));
+
+            // an account that gave no answer could not be answered for; answers go by SID, not by folder name
+            var silent = OtherUsersShell.Run(Exe, accounts, true, (s, pipe) => new[] { "reset\t" + Sid + "1001" });
+            Assert.Equal(new[] { "bob", "cy", "ann" }, silent.Failed);
 
             Assert.Equal(OtherUsersShell.Status.NotRun, OtherUsersShell.Run(Exe, accounts, true, (s, pipe) => null).Status);   // No at Windows' question
             bool called = false;
@@ -127,8 +136,17 @@ namespace Roda.Settings.Tests
             {
                 Assert.False(called);
                 Assert.Equal(OtherUsersShell.Status.NotRun, unasked.Status);
-                Assert.Equal(new[] { "ann", "bob", "cy" }, unasked.Failed);
+                Assert.Equal(4, unasked.Failed.Count);
             }
+        }
+
+        [Fact]
+        public void A_name_cannot_end_the_administrator_scripts_string_early_not_even_with_typographic_quotes()
+        {
+            string[] names = { "O\u2019Brien", "a'b", "\u2018x\u201A\u201B\u2019", "D:\\x\u2019; Write-Output pwned; \u2019y\\Roda.exe", "J\u00F8rgen" };
+            string script = string.Concat(names.Select(n =>
+                $"[Console]::WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes({AdministratorScript.PsLiteral(n)})))\n"));
+            Assert.Equal(names.Select(n => Convert.ToBase64String(Encoding.UTF8.GetBytes(n))), RunPowerShell(script));
         }
 
         [Fact]

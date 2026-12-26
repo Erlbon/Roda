@@ -65,6 +65,7 @@ Var Shared       ; 1 when System is another account's copy, used as it is
 Var UnRoot       ; the uninstaller's Roda folder, one up from System
 Var UnUser
 Var UnOthers     ; 1859A: the other accounts the uninstaller could not put Explorer back for, "A, B"
+Var UnRestart    ; 1859A: accounts whose registry Windows kept open: the PC must restart before they sign in
 Var UnHome       ; 2778A: the page's boxes, then their states
 Var UnMachines
 Var UnAndroid
@@ -365,6 +366,57 @@ FunctionEnd
 ; Uninstall
 
 Section "Uninstall"
+  ; 1859A (26 Dec 2026): another account on this PC may have chosen this Roda as its shell too. Its Shell value is in its own
+  ; registry, which only administrators can open, so Roda.exe /shells-back puts Explorer back for it in one administrator
+  ; step (Windows asks) and changes a value only when it names this Roda. This is first, before Roda is closed or anything
+  ; is changed, so that No leaves everything as it was. Roda's files are not removed without a warning when it did not work:
+  ; that account would show a black screen at its next sign-in. Only "0" (no other profile) goes on without a question.
+  ; A silent uninstall asks nothing: it does the step only when it has administrator rights already, and otherwise
+  ; removes nothing and sets exit code 4 (a caller sees it only when the uninstaller runs with _?=, as NSIS copies it to
+  ; the temp folder otherwise).
+  InitPluginsDir
+  StrCpy $UnOthers ""
+  StrCpy $UnRestart ""
+  StrCpy $0 "9"
+  ExecWait '"$INSTDIR\Roda.exe" /shells-back "$INSTDIR\Roda.exe" "$PLUGINSDIR\shells-back.txt" list' $0
+  ${If} $0 != "0"
+    ${If} $0 == "1"
+      StrCpy $1 "quiet"
+      ${IfNot} ${Silent}
+        StrCpy $1 "ask"
+        MessageBox MB_YESNO|MB_ICONQUESTION "Other accounts on this PC may have chosen Roda as their shell. Roda can put Explorer back for them. Windows will ask for administrator rights.$\r$\n$\r$\nPut Explorer back for them now?" IDYES +2
+        StrCpy $1 ""
+      ${EndIf}
+      ${If} $1 == ""
+        StrCpy $0 "2"
+      ${Else}
+        ExecWait '"$INSTDIR\Roda.exe" /shells-back "$INSTDIR\Roda.exe" "$PLUGINSDIR\shells-back.txt" $1' $0
+      ${EndIf}
+    ${Else}
+      StrCpy $0 "9"
+    ${EndIf}
+    ${If} $0 != "0"
+      Call un.ReadShellsFile
+      ${If} $UnRestart != ""
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Explorer was put back, but Windows kept the registry of these accounts open: $UnRestart$\r$\n$\r$\nRestart this PC before they sign in." /SD IDOK
+      ${EndIf}
+      ${If} $0 != "3"
+        ${If} $0 == "1"
+          StrCpy $2 "Roda could not put Explorer back for these accounts: $UnOthers"
+        ${ElseIf} $0 == "2"
+          StrCpy $2 "Roda did not look at the other accounts on this PC, because administrator rights were not given: $UnOthers"
+        ${Else}
+          StrCpy $2 "Roda could not look at the other accounts on this PC."
+        ${EndIf}
+        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$2$\r$\n$\r$\nIf one of them has Roda as its shell, it shows a black screen at its next sign-in once Roda's files are gone.$\r$\n$\r$\nRemove Roda anyway? No keeps Roda's files. Each of them can then sign in and choose Explorer in Roda's settings, or you can run this uninstaller again as administrator." /SD IDNO IDYES othersAccepted
+        SetErrorLevel 4
+        MessageBox MB_OK|MB_ICONINFORMATION "Roda was not removed. Roda and your own settings are as they were. Accounts that already got Explorer back keep it." /SD IDOK
+        Quit
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+  othersAccepted:
+
   System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
   IntPtrCmp $R1 0 notRunning
     System::Call 'kernel32::CloseHandle(p $R1)'
@@ -392,43 +444,6 @@ Section "Uninstall"
       DeleteRegValue HKCU "${WINLOGON}" "Shell"
     ${EndIf}
   ${EndIf}
-
-  ; 1859A (26 Dec 2026): another account on this PC may have chosen this Roda as its shell too. Its Shell value is in its own
-  ; registry, which only administrators can open, so Roda.exe /shells-back puts Explorer back for it in one administrator
-  ; step (Windows asks) and changes a value only when it names this Roda. Roda's files are not removed without a warning
-  ; when that did not work: that account would show a black screen at its next sign-in. A silent uninstall asks nothing:
-  ; it does the step only when it has administrator rights already, and otherwise stops with exit code 4 and Roda's files stay.
-  StrCpy $UnOthers ""
-  Delete "$TEMP\Roda-shells-back.txt"
-  ExecWait '"$INSTDIR\Roda.exe" /shells-back "$INSTDIR\Roda.exe" "$TEMP\Roda-shells-back.txt" list' $0
-  ${If} $0 == "1"
-    StrCpy $1 "quiet"
-    ${IfNot} ${Silent}
-      StrCpy $1 "ask"
-      MessageBox MB_YESNO|MB_ICONQUESTION "Other accounts on this PC may have chosen Roda as their shell. Roda can put Explorer back for them. Windows will ask for administrator rights.$\r$\n$\r$\nPut Explorer back for them now?" IDYES +2
-      StrCpy $1 ""
-    ${EndIf}
-    ${If} $1 == ""
-      StrCpy $0 "2"
-    ${Else}
-      ExecWait '"$INSTDIR\Roda.exe" /shells-back "$INSTDIR\Roda.exe" "$TEMP\Roda-shells-back.txt" $1' $0
-    ${EndIf}
-    ${If} $0 != "0"
-      Call un.ReadShellsFile
-      ${If} $0 == "1"
-        StrCpy $2 "Roda could not put Explorer back for these accounts: $UnOthers"
-      ${Else}
-        StrCpy $2 "Roda did not look at the other accounts on this PC, because it did not get administrator rights: $UnOthers"
-      ${EndIf}
-      MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$2$\r$\n$\r$\nIf one of them has Roda as its shell, it shows a black screen at its next sign-in once Roda's files are gone.$\r$\n$\r$\nRemove Roda anyway? No keeps Roda's files. Each of them can then sign in and choose Explorer in Roda's settings, or you can run this uninstaller again as administrator." /SD IDNO IDYES othersAccepted
-      SetErrorLevel 4
-      MessageBox MB_OK|MB_ICONINFORMATION "Roda was not removed. It is closed, and your own shell is Explorer again. Its files are still in $INSTDIR." /SD IDOK
-      Delete "$TEMP\Roda-shells-back.txt"
-      Quit
-    ${EndIf}
-  ${EndIf}
-  othersAccepted:
-  Delete "$TEMP\Roda-shells-back.txt"
 
   ; 2025D (6 Dec 2026): W11PPI's info panel comes back. The per-user file that asked it to step aside goes; if Roda
   ; switched its task off for the whole PC (2025A), Roda.exe switches it on again, with administrator rights (Windows asks)
@@ -591,37 +606,50 @@ Function un.onInit
   ReadEnvStr $UnUser "USERNAME"
 FunctionEnd
 
-; 1859A: the account names that Roda.exe /shells-back wrote, one a line, into $UnOthers as "A, B" (a long list is cut)
+; 1859A: the account names that Roda.exe /shells-back wrote (UTF-16LE, a line each, F or R in front) into $UnOthers (F) and
+; $UnRestart (R) as "A, B"
 Function un.ReadShellsFile
   Push $R0
   Push $R1
   Push $R2
   StrCpy $UnOthers ""
+  StrCpy $UnRestart ""
   ClearErrors
-  FileOpen $R0 "$TEMP\Roda-shells-back.txt" r
+  FileOpen $R0 "$PLUGINSDIR\shells-back.txt" r
   ${IfNot} ${Errors}
     ${Do}
-      FileRead $R0 $R1
+      FileReadUTF16LE $R0 $R1
       ${If} ${Errors}
         ${Break}
       ${EndIf}
-      ${Do}
-        StrCpy $R2 $R1 1 -1
-        ${If} $R2 == "$\n"
-        ${OrIf} $R2 == "$\r"
-          StrCpy $R1 $R1 -1
-        ${Else}
-          ${Break}
-        ${EndIf}
-      ${Loop}
-      StrLen $R2 $UnOthers
+      Push $R1
+      Call un.TrimNewLine
+      Pop $R1
+      StrCpy $R2 $R1 1
+      StrCpy $R1 $R1 "" 1
       ${If} $R1 != ""
-      ${AndIf} $R2 < 600
-        ${If} $UnOthers == ""
-          StrCpy $UnOthers $R1
+        ${If} $R2 == "R"
+          ${If} $UnRestart == ""
+            StrCpy $UnRestart $R1
+          ${Else}
+            StrCpy $UnRestart "$UnRestart, $R1"
+          ${EndIf}
         ${Else}
-          StrCpy $UnOthers "$UnOthers, $R1"
+          ${If} $UnOthers == ""
+            StrCpy $UnOthers $R1
+          ${Else}
+            StrCpy $UnOthers "$UnOthers, $R1"
+          ${EndIf}
         ${EndIf}
+      ${EndIf}
+      ; a message holds 1023 characters at most: a long list is cut
+      StrLen $R2 $UnOthers
+      ${If} $R2 > 300
+        StrCpy $UnOthers $UnOthers 300
+      ${EndIf}
+      StrLen $R2 $UnRestart
+      ${If} $R2 > 300
+        StrCpy $UnRestart $UnRestart 300
       ${EndIf}
     ${Loop}
     FileClose $R0

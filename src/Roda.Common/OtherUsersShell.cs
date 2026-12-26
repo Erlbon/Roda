@@ -4,8 +4,9 @@
 // values back with one administrator step, and changes a value only when it names the Roda that is being removed.
 //
 // The step is Windows' own powershell.exe with a fixed script (as in ProtectedFolder): it is given the path of the Roda that
-// goes (only compared, never run) and a list of accounts read from HKLM, and answers over a pipe. No program from a folder the
-// user can write to is run with administrator rights.
+// goes (only compared, never run) and a pipe name, reads the account list from HKLM itself (so its size does not grow with
+// the number of accounts), and answers over the pipe. No program from a folder the user can write to is run with
+// administrator rights.
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -27,13 +28,15 @@ namespace Roda.Common
         public readonly record struct Account(string Sid, string Name, string Profile);
 
         /// <summary>Done: every account whose shell named this Roda has Explorer again. NotAllDone: Failed are the accounts
-        /// that could not be answered for. NotRun: nothing was tried (rights refused, or not asked); Failed is every account.</summary>
+        /// that could not be answered for. NotRun: nothing was tried (rights refused, or not asked); Failed is every account.
+        /// Restart: accounts whose registry file Windows kept open after the step; the PC must restart before they sign in.</summary>
         public enum Status { Done, NotAllDone, NotRun }
 
-        public readonly record struct Outcome(Status Status, IReadOnlyList<string> Failed, IReadOnlyList<string> Reset);
+        public readonly record struct Outcome(Status Status, IReadOnlyList<string> Failed, IReadOnlyList<string> Restart);
 
         private const string ProfileListKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
-        private static readonly Regex AccountSid = new(@"^S-1-(5-21|12-1)(-\d+)+$");
+        private const string AccountSidPattern = @"^S-1-(5-21|12-1)(-\d+)+$";
+        private static readonly Regex AccountSid = new(AccountSidPattern);
 
         /// <summary>The accounts with a profile besides <paramref name="ownSid"/>, from the machine's profile list (readable
         /// without administrator rights; whether such an account's shell is Roda is not).</summary>
@@ -63,48 +66,43 @@ namespace Roda.Common
         /// <paramref name="mayAsk"/> a process that is not elevated tries nothing.</summary>
         public static Outcome Run(string roda, IReadOnlyList<Account> accounts, bool mayAsk, Func<string, string, IEnumerable<string>> step = null)
         {
-            var names = accounts.Select(a => a.Name).ToList();
-            if (accounts.Count == 0) return new Outcome(Status.Done, Array.Empty<string>(), Array.Empty<string>());
-            if (!mayAsk && !IsAdministrator()) return new Outcome(Status.NotRun, names, Array.Empty<string>());
+            var none = Array.Empty<string>();
+            if (accounts.Count == 0) return new Outcome(Status.Done, none, none);
+            if (!mayAsk && !IsAdministrator()) return new Outcome(Status.NotRun, accounts.Select(a => a.Name).ToList(), none);
             string pipe = "roda-shells-" + Guid.NewGuid().ToString("N");
-            var answers = (step ?? ElevatedStep)(Script(roda, accounts, pipe), pipe);
-            if (answers == null) return new Outcome(Status.NotRun, names, Array.Empty<string>());
+            var answers = (step ?? ElevatedStep)(Script(roda, pipe), pipe);
+            if (answers == null) return new Outcome(Status.NotRun, accounts.Select(a => a.Name).ToList(), none);
 
-            var reset = new List<string>();
             var answered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var failed = new List<string>();
+            var restart = new List<string>();
             foreach (string line in answers)
             {
                 string[] part = line.Split('\t');
-                if (part.Length < 2) continue;
+                if (part.Length < 2 || !accounts.Any(a => string.Equals(a.Sid, part[1], StringComparison.OrdinalIgnoreCase))) continue;
+                string name = accounts.First(a => string.Equals(a.Sid, part[1], StringComparison.OrdinalIgnoreCase)).Name;
                 answered.Add(part[1]);
-                if (part[0] == "reset") reset.Add(part[1]);
-                else if (part[0] == "failed") failed.Add(part[1]);
+                if (part[0] == "failed") failed.Add(name);
+                else if (part[0] == "stuck") restart.Add(name);
             }
-            failed.AddRange(names.Where(n => !answered.Contains(n)));
-            return new Outcome(failed.Count == 0 ? Status.Done : Status.NotAllDone, failed, reset);
+            failed.AddRange(accounts.Where(a => !answered.Contains(a.Sid)).Select(a => a.Name));
+            return new Outcome(failed.Count == 0 ? Status.Done : Status.NotAllDone, failed, restart);
         }
 
-        /// <summary>The script that runs with administrator rights. Only the path of the Roda that goes (compared, never run),
-        /// accounts from HKLM and a pipe name go in.</summary>
-        internal static string Script(string roda, IReadOnlyList<Account> accounts, string pipe)
+        /// <summary>The script that runs with administrator rights. Only the path of the Roda that goes (compared, never run)
+        /// and a pipe name go in.</summary>
+        internal static string Script(string roda, string pipe)
         {
             if (!Regex.IsMatch(pipe, "^roda-shells-[0-9a-f]{32}$")) throw new ArgumentException("not a pipe name: " + pipe);
             if (!Path.IsPathRooted(roda) || roda.Any(char.IsControl)) throw new ArgumentException("not a path: " + roda);
-            foreach (Account a in accounts)
-            {
-                if (!AccountSid.IsMatch(a.Sid) || a.Profile.Any(char.IsControl) || a.Name.Any(char.IsControl)) throw new ArgumentException("not an account: " + a.Sid);
-            }
-            var list = string.Join(", ", accounts.Select(a => $"@{{Sid = {Quote(a.Sid)}; Name = {Quote(a.Name)}; Profile = {Quote(a.Profile)}}}"));
             return AdministratorScript.OnlyWindowsCommands + "\n$ErrorActionPreference = 'Stop'\n"
-                + $"$roda = {Quote(roda)}\n$pipe = '{pipe}'\n$accounts = @({list})\n"
+                + $"$roda = {AdministratorScript.PsLiteral(roda)}\n$pipe = '{pipe}'\n$sidPattern = '{AccountSidPattern}'\n$profileList = '{ProfileListKey}'\n"
                 + Functions + Main;
         }
 
-        private static string Quote(string text) => "'" + text.Replace("'", "''") + "'";
-
         // Reset-Shell is all that touches a registry value: the user's Winlogon key, the one value Shell, and only when it
         // names the Roda that goes. Reset-Account opens the hive and always closes it again, unless it was open already.
+        // 'stuck': Windows kept the hive open after ten tries; the account cannot sign in until the PC restarts.
         internal const string Functions = """
 $winlogon = 'Software\Microsoft\Windows NT\CurrentVersion\Winlogon'
 $reg = [System.IO.Path]::Combine([Environment]::SystemDirectory, 'reg.exe')
@@ -130,17 +128,22 @@ function Reset-Account([string]$sid, [string]$profile, [string]$roda) {
     $mount = 'RodaShell-' + [Guid]::NewGuid().ToString('N')
     & $reg load ('HKU\' + $mount) $file | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'its registry could not be opened' }
+    $result = 'none'
+    $failure = $null
     try {
         $hive = [Microsoft.Win32.Registry]::Users.OpenSubKey($mount)
-        try { return Reset-Shell $hive $roda } finally { $hive.Dispose() }
-    } finally {
-        [GC]::Collect(); [GC]::WaitForPendingFinalizers()
-        for ($i = 0; $i -lt 10; $i++) {
-            & $reg unload ('HKU\' + $mount) | Out-Null
-            if ($LASTEXITCODE -eq 0) { break }
-            Start-Sleep -Milliseconds 300
-        }
+        try { $result = Reset-Shell $hive $roda } finally { $hive.Dispose() }
+    } catch { $failure = $_ }
+    [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+    $closed = $false
+    for ($i = 0; $i -lt 10 -and -not $closed; $i++) {
+        & $reg unload ('HKU\' + $mount) | Out-Null
+        $closed = ($LASTEXITCODE -eq 0)
+        if (-not $closed) { Start-Sleep -Milliseconds 300 }
     }
+    if (-not $closed) { return 'stuck' }
+    if ($null -ne $failure) { throw $failure }
+    return $result
 }
 """;
 
@@ -149,17 +152,23 @@ function Reset-Account([string]$sid, [string]$profile, [string]$roda) {
 $client = New-Object System.IO.Pipes.NamedPipeClientStream('.', $pipe, [System.IO.Pipes.PipeDirection]::Out)
 $client.Connect(10000)
 $writer = New-Object System.IO.StreamWriter($client, (New-Object System.Text.UTF8Encoding($false)))
-foreach ($a in $accounts) {
-    try { $writer.WriteLine((Reset-Account $a.Sid $a.Profile $roda) + "`t" + $a.Name) }
-    catch { $writer.WriteLine("failed`t" + $a.Name + "`t" + $_.Exception.Message) }
+$list = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($profileList)
+foreach ($sid in $list.GetSubKeyNames()) {
+    if ($sid -notmatch $sidPattern) { continue }
+    $one = $list.OpenSubKey($sid)
+    $path = $one.GetValue('ProfileImagePath')
+    $one.Dispose()
+    if (-not $path -or -not [System.IO.Directory]::Exists($path)) { continue }
+    try { $writer.WriteLine((Reset-Account $sid $path $roda) + "`t" + $sid) }
+    catch { $writer.WriteLine("failed`t" + $sid + "`t" + $_.Exception.Message) }
     $writer.Flush()
 }
 $writer.Dispose()
 """;
 
         /// <summary>Starts the script with Windows' administrator question (none when this process is elevated already) and
-        /// reads its answers: "reset", "none" or "failed", a tab, the account's name. Null: the question was answered No or
-        /// the step could not start.</summary>
+        /// reads its answers: "reset", "none", "stuck" or "failed", a tab, the account's SID. Null: the question was answered
+        /// No or the step could not start.</summary>
         private static IEnumerable<string> ElevatedStep(string script, string pipe)
         {
             string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
