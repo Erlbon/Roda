@@ -79,19 +79,37 @@ Every card the owner has decided that is not built yet, or only partly built, is
 
 Tidied on 23 Dec 2026 against main 6f317b5e, by reading the code, the merged PRs and the VM rounds in `shell-gap-analysis.md`; Roda was not run for it. 126 rows are left: 66 not built, 55 part built and 5 started or built with named work left. "Status not checked" at the end is not counted. A row can hold several cards. "Not found" means no hit in the code for those words. "Waits on" is what the roadmap's own row says. The effort word is the roadmap's own; a dash means the row gives none. How the list was checked before is under ["Earlier checks of the list"](#earlier-checks-of-the-list).
 
+### Cards 4350-4356: Spoke-Imaguncula, a picture app in front of ImageMagick (26 Dec 2026)
+
+The owner, 26 Dec 2026: "I think we can just frontend that and have a "free" graphical app". Answered the same day as
+4350A 4351A 4352C 4353A 4354A 4355C 4356B. The app lives in its own repository; the work in Roda is the two rows in
+the Spokes list and unpacking a .7z.
+
+| # | Decided | Where | Status |
+|---|---|---|---|
+| 4350A | A Spoke of its own, in the place of the planned Spoke-Fingo: pictures now, editing and video (ffmpeg) later | Spoke-Imaguncula | Released 26 Dec 2026, now at Spoke-Imaguncula 0.1.0.3; tried with ImageMagick 7.1.2-39, but not with a real iPhone picture or camera raw file |
+| 4351A | The before-and-after window: one picture large with a line to drag between before and after, the others in a strip below | Spoke-Imaguncula | Released 26 Dec 2026, now at Spoke-Imaguncula 0.1.0.3; tried with ImageMagick 7.1.2-39, but not with a real iPhone picture or camera raw file |
+| 4352C | Make smaller, Save as, Crop, Turn and mirror, Better light (one button for dark or pale pictures) and Put together (several pictures on one page), for one picture or a whole folder. A tick, off by default, leaves out where a picture was taken | Spoke-Imaguncula | Released 26 Dec 2026, now at Spoke-Imaguncula 0.1.0.3; tried with ImageMagick 7.1.2-39, but not with a real iPhone picture or camera raw file |
+| 4353A | Copies go in a "Smaller" folder beside the originals, with the same names and a number added when a name is taken. The originals are never changed. The tick "Put the originals in the Recycle Bin" is off each time the app opens | Spoke-Imaguncula | Released 26 Dec 2026, now at Spoke-Imaguncula 0.1.0.3; tried with ImageMagick 7.1.2-39, but not with a real iPhone picture or camera raw file |
+| 4354A | ImageMagick is a row of its own on the Spokes page, downloaded from its own releases; Imaguncula's row needs it. Its file is a .7z, which Roda unpacks with Windows' own tar | Roda | Both rows and the unpacking built 26 Dec 2026; tried in the test VM the same day: Add, Open and Remove work. Three faults found there are fixed, and the fixes tried in the VM: Imaguncula 0.1.0.3 comes with .NET or uses the shared one, and gets Microsoft's `VCOMP140.dll` when ImageMagick cannot start without it, and Remove deletes nothing while the app is open |
+| 4355C | Every file type ImageMagick can read. What still does not open: web addresses, script files, the clipboard and the screen (not picture files), and types ImageMagick itself hands to another program that is not installed (PDF and PostScript to Ghostscript, Office documents, video to ffmpeg) | Spoke-Imaguncula | Released 26 Dec 2026, now at Spoke-Imaguncula 0.1.0.3; tried with ImageMagick 7.1.2-39, but not with a real iPhone picture or camera raw file |
+| 4356B | The name was Effingo for a few hours. **Replaced 26 Dec 2026 (the owner): Imaguncula**, Latin for "a little picture". EFFINGO is a registered Italian trademark for software (UIBM 2024000133861, class 9, 2024), of the founders of Effingo S.r.l., a University of Bologna spin-off. TMview had no trademark with "imaguncula" in it on 26 Dec 2026 | Spoke-Imaguncula | - |
+
+**PDF stays out of Imaguncula** (the owner, 26 Dec 2026): it has a program of its own, cards 4370-4376 below.
+
 ### Cards 4370-4376: a PDF program of our own (26 Dec 2026)
 
 The owner, 26 Dec 2026: "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Answered the same day. A Spoke of its own, so nothing here goes into Roda's code but the way to open it. The first version is built; a scan with a real scanner is still to be tried.
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 4370A | A Spoke of its own, with its own window, repository and licence; it also works alone, and Negotium can show it as one of its tools later | - | First version built on 26 Dec 2026 in a repository on the owner's PC (Spoke-Perdifficile 0.1.0.1); not on GitHub, not released | Showing it in Negotium | The owner's word to publish |
+| 4370A | A Spoke of its own, with its own window, repository and licence; it also works alone, and Negotium can show it as one of its tools later | - | Release 0.1.0.1 is out on GitHub (Erlbon/Spoke-Perdifficile, 26 Dec 2026), and the Spokes page has a row for it, which installs and opens it | Showing it in Negotium; opening PDFs in it from Roda | - |
 | 4371A | The window: all pages to the left, the page you read in the middle, the tool you picked to the right (Read, Pages, Fill in, Sign, Scan) | - | Built there, in Metal Light and Dark | - | - |
 | 4372A | The first version: read (zoom, find, copy text, print), sort pages (join, split, turn, move, take out), scan (glass or feeder), fill in forms and write on papers without fields, sign. Later: make searchable first, then make smaller and lock | - | Built there; tried in the real window with mouse and keys | A real form from a bank or tax office, a real printer; searchable, smaller and lock come later | - |
 | 4373A | Signing puts your own signature on the page as a picture (drawn, or from a photo or scan), kept on this PC and locked to the Windows account; the program says that it is no digital proof. It tells when a PDF already has a digital signature and warns before a change | - | Built there | Pen and touch | - |
 | 4374A | Built on PDFium (bblanchon/pdfium-binaries) for the pages and NAPS2.Sdk (LGPL-2.1-or-later, kept as a separate file that can be replaced) for scanning, in our own window. PDFsharp is AGPL from 6.5.0 (14 Oct 2026) and is not used | - | Built there: PDFium 162.0.8230 and NAPS2.Sdk 1.6.1. Scanning tried with a stand-in only | A scan with a real scanner: the owner's was off the network | The scanner switched on |
 | 4375A | The original is never changed: the first change makes a copy beside it, saved after every change, with Undo; a tick, off at each start, puts the original in the Recycle Bin | - | Built there; tests hold it | - | - |
-| 4376 | The name is Perdifficile, the owner's own: Latin for "very difficult", with P, D and F in it in that order. Trademark records are not read yet; that comes before a first release | - | Decided | The trademark records | - |
+| 4376 | The name is Perdifficile, the owner's own: Latin for "very difficult", with P, D and F in it in that order. No trademark with the name was found on 26 Dec 2026 in Norway, the US or WIPO's database; the EU's own register could not be opened | - | Done | - | - |
 
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
@@ -520,7 +538,7 @@ Decided rows that were in the detailed sections but not in this table. Evidence 
 |---|---|---|---|---|---|
 | 2706A | No Roda on-screen display for now; wait for the VM round to show whether Windows' own volume pop-up is missing | - | Not built (deliberately) | Nothing to build until the VM round | The logon-shell VM round |
 | 3090A-3094A | Install programs button, boxes with tiers, rows, list, the Program updates window | - | Part built | The licences and stamps of the list are a first proposal for the owner to read (not checked) | The owner reading the list |
-| 2698A | A limit for an idle Roda, checked with the wake-up counter before each release | - | Part built | An automated check against the limit (the counter and the written limits exist) | - |
+| 2698A | A limit for an idle Roda, checked with the wake-up counter before each release | - | Built | `dev/idle-check/Test-IdleRoda.ps1` measures the running Roda against the written limits and says OVER or ok for each. Its first runs found Roda over the limit; the causes are mended, and a quiet network no longer lights the network lights (the owner, 26 Dec 2026: "Only real traffic", 10 KB a second). In a virtual machine on 26 Dec 2026 all five figures were within the limits in four runs with the network on and one with it off. The network lights are drawn while they are lit, so a run with real traffic goes over: the check counts those seconds and says that Roda was not idle | - |
 
 ## Built or settled, moved out of "Decided, not built"
 
@@ -1665,7 +1683,7 @@ ManagedShell). The counter and how to use it: the build handover, "Counting what
 | 2694B, 2695B | Keep as is | decided |
 | 2696B | Measure Explorer again after the fixes; look for the cause only if it is still about twice as busy | after the fixes |
 | 2697A | The wake-up counter stays in main, off by default (`WakeTrace.cs`; the build handover has the note for developers) | built |
-| 2698A | A limit for an idle Roda (wake-ups a second and processor share), set from the fixed Roda's numbers and checked with the counter before each release | written below |
+| 2698A | A limit for an idle Roda (wake-ups a second and processor share), set from the fixed Roda's numbers and checked with the counter before each release | written below; the check is `dev/idle-check/Test-IdleRoda.ps1` |
 
 **Status 11 Dec 2026:** 2690A to 2693A and 2697A are built (branch claude/wake-fixes). Measured on one laptop, same build
 flavour, five minutes after start, mouse at rest: the UI thread was switched in 148 times a second before and 30 to 71
@@ -1684,16 +1702,16 @@ front program (its mouse pointer and text cursor, 0 to 25 a second), and about 3
 **The limit (2698A), an idle Roda** (desktop build, the mouse at rest, nothing open, measured five minutes or more after
 start, on a PC with the laptop's two screens or fewer):
 
-| What | Limit | Measured after the fixes |
-|---|---|---|
-| Wake-ups a second, all of Roda's threads (thread switches) | 100 | 61 to 86 |
-| Wake-ups a second, the UI thread | 80 | 30 to 71 |
-| Processor share of one core | 1.5 percent | 0.7 percent (the first three minutes after start run higher: update check, program list) |
-| Wake-up causes a second named by the counter (posted messages, dispatcher jobs, WinEvents) | 30 | about 20 |
-| Timers at 500 ms or faster running with no panel open | none | none |
+| What | Limit | Measured after the fixes, 11 Dec 2026 | In a virtual machine, 26 Dec 2026, network on / off |
+|---|---|---|---|
+| Wake-ups a second, all of Roda's threads (thread switches) | 100 | 61 to 86 | 57 to 66 / 68 |
+| Wake-ups a second, the UI thread | 80 | 30 to 71 | 9 to 10 / 9 |
+| Processor share of one core | 1.5 percent | 0.7 percent (the first three minutes after start run higher: update check, program list) | 0.43 to 0.80 / 0.54 percent |
+| Wake-up causes a second named by the counter (posted messages, dispatcher jobs, WinEvents) | 30 | about 20 | 17 to 21 / 18 |
+| Timers at 500 ms or faster running with no panel open | none | none | none / none |
 
-Check it with the counter (the build handover, "Counting what wakes an idle Roda") and a per-thread context-switch count over
-a minute, before each release. A figure above the limit is looked at before the release goes out; a cause that must stay
+Check it with `dev/idle-check/Test-IdleRoda.ps1` before each release: it reads the counter (the build handover, "Counting what
+wakes an idle Roda") and counts the thread switches over two minutes. A figure above the limit is looked at before the release goes out; a cause that must stay
 (a timer under a second) gets a reason and a note in the log. The limit is a first one, set from two to three runs: change
 it when a better measurement shows it is wrong, and write why.
 
@@ -3055,7 +3073,7 @@ decision page first.
   - Spoke-Quadrum (the owner, 8 Dec 2026: "I think Spoke-Desktop handles the machines part. Everything happens through a desktop", then "spoke-Quadrum for Desktop"): the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r). Every machine is reached through a desktop. Each remote session runs in its own Quadrum program (2560A, section 3aa).
   - Spoke-Sincere (the owner, 8 Dec 2026: "Spoke-Sincere for hardware"): the hardware desktop's readings and the sensor helper with administrator rights (1967B, 1968A, 1770), carrying LibreHardwareMonitorLib (MPL-2.0); small USB sensor panels later (1973C).
   - Spoke-Fanum: the screen grabber, with screen and sound recording later (the owner, 8 Dec 2026: "Yes, Screen grabber is a spoke"). Named Percipio until 9 Dec 2026, when the owner renamed it (2541, section 6): "Profanum?", then "In front of the shrine", then "We can ditch Pro, and call it Fanum instead". Fanum is Latin for "shrine"; the message still comes across: "we offer up our grabs to the shrine". Percipio clashed with Skillsoft's learning platform, and "Percy" with BrowserStack's screenshot-testing tool. Its own repository since 11 Dec 2026, built into Roda as a submodule (3ai).
-  - Spoke-Fingo: creative work, image and video editing (the owner, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
+  - Spoke-Fingo: creative work, image and video editing (the owner, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program. Called **Spoke-Imaguncula** since 26 Dec 2026 (4356B; imaguncula is Latin for "a little picture"); its first part is the picture app in front of ImageMagick, cards 4350-4356.
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which the owner has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out". Spoke-Aliquid since 23 Dec 2026 (3aj). Its own repository since 11 Dec 2026, built into Roda as a submodule (3aj).
     Wanted for it (the owner, 9 Dec 2026, no card yet): Alt+Space zooms the search toward the user: it takes the centre of the screen with a dropdown, for the more serious queries (the box in the status panel and menu bar stays for quick ones). "We also need to add a lot of logic to that search field" ("Det skal få kjørt seg"). First piece, decided 2558A: commands start with a space and the verb turns bold (see `docs/action-centre-handover.md`). Check before building: the launcher already answers Alt+Space (the "What is where" card 2012 names it), and Alt+Space is Windows' own window menu; one of them has to give way or the two share the key. Built 11 Dec 2026 (3ak): Roda's search has Alt+Space; the window menu stays on a right-click on a title bar.
     - Search by picture (the owner, 9 Dec 2026: "add the dhash to roda roadmap for the seeker"): find the pictures that look like a given one, wherever they are on the PC's disks, also when they were resized, re-saved in another format or downloaded twice under another name. "Where else do I have this picture?", and near-copies of the same picture side by side. Not decided: where it shows (RodaFind, a right-click item on a picture), and which disks are indexed by default.
@@ -3094,7 +3112,7 @@ Older sections keep the old words as they were decided; the new names below appl
 | 2541 | The screen grabber's Spoke is renamed from Percipio to **Fanum** (the owner, 9 Dec 2026: "Profanum?", then "In front of the shrine", then "We can ditch Pro, and call it Fanum instead"): fanum is Latin for "shrine", and "we offer up our grabs to the shrine". This also ends the clash with Skillsoft's Percipio, which 2540B made a product-name clash | - | - |
 | 2542A | Sincere keeps its name | - | - |
 | 2543A | Vigil keeps its name | - | - |
-| 2544A | Fingo keeps its name | - | - |
+| 2544A | Fingo keeps its name. **Replaced 26 Dec 2026 (4356B): Imaguncula** | - | - |
 | 2545 | The edge strips are now **borderlines**: the 10 px lines kept free at a screen's edge, from which the status panel and the program panel open (the owner, 9 Dec 2026: "I said borderlines") | small | - |
 | 2596A | The program panel becomes a **launcher only**, like Android's app drawer: pinned favourites at the top, all programs A to Z with a search box, and folders. Open programs leave it; they are shown by the window bar only (the owner, 10 Dec 2026: "I am thinking the left program bar will be an app bar instead, since the bottom bar does the same work"; B, a launcher with a short strip of open programs, was not chosen). Its model and rules may be ported from AOSP's Launcher3 (INSPIRATION.md, "Android's own panels") | large | Changes 2535A. Its name: 2597; **built** 26 Dec 2026, see "Built, still to try". **Replaced the same day (the owner, 26 Dec 2026): the panel is not a launcher of Windows programs; "the programs are already in the start menu or the launcher. they do not need a new home". It holds the rooms Linux, Android and Phone** |
 | 2597 | The launcher keeps the name **program panel** (Keep as is, the owner, 10 Dec 2026). It still holds programs and mirrors the status panel; "launcher" (A) and "app bar" (B) were not chosen. **Still the name after 26 Dec 2026 (the owner, 26 Dec 2026): the panel holds Linux, Android and Phone, not Windows programs** | - | **Built** (11 Dec 2026, the renaming): see 2535A |

@@ -32,7 +32,6 @@ namespace Roda.ActionCentre
         private readonly IActionCentreOptions _options;
         // 2788B, 2795B (12 Dec 2026): the rail is always on screen and the menu bar's arrow opens and closes the panel.
         // The pointer at the edge opens it too (below, back since 16 Dec 2026). The slow jobs run on the 1 s timer.
-        private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
         // 16 Dec 2026 (the owner: "please re-enable"): the hot edge is back. The pointer resting at the screen's right edge
         // opens the panel, and a panel the edge opened closes when the pointer has left. A panel opened by the arrow or
@@ -214,15 +213,14 @@ namespace Roda.ActionCentre
             _panel.CommandRequested += id => _runCommand?.Invoke(id);
             _panel.PinChanged += OnPinChanged;
             _panel.MouseEnter += (s, e) => StartEdgeCheck();
-            _panel.Closed += (s, e) => { _slowTimer.Stop(); _edgeTimer.Stop(); };   // when Roda ends its windows close before End: one more tick would show a closed window
+            _panel.Closed += (s, e) => { Roda.Common.EverySecond.Stop(OnSlowTick); _edgeTimer.Stop(); };   // when Roda ends its windows close before End: one more tick would show a closed window
             Center.ToastRequested += OnToast;
             BuildStrips();
             _panel.Rest(Target());
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnEdgeTick;
-            _slowTimer.Tick += OnSlowTick;
-            _slowTimer.Start();
+            Roda.Common.EverySecond.Start(OnSlowTick);
             if (!_edges.Any) _edgeTimer.Start();   // no strips (the preview rig): no mouse-enter to start it, so it runs all the time
 
             // Disk space, CPU temperature and Windows Update (1769-1771)
@@ -246,7 +244,7 @@ namespace Roda.ActionCentre
         private void End()
         {
             _edgeTimer.Stop();
-            _slowTimer.Stop();
+            Roda.Common.EverySecond.Stop(OnSlowTick);
             _options.PlacementsChanged -= _onOptionsPlacementsChanged;
             if (_options is IDisposable disp) disp.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
