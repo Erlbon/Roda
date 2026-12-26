@@ -256,10 +256,10 @@ namespace Roda.Settings.Tests
             return window;
         }
 
-        // one for each test, so that what a failed one leaves behind is not in the next one's way
-        private static void OnHiddenDesktop(Action<IntPtr> act, [CallerMemberName] string name = null)
+        // one for each test and each run, so that what a failed one leaves behind, or a run at the same time shows, is not in the next one's way
+        internal static void OnHiddenDesktop(Action<IntPtr> act, [CallerMemberName] string name = null)
         {
-            IntPtr desktop = CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
+            IntPtr desktop = CreateDesktopW(name + " " + Environment.ProcessId, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
             Assert.NotEqual(IntPtr.Zero, desktop);
             Exception failed = null;
             Thread thread = StartOn(desktop, () =>

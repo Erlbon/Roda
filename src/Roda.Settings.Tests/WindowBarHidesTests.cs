@@ -1,6 +1,10 @@
 // Roda addition (25 Dec 2026, 867): the window bar hides only for somebody who chose it since it can.
+using System;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
 using ManagedShell.AppBar;
 using Roda.Common;
 using Xunit;
@@ -52,5 +56,34 @@ namespace Roda.Settings.Tests
             Assert.True(AppBars.PointerStopsAt(AppBarEdge.Top, main, new[] { main, under }));
             Assert.False(AppBars.PointerStopsAt(AppBarEdge.Top, under, new[] { main, under }));
         }
+
+        /// <summary>3981A: a game that covered the screen for a moment and then went into its tab brought the hidden bars back over
+        /// the tabs, and a bar that was not hidden took the keyboard from the game.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void When_a_full_screen_window_goes_a_bar_is_on_top_again_as_it_was_and_the_game_keeps_the_keyboard(bool hidden) => StartupMarksTests.OnHiddenDesktop(_ =>
+        {
+            var game = new Window { Width = 300, Height = 200, ShowInTaskbar = false };
+            var bar = new Window { Width = 60, Height = 200, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None };
+            bar.Show();
+            game.Show();
+            IntPtr handle = new WindowInteropHelper(bar).Handle, front = new WindowInteropHelper(game).Handle;
+            HwndSource.FromHwnd(handle).AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) => { AppBars.InsistOnTopmost(msg, l); return IntPtr.Zero; });
+            if (hidden) ShowWindow(handle, 0);
+            Assert.Equal(front, SetActiveWindow(front));
+
+            AppBars.RaiseQuietly(bar, handle);
+
+            Assert.Equal(front, GetActiveWindow());
+            Assert.Equal(!hidden, IsWindowVisible(handle));
+            Assert.NotEqual(0, GetWindowLongW(handle, -20) & 8);   // WS_EX_TOPMOST
+        }, "bar raised " + hidden);
+
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+        [DllImport("user32.dll")] private static extern IntPtr SetActiveWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern IntPtr GetActiveWindow();
+        [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr hwnd, int index);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
     }
 }
