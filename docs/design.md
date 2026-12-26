@@ -235,7 +235,7 @@ What people see uses these words. Code names (FeatureDesktop, ActionCentre, Roda
 | developer channel | developer tools | 2539A |
 | the program's own name ("Google Chrome") | the file name (chrome.exe) | 2592A |
 
-Spoke names (Fanum, Vigil, Sincere, Effingo and the rest) are product names and show in Roda (2540B). What a thing does
+Spoke names (Fanum, Vigil, Sincere, Imaguncula and the rest) are product names and show in Roda (2540B). What a thing does
 comes first where there is room: the review's "Screen grabber" with the Latin name beneath. That order is not decided
 yet (section 11).
 
