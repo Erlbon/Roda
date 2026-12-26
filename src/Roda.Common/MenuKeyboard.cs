@@ -209,7 +209,8 @@ namespace Roda.Common
             if (Bars.Contains(front) && !InputManager.Current.IsInMenuMode) SetForegroundWindow(Under(front));
         }
 
-        private static IntPtr Under(IntPtr window)
+        /// <summary>The first window in sight under this one that has a place on the window bar, or none.</summary>
+        public static IntPtr Under(IntPtr window)
         {
             do window = WindowInterop.GetWindow(window, GW_HWNDNEXT);
             while (window != IntPtr.Zero && !(InSight(window) && OnWindowBar(window)));

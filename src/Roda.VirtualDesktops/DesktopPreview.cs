@@ -11,7 +11,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using Roda.Common;
 using Roda.Common.Localization;
 using Win32 = Roda.VirtualDesktops.Native.Win32;
@@ -79,15 +78,12 @@ namespace Roda.VirtualDesktops
         private readonly TextBlock _detail = new TextBlock { Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly StackPanel _words;
         // 4265A: previous, play or pause, next, under the picture of a window whose program plays music or video
-        private readonly StackPanel _player = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 3) };
-        private readonly Path _playIcon = PlayerIcon(PlayerIcons.Play);
-        private readonly Button _previous, _play, _next;
-        private MediaSession _media;
+        private readonly PlayerButtons _player = new PlayerButtons(inFlyout: false) { Margin = new Thickness(0, 0, 0, 3) };
 
         /// <summary>One of the player's buttons was pressed.</summary>
-        public event Action<string, MediaCommand> PlayerPressed;
+        public event Action<string, MediaCommand> PlayerPressed { add => _player.Pressed += value; remove => _player.Pressed -= value; }
 
-        public bool ShowsPlayer => _media != null;
+        public bool ShowsPlayer { get; private set; }
 
         public DesktopPreview()
         {
@@ -102,11 +98,6 @@ namespace Roda.VirtualDesktops
             var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
             foreach (Border line in _lines) lines.Children.Add(line);
             _words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Inset, 0, Inset, 5) };
-            _previous = PlayerButton(PlayerIcon(PlayerIcons.Previous), () => MediaCommand.Previous);
-            _play = PlayerButton(_playIcon, () => _media.Playing ? MediaCommand.Pause : MediaCommand.Play);
-            _next = PlayerButton(PlayerIcon(PlayerIcons.Next), () => MediaCommand.Next);
-            _previous.ToolTip = "Previous";
-            _next.ToolTip = "Next";
             _words.Children.Add(_player);
             AutoTranslate.SetKeep(_title, true);
             _words.Children.Add(_title);
@@ -119,34 +110,13 @@ namespace Roda.VirtualDesktops
             Content = _frame;
         }
 
-        private static Path PlayerIcon(string data)
-        {
-            var icon = new Path { Data = Geometry.Parse(data), StrokeThickness = IconLine.Width, Width = 16, Height = 16 };
-            icon.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
-            return icon;
-        }
-
-        private Button PlayerButton(Path icon, Func<MediaCommand> command)
-        {
-            var button = new Button { Content = icon, Width = 34, Height = 26, Margin = new Thickness(3, 0, 3, 0), Focusable = false };
-            button.SetResourceReference(StyleProperty, "RodaIconButton");
-            button.Click += (s, e) => PlayerPressed?.Invoke(_media.AppId, command());
-            _player.Children.Add(button);
-            return button;
-        }
-
         /// <summary>The player's buttons as it is now; none when <paramref name="media"/> is null. The box keeps its size, so
         /// a player that came or went needs <see cref="ShowAbove"/>.</summary>
         public void ShowPlayer(MediaSession media)
         {
-            _media = media;
-            _player.Visibility = media == null ? Visibility.Collapsed : Visibility.Visible;
-            if (media == null) return;
-            _playIcon.Data = Geometry.Parse(media.Playing ? PlayerIcons.Pause : PlayerIcons.Play);
-            _play.ToolTip = media.Playing ? "Pause" : "Play";
-            _previous.IsEnabled = media.CanPrevious;
-            _next.IsEnabled = media.CanNext;
-            foreach (Button b in new[] { _previous, _next }) b.Opacity = b.IsEnabled ? 1 : 0.5;
+            ShowsPlayer = media != null;
+            _player.Visibility = ShowsPlayer ? Visibility.Visible : Visibility.Collapsed;
+            if (ShowsPlayer) _player.Show(media);
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -177,24 +147,33 @@ namespace Roda.VirtualDesktops
             Place(h, new Rect(p.X - inset, p.Y - inset, p.Width + 2 * inset, p.Height + 2 * inset), dpi);
 
             Clear();
+            _thumbs.AddRange(DrawDesktop(h, new Rect(inset, inset, p.Width, p.Height), screen, windows));
+        }
+
+        /// <summary>Draws a screen as the given windows (topmost first) make it, at <paramref name="picture"/> in the window
+        /// <paramref name="on"/> (pixels). Gives back the live pictures; whoever asked for them unregisters them.</summary>
+        public static List<IntPtr> DrawDesktop(IntPtr on, Rect picture, Rect screen, IReadOnlyList<IntPtr> windows)
+        {
+            var thumbs = new List<IntPtr>();
             // Windows draws the later one on top: the bottom window first, under them all Windows' own desktop
             foreach (IntPtr w in windows.Append(Roda.Interop.TheDesktop.Window).Reverse())
             {
                 if (!GetWindowRect(w, out RECT outer)) continue;
                 if (DwmGetWindowAttribute(w, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT seen, Marshal.SizeOf<RECT>()) != 0) seen = outer;
-                var part = DesktopPreviewLayout.Window(screen, outer.ToRect(), seen.ToRect(), p.Width);
+                var part = DesktopPreviewLayout.Window(screen, outer.ToRect(), seen.ToRect(), picture.Width);
                 if (part == null) continue;
-                IntPtr thumb = DwmThumbnail.Register(h, w);
+                IntPtr thumb = DwmThumbnail.Register(on, w);
                 if (thumb == IntPtr.Zero) continue;
-                _thumbs.Add(thumb);
+                thumbs.Add(thumb);
                 var (source, dest) = part.Value;
                 // a window that does not scale with the screen has a picture of another size than its rectangle
                 var size = DwmThumbnail.SourceSize(thumb);
                 double kx = size.Width / outer.ToRect().Width, ky = size.Height / outer.ToRect().Height;
                 source.Scale(kx, ky);
-                dest.Offset(inset, inset);
-                DwmThumbnail.Show(thumb, Pixels(dest), true, Pixels(source));
+                dest.Offset(picture.X, picture.Y);
+                DwmThumbnail.Show(thumb, DwmThumbnail.Pixels(dest), true, DwmThumbnail.Pixels(source));
             }
+            return thumbs;
         }
 
         /// <summary>Shows one window live above its button (<paramref name="button"/> in screen pixels), with its title
@@ -230,7 +209,7 @@ namespace Roda.VirtualDesktops
             Point at = DesktopPreviewLayout.Above(screen, button, box, Gap * dpi, below);
             Place(h, new Rect(at, box), dpi);
             var dest = new Rect(new Point((width - picture.Width) / 2, inset), picture);
-            DwmThumbnail.Show(thumb, Pixels(dest), true);
+            DwmThumbnail.Show(thumb, DwmThumbnail.Pixels(dest), true);
         }
 
         private static Rect? ScreenAt(Point point)
@@ -271,9 +250,6 @@ namespace Roda.VirtualDesktops
             foreach (IntPtr t in _thumbs) DwmThumbnail.Unregister(t);
             _thumbs.Clear();
         }
-
-        private static System.Drawing.Rectangle Pixels(Rect r) => System.Drawing.Rectangle.FromLTRB(
-            (int)Math.Round(r.Left), (int)Math.Round(r.Top), (int)Math.Round(r.Right), (int)Math.Round(r.Bottom));
 
         // Roda's boxes have cut corners (2722)
         internal static IntPtr CutCorners(int w, int h, int cut)

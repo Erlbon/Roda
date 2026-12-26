@@ -49,6 +49,30 @@ namespace Roda.Taskbar
         internal static void Repaint(IntPtr h) =>
             RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
 
+        [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
+        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out Rect value, int size);
+        private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+        private static System.Drawing.Rectangle? PlaceOf(IntPtr h, bool visibleFrame)
+        {
+            Rect r = default;
+            // the frame that is seen, without the invisible border Windows gives a window for its shadow
+            bool got = visibleFrame && DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out r, Marshal.SizeOf<Rect>()) == 0
+                || GetWindowRect(h, out r);
+            return got ? System.Drawing.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom) : null;
+        }
+
+        /// <summary>933: the window in front is a program's own, is shown on this desktop, and lies in the place of the bar.
+        /// The desktop and Roda's own windows are no such window.</summary>
+        internal static bool ActiveWindowReachesInto(IntPtr bar)
+        {
+            IntPtr fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero || fg == bar || GetProcessId(fg) == OwnPid) return false;
+            if (!IsWindowVisible(fg) || IsIconic(fg) || Roda.Interop.WindowInterop.IsCloaked(fg) || Roda.Interop.WindowInterop.IsShellClass(fg)) return false;
+            return PlaceOf(bar, false) is { } barPlace && PlaceOf(fg, true) is { } windowPlace && Roda.Common.AppBars.Reaches(barPlace, windowPlace);
+        }
+
         internal static List<IntPtr> FindTaskbarWindows() => Roda.Interop.WindowInterop.FindTaskbarWindows();
 
         internal static bool IsTaskbarWindow(IntPtr h) => Roda.Interop.WindowInterop.IsTaskbarWindow(h);
@@ -142,10 +166,13 @@ namespace Roda.Taskbar
         // 871 (16 Dec 2026, RetroBar's way, Apache): Move and Size as on the window's own system menu: the window comes
         // forward, then the arrow keys or the mouse move or size it, Enter ends, Esc puts it back.
         private const int SC_MOVE = 0xF010, SC_SIZE = 0xF000;
-        private const long WS_THICKFRAME = 0x40000;
+        private const long WS_THICKFRAME = 0x40000, WS_CAPTION = 0xC00000;
 
         /// <summary>Windows' own system menu offers Size only for a window with a sizing border.</summary>
         internal static bool CanSize(IntPtr h) => (GetWindowLongPtr(h, GWL_STYLE).ToInt64() & WS_THICKFRAME) != 0;
+
+        /// <summary>A program takes this style away when it goes full screen.</summary>
+        internal static bool HasTitle(IntPtr h) => (GetWindowLongPtr(h, GWL_STYLE).ToInt64() & WS_CAPTION) == WS_CAPTION;
 
         internal static void StartMove(IntPtr h) => StartSystemCommand(h, SC_MOVE);
         internal static void StartSize(IntPtr h) => StartSystemCommand(h, SC_SIZE);

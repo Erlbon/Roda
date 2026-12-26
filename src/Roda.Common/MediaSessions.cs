@@ -1,6 +1,6 @@
 // Roda addition (new file, 7 Dec 2026, 1969B, 2155A). Licensed under the Apache License 2.0.
 // Reads Windows' media controls (the players that show in the volume flyout) and gives one a command. Used by the media
-// desktop and by the window bar's picture of a player's window (4265A). Reached through the raw
+// desktop, the window bar's picture of a player's window (4265A) and the Now Playing item (1927A). Reached through the raw
 // COM interfaces rather than the Windows 10 target framework, which would add a 25 MB library to Roda (and to RodaPE)
 // for these few calls. The vtable slots and interface ids come from Windows.Media.winmd (Windows 10 1809 and later).
 // Runs on its own thread; Snapshot is read from any thread.
@@ -19,7 +19,7 @@ namespace Roda.Common
     public enum MediaCommand { Previous, Play, Pause, Next }
 
     /// <summary>One player as Windows' media controls report it.</summary>
-    public sealed class MediaSession
+    public sealed record MediaSession
     {
         public string AppId { get; init; }
         public string Title { get; init; }
@@ -40,12 +40,14 @@ namespace Roda.Common
                 || appId.Equals(Path.GetFileNameWithoutExtension(programPath), StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>4265A: the player behind a window, found by the window's own app id (Store apps, browsers) or its
-        /// program's file name: the one playing, else the one paused, else none.</summary>
+        /// <summary>Is this the player of a window: by the window's own app id (Store apps, browsers) or its program's file name.</summary>
+        public bool IsBehind(string windowAppId, string programPath) => IsNamedAfter(AppId, programPath)
+            || (!string.IsNullOrEmpty(AppId) && AppId.Equals(windowAppId, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>4265A: the player behind a window: the one playing, else the one paused, else none.</summary>
         public static MediaSession OfWindow(IEnumerable<MediaSession> sessions, string windowAppId, string programPath)
         {
-            List<MediaSession> own = sessions.Where(s => IsNamedAfter(s.AppId, programPath)
-                || (!string.IsNullOrEmpty(s.AppId) && s.AppId.Equals(windowAppId, StringComparison.OrdinalIgnoreCase))).ToList();
+            List<MediaSession> own = sessions.Where(s => s.IsBehind(windowAppId, programPath)).ToList();
             return own.Find(s => s.Playing) ?? own.Find(s => s.Paused);
         }
     }

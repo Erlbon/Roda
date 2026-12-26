@@ -188,6 +188,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
 | Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
 | Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
+| Overview (Task View) | The whole screen between the bars, on the pointer's screen | The desktops in a row on top with a box for a new one, the windows of the desktop you are on as live pictures below; a click goes there, a drag moves a window to another desktop | Win+Tab, or the desktop button's menu, as the shell only (desktop build); closes with Esc, Win+Tab or a click beside | 4321A |
 | Emoji panel | A window under the text caret of the program in front, else the middle of its screen | Emoji in the font's thin lines, in tabs, found by Norwegian and English words; a pick is typed into the program | Win + . | 4270A |
 | Window kept in sight | A small window above the others, low and to the right on the pointer's screen at first, then where it is put | One window's live picture with its title and a cross; when that window is minimised, hidden or on another desktop, words say so (under the picture, or in its place when there is none) | The window button's menu, Keep in sight; one copy at a time; desktop build only | 4264A |
 | Where was I | A window, centre of the screen | The files and folders opened lately, day by day, from the list Windows keeps; a search line, and Open and Show in folder on each line | The button on the Files menu's Recent box | 4255A |
@@ -249,6 +250,7 @@ there and here.
 | Window bar height | 44 | `RodaBar.BarHeight` (120B) |
 | Menu bar icon button | At least 36 wide, 25 high, at least 10 between buttons, the drawing centred and about 18 (12 Dec 2026; was 30 and 21). Minimums: nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
 | Status icons (volume, search and the rest) | 24, one thin line of 1.1 (RodaPE 1.9), in the text colour | `StatusIcons.BarSize` (2594A), `IconLine` (2790-2799) |
+| Icons on the lines of the Roda menu and the Power tools menu | 16, one line of 1.2 in the menu's text colour, on a 16 x 16 square; a small shield in the corner means as administrator (4325A) | `MenuBar.Items.cs`, `MenuBar.PowerTools.cs` |
 | Menu bar wheel | 19, rim and spokes in the thin line | `WheelMark` (12 Dec 2026) |
 | Icon sets | Named icons; the thin set underneath, a chosen set over it; the coloured set is the first to choose beside it | `IconSets`, `Roda.Common/Icons/Thin.xaml` (ROADMAP 3an) |
 | Date and time on the screens without the status panel | At the end of the menu bar, as wide as the words, with a 1 px line on its inner edge; a click opens the clock's menu (4341A; partly undoes 2630C) | `ClockPlate`, shared with the time at the panel's corner |

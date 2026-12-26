@@ -67,7 +67,9 @@ namespace Roda.MenuBar
             _settings.PropertyChanged += _headSettingsHandler;
             if (Screen.Primary)
             {
-                StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth;   // 2615A: how full the head is
+                // 2615A: how full the head is. 1927A: Now Playing counts as one icon, or its title would refuse every move while music plays
+                StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth - _loadedMenuExtras
+                    .Where(x => x.Key.ItemId == MenuBarItemOrder.NowPlaying).Sum(x => Math.Max(0, x.Value.ActualWidth - StatusColumn.ItemWidth));
                 StatusColumn.HeadRoom = () => headRoom(StatusColumn.IsPinned);
             }
             _barGrid.SizeChanged += (s, e) => queueRoomCheck();
@@ -216,7 +218,16 @@ namespace Roda.MenuBar
                 StopMenuBarExtensions();
                 SetupMenuBarExtensions();
             }
+            // 1927A: a title gives way first: the items above are counted without it. After the rebuild, which makes the item anew
+            double lineWidth = MenuExtrasHost.Children.OfType<FrameworkElement>().Where(x => IdOf(x) == null).Sum(x => x.DesiredSize.Width);
+            foreach (IBarTitle title in _loadedMenuExtras.Values.Select(x => x.Content).OfType<IBarTitle>())
+                title.HasRoom = BarLayout.TitleFits(items, title.TitleWidth + lineWidth, headRoom(StatusColumn.IsOpen));
             if (Screen.Primary) panel.SetNoRoomOnBar(_noRoom.Select(id => (BarObject)Enum.Parse(typeof(BarObject), id)));
+
+            List<FrameworkElement> row = MenuExtrasHost.Children.OfType<FrameworkElement>().ToList();
+            bool[] lines = BarLayout.LinesShown(row.Select(x => (IdOf(x) == null, placed.GroupOfItem(IdOf(x)), x.Visibility == Visibility.Visible)).ToList());
+            for (int i = 0; i < row.Count; i++)
+                if (IdOf(row[i]) == null) row[i].Visibility = lines[i] ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void closeCentre()

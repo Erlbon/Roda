@@ -366,8 +366,8 @@ namespace Roda.MenuBar
             AddJobs(fore);
             // 21 Dec 2026 (the owner): Show desktop is also a line in the list, "Restore desktop" while this screen's windows are hidden
             _root.Items.Add(ShowDesktopLine());
-            // Task View is Explorer's; Roda only opens it
-            _root.Items.Add(Action("Task View", "Win+Tab", !EnvironmentHelper.IsAppRunningAsShell, null, () => ShellHelper.ShowWindowSwitcher()));
+            // Explorer's beside Explorer, Roda's own overview as the shell (4321A); once the menu has closed, so the overview gets the keyboard
+            _root.Items.Add(Action("Task View", "Win+Tab", true, null, () => _root.Dispatcher.BeginInvoke(new Action(() => _commands.InvokeCommand("TaskView", ("Screen", _screenDevice))))));
         }
 
         private MenuItem ShowDesktopLine()

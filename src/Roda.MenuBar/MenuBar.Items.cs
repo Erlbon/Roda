@@ -19,7 +19,7 @@ namespace Roda.MenuBar
     // 1901C: the right side follows the saved order (MenuBarItemOrder); drag an item along the bar to move it. The
     //        movable five (with the action centre on) keep their own drag (bar <-> panel); dropped on the bar they also
     //        take the place in the row where they land.
-    // 1905C: a short bar (a screen set to Short) shows the clock only on the right.
+    // 1905C: a short bar (a screen set to Short) shows the clock only on the right; 1927A: and what plays on its screen.
     public partial class MenuBar
     {
         private const string ItemDragFormat = "Roda.MenuBarItem";
@@ -92,7 +92,7 @@ namespace Roda.MenuBar
             return _rodaApplication.MenuBarExtensions.OfType<UserControlMenuBarExtension>()
                 .Select((x, i) => (x, i))
                 .Where(p => !featureBar || p.x.ItemId == MenuBarItemOrder.Clock || p.x.ItemId == MenuBarItemOrder.Tray)
-                .Where(p => !shortBar || p.x.ItemId == MenuBarItemOrder.Clock)
+                .Where(p => !shortBar || p.x.ItemId == MenuBarItemOrder.Clock || p.x.ItemId == MenuBarItemOrder.NowPlaying)   // 1927A: the player's window may be on any screen
                 .OrderBy(p => placed.BarGroupIndex(p.x.ItemId))
                 .ThenBy(p => MenuBarItemOrder.IndexOf(order, p.x.ItemId))
                 .ThenBy(p => p.i)
@@ -235,19 +235,21 @@ namespace Roda.MenuBar
         {
             var item = new MenuItem { Header = header, MinHeight = 27, Padding = new Thickness(0, 5, 0, 0) };
             string data = RodaMenuIcon(id);
-            if (data != null)
-            {
-                var icon = new System.Windows.Shapes.Path
-                {
-                    Data = Geometry.Parse(data), Width = 16, Height = 16, StrokeThickness = 1.2, Stretch = Stretch.None,
-                    StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
-                };
-                icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "MenuItemForeground");
-                item.Icon = icon;
-            }
+            if (data != null) item.Icon = MenuLineIcon(data);
             string hint = RodaMenuHint(id);
             if (hint != null) item.InputGestureText = hint;
             return item;
+        }
+
+        private static System.Windows.Shapes.Path MenuLineIcon(string data)
+        {
+            var icon = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(data), Width = 16, Height = 16, StrokeThickness = 1.2, Stretch = Stretch.None,
+                StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            };
+            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "MenuItemForeground");
+            return icon;
         }
 
 #if !RODAPE
@@ -394,6 +396,7 @@ namespace Roda.MenuBar
             bool found = false;
             foreach (FrameworkElement child in MenuExtrasHost.Children.OfType<FrameworkElement>())
             {
+                if (child.Visibility != Visibility.Visible) continue;   // 1927A: a hidden item gives the dropped one no group
                 string id = IdOf(child);
                 Point left = child.TranslatePoint(new Point(0, 0), MenuExtrasHost);
                 bool pointerBefore = left.X + child.ActualWidth / 2 > x;
