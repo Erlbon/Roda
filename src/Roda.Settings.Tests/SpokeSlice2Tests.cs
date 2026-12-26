@@ -151,6 +151,13 @@ namespace Roda.Settings.Tests
             Assert.Equal(usesCarried ? new Version(carried) : null, place.Carried);
         }
 
+        [Theory]
+        [InlineData(true, false, false)]   // a Spoke that Roda carries takes its full file...
+        [InlineData(true, true, true)]     // ...until the shared .NET is there for another one
+        [InlineData(false, false, true)]   // the others bring it along
+        public void A_Spoke_that_Roda_carries_never_brings_the_shared_DotNet_by_itself(bool carried, bool dotNetIsThere, bool small) =>
+            Assert.Equal(small, SpokeRecords.MayShare(Vigil, dotNetIsThere, Folder("System", carried ? "vigil.exe" : null)));
+
         [Fact]
         public void The_starting_copy_is_offered_an_update_but_never_Remove()
         {
