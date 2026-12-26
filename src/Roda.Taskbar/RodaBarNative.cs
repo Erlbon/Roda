@@ -141,6 +141,13 @@ namespace Roda.Taskbar
             }
         }
 
+        [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hWnd);
+        private const long WS_MINIMIZEBOX = 0x20000;
+
+        /// <summary>Card 872, as ManagedShell's CanMinimize: ShowWindow minimises a window that has no minimise box all the
+        /// same, so the button's click and menu ask first; a window that is switched off by a dialog of its own is not minimised either. Show desktop takes them all.</summary>
+        internal static bool CanMinimize(IntPtr h) => (GetWindowLongPtr(h, GWL_STYLE).ToInt64() & WS_MINIMIZEBOX) != 0 && IsWindowEnabled(h);
+
         internal static void Minimize(IntPtr h) => ShowWindow(h, SW_MINIMIZE);
         internal static void Maximize(IntPtr h) { ShowWindow(h, SW_MAXIMIZE); SetForegroundWindow(h); }
         internal static void Restore(IntPtr h) { ShowWindow(h, SW_RESTORE); SetForegroundWindow(h); }
