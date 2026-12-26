@@ -846,6 +846,31 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_program_left_open_can_be_updated_twice()
+        {
+            string folder = Path.Combine(_dir, "Spoke-W"), exe = Path.Combine(folder, "w.exe");
+            Directory.CreateDirectory(folder);
+            File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
+            using (var running = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-n 60 127.0.0.1") { CreateNoWindow = true }))
+            using (new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))   // as .NET keeps an app's files open
+            {
+                try
+                {
+                    PartFiles.UnpackInto(Zip("w1.zip", ("w.exe", "one")), folder, "w.exe");
+                    PartFiles.UnpackInto(Zip("w2.zip", ("w.exe", "two")), folder, "w.exe");
+                    Assert.Equal("two", File.ReadAllText(exe));
+                }
+                finally
+                {
+                    running.Kill();
+                    running.WaitForExit();
+                }
+            }
+            PartFiles.UnpackInto(Zip("w3.zip", ("w.exe", "three")), folder, "w.exe");
+            Assert.Equal(exe, Assert.Single(Directory.GetFileSystemEntries(folder)));   // the leftovers go once the program is closed
+        }
+
+        [Fact]
         public void The_record_keeps_what_was_put_where()
         {
             string path = Path.Combine(_dir, "Roda", "parts-installed.json");

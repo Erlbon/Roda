@@ -439,14 +439,14 @@ namespace Roda
             showSpokes();
             showSpokeProgress(part.Id, what + "...");
             var progress = new Progress<double>(p => showSpokePercent(part.Id, $"{what}... {Math.Round(p * 100)} %", p));
-            void onStage(string s) => Dispatcher.BeginInvoke(new Action(() =>
-                showSpokeProgress(part.Id, s == "Downloading" ? what + "..." : DisplayString.Translate(s))));
+            // a Progress, as above: BeginInvoke can put the last stage after the result, and the row then says "Installing..." for good
+            IProgress<string> stage = new Progress<string>(s => showSpokeProgress(part.Id, s == "Downloading" ? what + "..." : DisplayString.Translate(s)));
             try
             {
-                string error = await SpokeManager.Instance.InstallAsync(part, progress, cts.Token, onStage);
+                string error = await SpokeManager.Instance.InstallAsync(part, progress, cts.Token, stage.Report);
                 if (error != null)
                 {
-                    showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
+                    showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error).TrimEnd('.')));
                     return false;
                 }
                 showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} is verified and ready."), part.ShownName));
