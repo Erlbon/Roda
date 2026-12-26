@@ -584,6 +584,7 @@ namespace Roda
             nameof(Settings.FileManager),
             nameof(Settings.EnableDeveloperTools),
             nameof(Settings.KeepDeveloperChannelOn),
+            nameof(Settings.EnableMcpForUsers),   // 1982C: only the person ticks what AI programs may read
             nameof(Settings.AesopFenestraPath),   // a program Roda would start (card 3406)
         };
 
