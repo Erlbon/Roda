@@ -51,6 +51,9 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// <summary>A picture with its style and tiling becomes Windows' picture; works with and without Explorer.</summary>
         public Action<string, string, string> SetBack = WindowsWallpaper.SetBack;
 
+        /// <summary>A picture becomes Windows' picture on every screen, filling it.</summary>
+        public Action<string> SetPicture = WindowsWallpaper.Set;
+
         public Func<bool> Slideshow = WindowsWallpaper.IsSlideshow;
 
         private string _lastSeen;          // Windows' wallpaper as Roda last saw or set it
@@ -145,7 +148,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             KeepBefore(now, tookOver);
             _lastSeen = path;   // before the change, so Windows' own notice of it is not taken for a pick (2039A)
             ShellLogger.Info($"WheelWallpaper: Windows' wallpaper set to {path} (was {now})");
-            WindowsWallpaper.Set(path);
+            SetPicture(path);
 
             if (tookOver)
             {
@@ -332,7 +335,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                 }
                 string now = Chosen();
                 if (_colour && string.IsNullOrEmpty(now)) return;   // no picture in Windows either: nothing was picked
-                bool picked = DayCycle.PickedElsewhere(now, _lastSeen, _w11ppiFolder) && !WheelPictureFiles.IsWheelPicture(now);
+                bool picked = DayCycle.PickedElsewhere(now, _lastSeen, _w11ppiFolder) && !WheelPictureFiles.IsWheelPicture(now) && !_slideSet.Contains(now);   // a slide Roda set is never a pick
                 _lastSeen = now;
                 if (!picked) return;
 

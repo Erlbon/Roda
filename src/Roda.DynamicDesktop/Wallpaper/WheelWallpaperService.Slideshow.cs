@@ -178,28 +178,30 @@ namespace Roda.DynamicDesktop.Wallpaper
             SlidePictures = null;
             if (DrawsItself()) return;
 
-            bool mine = IsShown(Picture());
-            if (mine && IsOn)
+            // A slide is still on the screen when the wheel has no picture to put over it: then the picture from before goes back, and
+            // stays kept for the wheel. Whatever is on the screen then is not one Roda set, so it is never taken for a pick in Windows.
+            if (IsShown(Picture()))
             {
-                Apply(tookOver: false);
+                if (IsOn) Apply(tookOver: false);
+                string now = Picture();
+                if (IsSlide(now) || DayCycle.IsUnder(now, _settings.SlideshowFolder)) PutBackBefore();   // not the first picture, which may be the wheel's own
             }
-            else if (mine)
-            {
-                var (path, style, tile) = DayCycle.ParseBefore(_settings.WallpaperBefore);
-                if (!string.IsNullOrEmpty(path) && File.Exists(path))
-                {
-                    _settings.WallpaperBefore = null;
-                    _lastSeen = path;
-                    ShellLogger.Info($"WheelWallpaper: slideshow off; Windows' wallpaper set back to {path} (style {style}, tile {tile})");
-                    SetBack(path, style, tile);
-                }
-                else
-                {
-                    ShellLogger.Info($"WheelWallpaper: slideshow off; no picture from before to put back, Windows keeps {Picture()}");
-                }
-            }
-            _slideSet.Clear();
+            if (!IsSlide(Picture())) _slideSet.Clear();
             _slideBase = null;
+        }
+
+        private void PutBackBefore()
+        {
+            var (path, style, tile) = DayCycle.ParseBefore(_settings.WallpaperBefore);
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                ShellLogger.Info($"WheelWallpaper: slideshow off; no picture from before to put back, Windows keeps {Picture()}");
+                return;
+            }
+            if (!IsOn) _settings.WallpaperBefore = null;
+            _lastSeen = path;
+            ShellLogger.Info($"WheelWallpaper: slideshow off; Windows' wallpaper set back to {path} (style {style}, tile {tile})");
+            SetBack(path, style, tile);
         }
 
         /// <summary>A picture picked in Windows wins over the slideshow, as over the wheel (2039A).</summary>

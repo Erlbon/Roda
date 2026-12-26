@@ -245,6 +245,7 @@ namespace Roda.Settings.Tests
                         File = Named = path;
                         if (!asShell) Hidden = false;
                     },
+                    SetPicture = path => File = Named = path,
                 };
                 service.Start();
                 return service;
@@ -485,6 +486,39 @@ namespace Roda.Settings.Tests
             {
                 Directory.Delete(folder, recursive: true);
             }
+        }
+
+        // The slideshow ends in favour of the wheel, in either order, with the wheel's picture there or missing: a slide Roda set is never
+        // taken for a pick in Windows, the owner's own picture stays kept, and the screen shows the wheel's picture or else the owner's.
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public async Task Leaving_the_slideshow_for_the_wheel_keeps_the_own_picture_and_takes_no_slide_for_a_pick(bool wheelPicturesThere, bool wheelTickedFirst)
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = wheelTickedFirst, SlideshowFolder = "x" };
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, wheelPicturesThere ? Another : NoSuchPicture, false);
+            using var service = windows.Start(settings, asShell: false);
+            service.Screens = () => 1;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.SetOnScreens = p => windows.File = windows.Named = p[0];
+
+            settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            await service.SlidesChanging;
+            service.CheckPicked();
+            Assert.Equal(RodaSettings.SlideshowType, settings.DesktopBackgroundType);
+
+            if (wheelTickedFirst) settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+            else settings.PickWheel();
+            service.CheckPicked();
+
+            Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+            Assert.True(settings.WheelWallpaper);
+            Assert.Equal(wheelPicturesThere ? Another : Mine, windows.Named);
+            Assert.Equal(Mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);
         }
 
         [Fact]
