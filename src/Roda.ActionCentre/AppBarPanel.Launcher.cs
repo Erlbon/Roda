@@ -8,7 +8,6 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Shapes;
@@ -66,17 +65,13 @@ namespace Roda.ActionCentre
             if (pins.Count > 0)
             {
                 Launcher.Children.Add(GroupHeading("Favourites"));
-                var favourites = new UniformGrid { Columns = AndroidDrawer.Columns(RoomWidth() - 24), VerticalAlignment = VerticalAlignment.Top };
-                for (int i = 0; i < pins.Count; i++) favourites.Children.Add(ProgramTile(pins[i], i, pins.Count));
-                Launcher.Children.Add(favourites);
+                Launcher.Children.Add(TileGrid(pins.Select((p, i) => ProgramTile(p, i, pins.Count))));
             }
             IReadOnlyList<ProgramFolder> folders = _programs.Folders;
             if (folders.Count > 0)
             {
                 Launcher.Children.Add(GroupHeading("Folders"));
-                var grid = new UniformGrid { Columns = AndroidDrawer.Columns(RoomWidth() - 24), VerticalAlignment = VerticalAlignment.Top };
-                foreach (ProgramFolder folder in folders) grid.Children.Add(FolderTile(folder));
-                Launcher.Children.Add(grid);
+                Launcher.Children.Add(TileGrid(folders.Select(FolderTile)));
             }
             IReadOnlyList<PinnedProgram> all = _programs.All;
             if (all.Count > 0)
@@ -101,12 +96,26 @@ namespace Roda.ActionCentre
             return heading;
         }
 
-        private UniformGrid Tiles(IReadOnlyList<PinnedProgram> programs, int favourites)
+        // each row is as high as its longest name needs, so one long name does not spread all the others apart
+        private Grid TileGrid(IEnumerable<Button> tiles)
         {
-            var grid = new UniformGrid { Columns = AndroidDrawer.Columns(RoomWidth() - 24), VerticalAlignment = VerticalAlignment.Top };
-            foreach (PinnedProgram p in programs) grid.Children.Add(ProgramTile(p, -1, favourites));
+            var grid = new Grid { VerticalAlignment = VerticalAlignment.Top };
+            int columns = AndroidDrawer.Columns(RoomWidth() - 24);
+            for (int i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+            foreach (Button tile in tiles)
+            {
+                int n = grid.Children.Count;
+                if (n % columns == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetRow(tile, n / columns);
+                Grid.SetColumn(tile, n % columns);
+                grid.Children.Add(tile);
+            }
             return grid;
         }
+
+        private Grid Tiles(IReadOnlyList<PinnedProgram> programs, int favourites) => TileGrid(programs.Select(p => ProgramTile(p, -1, favourites)));
+
+        private const int NameLines = 3;
 
         private Button ProgramTile(PinnedProgram p, int favourite, int favourites)
         {
@@ -118,7 +127,8 @@ namespace Roda.ActionCentre
             iconBox.Children.Add(icon);
             if (p.IsAndroid) iconBox.Children.Add(AndroidMark(new Thickness(0)));   // 2650A
 
-            Button b = TileButton(iconBox, p.Name, p.Name, "", p);
+            Button b = TileButton(iconBox, p.Name, p.Name, "", p, NameLines);
+            b.VerticalAlignment = VerticalAlignment.Top;
             b.Click += (s, e) =>
             {
                 // 868: Ctrl+Shift+click starts it as administrator, as on Windows' own taskbar
@@ -145,7 +155,8 @@ namespace Roda.ActionCentre
             glyph.Width = glyph.Height = 24;
             iconBox.Children.Add(glyph);
 
-            Button b = TileButton(iconBox, folder.Name, folder.Name, "", folder);
+            Button b = TileButton(iconBox, folder.Name, folder.Name, "", folder, NameLines);
+            b.VerticalAlignment = VerticalAlignment.Top;
             b.Click += (s, e) =>
             {
                 _folder = folder.Name;
