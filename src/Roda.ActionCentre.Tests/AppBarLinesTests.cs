@@ -230,5 +230,20 @@ namespace Roda.ActionCentre.Tests
                 panel.Close();
             });
         }
+
+        [Theory]
+        [InlineData(null, Visibility.Visible)]
+        [InlineData("Android apps are not set up yet.", Visibility.Collapsed)]
+        public void An_empty_Android_room_with_a_problem_says_only_the_problem(string problem, Visibility emptyLine)
+        {
+            OnPanelThread(() =>
+            {
+                AndroidRooms.Current = StandIn.For<IAndroidRoom>(("Apps", Array.Empty<AndroidTile>()), ("Problem", problem));
+                var panel = new AppBarPanel(new Options { Room = PanelRooms.Android });   // never shown
+
+                Assert.Equal(emptyLine, panel.DrawerEmpty.Visibility);
+                panel.Close();
+            });
+        }
     }
 }

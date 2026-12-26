@@ -231,7 +231,8 @@ namespace Roda.ActionCentre
             DrawerEmpty.Text = (_android?.Apps.Count ?? 0) == 0
                 ? "No Android apps yet. Add an app, or drop one here."
                 : "No app matches the search.";
-            DrawerEmpty.Visibility = apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            // a problem line above already says why nothing is here
+            DrawerEmpty.Visibility = apps.Count == 0 && AndroidProblem.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             DrawerToStore.Children.Clear();
             if (apps.Count == 0 && _android != null)
                 DrawerToStore.Children.Add(AndroidButton(_android.Apps.Count == 0 ? "Get apps from F-Droid" : "Look for it in F-Droid", true, () => _android.OpenStore(SearchBox.Text)));
