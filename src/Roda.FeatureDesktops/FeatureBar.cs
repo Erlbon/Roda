@@ -380,6 +380,8 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Set by the host: queues the job the Jobs list's New job form describes; returns an error or null.</summary>
         public Func<Roda.Ai.NewJob, string> JobCreate { get => _jobs.JobCreate; set => _jobs.JobCreate = value; }
+        public Func<Roda.Ai.JobEntry, string> JobContinue { get => _jobs.JobContinue; set => _jobs.JobContinue = value; }
+        public Func<bool> CanContinueJob { get => _jobs.CanContinue; set => _jobs.CanContinue = value; }
 
         /// <summary>Set by the host: Run again for a lost or failed job (2984C).</summary>
         public Action<string> JobRerun { get => _jobs.JobRerun; set => _jobs.JobRerun = value; }
