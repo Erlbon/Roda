@@ -1031,7 +1031,18 @@ namespace Roda.Taskbar
             menu.Items.Add(end);
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
+            // 2596A: the program panel's "Close all N windows" came here; each window gets the same close message as Close, so a program may still ask about saving
+            List<RodaBarEntry> ofProgram = Bars.SelectMany(b => b._entries).Where(e => SameProgram(e, entry)).ToList();
+            if (ofProgram.Count > 1)
+                menu.Items.Add(MenuEntry($"Close all {ofProgram.Count} windows", "IconClose", true, () => { foreach (RodaBarEntry e in ofProgram) RodaBarNative.Close(e.Handle); }));
             Open(menu);
+        }
+
+        private static bool SameProgram(RodaBarEntry a, RodaBarEntry b)
+        {
+            string idA = a.Window?.AppUserModelID, idB = b.Window?.AppUserModelID;
+            if (!string.IsNullOrEmpty(idA) && !string.IsNullOrEmpty(idB)) return string.Equals(idA, idB, StringComparison.OrdinalIgnoreCase);
+            return !string.IsNullOrEmpty(a.ExePath) && string.Equals(a.ExePath, b.ExePath, StringComparison.OrdinalIgnoreCase);
         }
 
         private void AfterMenu(Action action) =>

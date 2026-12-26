@@ -5599,6 +5599,7 @@
   "Alerts ({0})": "Varsler ({0})",
   "CPU is hot: {0} C": "CPU-en er varm: {0} C",
   "CPU is overheating: {0} C": "CPU-en overopphetes: {0} C",
+  "Close all {0} windows": "Lukk alle {0} vinduer",
   "Go to desktop {0}": "Gå til skrivebord {0}",
   "Go to {0}": "Gå til {0}",
   "Not available on this Windows (build {0}) yet": "Ikke tilgjengelig i denne Windows-versjonen (build {0}) ennå",
