@@ -1,0 +1,8 @@
+{
+  "id": "media-apple-music",
+  "name": "Apple Music",
+  "kind": "media",
+  "windows": { "programs": [ "AppleMusic.exe" ], "appIds": [ "AppleInc.AppleMusicWin_nzyj5cx40ttqa" ], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

@@ -27,48 +27,6 @@ using Roda.Common.Fanum;
 
 namespace Roda.FeatureDesktops
 {
-    /// <summary>The AI kind's list: the client profiles of kind "ai" that are apps (a terminal tool's window is found
-    /// from its session instead). Read live, so a profile added in the AI settings counts at once.</summary>
-    public sealed class AiPrograms : IFeatureProgram
-    {
-        public string Kind => FeatureKinds.Ai;
-
-        private static bool IsAiApp(ClientProfile p) =>
-            p != null && !p.Windows.Terminal && string.Equals(p.Kind ?? "ai", FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase);
-
-        public bool Matches(string programPath, string appId)
-        {
-            try { return IsAiApp(AiHub.Profiles.ForWindow(programPath, appId)); }
-            catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI profiles: " + ex.Message); return false; }
-        }
-
-        /// <summary>The AI apps as a list for the wallpaper's installed programs (2302A).</summary>
-        public static IReadOnlyList<KindProgram> List() =>
-            AiHub.Profiles.Profiles.Where(IsAiApp)
-                .Select(p => new KindProgram(FeatureKinds.Ai, p.Name, p.Windows.Programs.ToArray()) { AppIds = p.Windows.AppIds.ToArray() })
-                .ToList();
-    }
-
-    /// <summary>One client of the AI list, by its profile's id, with the files its tray icon comes from when the profile,
-    /// which is about windows, does not name them (4322A).</summary>
-    internal sealed class AiProgram : IFeatureProgram
-    {
-        private readonly string _id;
-        private readonly string[] _iconFiles;
-
-        public AiProgram(string id, params string[] iconFiles)
-        {
-            _id = id;
-            _iconFiles = iconFiles;
-        }
-
-        public string Kind => FeatureKinds.Ai;
-
-        public bool Matches(string programPath, string appId) =>
-            _iconFiles.Contains(System.IO.Path.GetFileName(programPath), StringComparer.OrdinalIgnoreCase)
-            || AiHub.Profiles.Find(_id)?.Matches(programPath, appId) == true;
-    }
-
     /// <summary>2751A: the quota file's reading as the Code bar's strip draws it. Pure, so it is tested.</summary>
     public static class AiQuotaBar
     {
@@ -128,6 +86,7 @@ namespace Roda.FeatureDesktops
         private void BeginAi()
         {
             AiHub.Sessions.Changed += OnAiSessionChanged;
+            AiHub.ProfilesChanged += FillWalls;
             JobQueue.Changed += ShowJobs;   // 4262A: Allow or Deny in the status panel
             SendToAiHook.AiDesktopFront = AiFront;
             // 2751A: the quota file is read again every 30 seconds (and its age drawn again) while a Code bar is up
@@ -143,9 +102,15 @@ namespace Roda.FeatureDesktops
             _quotaTimer.Start();
         }
 
+        private void FillWalls()
+        {
+            foreach (FeatureWallpaper wall in _walls) wall.Fill(WallpaperPrograms(wall.Desktop));
+        }
+
         private void EndAi()
         {
             AiHub.Sessions.Changed -= OnAiSessionChanged;
+            AiHub.ProfilesChanged -= FillWalls;
             JobQueue.Changed -= ShowJobs;
             if (SendToAiHook.AiDesktopFront == AiFront) SendToAiHook.AiDesktopFront = null;
             _quotaTimer?.Stop();
@@ -327,7 +292,7 @@ namespace Roda.FeatureDesktops
             {
                 string path = Native.ProgramPath(w, out uint pid);
                 ClientProfile p = null;
-                try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid)); }
+                try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid), FeatureKinds.Ai); }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI profile of a window: " + ex.Message); }
                 return new AiWindowInfo { Hwnd = w.ToInt64(), Client = p?.Id, ClientName = p?.Name, Title = WinApi.Title(w) };
             }).ToList();

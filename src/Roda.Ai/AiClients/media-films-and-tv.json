@@ -1,0 +1,8 @@
+{
+  "id": "media-films-and-tv",
+  "name": "Films and TV",
+  "kind": "media",
+  "windows": { "programs": [ "Video.UI.exe" ], "appIds": [ "Microsoft.ZuneVideo_8wekyb3d8bbwe" ], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

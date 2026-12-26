@@ -1,0 +1,8 @@
+{
+  "id": "media-jellyfin-media-player",
+  "name": "Jellyfin Media Player",
+  "kind": "media",
+  "windows": { "programs": [ "JellyfinMediaPlayer.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}
