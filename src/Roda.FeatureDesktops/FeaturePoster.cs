@@ -1,7 +1,8 @@
 // Roda addition (new file, 11 Dec 2026). Licensed under the Apache License 2.0.
 // The feature desktops' posters: a picture for each kind behind the wallpaper's name and programs, so a screen with
 // nothing on it yet looks like something (the owner: "They look very boring to start with. The Games desktop had a good
-// idea - a poster graphic"). The games library has the games' own pictures, and one of these until a game is picked.
+// idea - a poster graphic"). The games library has the games' own pictures, and one of these until a game is picked; the
+// web games have no wide pictures of their own, so theirs stays.
 // They are drawn here, as vectors, so they are sharp on every screen, need no picture files and have no one else's rights in them. Drawn once for each kind,
 // frozen and kept: nothing moves, so nothing wakes an idle Roda (W10).
 
@@ -105,8 +106,8 @@ namespace Roda.FeatureDesktops
             return under;
         }
 
-        /// <summary>The poster alone, filling the panel, with the kind's name large in its lower left corner.</summary>
-        public static void Band(Grid band, string kind)
+        /// <summary>The poster alone, filling the panel, with nothing written on it.</summary>
+        public static void Backdrop(Grid band, string kind)
         {
             band.ClipToBounds = true;
             // the poster has its own colours whatever the theme, as the games library has, so the text is always light;
@@ -114,6 +115,13 @@ namespace Roda.FeatureDesktops
             var shade = new LinearGradientBrush(Color.FromArgb(0xb0, 0x05, 0x06, 0x12), Color.FromArgb(0, 0x05, 0x06, 0x12), new Point(0, 1), new Point(0.4, 0.2));
             shade.Freeze();
             band.Children.Add(new Border { Background = shade, IsHitTestVisible = false });
+            band.SizeChanged += (s, e) => band.Background = For(kind, e.NewSize);
+        }
+
+        /// <summary>The poster with the kind's name large in its lower left corner.</summary>
+        public static void Band(Grid band, string kind)
+        {
+            Backdrop(band, kind);
 
             var corner = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
             var rule = new Border { Background = Solid("#E0A040", 1), HorizontalAlignment = HorizontalAlignment.Left };
@@ -132,7 +140,6 @@ namespace Roda.FeatureDesktops
             // sized by the band, so it is whole on a small panel (480 x 320, 1920 x 480) too
             band.SizeChanged += (s, e) =>
             {
-                band.Background = For(kind, e.NewSize);
                 name.FontSize = Math.Clamp(Math.Min(e.NewSize.Height, e.NewSize.Width * 0.6) * 0.17, 24, 120);
                 rule.Width = name.FontSize * 0.9;
                 rule.Height = Math.Max(3, name.FontSize * 0.06);
