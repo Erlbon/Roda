@@ -143,6 +143,7 @@ namespace Roda.MenuBar
             SetTop(box, at.Box.Top);
             AutomationProperties.SetName(box, name);
             IconFrame.MakeFocusable(box, act);
+            box.SetResourceReference(FocusVisualStyleProperty, "RodaKeyFocus");   // the desktop you are on has the accent's border already
             box.Tag = here;
             Paint(box);
             box.MouseEnter += (s, e) => Paint(box);
@@ -383,7 +384,7 @@ namespace Roda.MenuBar
         }
 
         /// <summary>This screen's desktops, each with the windows a picture of it is made of, and the windows of the one shown.</summary>
-        private (List<(DesktopInfo, IReadOnlyList<IntPtr>)>, List<IntPtr>) Read()
+        private (List<(DesktopInfo, IReadOnlyList<IntPtr>)> Desktops, List<IntPtr> Windows) Read()
         {
             if (Own)
             {
@@ -450,14 +451,34 @@ namespace Roda.MenuBar
             CloseOnce();
         }
 
-        private void GoTo(DesktopInfo desktop)
+        private async void GoTo(DesktopInfo desktop)
         {
             if (desktop.IsCurrent) { Dismiss(); return; }
-            bool own = Own;
-            // closed first: a window of this desktop that comes to the front after the switch would call Windows back
+            // it stays in front until the change is made: closed before, Windows gives the keyboard to a window of the desktop left,
+            // which keeps it out of sight
+            _board.IsEnabled = false;
+            _service.Changed -= OnChanged;
+            ScreenDesktops.Changed -= OnChanged;
+            OrClose(() =>
+            {
+                if (Own) ScreenDesktops.Current.Show(desktop.Id, _screen.DeviceName);
+                else _service.Switch(desktop);
+            });
+            await Task.Delay(250);   // as MenuKeyboard.HandOn: Windows finishes the change first
+            OrClose(HandOn);
             CloseOnce();
-            if (own) ScreenDesktops.Current.Show(desktop.Id, _screen.DeviceName);
-            else _service.Switch(desktop);
+        }
+
+        /// <summary>The keyboard goes to the window on top of the desktop now shown, else to one in sight elsewhere, else to the desktop
+        /// itself. A window in sight that has it already keeps it, as after a change of the screen's own desktops.</summary>
+        private void HandOn()
+        {
+            IntPtr front = GetForegroundWindow();
+            if (front != _hwnd && !WindowInterop.IsCloaked(front)) return;
+            IntPtr top = Read().Windows.FirstOrDefault(h => !IsIconic(h));
+            if (top != IntPtr.Zero) { OpenWindows.GoTo(top); return; }
+            IntPtr under = MenuKeyboard.Under(_hwnd);
+            SetForegroundWindow(under != IntPtr.Zero ? under : TheDesktop.Window);
         }
 
         private void Move(IntPtr h, DesktopInfo to)
@@ -493,7 +514,9 @@ namespace Roda.MenuBar
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
 
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr h);
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extraInfo);
