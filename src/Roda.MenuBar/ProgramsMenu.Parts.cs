@@ -165,6 +165,29 @@ namespace Roda.MenuBar
             return rows * TileHeight + 14 + (used > 0 ? UsedHeading : 0) + (editing ? 20 : 0);
         }
 
+        /// <summary>Under the strip less than 200 would be left for the list. WPF gives a menu at most three quarters of the screen's area,
+        /// so one as wide as the screen gets no more than that of its height.</summary>
+        internal static bool IsTooLow(double workWidth, double workHeight, double width, double around, double top) =>
+            top > 0 && Math.Min(workHeight - WorkAreaMargin, 0.75 * workWidth * workHeight / (width + 24) - 16) - around - top < 200;   // 24 and 16: the menu's own edges and shadow
+
+        private bool _topScrolls;
+
+        /// <summary>The strip stands still above the list, or on a screen too low for both scrolls with it.</summary>
+        private void PlaceTop(double width)
+        {
+            _topScrolls = IsTooLow(WorkWidth(), WorkHeight(), width, AroundTheList, _topHeight);
+            Panel place = _topScrolls ? listRows : menuRows;
+            if (topPanel.Parent != place)
+            {
+                KeepFocusOutOf(topPanel);
+                ((Panel)topPanel.Parent).Children.Remove(topPanel);
+                place.Children.Insert(_topScrolls ? 0 : menuRows.Children.IndexOf(resultsScroller), topPanel);
+                double side = _topScrolls ? 4 : 8;   // the list has 4 of its own
+                topPanel.Margin = new Thickness(side, 4, side, 4);
+            }
+            SetMaxHeight();
+        }
+
         private void ShowTop(double width, bool searching)
         {
             int count = _top.Count + (_editing && !IsPE ? 1 : 0);
@@ -197,7 +220,7 @@ namespace Roda.MenuBar
 
         /// <summary>Roda (12 Dec 2026): a row pressed in the open menu has the keyboard; made anew, it is gone, the keyboard
         /// leaves the menu and the menu closes (after a drag in edit mode). The search box takes it first.</summary>
-        private void KeepFocusOutOf(ItemsControl list)
+        private void KeepFocusOutOf(Visual list)
         {
             if (Keyboard.FocusedElement is Visual focused && list.IsAncestorOf(focused)) txtSearch.Focus();
         }
@@ -330,6 +353,7 @@ namespace Roda.MenuBar
             // top takes some of that height, and how much depends on how wide the columns make the menu
             var columns = new List<ProgramsMenuColumn>();
             int guess = maxColumns;
+            _topScrolls = false;   // the columns are packed as for a strip that stands still
             for (int round = 0; round < 2; round++)
             {
                 _topHeight = TopHeightFor(tiles, _used.Count, TopWidthFor(guess, widest), editing);
@@ -339,7 +363,7 @@ namespace Roda.MenuBar
                 guess = Math.Max(1, columns.Count);
             }
             _topHeight = TopHeightFor(tiles, _used.Count, TopWidthFor(guess, widest), editing);
-            SetMaxHeight();
+            PlaceTop(TopWidthFor(guess, widest));
 
             ShowTop(TopWidthFor(guess, widest), searching);
             ShowLeftOut(TopWidthFor(guess, widest));

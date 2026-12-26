@@ -834,6 +834,7 @@ namespace Roda.MenuBar
             if (!(e.NewValue is bool visible) || !visible) return;
             txtSearch.Text = "";
             SetMaxHeight();
+            if (_topScrolls) programsScroller.ScrollToTop();   // the icons come first
             // after the menu has taken the keyboard, so typing right after the Windows key lands in the box
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
             {
@@ -1126,24 +1127,24 @@ namespace Roda.MenuBar
         /// programs.</summary>
         private const int FinerGroupsAbove = 8;
 
-        private void SetMaxHeight()
+        /// <summary>The top row (not in RodaPE), the foot, and on the Install page the filters and the text under them.</summary>
+        private double AroundTheList => (IsPE ? 0 : 44) + 46 + (_installing ? 84 : 0);
+
+        private double WorkHeight()
         {
             try
             {
-                double workHeight = SystemParameters.WorkArea.Height;
-                if (MenuBar?.Screen != null && MenuBar.DpiScale > 0)
-                {
-                    workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
-                }
-                // the top row (not in RodaPE), the foot, and on the Install page the filters and the text under them
-                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - (IsPE ? 0 : 44) - 46 - (_installing ? 84 : 0) -
-                    (string.IsNullOrEmpty(txtSearch.Text) ? _topHeight : 0));
+                return MenuBar?.Screen != null && MenuBar.DpiScale > 0 ? MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale : SystemParameters.WorkArea.Height;
             }
             catch
             {
-                programsScroller.MaxHeight = 700;
+                return 768;
             }
         }
+
+        private void SetMaxHeight() =>
+            programsScroller.MaxHeight = Math.Max(200, WorkHeight() - WorkAreaMargin - AroundTheList -
+                (string.IsNullOrEmpty(txtSearch.Text) && !_topScrolls ? _topHeight : 0));
 
         private double WorkWidth()
         {

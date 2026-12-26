@@ -328,6 +328,7 @@ namespace Roda.MenuBar
             double widest = WorkWidth() - 40;
             int maxColumns = Math.Max(1, (int)(widest / ColumnWidth));
             int guess = maxColumns;
+            _topScrolls = false;
             for (int round = 0; round < 2; round++)
             {
                 _topHeight = TopHeightFor(best.Count, 0, TopWidthFor(guess, widest), false);
@@ -336,7 +337,7 @@ namespace Roda.MenuBar
                 guess = Math.Max(1, _columns.Count);
             }
             _topHeight = TopHeightFor(best.Count, 0, TopWidthFor(guess, widest), false);
-            SetMaxHeight();
+            PlaceTop(TopWidthFor(guess, widest));
 
             topPanel.Visibility = best.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             topPanel.Width = TopWidthFor(guess, widest) - 8;
