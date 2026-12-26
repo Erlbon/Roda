@@ -120,6 +120,7 @@ namespace Roda.Infrastructure.ObjectModel
                 case 1:
                     return AppBarMode.None;
                 case 2:
+                case Settings.WindowBarHidesWhenNeeded:
                     return AppBarMode.AutoHide;
                 default:
                     return AppBarMode.Normal;
