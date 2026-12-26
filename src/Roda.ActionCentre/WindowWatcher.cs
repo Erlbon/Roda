@@ -85,7 +85,7 @@ namespace Roda.ActionCentre
                     ExePath = exe,
                     AppId = string.IsNullOrEmpty(appId) ? null : appId,
                     ProgramName = linux ? LinuxWindows.NameOf(h) : ProgramName(exe, appId, mw),
-                    Icon = linux ? FileIcon(LinuxWindows.IconFileOf(h)) : (object)SafeIcon(mw) ?? FileIcon(exe),
+                    Icon = linux ? LinuxIcon(LinuxWindows.IconFileOf(h)) : (object)SafeIcon(mw) ?? FileIcon(exe),
                     DesktopId = desktops?.DesktopOf(h),                     // 2195A
                     OnEveryDesktop = desktops?.IsOnEveryDesktop(h) ?? false, // 2200A
                 });
@@ -187,6 +187,17 @@ namespace Roda.ActionCentre
                 });
             }
             return null;
+        }
+
+        /// <summary>A Linux window's small icon file, read at once: the search asks for its list a single time, so an icon that came
+        /// later would not show.</summary>
+        private ImageSource LinuxIcon(string file)
+        {
+            if (file == null) return null;
+            if (_fileIcons.TryGetValue(file, out ImageSource icon)) return icon;
+            icon = GetFileIcon(file);
+            if (icon != null) _fileIcons[file] = icon;
+            return icon;
         }
 
         /// <summary>The program file's icon.</summary>

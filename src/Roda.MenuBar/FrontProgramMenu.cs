@@ -32,6 +32,12 @@ namespace Roda.MenuBar
         private readonly int _ownPid = Environment.ProcessId;
         private bool _wanted = true;
         private IntPtr _front;
+        // A window can come to the front before it is visible or has its program's name (WSL's windows), and no event tells of
+        // either: without a name Roda looks again, every half second for five seconds at most.
+        private readonly DispatcherTimer _again = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
+        private const int Looks = 10;
+        private int _looksLeft;
+        private bool _named;
 
         /// <summary>The program's name, or null while no program window is in front on this screen.</summary>
         public string Name { get; private set; }
@@ -48,7 +54,8 @@ namespace Roda.MenuBar
             _menu.Closed += (s, e) => Tick();
             // 2693A (11 Dec 2026): no timer. Windows tells us when the window in front, or its name, changes
             // (ForegroundEvents); it was a look every 400 ms. The first look comes once the bar is built.
-            _handler = Tick;
+            _handler = () => { _looksLeft = Looks; Tick(); };
+            _again.Tick += (s, e) => { _again.Stop(); Tick(); };
             Subscribe();
             ScreenDesktops.Changed += OnDesktopChanged;
             DesktopService.Start().Changed += OnDesktopChanged;
@@ -96,6 +103,7 @@ namespace Roda.MenuBar
             ScreenDesktops.Changed -= OnDesktopChanged;
             DesktopService.Instance.Changed -= OnDesktopChanged;
             Unsubscribe();
+            _again.Stop();
         }
 
         /// <summary>The tick (EnableFrontProgramMenu).</summary>
@@ -103,7 +111,7 @@ namespace Roda.MenuBar
         {
             _wanted = wanted;
             if (wanted) { Subscribe(); Tick(); }
-            else { Unsubscribe(); Set(null, null); }
+            else { Unsubscribe(); _again.Stop(); Set(null, null); }
         }
 
         private void Set(string name, string title)
@@ -128,6 +136,7 @@ namespace Roda.MenuBar
                 if ((int)pid == _ownPid) { ForgetIfGone(); return; }
                 IntPtr top = GetAncestor(fg, 3);   // GA_ROOTOWNER
                 Show(IsProgramWindow(top == IntPtr.Zero ? fg : top) ? (top == IntPtr.Zero ? fg : top) : IntPtr.Zero);
+                if (!_named && _looksLeft-- > 0) _again.Start();
             }
             catch { Show(IntPtr.Zero); }
         }
@@ -137,15 +146,17 @@ namespace Roda.MenuBar
             if (window == IntPtr.Zero || !OnThisScreen(window))
             {
                 _front = window;
+                _named = window != IntPtr.Zero;   // on another screen: that screen's bar names it
                 Set(null, null);
                 return;
             }
             string name = Name;
-            if (window != _front || string.IsNullOrEmpty(name))
+            if (window != _front || !_named)
             {
                 _front = window;
                 name = ProgramNames.Resolve(window, ProgramNames.ExePathOf(window));
-                if (string.IsNullOrWhiteSpace(name)) name = TitleOf(window);
+                _named = !string.IsNullOrWhiteSpace(name);
+                if (!_named) name = TitleOf(window);
             }
             string title = TitleOf(window);
             Set(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), string.IsNullOrEmpty(title) ? null : title);

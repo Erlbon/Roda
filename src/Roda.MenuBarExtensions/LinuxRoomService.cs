@@ -138,7 +138,7 @@ namespace Roda.MenuBarExtensions
             using (installer)
                 while (!installer.HasExited && !HasSystem()) await Task.Delay(2000);
             _installing = false;
-            _needsRestart = !HasSystem() && Restarts.Pending();
+            _needsRestart = !HasSystem() && WslFolderExists() && Restarts.Pending();   // without the folder the download failed, and the restart is another program's
             ShellLogger.Info($"Linux room: Windows' installer is done; a Linux system: {HasSystem()}, Windows must restart: {_needsRestart}");
             Refresh();
         }

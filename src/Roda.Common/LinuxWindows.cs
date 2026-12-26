@@ -1,5 +1,6 @@
 // Roda addition (26 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.IO;
 using System.Linq;
 using Roda.Interop;
 
@@ -19,8 +20,14 @@ namespace Roda.Common
         /// <summary>"gedit (Ubuntu)"; null while the window has no name yet.</summary>
         public static string NameOf(IntPtr window) => WindowInterop.GetAppUserModelText(window, 4);
 
-        /// <summary>The .ico file WSL made of the program's icon.</summary>
-        public static string IconFileOf(IntPtr window) => WindowInterop.GetAppUserModelText(window, 3);
+        /// <summary>The .ico file WSL made of the program's icon; null when the window names none.</summary>
+        public static string IconFileOf(IntPtr window) => LocalIcon(WindowInterop.GetAppUserModelText(window, 3));
+
+        /// <summary>The window itself says where its icon is, so only an icon file on this PC is opened: a path to another computer
+        /// would send the user's sign-in there.</summary>
+        public static string LocalIcon(string file) =>
+            file != null && file.Length > 3 && char.IsAsciiLetter(file[0]) && file[1] == ':' && file[2] == Path.DirectorySeparatorChar
+            && file.EndsWith(".ico", StringComparison.OrdinalIgnoreCase) ? file : null;
 
         public static bool AnyOpen() => WindowInterop.FindTaskbarWindows().Any(h => Is(WindowInterop.GetWindowProcessImagePath(h)));
     }
