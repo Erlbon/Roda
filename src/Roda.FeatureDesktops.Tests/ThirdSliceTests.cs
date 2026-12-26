@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
@@ -48,6 +49,26 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(2, found.Count);
             Assert.Equal(@"C:\Ai\no-such-ai.exe", found[0].Path);
             Assert.Equal("Claude_pzs8sxrjxfjjc!Claude", found[1].AppUserModelId);
+        }
+
+        [Fact]
+        public void A_site_app_is_found_by_its_shortcut_and_started_from_it() // 1962A
+        {
+            var ci = System.StringComparer.OrdinalIgnoreCase;
+            var none = new System.Collections.Generic.Dictionary<string, string>(ci);
+            var siteLinks = new System.Collections.Generic.Dictionary<string, string>(ci) { ["agimnkijcaahngcdmfeangaknmldooml"] = @"C:\Start\YouTube.lnk" };
+            var found = ProgramFinder.Find(KindPrograms.Media.Where(p => p.Sites.Count > 0), none, none, siteLinks);
+            Assert.Equal("YouTube", Assert.Single(found).Program.Name);
+            Assert.Equal(@"C:\Start\YouTube.lnk", found[0].ShellName);
+        }
+
+        [Fact]
+        public void A_site_app_that_Edge_made_a_Windows_package_of_is_found_and_started_by_its_id() // 1962A
+        {
+            var none = new System.Collections.Generic.Dictionary<string, string>();
+            var packages = new System.Collections.Generic.Dictionary<string, string> { ["Claude_pzs8sxrjxfjjc"] = "Claude", ["www.youtube.com-54E21B02_pd8mbgmqs65xy"] = "App" };
+            var found = ProgramFinder.Find(new[] { new KindProgram(FeatureKinds.Media, "YouTube") { Sites = new[] { "https://www.youtube.com/?feature=ytca" } } }, none, packages);
+            Assert.Equal("www.youtube.com-54E21B02_pd8mbgmqs65xy!App", Assert.Single(found).AppUserModelId);
         }
 
         [Fact]

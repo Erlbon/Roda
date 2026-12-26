@@ -42,7 +42,8 @@ namespace Roda.Ai
         /// <summary>App ids of Store apps or site apps, or a package family name ("Claude_pzs8sxrjxfjjc").</summary>
         [JsonPropertyName("appIds")] public List<string> AppIds { get; set; } = new List<string>();
 
-        /// <summary>Web addresses a site app of the client opens ("gemini.google.com").</summary>
+        /// <summary>Web addresses a site app of the client opens ("gemini.google.com"): a window of that site installed as an app
+        /// from Edge or Chrome, or made a web app in Roda, belongs to the client (1975B).</summary>
         [JsonPropertyName("sites")] public List<string> Sites { get; set; } = new List<string>();
 
         /// <summary>True for a tool that runs inside a terminal: its window is the terminal's, found from the state
@@ -156,7 +157,7 @@ namespace Roda.Ai
                     // a package family name matches every app of the package ("Claude_pzs8sxrjxfjjc!Claude")
                     if (!id.Contains('!') && appId.StartsWith(id + "!", StringComparison.OrdinalIgnoreCase)) return true;
                 }
-            return false;
+            return Roda.Common.SiteApps.Matches(appId, Windows.Sites);
         }
     }
 }

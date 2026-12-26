@@ -1,7 +1,7 @@
 // Roda addition (new file, 7 Dec 2026, 2150B). Licensed under the Apache License 2.0.
 // The ready-made Media list, still the one the Media kind uses. The client profiles (Roda.Ai.ClientProfile) have a kind
 // "media", but each entry here has not been moved onto a profile file yet. First draft of the fixed list: media-list-draft.md, outside the repo (the owner: "it will only be
-// a first draft"). Site apps (1962A) need the window's app id and come with the profiles.
+// a first draft"). Site apps (1962A) are known by the address they were made from (Roda.Common.SiteApps).
 
 using System;
 using System.Collections.Generic;
@@ -25,10 +25,15 @@ namespace Roda.FeatureDesktops
         public IReadOnlyList<string> Files { get; }
         public IReadOnlyList<string> AppIds { get; init; } = Array.Empty<string>();
 
+        /// <summary>The addresses a site app of this program can have been made from (SiteApps): the web app manifest's id,
+        /// else its start address, else the page it was installed from.</summary>
+        public IReadOnlyList<string> Sites { get; init; } = Array.Empty<string>();
+
         public bool Matches(string programPath, string appId)
         {
             string file = string.IsNullOrEmpty(programPath) ? null : Path.GetFileName(programPath);
             if (file != null && Files.Any(f => f.Equals(file, StringComparison.OrdinalIgnoreCase))) return true;
+            if (SiteApps.Matches(appId, Sites)) return true;
             if (!string.IsNullOrEmpty(appId))
                 foreach (string id in AppIds)
                     if (appId.Equals(id, StringComparison.OrdinalIgnoreCase)
@@ -67,6 +72,11 @@ namespace Roda.FeatureDesktops
             new KindProgram(FeatureKinds.Media, "Kodi", "kodi.exe"),
             new KindProgram(FeatureKinds.Media, "IPTV Smarters Pro", "IPTVSmartersPro.exe"),
             new KindProgram(FeatureKinds.Media, "IPTV Expert") { AppIds = new[] { "30317JulienVermet.IPTVExpertPlayer-Smart4K_fm5hvxqdz8pr8" } },
+            // streaming sites as site apps (1962A); the addresses are each site's web app manifest read on 26 Dec 2026
+            new KindProgram(FeatureKinds.Media, "YouTube") { Sites = new[] { "https://www.youtube.com/?feature=ytca" } },   // manifest: no id, start_url "/?feature=ytca"
+            new KindProgram(FeatureKinds.Media, "NRK TV") { Sites = new[] { "https://tv.nrk.no/?utm_source=web_app_manifest" } },   // manifest: no id, start_url "/?utm_source=web_app_manifest"
+            // no manifest found on the page: the browser then takes the page it was installed from. Assumed: the front page and the page after sign-in (not read from any installed copy)
+            new KindProgram(FeatureKinds.Media, "Netflix") { Sites = new[] { "https://www.netflix.com/", "https://www.netflix.com/browse" } },
         };
 
         /// <summary>The programs of every kind that has a list today.</summary>
