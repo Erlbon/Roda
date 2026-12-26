@@ -407,24 +407,24 @@ namespace Roda.ActionCentre
         // 14 Dec 2026 (the owner: "'connected by wifi' is something that should be an icon description"): the phone's
         // name with a Wi-Fi or USB icon after it, the status line in its tooltip. 18 Dec 2026 (option A on the decision
         // page "Roda: the docked phone screen"): the Screen · Apps switch shares the line, which gives the docked screen
-        // a row of height; a long name is cut with an ellipsis, the icon going with it
+        // a row of height. 26 Dec 2026: with Backup the switch leaves a long name no room, so the switch then goes under
+        // it; a name wider than the whole line breaks between words, and is never cut
         private FrameworkElement NameAndSwitch()
         {
             TextBlock title = PhoneTitle(_phone.PhoneName ?? Text("Your phone"));
-            title.TextTrimming = TextTrimming.CharacterEllipsis;
             title.VerticalAlignment = VerticalAlignment.Center;
+            title.Margin = new Thickness(0, 0, 8, 4);
             var link = new Border { Background = Brushes.Transparent, Margin = new Thickness(8, 0, 0, 0),
                                     Child = Glyph(_phone.Wireless ? "IconPhoneWifi" : "IconPhoneUsb", "RodaBarMuted"), ToolTip = _phone.Status };
             System.Windows.Automation.AutomationProperties.SetName(link, _phone.Status ?? "");
             title.Inlines.Add(new InlineUIContainer(link) { BaselineAlignment = BaselineAlignment.Center });
 
             DecoBorder switcher = SwitchBox();
-            switcher.Margin = new Thickness(8, 0, 0, 0);
+            switcher.Margin = new Thickness(0, 0, 0, 4);
             switcher.VerticalAlignment = VerticalAlignment.Center;
-            DockPanel.SetDock(switcher, Dock.Right);
-            var row = new DockPanel();
-            row.Children.Add(switcher);
+            var row = new WrapPanel();
             row.Children.Add(title);
+            row.Children.Add(switcher);
             return row;
         }
 
