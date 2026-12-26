@@ -53,6 +53,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Another_account_moved_Roda_away_only_when_nothing_but_homes_and_machines_is_left()
+        {
+            string old = Temp("old"), here = Temp("here");
+            Directory.CreateDirectory(Path.Combine(old, "Home", "me"));
+            Directory.CreateDirectory(Path.Combine(old, "Machines", "Box"));
+            Assert.Equal(old, RodaFolder.MovedAwayFrom(old, here));
+            Assert.Equal(old + "gone", RodaFolder.MovedAwayFrom(old + "gone", here));   // all of it moved
+            Assert.Null(RodaFolder.MovedAwayFrom(old, old));
+            Assert.Null(RodaFolder.MovedAwayFrom(null, here));
+            string away = Enumerable.Range('D', 23).Select(c => (char)c + ":" + Path.DirectorySeparatorChar).First(d => !Directory.Exists(d));
+            Assert.Null(RodaFolder.MovedAwayFrom(away + "Roda", here));   // the drive is only unplugged
+            Directory.CreateDirectory(Path.Combine(old, "System"));
+            Assert.Null(RodaFolder.MovedAwayFrom(old, here));   // a Roda of its own stands there
+        }
+
+        [Fact]
         public void The_old_small_files_move_into_Home_one_by_one_and_one_in_use_stays()
         {
             string old = Temp("Local"), home = Temp("Home");
