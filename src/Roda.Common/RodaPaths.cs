@@ -55,11 +55,11 @@ namespace Roda.Common
 
         public static string OldStacksConfigFile => Path.Combine(RoamingAppData, "CairoStacksConfig.xml");
 
-        /// <summary>The Roda folder this account's Home was fetched from in this run (another account had moved Roda away), or null.</summary>
-        public static string HomeFetchedFrom { get; private set; }
+        /// <summary>The Roda folder another account moved Roda away from since this account last ran it, or null.</summary>
+        public static string MovedAwayFrom { get; private set; }
 
-        /// <summary>Once per run. A Home left behind when another account moved Roda's folder comes first. 2775A: a Roda that runs from its folder's System moves %LOCALAPPDATA%\Roda and
-        /// %APPDATA%\Roda into Home\&lt;account&gt; while Home has no settings yet (W11PPI's info-stamp.json and Spoke-Ego's
+        /// <summary>Once per run. A Home left on the old drive when another account moved Roda's folder comes first. 2775A: a Roda
+        /// that runs from its folder's System moves %LOCALAPPDATA%\Roda and %APPDATA%\Roda into Home\&lt;account&gt; while Home has no settings yet (W11PPI's info-stamp.json and Spoke-Ego's
         /// vault stay: their own programs read them there; and the quarantine, which is on the drive its things came from).
         /// Then, when there are still no settings and %LOCALAPPDATA%\Cairo Desktop has some, they are copied over. Never throws.</summary>
         public static void MigrateDataFolderOnce()
@@ -76,11 +76,11 @@ namespace Roda.Common
 #if !RODAPE
                     if (Roda.Places.RodaFolder.DataOverride == null && Roda.Places.RodaFolder.FromProgram != null)
                     {
+                        MovedAwayFrom = Roda.Places.RodaFolder.MovedAwayFrom(Roda.Places.RodaFolder.Chosen, Roda.Places.RodaFolder.Root);
                         Roda.Places.RodaFolder.EnsureHome();
                         if (!File.Exists(newSettings))
                         {
-                            HomeFetchedFrom = Roda.Places.RodaFolder.LeftBehindIn(Roda.Places.RodaFolder.Chosen, Roda.Places.RodaFolder.Root, Environment.UserName);
-                            if (HomeFetchedFrom != null) MoveInto(Path.Combine(HomeFetchedFrom, Roda.Places.RodaFolder.HomeName, Environment.UserName), newFolder);
+                            if (MovedAwayFrom != null) MoveInto(Path.Combine(MovedAwayFrom, Roda.Places.RodaFolder.HomeName, Environment.UserName), newFolder);
                             MoveInto(Roda.Places.RodaFolder.OldLocalData, newFolder, "info-stamp.json", "Spoke-Ego", "Quarantine");
                             MoveInto(Roda.Places.RodaFolder.OldRoamingData, newFolder);
                         }

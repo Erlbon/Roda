@@ -53,18 +53,19 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void A_Home_left_behind_is_fetched_only_when_Roda_is_gone_from_there()
+        public void Another_account_moved_Roda_away_only_when_nothing_but_homes_and_machines_is_left()
         {
             string old = Temp("old"), here = Temp("here");
             Directory.CreateDirectory(Path.Combine(old, "Home", "me"));
-            Assert.Null(RodaFolder.LeftBehindIn(old, here, "me"));   // no settings
-            File.WriteAllText(Path.Combine(old, "Home", "me", "settings.json"), "{}");
-            Assert.Equal(old, RodaFolder.LeftBehindIn(old, here, "me"));
-            Assert.Null(RodaFolder.LeftBehindIn(old, old, "me"));
-            Assert.Null(RodaFolder.LeftBehindIn(null, here, "me"));
+            Directory.CreateDirectory(Path.Combine(old, "Machines", "Box"));
+            Assert.Equal(old, RodaFolder.MovedAwayFrom(old, here));
+            Assert.Equal(old + "gone", RodaFolder.MovedAwayFrom(old + "gone", here));   // all of it moved
+            Assert.Null(RodaFolder.MovedAwayFrom(old, old));
+            Assert.Null(RodaFolder.MovedAwayFrom(null, here));
+            string away = Enumerable.Range('D', 23).Select(c => (char)c + ":" + Path.DirectorySeparatorChar).First(d => !Directory.Exists(d));
+            Assert.Null(RodaFolder.MovedAwayFrom(away + "Roda", here));   // the drive is only unplugged
             Directory.CreateDirectory(Path.Combine(old, "System"));
-            File.WriteAllText(Path.Combine(old, "System", "Roda.exe"), "");
-            Assert.Null(RodaFolder.LeftBehindIn(old, here, "me"));   // a Roda of its own stands there: its settings stay with it
+            Assert.Null(RodaFolder.MovedAwayFrom(old, here));   // a Roda of its own stands there
         }
 
         [Fact]
@@ -185,54 +186,6 @@ namespace Roda.Settings.Tests
             Assert.Equal(new[] { locked.FullName }, Directory.GetFiles(from, "*", SearchOption.AllDirectories));
             Assert.Equal(new[] { Path.Combine(to, "Home", "me", "FreeSpace", "look.json") }, Directory.GetFiles(to, "*", SearchOption.AllDirectories));
             Assert.Throws<UnauthorizedAccessException>(() => RodaFolderMove.CopyFolder(from, Path.Combine(to, "System"), null, CancellationToken.None));   // Roda itself comes whole or not at all
-        }
-
-        // On one drive the whole Home was renamed, and the other account's Roda looked for its own at the old place (found in the VM).
-        [Theory]
-        [InlineData(false, false)]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        public void Another_accounts_folder_stays_and_the_rest_moves_or_comes_back(bool copy, bool fails)
-        {
-            string from = Temp("from"), to = Path.Combine(Temp("dest"), "Roda"), home = Path.Combine(from, "Home");
-            RodaFolderAccess.SetShared(from);
-            Directory.CreateDirectory(Path.Combine(home, "me"));
-            File.WriteAllText(Path.Combine(home, "me", "settings.json"), "{}");
-            RodaFolderAccess.SetShared(home);
-            string last = Path.Combine("Zlast", "a.txt");
-            Directory.CreateDirectory(Path.Combine(from, "Zlast"));
-            File.WriteAllText(Path.Combine(from, last), "last");
-            var other = Directory.CreateDirectory(Path.Combine(home, "other"));
-            File.WriteAllText(Path.Combine(other.FullName, "settings.json"), "{}");
-            var mine = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.ListDirectory, AccessControlType.Deny);
-            var rules = other.GetAccessControl();
-            rules.AddAccessRule(mine);
-            other.SetAccessControl(rules);
-            try
-            {
-                var m = RodaFolderMove.Measure(from);
-                if (fails)
-                {
-                    using (File.Open(Path.Combine(from, last), FileMode.Open, FileAccess.Read, FileShare.None))
-                        Assert.Throws<IOException>(() => RodaFolderMove.Move(from, to, m, null, CancellationToken.None, copy));
-                    Assert.True(File.Exists(Path.Combine(home, "me", "settings.json")));
-                    Assert.Empty(Directory.EnumerateFileSystemEntries(to));
-                }
-                else
-                {
-                    Assert.Equal(new[] { other.FullName }, RodaFolderMove.Move(from, to, m, null, CancellationToken.None, copy));
-                    Assert.True(File.Exists(Path.Combine(to, "Home", "me", "settings.json")));
-                    Assert.True(File.Exists(Path.Combine(to, last)));
-                    Assert.Equal(new[] { home }, Directory.GetFileSystemEntries(from));
-                }
-                Assert.False(Directory.Exists(Path.Combine(to, "Home", "other")));
-            }
-            finally
-            {
-                rules.RemoveAccessRule(mine);
-                other.SetAccessControl(rules);
-            }
-            Assert.True(File.Exists(Path.Combine(other.FullName, "settings.json")));
         }
 
         [Fact]

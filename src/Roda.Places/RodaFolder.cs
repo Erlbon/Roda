@@ -105,12 +105,15 @@ namespace Roda.Places
             return true;
         }
 
-        /// <summary>The Roda folder an account's note still names after another account moved Roda away: its Home stayed there.
-        /// Null when Roda is still in that folder (a copy of its own), or the account has no settings there.</summary>
-        public static string? LeftBehindIn(string? noted, string here, string account) =>
-            noted != null && !string.Equals(noted, here, StringComparison.OrdinalIgnoreCase)
-            && !File.Exists(Path.Combine(noted, SystemName, "Roda.exe"))
-            && File.Exists(Path.Combine(noted, HomeName, account, "settings.json")) ? noted : null;
+        /// <summary>The Roda folder this account's note names (<paramref name="noted"/>), when another account has moved Roda from there
+        /// to <paramref name="here"/>: nothing is left, or, after a move to another drive, only accounts' own homes and machines. Else null.</summary>
+        public static string? MovedAwayFrom(string? noted, string here)
+        {
+            if (noted == null || string.Equals(noted, here, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(Path.GetPathRoot(noted))) return null;
+            bool more = Directory.Exists(noted) && Directory.EnumerateFileSystemEntries(noted)
+                .Any(e => !Path.GetFileName(e).Equals(HomeName, StringComparison.OrdinalIgnoreCase) && !Path.GetFileName(e).Equals("Machines", StringComparison.OrdinalIgnoreCase));
+            return more ? null : noted;
+        }
 
         /// <summary>The Roda folder: Roda itself, the accounts' homes, machines, QEMU, drivers, Android, parts.</summary>
         public static string Root => RootOverride ?? FromProgram ?? Chosen ?? DefaultRoot;

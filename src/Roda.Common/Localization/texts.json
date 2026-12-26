@@ -5544,6 +5544,7 @@
   "Copying Roda to {0}: {1} of {2}...": "Kopierer Roda til {0}: {1} av {2}...",
   "Pick any folder on any drive. Roda moves everything in its folder there and starts again.": "Velg en hvilken som helst mappe på en hvilken som helst disk. Roda flytter alt i mappen sin dit og starter på nytt.",
   "Not moved: a machine is running. Shut it down first, then try again.": "Ikke flyttet: en maskin kjører. Slå den av først, og prøv igjen.",
+  "Another account's folders move along: {0}.": "Mappene til en annen konto flyttes med: {0}.",
   "Another account's folders stay in {0}: {1}.": "Mappene til en annen konto blir liggende i {0}: {1}.",
   "Looking at what is in {0}...": "Ser hva som ligger i {0} ...",
   "Moving to {0}...": "Flytter til {0} ...",
