@@ -68,6 +68,7 @@ namespace Roda.MenuBarExtensions
             _coalesce = null;
             _ledTick?.Stop();
             _ledTick = null;
+            PutLedsOut();
             if (_svc != null)
             {
                 _svc.Changed -= Service_Changed;
@@ -139,7 +140,11 @@ namespace Roda.MenuBarExtensions
         /// 2026: held steadily lit, a line in use never moved).</summary>
         private void LedTick_Tick(object sender, EventArgs e)
         {
-            if (wiredIcon.Visibility != Visibility.Visible || _ledLink == null) return;
+            if (wiredIcon.Visibility != Visibility.Visible || _ledLink == null)
+            {
+                PutLedsOut();
+                return;
+            }
             try
             {
                 var stats = _ledLink.GetIPStatistics();
@@ -155,7 +160,13 @@ namespace Roda.MenuBarExtensions
 
         private static void Pulse(UIElement led, bool lit)
         {
-            if (led.HasAnimatedProperties != lit) led.BeginAnimation(OpacityProperty, lit ? Roda.ActionCentre.PanelWindow.SlowBlink : null);
+            if (led.HasAnimatedProperties != lit) Roda.Common.EndlessAnimation.Run(led, OpacityProperty, lit ? Roda.ActionCentre.PanelWindow.SlowBlink : null);
+        }
+
+        private void PutLedsOut()
+        {
+            Pulse(ledSent, false);
+            Pulse(ledReceived, false);
         }
 
         private WiredLink WorkingWired => _wired.Count > 0 && _wired[0].Working ? _wired[0] : null;

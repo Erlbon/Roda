@@ -48,6 +48,43 @@ namespace Roda.Settings.Tests
             return pixel[3];
         }
 
+        /// <summary>2698A: an idle Roda drew 20 times a second for a blink that was over.</summary>
+        [Fact]
+        public void A_blink_that_was_taken_off_draws_no_more() => OnSta(() =>
+        {
+            int drawings = 0;
+            var light = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
+            using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("", 40, 40) { WindowStyle = unchecked((int)0x80000000) }) { RootVisual = light };   // a popup that is never shown
+            Dispatcher.CurrentDispatcher.Hooks.OperationCompleted += (s, e) => { if (e.Operation.Priority == DispatcherPriority.Render) drawings++; };
+            int InASecond()
+            {
+                Wait(300);
+                drawings = 0;
+                Wait(1000);
+                return drawings;
+            }
+
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(1)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+            object clock = null;
+            blink.CurrentTimeInvalidated += (s, e) => clock = s;   // held, so that a garbage collection does not end it for us
+            Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, blink);
+            int on = InASecond();
+            Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, null);
+            int off = InASecond();
+            Assert.True(on > 5 && off <= 1, $"{on} while it blinked, {off} after");
+            Assert.Equal(1.0, light.Opacity);
+            GC.KeepAlive(clock);
+        });
+
+        private static void Wait(int ms)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+            timer.Tick += (s, e) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+
         [Fact]
         public void The_sweep_goes_clockwise_from_three_oclock() => OnSta(() =>
         {
