@@ -9090,6 +9090,7 @@
   "Snipping Tool|full|": "keep",
   "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages": "keep",
   "Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon": "keep",
+  "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList": "keep",
   "Spotify": "keep",
   "Sticky Notes|full|": "keep",
   "Sublime Text|contains|": "keep",
