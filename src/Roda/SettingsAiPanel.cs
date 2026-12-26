@@ -82,6 +82,10 @@ namespace Roda
             pnlAi.Children.Add(Note("To send a screen grab, use \"Send to AI\" on the camera menu, or press Shift+Print Screen. To send a file, right-click it in Files or on the desktop and choose \"Send to AI\". It goes to the AI window you used last. To pick another window, hold Shift. Roda pastes the picture into an app. In a terminal tool, Roda types the path of the file, and saves a picture first in the folder below. Roda never presses Enter."));
             pnlAi.Children.Add(PicturesRows());
 
+            // ---- Let AI programs read this PC (1982C) ----
+            pnlAi.Children.Add(new TextBlock { Text = "Let AI programs read this PC", Style = GroupHeader });
+            pnlAi.Children.Add(McpRows());
+
             // ---- Client profiles ----
             pnlAi.Children.Add(new TextBlock { Text = "Client profiles", Style = GroupHeader });
             pnlAi.Children.Add(Note("One small file per client says how Roda recognises its windows, what it takes and how it reports its state. Your own profiles go in your profiles folder; one with the same id replaces Roda's."));
@@ -215,6 +219,65 @@ namespace Roda
                 ShellLogger.Warning($"AI settings: could not write {file}: {ex.Message}");
                 RodaMessage.Show(AutoTranslate.Text($"Roda could not write {file}:\n{ex.Message}"), p.Name, RodaMessageImage.Warning);
             }
+        }
+
+        // ---- Roda's read-only MCP server (1982C) ----
+
+        private UIElement McpRows()
+        {
+            var box = new StackPanel { Orientation = Orientation.Vertical };
+            var tick = new CheckBox
+            {
+                Content = "Let AI programs that I start read what Roda shows, and nothing else",
+                IsChecked = _settings.EnableMcpForUsers,
+                Margin = new Thickness(5, 2, 5, 2),
+            };
+            tick.Checked += (s, e) => _settings.EnableMcpForUsers = true;
+            tick.Unchecked += (s, e) => _settings.EnableMcpForUsers = false;
+            box.Children.Add(tick);
+            box.Children.Add(Note("A program that you start, under this Windows account on this PC, can then read: the titles and program names of your open windows, your screens, the alerts in the status panel, the hardware readings of the info stamp, and what is playing. It can change nothing. Roda gives it no clipboard, no text from inside windows, no files, no list of accounts, no passwords or keys and no mail. A window title, an alert or a track name can still hold a name.", 20));
+            var warning = Note("Take care: a window title can hold something private, such as the name of a document, a web page or a person. An alert can hold a message or the subject of a mail. What a program reads may be sent on to the AI service it belongs to. Take the tick away and every program is cut off at once.", 20);
+            warning.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
+            box.Children.Add(warning);
+            if (Environment.IsPrivilegedProcess)
+                box.Children.Add(Note("Roda runs as administrator now, so only a program that runs as administrator too can read.", 20));
+            box.Children.Add(Note("To connect a program, paste its line into it. The line starts this Roda.exe as a small helper that asks the running Roda. It opens no port, and it reads nothing when Roda is not running or the tick is off.", 20));
+
+            string exe = RodaExe;
+            string claudeCode = $"claude mcp add --scope user roda -- \"{exe}\" --mcp";
+            string claudeDesktop = System.Text.Json.JsonSerializer.Serialize(
+                new { mcpServers = new { roda = new { command = exe, args = new[] { "--mcp" } } } },
+                new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            box.Children.Add(McpLine("Claude Code, in a terminal:", claudeCode, "Copy the line for Claude Code"));
+            box.Children.Add(McpLine("Claude Desktop, in the \"mcpServers\" part of its configuration file:", claudeDesktop, "Copy the lines for Claude Desktop"));
+            return box;
+        }
+
+        private static UIElement McpLine(string label, string text, string copyLabel)
+        {
+            var row = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(20, 4, 0, 4) };
+            var lines = new TextBox
+            {
+                Text = text,
+                IsReadOnly = true,
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = RodaFonts.SmallSize,
+                TextWrapping = TextWrapping.NoWrap,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Width = double.NaN, MaxWidth = 560,   // the page's own TextBox style is 200 wide: too narrow for a command line
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 2, 5, 2),
+            };
+            TextBlock caption = Note(label, 0);
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(lines, caption);
+            row.Children.Add(caption);
+            row.Children.Add(lines);
+            row.Children.Add(SmallButton(copyLabel, (s, e) =>
+            {
+                if (!Roda.Common.ClipboardWrite.TrySetText(text))
+                    ShellLogger.Warning("AI settings: could not copy because the clipboard stayed busy.");
+            }));
+            return row;
         }
 
         // ---- the pictures folder (2136C) ----
