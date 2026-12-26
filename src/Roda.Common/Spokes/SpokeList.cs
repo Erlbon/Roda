@@ -112,6 +112,10 @@ namespace Roda.Common.Spokes
 
         /// <summary>True for a part whose one fixed file and its SHA-256 are in the list itself.</summary>
         public bool IsPinned => Sha256 != null;
+
+        /// <summary>A fixed file that is the part itself, copied as it is; a fixed zip is unpacked, and holds
+        /// <see cref="Check"/>.</summary>
+        public bool IsOneFile => IsPinned && ReleaseRules.PinnedName(Download) == Check;
     }
 
     /// <summary>The folders a part's "folder" and "data" may name, one root per kind of place.</summary>
@@ -253,7 +257,7 @@ namespace Roda.Common.Spokes
             if (e.IsPinned)
             {
                 if (e.Setup != null || e.Asset != null || !Sha256Rx.IsMatch(e.Sha256) || UpdateRules.ParseVersion(e.PinnedVersion) == null) return null;
-                if (ReleaseRules.PinnedName(e.Download) != e.Check) return null;
+                if (!e.IsOneFile && ReleaseRules.PinnedName(e.Download)?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) != true) return null;
             }
             else if (e.PinnedVersion != null) return null;
             else if (e.Download != null)

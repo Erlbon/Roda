@@ -1,0 +1,350 @@
+// Roda addition (26 Dec 2026, cards 4342B-4349B). Licensed under the Apache License 2.0. What the deck does: its own
+// player (Fruor) or, when that is not playing, whatever else plays in the Media room. One deck for the whole Roda, so it
+// plays on when it is folded away or drawn again. Everything here runs on the UI thread.
+#if !RODAPE
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using ManagedShell.Common.Logging;
+using Roda.Common;
+
+namespace Roda.FeatureDesktops.Deck
+{
+    public sealed class DeckController : IDisposable
+    {
+        public const string VlcPart = "vlc";
+        private static readonly HttpClient Web = new HttpClient { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 20_000_000 };
+
+        private readonly Dispatcher _ui;
+        private readonly FruorClient _player = new FruorClient();
+        private IReadOnlyList<DeckItem> _list = Array.Empty<DeckItem>();   // what the player was last given
+        private DialBand _listBand;
+        private List<DeckItem> _channels = new List<DeckItem>();
+        private string _channelsRead;
+
+        private static string Folder => Path.Combine(Roda.Places.RodaFolder.Root, "Deck");
+        private static string MemoryFile => Path.Combine(Folder, "deck.json");
+
+        public DeckController(Dispatcher ui)
+        {
+            _ui = ui;
+            try { Memory = DeckMemory.Load(MemoryFile); }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning("Deck: what it remembered could not be read, so it starts empty: " + ex.Message);
+                Memory = new DeckMemory();
+            }
+            _player.State += state => _ui.BeginInvoke(new Action(() => OnState(state)));
+            _player.Error += text => _ui.BeginInvoke(new Action(() => { Problem = text; Changed?.Invoke(); }));
+        }
+
+        public DeckMemory Memory { get; }
+        public FruorState State { get; private set; } = FruorState.Idle;
+
+        /// <summary>The other player shown while the deck's own is not under way, if any.</summary>
+        public MediaSession Other => Listen?.Invoke();
+
+        public Func<MediaSession> Listen { get; set; }
+
+        /// <summary>The last thing that went wrong, shown on the glass until something else is pressed.</summary>
+        public string Problem { get; private set; }
+
+        /// <summary>Something on the face is different now.</summary>
+        public event Action Changed;
+
+        /// <summary>The deck's own player started to play (2155A: the others on the screen are paused).</summary>
+        public event Action Started;
+
+        /// <summary>A film's picture came up: its window takes the room's large place.</summary>
+        public event Action<int> PictureShown;
+
+        /// <summary>A command for another player: its app id, what, and for winding, where.</summary>
+        public Action<string, MediaCommand, double> Tell { get; set; }
+
+        public DialBand Band => Memory.Band;
+
+        /// <summary>The names on the dial for this band.</summary>
+        public IReadOnlyList<DeckItem> Names => Band == DialBand.Radio ? Memory.Stations : Band == DialBand.Tv ? _channels : _list;
+
+        public int Tuned => Band == DialBand.Radio ? Memory.Station : Band == DialBand.Tv ? Memory.Channel : State.Index;
+
+        /// <summary>The name of what the deck's own player has on.</summary>
+        public string Playing =>
+            !State.Active ? null
+            : _listBand == DialBand.Tape ? Join(State.Artist, State.Title ?? Item(State.Index)?.Name)
+            : Join(Item(State.Index)?.Name, State.Title != Item(State.Index)?.Source ? State.Title : null);
+
+        private DeckItem Item(int index) => index >= 0 && index < _list.Count ? _list[index] : null;
+
+        private static string Join(string first, string second) =>
+            string.IsNullOrEmpty(first) ? second : string.IsNullOrEmpty(second) || second == first ? first : first + " - " + second;
+
+        private static string VlcFolder
+        {
+            get
+            {
+                string dll = FeatureDesktopHost.PartProgram?.Invoke(VlcPart, "libvlc.dll");
+                return dll != null && File.Exists(dll) ? Path.GetDirectoryName(dll) : null;
+            }
+        }
+
+        /// <summary>False until VLC's part is added: the deck then only steers other players, and offers the part.</summary>
+        public bool HasEngine => VlcFolder != null;
+
+        private bool Ready()
+        {
+            Problem = null;
+            string vlc = VlcFolder;
+            if (vlc == null)
+            {
+                FeatureDesktopHost.GetPart?.Invoke(VlcPart);
+                return false;
+            }
+            try
+            {
+                _player.Start(vlc);
+                if (Memory.Bass != 0 || Memory.Treble != 0) _player.Tone(Memory.Bass, Memory.Treble);
+                return true;
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                Problem = $"The deck's player could not start: {ex.Message}";
+                ShellLogger.Warning("Deck: " + Problem);
+                Changed?.Invoke();
+                return false;
+            }
+        }
+
+        private void Play(IReadOnlyList<DeckItem> items, int index, DialBand band)
+        {
+            if (items.Count == 0 || !Ready()) return;
+            _list = items;
+            _listBand = band;
+            _player.Open(items, index);
+            Changed?.Invoke();
+        }
+
+        private void OnState(FruorState state)
+        {
+            FruorState was = State;
+            State = state;
+            if (state.Playing && !was.Playing) Started?.Invoke();
+            if (state.Video && !was.Video) PictureShown?.Invoke(_player.ProcessId);
+            Changed?.Invoke();
+        }
+
+        /// <summary>The room's other players changed.</summary>
+        public void Hear()
+        {
+            if (!State.Active) Changed?.Invoke();
+        }
+
+        /// <summary>Another player of the room started: the deck's own pauses (2155A).</summary>
+        public void Yield()
+        {
+            if (State.Playing) _player.Say("pause");
+        }
+
+        public void PlayPause()
+        {
+            Problem = null;
+            if (State.Playing) _player.Say("pause");
+            else if (State.Paused) _player.Say("play");
+            else if (Other is MediaSession other) Tell?.Invoke(other.AppId, other.Playing ? MediaCommand.Pause : MediaCommand.Play, 0);
+            else Start();
+        }
+
+        /// <summary>Plays what the dial's band has in it.</summary>
+        private void Start()
+        {
+            if (Band == DialBand.Radio) Tune(Memory.Station);
+            else if (Band == DialBand.Tv) Tune(Memory.Channel);
+            else if (Memory.Tape != null) PutIn(Memory.Tape);
+        }
+
+        public void Stop()
+        {
+            if (State.Active) _player.Say("stop");
+            else if (Other?.Playing == true) Tell?.Invoke(Other.AppId, MediaCommand.Pause, 0);
+        }
+
+        public void Skip(bool forward)
+        {
+            if (State.Active) _player.Say(forward ? "next" : "previous");
+            else if (Other != null) Tell?.Invoke(Other.AppId, forward ? MediaCommand.Next : MediaCommand.Previous, 0);
+        }
+
+        /// <summary>Where what is shown stands, how long it is, and whether it can be wound.</summary>
+        public (double Position, double Length, bool CanWind) Position =>
+            State.Active ? (State.Position, State.Length, State.Seekable)
+            : Other == null ? (0, 0, false)
+            : (Other.PositionNow(DateTime.UtcNow), Other.Length, Other.CanSeek);
+
+        public void WindTo(double seconds)
+        {
+            var (_, length, canWind) = Position;
+            if (!canWind) return;
+            seconds = Math.Clamp(seconds, 0, length > 0 ? length : seconds);
+            if (State.Active) _player.Seek(seconds);
+            else Tell?.Invoke(Other.AppId, MediaCommand.Seek, seconds);
+        }
+
+        public void Wind(double by) => WindTo(Position.Position + by);
+
+        public void SetBand(DialBand band)
+        {
+            if (Memory.Band == band) return;
+            Memory.Band = band;
+            Save();
+            if (band == DialBand.Tv) _ = ReadChannels();
+            Changed?.Invoke();
+        }
+
+        /// <summary>A station or a channel was chosen on the dial or in the list; on the tape band, a track.</summary>
+        public void Tune(int index)
+        {
+            IReadOnlyList<DeckItem> names = Names;
+            if (names.Count == 0) return;
+            index = ((index % names.Count) + names.Count) % names.Count;
+            if (Band == DialBand.Radio) Memory.Station = index;
+            else if (Band == DialBand.Tv) Memory.Channel = index;
+            Save();
+            Play(names, index, Band);
+        }
+
+        public void AddStation(string name, string address)
+        {
+            Memory.Stations.Add(new DeckItem(name, address));
+            Memory.Station = Memory.Stations.Count - 1;
+            Save();
+            Changed?.Invoke();
+        }
+
+        public void RemoveStation(int index)
+        {
+            if (index < 0 || index >= Memory.Stations.Count) return;
+            Memory.Stations.RemoveAt(index);
+            Memory.Station = Math.Clamp(Memory.Station, 0, Math.Max(0, Memory.Stations.Count - 1));
+            Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The TV channel list: an M3U file or an address of one.</summary>
+        public Task SetChannels(string source)
+        {
+            Memory.Channels = source;
+            Memory.Channel = 0;
+            Save();
+            return ReadChannels();
+        }
+
+        public async Task ReadChannels()
+        {
+            string source = Memory.Channels;
+            if (source == null || source == _channelsRead) return;
+            try
+            {
+                string text = source.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? await Web.GetStringAsync(source) : await File.ReadAllTextAsync(source);
+                _channels = DeckRules.ParseList(text, source.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? null : Path.GetDirectoryName(source));
+                _channelsRead = source;
+                Problem = _channels.Count == 0 ? "No channels in that list." : null;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is IOException || ex is TaskCanceledException
+                                       || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is UriFormatException)
+            {
+                _channels = new List<DeckItem>();
+                Problem = $"The channel list could not be read: {ex.Message}";
+                ShellLogger.Warning("Deck: " + Problem);
+            }
+            Changed?.Invoke();
+        }
+
+        /// <summary>A tape goes in (a folder or an M3U list) and plays.</summary>
+        public void PutIn(string tape)
+        {
+            List<DeckItem> items = Read(tape);
+            if (items == null) return;
+            Memory.Tape = tape;
+            SetBandQuietly(DialBand.Tape);
+            Play(items, 0, DialBand.Tape);
+        }
+
+        /// <summary>A disc goes in: a drive with an audio disc ("D:"), or an album folder (4344C).</summary>
+        public void PutInDisc(string disc)
+        {
+            if (disc.Length <= 3 && disc.Contains(':'))
+            {
+                if (!Ready()) return;
+                Memory.Disc = disc;
+                SetBandQuietly(DialBand.Tape);
+                // the disc's tracks are numbered, not named; the player counts them
+                _list = Array.Empty<DeckItem>();
+                _listBand = DialBand.Tape;
+                _player.Disc(disc);
+                Changed?.Invoke();
+                return;
+            }
+            List<DeckItem> items = Read(disc);
+            if (items == null) return;
+            Memory.Disc = disc;
+            SetBandQuietly(DialBand.Tape);
+            Play(items, 0, DialBand.Tape);
+        }
+
+        public void Eject(bool disc)
+        {
+            if (disc) Memory.Disc = null;
+            else Memory.Tape = null;
+            Save();
+            if (State.Active) _player.Say("stop");
+            _list = Array.Empty<DeckItem>();
+            Changed?.Invoke();
+        }
+
+        private void SetBandQuietly(DialBand band)
+        {
+            Memory.Band = band;
+            Save();
+        }
+
+        private List<DeckItem> Read(string source)
+        {
+            try
+            {
+                List<DeckItem> items = Directory.Exists(source)
+                    ? DeckRules.FromFolder(source)
+                    : DeckRules.ParseList(File.ReadAllText(source), Path.GetDirectoryName(source));
+                if (items.Count > 0) return items;
+                Problem = $"Nothing to play in {source}";
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Problem = $"That could not be read: {ex.Message}";
+                ShellLogger.Warning("Deck: " + Problem);
+            }
+            Changed?.Invoke();
+            return null;
+        }
+
+        public void SetTone(double bass, double treble)
+        {
+            Memory.Bass = bass;
+            Memory.Treble = treble;
+            Save();
+            _player.Tone(bass, treble);
+        }
+
+        public void Save()
+        {
+            try { Memory.Save(MemoryFile); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { ShellLogger.Warning("Deck: not remembered: " + ex.Message); }
+        }
+
+        public void Dispose() => _player.Dispose();
+    }
+}
+#endif

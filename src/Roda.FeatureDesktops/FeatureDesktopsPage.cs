@@ -221,6 +221,14 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Roda's bars", hide));
 
 #if !RODAPE
+            if (d != null && string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase))
+            {
+                var sounds = new CheckBox { Content = new Label { Content = "Keys and slots make a sound", Padding = new Thickness(2, 0, 0, 0) }, IsChecked = _host.DeckSoundsOn };
+                RoutedEventHandler soundsChanged = (o, e) => _host.DeckSoundsOn = sounds.IsChecked == true;
+                sounds.Checked += soundsChanged;
+                sounds.Unchecked += soundsChanged;
+                _details.Children.Add(Row("Tape and CD deck", sounds));
+            }
             if (d != null && string.Equals(d.Kind, FeatureKinds.Web, StringComparison.OrdinalIgnoreCase))
             {
                 WebPages(d);

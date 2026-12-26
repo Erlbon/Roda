@@ -2777,6 +2777,7 @@ The owner: "Can we add an old-fashioned car tape/cd deck to this?" The look, wit
 | 4348B | Bass, treble, balance and volume are always drawn; a knob that cannot work just now is dimmed | Being built |
 | 4349B | The clunk of the buttons and of a tape or disc going in, with a tick in Settings | Being built |
 | (video) | Video opens in the room's large place, above the deck; the deck's buttons drive it | Being built |
+| (television) | "Do we need a video frame, so please base it on the Sony Trinitron": the picture sits in a drawn wooden television after the set of 1968, without its maker's name or marks. The knobs and dial are part of the drawing; the deck works the picture | Being built |
 | (IPTV) | IPTV channel lists (M3U) play in the deck. Where they sit on the dial is not the owner's choice yet: built as a third position of the dial's switch, TV | Being built |
 
 ## 4. Later (ask again when this list is planned)

@@ -322,7 +322,7 @@ namespace Roda.MenuBar.Spokes
                     await Task.Run(() => PartFiles.RunSetup(zip, folder, part.Check), cancel).ConfigureAwait(false);   // the release file is its own setup
                     if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: the setup is signed by {part.Signer}");
                 }
-                else if (part.IsPinned)
+                else if (part.IsOneFile)
                 {
                     await Task.Run(() => PartFiles.PlaceFile(zip, folder, part.Check), cancel).ConfigureAwait(false);   // 3381C: the file as it is
                 }
