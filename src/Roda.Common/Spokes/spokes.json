@@ -407,6 +407,19 @@
       "licence": "Apache-2.0, like Roda; carries the terminal of RoyalTerminal (MIT) and the fonts Jost and Atkinson Hyperlegible (SIL Open Font License 1.1)"
     },
     {
+      "id": "perdifficile",
+      "name": "Spoke-Perdifficile",
+      "kind": "spoke",
+      "about": "Reads your PDFs, sorts their pages, fills them in, signs them, and scans papers. The original is never changed: what you do goes in a copy.",
+      "repository": "Erlbon/Spoke-Perdifficile",
+      "asset": "Spoke-Perdifficile-*-win-x64.zip",
+      "shared": "Spoke-Perdifficile-*-win-x64-net10.zip",
+      "folder": "programs:Spoke-Perdifficile",
+      "check": "Perdifficile.exe",
+      "opens": true,
+      "licence": "Apache-2.0, like Roda; carries PDFium (BSD-3-Clause and Apache-2.0), NAPS2.Sdk (LGPL-2.1-or-later, as files of its own) and the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)"
+    },
+    {
       "id": "dotnet",
       "name": ".NET",
       "kind": "program",
