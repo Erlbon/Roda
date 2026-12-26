@@ -184,6 +184,33 @@ namespace Roda.AppGrabber.Tests
         }
 
         [Fact]
+        public void Windows_count_of_a_file_many_entries_share_is_not_counted_for_each_of_them()
+        {
+            var counts = new Dictionary<string, int> { [@"c:\roda\roda.exe"] = 40, [@"c:\fox\fox.exe"] = 3 };
+            Assert.Equal(0, UserAssistCounts.CountFor(App("Notes", @"C:\Roda\Roda.exe"), counts));   // a web app
+            Assert.Equal(3, UserAssistCounts.CountFor(App("Fox", @"C:\Fox\fox.exe"), counts));
+        }
+
+        // ---- 4320A: Most used ----
+
+        [Fact]
+        public void Most_used_holds_six_programs_most_started_first_and_none_never_started_or_uninstalled()
+        {
+            ApplicationInfo Installed(string name)
+            {
+                string file = Path.Combine(_dir, name + ".exe");
+                File.WriteAllText(file, "");
+                return new ApplicationInfo { Name = name, Path = file, Target = file };
+            }
+            var apps = new[] { "A2", "B9", "C1", "D0", "E5", "F2", "G7", "H3", "Gone8" }.Select(Installed).ToList();
+            File.Delete(apps[8].Path);
+
+            List<ApplicationInfo> used = TopPrograms.MostUsed(apps, a => a.Name[^1] - '0');
+            Assert.Equal(new[] { "B9", "G7", "E5", "H3", "A2", "F2" }, used.Select(a => a.Name));
+            Assert.Empty(TopPrograms.MostUsed(apps, a => 0));
+        }
+
+        [Fact]
         public void A_Windows_value_with_no_starts_an_unknown_folder_or_too_little_data_is_not_a_count()
         {
             byte[] none = new byte[72];

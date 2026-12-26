@@ -96,6 +96,8 @@ namespace Roda.FeatureDesktops
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             Type shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType == null) return map;
+            // the Start menu can hold a link folder that nobody may list ("Programmer" on a Norwegian Windows)
+            var everyFolder = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
             dynamic shell = null;
             try
             {
@@ -107,7 +109,7 @@ namespace Roda.FeatureDesktops
                 })
                 {
                     if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
-                    foreach (string lnk in Directory.EnumerateFiles(root, "*.lnk", SearchOption.AllDirectories))
+                    foreach (string lnk in Directory.EnumerateFiles(root, "*.lnk", everyFolder))
                     {
                         try
                         {

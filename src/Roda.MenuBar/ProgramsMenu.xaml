@@ -6,7 +6,7 @@
              xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
              Loaded="UserControl_Loaded"
              PreviewMouseLeftButtonUp="menu_PreviewMouseLeftButtonUp" PreviewMouseMove="menu_PreviewMouseMove"
-             PreviewKeyDown="menu_PreviewKeyDown">
+             PreviewKeyDown="menu_PreviewKeyDown" PreviewGotKeyboardFocus="menu_PreviewGotKeyboardFocus">
     <!-- RodaPE change (1 Dec 2026, the owner: "Cairo - B"): one list with group headings in place of Cairo's "All" +
          category tabs. A category named "Rescue: Repair" is drawn under the section heading "Rescue" with the group
          heading "Repair"; a name without ": " is a section with no group heading. One column per section (the
@@ -726,7 +726,7 @@
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid>
+    <Grid x:Name="menuRows">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -821,18 +821,45 @@
             <!-- one line, whatever it says, so the menu keeps its height -->
             <TextBlock x:Name="txtInstallStatus" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" FontSize="{DynamicResource NoteFontSize}" VerticalAlignment="Center" />
         </DockPanel>
-        <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top -->
+        <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top. On a low screen it
+             scrolls with the list (PlaceTop) -->
         <deco:DecoBorder x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" Margin="8,4" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}"
                 Background="{DynamicResource RodaBarRise}" Padding="8,2" Visibility="Collapsed">
             <StackPanel>
-                <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-                <TextBlock x:Name="txtTopHint" Margin="4,0,4,3" FontSize="{DynamicResource NoteFontSize}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" Visibility="Collapsed" />
+                <!-- 4320A: Most used stands beside the strip's own icons when both fit on one line, else under them (ShowTop) -->
+                <StackPanel x:Name="topGroups">
+                    <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}" VerticalAlignment="Bottom">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <Border x:Name="usedPanel" BorderBrush="{DynamicResource RodaBarLine}" Visibility="Collapsed">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Orientation, ElementName=topGroups}" Value="Horizontal">
+                                        <Setter Property="BorderThickness" Value="1,0,0,0" />
+                                        <Setter Property="Margin" Value="8,0,0,0" />
+                                        <Setter Property="Padding" Value="8,0,0,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="Most used" Height="26" Padding="4,7,0,0" FontWeight="SemiBold" FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaMuted}" />
+                            <ItemsControl x:Name="usedList" ItemTemplate="{StaticResource TopTileTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="txtTopHint" Margin="4,0,4,3" FontSize="{DynamicResource NoteFontSize}" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" Visibility="Collapsed" />
             </StackPanel>
         </deco:DecoBorder>
         <ScrollViewer x:Name="resultsScroller" Focusable="False" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -851,7 +878,7 @@
         </ScrollViewer>
         <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
         <ScrollViewer x:Name="programsScroller" Focusable="False" Grid.Row="3" Margin="4,0" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
+            <StackPanel x:Name="listRows">
             <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsColumnTemplate}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

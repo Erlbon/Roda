@@ -742,6 +742,10 @@
     <Style TargetType="{x:Type Hyperlink}">
         <Setter Property="Foreground" Value="{DynamicResource SettingsLink}" />
     </Style>
+    <!-- WPF's own gives an Expander's heading the black of Windows' colours, whatever the window's text colour is. -->
+    <Style TargetType="{x:Type Expander}">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+    </Style>
 
     <!-- Roda change (6 Dec 2026): a small window of Roda's own built in code (the clock's Convert dates) in the
          Settings colours: window.SetResourceReference(StyleProperty, "RodaDialogWindow"). The styles inside reach every
@@ -763,9 +767,6 @@
             <Style TargetType="{x:Type PasswordBox}" BasedOn="{StaticResource RodaPasswordBox}" />
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource RodaComboBox}" />
             <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource SettingsListBox}" />
-            <Style TargetType="{x:Type Expander}">
-                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
-            </Style>
             <Style TargetType="{x:Type ListView}" BasedOn="{StaticResource SettingsListView}" />
             <Style TargetType="{x:Type GridViewColumnHeader}" BasedOn="{StaticResource SettingsListHeader}" />
             <Style TargetType="{x:Type Button}" BasedOn="{StaticResource RodaButton}" />

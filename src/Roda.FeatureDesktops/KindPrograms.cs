@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
@@ -70,5 +71,52 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The programs of every kind that has a list today.</summary>
         public static IEnumerable<IFeatureProgram> All => Media;
+    }
+
+    /// <summary>
+    /// The room a program's icon belongs to (3700A): the one chosen in the tray list, else the one Roda starts it in
+    /// (4322A, the owner 25 Dec 2026). A program on the list is known by its own file, whatever folder that is in: a
+    /// Store app gets a new folder with each update, and the choice made for it has to last.
+    /// </summary>
+    public static class IconRooms
+    {
+        /// <summary>The programs whose icon starts in a room; every other icon starts in the main tray. A program the rooms
+        /// know already is taken from their lists; a file is named here only where the icon comes from another one.</summary>
+        private static readonly IReadOnlyList<IFeatureProgram> StartInRoom = new List<IFeatureProgram>
+        {
+            new KindProgram(FeatureKinds.Games, "Steam", "steam.exe"),
+            new KindProgram(FeatureKinds.Games, "Epic Games Launcher", "EpicGamesLauncher.exe"),
+            new KindProgram(FeatureKinds.Games, "GOG Galaxy", "GalaxyClient.exe"),
+            KindPrograms.Media.First(p => p.Name == "AIMP"),
+            KindPrograms.Media.First(p => p.Name == "Spotify"),
+#if !RODAPE
+            new AiProgram("claude-app"),
+            new AiProgram("chatgpt"),
+            new AiProgram("copilot", "copilotapp.exe"),
+            new AiProgram("gemini", "GeminiAppLauncher.exe"),
+            new AiProgram("ollama"),
+            new AiProgram("cursor"),
+#endif
+        };
+
+        /// <param name="choices">Settings.TrayRoomIcons.</param>
+        /// <param name="key">The icon's key (TrayRailIcons.KeyOf).</param>
+        /// <param name="trayList">Whether there is a tray list now. Without one an icon Roda put in a room would be nowhere
+        /// while that room is closed, so only the user's own choices count.</param>
+        /// <returns>The room's kind; null or empty for the main tray.</returns>
+        public static string RoomOf(string choices, string key, bool trayList)
+        {
+            IFeatureProgram listed = Listed(key);
+            return TrayRoomIcons.RoomOf(choices, key, k => listed?.Matches(k, null) == true) ?? (trayList ? listed?.Kind : null);
+        }
+
+        /// <summary>The choices with this icon given a room, or (room empty) the main tray.</summary>
+        public static string With(string choices, string key, string room)
+        {
+            IFeatureProgram listed = Listed(key);
+            return TrayRoomIcons.With(choices, key, room, k => listed?.Matches(k, null) == true);
+        }
+
+        private static IFeatureProgram Listed(string key) => StartInRoom.FirstOrDefault(p => p.Matches(key, null));
     }
 }

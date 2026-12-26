@@ -77,6 +77,19 @@ namespace Roda.AppGrabber
             return top;
         }
 
+#if !RODAPE
+        private const int MostUsedShown = 6;
+
+        /// <summary>4320A: the programs started most, the most started first; none that was never started or is uninstalled.</summary>
+        public static List<ApplicationInfo> MostUsed(IEnumerable<ApplicationInfo> programs, Func<ApplicationInfo, int> count) =>
+            programs.Where(a => count(a) > 0)
+                .OrderByDescending(count)
+                .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Where(a => !ProgramUninstaller.IsGone(a))
+                .Take(MostUsedShown)
+                .ToList();
+#endif
+
         private static bool SameProgram(ApplicationInfo a, ApplicationInfo b)
         {
             string t = ProgramFilter.TargetKey(a);

@@ -258,10 +258,15 @@ namespace Roda.FeatureDesktops
             if (to != null) Show(to.Id);
         }
 
-        public void New(string device)
+        public void New(string device, bool show = true)
         {
             string key = Own(device);
-            if (key != null) Show(_set.Add(key).Id);   // 2351A
+            if (key == null) return;
+            ScreenDesktop made = _set.Add(key);
+            if (show) { Show(made.Id); return; }   // 2351A
+            Save();
+            _desktops.Refresh();
+            Roda.VirtualDesktops.ScreenDesktops.RaiseChanged();
         }
 
         public void Rename(Guid id, string name)
