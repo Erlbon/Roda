@@ -126,6 +126,7 @@ namespace Roda.ActionCentre
                 Dispatcher.BeginInvoke(new Action(FitBand));
             }
             Roda.Common.AppBars.RegisterWithNewExplorer(this, _appBarManager, msg);
+            Roda.Common.AppBars.ComeBackQuietly(hwnd, msg, lParam);
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 

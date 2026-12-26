@@ -34,6 +34,22 @@ namespace Roda.Common
             }));
         }
 
+        /// <summary>For a bar's WndProc. When a full-screen window goes, ManagedShell puts each bar on top again and with that
+        /// shows it and gives it the keyboard (its ShowWindowTopMost). A bar Roda has hidden, for a game in front, stays hidden,
+        /// and the keyboard stays with the program in use.</summary>
+        public static void ComeBackQuietly(IntPtr hwnd, int msg, IntPtr lParam)
+        {
+            if (msg != (int)NativeMethods.WM.WINDOWPOSCHANGING) return;
+            var pos = NativeMethods.WINDOWPOS.FromMessage(lParam);
+            if (pos.hwndInsertAfter != (IntPtr)NativeMethods.WindowZOrder.HWND_TOPMOST
+                || (pos.flags & NativeMethods.SetWindowPosFlags.SWP_SHOWWINDOW) == 0) return;
+            pos.flags |= NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE;
+            if (!IsWindowVisible(hwnd)) pos.flags &= ~NativeMethods.SetWindowPosFlags.SWP_SHOWWINDOW;
+            pos.UpdateMessage(lParam);
+        }
+
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+
         /// <summary>The screen's scale now; null when it is gone.</summary>
         public static double? ScaleOf(AppBarScreen screen) => GetDpiForMonitor(screen.HMonitor, 0, out uint dpi, out _) == 0 ? dpi / 96d : null;
 

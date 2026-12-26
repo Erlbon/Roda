@@ -504,6 +504,7 @@ namespace Roda.FeatureDesktops
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             Roda.Common.AppBars.RegisterWithNewExplorer(this, _appBarManager, msg);
+            Roda.Common.AppBars.ComeBackQuietly(hwnd, msg, lParam);
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 

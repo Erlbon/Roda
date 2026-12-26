@@ -556,6 +556,7 @@ namespace Roda.FeatureDesktops
                     ProgramPath = note.ProgramPath, Started = note.Started.ToLocalTime(),
                 };
                 KeepNote();
+                GamesWhenNeeded();   // Roda has only just started: the room's window is made here
                 _consoleOwner = _libraries.Values.FirstOrDefault();
                 _ = PutInTab(note.Name, note.ProcessId);
                 _ = FollowRun(note.ProcessId);

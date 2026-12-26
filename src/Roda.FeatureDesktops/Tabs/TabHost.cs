@@ -343,7 +343,7 @@ namespace Roda.FeatureDesktops.Tabs
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
 
         private const int GWLP_HWNDPARENT = -8, GWL_STYLE = -16, SW_HIDE = 0, SW_SHOWNA = 8;
-        private const uint GW_OWNER = 4, SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
+        private const uint GW_OWNER = 4, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_FRAMECHANGED = 0x20;
         private const long WS_CAPTION = 0xC00000, WS_THICKFRAME = 0x40000;
 
         public static List<WindowInfo> WindowsOf(int processId)
@@ -372,13 +372,17 @@ namespace Roda.FeatureDesktops.Tabs
             return style;
         }
 
-        /// <summary>The window has no owner, and has the frame of <paramref name="style"/> again; it shows where it was.</summary>
+        /// <summary>The window has no owner, and has the frame of <paramref name="style"/> again; it shows where it was, clear of
+        /// the bars, so its title bar can be reached.</summary>
         public static void GiveBack(IntPtr window, long style)
         {
             SetWindowLongPtr(window, GWLP_HWNDPARENT, IntPtr.Zero);
             long now = GetWindowLongPtr(window, GWL_STYLE).ToInt64();
             SetWindowLongPtr(window, GWL_STYLE, new IntPtr(now | style & (WS_CAPTION | WS_THICKFRAME)));
-            SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            GetWindowRect(window, out RECT r);
+            System.Drawing.Rectangle place = System.Drawing.Rectangle.Intersect(System.Drawing.Rectangle.FromLTRB(r.L, r.T, r.R, r.B),
+                System.Windows.Forms.Screen.FromHandle(window).WorkingArea);
+            SetWindowPos(window, IntPtr.Zero, place.X, place.Y, place.Width, place.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             ShowWindow(window, SW_SHOWNA);
         }
 

@@ -96,6 +96,7 @@ namespace Roda.Infrastructure.ObjectModel
 
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            AppBars.ComeBackQuietly(hwnd, msg, lParam);
             if (Screen.Primary && ProcessScreenChanges && !AllowClose)
             {
                 if (msg == (int)NativeMethods.WM.SETTINGCHANGE && wParam == (IntPtr)NativeMethods.SPI.SETWORKAREA)
