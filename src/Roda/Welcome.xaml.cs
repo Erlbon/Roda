@@ -44,7 +44,6 @@ namespace Roda
 
             AddSunClockLine();
             AddWallpaperLine();
-            ShowPinsLine();
             ShowWhatChanged();
 
             // RodaPE change (2 Dec 2026, card 416): closing the wizard any way (X, Alt+F4) also ends the first run,
@@ -170,15 +169,6 @@ namespace Roda
         }
 #endif
 
-        /// <summary>2014: the Windows taskbar's pins are copied into the app bar's pins on the first start (the Programs
-        /// list does it when it has no file yet); the line says so when there were any.</summary>
-        private void ShowPinsLine()
-        {
-            if (_appGrabber?.QuickLaunch != null && _appGrabber.QuickLaunch.Count > 0 && _settings.EnableAppBar)
-            {
-                txtPins.Visibility = Visibility.Visible;
-            }
-        }
 
         /// <summary>2011: what Roda changes, and only the ways back that exist (Exit Roda beside Explorer; as the shell
         /// the Start-menu item, Roda Settings, the uninstaller and 1859A's "Start Explorer for this session").</summary>

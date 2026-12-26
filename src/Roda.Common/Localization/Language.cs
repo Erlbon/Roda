@@ -264,7 +264,7 @@ namespace Roda.Common.Localization
             { "sSetup_WheelShell", "The picture changes with the time of day, at 04, 10, 16 and 22 o'clock, fading over a minute. Untick it to keep Windows' wallpaper." },
             { "sSetup_Programs", "Programs" },
             { "sSetup_ProgramsSorted", "Roda sorts your programs into groups in the Programs menu. Right-click a program to move, rename or remove it; a program you install later turns up under \"New\"." },
-            { "sSetup_Pins", "Your pinned programs from Windows' taskbar are on the program panel." },
+
             { "sSetup_WhatChanged", "What Roda changes" },
             { "sSetup_ChangedBeside", "Roda runs beside Explorer. While it runs, Windows' taskbar hides itself; when Roda ends, your own taskbar setting comes back." },
             { "sSetup_WaysBackBeside", "To get Windows' taskbar back: Exit Roda in the Roda menu." },

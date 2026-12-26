@@ -108,7 +108,6 @@
                     <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Programs}" Margin="0,16,16,0" VerticalAlignment="Top" />
                     <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,16,0,0">
                         <TextBlock Style="{StaticResource SetupText}" Text="{Binding sSetup_ProgramsSorted}" />
-                        <TextBlock Name="txtPins" Style="{StaticResource SetupNote}" Text="{Binding sSetup_Pins}" Visibility="Collapsed" />
                     </StackPanel>
                 </Grid>
 

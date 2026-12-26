@@ -104,8 +104,6 @@ namespace Roda.AppGrabber
                 // config file not initialized, run first start logic
                 CategoryList = new CategoryList(true);
                 IsNewList = true;   // Roda addition (6 Dec 2026, 2026A 2030A): ProgramsMenuFillService sorts and saves it
-
-                getPinnedApps();
             }
         }
 
@@ -114,14 +112,6 @@ namespace Roda.AppGrabber
             CategoryList.Serialize(ConfigFile);
         }
 
-        private void getPinnedApps()
-        {
-            // add Windows taskbar pinned apps to QuickLaunch
-            string pinnedPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar";
-
-            if (ShellHelper.Exists(pinnedPath))
-                QuickLaunch.AddRange(generateAppList(pinnedPath));
-        }
 
         /// <summary>Roda addition (2 Dec 2026, card 485; 8 Dec 2026, 2370C): every installed program (both Start Menu
         /// folders and the Store apps), including the helpers (Uninstall, Help...; IsHelper) the search still finds.
