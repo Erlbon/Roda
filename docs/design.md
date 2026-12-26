@@ -249,6 +249,7 @@ there and here.
 | Window bar height | 44 | `RodaBar.BarHeight` (120B) |
 | Menu bar icon button | At least 36 wide, 25 high, at least 10 between buttons, the drawing centred and about 18 (12 Dec 2026; was 30 and 21). Minimums: nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
 | Status icons (volume, search and the rest) | 24, one thin line of 1.1 (RodaPE 1.9), in the text colour | `StatusIcons.BarSize` (2594A), `IconLine` (2790-2799) |
+| Icons on the lines of the Roda menu and the Power tools menu | 16, one line of 1.2 in the menu's text colour, on a 16 x 16 square; a small shield in the corner means as administrator (4325A) | `MenuBar.Items.cs`, `MenuBar.PowerTools.cs` |
 | Menu bar wheel | 19, rim and spokes in the thin line | `WheelMark` (12 Dec 2026) |
 | Icon sets | Named icons; the thin set underneath, a chosen set over it; the coloured set is the first to choose beside it | `IconSets`, `Roda.Common/Icons/Thin.xaml` (ROADMAP 3an) |
 | Date and time on the screens without the status panel | At the end of the menu bar, as wide as the words, with a 1 px line on its inner edge; a click opens the clock's menu (4341A; partly undoes 2630C) | `ClockPlate`, shared with the time at the panel's corner |
