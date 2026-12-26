@@ -79,6 +79,19 @@ Every card the owner has decided that is not built yet, or only partly built, is
 
 Tidied on 23 Dec 2026 against main 6f317b5e, by reading the code, the merged PRs and the VM rounds in `shell-gap-analysis.md`; Roda was not run for it. 126 rows are left: 66 not built, 55 part built and 5 started or built with named work left. "Status not checked" at the end is not counted. A row can hold several cards. "Not found" means no hit in the code for those words. "Waits on" is what the roadmap's own row says. The effort word is the roadmap's own; a dash means the row gives none. How the list was checked before is under ["Earlier checks of the list"](#earlier-checks-of-the-list).
 
+### Cards 4370-4376: a PDF program of our own (26 Dec 2026)
+
+The owner, 26 Dec 2026: "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Answered the same day; the name is open (he is wondering about "perdifficile", Latin for "very difficult", with P, D and F in it). A Spoke of its own, so nothing here goes into Roda's code but the way to open it. Before any building: try NAPS2.Sdk with a real network scanner.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 4370A | A Spoke of its own, with its own window, repository and licence; it also works alone, and Negotium can show it as one of its tools later | - | Not built | All of it | The name (4376), the owner's word to build |
+| 4371A | The window: all pages to the left, the page you read in the middle, the tool you picked to the right (Read, Pages, Fill in, Sign, Scan) | - | Not built | All of it | 4370A |
+| 4372A | The first version: read (zoom, find, copy text, print), sort pages (join, split, turn, move, take out), scan (glass or feeder), fill in forms and write on papers without fields, sign. Later: make searchable first, then make smaller and lock | - | Not built | All of it | 4370A |
+| 4373A | Signing puts your own signature on the page as a picture (drawn, or from a photo or scan), kept on this PC and locked to the Windows account; the program says that it is no digital proof. It tells when a PDF already has a digital signature and warns before a change | - | Not built | All of it | 4370A |
+| 4374A | Built on PDFium (bblanchon/pdfium-binaries) for the pages and NAPS2.Sdk (LGPL-2.1-or-later, kept as a separate file that can be replaced) for scanning, in our own window. PDFsharp is AGPL from 6.5.0 (14 Oct 2026) and is not used | - | Not built | All of it | A scan with NAPS2.Sdk on a real scanner |
+| 4375A | The original is never changed: the first change makes a copy beside it, saved after every change, with Undo; a tick, off at each start, puts the original in the Recycle Bin | - | Not built | All of it | 4370A |
+
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
 Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("User phone backups in the Phone room"). Spun off from Effigi: everyday user backups, not forensic imaging. Desktop build only (`#if !RODAPE`).
