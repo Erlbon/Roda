@@ -1,0 +1,8 @@
+{
+  "id": "clion",
+  "name": "CLion",
+  "kind": "ai",
+  "windows": { "programs": [ "clion64.exe", "clion.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

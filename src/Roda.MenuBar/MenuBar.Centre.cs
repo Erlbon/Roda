@@ -95,6 +95,7 @@ namespace Roda.MenuBar
         protected override System.IntPtr WndProc(System.IntPtr hwnd, int msg, System.IntPtr wParam, System.IntPtr lParam, ref bool handled)
         {
             StatusColumn.BarMessage(hwnd, msg, lParam);   // 2788B: the rail goes back on top of the bar's end
+            if (msg == 0x0219 /* WM_DEVICECHANGE */ && Screen.Primary) DriveList.Shared.OnDeviceChange(wParam, lParam);   // 4319C
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 
@@ -260,6 +261,8 @@ namespace Roda.MenuBar
             if (_machinesMenu != null) { BarIcons.MakeIconButton(_machinesMenu.Root, "Machines", IconSets.Machines, names); _leftButtons.Add(_machinesMenu.Root); }
             if (_taskMenu != null) { BarIcons.MakeIconButton(_taskMenu.Root, "Tasks", new LoadBars(), names); _leftButtons.Add(_taskMenu.Root); }
             if (_settingsMenu != null) { BarIcons.MakeIconButton(_settingsMenu.Root, "Settings", IconSets.Settings, names); _leftButtons.Add(_settingsMenu.Root); }
+            BarIcons.MakeIconButton(_stick.Root, "USB stick", IconSets.Stick, names);
+            _leftButtons.Add(_stick.Root);
             showUpdateMark();
         }
 

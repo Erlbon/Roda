@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using ManagedShell.WindowsTray;
+using Roda.ActionCentre;
 using Roda.Common;
 using Roda.FeatureDesktops;
 
@@ -54,7 +55,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>The room the icon belongs to; null when it has none, or one that cannot be made (yet), whose bar would never show it.</summary>
         internal static string RoomOf(string key)
         {
-            string room = TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key);
+            string room = IconRooms.RoomOf(Settings.Instance.TrayRoomIcons, key, trayList: Placements.InPanel(Settings.Instance, BarObject.Tray));
             return FeatureDesktopHost.IsBuilt(room) ? room : null;
         }
 
@@ -104,8 +105,8 @@ namespace Roda.MenuBarExtensions
                 Children.Add(_icon); Children.Add(name); Children.Add(_room); Children.Add(_tick);
 
                 DataContextChanged += (s, e) => Load();
-                _room.SelectionChanged += (s, e) => { if (!_loading) Save(); };
-                RoutedEventHandler tickChanged = (s, e) => { if (!_loading) Save(); };   // not Click: a screen reader's toggle raises none
+                _room.SelectionChanged += (s, e) => { if (!_loading) SaveRoom(); };
+                RoutedEventHandler tickChanged = (s, e) => { if (!_loading) SaveTick(); };   // not Click: a screen reader's toggle raises none
                 _tick.Checked += tickChanged;
                 _tick.Unchecked += tickChanged;
             }
@@ -126,15 +127,20 @@ namespace Roda.MenuBarExtensions
                 _loading = false;
             }
 
-            private void Save()
+            private void SaveRoom()
             {
                 NotifyIcon icon = Icon;
                 if (icon == null) return;
-                string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
                 string room = (string)((ComboBoxItem)_room.SelectedItem)?.Tag ?? "";
-                Settings.Instance.TrayRoomIcons = TrayRoomIcons.With(Settings.Instance.TrayRoomIcons, key, room);
-                Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, _tick.IsChecked == true);
+                Settings.Instance.TrayRoomIcons = IconRooms.With(Settings.Instance.TrayRoomIcons, TrayRailIcons.KeyOf(icon.Path, icon.Title), room);
                 _tick.IsEnabled = room == "";
+            }
+
+            private void SaveTick()
+            {
+                NotifyIcon icon = Icon;
+                if (icon == null) return;
+                Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, TrayRailIcons.KeyOf(icon.Path, icon.Title), _tick.IsChecked == true);
             }
         }
     }

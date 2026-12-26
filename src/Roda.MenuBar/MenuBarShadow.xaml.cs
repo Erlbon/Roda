@@ -85,19 +85,24 @@ namespace Roda.MenuBar
             return IntPtr.Zero;
         }
 
+        // before it shows: any other window of Roda's ends the start screen (WindowsToSee)
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            Handle = new WindowInteropHelper(this).Handle;
+
+            // Makes click-through by adding transparent style
+            // basically same as Shell.HideWindowFromTasks(helper.Handle);
+            NativeMethods.SetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE, NativeMethods.GetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TOOLWINDOW | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TRANSPARENT);
+        }
+
         private void MenuBarShadow_Loaded(object sender, RoutedEventArgs e)
         {
-            WindowInteropHelper helper = new WindowInteropHelper(this);
-            Handle = helper.Handle;
             HwndSource source = HwndSource.FromHwnd(Handle);
 
             source.AddHook(WndProc);
 
-            // Makes click-through by adding transparent style
-            // basically same as Shell.HideWindowFromTasks(helper.Handle);
-            NativeMethods.SetWindowLong(helper.Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE, NativeMethods.GetWindowLong(helper.Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TOOLWINDOW | (int)NativeMethods.ExtendedWindowStyles.WS_EX_TRANSPARENT);
-
-            WindowHelper.ExcludeWindowFromPeek(helper.Handle);
+            WindowHelper.ExcludeWindowFromPeek(Handle);
 
             SetPosition();
         }

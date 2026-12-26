@@ -1,0 +1,8 @@
+{
+  "id": "rubymine",
+  "name": "RubyMine",
+  "kind": "ai",
+  "windows": { "programs": [ "rubymine64.exe", "rubymine.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

@@ -945,9 +945,28 @@ namespace Roda.MenuBar
                 case Key.Down:
                     e.Handled = true;
                     List<FrameworkElement> stops = Stops(this).ToList();   // not MoveFocus: the next stop may be nothing that shows
-                    (stops.Find(s => s is MenuItem) ?? stops.FirstOrDefault())?.Focus();   // a program; a heading when all are folded
+                    FrameworkElement first = stops.Find(s => s is MenuItem) ?? stops.FirstOrDefault();   // a program; a heading when all are folded
+                    if (first != null) ArrowTo(first);
                     break;
             }
+        }
+
+        private FrameworkElement _arrowAt;
+        private Point _pointerAtArrow;
+
+        private void ArrowTo(FrameworkElement stop)
+        {
+            _arrowAt = stop;
+            _pointerAtArrow = Mouse.GetPosition(this);
+            stop.Focus();
+            stop.BringIntoView();
+        }
+
+        /// <summary>A menu item takes the keyboard when the pointer comes over it. When an arrow scrolls the list, the rows move under a
+        /// pointer that rests, and the arrows would never get past it.</summary>
+        private void menu_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (e.NewFocus is MenuItem { IsMouseOver: true } && e.OldFocus == _arrowAt && e.NewFocus != _arrowAt && Mouse.GetPosition(this) == _pointerAtArrow) e.Handled = true;
         }
 
         /// <summary>The arrows on a program or a heading: by where the rows and icons are on screen; Up from the top goes back to
@@ -959,11 +978,7 @@ namespace Roda.MenuBar
             e.Handled = true;
 
             FrameworkElement next = NextStop(Stops(this).ToList(), (FrameworkElement)e.OriginalSource, e.Key);
-            if (next != null)
-            {
-                next.Focus();
-                next.BringIntoView();
-            }
+            if (next != null) ArrowTo(next);
             else if (e.Key == Key.Up && txtSearch.IsVisible)
             {
                 programsScroller.ScrollToTop();   // the headings above the first row come back into view
@@ -1070,7 +1085,7 @@ namespace Roda.MenuBar
         // Drawn icons (16 x 16, stroke only, the RodaBar style), chosen by the heading's words or its freedesktop name.
         private const string GlobeIcon = "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M1.5,8 h13 M8,1.5 c-3,3.5 -3,9.5 0,13 M8,1.5 c3,3.5 3,9.5 0,13";
         private const string WrenchIcon = "M10.5,1.5 a3.5,3.5 0 0 0 -3,5 L2,12 l2,2 l5.5,-5.5 a3.5,3.5 0 0 0 5,-3 l-2,2 l-2,-0.5 l-0.5,-2 z";
-        private const string ToolboxIcon = "M1.5,5.5 h13 v8 h-13 z M5.5,5.5 v-2.5 h5 v2.5 M1.5,9 h13";
+        internal const string ToolboxIcon = "M1.5,5.5 h13 v8 h-13 z M5.5,5.5 v-2.5 h5 v2.5 M1.5,9 h13";
 
         private static readonly Dictionary<string, string> IconPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

@@ -125,6 +125,19 @@ namespace Roda.Settings.Tests
             Assert.Equal(blur, ThemeModes.BlurOn(step, blurBehind, pe));
         }
 
+        // 4323A: the colour of the start screen, before the theme service chooses
+        [Theory]
+        [InlineData(null, true, null, 12, "Metal Light")]    // never set: the time of day goes before Windows' mode
+        [InlineData(null, true, true, 20, "Metal Dark")]
+        [InlineData(false, true, true, 20, "Metal Light")]
+        [InlineData(false, true, null, 20, "Glass")]         // Windows has no mode
+        [InlineData(false, false, true, 20, "Glass")]
+        public void The_start_screen_knows_the_theme_the_shell_starts_in(bool? followDay, bool followWindows, bool? windowsLight, int hour, string theme)
+        {
+            var s = new RodaSettings { Theme = "Glass", ThemeWhenDark = "Metal Dark", ThemeWhenLight = "Metal Light", BarsFollowDay = followDay, FollowWindowsMode = followWindows };
+            Assert.Equal(theme, ThemeModes.AsShellStarts(s, windowsLight, new System.DateTime(2026, 12, 25, hour, 0, 0)));
+        }
+
         [Fact]
         public void New_settings_are_not_written_until_they_are_changed()
         {
