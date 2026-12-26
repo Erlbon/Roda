@@ -8,6 +8,7 @@ using Roda.MenuBar.Spokes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -30,7 +31,11 @@ namespace Roda
         private string _spokeHighlight;
         private readonly HashSet<string> _spokeOpen = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _spokeProgress = new Dictionary<string, string>(StringComparer.Ordinal);
-        private bool _spokeBusy;
+        private readonly Dictionary<string, double> _spokePercent = new Dictionary<string, double>(StringComparer.Ordinal);
+        private readonly Dictionary<string, (TextBlock text, ProgressBar bar)> _spokeRowUi = new Dictionary<string, (TextBlock, ProgressBar)>(StringComparer.Ordinal);
+        private readonly Dictionary<string, CancellationTokenSource> _spokeCts = new Dictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
+        private readonly HashSet<string> _busyParts = new HashSet<string>(StringComparer.Ordinal);
+        private bool _batchBusy;
 
         private void loadSpokes()
         {
@@ -79,6 +84,7 @@ namespace Roda
             if (_pnlSpokeRows == null) return;
             var manager = SpokeManager.Instance;
             _pnlSpokeRows.Children.Clear();
+            _spokeRowUi.Clear();
             FrameworkElement highlighted = null;
             // 3922A 3923A: updates first, then what is installed, then "Add a part" with what is not (not released at the end)
             int shownGroup = 0;
@@ -142,8 +148,27 @@ namespace Roda
             grid.Children.Add(stateLine);
 
             var under = new StackPanel { Orientation = Orientation.Vertical };
-            if (_spokeProgress.TryGetValue(part.Id, out string progress))
-                under.Children.Add(new TextBlock { Text = progress, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            var progressText = new TextBlock
+            {
+                Text = _spokeProgress.TryGetValue(part.Id, out string progress) ? progress : "",
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.8,
+                Visibility = string.IsNullOrEmpty(progress) ? Visibility.Collapsed : Visibility.Visible,
+            };
+            var progressBar = new ProgressBar
+            {
+                Height = 6,
+                Minimum = 0,
+                Maximum = 100,
+                Margin = new Thickness(0, 3, 0, 2),
+                MaxWidth = 340,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Value = _spokePercent.TryGetValue(part.Id, out double pct) ? Math.Clamp(pct * 100, 0, 100) : 0,
+                Visibility = _busyParts.Contains(part.Id) ? Visibility.Visible : Visibility.Collapsed,
+            };
+            under.Children.Add(progressText);
+            under.Children.Add(progressBar);
+            _spokeRowUi[part.Id] = (progressText, progressBar);
             if (_spokeOpen.Contains(part.Id)) under.Children.Add(spokeDetails(part, state));
             Grid.SetRow(under, 1);
             Grid.SetColumnSpan(under, 3);
@@ -152,10 +177,20 @@ namespace Roda
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 0, 0) };
 #if !RODAPE
-            if (part.Opens && SpokeManager.Instance.IsThere(part)) buttons.Children.Add(spokeButton("Open", () => openPart(part)));
-            if (state.CanAdd) buttons.Children.Add(spokeButton("Add", () => addOrUpdatePart(part)));
-            if (state.CanUpdate) buttons.Children.Add(spokeButton("Update", () => addOrUpdatePart(part)));
-            if (state.CanRemove) buttons.Children.Add(spokeButton("Remove", () => removePart(part)));
+            bool partBusy = _busyParts.Contains(part.Id);
+            if (partBusy && _spokeCts.TryGetValue(part.Id, out var partCts))
+            {
+                var cancel = new Button { Content = DisplayString.Translate("Cancel"), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0) };
+                cancel.Click += (s, e) => partCts.Cancel();
+                buttons.Children.Add(cancel);
+            }
+            else
+            {
+                if (part.Opens && SpokeManager.Instance.IsThere(part)) buttons.Children.Add(spokeButton("Open", () => openPart(part), partBusy));
+                if (state.CanAdd) buttons.Children.Add(spokeButton("Add", () => addOrUpdatePart(part), partBusy));
+                if (state.CanUpdate) buttons.Children.Add(spokeButton("Update", () => addOrUpdatePart(part), partBusy));
+                if (state.CanRemove) buttons.Children.Add(spokeButton("Remove", () => removePart(part), partBusy));
+            }
 #endif
             Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);
@@ -266,9 +301,9 @@ namespace Roda
         }
 
 #if !RODAPE
-        private Button spokeButton(string text, Func<Task> click)
+        private Button spokeButton(string text, Func<Task> click, bool disabled = false)
         {
-            var b = new Button { Content = text, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0), IsEnabled = !_spokeBusy };
+            var b = new Button { Content = text, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0), IsEnabled = !disabled };
             b.Click += async (s, e) => await click();
             return b;
         }
@@ -301,7 +336,7 @@ namespace Roda
         public async Task AddSpoke(string id)
         {
             var part = SpokeManager.Instance.Find(id);
-            if (part != null && !_spokeBusy) await addOrUpdatePart(part);
+            if (part != null && !_busyParts.Contains(part.Id)) await addOrUpdatePart(part);
         }
 
         /// <summary>3954A: adds the parts not on this PC yet, after one question that gives their size together (411).</summary>
@@ -309,8 +344,9 @@ namespace Roda
         {
             var manager = SpokeManager.Instance;
             var parts = ids.Select(manager.Find).Where(p => p != null && !manager.IsThere(p)).ToList();
-            if (parts.Count == 0 || _spokeBusy) return;
-            setSpokeBusy(true);
+            if (parts.Count == 0 || _batchBusy) return;
+            _batchBusy = true;
+            showUpdateAll();
             try
             {
                 foreach (var part in parts)
@@ -327,11 +363,13 @@ namespace Roda
                         UpdateRules.SizeText(ready.Sum(p => manager.StateOf(p).Size)), string.Join(", github.com/", ready.Select(p => manager.LookupOf(p).Release.Repository).Distinct())),
                     DisplayString.Translate("Add a part"), DisplayString.Translate("Download"));
                 if (!yes) return;
-                foreach (var part in ready) await installPart(part);
+                var tasks = ready.Select(installPart).ToList();
+                await Task.WhenAll(tasks);
             }
             finally
             {
-                setSpokeBusy(false);
+                _batchBusy = false;
+                showUpdateAll();
             }
         }
 
@@ -342,7 +380,8 @@ namespace Roda
             // 3664A: a part that needs another (PhoneBox needs scrcpy's adb) adds that one first, with its own question
             PartEntry needed = part.Needs == null ? null : manager.Find(part.Needs);
             if (needed != null && !manager.IsThere(needed) && !await addOrUpdatePart(needed)) return false;
-            setSpokeBusy(true);
+            if (!_busyParts.Add(part.Id)) return false;
+            showSpokes();
             try
             {
                 var lookup = manager.LookupOf(part);
@@ -374,27 +413,52 @@ namespace Roda
             }
             finally
             {
-                setSpokeBusy(false);
+                _busyParts.Remove(part.Id);
+                showSpokes();
+                showUpdateAll();
             }
         }
 
-        /// <summary>Downloads, checks and puts one part in place, with its progress on its row. True when done.</summary>
+        /// <summary>Downloads, checks and puts one part in place, updating only its own row in place with progress and Cancel.</summary>
         private async Task<bool> installPart(PartEntry part)
         {
             if (!await stopIfRunning(part)) { showSpokeProgress(part.Id, null); return false; }
             string what = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName);
+            var cts = new CancellationTokenSource();
+            _spokeCts[part.Id] = cts;
+            bool addedBusy = _busyParts.Add(part.Id);
+            showSpokes();
             showSpokeProgress(part.Id, what + "...");
-            var progress = new Progress<double>(p => showSpokeProgress(part.Id, $"{what}... {Math.Round(p * 100)} %"));
-            string error = await SpokeManager.Instance.InstallAsync(part, progress);
-            if (error != null)
+            var progress = new Progress<double>(p => showSpokePercent(part.Id, $"{what}... {Math.Round(p * 100)} %", p));
+            void onStage(string s) => Dispatcher.BeginInvoke(new Action(() =>
+                showSpokeProgress(part.Id, s == "Downloading" ? what + "..." : DisplayString.Translate(s))));
+            try
             {
-                showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
+                string error = await SpokeManager.Instance.InstallAsync(part, progress, cts.Token, onStage);
+                if (error != null)
+                {
+                    showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
+                    return false;
+                }
+                showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} is verified and ready."), part.ShownName));
+                afterPartChanged(part);
+                if (part.Id == "aliquid") await Task.Run(Roda.Common.Aliquid.AliquidPrograms.RenewHelper);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                showSpokeProgress(part.Id, DisplayString.Translate("Update cancelled."));
                 return false;
             }
-            showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} is verified and ready."), part.ShownName));
-            afterPartChanged(part);
-            if (part.Id == "aliquid") await Task.Run(Roda.Common.Aliquid.AliquidPrograms.RenewHelper);
-            return true;
+            finally
+            {
+                _spokeCts.Remove(part.Id);
+                _spokePercent.Remove(part.Id);
+                cts.Dispose();
+                if (addedBusy) _busyParts.Remove(part.Id);
+                showSpokes();
+                showUpdateAll();
+            }
         }
 
         // Remove (2630A): settings and data stay unless the tick is set
@@ -453,18 +517,18 @@ namespace Roda
                 DisplayString.Translate("Update all"), DisplayString.Translate("Download"));
             if (!yes) return;
             var failed = new List<string>();
-            setSpokeBusy(true);
+            _batchBusy = true;
+            showUpdateAll();
             try
             {
-                foreach (var part in parts)
-                {
-                    if (!await installPart(part)) failed.Add(part.ShownName);
-                }
+                var results = await Task.WhenAll(parts.Select(async part => (part, ok: await installPart(part))));
+                foreach (var r in results) if (!r.ok) failed.Add(r.part.ShownName);
                 if (apps.Count > 0) await Roda.MenuBar.AndroidRoomService.Instance.UpdateAllAsync();
             }
             finally
             {
-                setSpokeBusy(false);
+                _batchBusy = false;
+                showUpdateAll();
             }
             if (!roda) return;
             if (failed.Count > 0)
@@ -495,16 +559,28 @@ namespace Roda
         private void showSpokeProgress(string id, string text)
         {
             if (string.IsNullOrEmpty(text)) _spokeProgress.Remove(id); else _spokeProgress[id] = text;
+            if (_spokeRowUi.TryGetValue(id, out var ui))
+            {
+                ui.text.Text = text ?? "";
+                ui.text.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+                return;
+            }
             showSpokes();
         }
 
-        private void setSpokeBusy(bool busy)
+        private void showSpokePercent(string id, string text, double fraction)
         {
-            _spokeBusy = busy;
+            _spokeProgress[id] = text;
+            _spokePercent[id] = fraction;
+            if (_spokeRowUi.TryGetValue(id, out var ui))
+            {
+                ui.text.Text = text;
+                ui.text.Visibility = Visibility.Visible;
+                ui.bar.Value = Math.Clamp(fraction * 100, 0, 100);
+                ui.bar.Visibility = Visibility.Visible;
+                return;
+            }
             showSpokes();
-#if !RODAPE
-            showUpdateAll();
-#endif
         }
 
         private Task<bool> askAsync(string message, string title, string ok) =>
@@ -518,7 +594,7 @@ namespace Roda
             int ready = SpokeManager.Instance.UpdatesReady().Count + SpokeManager.Instance.AppsReady + (rodaReady ? 1 : 0);
             _btnUpdateAll.Content = string.Format(DisplayString.Translate("Update all ({0})"), ready);
             _btnUpdateAll.Visibility = ready > 0 ? Visibility.Visible : Visibility.Collapsed;
-            _btnUpdateAll.IsEnabled = !_spokeBusy;
+            _btnUpdateAll.IsEnabled = !_batchBusy && _busyParts.Count == 0;
         }
 #endif
     }
