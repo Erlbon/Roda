@@ -74,7 +74,9 @@ namespace Roda.MenuBar.Spokes
 
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup> _lookups =
             new System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup>(StringComparer.Ordinal);
-        private readonly SemaphoreSlim _one = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _checkLock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _downloadSlots = new SemaphoreSlim(3, 3);
+        private readonly SemaphoreSlim _commitLock = new SemaphoreSlim(1, 1);
 
         private SpokeManager()
         {
@@ -176,7 +178,7 @@ namespace Roda.MenuBar.Spokes
         public async Task CheckAsync(GitHubRelease rodaRelease, CancellationToken cancel = default)
         {
             if (ReadOnly) return;
-            await _one.WaitAsync(cancel).ConfigureAwait(false);
+            await _checkLock.WaitAsync(cancel).ConfigureAwait(false);
             try
             {
                 // a Roda newer than the latest release (a try build) keeps its own list: the older one can call a part built in that no longer is
@@ -208,7 +210,7 @@ namespace Roda.MenuBar.Spokes
             }
             finally
             {
-                _one.Release();
+                _checkLock.Release();
             }
             Changed?.Invoke(null);
         }
@@ -270,10 +272,11 @@ namespace Roda.MenuBar.Spokes
         }
 
         /// <summary>
-        /// Add or Update: downloads the part's file from its release (looked up by the last check, or now), checks it,
-        /// unpacks it into the part's folder and records the version. Returns null when done, else the reason.
+        /// Add or Update: downloads the part's file from its release (looked up by the last check, or now) in parallel
+        /// (up to 3 downloads at once), then checks, unpacks and records it under a short commit lock so concurrent
+        /// updates never race or freeze each other. Returns null when done, else the reason.
         /// </summary>
-        public async Task<string> InstallAsync(PartEntry part, IProgress<double> progress, CancellationToken cancel = default)
+        public async Task<string> InstallAsync(PartEntry part, IProgress<double> progress, CancellationToken cancel = default, Action<string> stage = null)
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
             var before = PlaceOf(part);
@@ -291,13 +294,22 @@ namespace Roda.MenuBar.Spokes
             if (ownCopy != null && !SamePath(ownCopy, folder))
                 return $"it is already on this PC, in {ownCopy}, put there by its own setup, which also updates it";
 
-            await _one.WaitAsync(cancel).ConfigureAwait(false);
+            if (_downloadSlots.CurrentCount == 0) stage?.Invoke("Waiting for a download slot...");
+            await _downloadSlots.WaitAsync(cancel).ConfigureAwait(false);
             string zip = null;
+            bool commitHeld = false;
             try
             {
+                stage?.Invoke("Downloading");
                 var (path, error) = await ReleaseFetch.DownloadCheckedAsync(lookup.Release, lookup.File, DownloadFolder, progress, cancel).ConfigureAwait(false);
                 if (path == null) return error;
                 zip = path;
+
+                if (_commitLock.CurrentCount == 0) stage?.Invoke("Waiting to install...");
+                await _commitLock.WaitAsync(cancel).ConfigureAwait(false);
+                commitHeld = true;
+                stage?.Invoke("Installing...");
+
                 // C:\Roda\QEMU and the Spokes get Roda's permissions (2642B, 2771B); Roda's own folder keeps its own
                 if (part.Folder.StartsWith("drive:", StringComparison.Ordinal) || part.Folder.StartsWith("programs:", StringComparison.Ordinal))
                     RodaDrive.EnsureProgramFolder(folder);
@@ -346,8 +358,9 @@ namespace Roda.MenuBar.Spokes
             }
             finally
             {
+                if (commitHeld) _commitLock.Release();
                 if (zip != null) ReleaseFetch.TryDelete(zip);
-                _one.Release();
+                _downloadSlots.Release();
                 Changed?.Invoke(part.Id);
             }
         }
@@ -433,6 +446,7 @@ namespace Roda.MenuBar.Spokes
             if (place.Carried != null) return "it came with Roda's setup";   // its folder is Roda's own
             // where it is, which for a Spoke Roda put there before 2771B is the old place
             string folder = place.There && place.Folder != null ? place.Folder : FolderOf(part);
+            _commitLock.Wait();
             try
             {
                 if (part.Setup != null) PartFiles.RunUninstall(folder, part.Check);
@@ -452,6 +466,7 @@ namespace Roda.MenuBar.Spokes
             }
             finally
             {
+                _commitLock.Release();
                 Changed?.Invoke(part.Id);
             }
         }
