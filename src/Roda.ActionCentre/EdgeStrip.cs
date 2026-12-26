@@ -76,22 +76,37 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>3935A (21 Dec 2026): a thin amber tab on the borderline, so a new user can see the panel is there. A click
-        /// opens the panel; hovering the strip still does.</summary>
+        /// or Enter/Space opens the panel; hovering the strip still does.</summary>
         public void ShowHandle(Action<EdgeStrip> open, string name)
         {
-            var handle = new Border
+            var handle = new Roda.Common.DecoBorder
             {
                 Width = StripWidthDip - 2,
                 Height = 36,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = Side == PanelSide.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right,
                 CornerRadius = Side == PanelSide.Left ? new CornerRadius(0, 3, 3, 0) : new CornerRadius(3, 0, 0, 3),
+                BorderThickness = new Thickness(0),
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = name,
+                Focusable = true,
+                Press = () => open(this),
             };
             handle.SetResourceReference(Border.BackgroundProperty, "RodaBarAmber");
+            handle.SetResourceReference(Border.BorderBrushProperty, "RodaBarText");
+            System.Windows.Input.KeyboardNavigation.SetIsTabStop(handle, true);
             System.Windows.Automation.AutomationProperties.SetName(handle, name);
             handle.MouseLeftButtonUp += (s, e) => { e.Handled = true; open(this); };
+            handle.KeyDown += (s, e) =>
+            {
+                if (e.Key == System.Windows.Input.Key.Enter || e.Key == System.Windows.Input.Key.Space)
+                {
+                    e.Handled = true;
+                    open(this);
+                }
+            };
+            handle.GotKeyboardFocus += (s, e) => handle.BorderThickness = new Thickness(1);
+            handle.LostKeyboardFocus += (s, e) => handle.BorderThickness = new Thickness(0);
             _band.Child = handle;
         }
 

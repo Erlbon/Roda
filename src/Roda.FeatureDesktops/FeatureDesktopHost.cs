@@ -395,6 +395,8 @@ namespace Roda.FeatureDesktops
                     bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
                     bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
                     bar.JobCreate = AiJobCreate;                                     // the New job form
+                    bar.CanContinueJob = () => PartExe(CompitumPart, "Compitum.exe") != null;
+                    bar.JobContinue = AiJobContinue;                                 // a finished job's session, in Spoke-Compitum
                     bar.JobRerun = AiJobRerun;                                       // 2984C: Run again
                     bar.DispatcherChange = AiDispatcherChange;                       // 2986C: Start it / Remove
                     if (IsWeb(d))
