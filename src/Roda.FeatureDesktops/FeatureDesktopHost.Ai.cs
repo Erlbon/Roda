@@ -199,12 +199,29 @@ namespace Roda.FeatureDesktops
                     return "The dispatcher could not be changed: it took more than 30 seconds";
                 }
                 if (p.ExitCode == 0) return null;
+                if (install && PowerShellMissing(System.IO.Path.GetDirectoryName(script))) return JobsButton.NeedsPowerShell;
                 string line = err.Result.Trim().Split('\n')[0].Trim();
                 if (line.Length == 0) return $"The dispatcher could not be changed: the script ended with exit code {p.ExitCode}";
                 return $"The dispatcher could not be changed: {line}";
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { return $"The dispatcher could not be changed: {ex.Message}"; }
         });
+
+        /// <summary>True when Spoke-Struo's own search (Find-Pwsh in its common.ps1) finds no PowerShell that can run the jobs, so
+        /// that Roda and the scripts never disagree on the places and the version.</summary>
+        private static bool PowerShellMissing(string dispatcherFolder)
+        {
+            const int missing = 7;
+            string common = System.IO.Path.Combine(dispatcherFolder, "common.ps1").Replace("'", "''");
+            using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -Command \"$ErrorActionPreference = 'Stop'; . '{common}'; if (-not (Find-Pwsh)) {{ exit {missing} }}\"") { CreateNoWindow = true, UseShellExecute = false });
+            if (p.WaitForExit(30000)) return p.ExitCode == missing;
+            p.Kill(true);
+            return false;
+        }
+
+        /// <summary>Installs a program of Install programs by its winget id, with its progress window; false when it was not
+        /// installed. Set by Roda's start.</summary>
+        public static Func<string, Task<bool>> InstallProgram { get; set; }
 
         /// <summary>The New job form's Queue job: writes the job's file (JobQueue.Enqueue), and every Code bar shows the queue
         /// again. Returns an error for the form to show, or null.</summary>
