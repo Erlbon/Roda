@@ -31,6 +31,8 @@
 !getdllversion "${SRCDIR}\Roda.exe" RODA_V_
 !define RODA_VERSION "${RODA_V_1}.${RODA_V_2}.${RODA_V_3}"
 
+SetCompressor lzma
+
 Name "Roda"
 Unicode True
 OutFile "RodaSetup_${ARCNAME}.exe"
