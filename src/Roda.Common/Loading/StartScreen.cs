@@ -25,7 +25,7 @@ namespace Roda.Common.Loading
         private const double WithName = 1.36, NameTop = 1.1, NameSize = 0.2;   // parts of the wheel's size
         private const int WS_POPUP = unchecked((int)0x80000000);
         private const int WS_EX_TOPMOST = 0x8, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
-        private const uint EVENT_OBJECT_SHOW = 0x8002;
+        private const uint EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
         internal const int ExStyle = WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
 
         [DllImport("user32.dll")]
@@ -141,8 +141,8 @@ namespace Roda.Common.Loading
                 var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
                 timer.Tick += (s, e) => Frame();
                 timer.Start();
-                // a bar is put under the colour as it shows, not at the next frame, when it has been seen
-                using ObjectEvents shows = covers ? new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, (uint)Environment.ProcessId, false, (_, _) => Look()) : null;
+                // a bar is put under the colour as it shows or takes its place, not at the next frame, when it has been seen
+                using ObjectEvents shows = covers ? new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, (uint)Environment.ProcessId, false, (_, _) => Look()) : null;
                 Frame();
                 if (visible) StartCover.ShowWindow(source.Handle, StartCover.SW_SHOWNOACTIVATE);
                 Dispatcher.Run();
