@@ -32,9 +32,8 @@ namespace Roda.MenuBar
         private readonly int _ownPid = Environment.ProcessId;
         private bool _wanted = true;
         private IntPtr _front;
-        // The event comes before the new program has activated its window: Windows may still say that nothing is in front, and WSL's
-        // windows are not visible or named at once either. No event tells of any of it, so without a name Roda looks again, every
-        // half second for five seconds at most.
+        // At the event the window before can still be the one in front (26 and 84 ms with WSL's windows), and WSL names its window
+        // 100 ms after that. No event tells of either, so without a name Roda looks again, every half second for five seconds at most.
         private readonly DispatcherTimer _again = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
         private const int Looks = 10;
         private int _looksLeft;
