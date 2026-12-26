@@ -332,6 +332,14 @@ Function .onInstSuccess
   Exec '"$INSTDIR\Roda.exe"'
 FunctionEnd
 
+; 1982C: ends every Roda.exe that runs from the folder (after /quit only helpers and stragglers are left; other folders' Roda is not touched)
+!macro EndMcpHelpers Dir
+  ${If} "${Dir}" != ""
+    nsExec::Exec "$\"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe$\" -NoProfile -NonInteractive -Command $\"Get-Process Roda -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '${Dir}\Roda.exe' } | Stop-Process -Force$\""
+    Pop $0
+  ${EndIf}
+!macroend
+
 Function CloseRodaIfRunning
   System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
   IntPtrCmp $R1 0 done
@@ -358,6 +366,9 @@ Function CloseRodaIfRunning
     Pop $0
     Sleep 1500
   done:
+  ; 1982C: a helper of the AI programs (Roda.exe --mcp) can stay open for days with no Roda running: it would lock the files
+  !insertmacro EndMcpHelpers "$INSTDIR"
+  !insertmacro EndMcpHelpers "$OldDir"
 FunctionEnd
 
 ;--------------------------------
@@ -379,6 +390,8 @@ Section "Uninstall"
     Pop $0
     Sleep 1500
   notRunning:
+  ; 1982C: also when no Roda runs, a helper of the AI programs (Roda.exe --mcp) can hold the files
+  !insertmacro EndMcpHelpers "$INSTDIR"
 
   ; Explorer becomes the shell again, but only if the user's Shell value points at Roda
   ReadRegStr $0 HKCU "${WINLOGON}" "Shell"

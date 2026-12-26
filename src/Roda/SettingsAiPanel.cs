@@ -234,7 +234,7 @@ namespace Roda
             tick.Checked += (s, e) => _settings.EnableMcpForUsers = true;
             tick.Unchecked += (s, e) => _settings.EnableMcpForUsers = false;
             box.Children.Add(tick);
-            box.Children.Add(Note("A program that you start, under this Windows account on this PC, can then read: the titles and program names of your open windows, your screens, the alerts in the status panel, the hardware readings of the info stamp, and what is playing. It can change nothing. It gets no clipboard, no text from inside windows, no files, no account names, no passwords or keys and no mail from Roda.", 20));
+            box.Children.Add(Note("A program that you start, under this Windows account on this PC, can then read: the titles and program names of your open windows, your screens, the alerts in the status panel, the hardware readings of the info stamp, and what is playing. It can change nothing. Roda gives it no clipboard, no text from inside windows, no files, no list of accounts, no passwords or keys and no mail. A window title, an alert or a track name can still hold a name.", 20));
             var warning = Note("Take care: a window title can hold something private, such as the name of a document, a web page or a person. An alert can hold a message or the subject of a mail. What a program reads may be sent on to the AI service it belongs to. Take the tick away and every program is cut off at once.", 20);
             warning.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
             box.Children.Add(warning);

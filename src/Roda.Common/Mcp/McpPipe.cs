@@ -1,7 +1,8 @@
 // Roda addition (26 Dec 2026, 1982C). Licensed under the Apache License 2.0.
 // The channel between "Roda.exe --mcp" (McpStdioServer) and the running Roda: a named pipe that only this Windows user, in
-// this Windows session, can open (PipeOptions.CurrentUserOnly: the pipe's access list names this user and nobody else, so
-// another user, a sandboxed program and a program of lower rights are refused by Windows). Nothing listens on the network.
+// this Windows session, can open (the pipe's access list names this user and refuses the NETWORK group, so another user, a
+// sandboxed program and another PC's program are refused by Windows). Nothing listens on a port. When Roda runs as
+// administrator, a program that does not gets Roda's own sentence about it instead.
 // One request, one answer, each one line. The request is a tool's name and nothing else, so there is nothing to parse
 // and nothing to inject; the answer is {"ok":true,"data":...} or {"ok":false,"error":"..."}.
 // The server runs only while the tick in Roda's settings is on; turning it off closes the pipe and every connection at once.
@@ -12,6 +13,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -39,14 +42,27 @@ namespace Roda.Common.Mcp
 
         public const string NotThere = "Roda is not running, or its MCP server is turned off. The person can turn it on in Roda's settings, on the AI page.";
 
+        public const string NotLetIn = "Roda's MCP channel did not let this program in. It is open only to ordinary programs of the same Windows user on this PC, not to sandboxed programs or programs on another PC.";
+
+        private static bool OwnedByThisUser(NamedPipeClientStream pipe)
+        {
+            try
+            {
+                using WindowsIdentity me = WindowsIdentity.GetCurrent();
+                return me.User.Equals(pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)));
+            }
+            catch (UnauthorizedAccessException) { return false; }
+        }
+
         /// <summary>The client half: asks the running Roda for one tool's data. Never throws.</summary>
         public static McpToolAnswer Ask(string pipeName, string tool)
         {
             if (!Exists(pipeName)) return new McpToolAnswer(false, NotThere);
             try
             {
-                using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+                using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
                 pipe.Connect(1000);
+                if (!OwnedByThisUser(pipe)) return new McpToolAnswer(false, NotLetIn);   // a pipe of that name that another user made
                 byte[] request = Encoding.UTF8.GetBytes(tool + "\n");
                 pipe.Write(request, 0, request.Length);
                 using var limit = new CancellationTokenSource(6000);
@@ -57,7 +73,7 @@ namespace Roda.Common.Mcp
                 if (root.GetProperty("ok").GetBoolean()) return new McpToolAnswer(true, root.GetProperty("data").GetRawText());
                 return new McpToolAnswer(false, root.GetProperty("error").GetString());
             }
-            catch (UnauthorizedAccessException) { return new McpToolAnswer(false, "Roda's MCP channel did not let this program in: it is open only to programs of the same Windows user."); }
+            catch (UnauthorizedAccessException) { return new McpToolAnswer(false, NotLetIn); }
             catch (OperationCanceledException) { return new McpToolAnswer(false, "Roda did not answer in time. Try again in a moment."); }
             catch (Exception ex) when (ex is IOException || ex is TimeoutException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
             {
@@ -111,14 +127,15 @@ namespace Roda.Common.Mcp
 
         internal NamedPipeServerStream[] OpenPipes => _open.Keys.ToArray();
 
-        /// <summary>The first pipe exists when this returns, so a client that asks at once finds it.</summary>
+        /// <summary>The first pipe exists when this returns, so a client that asks at once finds it. It must be the first of its name:
+        /// Roda never joins a pipe another program made under it.</summary>
         public void Start()
         {
             NamedPipeServerStream first;
-            try { first = Create(); }
-            catch (UnauthorizedAccessException)   // another user's program holds the name: no channel, but Roda goes on
+            try { first = Create(first: true); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                ShellLogger.Warning($"MCP channel: the pipe {_name} could not be made (it belongs to another user).");
+                ShellLogger.Warning($"MCP channel: the pipe {_name} could not be made, so nothing is offered (another program may hold the name): {ex.Message}");
                 return;
             }
             Task.Run(() => Listen(first));
@@ -132,10 +149,27 @@ namespace Roda.Common.Mcp
             foreach (NamedPipeServerStream p in _open.Keys) { try { p.Dispose(); } catch (IOException) { } }
         }
 
-        private NamedPipeServerStream Create()
+        /// <summary>Only this Windows user may open it, and not over the network: the access list gives this user the pipe and refuses
+        /// the NETWORK group, because another PC's program that signs in as this user would otherwise be let in. (.NET's
+        /// CurrentUserOnly does not refuse it, and for an administrator it names the Administrators group, which would turn
+        /// an ordinary program away before Roda can tell it why.)</summary>
+        private NamedPipeServerStream Create(bool first = false)
         {
-            var pipe = new NamedPipeServerStream(_name, PipeDirection.InOut, MaxInstances, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
+            var security = new PipeSecurity();
+            SecurityIdentifier me;
+            using (WindowsIdentity identity = WindowsIdentity.GetCurrent()) me = identity.User;
+            security.SetOwner(me);
+            security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
+            security.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.FullControl, AccessControlType.Allow));
+            NamedPipeServerStream pipe = NamedPipeServerStreamAcl.Create(_name, PipeDirection.InOut, MaxInstances, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | (first ? PipeOptions.FirstPipeInstance : PipeOptions.None), 0, 0, security);
             _open[pipe] = 0;
+            if (_closed)   // turned off while this was being made: Dispose may already have gone through the list
+            {
+                _open.TryRemove(pipe, out _);
+                pipe.Dispose();
+                throw new ObjectDisposedException(nameof(McpPipeServer));
+            }
             return pipe;
         }
 
@@ -151,7 +185,7 @@ namespace Roda.Common.Mcp
                         await Task.Delay(50);
                         continue;
                     }
-                    catch (UnauthorizedAccessException) { return; }
+                    catch (Exception ex) when (ex is UnauthorizedAccessException || ex is ObjectDisposedException) { return; }
                 }
                 try { await pipe.WaitForConnectionAsync(_stop.Token); }
                 catch (Exception ex) when (ex is OperationCanceledException || ex is ObjectDisposedException || ex is IOException)
@@ -164,7 +198,7 @@ namespace Roda.Common.Mcp
                 // the next pipe is made before this one is served, so there is no moment when a client finds no pipe at all
                 NamedPipeServerStream next = null;
                 try { next = Create(); }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }   // tried again at the top of the loop
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ObjectDisposedException) { }   // tried again at the top of the loop
                 _ = Serve(pipe);
                 pipe = next;
             }

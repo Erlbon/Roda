@@ -70,6 +70,29 @@ namespace Roda.Settings.Tests
             Assert.Contains("roda_screens", answers[2].GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString());
         }
 
+        [Theory]
+        [InlineData("2025-06-18", "2025-06-18")]
+        [InlineData("2024-11-05", "2024-11-05")]
+        [InlineData("2025-03-26", "2025-11-25")]
+        public void Initialize_answers_with_the_clients_own_version_when_it_is_followed(string asked, string answered)
+        {
+            JsonElement[] answers = Run(Made, "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"" + asked + "\",\"capabilities\":{}}}")
+                .Select(d => d.RootElement).ToArray();
+            Assert.Equal(answered, answers[0].GetProperty("result").GetProperty("protocolVersion").GetString());
+        }
+
+        [Fact]
+        public void The_helper_ends_when_the_clients_end_of_its_input_closes()
+        {
+            using var toServer = new System.IO.Pipes.AnonymousPipeServerStream(PipeDirection.Out);
+            using var fromClient = new System.IO.Pipes.AnonymousPipeClientStream(PipeDirection.In, toServer.ClientSafePipeHandle);
+            var output = new MemoryStream();
+            Task ended = Task.Run(() => new McpStdioServer(Made).Run(fromClient, output));
+            Assert.False(ended.Wait(300));
+            toServer.Dispose();
+            Assert.True(ended.Wait(5000), "the helper did not end when its input closed");
+        }
+
         [Fact]
         public void Rubbish_and_a_huge_line_get_an_error_and_the_next_message_is_still_served()
         {
@@ -125,14 +148,14 @@ namespace Roda.Settings.Tests
                 foreach (string rubbish in new[] { "{\"cmd\":\"quit\"}\n", new string('z', 1000) + "\n" })
                 {
                     mark("rubbish " + rubbish.Length);
-                    using var raw = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
+                    using var raw = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.None);
                     raw.Connect(2000);
                     byte[] bytes = Encoding.UTF8.GetBytes(rubbish);
                     raw.Write(bytes, 0, bytes.Length);
                     Assert.Contains("\"ok\":false", new StreamReader(raw).ReadLine());
                 }
                 mark("silent");
-                using (var silent = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.CurrentUserOnly)) silent.Connect(2000);
+                using (var silent = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.None)) silent.Connect(2000);
                 Assert.True(McpPipe.Ask(name, "roda_screens").Ok);
 
                 // turned off while a call is under way: that client gets no data, and the pipe is gone
@@ -156,9 +179,8 @@ namespace Roda.Settings.Tests
                 string name = NewPipeName();
                 using var server = new McpPipeServer(name, tool => "{}", refuseUnelevatedClients: false);
                 server.Start();
-                mark("ask");
-                Assert.True(McpPipe.Ask(name, "roda_screens").Ok);
-                SpinWait.SpinUntil(() => server.OpenPipes.Length > 0, 2000);
+                mark("wait for the pipe");
+                Assert.True(SpinWait.SpinUntil(() => server.OpenPipes.Length > 0, 2000));
 
                 SecurityIdentifier me = WindowsIdentity.GetCurrent().User;
                 foreach (NamedPipeServerStream pipe in server.OpenPipes)
@@ -166,9 +188,40 @@ namespace Roda.Settings.Tests
                     mark("access rules");
                     var rules = pipe.GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<AccessRule>().ToList();
                     Assert.NotEmpty(rules);
-                    Assert.All(rules, r => Assert.True(r.AccessControlType == AccessControlType.Allow && r.IdentityReference.Equals(me), "a rule lets someone else in: " + r.IdentityReference));
+                    var network = new SecurityIdentifier(WellKnownSidType.NetworkSid, null);
+                    Assert.All(rules, r => Assert.True(
+                        (r.AccessControlType == AccessControlType.Allow && r.IdentityReference.Equals(me)) || (r.AccessControlType == AccessControlType.Deny && r.IdentityReference.Equals(network)),
+                        "a rule lets someone else in: " + r.IdentityReference));
+                    Assert.Contains(rules, r => r.AccessControlType == AccessControlType.Deny && r.IdentityReference.Equals(network));   // another PC's program, signed in as this user
+                    Assert.Equal(me, pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)));
                 }
                 mark("dispose");
+            });
+        }
+
+        [Fact]
+        public void Turning_it_off_and_on_quickly_leaves_no_dead_pipe_and_never_joins_another_programs_pipe()
+        {
+            Within(mark =>
+            {
+                string name = NewPipeName();
+                for (int i = 0; i < 20; i++)
+                {
+                    var quick = new McpPipeServer(name, tool => "{}", refuseUnelevatedClients: false);
+                    quick.Start();
+                    quick.Dispose();
+                }
+                Thread.Sleep(300);
+                mark("no pipe left");
+                Assert.Equal(McpPipe.NotThere, McpPipe.Ask(name, "roda_screens").Text);
+
+                using var first = new McpPipeServer(name, tool => "{\"from\":\"first\"}", refuseUnelevatedClients: false);
+                first.Start();
+                using var second = new McpPipeServer(name, tool => "{\"from\":\"second\"}", refuseUnelevatedClients: false);
+                second.Start();   // the name is taken: it offers nothing, and does not throw
+                mark("first answers");
+                Assert.Empty(second.OpenPipes);
+                Assert.Contains("first", McpPipe.Ask(name, "roda_screens").Text);
             });
         }
 

@@ -44,6 +44,39 @@ namespace Roda
             return true;
         }
 
+        /// <summary>The ids of the --mcp helpers that run from <paramref name="folder"/>. A helper is a Roda.exe that can stay open for
+        /// days, so a move or an uninstall of the folder has to end it, and must not take it for a second Roda.</summary>
+        internal static List<int> HelperIds(string folder)
+        {
+            string prefix = folder.TrimEnd('\\') + "\\";
+            var ids = new List<int>();
+            try
+            {
+                using var search = new System.Management.ManagementObjectSearcher("SELECT ProcessId, ExecutablePath, CommandLine FROM Win32_Process WHERE Name = 'Roda.exe'");
+                foreach (System.Management.ManagementBaseObject o in search.Get())
+                {
+                    string exe = o["ExecutablePath"] as string, command = o["CommandLine"] as string;
+                    if (exe != null && command != null && exe.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && command.Contains("--mcp")) ids.Add(Convert.ToInt32(o["ProcessId"]));
+                }
+            }
+            catch (System.Management.ManagementException) { }
+            return ids;
+        }
+
+        internal static void EndHelpers(string folder)
+        {
+            foreach (int id in HelperIds(folder))
+            {
+                try
+                {
+                    using var p = System.Diagnostics.Process.GetProcessById(id);
+                    p.Kill();
+                    p.WaitForExit(2000);
+                }
+                catch (Exception e) when (e is ArgumentException || e is InvalidOperationException || e is System.ComponentModel.Win32Exception) { }
+            }
+        }
+
         /// <summary>Runs the pipe while the tick is on, and follows the tick: off ends it and every connection at once.</summary>
         internal static void Attach(Settings settings, IServiceProvider services)
         {

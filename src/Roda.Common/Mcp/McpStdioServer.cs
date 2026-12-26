@@ -19,6 +19,8 @@ namespace Roda.Common.Mcp
     {
         internal const string Modern = "2026-07-28";
         internal const string Legacy = "2025-11-25";
+        // checked at modelcontextprotocol.io: tools/list and tools/call have the same shape as in 2025-11-25 (2025-03-26 also asks for batches: not followed)
+        private static readonly string[] AlsoFollowed = { "2025-06-18", "2024-11-05" };
         private const string VersionKey = "io.modelcontextprotocol/protocolVersion";
         private const string CapabilitiesKey = "io.modelcontextprotocol/clientCapabilities";
         internal const int MaxLine = 64 * 1024;
@@ -84,7 +86,12 @@ namespace Roda.Common.Mcp
                 bool hasMeta = ps.ValueKind == JsonValueKind.Object && ps.TryGetProperty("_meta", out meta) && meta.ValueKind == JsonValueKind.Object;
                 string version = hasMeta && meta.TryGetProperty(VersionKey, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
-                if (method == "initialize") return Result(id, new { protocolVersion = Legacy, capabilities = new { tools = new { } }, serverInfo = ServerInfo, instructions = Instructions });
+                if (method == "initialize")
+                {
+                    // the server answers with the client's own version when it follows it, else with its own newest legacy one
+                    string asked = ps.ValueKind == JsonValueKind.Object && ps.TryGetProperty("protocolVersion", out JsonElement pv) && pv.ValueKind == JsonValueKind.String ? pv.GetString() : null;
+                    return Result(id, new { protocolVersion = Array.IndexOf(AlsoFollowed, asked) >= 0 ? asked : Legacy, capabilities = new { tools = new { } }, serverInfo = ServerInfo, instructions = Instructions });
+                }
                 if (method == "ping") return Result(id, new { });
 
                 // a request that names its version is modern; one that does not is a legacy client's, after initialize
