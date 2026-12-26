@@ -512,7 +512,7 @@ Decided rows that were in the detailed sections but not in this table. Evidence 
 |---|---|---|---|---|---|
 | 2706A | No Roda on-screen display for now; wait for the VM round to show whether Windows' own volume pop-up is missing | - | Not built (deliberately) | Nothing to build until the VM round | The logon-shell VM round |
 | 3090A-3094A | Install programs button, boxes with tiers, rows, list, the Program updates window | - | Part built | The licences and stamps of the list are a first proposal for the owner to read (not checked) | The owner reading the list |
-| 2698A | A limit for an idle Roda, checked with the wake-up counter before each release | - | Part built | An automated check against the limit (the counter and the written limits exist) | - |
+| 2698A | A limit for an idle Roda, checked with the wake-up counter before each release | - | Built | `dev/idle-check/Test-IdleRoda.ps1` measures the running Roda against the written limits and says OVER or ok for each | - |
 
 ## Built or settled, moved out of "Decided, not built"
 
@@ -1649,7 +1649,7 @@ ManagedShell). The counter and how to use it: the build handover, "Counting what
 | 2694B, 2695B | Keep as is | decided |
 | 2696B | Measure Explorer again after the fixes; look for the cause only if it is still about twice as busy | after the fixes |
 | 2697A | The wake-up counter stays in main, off by default (`WakeTrace.cs`; the build handover has the note for developers) | built |
-| 2698A | A limit for an idle Roda (wake-ups a second and processor share), set from the fixed Roda's numbers and checked with the counter before each release | written below |
+| 2698A | A limit for an idle Roda (wake-ups a second and processor share), set from the fixed Roda's numbers and checked with the counter before each release | written below; the check is `dev/idle-check/Test-IdleRoda.ps1` |
 
 **Status 11 Dec 2026:** 2690A to 2693A and 2697A are built (branch claude/wake-fixes). Measured on one laptop, same build
 flavour, five minutes after start, mouse at rest: the UI thread was switched in 148 times a second before and 30 to 71
@@ -1676,8 +1676,8 @@ start, on a PC with the laptop's two screens or fewer):
 | Wake-up causes a second named by the counter (posted messages, dispatcher jobs, WinEvents) | 30 | about 20 |
 | Timers at 500 ms or faster running with no panel open | none | none |
 
-Check it with the counter (the build handover, "Counting what wakes an idle Roda") and a per-thread context-switch count over
-a minute, before each release. A figure above the limit is looked at before the release goes out; a cause that must stay
+Check it with `dev/idle-check/Test-IdleRoda.ps1` before each release: it reads the counter (the build handover, "Counting what
+wakes an idle Roda") and counts the thread switches over two minutes. A figure above the limit is looked at before the release goes out; a cause that must stay
 (a timer under a second) gets a reason and a note in the log. The limit is a first one, set from two to three runs: change
 it when a better measurement shows it is wrong, and write why.
 

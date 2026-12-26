@@ -2228,7 +2228,7 @@ and how often. It is off by default and costs nothing then.
   to Roda.Common uses the `RodaWakeCount` entry of the app domain, as DesktopService does).
 - Measure with the laptop idle, about a minute or more, and read the reports after the first one (the start-up work
   settles within a minute). Switch it off again by deleting the file.
-- The limit for an idle Roda is in ROADMAP 3af. Check it with the counter before each release.
+- The limit for an idle Roda is in ROADMAP 3af. Check it with `dev/idle-check/Test-IdleRoda.ps1` before each release.
 - The volume popup (11 Dec 2026, cards 887 and 888) follows Windows' own volume, mute, speaker and program events,
   with no timer. Its volume meter has one timer, 50 ms, that runs only while the popup is open (counted as
   "volume meter (popup open)"); closing the popup stops it. The idle Roda has no volume timer.
