@@ -19,6 +19,7 @@ using Xunit;
 namespace Roda.FeatureDesktops.Tests
 {
     // Roda addition (17 Dec 2026): the Data room's saved things and rules (3680B-3689A).
+    [Collection("Application")]
     public class DataRoomTests
     {
         [Theory]
@@ -117,9 +118,7 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void The_tabs_and_pencils_are_buttons_that_keep_the_persons_own_names_and_say_which_one_is_chosen() => OnSta(() =>
         {
-            ResourceDictionary theme = new Application().Resources;
-            foreach (string style in new[] { "RodaButton", "RodaTextBox", "RodaPasswordBox", "RodaComboBox", "RodaCheckBox", "RodaRadioButton", "SettingsListBox", "SettingsListView", "SettingsListHeader" })
-                theme[style] = new Style();
+            UseTheme();
             AutoTranslate.LanguageShown = "nb_NO";
             AutoTranslate.Install();
 
@@ -298,7 +297,15 @@ namespace Roda.FeatureDesktops.Tests
         [DllImport("user32.dll")]
         private static extern IntPtr SetFocus(IntPtr window);
 
-        private static void OnSta(Action test)
+        /// <summary>The styles ButtonLook asks the application for. A test process has one application, so the classes that use this share a collection.</summary>
+        internal static void UseTheme()
+        {
+            ResourceDictionary theme = (Application.Current ?? new Application()).Resources;
+            foreach (string style in new[] { "RodaButton", "RodaTextBox", "RodaPasswordBox", "RodaComboBox", "RodaCheckBox", "RodaRadioButton", "SettingsListBox", "SettingsListView", "SettingsListHeader" })
+                theme[style] = new Style();
+        }
+
+        internal static void OnSta(Action test)
         {
             Exception failed = null;
             var thread = new Thread(() =>

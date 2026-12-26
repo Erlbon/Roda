@@ -57,6 +57,7 @@ drakkan.SFTPGo	winget	sftpgo	Network;FileTransfer	SFTPGo	SFTP, FTP/S and WebDAV 
 WinsiderSS.SystemInformer	winget	systeminformer	System	System Informer	Process and service explorer		MIT
 qarmin.czkawka.gui	winget	czkawka	Utility	Czkawka	Finds duplicate and similar files		MIT
 Microsoft.WindowsTerminal	winget	microsoft-windows-terminal	System	Windows Terminal	Tabbed terminal for PowerShell and ssh	choice	MIT
+Microsoft.PowerShell	winget	powershell-core	System	PowerShell 7	Newer than the PowerShell in Windows; the Code room's jobs need it		MIT
 		treesizefree	System	TreeSize Free	Disk usage, graphical		freeware
 BleachBit.BleachBit	winget	bleachbit	System	BleachBit	Clears caches and temp files		GPL-3.0
 		speccy	System	Speccy	Hardware and temperature overview		freeware
