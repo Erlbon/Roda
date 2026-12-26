@@ -2677,6 +2677,17 @@ A web app is a shortcut in the user's Start menu folder "Web apps", as an Androi
 | 4222 | Install is a page of its own with a Back button. Programs already on the PC stay in their place, greyed and marked "installed", so nothing moves when Roda has read the PC's programs (they were left out before) | **Built 23 Dec 2026** |
 | 4223 | A web app is added by its address, in the last line of the Install page's Web apps box; its name and icon come from the site. Replaces "Add a web app..." in edit mode and the Web page room's box there (3912B). "Open in my browser" (3911A) is on the app's right-click menu. Reload is no longer offered for a web app; a shortcut made with it keeps it | **Built 23 Dec 2026** |
 
+**The Programs menu, one box (26 Dec 2026, answered on a decision page with working drawings; no card numbers).** The owner: "all of these needs a modular approach. We want to be able to edit them, rearrange the boxes and decide whether they will start folded or not", and "It needs to look as if they were made by the same corporation". Answers: the columns the menu has today, tidied up; the icons on top always have a heading; a box taken off goes to "Left out of the menu"; Programs first, the other top bar menus after.
+
+| What | State |
+|---|---|
+| Every part of the menu is the same box with the heading Files and Settings have: your icons, Most used, each category, what a search finds, Left out, and the boxes of the Install page. Press a heading and the box folds, in Edit too (there it used to hide the category) | **Built 26 Dec 2026** |
+| Edit: every box is moved by its heading, with ▲ ▼ or Ctrl+Up and Ctrl+Down, and taken off with × or Delete. It waits as a button in Left out and goes back to its old place | **Built 26 Dec 2026** |
+| Edit: every box starts Open, Folded or As I left it. Folding one by hand that has a start of its own holds until the menu closes | **Built 26 Dec 2026** |
+| Files, Machines, Settings and Tasks get the same Edit | Not started |
+
+Tried 26 Dec 2026 with the real menu and made-up programs on a hidden desktop: folding, moving, dragging, taking off and putting back, the start choices, the keyboard, search, A to Z and the Install page; Metal Light and Dark, English and Norwegian. The Files and Settings menus, which share the heading, were tried there too. Then in a running Roda beside Explorer in a test VM (Metal Light, English) with the VM's own programs: the same, and renaming a category of one's own (its place and its start follow the name), dragging a program onto the icons on top, what is remembered after a restart, quitting with Edit open, and the Files menu's Edit. Two things mended on the way: a program pulled quickly off its row was not picked up, and the heading of one's own category was taller than the others. Not tried: Roda as the only shell, more than one screen, and RodaPE.
+
 ## 3bc. Decided: the task manager, a Tasks menu and window (21 Dec 2026, questions 3960-3968, all answered)
 
 Answers, 21 Dec 2026: **3960A 3961A 3962A 3963A 3964A 3965A 3966C 3967A 3968A**, every one the recommendation except 3962, where the page's later recommendation was D (PID shown from the start); the owner's answer was A. **Changed 23 Dec 2026 to D** (the owner: "the task window is not showing pid", "that was a mistake"): PID shows from the start.
