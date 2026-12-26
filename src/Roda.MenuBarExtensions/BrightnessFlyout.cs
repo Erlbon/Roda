@@ -6,6 +6,7 @@
 
 using Roda.ActionCentre;
 using Roda.Common;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,10 +51,10 @@ namespace Roda.MenuBarExtensions
             _dimValue = Readout();
             _fromValue = Readout();
             _toValue = Readout();
-            _warmth = NightSlider("Warmth", 100, _warmthValue, v => v + " %");
-            _dim = NightSlider("Dim further", 100, _dimValue, v => v + " %");
-            _from = NightSlider("From", 23, _fromValue, Hour);
-            _to = NightSlider("To", 23, _toValue, Hour);
+            _warmth = NightSlider("Warmth", "Cooler", "Warmer", 100, _warmthValue, v => v + " %");
+            _dim = NightSlider("Dim further", "Brighter", "Darker", 100, _dimValue, v => v + " %");
+            _from = NightSlider("From", "Earlier", "Later", 23, _fromValue, Hour);
+            _to = NightSlider("To", "Earlier", "Later", 23, _toValue, Hour);
             _warmth.ToolTip = "100 % is the warmest colour Windows lets a program set.";
             _dim.ToolTip = "100 % is as dark as Windows lets a program set.";
             string evening = DayCycle.EveningStarts.ToString("00"), dawn = DayCycle.DawnStarts.ToString("00");
@@ -116,6 +117,7 @@ namespace Roda.MenuBarExtensions
             var value = Readout();
             value.Text = percent + " %";
             var slider = new Slider { Minimum = 0, Maximum = 100, Value = percent, VerticalAlignment = VerticalAlignment.Center };
+            slider.Tag = new[] { AutoTranslate.Text("Darker"), AutoTranslate.Text("Brighter") };
             slider.SetResourceReference(StyleProperty, "SpeedSlider");
             AutomationProperties.SetName(slider, title);
             slider.ValueChanged += (s, e) =>
@@ -218,9 +220,10 @@ namespace Roda.MenuBarExtensions
             return header;
         }
 
-        private Slider NightSlider(string name, int maximum, TextBlock readout, Func<int, string> text)
+        private Slider NightSlider(string name, string less, string more, int maximum, TextBlock readout, Func<int, string> text)
         {
             var slider = new Slider { Minimum = 0, Maximum = maximum, VerticalAlignment = VerticalAlignment.Center };
+            slider.Tag = new[] { AutoTranslate.Text(less), AutoTranslate.Text(more) };
             slider.SetResourceReference(StyleProperty, "SpeedSlider");
             AutomationProperties.SetName(slider, name);
             slider.ValueChanged += (s, e) =>

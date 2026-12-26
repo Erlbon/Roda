@@ -213,7 +213,12 @@ namespace Roda.Machines
                 var running = WslParse.Names(Terminal.Capture(WslPath, "--list --running --quiet", Encoding.Unicode));
                 foreach (var m in list)
                 {
-                    if (running.Contains(m.InternalName, StringComparer.OrdinalIgnoreCase)) m.State = MachineState.Running;
+                    if (!running.Contains(m.InternalName, StringComparer.OrdinalIgnoreCase)) continue;
+                    m.State = MachineState.Running;
+                    // like the containers' reading, a command in a distribution that was running a moment ago; WSL 1 has no machine of its own
+                    if (m.WslVersion == 2 && !m.Hidden
+                        && WslParse.RunningFor(Terminal.Capture(WslPath, new[] { "-d", m.InternalName, "-e", "cat", "/proc/uptime", "/proc/1/stat" }, Encoding.UTF8, 4000)) is TimeSpan ran)
+                        m.Started = DateTime.Now - ran;
                 }
             }
             return list.OrderBy(m => m.InternalName, StringComparer.CurrentCultureIgnoreCase).ToList();

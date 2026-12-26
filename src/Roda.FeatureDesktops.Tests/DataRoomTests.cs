@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Automation.Peers;
@@ -286,8 +287,16 @@ namespace Roda.FeatureDesktops.Tests
             return InAHiddenWindow(content);
         }
 
-        private static HwndSource InAHiddenWindow(Visual content) =>
-            new HwndSource(new HwndSourceParameters("test") { WindowStyle = 0, Width = 800, Height = 600 }) { RootVisual = content };
+        /// <summary>The window is message-only and WS_EX_NOACTIVATE: it does not take the keyboard from the program in front.</summary>
+        private static HwndSource InAHiddenWindow(Visual content)
+        {
+            var window = new HwndSource(new HwndSourceParameters("test", 800, 600) { ParentWindow = (IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000 }) { RootVisual = content };
+            SetFocus(window.Handle);
+            return window;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetFocus(IntPtr window);
 
         private static void OnSta(Action test)
         {
