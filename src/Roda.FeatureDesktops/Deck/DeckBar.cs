@@ -220,7 +220,7 @@ namespace Roda.FeatureDesktops.Deck
             topBezel.Children.Add(fold);
             topBezel.Children.Add(new TextBlock
             {
-                Text = "STEREO RECEIVER",
+                Text = "Roda Media System '68",
                 Foreground = DeckPaint.InkMuted,
                 FontFamily = RodaFonts.Small,
                 FontSize = RodaFonts.SmallSize,
