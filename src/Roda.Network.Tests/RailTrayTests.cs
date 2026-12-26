@@ -160,7 +160,7 @@ namespace Roda.Network.Tests
 
                 // the program behind a listed balloon is told it was shown, and how its alert ended
                 var heard = new List<int>();
-                using var program = new HwndSource(new HwndSourceParameters("rail balloon test"));
+                using var program = new HwndSource(new HwndSourceParameters("rail balloon test") { WindowStyle = 0 });   // never shown: the default style is a visible window, and that takes the keyboard
                 program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
                 {
                     if (msg == 0x8001) heard.Add((int)(lParam.ToInt64() & 0xFFFF));
@@ -338,8 +338,8 @@ namespace Roda.Network.Tests
         public void The_sweep_takes_off_icons_whose_program_has_ended_and_leaves_the_others() => OnSta(() =>
         {
             NotificationArea area = NewAreaWithOwnIcons();
-            using var alive = new HwndSource(new HwndSourceParameters("tray sweep alive"));
-            var ended = new HwndSource(new HwndSourceParameters("tray sweep ended"));
+            using var alive = new HwndSource(new HwndSourceParameters("tray sweep alive") { WindowStyle = 0 });
+            var ended = new HwndSource(new HwndSourceParameters("tray sweep ended") { WindowStyle = 0 });
             Say(area, alive.Handle, 1, "Alive");
             Say(area, ended.Handle, 2, "Ended");
             var order = new TrayOrder(area, new Settings { EnableSysTray = false });
@@ -355,7 +355,7 @@ namespace Roda.Network.Tests
         {
             NotificationArea area = NewAreaWithOwnIcons();
             var heard = new List<int>();
-            using var program = new HwndSource(new HwndSourceParameters("tray click test"));
+            using var program = new HwndSource(new HwndSourceParameters("tray click test") { WindowStyle = 0 });
             program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
             {
                 if (msg == 0x8001) heard.Add((int)(lParam.ToInt64() & 0xFFFF));
