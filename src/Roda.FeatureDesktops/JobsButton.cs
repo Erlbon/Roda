@@ -480,6 +480,9 @@ namespace Roda.FeatureDesktops
             title.ToolTip = j.Id;
             text.Children.Add(title);
             var parts = new WrapPanel { Orientation = Orientation.Horizontal };
+            FrameworkElement status = AiStatusIcon.Draw(AiStatusIcon.Of(j), 14);
+            status.Margin = new Thickness(0, 1, 6, 0);
+            parts.Children.Add(status);
             for (int i = 0; i < j.Parts.Count; i++)
             {
                 if (i > 0) parts.Children.Add(Line("  ·  ", 0.5, new Thickness(0)));

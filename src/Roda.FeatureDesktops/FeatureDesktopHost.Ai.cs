@@ -387,14 +387,7 @@ namespace Roda.FeatureDesktops
             ["mps"] = Color.FromRgb(0x00, 0x8C, 0xA8),
         };
 
-        public static Color StateColour(AiState s) => s switch
-        {
-            AiState.Waiting => Color.FromRgb(0xF2, 0xB8, 0x4B),
-            AiState.Working => Color.FromRgb(0x8A, 0xB4, 0xF8),
-            _ => Color.FromRgb(0x7B, 0xC4, 0x7F),
-        };
-
-        /// <summary>The client's mark: a rounded square in its colour with its first letter (2130B), and a state dot (2130A).</summary>
+        /// <summary>The client's mark: a rounded square in its colour with its first letter (2130B), and the icon of its state (2130A; a shape for each since 26 Dec 2026, it was a dot).</summary>
         public static FrameworkElement ClientIcon(string client, string name, AiState? state, bool dim)
         {
             var g = new Grid { Width = 20, Height = 20, Opacity = dim ? 0.45 : 1 };
@@ -413,15 +406,14 @@ namespace Roda.FeatureDesktops
             });
             if (state != null)
             {
-                var dot = new Ellipse
+                // on a piece of the bar's own ground, so that the thin lines do not run into the letter's square
+                var icon = new Border
                 {
-                    Width = 9, Height = 9, Fill = new SolidColorBrush(StateColour(state.Value)),
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(0, 0, 0, 1),
+                    Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, -2, -1), Child = AiStatusIcon.Draw(AiStatusIcon.Of(state.Value), 10),
                 };
-                dot.SetResourceReference(Shape.StrokeProperty, "RodaBarBack");
-                dot.StrokeThickness = 1;
-                g.Children.Add(dot);
+                icon.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+                g.Children.Add(icon);
             }
             return g;
         }
