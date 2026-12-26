@@ -413,7 +413,7 @@ namespace Roda.MenuBar
 #if !RODAPE
         private MenuItem KeptItem(string name)
         {
-            MenuItem line = Item(name, null, null, null, null);
+            MenuItem line = Item(name, null, null, null, name);
             if (_editing) return line;
             line.Click += (s, e) => OpenKept(name, edit: false);
             var edit = new MenuItem { Header = "Edit" };
