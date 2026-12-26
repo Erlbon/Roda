@@ -95,6 +95,8 @@ the Spokes list and unpacking a .7z.
 | 4355C | Every file type ImageMagick can read. What still does not open: web addresses, script files, the clipboard and the screen (not picture files), and types ImageMagick itself hands to another program that is not installed (PDF and PostScript to Ghostscript, Office documents, video to ffmpeg) | Spoke-Effingo | Built locally 26 Dec 2026, not on GitHub; tried with ImageMagick 7.1.2-39, but not with a real iPhone picture or camera raw file |
 | 4356B | The name is Effingo. Trademark records are not read yet; that comes before a first release. Never shortened, so that it is not mixed up with Effigi, the disk imaging tool | Spoke-Effingo | - |
 
+**PDF stays out of Effingo** (the owner, 26 Dec 2026): "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Not decided: what it does, where it lives and what it builds on; Negotium already has a program to sign and edit PDF files as an idea (`open-code-map.md`).
+
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
 Detail rows: [Milestone A](#milestone-a-your-phone-in-roda-screen-mirroring) ("User phone backups in the Phone room"). Spun off from Effigi: everyday user backups, not forensic imaging. Desktop build only (`#if !RODAPE`).
