@@ -46,10 +46,10 @@ namespace Roda.Network.Tests
             var led = new ActivityLed();
             var t = new System.DateTime(2026, 12, 13, 14, 0, 0);
             Assert.False(led.Read(1000, t));                  // the first reading is only the start
-            Assert.False(led.Read(1000, t.AddSeconds(1)));    // nothing moved
-            Assert.True(led.Read(1500, t.AddSeconds(2)));     // traffic
-            Assert.True(led.Read(1500, t.AddSeconds(4.5)));   // still lit: no flicker between packets
-            Assert.False(led.Read(1500, t.AddSeconds(5)));    // three quiet seconds: off
+            Assert.False(led.Read(2400, t.AddSeconds(1)));    // a packet on a quiet line (2698A)
+            Assert.True(led.Read(12_400, t.AddSeconds(2)));   // real traffic
+            Assert.True(led.Read(12_400, t.AddSeconds(4.5))); // still lit: no flicker between packets
+            Assert.False(led.Read(12_400, t.AddSeconds(5)));  // three quiet seconds: off
         }
 
         [Fact]
