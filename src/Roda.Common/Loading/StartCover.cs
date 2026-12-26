@@ -20,6 +20,7 @@ namespace Roda.Common.Loading
         private const int WS_POPUP = unchecked((int)0x80000000);
         private const int WS_EX_LAYERED = 0x80000, LWA_ALPHA = 2;
         internal const int SW_SHOWNOACTIVATE = 4;
+        private const int HWND_TOPMOST = -1, SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOACTIVATE = 0x10;
         private const int SM_XVIRTUALSCREEN = 76, SM_YVIRTUALSCREEN = 77, SM_CXVIRTUALSCREEN = 78, SM_CYVIRTUALSCREEN = 79;
 
         private readonly IntPtr _module = GetModuleHandleW(null);
@@ -43,6 +44,15 @@ namespace Roda.Common.Loading
             Opacity(1);
             ShowWindow(_window, SW_SHOWNOACTIVATE);
             UpdateWindow(_window);
+        }
+
+        internal IntPtr Handle => _window;
+
+        /// <summary>Over Roda's bars again, right under the wheel.</summary>
+        internal void ToTop(IntPtr wheel)
+        {
+            SetWindowPos(wheel, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+            SetWindowPos(_window, wheel, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
         }
 
         internal void Opacity(double value) => SetLayeredWindowAttributes(_window, 0, (byte)(255 * value), LWA_ALPHA);
@@ -100,26 +110,30 @@ namespace Roda.Common.Loading
             IntPtr parent, IntPtr menu, IntPtr module, IntPtr data);
         [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr window);
         [DllImport("user32.dll")] internal static extern bool ShowWindow(IntPtr window, int how);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, int flags);
         [DllImport("user32.dll")] private static extern bool UpdateWindow(IntPtr window);
         [DllImport("user32.dll")] private static extern bool SetLayeredWindowAttributes(IntPtr window, int key, byte alpha, int flags);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     }
 
     /// <summary>The windows that end the cover: every window of another program but Windows' host for its own apps, and every one
-    /// of Roda's that is no tool window and can become the window in use. Roda's bars, its desktop and its alerts are tool windows
-    /// before they show; the sign for the keyboard's language that Windows may put up in Roda's name can never be in use.</summary>
+    /// of Roda's that is no tool window and can become the window in use. Roda's bars and its desktop are tool windows before they
+    /// show; the sign for the keyboard's language that Windows may put up in Roda's name can never be in use.</summary>
     internal sealed class WindowsToSee
     {
         private const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, DWMWA_CLOAKED = 14;
         private readonly HashSet<IntPtr> _seen = new HashSet<IntPtr>();
 
         /// <summary>One that was not there at the last look ("program, kind of window"), or null.</summary>
-        internal string New()
+        /// <param name="barOver">One of Roda's bars lies over the cover.</param>
+        internal string New(IntPtr cover, IntPtr wheel, out bool barOver)
         {
             string found = null;
-            EnumWindows((window, _) =>
+            bool over = true, bar = false;
+            EnumWindows((window, _) =>   // from the top down
             {
-                if (IsWindowVisible(window) && !_seen.Contains(window) && IsOnScreen(window))
+                if (window == cover) over = false;
+                else if (window != wheel && IsWindowVisible(window) && !_seen.Contains(window) && IsOnScreen(window))
                 {
                     GetWindowThreadProcessId(window, out int process);
                     var name = new StringBuilder(256);
@@ -135,9 +149,11 @@ namespace Roda.Common.Loading
                         _seen.Add(window);
                         found = "Roda, " + name;
                     }
+                    else if (over) bar = true;
                 }
                 return true;
             }, IntPtr.Zero);
+            barOver = bar;
             return found;
         }
 

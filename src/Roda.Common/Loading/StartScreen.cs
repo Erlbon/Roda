@@ -2,8 +2,9 @@
 // own, because the UI thread is busy with the start itself. It never takes the focus, clicks go through it, and it goes
 // away when Roda is ready, or after LongestMs whatever happens (a question or an error must not stay under it).
 // It is a bare drawing, not a WPF window: Roda's translation and theme hooks, which belong to the UI thread, never see it.
-// 25 Dec 2026, 4323A: as the shell it stands with Roda's name on the theme's colour, which covers every screen (StartCover).
-// A window that comes up meanwhile ends it at once: a message of Roda's, a question from the watchdog or from Windows, a program.
+// 25 Dec 2026, 4323A: as the shell it stands with Roda's name on the theme's colour, which covers every screen (StartCover), over
+// Roda's own bars and desktop until all of them are ready. Any other window that comes up meanwhile ends it at once: a message or
+// an alert of Roda's, a question from the watchdog or from Windows, a program.
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -24,6 +25,7 @@ namespace Roda.Common.Loading
         private const double WithName = 1.36, NameTop = 1.1, NameSize = 0.2;   // parts of the wheel's size
         private const int WS_POPUP = unchecked((int)0x80000000);
         private const int WS_EX_TOPMOST = 0x8, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
+        private const uint EVENT_OBJECT_SHOW = 0x8002;
         internal const int ExStyle = WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
 
         [DllImport("user32.dll")]
@@ -39,6 +41,11 @@ namespace Roda.Common.Loading
 
         /// <summary>The error it ended with, for the tests; a start never fails because of its wheel.</summary>
         internal static Exception Failed { get; private set; }
+
+        private static volatile string _alert;
+
+        /// <summary>A window of Roda's comes up that must be seen, but looks like one of its bars to Windows (WindowsToSee).</summary>
+        public static void EndFor(string window) => _alert = "Roda, " + window;
 
         internal static Thread Show(int x, int y, int size, bool visible = true, string theme = null)
         {
@@ -57,8 +64,9 @@ namespace Roda.Common.Loading
         internal static void Run(int x, int y, int size, bool visible, string theme, int longestMs)
         {
             var clock = Stopwatch.StartNew();
+            _alert = null;
             WindowsToSee windows = theme == null ? null : new WindowsToSee();
-            string there = windows?.New(), end = "Roda was ready";
+            string there = windows?.New(IntPtr.Zero, IntPtr.Zero, out _), end = "Roda was ready";
             // with a window there already (Roda started again among open programs) only the wheel, which hides nothing
             bool covers = theme != null && there == null;
             var (ground, text) = covers ? StartCover.Colours(theme, AppContext.BaseDirectory, RodaPaths.DataFolder) : default;
@@ -91,19 +99,22 @@ namespace Roda.Common.Loading
                 var dispatcher = Dispatcher.CurrentDispatcher;
                 int index = -1;
                 double since = 0, shown = 0, ready = -1;
+                void Look()
+                {
+                    if (windows == null) return;
+                    string came = windows.New(cover?.Handle ?? IntPtr.Zero, source.Handle, out bool barOver) ?? _alert
+                        ?? (clock.ElapsedMilliseconds > longestMs ? "Roda was not ready in time" : null);
+                    if (came != null)
+                    {
+                        end = came;
+                        dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
+                    }
+                    else if (covers && barOver) cover.ToTop(source.Handle);
+                }
                 void Frame()
                 {
+                    Look();
                     double now = clock.Elapsed.TotalMilliseconds;
-                    if (windows != null)
-                    {
-                        string came = windows.New() ?? (now > longestMs ? "Roda was not ready in time" : null);
-                        if (came != null)
-                        {
-                            end = came;
-                            dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
-                            return;
-                        }
-                    }
                     string last = StartupMarks.Last;
                     int at = last == null ? -1 : StartProgress.IndexOf(last);
                     if (at > index) { index = at; since = now; }
@@ -130,6 +141,8 @@ namespace Roda.Common.Loading
                 var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
                 timer.Tick += (s, e) => Frame();
                 timer.Start();
+                // a bar is put under the colour as it shows, not at the next frame, when it has been seen
+                using ObjectEvents shows = covers ? new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, (uint)Environment.ProcessId, false, (_, _) => Look()) : null;
                 Frame();
                 if (visible) StartCover.ShowWindow(source.Handle, StartCover.SW_SHOWNOACTIVATE);
                 Dispatcher.Run();

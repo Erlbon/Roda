@@ -57,6 +57,7 @@ namespace Roda.ActionCentre
 
         public void ShowToast()
         {
+            Roda.Common.Loading.StartScreen.EndFor(nameof(ToastWindow));
             Show();
             UpdateLayout();
             System.Drawing.Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;

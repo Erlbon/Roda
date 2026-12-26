@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -148,12 +150,12 @@ namespace Roda.Settings.Tests
             Assert.True(GetWindowRect(cover, out RECT at));
             Assert.Equal((GetSystemMetrics(76), GetSystemMetrics(77), GetSystemMetrics(78), GetSystemMetrics(79)), (at.Left, at.Top, at.Right - at.Left, at.Bottom - at.Top));
 
-            IntPtr bar = Window("Static", WS_EX_TOOLWINDOW | WS_EX_TOPMOST);   // as Roda's bars and its alerts
+            IntPtr bar = Window("Static", WS_EX_TOOLWINDOW | WS_EX_TOPMOST);   // as Roda's bars
             Thread.Sleep(1000);
             Assert.True(thread.IsAlive, start()?.ToString() ?? "ended for a bar");
-            IntPtr below = bar;
-            while (below != IntPtr.Zero && below != cover) below = GetWindow(below, GW_HWNDNEXT);
-            Assert.Equal(cover, below);   // an alert is seen over the colour
+            var fromTheTop = new List<IntPtr>();
+            EnumWindows((window, _) => { fromTheTop.Add(window); return true; }, IntPtr.Zero);
+            Assert.Equal(new[] { WheelOf(cover), cover, bar }, fromTheTop.Where(w => w == cover || w == bar || w == WheelOf(cover)));
             var keyboard = new GUITHREADINFO { Size = Marshal.SizeOf<GUITHREADINFO>() };
             Assert.True(GetGUIThreadInfo(GetWindowThreadProcessId(cover, IntPtr.Zero), ref keyboard));
             Assert.Equal((IntPtr.Zero, IntPtr.Zero), (keyboard.Active, keyboard.Focus));
@@ -165,6 +167,24 @@ namespace Roda.Settings.Tests
             question.Close();
             DestroyWindow(bar);
         });
+
+        [Fact]
+        public void As_the_shell_it_goes_at_once_for_an_alert() => OnHiddenDesktop(desktop =>
+        {
+            StartupMarks.Start();
+            var start = StartHere(desktop, 20000, out var thread);
+            Assert.NotEqual(IntPtr.Zero, CoverWithin(10000));
+            StartScreen.EndFor("ToastWindow");
+            Assert.True(thread.Join(3000), "still there over an alert");
+            Assert.Null(start());
+        });
+
+        // the start screen's other window; its class has a name of WPF's own making
+        private static IntPtr WheelOf(IntPtr cover)
+        {
+            IntPtr wheel = FindWindowW(null, "Roda start");
+            return wheel != cover ? wheel : FindWindowExW(IntPtr.Zero, cover, null, "Roda start");
+        }
 
         [Fact]
         public void As_the_shell_it_goes_in_time_when_Roda_hangs_and_covers_no_window_that_was_there() => OnHiddenDesktop(desktop =>
@@ -280,8 +300,9 @@ namespace Roda.Settings.Tests
         private struct GUITHREADINFO { public int Size, Flags; public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret; public RECT CaretAt; }
 
         private const uint GENERIC_ALL = 0x10000000, WS_POPUP = 0x80000000, WS_VISIBLE = 0x10000000, WS_EX_TOPMOST = 8, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000;
-        private const int GW_HWNDNEXT = 2;
-        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, int which);
+        private delegate bool EnumWindowsProc(IntPtr window, IntPtr data);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr data);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string kind, string title);
         [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(IntPtr window, out int key, out byte alpha, out int flags);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool SetThreadDesktop(IntPtr desktop);
