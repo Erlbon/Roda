@@ -73,7 +73,16 @@ namespace Roda.Updates
         public static async Task<(ReleaseInfo release, string error)> LookAsync(Settings settings)
         {
             var (release, error) = await RodaUpdater.CheckAsync();
-            if (release != null) Newest = release;
+            if (release != null)
+            {
+                Newest = release;
+                SpokeManager.LastUpdateError = null;
+                SpokeManager.LastCheckedAt = DateTime.Now;
+            }
+            else
+            {
+                SpokeManager.LastUpdateError = error;
+            }
             SpokeManager.Instance.RodaReady = Found?.Version;
             try
             {
