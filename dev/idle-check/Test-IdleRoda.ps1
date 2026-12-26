@@ -11,7 +11,8 @@
     what wakes an idle Roda"). Then leave the mouse and keyboard alone, with nothing of Roda's open. The script waits
     until Roda has run for five minutes. Delete the file and restart Roda afterwards.
 
-    Exit code: 0 within the limit, 1 over it, 2 could not be measured (the reason is said).
+    Exit code: 0 within the limit, 1 over it, 2 could not be measured (the reason is said). Over the limit with real
+    network traffic meanwhile is 2: the network lights are drawn then. The figures are shown all the same.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File dev\idle-check\Test-IdleRoda.ps1
@@ -64,13 +65,31 @@ function Get-Switches {
     $switches
 }
 
+# Bytes in and out of every network adapter in use. Real traffic lights Roda's network lights (ActivityLed.RealTraffic), and a
+# light that pulses is drawn: Roda is not idle then.
+$realTraffic = 10000
+function Get-Traffic {
+    [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
+        Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } |
+        ForEach-Object { $bytes = $_.GetIPStatistics(); $bytes.BytesReceived; $bytes.BytesSent }
+}
+
 Write-Host ("{0:HH:mm:ss}: measuring Roda (process {1}) for {2} s. Leave the mouse and keyboard alone." -f (Get-Date), $roda.Id, $Seconds)
 $linesBefore = if (Test-Path $trace) { @(Get-Content $trace -Encoding UTF8).Count } else { 0 }
 $lastInput = [IdleCheck.Input]::LastInput()
 $before = Get-Switches
 $processor = $roda.TotalProcessorTime.TotalSeconds
 $clock = [Diagnostics.Stopwatch]::StartNew()
-Start-Sleep -Seconds $Seconds
+$traffic = 0
+$twoBack = $oneBack = @(Get-Traffic)
+while ($clock.Elapsed.TotalSeconds -lt $Seconds) {
+    Start-Sleep -Seconds 1
+    $now = @(Get-Traffic)
+    # over two seconds: Roda's own seconds begin at other moments than these
+    if ($now.Count -eq $twoBack.Count -and (0..($now.Count - 1) | Where-Object { $now[$_] - $twoBack[$_] -ge $realTraffic })) { $traffic++ }
+    $twoBack = $oneBack
+    $oneBack = $now
+}
 $after = Get-Switches
 $took = $clock.Elapsed.TotalSeconds
 $roda.Refresh()
@@ -104,7 +123,10 @@ $rows = @(
 $rows | Format-Table What, Measured, Limit, @{ Name = 'Result'; Expression = { if ($_.Measured -gt $_.Limit) { 'OVER' } else { 'ok' } } } -AutoSize | Out-Host
 if ($fast) { Write-Host "Fast timers: $($fast -join ', ')" }
 
+Write-Host "Seconds with real network traffic: $traffic"
+
 if ($rows | Where-Object { $_.Measured -gt $_.Limit }) {
+    if ($traffic) { Exit-NotMeasured 'over the limit, but the network lights were lit by real traffic, so Roda was not idle. Run it again.' }
     Write-Host "OVER THE LIMIT. What woke Roda most: $trace"
     exit 1
 }
