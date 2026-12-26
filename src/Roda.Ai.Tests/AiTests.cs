@@ -32,13 +32,21 @@ namespace Roda.Ai.Tests
     {
         private static string Shipped => Path.Combine(AppContext.BaseDirectory, ProfileStore.FolderName);
 
+        private static readonly string[] AiPrograms = { "chatgpt", "claude-app", "claude-code", "codex-cli", "copilot", "gemini", "gemini-cli", "lm-studio", "ollama" };
+
+        private static readonly string[] Tools =   // 4324A
+        {
+            "antigravity", "antigravity-ide", "clion", "cursor", "dataspell", "git-gui", "github-desktop", "goland", "intellij-idea", "mps",
+            "phpstorm", "pycharm", "rider", "rubymine", "rustrover", "visual-studio", "vs-code", "webstorm", "zed",
+        };
+
         [Fact]
-        public void AllNineShippedProfilesLoad()
+        public void EveryShippedProfileLoads()
         {
             var store = ProfileStore.Load(Shipped);
             Assert.Empty(store.Problems);
             var ids = store.Profiles.Select(p => p.Id).OrderBy(i => i).ToArray();
-            Assert.Equal(new[] { "chatgpt", "claude-app", "claude-code", "codex-cli", "copilot", "gemini", "gemini-cli", "lm-studio", "ollama" }, ids);
+            Assert.Equal(AiPrograms.Concat(Tools).OrderBy(i => i), ids);
         }
 
         [Fact]
@@ -49,12 +57,28 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
-        public void TerminalToolsTakePathsAndAppsTakePictures()
+        public void TerminalToolsTakePathsAiAppsTakePicturesAndProgrammingToolsNothing()
         {
             var store = ProfileStore.Load(Shipped);
             foreach (var p in store.Profiles)
-                Assert.Equal(p.Windows.Terminal ? SendTakes.Path : SendTakes.Picture, p.Takes);
+                Assert.Equal(p.Windows.Terminal ? SendTakes.Path : Tools.Contains(p.Id) ? SendTakes.None : SendTakes.Picture, p.Takes);
         }
+
+        [Theory] // 4324A
+        [InlineData(@"D:\Programs\Microsoft VS Code\Code.exe", "vs-code")]
+        [InlineData(@"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.exe", "visual-studio")]
+        [InlineData(@"D:\GitHubDesktop\app-4.0.1\GitHubDesktop.exe", "github-desktop")]
+        [InlineData(@"C:\Program Files\JetBrains\Rider\bin\rider64.exe", "rider")]
+        [InlineData("C:/Program Files/Git/ucrt64/libexec/git-core/git-gui", "git-gui")]
+        [InlineData(@"C:\Program Files\VSCodium\VSCodium.exe", null)]
+        [InlineData(@"C:\code-oss\Code - OSS.exe", null)]
+        [InlineData(@"D:\Programs\Windsurf\Windsurf.exe", null)]
+        [InlineData(@"C:\Program Files\Git\ucrt64\bin\gitk", null)]
+        [InlineData(@"C:\Program Files\Git\ucrt64\bin\wish.exe", null)]
+        [InlineData(@"C:\Program Files\Git\git-bash.exe", null)]
+        [InlineData(@"C:\Program Files\JetBrains\DataGrip\bin\datagrip64.exe", null)]
+        public void AProgrammingToolIsKnownByItsOwnFileOnly(string program, string id) =>
+            Assert.Equal(id, ProfileStore.Load(Shipped).ForWindow(program, null)?.Id);
 
         [Fact]
         public void ClaudeAppIsRecognisedByProgramAndByPackage()
@@ -122,7 +146,7 @@ namespace Roda.Ai.Tests
                 Assert.Equal("My ChatGPT", store.Find("chatgpt").Name);
                 Assert.Equal(SendTakes.Path, store.Find("chatgpt").Takes);
                 Assert.Single(store.Problems);
-                Assert.Equal(9, store.Profiles.Count);
+                Assert.Equal(ProfileStore.Load(Shipped).Profiles.Count, store.Profiles.Count);
             }
             finally { Directory.Delete(mine, true); }
         }

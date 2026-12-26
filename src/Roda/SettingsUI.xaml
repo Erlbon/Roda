@@ -12,6 +12,7 @@
         Height="600"
         MinWidth="660"
         MinHeight="460"
+        Foreground="{DynamicResource SettingsText}"
         WindowStartupLocation="CenterScreen"
         Closing="Window_Closing"
         ResizeMode="CanResizeWithGrip"

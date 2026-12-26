@@ -1,0 +1,8 @@
+{
+  "id": "zed",
+  "name": "Zed",
+  "kind": "ai",
+  "windows": { "programs": [ "Zed.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}
