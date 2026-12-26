@@ -41,7 +41,7 @@ namespace Roda.ActionCentre
         public async Task<FrameworkElement> BuildAsync(EgoPipeClient client, EgoSecretMeta[] secrets)
         {
             var box = new StackPanel();
-            var heading = new TextBlock { Text = "Google account", FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 3) };
+            var heading = new TextBlock { Text = "Google account", FontSize = Roda.Common.RodaFonts.SmallSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 3) };
             heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             box.Children.Add(heading);
 
@@ -81,7 +81,7 @@ namespace Roda.ActionCentre
 
         private TextBlock Line(string text)
         {
-            var line = new TextBlock { Text = text, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) };
+            var line = new TextBlock { Text = text, FontSize = Roda.Common.RodaFonts.SmallSize, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) };
             line.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             return line;
         }
@@ -91,7 +91,7 @@ namespace Roda.ActionCentre
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 4) };
             row.Children.Add(new RodaWheel { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0) });
             DateTime started = _signIn.Started;
-            var elapsed = new TextBlock { Text = Elapsed(started), FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+            var elapsed = new TextBlock { Text = Elapsed(started), FontSize = Roda.Common.RodaFonts.MediumTitleSize, VerticalAlignment = VerticalAlignment.Center };
             var tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             tick.Tick += (s, e) => elapsed.Text = Elapsed(started);
             elapsed.Loaded += (s, e) => tick.Start();
@@ -123,7 +123,7 @@ namespace Roda.ActionCentre
             }
 
             var col = new StackPanel();
-            col.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(account.Label) ? account.SecretId : account.Label, FontSize = 12, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+            col.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(account.Label) ? account.SecretId : account.Label, FontSize = Roda.Common.RodaFonts.NoteSize, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
             var sub = Line(problem ?? "Calendar, read only");
             sub.Margin = new Thickness(0);
             col.Children.Add(sub);

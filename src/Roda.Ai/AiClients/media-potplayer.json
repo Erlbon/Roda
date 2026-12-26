@@ -1,0 +1,8 @@
+{
+  "id": "media-potplayer",
+  "name": "PotPlayer",
+  "kind": "media",
+  "windows": { "programs": [ "PotPlayerMini64.exe", "PotPlayerMini.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

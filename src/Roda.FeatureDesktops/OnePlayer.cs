@@ -30,7 +30,7 @@ namespace Roda.FeatureDesktops
             if (string.IsNullOrEmpty(appId) || string.IsNullOrEmpty(programPath)) return false;
             if (Roda.Common.MediaSession.IsNamedAfter(appId, programPath)) return true;
             IFeatureProgram p = programs.FirstOrDefault(x => x.Matches(programPath, null));
-            return p != null && p.Matches(null, appId);
+            return p is ProfilePrograms list ? list.SameProgram(programPath, appId) : p != null && p.Matches(null, appId);
         }
 
         /// <summary>The players to pause because <paramref name="started"/> just started playing.</summary>

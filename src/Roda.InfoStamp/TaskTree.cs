@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace Roda.InfoStamp
 {
-    public enum TaskColumn { Name, Pid, Cpu, Memory, Disk, RunningFor, Started }
+    public enum TaskColumn { Name, Pid, Cpu, Memory, Disk, RunningFor, Started, Path, User, Publisher }
 
     public sealed class TaskRow
     {
@@ -102,6 +102,7 @@ namespace Roda.InfoStamp
 
         private static IEnumerable<TaskRow> Order(IEnumerable<TaskRow> rows, TaskColumn sort, bool descending)
         {
+            static IComparable Text(string text) => (text == null, text?.ToLowerInvariant());   // from A to Z, the empty ones last
             Func<TaskRow, IComparable> key = sort switch
             {
                 TaskColumn.Name => r => r.Task.Title.ToLowerInvariant(),
@@ -109,6 +110,9 @@ namespace Roda.InfoStamp
                 TaskColumn.Cpu => r => r.Cpu,
                 TaskColumn.Memory => r => r.Memory,
                 TaskColumn.Disk => r => r.Disk,
+                TaskColumn.Path => r => Text(r.Task.File),
+                TaskColumn.User => r => Text(r.Task.User),
+                TaskColumn.Publisher => r => Text(r.Task.Publisher),
                 // a task without a start time sorts as the newest; "running for" is the opposite order of "started"
                 TaskColumn.RunningFor => r => -(r.Task.Started ?? DateTime.MaxValue).Ticks,
                 _ => r => (r.Task.Started ?? DateTime.MaxValue).Ticks,

@@ -89,7 +89,7 @@ namespace Roda
                     if (host.Make(screen, Arg(args, "kind", "ai")) == null)
                         throw new ControlException(host.WhyNot(host.PageScreens().FirstOrDefault(p => p.DeviceName == screen)?.MonitorId) ?? "That screen is not there");
                     break;
-                case "stop": host.Unmake(Desktop().MonitorId); break;
+                case "stop": host.Unmake(Desktop()); break;
                 case "layout":
                     host.SetLayout(Desktop(), Enum.TryParse(Arg(args, "name", ""), true, out Roda.FeatureDesktops.FeatureLayout l) ? l : throw new ControlException("name is front, grid or largewithstrip"));
                     break;
@@ -351,7 +351,7 @@ namespace Roda
                 case "state": break;
                 default: throw new ControlException("appbar: open, close, pin, unpin or state.");
             }
-            return AppBarState(h, withLines: true);
+            return AppBarState(h);
         }
 
         // The Machines menu (7 Dec 2026, 1930A): open, close or state. Opening only shows the menu; nothing is
@@ -428,7 +428,7 @@ namespace Roda
             }
         }
 
-        private static object AppBarState(AppBarHost h, bool withLines = false)
+        private static object AppBarState(AppBarHost h)
         {
             if (h == null) return null;
             return new
@@ -437,10 +437,6 @@ namespace Roda
                 pinned = h.Pinned,
                 panel = Rect(h.PanelBounds),
                 strips = h.Strips.Select(r => Rect(r)).ToList(),
-                lines = withLines
-                    ? h.Lines.Select(l => (object)new { name = l.Name, pinned = l.IsPinned, windows = l.Windows.Count }).ToList()
-                    : null,
-                lineCount = h.Lines.Count,
             };
         }
 
@@ -586,6 +582,7 @@ namespace Roda
             nameof(Settings.FileManager),
             nameof(Settings.EnableDeveloperTools),
             nameof(Settings.KeepDeveloperChannelOn),
+            nameof(Settings.EnableMcpForUsers),   // 1982C: only the person ticks what AI programs may read
             nameof(Settings.AesopFenestraPath),   // a program Roda would start (card 3406)
         };
 

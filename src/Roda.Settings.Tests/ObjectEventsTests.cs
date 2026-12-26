@@ -23,12 +23,11 @@ namespace Roda.Settings.Tests
             using var last = new ManualResetEventSlim();
             Dispatcher dispatcher = null;
             IntPtr window = IntPtr.Zero;
-            ObjectEvents events = null;
             var thread = new Thread(() =>
             {
                 dispatcher = Dispatcher.CurrentDispatcher;
                 window = new HwndSource(new HwndSourceParameters("events") { WindowStyle = 0 }).Handle;
-                events = new ObjectEvents(Destroyed, Hidden, (uint)Environment.ProcessId, false, (evt, hwnd) =>
+                using var events = new ObjectEvents(Destroyed, Hidden, (uint)Environment.ProcessId, false, (evt, hwnd) =>
                 {
                     if (hwnd != window) return;
                     got.Add((evt, hwnd, Environment.CurrentManagedThreadId));
@@ -63,8 +62,8 @@ namespace Roda.Settings.Tests
             }
             finally
             {
-                events?.Dispose();
-                dispatcher?.InvokeShutdown();
+                started.Wait();   // later than the ten seconds on a busy PC: a hook that is never ended ends the whole test run
+                dispatcher.InvokeShutdown();
                 thread.Join();
             }
         }

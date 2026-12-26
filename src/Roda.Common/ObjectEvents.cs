@@ -13,8 +13,8 @@ using ManagedShell.Common.Logging;
 
 namespace Roda.Common
 {
-    /// <summary>One hook on object events (0x8000 and up); Dispose ends it. Neither waits for the hooks' thread, which can
-    /// be busy with a flood.</summary>
+    /// <summary>One hook on object events (0x8000 and up) or on the window in front (3); Dispose ends it. Neither waits for the
+    /// hooks' thread, which can be busy with a flood.</summary>
     public sealed class ObjectEvents : IDisposable
     {
         private static readonly Lazy<Dispatcher> HookThread = new Lazy<Dispatcher>(StartThread);

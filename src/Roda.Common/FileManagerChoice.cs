@@ -46,5 +46,10 @@ namespace Roda.Common
             int slashes = path.Length - path.TrimEnd('\\').Length;
             return "\"" + path + new string('\\', slashes) + "\"";
         }
+
+        /// <summary>The command line for <paramref name="program"/> opening <paramref name="path"/>. File Explorer reads its command
+        /// line by rules of its own: with the backslash doubled, "D:\\" opens Documents.</summary>
+        public static string Arguments(string program, string path) =>
+            string.Equals(Path.GetFileName(program.Trim('"')), "explorer.exe", StringComparison.OrdinalIgnoreCase) ? "\"" + path + "\"" : QuotedPath(path);
     }
 }

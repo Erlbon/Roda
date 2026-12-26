@@ -44,7 +44,7 @@ namespace Roda.FeatureDesktops
             _frame.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
             _canvas.Children.Add(_frame);
 
-            var text = new TextBlock { Text = words, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+            var text = new TextBlock { Text = words, FontSize = Roda.Common.RodaFonts.LargeSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             var none = new Button { Content = skip, IsCancel = true, Cursor = Cursors.Arrow, Margin = new Thickness(0) };
             none.SetResourceReference(StyleProperty, "FlyoutButton");

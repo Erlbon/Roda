@@ -37,6 +37,9 @@ namespace Roda.ActionCentre
         {
             StatusColumn.BarRestacked += RaiseRailSoon;
             Closed += (s, e) => StatusColumn.BarRestacked -= RaiseRailSoon;
+            void onBarsAside(string device, bool aside) => Dispatcher.BeginInvoke(new Action(TickRailClock));
+            ScreenRoles.BarsAside += onBarsAside;
+            Closed += (s, e) => ScreenRoles.BarsAside -= onBarsAside;
         }
 
         /// <summary>Once a second (the host's slow timer): a bar that came in front without saying so (seen at start-up in
@@ -194,7 +197,11 @@ namespace Roda.ActionCentre
             int i = _railObjects.IndexOf(o);
             if (i < 0) return "not on the rail";
             var item = (FrameworkElement)_railItems[i];
-            if (First<MenuItem>(item) is MenuItem menu) { menu.IsSubmenuOpen = open; return "menu"; }
+            if (First<MenuItem>(item) is MenuItem menu)
+            {
+                if (menu.IsSubmenuOpen != open) MenuKeyboard.Toggle(menu);
+                return "menu";
+            }
             if (First<System.Windows.Controls.Primitives.ButtonBase>(item) is System.Windows.Controls.Primitives.ButtonBase button && !Placements.IsPanelButton(o))
             {
                 ((System.Windows.Automation.Provider.IInvokeProvider)System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button)
@@ -260,14 +267,17 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>How far under the screen's top edge the window begins, below the menu bar and a room's own bar (device
-        /// pixels, 3890C); 0 where the menu bar does not lie there.</summary>
+        /// pixels, 3890C), or below the time alone while they are aside for a game; 0 where the menu bar does not lie there.</summary>
         private int _barLinePx;
 
         private int BarLinePx()
         {
             if (!StatusColumn.UnderBar) return 0;
             System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
-            return on.WorkingArea.Top - on.Bounds.Top;
+            int bars = on.WorkingArea.Top - on.Bounds.Top;
+            if (!ScreenRoles.AreBarsAside(on.DeviceName)) return bars;
+            double scale = DpiScale > 0 ? DpiScale : 1;
+            return Math.Min(bars, (int)Math.Round(StatusColumn.TimeHeight(bars / scale) * scale) - 1);   // right under the time, which stays (CornerClock)
         }
 
         /// <summary>The time at the corner is as tall as the menu bar. Where the window begins under that line there is
@@ -282,7 +292,7 @@ namespace Roda.ActionCentre
             double time = StatusColumn.TimeHeight((on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailTop.Height = ContentTop.Height = _barLinePx > 0 ? 0 : time;
             if (_yielded) return;
-            _corner.PlaceOn(on.Bounds, time, scale);
+            _corner.PlaceOn(on.Bounds, time, scale, _barLinePx > 0);
         }
 
         /// <summary>Once a second (the host's slow timer): the time at the corner; and the bar's line again when the bar
@@ -357,8 +367,7 @@ namespace Roda.ActionCentre
             Roda.Common.IconFrame.SetSelected(RailAlerts, level == StateLevel.DoNotDisturb || level == StateLevel.Presenting);
             PresentingDot.Fill = AlertItem.Red;
             PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
-            if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);
-            else PresentingDot.BeginAnimation(OpacityProperty, null);
+            Roda.Common.EndlessAnimation.Run(PresentingDot, OpacityProperty, level == StateLevel.Presenting ? SlowBlink : null);
         }
 
         /// <summary>Power, the rail's last item (16 Dec 2026, the owner: "keep the power button on the rail even when it is
@@ -375,7 +384,7 @@ namespace Roda.ActionCentre
                 menu.Items.Add(item);
             }
             PanelColumn.Fit(menu, RailPower);
-            menu.IsOpen = true;
+            MenuKeyboard.Open(menu);
         }
 
         /// <summary>The bell opens a menu of the four levels, each with its icon and its text, the one now on ticked, and
@@ -390,7 +399,7 @@ namespace Roda.ActionCentre
                 icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
                 var words = new StackPanel();
                 words.Children.Add(new TextBlock { Text = LevelName(level), FontWeight = FontWeights.SemiBold });
-                words.Children.Add(new TextBlock { Text = LevelText(level), FontSize = 11, Opacity = 0.7 });
+                words.Children.Add(new TextBlock { Text = LevelText(level), FontSize = RodaFonts.SmallSize, Opacity = 0.7 });
                 var tick = new TextBlock { Text = level == now ? "✓" : "", Width = 18, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 var row = new StackPanel { Orientation = Orientation.Horizontal, MinWidth = 250 };
                 row.Children.Add(icon);
@@ -410,7 +419,7 @@ namespace Roda.ActionCentre
             show.Click += (s, args) => ShowAlerts();
             menu.Items.Add(show);
             PanelColumn.Fit(menu, RailAlerts);
-            menu.IsOpen = true;
+            MenuKeyboard.Open(menu);
         }
 
         /// <summary>Opens or closes the panel; a pinned panel stays open with its pin, and shows the alerts

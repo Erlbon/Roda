@@ -34,7 +34,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="Back" Background="Transparent" Padding="8,0">
+                                <Border x:Name="Back" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="5,0,8,0">
                                     <Grid Height="34" ToolTip="{Binding Path}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="52" />
@@ -46,7 +46,7 @@
                                         <TextBlock Text="{Binding Time}" Opacity="0.7" VerticalAlignment="Center" />
                                         <ContentPresenter Grid.Column="1" Content="{Binding Icon}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Text="{Binding Name}" MaxWidth="330" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Folder}" Opacity="0.6" FontSize="12" TextTrimming="CharacterEllipsis"
+                                        <TextBlock Grid.Column="3" Text="{Binding Folder}" Opacity="0.6" FontSize="{DynamicResource NoteFontSize}" TextTrimming="CharacterEllipsis"
                                                    VerticalAlignment="Center" Margin="12,0,0,0" />
                                         <StackPanel x:Name="Buttons" Grid.Column="4" Orientation="Horizontal" Visibility="Collapsed" loc:AutoTranslate.Keep="False">
                                             <Button Content="Open" MinWidth="64" Height="26" Margin="8,0,0,0" Click="Open_Click" />
@@ -56,11 +56,12 @@
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListHover}" />
                                         <Setter TargetName="Buttons" Property="Visibility" Value="Visible" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource SettingsButtonPressedBackground}" />
+                                        <Setter TargetName="Back" Property="Background" Value="{DynamicResource RodaListChosen}" />
+                                        <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                                         <Setter TargetName="Buttons" Property="Visibility" Value="Visible" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
@@ -73,7 +74,7 @@
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="8,12,0,4" />
+                            <TextBlock Text="{Binding Name}" FontSize="{DynamicResource LargeFontSize}" FontWeight="SemiBold" Margin="8,12,0,4" />
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
                 </GroupStyle>

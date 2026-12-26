@@ -37,7 +37,7 @@ namespace Roda.ActionCentre
         public string Key { get; set; }
 
         /// <summary>
-        /// Optional: the program's name. Ended alerts with the same group share one row in the history, with a count.
+        /// Optional: the program's name. Alerts with the same group and day share one row, with a count.
         /// </summary>
         public string Group { get; set; }
 
@@ -79,7 +79,7 @@ namespace Roda.ActionCentre
         /// <summary>4262A: what Allow gives, when the question has more answers than two.</summary>
         public string AllowHelp { get; set; }
 
-        /// <summary>Set by the centre when the alert is posted.</summary>
+        /// <summary>Set by the centre when the alert is posted, unless the sender says when it happened.</summary>
         public DateTime Created { get; internal set; }
 
         /// <summary>Some alerts carry an expiry time (1762). Null = stays until dismissed.</summary>

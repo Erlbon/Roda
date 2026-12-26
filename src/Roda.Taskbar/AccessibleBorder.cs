@@ -13,7 +13,11 @@ namespace Roda.Taskbar
     /// are cut like every other box on the bars.</summary>
     public class AccessibleBorder : DecoBorder
     {
-        public AccessibleBorder() => Press = Click;
+        public AccessibleBorder()
+        {
+            Press = Click;
+            KeyboardNavigation.SetDirectionalNavigation(this, KeyboardNavigationMode.Local);   // arrows go from box to box, Tab to the close button in it
+        }
 
         // 2880A (13 Dec 2026): lets window-bar entries and tiles take the sunken pressed look on mouse-down.
         public static readonly DependencyProperty IsPressedProperty =
@@ -47,6 +51,15 @@ namespace Roda.Taskbar
         {
             IsPressed = false;
             base.OnLostMouseCapture(e);
+        }
+
+        /// <summary>A box the keyboard can reach (its template makes it focusable): Enter or Space does what a click does.</summary>
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.Key != Key.Enter && e.Key != Key.Space) return;
+            e.Handled = true;
+            Click();
         }
 
         private void Click()

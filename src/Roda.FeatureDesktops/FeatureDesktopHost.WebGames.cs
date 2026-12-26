@@ -6,6 +6,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using Roda.Common.Localization;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -35,7 +36,7 @@ namespace Roda.FeatureDesktops
             string key = partId + "/" + page;
             if (w.Tabs.Show(key)) return;
             var player = new WebGamePlayer(partId, folder, page) { Tag = key };
-            player.HelpAsked += help => PlayWebGame(w, partId, folder, string.Format(CultureInfo.InvariantCulture, "{0}: help", name), help);
+            player.HelpAsked += help => PlayWebGame(w, partId, folder, string.Format(CultureInfo.InvariantCulture, DisplayString.Translate("{0}: help"), name), help);
             w.Tabs.Add(name, player, muted => player.Muted = muted);
         }
     }

@@ -11,8 +11,26 @@ namespace Roda.ActionCentre.Tests
 {
     public class ToastMirrorTests
     {
-        private static ToastInfo T(uint id, string app = "Chat", string title = "Anna", string body = "Lunch?") =>
-            new ToastInfo { Id = id, AppId = app + "!App", App = app, Title = title, Body = body };
+        private static readonly DateTime Noon = new DateTime(2026, 12, 25, 12, 0, 0);
+
+        private static ToastInfo T(uint id, string app = "Chat", string title = "Anna", string body = "Lunch?", int daysAgo = 0) =>
+            new ToastInfo { Id = id, AppId = app + "!App", App = app, Title = title, Body = body, Time = Noon.AddDays(-daysAgo) };
+
+        [Fact]
+        public void ClaudeToasts_areOneAlertPerDay_stampedWithWindowsTime()
+        {
+            ToastMirror m = Make();
+            ToastInfo[] all = { T(1, "Claude", "old", daysAgo: 1), T(2, "Claude", "new a"), T(3, "Claude", "new b") };
+            m.Sync(all);
+
+            Assert.Equal(new[] { Noon, Noon.AddDays(-1) }, _center.Active.Select(a => a.Created).ToArray());
+            Assert.Equal("Claude: 2 sessions", _center.Active[0].Title);
+            Assert.Contains("12:00  new a", _center.Active[0].Message);
+
+            _center.Dismiss(_center.Active[0].Id);   // today's card only: yesterday's stays, in Windows too
+            Assert.Equal(new uint[] { 2, 3 }, _removed.OrderBy(i => i));
+            Assert.Equal("old", _center.Active.Single().Title);
+        }
 
         private readonly AlertCenter _center = new AlertCenter();
         private readonly List<uint> _removed = new List<uint>();
@@ -32,6 +50,38 @@ namespace Roda.ActionCentre.Tests
             m.Sync(new ToastInfo[0]);
             Assert.Empty(_center.Active);
             Assert.Empty(_removed);   // Windows dropped it itself: nothing to remove
+        }
+
+        [Fact]
+        public void AListedToast_isReadOnce_andOneThatFailedIsTriedAgain()
+        {
+            var known = new Dictionary<uint, ToastInfo>();
+            var asked = new List<uint>();
+            bool twoFails = true;
+            uint[] Shown(params uint[] listed) => ToastMirror.ReadNew(known, listed, id => id, id =>
+            {
+                asked.Add(id);
+                return id == 2 && twoFails ? null : T(id);
+            }).Select(t => t.Id).ToArray();
+
+            Assert.Equal(new uint[] { 1 }, Shown(1, 2));
+            twoFails = false;
+            Assert.Equal(new uint[] { 1, 2 }, Shown(1, 2));
+            Assert.Equal(new uint[] { 2 }, Shown(2));
+            Assert.Equal(new uint[] { 1, 2, 2 }, asked);
+            Assert.Equal(new uint[] { 2 }, known.Keys);   // what left Windows' list is not kept
+        }
+
+        [Fact]
+        public void TheList_isAskedFor_whenWindowsWroteToItsStore()
+        {
+            DateTime written = Noon, read = Noon.AddSeconds(10);
+            Assert.False(ToastMirror.MustRead(written, written, read, read.AddSeconds(2)));
+            Assert.True(ToastMirror.MustRead(read.AddSeconds(1), written, read, read.AddSeconds(2)));
+            Assert.True(ToastMirror.MustRead(written, written, Noon.AddSeconds(1), Noon.AddSeconds(3)));   // just written: once more
+            Assert.True(ToastMirror.MustRead(written, written, read, read.AddMinutes(10)));
+            DateTime none = File.GetLastWriteTimeUtc(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()));
+            Assert.True(ToastMirror.MustRead(none, none, read, read.AddSeconds(2)));
         }
 
         [Fact]

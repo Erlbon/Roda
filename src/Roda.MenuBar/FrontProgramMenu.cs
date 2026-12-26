@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.VirtualDesktops;
 
 namespace Roda.MenuBar
@@ -31,6 +32,12 @@ namespace Roda.MenuBar
         private readonly int _ownPid = Environment.ProcessId;
         private bool _wanted = true;
         private IntPtr _front;
+        // At the event the window before can still be the one in front (26 and 84 ms with WSL's windows), and WSL names its window
+        // 100 ms after that. No event tells of either, so without a name Roda looks again, every half second for five seconds at most.
+        private readonly DispatcherTimer _again = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
+        private const int Looks = 10;
+        private int _looksLeft;
+        private bool _named;
 
         /// <summary>The program's name, or null while no program window is in front on this screen.</summary>
         public string Name { get; private set; }
@@ -47,7 +54,8 @@ namespace Roda.MenuBar
             _menu.Closed += (s, e) => Tick();
             // 2693A (11 Dec 2026): no timer. Windows tells us when the window in front, or its name, changes
             // (ForegroundEvents); it was a look every 400 ms. The first look comes once the bar is built.
-            _handler = Tick;
+            _handler = () => { _looksLeft = Looks; Tick(); };
+            _again.Tick += (s, e) => { _again.Stop(); Tick(); };
             Subscribe();
             ScreenDesktops.Changed += OnDesktopChanged;
             DesktopService.Start().Changed += OnDesktopChanged;
@@ -55,7 +63,11 @@ namespace Roda.MenuBar
         }
 
         // a screen or Windows changed desktop: the last program may be hidden now, and no window event says so
-        private void OnDesktopChanged(object sender, EventArgs e) => ForgetIfGone();
+        private void OnDesktopChanged(object sender, EventArgs e)
+        {
+            ForgetIfGone();
+            if (!_named) _handler();
+        }
 
         // the last program's window was closed, or is on another desktop
         private void ForgetIfGone()
@@ -95,6 +107,7 @@ namespace Roda.MenuBar
             ScreenDesktops.Changed -= OnDesktopChanged;
             DesktopService.Instance.Changed -= OnDesktopChanged;
             Unsubscribe();
+            _again.Stop();
         }
 
         /// <summary>The tick (EnableFrontProgramMenu).</summary>
@@ -102,7 +115,7 @@ namespace Roda.MenuBar
         {
             _wanted = wanted;
             if (wanted) { Subscribe(); Tick(); }
-            else { Unsubscribe(); Set(null, null); }
+            else { Unsubscribe(); _again.Stop(); Set(null, null); }
         }
 
         private void Set(string name, string title)
@@ -118,6 +131,12 @@ namespace Roda.MenuBar
         private void Tick()
         {
             if (!_wanted || _menu.IsOpen) return;
+            Look();
+            if (!_named && _looksLeft-- > 0) _again.Start();
+        }
+
+        private void Look()
+        {
             try
             {
                 IntPtr fg = GetForegroundWindow();
@@ -136,15 +155,17 @@ namespace Roda.MenuBar
             if (window == IntPtr.Zero || !OnThisScreen(window))
             {
                 _front = window;
+                _named = window != IntPtr.Zero;   // on another screen: that screen's bar names it
                 Set(null, null);
                 return;
             }
             string name = Name;
-            if (window != _front || string.IsNullOrEmpty(name))
+            if (window != _front || !_named)
             {
                 _front = window;
                 name = ProgramNames.Resolve(window, ProgramNames.ExePathOf(window));
-                if (string.IsNullOrWhiteSpace(name)) name = TitleOf(window);
+                _named = !string.IsNullOrWhiteSpace(name);
+                if (!_named) name = TitleOf(window);
             }
             string title = TitleOf(window);
             Set(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), string.IsNullOrEmpty(title) ? null : title);
@@ -249,45 +270,7 @@ namespace Roda.MenuBar
 
         private void AddDesktops(IntPtr h)
         {
-            DesktopService service = DesktopService.Start();
-            if (service.Reach == DesktopReach.None) return;
-            bool manage = service.CanManage;
-            var move = new MenuItem { Header = "Move to desktop", IsEnabled = manage };
-            if (!manage)
-            {
-                move.ToolTip = $"Not available on this Windows (build {service.WindowsBuild}) yet";
-                ToolTipService.SetShowOnDisabled(move, true);
-            }
-            IScreenDesktops screens = ScreenDesktops.Current is { Active: true } active ? active : null;
-            Guid? on = screens?.DesktopOf(h) ?? service.DesktopOf(h);
-            // Windows' desktops and the screens' own, in one row of numbers
-            IEnumerable<(DesktopInfo Desktop, Action Move)> targets = service.Desktops.Select(d => (d, (Action)(() =>
-            {
-                screens?.MoveToMain(h);
-                service.MoveWindow(h, d);
-            }))).Concat((screens?.All ?? Array.Empty<DesktopInfo>()).Select(d => (d, (Action)(() => screens.MoveWindow(h, d.Id)))));
-            foreach (var (d, go) in targets.OrderBy(t => t.Desktop.Number))
-                if (on != d.Id) move.Items.Add(Action(d.DisplayName, go));   // not where it already is
-            if (move.Items.Count > 0) move.Items.Add(new Separator());
-            move.Items.Add(Action("New desktop", () =>
-            {
-                DesktopInfo d = service.Create(switchTo: false);   // Roda stays where you are, as in 2201A
-                if (d == null) return;
-                screens?.MoveToMain(h);
-                service.MoveWindow(h, d);
-            }));
-            _menu.Items.Add(move);
-
-            // 2200A (11 Dec 2026, the UX review's W3): "Show this window on every desktop" and "Show <program> on every
-            // desktop", the same two lines as the app bar's right-click menu (EveryDesktopLines)
-            string program = ProgramNameOf(h);
-            foreach (EveryDesktopLine line in EveryDesktopLines.Build(service, h, windowLine: true, string.IsNullOrWhiteSpace(program) ? null : program, manage))
-            {
-                MenuItem mi = Action(line.Text, line.Toggle, line.Enabled);
-                mi.IsChecked = line.Checked;
-                if (!manage) { mi.ToolTip = move.ToolTip; ToolTipService.SetShowOnDisabled(mi, true); }
-                _menu.Items.Add(mi);
-            }
+            foreach (object line in DesktopMenuLines.Build(h, ProgramNameOf(h))) _menu.Items.Add(line);
         }
 
         /// <summary>What the program calls itself, as the bold name on the bar shows it ("" when it has none).</summary>

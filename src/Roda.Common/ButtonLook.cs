@@ -27,13 +27,13 @@ namespace Roda.Common
             scope.Resources[typeof(GridViewColumnHeader)] = Application.Current.FindResource("SettingsListHeader");
         }
 
-        /// <summary>The close cross for a RodaIconButton, stroked in the bar's text colour.</summary>
+        /// <summary>The close cross for a RodaIconButton, in the icons' ink.</summary>
         public static Path Cross(double size, double thickness)
         {
             var lines = new GeometryGroup { Children = { new LineGeometry(new Point(0, 0), new Point(size, size)), new LineGeometry(new Point(0, size), new Point(size, 0)) } };
             lines.Freeze();
             var mark = new Path { Data = lines, StrokeThickness = thickness, Width = size, Height = size, Stretch = Stretch.Fill, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-            mark.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+            mark.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
             return mark;
         }
     }

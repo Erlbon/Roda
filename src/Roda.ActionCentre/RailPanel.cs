@@ -22,16 +22,16 @@ namespace Roda.ActionCentre
         public static int RowsNeeded(int icons) => (Math.Max(0, icons) + Columns - 1) / Columns;
 
         /// <summary>The space for <paramref name="rows"/> rows of icons in <paramref name="room"/> DIP: how many rows show,
-        /// whether the chevrons show, and the height it takes. With no room for one row and the chevrons, it shows
-        /// nothing rather than push the foot off the screen.</summary>
+        /// whether the chevrons show, and the height it takes. With no room for one row and the chevrons, the rows that
+        /// fit show without them: the wheel scrolls, and the first cell opens the list of every icon.</summary>
         public static (int shown, bool chevrons, double height) Space(double room, int rows, double rowHeight, double chevronHeight)
         {
             if (rows <= 0 || room <= 0) return (0, false, 0);
             if (rows * rowHeight <= room) return (rows, false, rows * rowHeight);
             int shown = (int)Math.Floor((room - 2 * chevronHeight) / rowHeight);
-            if (shown <= 0) return (0, false, 0);
-            shown = Math.Min(shown, rows);
-            return (shown, true, shown * rowHeight + 2 * chevronHeight);
+            if (shown > 0) return (shown, true, shown * rowHeight + 2 * chevronHeight);
+            shown = (int)Math.Floor(room / rowHeight);
+            return (shown, false, shown * rowHeight);
         }
 
         /// <summary>The farthest the space scrolls, in rows: 0 when every row shows.</summary>

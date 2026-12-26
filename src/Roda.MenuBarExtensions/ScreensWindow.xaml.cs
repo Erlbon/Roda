@@ -143,7 +143,7 @@ namespace Roda.MenuBarExtensions
         private RadioButton Tile(ScreenState screen, int number)
         {
             var words = new StackPanel();
-            words.Children.Add(new TextBlock { Text = number.ToString(), FontSize = 28, HorizontalAlignment = HorizontalAlignment.Center });
+            words.Children.Add(new TextBlock { Text = number.ToString(), FontSize = RodaFonts.LargeTitleSize, HorizontalAlignment = HorizontalAlignment.Center });
             words.Children.Add(new TextBlock { Text = AutoTranslate.Text(screen.Name), TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
             if (screen.IsMain) words.Children.Add(new TextBlock { Text = AutoTranslate.Text("Main screen"), Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
             var tile = new RadioButton { Style = (Style)Resources["ScreenTile"], Content = words, Width = screen.Width * _zoom, Height = screen.Height * _zoom, IsChecked = screen.Id == _chosen };

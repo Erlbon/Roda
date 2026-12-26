@@ -26,21 +26,21 @@ namespace Roda.ActionCentre
 
         private UIElement WaitingLine(Alert a, DateTime now)
         {
-            var who = new TextBlock { Text = a.Title, FontSize = 14, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            var who = new TextBlock { Text = a.Title, FontSize = Roda.Common.RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
             AutoTranslate.SetKeep(who, true);
-            var what = new TextBlock { Text = $"{AlertItem.FormatTime(a.WaitingSince.Value, now)}, {AutoTranslate.Text(a.Message)}", FontSize = 12, TextWrapping = TextWrapping.Wrap };
+            var what = new TextBlock { Text = $"{AlertItem.FormatTime(a.WaitingSince.Value, now)}, {AutoTranslate.Text(a.Message)}", FontSize = Roda.Common.RodaFonts.NoteSize, TextWrapping = TextWrapping.Wrap };
             AutoTranslate.SetKeep(what, true);
             what.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 4, 0, 0) };
-            void Add(string text, string help, Action click)
+            void Add(string text, string help, Action click, string style = "AlertSecondButton")
             {
-                var button = new Button { Content = text, ToolTip = help, Style = (Style)FindResource("AlertActionButton"), Margin = new Thickness(6, 0, 0, 0) };
+                var button = new Button { Content = text, ToolTip = help, Style = (Style)FindResource(style), Margin = new Thickness(6, 0, 0, 0) };
                 AutomationProperties.SetHelpText(button, $"{a.Title}, {what.Text}");
                 button.Click += (s, e) => click();
                 buttons.Children.Add(button);
             }
-            if (a.Act != null) Add("Allow", a.AllowHelp, () => _center.RunAction(a.Id));
+            if (a.Act != null) Add("Allow", a.AllowHelp, () => _center.RunAction(a.Id), "AlertActionButton");
             if (a.SecondAct != null) Add("Deny", null, () => _center.RunSecond(a.Id));
             if (a.Open != null) Add("Open", null, a.Open);
             if (a.Act == null) Add("Dismiss", "Take the line away. The program goes on waiting.", () => _center.Dismiss(a.Id));   // a session that ended without a word would stand here for good

@@ -111,7 +111,7 @@ namespace Roda
                 _ => "Keep history unencrypted?",
             };
             Title = title;
-            _stack.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Bold, FontSize = 18, Margin = new Thickness(0, 0, 0, 8) });
+            _stack.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Bold, FontSize = RodaFonts.MediumTitleSize, Margin = new Thickness(0, 0, 0, 8) });
 
             if (_mode == HistoryKeyMode.Blank)
             {

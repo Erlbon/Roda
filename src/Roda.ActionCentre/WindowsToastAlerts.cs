@@ -1,6 +1,6 @@
 // Roda addition (new file, 16 Dec 2026, cards 3270A-3277B; ROADMAP 1764, 1305). Licensed under the Apache License 2.0.
 // The status panel's copy of Windows' notifications. Windows' UserNotificationListener works for an unpackaged program
-// (tried 16 Dec 2026), but its change event throws, so the list is read every 2 seconds. Not in RodaPE: it has no
+// (tried 16 Dec 2026), but its change event throws, so Windows' store is looked at every 2 seconds and the list read when it changed. Not in RodaPE: it has no
 // Windows notification system. The text of a toast is private: it goes to the panel and to the history file, never to a log.
 using System;
 using System.Collections.Generic;
@@ -39,7 +39,15 @@ namespace Roda.ActionCentre
         private UserNotificationListener _listener;
         private ToastMirror _mirror;
         private bool _busy, _bannersHidden;
-        // Already logged: the list is read every 2 seconds, and the same fault would fill the log
+        // What was read of each notification Windows lists. Every field is a call to another process, a dozen for each, and the
+        // mirror takes a notification as it was when it came: read again and again they kept an idle Roda busy (2698A).
+        private readonly Dictionary<uint, ToastInfo> _read = new Dictionary<uint, ToastInfo>();
+        // The list itself is some 300 thread switches for ten notifications, so it is asked for when Windows has written to its store.
+        // The listener's own event throws "Element not found" in a program without a package.
+        private static readonly string StoreFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Windows\Notifications\wpndatabase.db-wal");
+        private DateTime _writtenThen, _readAt;
+        private List<ToastInfo> _listed;
+        // Already logged: one that cannot be read is tried again each time, and the same fault would fill the log
         private readonly HashSet<uint> _unreadable = new HashSet<uint>();
         private string _pollFault;
 
@@ -111,12 +119,17 @@ namespace Roda.ActionCentre
             {
                 if (_options.MirrorWindowsToasts)
                 {
-                    IReadOnlyList<UserNotification> list = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
-                    List<ToastInfo> toasts = list.Select(ReadOrNull).Where(t => t != null).ToList();
-                    _mirror.Sync(toasts);
+                    DateTime now = DateTime.UtcNow, written = System.IO.File.GetLastWriteTimeUtc(StoreFile);
+                    if (ToastMirror.MustRead(written, _writtenThen, _readAt, now))
+                    {
+                        IReadOnlyList<UserNotification> list = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
+                        _listed = ToastMirror.ReadNew(_read, list, n => n.Id, ReadOrNull);
+                        (_writtenThen, _readAt) = (written, now);
+                    }
+                    _mirror.Sync(_listed);
                     if (_options.ToastHideBanners)
                     {
-                        foreach (string appId in toasts.Select(t => t.AppId).Where(id => id != null).Distinct()) _banners.Hide(appId);
+                        foreach (string appId in _listed.Select(t => t.AppId).Where(id => id != null).Distinct()) _banners.Hide(appId);
                         _bannersHidden = true;
                     }
                 }
@@ -160,6 +173,7 @@ namespace Roda.ActionCentre
                 App = app?.DisplayInfo.DisplayName ?? ToastInfo.UnknownApp,
                 Title = texts.FirstOrDefault() ?? "",
                 Body = string.Join("\n", texts.Skip(1)),
+                Time = n.CreationTime.LocalDateTime,
             };
         }
 

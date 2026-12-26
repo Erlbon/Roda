@@ -34,7 +34,7 @@
                 <deco:FlyoutFrame.TitleEnd>
                     <TextBlock Text="Win + ."
                                FontFamily="{DynamicResource SmallFontFamily}"
-                               FontSize="11"
+                               FontSize="{DynamicResource SmallFontSize}"
                                Foreground="{DynamicResource RodaBarMuted}"
                                VerticalAlignment="Center" />
                 </deco:FlyoutFrame.TitleEnd>
@@ -45,8 +45,8 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="txtNameNb" FontSize="13" Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                        <TextBlock x:Name="txtNameEn" Grid.Column="1" Margin="12,0,0,0" FontFamily="{DynamicResource SmallFontFamily}" FontSize="11"
+                        <TextBlock x:Name="txtNameNb" FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock x:Name="txtNameEn" Grid.Column="1" Margin="12,0,0,0" FontFamily="{DynamicResource SmallFontFamily}" FontSize="{DynamicResource SmallFontSize}"
                                    Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </Grid>
                 </deco:FlyoutFrame.Foot>
@@ -61,14 +61,14 @@
                             <TextBox x:Name="txtSearch"
                                      Style="{StaticResource RodaSearchBox}"
                                      Padding="8,5"
-                                     FontSize="13"
+                                     FontSize="{DynamicResource MediumFontSize}"
                                      AutomationProperties.Name="Search emoji"
                                      TextChanged="OnSearchTextChanged" />
                             <TextBlock x:Name="txtSearchPlaceholder"
                                        Text="Search: kaffe, coffee, fest, heart"
                                        Margin="10,0,0,0"
                                        VerticalAlignment="Center"
-                                       FontSize="13"
+                                       FontSize="{DynamicResource MediumFontSize}"
                                        Foreground="{DynamicResource RodaBarMuted}"
                                        IsHitTestVisible="False" />
                         </Grid>
@@ -80,7 +80,7 @@
                         <ScrollViewer x:Name="scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" />
                         <TextBlock x:Name="txtEmpty"
                                    Visibility="Collapsed"
-                                   FontSize="13"
+                                   FontSize="{DynamicResource MediumFontSize}"
                                    Foreground="{DynamicResource RodaBarMuted}"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center" />

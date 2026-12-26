@@ -37,6 +37,7 @@ namespace Roda.Common
             try
             {
                 if (string.IsNullOrEmpty(exePath)) return null;
+                if (LinuxWindows.Is(exePath)) return LinuxWindows.NameOf(h);
                 if (string.Equals(Path.GetFileName(exePath), FrameHost, StringComparison.OrdinalIgnoreCase))
                 {
                     // a Windows app: the real program is the CoreWindow inside the frame
@@ -68,6 +69,17 @@ namespace Roda.Common
             uint pid = PidOf(h);
             return AppIdOf(string.Equals(Path.GetFileName(exePath), FrameHost, StringComparison.OrdinalIgnoreCase) ? CoreWindowPid(h, pid) : pid);
         }
+
+        private static readonly ConcurrentDictionary<string, (string Name, string ProgramPath)> _byAppId = new ConcurrentDictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>1927A: the name and the program file Windows' own list of programs has for an app id, null where it has
+        /// none. Firefox gives its player an id that says nothing by itself.</summary>
+        public static (string Name, string ProgramPath) OfAppId(string appId) => _byAppId.GetOrAdd(appId, id =>
+        {
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application", true));
+            dynamic item = shell.NameSpace("shell:AppsFolder").ParseName(id);
+            return item == null ? (null, null) : ((string)item.Name, item.ExtendedProperty("System.Link.TargetParsingPath") as string);
+        });
 
         /// <summary>The program file of the window's process, or "" when it cannot be read.</summary>
         public static string ExePathOf(IntPtr h)

@@ -13,8 +13,8 @@ namespace Roda.Common.Loading
     public sealed class WaitLine : StackPanel
     {
         private readonly StackPanel _clock = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4), Visibility = Visibility.Collapsed };
-        private readonly TextBlock _time = new TextBlock { FontSize = 22, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _percent = new TextBlock { FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0) };
+        private readonly TextBlock _time = new TextBlock { FontSize = RodaFonts.MediumTitleSize, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _percent = new TextBlock { FontSize = RodaFonts.MediumTitleSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0) };
         // as wide as its text, not as the side: AutoTranslate sees a new text by its change of size
         private readonly TextBlock _text = new TextBlock { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left };
         // a timer of one second can tick just before the second is full, and the clock would stand still for two

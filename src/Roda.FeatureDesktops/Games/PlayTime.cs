@@ -29,4 +29,31 @@ namespace Roda.FeatureDesktops.Games
             _seconds[gamePath] = (_seconds.TryGetValue(gamePath, out long s) ? s : 0) + (long)played.TotalSeconds;
         }
     }
+
+    /// <summary>The game running now, kept in a file while it runs, so the time is not lost when Roda ends first. Roda
+    /// writes <see cref="LastSeen"/> once a minute. At its next start the same process (same id and same start time) is
+    /// followed again; a game that has ended since counts up to <see cref="LastSeen"/>, the last time it was seen running.</summary>
+    public sealed class PlayingNote
+    {
+        public string GamePath { get; set; }
+        public string Name { get; set; }
+        public string ProgramPath { get; set; }
+        public int ProcessId { get; set; }
+        public DateTime? ProcessStart { get; set; }
+        public DateTime Started { get; set; }
+        public DateTime LastSeen { get; set; }
+
+        /// <summary>Null when there is no file; throws when the file is damaged.</summary>
+        public static PlayingNote Read(string file) =>
+            File.Exists(file) ? JsonSerializer.Deserialize<PlayingNote>(File.ReadAllText(file)) : null;
+
+        public void Write(string file) => Roda.Common.Helpers.AtomicFile.WriteAllText(file, JsonSerializer.Serialize(this));
+
+        /// <summary>True only when the process now holding the id started when the game's did; an id used again by another
+        /// program, or a start time that was never known, is not the game.</summary>
+        public bool IsStillRunning(DateTime? processStartNow) => ProcessStart != null && processStartNow == ProcessStart;
+
+        /// <summary>What is known to have been played: up to the last time the game was seen running.</summary>
+        public TimeSpan KnownTime => LastSeen > Started ? LastSeen - Started : TimeSpan.Zero;
+    }
 }

@@ -93,7 +93,14 @@ namespace Roda
                 return;
             }
 
-            var running = await Task.Run(() => RodaFolderMove.RunningFrom(from));
+            var running = await Task.Run(() =>
+            {
+                var all = RodaFolderMove.RunningFrom(from);
+                var helpers = McpHost.HelperIds(from);   // not listed: they end at once, with no word of it
+                var parts = all.ToLookup(p => helpers.Contains(p.Id));
+                foreach (Process helper in parts[true]) helper.Dispose();
+                return parts[false].ToList();
+            });
             if (running.Any(p => p.ProcessName.StartsWith("qemu-system", StringComparison.OrdinalIgnoreCase)))
             {
                 _txtRodaFolderStatus.Text = DisplayString.Translate("Not moved: a machine is running. Shut it down first, then try again.");
@@ -111,7 +118,10 @@ namespace Roda
             if (others.Count > 0)
                 text += " " + T("These close first: {0}.", string.Join(", ", others));
             if (measure.Unreadable.Count > 0)
-                text += " " + T("Another account's folders stay in {0}: {1}.", from, string.Join(", ", measure.Unreadable.Select(Path.GetFileName)));
+            {
+                string names = string.Join(", ", measure.Unreadable.Select(Path.GetFileName));
+                text += " " + (RodaFolderMove.SameDrive(from, to) ? T("Another account's folders move along: {0}.", names) : T("Another account's folders stay in {0}: {1}.", from, names));
+            }
 
             if (handOver) running.ForEach(p => p.Dispose());
             RodaMessage.ShowOkCancel(this, text, DisplayString.Translate("Roda's folder"), RodaMessageImage.Default,
@@ -173,7 +183,7 @@ namespace Roda
         private async Task moveRodaFolder(string from, string to, FolderMeasure measure, List<Process> running)
         {
             _btnRodaFolder.IsEnabled = false;
-            string still = await Task.Run(() => RodaFolderHandover.CloseAll(running));
+            string still = await Task.Run(() => { McpHost.EndHelpers(from); return RodaFolderHandover.CloseAll(running); });
             if (still != null)
             {
                 _txtRodaFolderStatus.Text = T("Not moved: {0} is still running. Close it, then try again.", still);

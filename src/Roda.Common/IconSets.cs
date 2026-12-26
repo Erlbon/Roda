@@ -33,6 +33,7 @@ namespace Roda.Common
             GroupAll = "GroupAll", GroupHome = "GroupHome", GroupWork = "GroupWork", GroupPlay = "GroupPlay", GroupPeople = "GroupPeople",   // Garrio's strip
             GroupHeart = "GroupHeart", GroupStar = "GroupStar", GroupMusic = "GroupMusic", GroupMask = "GroupMask", GroupEdit = "GroupEdit",
             Attach = "Attach",   // the paperclip in SoMe's reply field (3940B)
+            Stick = "Stick",   // the bar, while a USB stick is in (4319C)
             RemoteWindow = "RemoteWindow", RemoteSignOut = "RemoteSignOut", RemoteDisconnect = "RemoteDisconnect";   // the bar, in a remote session
 
         public static string Key(string icon) => "Icon." + icon;

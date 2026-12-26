@@ -1,0 +1,8 @@
+{
+  "id": "rider",
+  "name": "Rider",
+  "kind": "ai",
+  "windows": { "programs": [ "rider64.exe", "rider.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

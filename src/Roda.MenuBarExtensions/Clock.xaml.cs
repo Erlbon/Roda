@@ -210,10 +210,7 @@ namespace Roda.MenuBarExtensions
             _commandService.InvokeCommand("OpenDateTimeControlPanel");
         }
 
-        public void ToggleClockDisplay()
-        {
-            ClockMenuItem.IsSubmenuOpen = !ClockMenuItem.IsSubmenuOpen;
-        }
+        public void ToggleClockDisplay() => MenuKeyboard.Toggle(ClockMenuItem);
 
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)
         {

@@ -23,6 +23,8 @@ namespace Roda.ActionCentre
         public string App { get; set; }
         public string Title { get; set; }
         public string Body { get; set; }
+        /// <summary>When Windows got it, local time.</summary>
+        public DateTime Time { get; set; }
     }
 
     public sealed class ToastMirror
@@ -54,6 +56,25 @@ namespace Roda.ActionCentre
         }
 
         public void Stop() => _center.Ended -= OnEnded;
+
+        /// <summary>Whether to ask Windows for its list: its store was written since the last time, or a moment ago (the list may come
+        /// after the file), or ten minutes have passed, or there is no such file to go by.</summary>
+        internal static bool MustRead(DateTime written, DateTime writtenThen, DateTime readAt, DateTime now) =>
+            written != writtenThen || now - written < TimeSpan.FromSeconds(5) || now - readAt >= TimeSpan.FromMinutes(10) || written.Year == 1601;   // .NET's time of a missing file
+
+        /// <summary>What is listed now, each read only the first time; one that could not be read (null) is tried again the next time.</summary>
+        internal static List<ToastInfo> ReadNew<T>(Dictionary<uint, ToastInfo> known, IEnumerable<T> listed, Func<T, uint> idOf, Func<T, ToastInfo> read)
+        {
+            var now = new List<ToastInfo>();
+            foreach (T one in listed)
+            {
+                uint id = idOf(one);
+                if (!known.TryGetValue(id, out ToastInfo toast) && (toast = read(one)) != null) known[id] = toast;
+                if (toast != null) now.Add(toast);
+            }
+            foreach (uint gone in known.Keys.Except(now.Select(t => t.Id)).ToList()) known.Remove(gone);
+            return now;
+        }
 
         /// <summary>Windows' list as it is now. Toasts that left it leave the panel (3270A); new ones come in. The first
         /// call brings in everything already waiting, listed only and never toasted (3275A).</summary>
@@ -88,6 +109,7 @@ namespace Roda.ActionCentre
                     ActionText = "Open",
                     Act = appId == null ? null : () => _openApp(appId),
                     NeverToast = _first,
+                    Created = t.Time,
                 });
                 _alertOf[t.Id] = alert.Id;
                 _toastOf[alert.Id] = t.Id;
@@ -95,11 +117,11 @@ namespace Roda.ActionCentre
             _first = false;
         }
 
-        // Claude posts one toast per finished session; they pile up, so they are one alert: "Claude: 5 sessions".
+        // Claude posts one toast per finished session; they pile up, so they are one alert a day: "Claude: 5 sessions".
         private const string GroupedApp = "Claude";
         private const int GroupLines = 6;
         private readonly Dictionary<uint, ToastInfo> _group = new Dictionary<uint, ToastInfo>();
-        private Guid _groupAlert;
+        private readonly Dictionary<DateTime, Guid> _groupAlerts = new Dictionary<DateTime, Guid>();
 
         private bool IsGrouped(ToastInfo t) =>
             string.Equals(t.App, GroupedApp, StringComparison.OrdinalIgnoreCase) && !Listed(_leaveOut(), t);
@@ -107,58 +129,63 @@ namespace Roda.ActionCentre
         private void SyncGroup(IReadOnlyList<ToastInfo> now)
         {
             var ids = new HashSet<uint>(now.Select(t => t.Id));
-            bool changed = false;
+            var changed = new HashSet<DateTime>();
             foreach (uint gone in _group.Keys.Where(id => !ids.Contains(id)).ToList())
             {
+                changed.Add(_group[gone].Time.Date);
                 _group.Remove(gone);
-                changed = true;
             }
 
-            bool added = false;
+            var added = new HashSet<DateTime>();
             foreach (ToastInfo t in now.Where(t => !_group.ContainsKey(t.Id) && !_removing.Contains(t.Id)))
             {
                 _group[t.Id] = t;
-                added = true;
+                added.Add(t.Time.Date);
             }
 
-            if (_group.Count == 0)
+            foreach (DateTime day in changed.Union(added)) PostDay(day, added.Contains(day));
+        }
+
+        private void PostDay(DateTime day, bool added)
+        {
+            List<ToastInfo> list = _group.Values.Where(t => t.Time.Date == day).OrderByDescending(t => t.Time).ToList();
+            if (list.Count == 0)
             {
-                if (changed && _groupAlert != Guid.Empty) _center.Dismiss(_groupAlert);
+                if (_groupAlerts.TryGetValue(day, out Guid empty)) _center.Dismiss(empty);
                 return;
             }
-            if (!changed && !added) return;
 
-            List<ToastInfo> list = _group.Values.OrderByDescending(t => t.Id).ToList();
-            List<string> lines = list.Take(GroupLines).Select(t => string.IsNullOrWhiteSpace(t.Title) ? t.App : t.Title).ToList();
+            string Name(ToastInfo t) => string.IsNullOrWhiteSpace(t.Title) ? t.App : t.Title;
+            List<string> lines = list.Take(GroupLines).Select(t => t.Time.ToString("HH:mm") + "  " + Name(t)).ToList();
             if (list.Count > GroupLines) lines.Add("and " + (list.Count - GroupLines) + " more");
             string appId = list[0].AppId;
             Alert alert = _center.Post(new Alert
             {
-                Key = KeyPrefix + "group:" + GroupedApp,
+                Key = KeyPrefix + "group:" + GroupedApp + ":" + day.ToString("yyyyMMdd"),
                 Source = GroupedApp,
-                Title = list.Count == 1 ? lines[0] : string.Format(Roda.Common.Localization.AutoTranslate.Text("{0}: {1} sessions"), GroupedApp, list.Count),
+                Title = list.Count == 1 ? Name(list[0]) : string.Format(Roda.Common.Localization.AutoTranslate.Text("{0}: {1} sessions"), GroupedApp, list.Count),
                 Message = list.Count == 1 ? list[0].Body : string.Join("\n", lines),
                 Colour = AlertColour.Blue,
                 Urgency = Listed(_urgent(), list[0]) ? AlertUrgency.Urgent : AlertUrgency.Normal,
                 ActionText = "Open",
                 Act = () => _openApp(appId),
                 NeverToast = _first || !added,
+                Created = list[0].Time,
             });
-            _groupAlert = alert.Id;
+            _groupAlerts[day] = alert.Id;
         }
 
         private void OnEnded(Alert alert, AlertEndReason reason)
         {
-            if (alert.Id == _groupAlert)
+            foreach (DateTime day in _groupAlerts.Where(p => p.Value == alert.Id).Select(p => p.Key).ToList())
             {
-                _groupAlert = Guid.Empty;
-                foreach (uint grouped in _group.Keys.ToList())
+                _groupAlerts.Remove(day);
+                foreach (uint grouped in _group.Values.Where(t => t.Time.Date == day).Select(t => t.Id).ToList())
                 {
+                    _group.Remove(grouped);
                     _removing.Add(grouped);
                     _removeFromWindows(grouped);
                 }
-                _group.Clear();
-                return;
             }
             if (!_toastOf.TryGetValue(alert.Id, out uint id)) return;
             _toastOf.Remove(alert.Id);

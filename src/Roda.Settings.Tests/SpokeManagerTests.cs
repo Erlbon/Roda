@@ -217,6 +217,28 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void The_shared_NET_comes_from_Microsoft_and_a_part_with_an_unchecked_zip_is_left_out()
+        {
+            var net = SpokeList.BuiltInList().Single(p => p.Id == SpokeList.DotNetId);
+            var release = ReleaseRules.Listed(net.Repository, net.PinnedVersion, net.Packages);
+            Assert.Equal(new[] { $"dotnet-runtime-{net.PinnedVersion}-win-x64.zip", $"windowsdesktop-runtime-{net.PinnedVersion}-win-x64.zip" }, release.Assets.Select(a => a.Name));
+            Assert.All(release.Assets, a => Assert.StartsWith("https://builds.dotnet.microsoft.com/", a.Url));
+
+            static string Net(string sha) => "{\"id\":\"dotnet\",\"name\":\".NET\",\"kind\":\"program\",\"repository\":\"dotnet/dotnet\",\"version\":\"10.0.16\"," +
+                "\"folder\":\"programs:Spoke-DotNet\",\"check\":\"dotnet.exe\",\"packages\":[{\"url\":\"https://x/a.zip\",\"size\":1,\"sha512\":\"" + sha + "\"}]}";
+            Assert.Single(SpokeList.Parse(List(Net(new string('a', 128)))));
+            Assert.Empty(SpokeList.Parse(List(Net(new string('a', 64)))));
+        }
+
+        [Fact]
+        public void The_small_file_of_a_Spoke_is_never_taken_by_a_Roda_that_does_not_know_the_shared_NET()
+        {
+            var sharing = SpokeList.BuiltInList().Where(p => p.Shared != null).ToList();
+            Assert.NotEmpty(sharing);
+            Assert.All(sharing, p => Assert.False(ReleaseRules.NameFits(p.Shared.Replace("*", "1.2.3"), p.Asset)));
+        }
+
+        [Fact]
         public void The_setup_runs_silently_with_no_optional_tasks_into_the_part_folder()
         {
             string args = PartFiles.SetupArguments(@"C:\Roda\Dossier");
@@ -229,7 +251,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "imaguncula", "dotnet" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -296,13 +318,49 @@ namespace Roda.Settings.Tests
             Assert.Equal("programs:Spoke-Aedilis", aedilis.Folder);
             Assert.Equal("aedilis.exe", aedilis.Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Aedilis-0.1.0-win-x64.zip", aedilis.Asset));
+            var struo = list[28];                                               // Spoke-Struo: its window, and the dispatcher that Start it registers
+            Assert.Equal(PartKind.Spoke, struo.Kind);
+            Assert.Equal("Erlbon/Spoke-Struo", struo.Repository);
+            Assert.Equal("programs:Spoke-Struo", struo.Folder);
+            Assert.Equal("Struo.exe", struo.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Struo-0.1.0-win-x64.zip", struo.Asset));
+            var compitum = list[29];                                            // Spoke-Compitum: Open asks for the folder to work in
+            Assert.Equal(PartKind.Spoke, compitum.Kind);
+            Assert.Equal("Erlbon/Spoke-Compitum", compitum.Repository);
+            Assert.Equal("programs:Spoke-Compitum", compitum.Folder);
+            Assert.Equal("Compitum.exe", compitum.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Compitum-0.1.0-win-x64.zip", compitum.Asset));
+            var perdifficile = list[30];                                        // Spoke-Perdifficile: the PDF program (4370A)
+            Assert.Equal(PartKind.Spoke, perdifficile.Kind);
+            Assert.Equal("Erlbon/Spoke-Perdifficile", perdifficile.Repository);
+            Assert.Equal("programs:Spoke-Perdifficile", perdifficile.Folder);
+            Assert.Equal("Perdifficile.exe", perdifficile.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Perdifficile-0.1.0.1-win-x64.zip", perdifficile.Asset));
+            Assert.True(ReleaseRules.NameFits("Spoke-Perdifficile-0.1.0.1-win-x64-net10.zip", perdifficile.Shared));
+            Assert.NotNull(TextsFile.Lookup("nb_NO", perdifficile.About));
+            var imageMagick = list[31];                                         // 4354A: ImageMagick's own release, one of its many files
+            Assert.True(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-x64.7z", imageMagick.Asset));
+            Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-HDRI-x64.7z", imageMagick.Asset));
+            Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-arm64.7z", imageMagick.Asset));
+            Assert.Equal("drive:ImageMagick", imageMagick.Folder);              // where Imaguncula looks for it
+            Assert.Equal("imagemagick", list[32].Needs);
         }
 
         [Fact]
         public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
         {
             // Quadrum needs a computer to connect to: started alone it only shows an error
-            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "perdifficile", "imaguncula" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+        }
+
+        [Fact]
+        public void Only_Compitum_asks_for_a_folder_first_and_the_question_has_Norwegian()
+        {
+            var part = Assert.Single(SpokeList.BuiltInList(), p => p.AsksFolder != null);
+            Assert.Equal("compitum", part.Id);
+            Assert.True(part.Opens);
+            Assert.NotNull(TextsFile.Lookup("nb_NO", part.AsksFolder));
+            Assert.NotNull(TextsFile.Lookup("nb_NO", part.About));
         }
 
         [Fact]
@@ -580,6 +638,7 @@ namespace Roda.Settings.Tests
         }
     }
 
+    [Collection("Language shown")]   // the message on a file in use
     public sealed class PartFilesTests : IDisposable
     {
         private readonly string _dir = Path.Combine(Path.GetTempPath(), "roda-spoke-tests-" + Guid.NewGuid().ToString("N"));
@@ -615,6 +674,42 @@ namespace Roda.Settings.Tests
             Assert.False(File.Exists(Path.Combine(target, "old.jpg")));
             Assert.Empty(Directory.GetDirectories(target));
             Assert.True(PartFiles.IsThere(target, "wallpapers.json"));
+        }
+
+        private string DotNetZip(string version) => Zip($"net-{version}.zip", ("dotnet.exe", version), ($"host/fxr/{version}/hostfxr.dll", "fxr"),
+            ($"shared/Microsoft.NETCore.App/{version}/coreclr.dll", "clr"), ($"shared/Microsoft.NETCore.App/{version}/System.dll", "sys"));
+
+        [Fact]
+        public void A_newer_shared_NET_goes_beside_one_that_a_Spoke_runs_on_and_replaces_it_when_nothing_does()
+        {
+            string target = Path.Combine(_dir, "DotNet"), apps = Path.Combine(target, "shared", "Microsoft.NETCore.App");
+            PartFiles.UnpackDotNet(new[] { DotNetZip("10.0.16"), Zip("desk.zip", ("LICENSE.txt", "MIT"), ("shared/Microsoft.WindowsDesktop.App/10.0.16/wpf.dll", "wpf")) }, target, "dotnet.exe");
+            Assert.True(File.Exists(Path.Combine(target, "shared", "Microsoft.WindowsDesktop.App", "10.0.16", "wpf.dll")));
+
+            // a real library, loaded as a running Spoke has it: Windows would let its folder be renamed
+            string runsOn = Path.Combine(apps, "10.0.16", "coreclr.dll");
+            File.Copy(Path.Combine(Environment.SystemDirectory, "version.dll"), runsOn, overwrite: true);
+            IntPtr loaded = System.Runtime.InteropServices.NativeLibrary.Load(runsOn);
+            try { PartFiles.UnpackDotNet(new[] { DotNetZip("10.0.17") }, target, "dotnet.exe"); }
+            finally { System.Runtime.InteropServices.NativeLibrary.Free(loaded); }
+            Assert.Equal(new[] { "10.0.16", "10.0.17" }, Directory.GetDirectories(apps).Select(Path.GetFileName).Order());
+            Assert.Equal(2, Directory.GetFiles(Path.Combine(apps, "10.0.16")).Length);   // whole: the Spoke still loads from it
+
+            PartFiles.UnpackDotNet(new[] { DotNetZip("10.0.18") }, target, "dotnet.exe");
+            Assert.Equal(new[] { "10.0.18" }, Directory.GetDirectories(apps).Select(Path.GetFileName));
+        }
+
+        [Fact]
+        public void The_shared_NET_put_back_after_a_broken_off_removal_is_whole()
+        {
+            string target = Path.Combine(_dir, "DotNet"), system = Path.Combine(target, "shared", "Microsoft.NETCore.App", "10.0.16", "System.dll");
+            string zip = DotNetZip("10.0.16");
+            PartFiles.UnpackDotNet(new[] { zip }, target, "dotnet.exe");
+            File.Delete(Path.Combine(target, "dotnet.exe"));
+            File.Delete(system);
+            PartFiles.UnpackDotNet(new[] { zip }, target, "dotnet.exe");
+            Assert.True(File.Exists(system));
+            Assert.True(PartFiles.IsThere(target, "dotnet.exe"));
         }
 
         [Fact]
@@ -666,6 +761,34 @@ namespace Roda.Settings.Tests
             Assert.Single(Directory.GetFileSystemEntries(target));
         }
 
+        private string SevenZip(string name, string from, params string[] what)
+        {
+            string file = Path.Combine(_dir, name);
+            using var tar = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "tar.exe"),
+                new[] { "-P", "--format", "7zip", "-cf", file }.Concat(what)) { WorkingDirectory = from, CreateNoWindow = true });
+            tar.WaitForExit();
+            Assert.Equal(0, tar.ExitCode);
+            return file;
+        }
+
+        [Fact]
+        public void UnpackInto_reads_a_7z_and_keeps_the_old_files_when_it_is_damaged_or_reaches_outside_the_folder()
+        {
+            string from = Path.Combine(_dir, "from"), target = Path.Combine(_dir, "Bjørn 日本", "ImageMagick"), exe = Path.Combine(target, "magick.exe");
+            Directory.CreateDirectory(Path.Combine(from, "x"));
+            File.WriteAllText(Path.Combine(from, "magick.exe"), "the program");
+            File.WriteAllText(Path.Combine(from, "outside.txt"), "x");
+            string good = SevenZip("good.7z", from, "magick.exe"), evil = SevenZip("evil.7z", Path.Combine(from, "x"), "../magick.exe", "../outside.txt");
+            PartFiles.UnpackInto(good, target, "magick.exe");
+            Assert.Equal("the program", File.ReadAllText(exe));
+
+            File.WriteAllBytes(Path.Combine(_dir, "bad.7z"), File.ReadAllBytes(good)[..^20]);
+            Assert.Throws<InvalidDataException>(() => PartFiles.UnpackInto(Path.Combine(_dir, "bad.7z"), target, "magick.exe"));
+            Assert.Throws<InvalidDataException>(() => PartFiles.UnpackInto(evil, target, "magick.exe"));
+            Assert.Equal(new[] { exe }, Directory.GetFileSystemEntries(target));
+            Assert.Empty(Directory.GetFiles(_dir, "outside.txt", SearchOption.AllDirectories).Where(f => !f.StartsWith(from)));
+        }
+
         [Fact]
         public void UnpackInto_refuses_entries_outside_the_folder()
         {
@@ -698,6 +821,28 @@ namespace Roda.Settings.Tests
             PartFiles.Remove(folder, null, alsoData: false);
             Assert.False(Directory.Exists(folder));
             ended.Wait();
+        }
+
+        [Fact]
+        public void Remove_deletes_nothing_while_the_program_runs()
+        {
+            string folder = Path.Combine(_dir, "Spoke-V"), exe = Path.Combine(folder, "v.exe"), rules = Path.Combine(folder, "Rules", "a.xml");
+            Directory.CreateDirectory(Path.GetDirectoryName(rules));
+            File.WriteAllText(rules, "x");
+            File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
+            using var running = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-n 60 127.0.0.1") { CreateNoWindow = true });
+            try
+            {
+                Assert.StartsWith("Spoke-V ", Assert.Throws<IOException>(() => PartFiles.Remove(folder, null, alsoData: false)).Message);
+                Assert.True(File.Exists(rules));
+            }
+            finally
+            {
+                running.Kill();
+                running.WaitForExit();
+            }
+            PartFiles.Remove(folder, null, alsoData: false);
+            Assert.False(Directory.Exists(folder));
         }
 
         [Fact]

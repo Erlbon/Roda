@@ -84,7 +84,24 @@ namespace Roda.FeatureDesktops
         /// <summary>The monitor's own key, "EDID id|screen name" (ScreenKey, from the AI desktop, 2295A), not its place
         /// in the screen list, so the desktop finds its screen again after the monitor is unplugged and plugged back in
         /// (1969B), also on another port. A device path saved by an older Roda is read once and rewritten (Rekey).</summary>
-        [JsonPropertyName("monitor")] public string MonitorId { get; set; }
+        [JsonIgnore] public string MonitorId { get; set; }
+
+        /// <summary>The key as saved: none for a room on a desktop, which goes with the main screen. An older Roda leaves
+        /// such a room out; with a key it would make the main screen a room.</summary>
+        [JsonPropertyName("monitor")]
+        public string SavedMonitorId
+        {
+            get => VirtualDesktop == null ? MonitorId : null;
+            set => MonitorId = value;
+        }
+
+        /// <summary>2353A: Windows' desktop (its id) this room is; null for a room that has its whole screen. Windows' desktops are
+        /// the main screen's (2344A), so the room is on the main screen while that desktop is shown.</summary>
+        [JsonPropertyName("desktop")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? VirtualDesktop { get; set; }
+
+        [JsonIgnore] public string StopText => VirtualDesktop != null ? "Stop using this desktop as a room" : FeatureKinds.StopText(Kind);
 
         /// <summary>The monitor's friendly name, for the settings page only.</summary>
         [JsonPropertyName("monitorName")] public string MonitorName { get; set; }
@@ -127,12 +144,42 @@ namespace Roda.FeatureDesktops
         [JsonPropertyName("lookUpGameInfo")] public bool LookUpGameInfo { get; set; } = true;
     }
 
-    /// <summary>The feature desktops, one per monitor at most.</summary>
+    /// <summary>The feature desktops: one per monitor at most, and one per desktop of Windows' (2353A).</summary>
     public sealed class FeatureDesktopSet
     {
         private readonly List<FeatureDesktop> _desktops = new List<FeatureDesktop>();
 
         public IReadOnlyList<FeatureDesktop> Desktops => _desktops;
+
+        /// <summary>Windows' desktop that is shown now; null on the first one, which is never a room (2353A).</summary>
+        public Guid? ShownDesktop { get; set; }
+
+        /// <summary>The room on this desktop of Windows', or null.</summary>
+        public FeatureDesktop ForDesktop(Guid? id) => id == null ? null : _desktops.FirstOrDefault(d => d.VirtualDesktop == id);
+
+        /// <summary>The room that has this whole screen, whatever desktop is shown, or null.</summary>
+        public FeatureDesktop ForWholeScreen(string monitorId) => _desktops.FirstOrDefault(d => d.VirtualDesktop == null && Same(d.MonitorId, monitorId));
+
+        /// <summary>The room is on a desktop that is not shown now: its programs run on, out of sight.</summary>
+        public bool IsOutOfSight(FeatureDesktop d) => d.VirtualDesktop != null && d.VirtualDesktop != ShownDesktop && _desktops.Contains(d);
+
+        /// <summary>Makes a desktop of Windows' a room of the kind; null when it is one already. The caller keeps the first
+        /// desktop out of it.</summary>
+        public FeatureDesktop MakeOnDesktop(Guid id, string mainMonitorId, string kind)
+        {
+            if (ForDesktop(id) != null) return null;
+            var d = new FeatureDesktop { VirtualDesktop = id, MonitorId = mainMonitorId, Kind = kind, Layout = FeatureKinds.DefaultLayout(kind) };
+            _desktops.Add(d);
+            return d;
+        }
+
+        /// <summary>The main screen is another one now: the rooms on Windows' desktops go with it.</summary>
+        public void MainScreenIs(string monitorId)
+        {
+            foreach (FeatureDesktop d in _desktops.Where(d => d.VirtualDesktop != null)) d.MonitorId = monitorId;
+        }
+
+        private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions
         {
@@ -141,9 +188,9 @@ namespace Roda.FeatureDesktops
             Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
         };
 
+        /// <summary>The room this screen shows now, or null.</summary>
         public FeatureDesktop ForMonitor(string monitorId) =>
-            string.IsNullOrEmpty(monitorId) ? null
-            : _desktops.FirstOrDefault(d => string.Equals(d.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase));
+            string.IsNullOrEmpty(monitorId) ? null : _desktops.FirstOrDefault(d => Same(d.MonitorId, monitorId) && !IsOutOfSight(d));
 
         /// <summary>Whether this screen may become a feature desktop: never the last free screen (1972A). A free
         /// screen is one that is connected and is not a feature desktop.</summary>
@@ -155,10 +202,10 @@ namespace Roda.FeatureDesktops
         public string WhyNot(string monitorId, IEnumerable<string> connectedMonitorIds, string mainMonitorId = null)
         {
             if (string.IsNullOrEmpty(monitorId)) return "not a screen Roda knows";
-            if (ForMonitor(monitorId) != null) return "already a room";
+            if (ForWholeScreen(monitorId) != null) return "already a room";
             if (!string.IsNullOrEmpty(mainMonitorId) && string.Equals(monitorId, mainMonitorId, StringComparison.OrdinalIgnoreCase))
                 return "not the main screen";
-            int free = connectedMonitorIds.Count(id => ForMonitor(id) == null);
+            int free = connectedMonitorIds.Count(id => ForWholeScreen(id) == null);
             return free >= 2 ? null : "not the last free screen";
         }
 
@@ -182,7 +229,7 @@ namespace Roda.FeatureDesktops
         /// allowed when it was made. False when its screen already has one.</summary>
         public bool Adopt(FeatureDesktop d)
         {
-            if (d == null || string.IsNullOrWhiteSpace(d.MonitorId) || ForMonitor(d.MonitorId) != null) return false;
+            if (d == null || string.IsNullOrWhiteSpace(d.MonitorId) || ForWholeScreen(d.MonitorId) != null) return false;
             _desktops.Add(d);
             return true;
         }
@@ -203,7 +250,7 @@ namespace Roda.FeatureDesktops
             if (screens == null || screens.Count == 0) return false;
             bool changed = false;
             List<ScreenId> ids = screens.Select(s => s.Id).ToList();
-            foreach (FeatureDesktop d in _desktops)
+            foreach (FeatureDesktop d in _desktops.Where(d => d.VirtualDesktop == null))
             {
                 if (screens.Any(s => string.Equals(s.Key, d.MonitorId, StringComparison.OrdinalIgnoreCase))) continue;
                 ScreenNow now = screens.FirstOrDefault(s => !string.IsNullOrEmpty(s.OldPath) && string.Equals(s.OldPath, d.MonitorId, StringComparison.OrdinalIgnoreCase));
@@ -212,24 +259,21 @@ namespace Roda.FeatureDesktops
                     string device = ScreenKey.Find(ScreenKey.Parse(d.MonitorId), ids);
                     now = device == null ? null : screens.FirstOrDefault(s => string.Equals(s.Id.DeviceName, device, StringComparison.OrdinalIgnoreCase));
                 }
-                if (now == null || ForMonitor(now.Key) != null) continue;
+                if (now == null || ForWholeScreen(now.Key) != null) continue;
                 d.MonitorId = now.Key;
                 changed = true;
             }
             return changed;
         }
 
-        public bool Remove(string monitorId)
-        {
-            FeatureDesktop d = ForMonitor(monitorId);
-            return d != null && _desktops.Remove(d);
-        }
+        public bool Remove(FeatureDesktop d) => _desktops.Remove(d);
 
-        /// <summary>The feature desktops whose monitor is connected now; the others wait for their monitor (1969B).</summary>
+        /// <summary>The feature desktops whose monitor is connected now; the others wait for their monitor (1969B), or for
+        /// their desktop to be shown (2353A).</summary>
         public IEnumerable<FeatureDesktop> Present(IEnumerable<string> connectedMonitorIds)
         {
             var ids = new HashSet<string>(connectedMonitorIds ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
-            return _desktops.Where(d => ids.Contains(d.MonitorId));
+            return _desktops.Where(d => ids.Contains(d.MonitorId) && !IsOutOfSight(d));
         }
 
         public string ToText() => _desktops.Count == 0 ? "" : JsonSerializer.Serialize(_desktops, Json);
@@ -244,7 +288,8 @@ namespace Roda.FeatureDesktops
                 List<FeatureDesktop> list = JsonSerializer.Deserialize<List<FeatureDesktop>>(text, Json);
                 foreach (FeatureDesktop d in list ?? new List<FeatureDesktop>())
                 {
-                    if (d == null || string.IsNullOrWhiteSpace(d.MonitorId) || set.ForMonitor(d.MonitorId) != null) continue;
+                    if (d == null || (d.VirtualDesktop != null ? set.ForDesktop(d.VirtualDesktop) != null
+                        : string.IsNullOrWhiteSpace(d.MonitorId) || set.ForWholeScreen(d.MonitorId) != null)) continue;
                     if (string.IsNullOrWhiteSpace(d.Kind)) d.Kind = FeatureKinds.Media;
                     d.Pages = (d.Pages ?? new List<WebPage>()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Address)).ToList();
                     d.DataTabs = (d.DataTabs ?? new List<DataTab>()).Where(t => t != null).ToList();

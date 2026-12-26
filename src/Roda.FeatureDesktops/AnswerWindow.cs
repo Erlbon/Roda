@@ -8,6 +8,7 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
@@ -15,6 +16,7 @@ using Microsoft.Web.WebView2.Wpf;
 using ManagedShell.Common.Logging;
 using Roda.Ai;
 using Roda.Common;
+using Roda.Common.Localization;
 using static Roda.FeatureDesktops.FeatureBar;
 
 namespace Roda.FeatureDesktops
@@ -34,7 +36,7 @@ namespace Roda.FeatureDesktops
         {
             _job = job;
             ButtonLook.Use(this);
-            Title = job.Name;
+            SetBinding(TitleProperty, new Binding { Source = job.Name });
             Width = 760;
             Height = 640;
             MinWidth = 360;
@@ -47,7 +49,8 @@ namespace Roda.FeatureDesktops
             var root = new DockPanel { LastChildFill = true };
             var head = new StackPanel { Margin = new Thickness(18, 10, 18, 4) };
             DockPanel.SetDock(head, Dock.Top);
-            head.Children.Add(new TextBlock { Text = job.Name, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Light });
+            head.Children.Add(new TextBlock { Text = job.Name, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold, Foreground = Light });
+            AutoTranslate.SetKeep(head.Children[0], true);
             if (job.Parts.Count > 0) head.Children.Add(new TextBlock { Text = job.Parts[0], Foreground = Muted });
             string ran = Ran(job);
             if (ran != null) head.Children.Add(new TextBlock { Text = ran, Foreground = Muted });

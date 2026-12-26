@@ -66,9 +66,9 @@ namespace Roda.VirtualDesktops
             Connect();
             Read(force: true);
             // 2692A (11 Dec 2026): the list is read when the window in front changes (a switch of desktop brings another
-            // window to the front) and after Roda's own actions (Try reads again), with a 2 s safety timer for what
-            // gives no event (a desktop made or renamed in Task View). It was every 300 ms. Windows' documented
-            // WinEvent only; the hook stays for the life of the process.
+            // window to the front), when Windows writes its record of the desktops (DesktopReader) and after Roda's own
+            // actions (Try reads again), with a 2 s safety timer. It was every 300 ms. The hook stays for the life of the
+            // process.
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += (s, e) => OnTimer();
             _timer.Start();
@@ -233,9 +233,11 @@ namespace Roda.VirtualDesktops
             string sig = DesktopLogic.Signature(list);
             if (sig == _signature && !force) return;
             bool changed = sig != _signature;
+            Guid? from = Current?.Id;
             _desktops = list;
             _signature = sig;
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
+            if (from != null && Current?.Id != from) MenuKeyboard.HandOn();
         }
 
         /// <summary>Explorer restarted (the connection is gone) or Windows changed underneath: connect again soon.</summary>

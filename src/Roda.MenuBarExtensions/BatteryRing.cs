@@ -91,14 +91,14 @@ namespace Roda.MenuBarExtensions
         {
             _size = size;
             SnapsToDevicePixels = false;
-            SetResourceReference(InkProperty, "MenuItemForeground");
+            SetResourceReference(InkProperty, "RodaIconInk");
             SetResourceReference(WarnInkProperty, "RodaBarBatteryWarn");
             SetResourceReference(LowInkProperty, "RodaBarBatteryLow");
             SetResourceReference(GoodInkProperty, "RodaBarBatteryGood");
             SetResourceReference(FullInkProperty, "RodaBarBatteryFull");
             SetResourceReference(DiscTintProperty, "RodaBarBatteryDiscTint");
             Loaded += (_, _) => UpdateBlink();
-            Unloaded += (_, _) => BeginAnimation(BlinkOpacityProperty, null);
+            Unloaded += (_, _) => Roda.Common.EndlessAnimation.Run(this, BlinkOpacityProperty, null);
         }
 
         private const int BlinkAt = 5;
@@ -112,7 +112,7 @@ namespace Roda.MenuBarExtensions
         {
             if (Pieces && IsLoaded && Percent is <= BlinkAt)
             {
-                BeginAnimation(BlinkOpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0.18, TimeSpan.FromSeconds(0.8))
+                Roda.Common.EndlessAnimation.Run(this, BlinkOpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0.18, TimeSpan.FromSeconds(0.8))
                 {
                     AutoReverse = true,
                     RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
@@ -120,7 +120,7 @@ namespace Roda.MenuBarExtensions
                 });
                 return;
             }
-            BeginAnimation(BlinkOpacityProperty, null);
+            Roda.Common.EndlessAnimation.Run(this, BlinkOpacityProperty, null);
         }
 
         protected override Size MeasureOverride(Size availableSize) => new Size(_size, _size);

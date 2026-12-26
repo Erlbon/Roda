@@ -137,9 +137,9 @@ namespace Roda.MenuBarExtensions.Clipboard
                 {
                     _popup = new ClipboardPopupWindow(this);
                 }
-                if (_popup.IsVisible)
+                if (_popup.IsVisible || Roda.Common.MenuKeyboard.JustClosed(from))
                 {
-                    _popup.HidePopup();
+                    _popup.Dismiss();
                 }
                 else
                 {
@@ -153,6 +153,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                         closed = (s, e) =>
                         {
                             if (_popup.IsVisible) return;
+                            Roda.Common.MenuKeyboard.Closed(from);
                             _popup.IsVisibleChanged -= closed;
                             Roda.Common.IconFrame.SetOpen(from, false);
                         };

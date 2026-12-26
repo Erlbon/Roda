@@ -102,9 +102,7 @@ namespace Roda
         private readonly RodaApplication _app;
         private readonly Common.Settings _settings;
         private readonly DateTime _started = DateTime.Now;
-        private Thread _thread;
-        private volatile bool _running;
-        private volatile NamedPipeServerStream _waiting;
+        private CancellationTokenSource _running;   // null while the channel is off
 
         private ControlServer(RodaApplication app, Common.Settings settings)
         {
@@ -125,50 +123,47 @@ namespace Roda
 
         private void Follow()
         {
-            if (_settings.EnableDeveloperTools && !_running) Begin();
-            else if (!_settings.EnableDeveloperTools && _running) End();
+            if (_settings.EnableDeveloperTools && _running == null) Begin();
+            else if (!_settings.EnableDeveloperTools && _running != null) End();
         }
 
         private void Begin()
         {
-            _running = true;
-            _thread = new Thread(Serve) { IsBackground = true, Name = "Roda control channel" };
-            _thread.Start();
+            _running = new CancellationTokenSource();
+            CancellationToken off = _running.Token;
+            new Thread(() => Serve(off)) { IsBackground = true, Name = "Roda control channel" }.Start();
             ManagedShell.Common.Logging.ShellLogger.Info($"ControlChannel: open on pipe {ControlClient.PipeName} (Developer tools on).");
         }
 
         private void End()
         {
-            _running = false;
-            try { _waiting?.Dispose(); } catch { }   // ends the wait for a client
+            _running.Cancel();   // ends the wait for a client
+            _running = null;
             ManagedShell.Common.Logging.ShellLogger.Info("ControlChannel: closed (Developer tools off).");
         }
 
-        private void Serve()
+        private void Serve(CancellationToken off)
         {
-            while (_running)
+            while (!off.IsCancellationRequested)
             {
                 try
                 {
                     using var pipe = new NamedPipeServerStream(ControlClient.PipeName, PipeDirection.InOut, 1,
-                        PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
-                    _waiting = pipe;
-                    pipe.WaitForConnection();
-                    _waiting = null;
-                    if (!_running) return;
+                        PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);   // without Asynchronous nothing ends the wait
+                    pipe.WaitForConnectionAsync(off).GetAwaiter().GetResult();
                     var r = new StreamReader(pipe, Encoding.UTF8);
                     var w = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true };
                     string line = r.ReadLine();
+                    if (off.IsCancellationRequested) return;   // connected before the channel was switched off
                     Action after = null;
                     string answer = Answer(line, ref after);
                     w.WriteLine(answer);
                     pipe.WaitForPipeDrain();
                     after?.Invoke();   // quit and restart: after the answer has gone out
                 }
-                catch (ObjectDisposedException) { return; }
+                catch (OperationCanceledException) when (off.IsCancellationRequested) { return; }
                 catch (Exception ex)
                 {
-                    if (!_running) return;
                     ManagedShell.Common.Logging.ShellLogger.Warning($"ControlChannel: {ex.Message}");
                     Thread.Sleep(200);
                 }

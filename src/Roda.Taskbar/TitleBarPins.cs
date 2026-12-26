@@ -32,7 +32,6 @@ namespace Roda.Taskbar
         private static WinEventProc _proc;   // kept, so the delegate is not collected while Windows holds it
         private static IntPtr _systemHook = IntPtr.Zero;
         private static ObjectEvents _ownHook;
-        private static DispatcherTimer _timer;
 
         /// <summary>A window property Roda's own surfaces set (the action centre's panel and its toasts): a pin that would
         /// land under one hides instead of floating on top of it. Roda.ActionCentre\Native.cs sets it by the same name;
@@ -54,9 +53,7 @@ namespace Roda.Taskbar
             // Roda's own windows showing, hiding and moving: the action centre rolling in over a pin hides it at once
             _ownHook = new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, (uint)Environment.ProcessId, false, OnObjectEvent);
             // a slow sweep as well, for windows that change "on top" by themselves
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
-            _timer.Tick += (s, e) => Update();
-            _timer.Start();
+            Roda.Common.EverySecond.Start(Sweep);
             Update();
             ShellLogger.Info("TitleBarPins: started (keep-on-top pins on title bars).");
         }
@@ -64,7 +61,7 @@ namespace Roda.Taskbar
         public static void Stop()
         {
             if (_starts == 0 || --_starts > 0) return;
-            _timer?.Stop();
+            Roda.Common.EverySecond.Stop(Sweep);
             if (_systemHook != IntPtr.Zero) UnhookWinEvent(_systemHook);
             _systemHook = IntPtr.Zero;
             _ownHook?.Dispose();
@@ -78,6 +75,8 @@ namespace Roda.Taskbar
 
         /// <summary>For a test harness: the pin window on a given window, or null.</summary>
         public static Window PinOf(IntPtr target) => Pins.TryGetValue(target, out var p) ? p : null;
+
+        private static void Sweep(object sender, EventArgs e) => Update();
 
         private static void QueueUpdate()
         {

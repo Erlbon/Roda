@@ -60,7 +60,7 @@
         <!-- the time and its two buttons, while a change waits -->
         <StackPanel x:Name="Waiting" DockPanel.Dock="Bottom" Margin="0,12,0,0" Visibility="Collapsed">
             <TextBlock Text="The screens go back by themselves in" />
-            <TextBlock x:Name="TimeLeft" FontSize="40" FontWeight="SemiBold" Margin="0,2,0,8" />
+            <TextBlock x:Name="TimeLeft" FontSize="{DynamicResource LargeTitleFontSize}" FontWeight="SemiBold" Margin="0,2,0,8" />
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="BackNow" Content="Go back now" MinWidth="110" Click="Back_Click" />
                 <Button Content="Keep" MinWidth="110" Margin="8,0,0,0" Click="Keep_Click" />
@@ -69,7 +69,7 @@
 
         <!-- what can be done while none does -->
         <StackPanel x:Name="Choices" DockPanel.Dock="Bottom">
-            <TextBlock x:Name="ChosenName" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,8" loc:AutoTranslate.Keep="True" />
+            <TextBlock x:Name="ChosenName" FontSize="{DynamicResource LargeFontSize}" FontWeight="SemiBold" Margin="0,12,0,8" loc:AutoTranslate.Keep="True" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

@@ -61,7 +61,7 @@ namespace Roda.Commands
                 filename = Environment.ExpandEnvironmentVariables(FileManagerChoice.Explorer);
             }
 
-            return ShellHelper.StartProcess(filename, FileManagerChoice.QuotedPath(args));
+            return ShellHelper.StartProcess(filename, FileManagerChoice.Arguments(filename, args));
         }
     }
 

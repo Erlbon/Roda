@@ -206,9 +206,10 @@ lock screen and Ctrl+Alt+Del are Windows' own (Winlogon, LogonUI); Roda starts a
 - 1857A RodaPE gets the per-screen drawing only: Ianitor's picture fitted on every screen; no wallpaper settings there.
 - 1858 Keep as is: each user makes Roda their own shell; never for every user.
 - 1859A "Start Explorer for this session" in Roda's system menu (the setting stays), and the uninstaller resets every
-  user on the PC whose shell is Roda (today only the uninstalling user: the others would get a black screen).
+  user on the PC whose shell is Roda. The menu line is built (25 Dec 2026), and so is the uninstaller (26 Dec 2026).
 - 1860C after the first sign-in as the shell, a "Keep Roda as your shell?" box: no answer within 60 s and Explorer
   starts now and is the shell again from the next sign-in; plus a lasting action-centre alert saying how to get back.
+  Built 25 Dec 2026 (`KeepRodaQuestion.cs`, `LogonShell.cs`, `Watchdog.AskToKeepRoda`).
 - 1861B Roda also starts Store apps' start-up tasks (honouring the switches in Settings and Task Manager) and runs
   Active Setup at sign-in as Explorer would. The owner: "We want to look VERY closely on Active Setup. I think it contains
   all the things we have written in the Roda readme that we do not want." That list is on Roda's web page
@@ -1261,7 +1262,7 @@ least if we have a number of desktops to chose from". This changes 494 and 2195A
 - RodaBar: `RodaBar.Desktops.cs` follows `VirtualDesktopTaskbarFilter`; marks and goes to other desktops' windows.
 - Feature desktops: `FeatureDesktopHost.EveryDesktop.cs` (2202A), given back on stop and exit.
 - Settings: the "Desktop" menu-bar tick with the reach line; three key rows. Control channel: `/ctl desktops ...`.
-- Everything is under `#if !RODAPE`. The 1925A window menu exists since 10 Dec 2026 (FrontProgramMenu: restore/maximise, minimise, move to screen, move to desktop, close). Its two "on every desktop" lines (the window-menu half of 2200A, the UX review's W3) were added on 11 Dec 2026: "Show this window on every desktop" and "Show <program> on every desktop", ticked when on. They come from `EveryDesktopLines` in Roda.VirtualDesktops, the same code the app bar's right-click menu uses, so the two menus cannot drift apart. Nothing from 2200A is left unbuilt.
+- Everything is under `#if !RODAPE`. The 1925A window menu exists since 10 Dec 2026 (FrontProgramMenu: restore/maximise, minimise, move to screen, move to desktop, close). Its two "on every desktop" lines (the window-menu half of 2200A, the UX review's W3) were added on 11 Dec 2026: "Show this window on every desktop" and "Show <program> on every desktop", ticked when on. They come from `EveryDesktopLines` in Roda.VirtualDesktops, through `DesktopMenuLines`, the same code the window bar's right-click menu uses (since 2596A; the program panel no longer lists open programs), so the two menus cannot drift apart. Nothing from 2200A is left unbuilt.
 - Tried live on build 26200 (reach Full): new desktop, rename, move a window to it, the app bar's "this desktop" and
   "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
 
@@ -1924,19 +1925,41 @@ The second pull request of 2296B. AI is now one kind of `Roda.FeatureDesktops`; 
   `EdgeStrip` (a side: the left strip draws its thin line on the right), `EdgeTrigger` (unchanged), and
   `EdgePanelStyles.xaml` (the strip button, icon and pin styles, merged into both panels).
 - `AppBarHost` (one panel, a strip at the left edge of every screen, opens on the screen the pointer rests on, the
-  pin reserves 260 px), `AppBarPanel` (the lines, right-click menus, drop to pin), `AppBarLines` (pinned first, then
-  open programs in the order they appeared; windows matched by program file or app id; pure and tested),
-  `WindowWatcher` (ManagedShell's window list plus the classic-taskbar sweep, as RodaBar; last-used window; names and
-  icons), `IAppBarPrograms` / `IAppBarOptions`.
+  pin reserves 260 px), `AppBarPanel` (the rooms and their right-click menus),
+  `WindowWatcher` (ManagedShell's window list plus the
+  classic-taskbar sweep, as RodaBar; now only for the window search and for a click on a program that runs),
+  `IAppBarOptions`.
+- **Changed again (the owner, 26 Dec 2026): there is no Programs room.** The panel's rooms are Linux, Android and Phone.
+  The Linux room (`AppBarPanel.Linux.cs`, `LinuxRoom.cs`) lists the shortcuts WSLg put in the Start menu (target
+  `wslg.exe`, `ApplicationInfo.IsLinux`), seen through the AppGrabber's list by `LinuxRoomService` (MenuBarExtensions,
+  registered in `LinuxRooms.Current`, as the Android and Phone rooms). Listing never starts a stopped system. A Linux window
+  belongs to WSL's own `msrdc.exe` ("Remote Desktop"), so its program's name and icon come from the window (`LinuxWindows`).
+  `wsl --install` on a PC without WSL ends without Ubuntu and wants a restart (`LinuxState.NeedsRestart`); with WSL there its
+  window stays open as Ubuntu's terminal, so the room looks for the system, not for the end of the installer. No WSL: the
+  set-up offer (`LinuxSetupParse` reads Microsoft's `DistributionInfo.json` for Ubuntu's size). Favourites, folders, all
+  programs, pins, drop to pin and the taskbar-pin import are removed; `IAppBarPrograms` is gone, `IAppBarOptions`
+  stays. A saved AppConfig.xml with a Quick Launch category still loads (the category is kept, shown nowhere). The
+  Programs menu lists no Linux or Android program (their keys go in its `elsewhere` set); search finds them with
+  `ApplicationInfo.KindTag`. The text below about 2596A's launcher describes the panel before this change.
+- **Changed by 2596A (26 Dec 2026): the Programs room is a launcher, not a list of open programs.** Favourites (the Quick
+  Launch category), folders (the Programs list's own groups, opened in place under a back line) and all programs A to Z,
+  as tiles with the name beneath and the Android room's search bar (`AppBarPanel.Launcher.cs`; the list and the
+  search rule are `ProgramList` in Roda.AppGrabber, shared with the Programs menu). A click goes to the program's
+  window when it runs on this desktop (the one in front most recently, `OpenWindows.Running`), else starts it;
+  Shift+click and middle-click start a new copy; Ctrl+Shift+click runs as administrator. The open programs, their
+  windows, the desktop marks, "Show all desktops" (`AppBarAllDesktops`) and the "Close window(s)" lines are gone from
+  the panel: the window bar has them. Its right-click menu got "Move to desktop" and the two "on every desktop"
+  lines (`DesktopMenuLines`, shared with the front-program menu). Texts below about lines, open programs and the
+  window menus describe the panel before this change.
 - In Roda: `AppBarAdapters.cs` (MenuBarExtensions) keeps the pin in `AppBarPinned` and the pins in the Programs list's
   Quick Launch category (the Windows taskbar pins taken over at the first start); `MenuBarExtensionsShellExtension`
   starts and stops it with `EnableAppBar` (the tick, 1821A) and tells it about full-screen programs. RodaPE: none
   (`#if !RODAPE`, the tick hidden).
 - Right-click on a program: Start (or Start a new copy), "Run as another user..." (1809C; Windows' own box, cancelling
-  is not an error; not for Store apps), Unpin / Move up / Move down or Pin, Close window(s). On a window title: Bring
-  forward, Minimise, Close.
+  is not an error; not for Store apps), Unpin / Move up / Move down or Pin. Since 2596A the panel has no window lines
+  and no Close lines.
 - Control channel: `Roda.exe /ctl appbar open|close|pin|unpin|state` (state lists the lines), `picture appbar`, and
-  `status` has an `appBar` part. Roda.Mcp has `roda_appbar`. `appbar open` opens on the screen the pointer last
+  `status` has an `appBar` part. After 2596A `state` lists the favourites, not lines. Roda.Mcp has `roda_appbar`. `appbar open` opens on the screen the pointer last
   rested on.
 - Found and fixed in the live test: Windows taskbar pins read by a 32-bit program name "Program Files (x86)" for
   64-bit programs (Chrome), so a pin's program file is looked for in the other Program Files folder before windows are
@@ -2226,7 +2249,7 @@ and how often. It is off by default and costs nothing then.
   to Roda.Common uses the `RodaWakeCount` entry of the app domain, as DesktopService does).
 - Measure with the laptop idle, about a minute or more, and read the reports after the first one (the start-up work
   settles within a minute). Switch it off again by deleting the file.
-- The limit for an idle Roda is in ROADMAP 3af. Check it with the counter before each release.
+- The limit for an idle Roda is in ROADMAP 3af. Check it with `dev/idle-check/Test-IdleRoda.ps1` before each release.
 - The volume popup (11 Dec 2026, cards 887 and 888) follows Windows' own volume, mute, speaker and program events,
   with no timer. Its volume meter has one timer, 50 ms, that runs only while the popup is open (counted as
   "volume meter (popup open)"); closing the popup stops it. The idle Roda has no volume timer.
@@ -2258,4 +2281,8 @@ and how often. It is off by default and costs nothing then.
 4282-4289 the Spoke for the administration tools, card 4274A: its name (4282), its repository (4283), how administrator rights are asked for (4284), the window's shape (4285), how it gets onto a PC (4286), what the Services page does in its first version (4287), what the Events page does in its first version (4288) (claimed 24 Dec 2026, branch claude/admin-tools-spoke; page "roda-admin-tools", outside the repo; 4289 free).
 4290 the screen reader fault of 4281 in the rest of Roda (claimed 24 Dec 2026, branch claude/screen-reader-rest; the owner: "Fix all of Roda"; nothing to ask). Built.
 4291-4302 the changes the administration tools Spoke may make to the PC, card 4274A, with 4289 from the claim above: tasks (4289 run now, end, disable, enable; 4291 delete; 4292 make and edit; 4293 show all tasks), devices (4294 disable and enable; 4295 uninstall; 4296 update or roll back a driver; 4297 scan for changes), registry (4298 edit, new, rename; 4299 delete; 4300 import; 4301 favourites; 4302 permissions) (claimed 25 Dec 2026, branch claude/aedilis-claim-changes; page "aedilis-next-pages", outside the repo; none answered yet).
-4310-4318 the open choices of the built cards 4254A, 4260A, 4262A, 4275B, 4276A, 4278A and of the Startup list's administrator step (claimed 25 Dec 2026, one branch per answer; a decision page outside the repo; answered 25 Dec 2026 as 4310K 4311A 4312A 4313A 4314A 4315A 4316A 4317A 4318A): 4310 Ego's window that opens by itself, 4311 "Draw its place again" in rooms by hand, 4312 firewall rules somebody else made, 4313 a switch for the folder strip beside Open and Save boxes, 4314-4315 the Startup list's administrator step and what it writes down, 4316 screens off and on, 4317 leftovers without a tick, 4318 delete for good from the quarantine; 4319 free.
+4310-4318 the open choices of the built cards 4254A, 4260A, 4262A, 4275B, 4276A, 4278A and of the Startup list's administrator step (claimed 25 Dec 2026, one branch per answer; a decision page outside the repo; answered 25 Dec 2026 as 4310K 4311A 4312A 4313A 4314A 4315A 4316A 4317A 4318A): 4310 Ego's window that opens by itself, 4311 "Draw its place again" in rooms by hand, 4312 firewall rules somebody else made, 4313 a switch for the folder strip beside Open and Save boxes, 4314-4315 the Startup list's administrator step and what it writes down, 4316 screens off and on, 4317 leftovers without a tick, 4318 delete for good from the quarantine; 4319-4326 older cards whose text leaves something open (claimed 25 Dec 2026; a decision page outside the repo; answered 25 Dec 2026 as 4319C 4320A 4321A 4322A 4323A 4324A 4325A 4326K): 4319 where a USB stick and the other drives are reached, 4320 "Most used" in the Programs menu (878), 4321 an overview on Win+Tab (484), 4322 which program icons start in a room (3700A), 4323 the start-up screen (1864A), 4324 programming tools in the Code room (2530A), 4325 icons in the Power tools menu, 4326 Windows' banners while the status panel is open (2361A); 4327 free.
+4330-4341 the choices of look the design review of 24 Dec 2026 left open (claimed 25 Dec 2026, branch claude/choices-of-look; a decision page outside the repo; answered the same day as A on all twelve, the owner: "Go with your recommendations on all twelve and build them"): grey text in the seven themes (4330), alert colours in the light themes (4331), the keyboard's frame (4332), hover texts (4333), the chosen line in a list (4334), the button to press now (4335), headings of boxes in menus (4336), text sizes (4337), Glass over something light (4338), Wood Dark's pictures on brass (4339) and the wood of its buttons (4340), the time on the other screens (4341); 4342-4349 free. What each A is: `docs/design.md`, sections 4 to 6.
+4350-4359 a graphical app in front of ImageMagick, for pictures (the owner, 26 Dec 2026: "I think we can just frontend that and have a "free" graphical app"): where it lives (4350), the shape of its window (4351), what the first version does (4352), where the copies go (4353), how ImageMagick arrives (4354), which files it opens (4355), its name (4356) (claimed 26 Dec 2026, branch claude/imagemagick-gui-bef356; a decision page outside the repo; answered the same day as 4350A 4351A 4352C 4353A 4354A 4355C 4356B, so the app is Spoke-Imaguncula; 4357-4359 free).
+4360-4369 a speaker for each program in the volume popup, after a look at AudioFork (claimed 26 Dec 2026, branch claude/sound-per-program; the owner, 26 Dec 2026: "New feature session - sound control audiofork?"; page "Roda: a speaker for each program", outside the repo): where you see and pick a program's speaker (4360), what happens when that speaker is unplugged (4361), a speaker for a whole room, 1971B (4362), the microphone in the same popup (4363); answered the same day as 4360A 4361A 4362A 4363A: `docs/ROADMAP.md`, 3ag; 4364-4369 free.
+4370-4379 a PDF program of our own, away from Effingo (the owner, 26 Dec 2026: "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place. perhaps use NOPS as a starting point?"; NOPS is read as NAPS2): where it lives (4370), the shape of its window (4371), what the first version does (4372), what signing means (4373), what it builds on (4374), what happens to your file (4375), its name (4376) (claimed 26 Dec 2026, branch claude/pdf-place; a decision page outside the repo; answered the same day as 4370A 4371A 4372A 4373A 4374A 4375A, and for the name, 4376, his own: Perdifficile, so the program is Spoke-Perdifficile; 4377-4379 free). 4350-4359 are claimed on the branch claude/imagemagick-gui-bef356.

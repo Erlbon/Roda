@@ -1,0 +1,8 @@
+{
+  "id": "media-tidal",
+  "name": "Tidal",
+  "kind": "media",
+  "windows": { "programs": [ "TIDAL.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

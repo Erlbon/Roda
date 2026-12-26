@@ -188,6 +188,23 @@ namespace Roda.AppGrabber
         }
 
         /// <summary>
+        /// Linux and Android programs in the menu's own list follow the installed programs: one that was removed leaves the list, and the
+        /// others get their shortcut's arguments, which are not saved. Every such shortcut points at the same program (wslg.exe, or
+        /// Aesop Fenestra), so an entry whose program is gone still looked whole. Returns how many were taken out.
+        /// </summary>
+        public static int FollowInstalled(CategoryList list, IEnumerable<ApplicationInfo> installed)
+        {
+            ILookup<string, ApplicationInfo> there = installed.ToLookup(KeyOf);
+            int gone = 0;
+            foreach (ApplicationInfo app in list.FlatList.Where(a => a.KindTag != null))
+            {
+                if (there[KeyOf(app)].FirstOrDefault() is { } now) app.Arguments = now.Arguments;
+                else if (app.Category.Remove(app)) gone++;
+            }
+            return gone;
+        }
+
+        /// <summary>
         /// 2382C: re-sorts the existing menu once. Programs in Cairo's old seven groups, in "New" and in
         /// "Uncategorized" go into their categories (or "Uncategorized" when nothing places them); groups the user named
         /// himself, and programs he moved by hand, are left as they are. The old groups are removed once empty.

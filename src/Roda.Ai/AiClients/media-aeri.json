@@ -1,0 +1,8 @@
+{
+  "id": "media-aeri",
+  "name": "Aeri",
+  "kind": "media",
+  "windows": { "programs": [ "ytm-rs.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

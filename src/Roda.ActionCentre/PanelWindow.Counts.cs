@@ -20,7 +20,7 @@ namespace Roda.ActionCentre
         {
             string[] lines = _options.ClockCounts ?? new string[0];
             WorkingWeek week = _options.WorkingWeek;
-            if (lines.Length == 0) _tabContent.Children.Add(Label("No counts.", 13, "RodaBarMuted", new Thickness(0, 2, 0, 4)));
+            if (lines.Length == 0) _tabContent.Children.Add(Label("No counts.", Roda.Common.RodaFonts.MediumSize, "RodaBarMuted", new Thickness(0, 2, 0, 4)));
             bool first = true;
             foreach (string line in lines)
             {
@@ -35,12 +35,12 @@ namespace Roda.ActionCentre
 
                 var text = new StackPanel();
                 var top = new StackPanel { Orientation = Orientation.Horizontal };
-                var value = Label("", 18, "RodaBarText", new Thickness(0));
+                var value = Label("", Roda.Common.RodaFonts.MediumTitleSize, "RodaBarText", new Thickness(0));
                 top.Children.Add(value);
                 if (count != null && count.Name.Length > 0)
-                    top.Children.Add(Label(count.Name, 13, "RodaBarText", new Thickness(10, 0, 0, 0)));
+                    top.Children.Add(Label(count.Name, Roda.Common.RodaFonts.MediumSize, "RodaBarText", new Thickness(10, 0, 0, 0)));
                 text.Children.Add(top);
-                if (count != null) text.Children.Add(Label(When(count), 11, "RodaBarMuted", new Thickness(0)));
+                if (count != null) text.Children.Add(Label(When(count), Roda.Common.RodaFonts.SmallSize, "RodaBarMuted", new Thickness(0)));
                 row.Child = text;
 
                 if (count != null)

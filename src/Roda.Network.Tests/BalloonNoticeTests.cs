@@ -43,7 +43,7 @@ namespace Roda.Network.Tests
             app.Resources["NotifyIconBalloonPopupInnerBorder"] = new Style(typeof(Border));
 
             var heard = new List<int>();
-            using var program = new HwndSource(new HwndSourceParameters("balloon test"));
+            using var program = new HwndSource(new HwndSourceParameters("balloon test") { WindowStyle = 0 });   // never shown: the default style is a visible window, and that takes the keyboard
             program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
             {
                 if (msg == Callback) heard.Add((int)(lParam.ToInt64() & 0xFFFF));

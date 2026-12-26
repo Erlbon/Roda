@@ -40,8 +40,15 @@ namespace Roda.Common
         /// <summary>A terminal window with its prompt: the developer channel is on.</summary>
         public const string Terminal = "M4 5h16v14H4z M8 9l3 3-3 3 M13 15h3";
 
+        /// <summary>4363A: a microphone on its foot, and the same with a stroke across it.</summary>
+        public static string MicrophonePath(bool muted) => Microphone + (muted ? " M4 4l16 16" : "");
+        private const string Microphone = "M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z M5.5 11.5a6.5 6.5 0 0 0 13 0 M12 18v3 M8.5 21h7";
+
         /// <summary>A magnifying glass: a ring and a handle.</summary>
         public const string Search = "M11.1 4.6a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M16.1 16.1l5 5";
+
+        /// <summary>1927A: two notes under one beam.</summary>
+        public const string NowPlaying = "M9 17.5a2.8 2.8 0 1 1 -5.6 0a2.8 2.8 0 1 1 5.6 0V5.5l11.5 -2.5v12.5a2.8 2.8 0 1 1 -5.6 0a2.8 2.8 0 1 1 5.6 0 M9 9.5l11.5 -2.5";
 
         /// <summary>Muted wins; then level zero; then below half (the same cut-offs the bitmaps used).</summary>
         public static VolumeState StateFor(bool muted, double level)

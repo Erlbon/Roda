@@ -15,6 +15,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -40,8 +41,10 @@ namespace Roda.MenuBar
         private readonly Ellipse _toolsMark = new Ellipse { Width = 7, Height = 7, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
 
         private readonly ToggleButton _editToggle = new ToggleButton { Content = L("Edit"), Padding = new Thickness(13, 3, 13, 3), Margin = new Thickness(0, 0, 8, 0) };
-        private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
+        private readonly TextBlock _editHint = new TextBlock { Text = L("Drag a box by its heading, or use ▲ ▼. × takes it off the menu. Click a line to change its name, tags and pin, or to take it off the list."), TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
 
+        private readonly MenuBoxSet _set;
+        private readonly MenuBoxEditor _boxes;
         private bool _atoZ;
         private bool _editing;   // 2970B: Edit mode; ends when the panel opens again
         private string _editId;   // the line whose editor is open (one at a time)
@@ -60,6 +63,9 @@ namespace Roda.MenuBar
         {
             _close = close;
             _service = service;
+            _set = new MenuBoxSet(Settings.Instance, "Machines", () => _service.Store.Data.FoldedBoxes.ToArray(), keys => _service.Store.Update(d => d.FoldedBoxes = keys.ToList(), false));
+            _boxes = new MenuBoxEditor(_set, AllBoxes, _set.TakeOff, () => { CommitEditor(); Refresh(true); });
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through L; the rest are the user's names
             ButtonLook.Use(this);
             MinWidth = 640;
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
@@ -207,7 +213,7 @@ namespace Roda.MenuBar
         /// <summary>The arrows on a line: by where the lines are on screen; Up from the top goes back to the search box.</summary>
         private void LineKey(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (e.Key != Key.Up && e.Key != Key.Down && e.Key != Key.Left && e.Key != Key.Right) return;
+            if (e.Key != Key.Up && e.Key != Key.Down && e.Key != Key.Left && e.Key != Key.Right || Keyboard.Modifiers == ModifierKeys.Control) return;   // with Ctrl they move a box
             var at = _lines.FirstOrDefault(l => l.Line.IsKeyboardFocusWithin).Line;
             if (at == null) return;
             e.Handled = true;
@@ -323,6 +329,7 @@ namespace Roda.MenuBar
         {
             _editHint.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
             _editToggle.IsChecked = _editing;
+            _editToggle.Content = L(_editing ? "Done" : "Edit");
         }
 
         /// <summary>Keeps what is typed in the open editor (name, tags, pin) and closes it.</summary>
@@ -443,7 +450,7 @@ namespace Roda.MenuBar
         /// shown has changed, so the lists do not jump (2925B).</summary>
         internal void Refresh(bool force)
         {
-            if ((_menuOpen || _editId != null) && !force) return;   // an open editor is not redrawn under the typing
+            if ((_menuOpen || _editId != null || _boxes.IsCarrying) && !force) return;   // an open editor is not redrawn under the typing, nor a box under the pointer
             var svc = _service;
             DrawIncoming(force);
             var view = MachinesPanelModel.Build(svc.Current, svc.Store.Data, new PanelQuery
@@ -458,6 +465,8 @@ namespace Roda.MenuBar
                 HyperVManagerPresent = System.IO.File.Exists(HyperV.ManagerPath),
                 SpiceViewerFound = svc.Current.QemuMachines.Any(m => m.SpicePort > 0) && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null,
                 ProgramsFound = _programsFound,
+                Boxes = _set.InOrder(AllBoxes()).Where(k => !_set.IsOff(k)).Select(Enum.Parse<PanelBoxKind>).ToList(),
+                IsFolded = kind => _set.IsFolded(kind.ToString()),
             });
             if (!force && view.Signature == _signature) return;
             _signature = view.Signature;
@@ -465,6 +474,10 @@ namespace Roda.MenuBar
             _best = MachinesPanelModel.BestMatch(view, _search.Text);
             Draw(view);
         }
+
+        private static List<string> AllBoxes() => MachinesPanelModel.Movable.Select(k => k.ToString()).ToList();
+
+        internal void MenuClosed() => _set.MenuClosed();
 
         /// <summary>The words on screen, for the developer tools.</summary>
         internal string[] TextLines() => _view == null ? Array.Empty<string>()
@@ -489,6 +502,8 @@ namespace Roda.MenuBar
         private void Draw(PanelView view)
         {
             string keyboardOn = _lines.FirstOrDefault(l => l.Line.IsKeyboardFocusWithin).Key;
+            bool hadKeyboard = _content.IsKeyboardFocusWithin;   // a button of Edit's is no line
+            _boxes.Begin();
             _lines.Clear();
             _content.Children.Clear();
             bool dark = IsDark();
@@ -512,6 +527,14 @@ namespace Roda.MenuBar
                 columns.Children.Add(stack);
             }
             _content.Children.Add(columns);
+            if (_editing && !view.Narrowed)
+            {
+                var (heading, inside) = _boxes.LeftOut(_set.InOrder(AllBoxes()).Where(_set.IsOff).Select(k => (k, MachinesPanelModel.HeadingOf(Enum.Parse<PanelBoxKind>(k)))), inPanel: true);
+                var frame = MenuBoxEditor.Frame(heading, inside);
+                frame.Margin = new Thickness(8, 0, 8, 8);
+                _content.Children.Add(frame);
+                _lines.Add(("box:leftout", heading, null));
+            }
 
             if (view.HiddenCount > 0 && !view.Narrowed)
             {
@@ -526,7 +549,8 @@ namespace Roda.MenuBar
                 Press(toggle, () => _service.Store.Update(d => d.ShowHidden = !d.ShowHidden));
                 _content.Children.Add(toggle);
             }
-            if (keyboardOn != null) (_lines.FirstOrDefault(l => l.Key == keyboardOn).Line ?? _search).Focus();   // a menu that loses the keyboard closes
+            if (hadKeyboard) (_lines.FirstOrDefault(l => l.Key == keyboardOn).Line ?? _search).Focus();   // a menu that loses the keyboard closes
+            _boxes.End();
         }
 
         /// <summary>Told by the text, which is one plain colour in every theme; the ground is a picture or a gradient in some
@@ -611,59 +635,34 @@ namespace Roda.MenuBar
 
         private UIElement Box(PanelBox box, bool dark)
         {
-            var heading = new TextBlock { Text = box.Heading, FontWeight = FontWeights.Bold, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
-            var count = new TextBlock { Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            if (box.Count > 0) count.Text = box.Count.ToString();
-            count.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            bool folds = !_view.Narrowed;   // what a search or a tag finds always shows
-            var arrow = new TextBlock { Text = box.Folded ? "▸" : "▾", Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = folds ? Visibility.Visible : Visibility.Hidden };
-            arrow.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            var head = new StackPanel { Orientation = Orientation.Horizontal };
-            head.Children.Add(arrow);
-            head.Children.Add(heading);
-            head.Children.Add(count);
-            // a click on the heading folds the box to its heading and count, and opens it again
-            var headRow = Row(head, folds);
-            headRow.Margin = new Thickness(0, 0, 0, 2);
-            if (folds)
+            Separator heading;
+            BoxColour colour = BoxColourSet.Of(_service.Store.Data, box.Kind);   // 2980A: the one chosen in Settings, else the theme's own ground
+            bool movable = _editing && !_view.Narrowed && MachinesPanelModel.Movable.Contains(box.Kind);
+            string key = box.Kind.ToString();
+            if (_view.Narrowed)   // what a search or a tag finds always shows
             {
-                headRow.Cursor = Cursors.Hand;
-                headRow.ToolTip = box.Folded ? L("Show the lines") : L("Fold the box");
-                AutomationProperties.SetName(headRow, box.Heading);
-                Click(headRow, "box:" + box.Kind, () => ToggleFold(box.Kind));
+                heading = new Separator();
+                heading.SetResourceReference(StyleProperty, MenuItem.SeparatorStyleKey);
+                MenuBoxes.SetInBox(heading, true);
+                MenuBoxes.SetTitle(heading, box.Heading);
             }
+            else
+            {
+                heading = _boxes.HeadingInPanel(key, box.Heading, movable);
+                _lines.Add(("box:" + key, heading, null));
+            }
+            if (box.Count > 0 && !movable) MenuBoxes.SetCount(heading, box.Count.ToString());
+            if (colour != null) MenuBoxes.SetHeadingBrush(heading, Brush((dark ? colour.Dark : colour.Light).text));
+            var parts = new List<UIElement> { heading, movable ? _boxes.Starts(key) : null };
+            if (!box.Folded) parts.AddRange(box.Lines.Select(line => Line(line, dark)));
 
-            var stack = new StackPanel();
-            stack.Children.Add(headRow);
-            if (!box.Folded) foreach (var line in box.Lines) stack.Children.Add(Line(line, dark));
-
-            var frame = new DecoBorder { Child = stack, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(4, 4, 4, 6), Margin = new Thickness(4, 0, 4, 8) };
-            Paint(BoxColourSet.Of(_service.Store.Data, box.Kind), frame, heading, dark);
-            return frame;
-        }
-
-        private void ToggleFold(PanelBoxKind kind)
-        {
-            string name = kind.ToString();
-            _service.Store.Update(d => { if (!d.FoldedBoxes.Remove(name)) d.FoldedBoxes.Add(name); }, false);
-            Refresh(true);
-        }
-
-        /// <summary>The box's colour (2980A: the one chosen in Settings, else the theme's own ground); the heading is always words
-        /// as well. The tints sit on the theme's own ground, so they hold in light and dark.</summary>
-        private static void Paint(BoxColour colour, DecoBorder frame, TextBlock heading, bool dark)
-        {
+            var frame = MenuBoxEditor.Frame(parts.ToArray());
             if (colour != null)
             {
-                var (back, line, text) = dark ? colour.Dark : colour.Light;
-                frame.Background = Brush(back);
-                frame.BorderBrush = Brush(line);
-                heading.Foreground = Brush(text);
-                return;
+                frame.Background = Brush((dark ? colour.Dark : colour.Light).back);
+                frame.BorderBrush = Brush((dark ? colour.Dark : colour.Light).line);
             }
-            frame.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
-            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+            return _view.Narrowed ? frame : _boxes.Part(frame, key);
         }
 
         private static SolidColorBrush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
@@ -717,7 +716,7 @@ namespace Roda.MenuBar
 
         private static TextBlock Note(string text)
         {
-            var note = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+            var note = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
             note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             return note;
         }
@@ -736,7 +735,7 @@ namespace Roda.MenuBar
 
         private static UIElement Caption(string text)
         {
-            var caption = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(4, 5, 4, 1) };
+            var caption = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, Margin = new Thickness(4, 5, 4, 1) };
             caption.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             return caption;
         }
@@ -746,7 +745,7 @@ namespace Roda.MenuBar
         {
             var word = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             if (string.IsNullOrEmpty(live)) return word;
-            var under = new TextBlock { Text = live, FontSize = 11.5, FontFamily = RodaFonts.Small, TextTrimming = TextTrimming.CharacterEllipsis };
+            var under = new TextBlock { Text = live, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, TextTrimming = TextTrimming.CharacterEllipsis };
             under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(word);
@@ -820,7 +819,7 @@ namespace Roda.MenuBar
 
                 var more = new Button { Content = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = L("More") };
                 more.SetResourceReference(StyleProperty, "RodaSegment");
-                AutomationProperties.SetName(more, m.DisplayName + ": " + L("More"));
+                AutomationProperties.SetName(more, AccessibleNames.Escape(m.DisplayName) + ": " + L("More"));
                 Press(more, () => ShowMachineMenu(m, more));
                 Put(grid, more, 5);
             }
@@ -872,7 +871,7 @@ namespace Roda.MenuBar
         {
             var b = new Button
             {
-                Content = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small },
+                Content = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small },
                 Padding = new Thickness(6, 1, 6, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = tip,
             };
             b.SetResourceReference(StyleProperty, "RodaButton");
@@ -987,7 +986,7 @@ namespace Roda.MenuBar
 
         private FrameworkElement Chip(string text, Action click = null, bool tag = false)
         {
-            var label = new TextBlock { Text = text, FontSize = 10.5, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
             if (click != null)
             {
                 var b = new Button { Content = label, Padding = new Thickness(4, 0, 4, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
