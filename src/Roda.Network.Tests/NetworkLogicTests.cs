@@ -869,6 +869,18 @@ namespace Roda.Network.Tests
                 Assert.Equal("Speakers", RailTrayTests.Find<Grid>(speakers.Children[0]).Children.OfType<TextBlock>().Last().Text);
                 Assert.Equal(new[] { "Speakers Valgt", "Headset" }, speakers.Children.Cast<UIElement>().Select(row => Said(UIElementAutomationPeer.CreatePeerForElement(row))));
 
+                // 4360A and 4361A: a program's own speaker under its name, and the way back while that one is unplugged
+                int opened = 0, stayed = 0;
+                Border line = VolumeFlyout.SpeakerLine("Film player", "Speakers", true, false, () => opened++);
+                Border notice = VolumeFlyout.Notice("TV is not connected.", "The sound goes to Speakers until it is back.", "Stay on Speakers", () => stayed++);
+                LayOut(new StackPanel { Children = { line, notice } });
+                Assert.Equal("Film player, Speakers", Said(UIElementAutomationPeer.CreatePeerForElement(line)));
+                line.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+                Button stay = RailTrayTests.Find<Button>(notice);
+                Assert.Equal("Stay on Speakers", Said(UIElementAutomationPeer.CreatePeerForElement(stay)));
+                stay.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Assert.Equal((1, 1), (opened, stayed));
+
                 // the first two are lit, the second is the one in use
                 Grid steps = StepBars.Build(new[] { "5 min", "10 min", "20 min" }, new[] { "", "", "" }, 2, 1, 10, 4, i => { });
                 LayOut(steps);

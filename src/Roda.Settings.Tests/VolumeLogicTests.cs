@@ -154,6 +154,16 @@ namespace Roda.Settings.Tests
             Assert.Equal("Program", VolumeLogic.ProgramName(null, null));
         }
 
+        /// <summary>4360A and 4361A: the line names where the sound goes, and keeps the program's own choice while it is unplugged.</summary>
+        [Theory]
+        [InlineData(null, true, "desk", null)]
+        [InlineData("tv", true, "tv", "tv")]
+        [InlineData("tv", true, "desk", "tv")]       // the TV is off: Windows plays it on the default
+        [InlineData(null, true, "headset", "headset")]   // a call program that picks its own
+        [InlineData(null, false, "headset", null)]       // silent: where it played last says nothing
+        public void A_programs_line_names_its_own_speaker_or_the_one_it_plays_on(string chosen, bool active, string playsOn, string shown) =>
+            Assert.Equal(shown, VolumeLogic.SpeakerShown(chosen, active, playsOn, "desk"));
+
         [Fact]
         public void The_per_program_device_id_has_the_format_windows_wants_and_comes_back()
         {
