@@ -95,7 +95,21 @@ the Spokes list and unpacking a .7z.
 | 4355C | Every file type ImageMagick can read. What still does not open: web addresses, script files, the clipboard and the screen (not picture files), and types ImageMagick itself hands to another program that is not installed (PDF and PostScript to Ghostscript, Office documents, video to ffmpeg) | Spoke-Imaguncula | Released 26 Dec 2026, now at Spoke-Imaguncula 0.1.0.2; tried with ImageMagick 7.1.2-39, but not with a real iPhone picture or camera raw file |
 | 4356B | The name was Effingo for a few hours. **Replaced 26 Dec 2026 (the owner): Imaguncula**, Latin for "a little picture". EFFINGO is a registered Italian trademark for software (UIBM 2024000133861, class 9, 2024), of the founders of Effingo S.r.l., a University of Bologna spin-off. TMview had no trademark with "imaguncula" in it on 26 Dec 2026 | Spoke-Imaguncula | - |
 
-**PDF stays out of Imaguncula** (the owner, 26 Dec 2026): "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Not decided: what it does, where it lives and what it builds on; Negotium already has a program to sign and edit PDF files as an idea (`open-code-map.md`).
+**PDF stays out of Imaguncula** (the owner, 26 Dec 2026): it has a program of its own, cards 4370-4376 below.
+
+### Cards 4370-4376: a PDF program of our own (26 Dec 2026)
+
+The owner, 26 Dec 2026: "I would ideally like to keep PDF out of the graphics department, and more in the document department", then "We probably have to make our own pdf place". Answered the same day. A Spoke of its own, so nothing here goes into Roda's code but the way to open it. The first version is built; a scan with a real scanner is still to be tried.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 4370A | A Spoke of its own, with its own window, repository and licence; it also works alone, and Negotium can show it as one of its tools later | - | First version built on 26 Dec 2026 in a repository on the owner's PC (Spoke-Perdifficile 0.1.0.1); not on GitHub, not released | Showing it in Negotium | The owner's word to publish |
+| 4371A | The window: all pages to the left, the page you read in the middle, the tool you picked to the right (Read, Pages, Fill in, Sign, Scan) | - | Built there, in Metal Light and Dark | - | - |
+| 4372A | The first version: read (zoom, find, copy text, print), sort pages (join, split, turn, move, take out), scan (glass or feeder), fill in forms and write on papers without fields, sign. Later: make searchable first, then make smaller and lock | - | Built there; tried in the real window with mouse and keys | A real form from a bank or tax office, a real printer; searchable, smaller and lock come later | - |
+| 4373A | Signing puts your own signature on the page as a picture (drawn, or from a photo or scan), kept on this PC and locked to the Windows account; the program says that it is no digital proof. It tells when a PDF already has a digital signature and warns before a change | - | Built there | Pen and touch | - |
+| 4374A | Built on PDFium (bblanchon/pdfium-binaries) for the pages and NAPS2.Sdk (LGPL-2.1-or-later, kept as a separate file that can be replaced) for scanning, in our own window. PDFsharp is AGPL from 6.5.0 (14 Oct 2026) and is not used | - | Built there: PDFium 162.0.8230 and NAPS2.Sdk 1.6.1. Scanning tried with a stand-in only | A scan with a real scanner: the owner's was off the network | The scanner switched on |
+| 4375A | The original is never changed: the first change makes a copy beside it, saved after every change, with Undo; a tick, off at each start, puts the original in the Recycle Bin | - | Built there; tests hold it | - | - |
+| 4376 | The name is Perdifficile, the owner's own: Latin for "very difficult", with P, D and F in it in that order. Trademark records are not read yet; that comes before a first release | - | Decided | The trademark records | - |
 
 ### Cards 3870-3877: user phone backups in the Phone room (20 Dec 2026)
 
