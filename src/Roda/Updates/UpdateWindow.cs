@@ -248,6 +248,8 @@ namespace Roda.Updates
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
             var failed = new List<string>();
+            var reasons = new List<string>();
+            bool declined = false;
             SetBusy(true, indeterminate: false, DisplayString.Translate("Starting update..."));
 
             try
@@ -256,6 +258,7 @@ namespace Roda.Updates
                 {
                     var part = parts[i];
                     token.ThrowIfCancellationRequested();
+                    if (!await SettingsUI.StopIfRunning(this, part)) { declined = true; continue; }
                     _status.Text = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName) + "...";
                     var p = new Progress<double>(v =>
                     {
@@ -263,7 +266,9 @@ namespace Roda.Updates
                         _status.Text = $"{string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName)}... {Math.Round(v * 100)}%";
                     });
                     string error = await manager.InstallAsync(part, p, token);
-                    if (error != null) failed.Add(part.ShownName);
+                    if (error == null) continue;
+                    failed.Add(part.ShownName);
+                    reasons.Add($"{part.ShownName}: {DisplayString.Translate(error)}");
                 }
 
                 if (canInstallRoda)
@@ -313,10 +318,14 @@ namespace Roda.Updates
                     return;
                 }
 
-                SetBusy(false, indeterminate: false, failed.Count == 0
-                    ? DisplayString.Translate("All selected updates are installed.")
-                    : string.Format(DisplayString.Translate("Some parts could not be updated: {0}."), string.Join(", ", failed)));
-                Refresh();
+                SetBusy(false, indeterminate: false, null);
+                Refresh();   // writes its own status and notes, so the result goes after it
+                if (failed.Count > 0)
+                {
+                    _status.Text = string.Format(DisplayString.Translate("Some parts could not be updated: {0}."), string.Join(", ", failed));
+                    _notes.Text += "\n\n" + string.Join("\n", reasons);
+                }
+                else if (!declined) _status.Text = DisplayString.Translate("All selected updates are installed.");
             }
             catch (OperationCanceledException)
             {
