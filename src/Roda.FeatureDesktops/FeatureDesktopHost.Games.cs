@@ -179,6 +179,7 @@ namespace Roda.FeatureDesktops
                     w.ActionAsked += (g, a) => Act(g, a);
                     w.SteamAsked += store => OpenSteamLink(store ? SteamStoreLink : SteamOpenLink);
                     w.CameForward += lib => SetAside(lib.Desktop, false);
+                    w.Tabs.TabEnded += _ => { if (w.Tabs.ShownName == null) SetAside(w.Desktop, false); };   // a killed game gives no foreground event
                     _libraries[d.MonitorId] = w;
                     ShowGames(w);
                     SetUpConsoles(w);
@@ -581,9 +582,9 @@ namespace Roda.FeatureDesktops
             FeatureDesktop here = Present().FirstOrDefault(d => IsGames(d) && string.Equals(d.MonitorId, monitor, StringComparison.OrdinalIgnoreCase));
 
             if (game && here == null && ExclusiveFullScreen(hwnd)) TellFullScreenOnce(hwnd);
-            if (here != null)
+            // Windows tells this late: the library may have come to the front since, and it has brought the bars back
+            if (here != null && hwnd == Native.GetForegroundWindow())
             {
-                _peeking.Remove(here.MonitorId);
                 SetAside(here, game);
             }
         }
@@ -591,8 +592,10 @@ namespace Roda.FeatureDesktops
         private void SetAside(FeatureDesktop d, bool aside)
         {
             if (d == null || d.HideBars) return;
+            // a peek lets the bars over the room's window, which still fills the screen: ending it must place that window again
+            bool wasPeeking = _peeking.Remove(d.MonitorId);
             bool was = _aside.Contains(d.MonitorId);
-            if (aside == was) return;
+            if (aside == was && !wasPeeking) return;
             if (aside)
             {
                 _aside.Add(d.MonitorId);
@@ -604,6 +607,7 @@ namespace Roda.FeatureDesktops
                 _aside.Remove(d.MonitorId);
                 ShowBarsOn(d.MonitorId);
             }
+            ArrangeSoon();   // the library fills the screen or stands below the bars, so they never cover its tabs
         }
 
         [DllImport("user32.dll", EntryPoint = "ShowWindow")] private static extern bool ShowWin(IntPtr hwnd, int cmd);

@@ -34,6 +34,36 @@ namespace Roda.Common
             }));
         }
 
+        private static bool _raising;
+
+        /// <summary>For a bar's OnFullScreenLeave, in place of ManagedShell's own, which shows each bar and gives it the keyboard as
+        /// it puts it on top again. A bar Roda has hidden, for a game in front, stays hidden, and the keyboard stays with the program
+        /// in use. Windows heeds "do not activate" only in the call itself, not when it is added in WM_WINDOWPOSCHANGING.</summary>
+        public static void RaiseQuietly(System.Windows.Window bar, IntPtr handle)
+        {
+            _raising = true;
+            try
+            {
+                bar.Topmost = true;
+                SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0,
+                    (int)(NativeMethods.SetWindowPosFlags.SWP_NOSIZE | NativeMethods.SetWindowPosFlags.SWP_NOMOVE | NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE));
+            }
+            finally { _raising = false; }
+        }
+
+        /// <summary>For the same bar's WndProc. Windows does not always let a window go topmost; ManagedShell insists in the same way.</summary>
+        public static void InsistOnTopmost(int msg, IntPtr lParam)
+        {
+            if (!_raising || msg != (int)NativeMethods.WM.WINDOWPOSCHANGING) return;
+            var pos = NativeMethods.WINDOWPOS.FromMessage(lParam);
+            if ((pos.flags & NativeMethods.SetWindowPosFlags.SWP_NOZORDER) != 0) return;
+            pos.hwndInsertAfter = HWND_TOPMOST;
+            pos.UpdateMessage(lParam);
+        }
+
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, int flags);
+
         /// <summary>The screen's scale now; null when it is gone.</summary>
         public static double? ScaleOf(AppBarScreen screen) => GetDpiForMonitor(screen.HMonitor, 0, out uint dpi, out _) == 0 ? dpi / 96d : null;
 

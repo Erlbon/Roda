@@ -444,6 +444,13 @@ namespace Roda.FeatureDesktops
         private void Started(GameEntry g, GameEvent start, ConsoleSession session)
         {
             _consoleRun = new ConsoleRun { Game = g, ProcessId = start.ProcessId, ProgramPath = start.Program, Started = DateTime.Now, Session = session, Closes = start.Closes };
+            _note = new PlayingNote
+            {
+                GamePath = g.Path, Name = g.Name, ProgramPath = start.Program, ProcessId = start.ProcessId,
+                ProcessStart = ProcessStartUtc(start.ProcessId), Started = DateTime.UtcNow, LastSeen = DateTime.UtcNow,
+            };
+            WriteNote();
+            KeepNote();
             ConsoleLibrary.LastPlayed[g.Path] = DateTime.UtcNow;
             SaveConsoleLibrary();
             ShellLogger.Info("Games: started " + g.Name + " (" + g.System.Name + ") with " + Path.GetFileName(start.Program));
@@ -453,9 +460,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>3703A: the game's own window goes in a tab of the library. When it never shows a window, the game stays
         /// as it started (a window of its own).</summary>
-        private async Task PutInTab(string name, int processId)
+        private async Task PutInTab(string name, int processId, bool focus = true)
         {
-            if (_consoleOwner == null || await _consoleOwner.Tabs.AddAsync(name, processId)) return;
+            if (_consoleOwner == null || await _consoleOwner.Tabs.AddAsync(name, processId, focus)) return;
             ShellLogger.Warning("Games: " + name + " showed no window to put in a tab");
         }
 
@@ -464,6 +471,10 @@ namespace Roda.FeatureDesktops
             if (_consoleRun == null || _consoleRun.ProcessId != processId) return;
             AddPlayTime(_consoleRun.Game.Path, DateTime.Now - _consoleRun.Started);
             _consoleRun = null;
+            _noteBeat?.Stop();
+            _note = null;
+            try { File.Delete(PlayingFile); }
+            catch (IOException ex) { ShellLogger.Warning("Games: removing the note of the running game: " + ex.Message); }
             ScanConsoles();   // last played, in the library's line
             ArrangeSoon();
         }
@@ -484,6 +495,88 @@ namespace Roda.FeatureDesktops
                 }
                 return _playTime;
             }
+        }
+
+        private static string PlayingFile => Path.Combine(GamesFolder, "playing.json");
+        private PlayingNote _note;
+        private System.Windows.Threading.DispatcherTimer _noteBeat;
+
+        private static DateTime? ProcessStartUtc(int processId)
+        {
+            try
+            {
+                using Process p = Process.GetProcessById(processId);
+                return p.StartTime.ToUniversalTime();
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception) { return null; }
+        }
+
+        private void WriteNote()
+        {
+            try
+            {
+                Directory.CreateDirectory(GamesFolder);
+                _note.Write(PlayingFile);
+            }
+            catch (IOException ex) { ShellLogger.Warning("Games: saving the note of the running game: " + ex.Message); }
+        }
+
+        private void KeepNote()
+        {
+            _noteBeat ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            _noteBeat.Tick -= NoteBeat;
+            _noteBeat.Tick += NoteBeat;
+            _noteBeat.Start();
+        }
+
+        private void NoteBeat(object sender, EventArgs e)
+        {
+            _note.LastSeen = DateTime.UtcNow;
+            WriteNote();
+        }
+
+        /// <summary>3981A: a game that ran when Roda last ended. The same process still running is followed again from its
+        /// first start; one that has ended counts up to the last time Roda saw it running. A damaged note counts nothing.</summary>
+        private void SettleNote()
+        {
+            PlayingNote note;
+            try { note = PlayingNote.Read(PlayingFile); }
+            catch (Exception ex) when (ex is IOException || ex is JsonException)
+            {
+                ShellLogger.Warning("Games: the note of the running game could not be read, so its time is not counted: " + ex.Message);
+                note = null;
+            }
+            if (note == null) return;
+            if (note.GamePath != null && note.IsStillRunning(ProcessStartUtc(note.ProcessId)))
+            {
+                _note = note;
+                _consoleRun = new ConsoleRun
+                {
+                    Game = new GameEntry(note.GamePath, null, note.Name, 0, null), ProcessId = note.ProcessId,
+                    ProgramPath = note.ProgramPath, Started = note.Started.ToLocalTime(),
+                };
+                KeepNote();
+                GamesWhenNeeded();   // Roda has only just started: the room's window is made here
+                _consoleOwner = _libraries.Values.FirstOrDefault();
+                Native.ProgramPath(Native.GetForegroundWindow(), out uint front);
+                _ = PutInTab(note.Name, note.ProcessId, Tabs.FocusGuard.MayTakeForeground((int)front, Environment.ProcessId, note.ProcessId));
+                _ = FollowRun(note.ProcessId);
+                return;
+            }
+            if (note.GamePath != null) AddPlayTime(note.GamePath, note.KnownTime);
+            try { File.Delete(PlayingFile); }
+            catch (IOException ex) { ShellLogger.Warning("Games: removing the note of the running game: " + ex.Message); }
+        }
+
+        private async Task FollowRun(int processId)
+        {
+            try
+            {
+                using Process p = Process.GetProcessById(processId);
+                await p.WaitForExitAsync();
+            }
+            catch (ArgumentException) { }
+            Ended(processId);
         }
 
         /// <summary>3981A: the time a game Roda started has run, added when it ends.</summary>

@@ -183,6 +183,7 @@ namespace Roda.FeatureDesktops
 #if !RODAPE
             SyncWebPages();   // a Web page desktop is for showing its pages: they open with Roda
             BeginAi();
+            _dispatcher.BeginInvoke(new Action(SettleNote), DispatcherPriority.Background);   // 3981A: a game that ran when Roda last ended
 #endif
             _safetyScan.Start();
             // strangers already on a feature screen when Roda starts are moved off (folded from the AI desktop)

@@ -503,9 +503,12 @@ namespace Roda.FeatureDesktops
             Close();
         }
 
+        protected override void OnFullScreenLeave() => Roda.Common.AppBars.RaiseQuietly(this, Handle);
+
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             Roda.Common.AppBars.RegisterWithNewExplorer(this, _appBarManager, msg);
+            Roda.Common.AppBars.InsistOnTopmost(msg, lParam);
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 

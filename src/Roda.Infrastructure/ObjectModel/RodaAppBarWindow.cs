@@ -94,8 +94,11 @@ namespace Roda.Infrastructure.ObjectModel
             _windowManager.NotifyDisplayChange(rodaReason); // update the Roda window list based on new screen setup
         }
 
+        protected override void OnFullScreenLeave() => AppBars.RaiseQuietly(this, Handle);
+
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            AppBars.InsistOnTopmost(msg, lParam);
             if (Screen.Primary && ProcessScreenChanges && !AllowClose)
             {
                 if (msg == (int)NativeMethods.WM.SETTINGCHANGE && wParam == (IntPtr)NativeMethods.SPI.SETWORKAREA)
