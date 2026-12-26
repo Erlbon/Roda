@@ -96,6 +96,7 @@ namespace Roda
             Step("radio groups", loadRadioGroups);
             Step("desktop background", loadDesktopBackgroundSettings);
             Step("wheel wallpaper", loadWheel);   // Roda addition (7 Dec 2026, 1995D 2032-2039): SettingsWheelPanel.cs
+            Step("desktopWallpapers", loadDesktopWallpapers);   // Roda addition (26 Dec 2026, 1852A): SettingsDesktopWallpaperPanel.cs
             Step("info stamp", loadInfoStamp);   // Roda addition (6 Dec 2026, 2015-2025): SettingsInfoStampPanel.cs
             Step("feature desktops", loadFeatureDesktops);   // Roda addition (7 Dec 2026, 2165A): SettingsFeatureDesktopsPanel.cs
             Step("statuspanel",loadStatusPanelTab);   // Roda addition (9 Dec 2026): SettingsStatusPanelTab.cs

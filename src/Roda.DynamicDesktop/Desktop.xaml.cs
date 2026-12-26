@@ -76,6 +76,14 @@ namespace Roda.DynamicDesktop
 
             _settings.PropertyChanged += Settings_PropertyChanged;
             WindowsWallpaper.ColourChanged += ColourChanged;
+#if !RODAPE
+            if (_desktopManager.ShellWindow != null)
+            {
+                _desktopNow = Roda.VirtualDesktops.DesktopService.Start().Current?.Id;
+                Roda.VirtualDesktops.DesktopService.Start().Changed += DesktopChanged;
+                DayClock.Shared.ShareChanged += ShareChanged;
+            }
+#endif
             // Roda change (5 Dec 2026, 1649A, the owner): no video wallpaper, so nothing to pause for full-screen programs
         }
 
@@ -150,6 +158,10 @@ namespace Roda.DynamicDesktop
             // unsubscribe from things
             _settings.PropertyChanged -= Settings_PropertyChanged;
             WindowsWallpaper.ColourChanged -= ColourChanged;
+#if !RODAPE
+            if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= DesktopChanged;
+            DayClock.Shared.ShareChanged -= ShareChanged;
+#endif
             InfoStamp.InfoStampService.Current?.DetachDesktop(stampLayer);
         }
 
@@ -224,6 +236,11 @@ namespace Roda.DynamicDesktop
             {
                 switch (e.PropertyName)
                 {
+                    case "Theme":
+                    case "WheelPictures":
+                        if (_desktopManager.WallpaperOfThisDesktop?.Kind == DesktopWallpaper.Wheel) ReloadBackground();
+                        break;
+                    case "DesktopWallpapers":
                     case "DesktopBackgroundType":
                     case "BackgroundImagePath":
                     case "BackgroundImageStyle":
@@ -235,6 +252,24 @@ namespace Roda.DynamicDesktop
         }
 
         private void ColourChanged() => ReloadBackground();
+
+        // 1852A: the desktop of the main screen decides which wallpaper Roda draws, on every screen
+        private Guid? _desktopNow;
+
+        private void DesktopChanged(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            Guid? now = Roda.VirtualDesktops.DesktopService.Instance?.Current?.Id;
+            if (now == _desktopNow) return;
+            _desktopNow = now;
+            _desktopManager.Wheel?.BackgroundChanged();
+            EndFade();
+            ReloadBackground();
+        }));
+
+        private void ShareChanged(object sender, DayShare share)
+        {
+            if (_desktopManager.WallpaperOfThisDesktop?.Kind == DesktopWallpaper.Wheel) Dispatcher.BeginInvoke(new Action(() => ReloadBackground()));
+        }
         #endregion
 
         #region Size and positioning
@@ -376,8 +411,35 @@ namespace Roda.DynamicDesktop
             pictureLayer.Background = BackgroundBrush;
         }
 
+        /// <summary>1852A: the wallpaper of the desktop shown now, from the desktop's own choice. Null (the main wallpaper then) when
+        /// it has none, or its picture cannot be read, or its slideshow has no picture yet.</summary>
+        private Brush GetRodaBackgroundBrush_Desktop(System.Drawing.Size area)
+        {
+            DesktopWallpaper own = _desktopManager.WallpaperOfThisDesktop;
+            switch (own?.Kind)
+            {
+                case DesktopWallpaper.Picture:
+                    return GetRodaBackgroundBrush_Image(own.Value, RodaWallpaperStyle.Fill, area);
+                case DesktopWallpaper.Colour:
+                    if (ColorConverter.ConvertFromString(own.Value ?? "") is not Color colour) return null;
+                    var plain = new SolidColorBrush(colour);
+                    plain.Freeze();
+                    return plain;
+                case DesktopWallpaper.Wheel:
+                    string wheel = _desktopManager.Wheel?.PicturePath();
+                    return wheel == null ? null : GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill, area);
+                case DesktopWallpaper.Slideshow:
+                    return GetRodaBackgroundBrush_Slides();
+                default:
+                    return null;
+            }
+        }
+
         private Brush GetRodaBackgroundBrush(System.Drawing.Size area)
         {
+            Brush mine = GetRodaBackgroundBrush_Desktop(area);
+            if (mine != null) return mine;
+
             if (_settings.DesktopBackgroundType == Settings.SolidColour) return GetRodaBackgroundBrush_Color();
 
             // 1853A: a picture of its own on each screen, until the first ones are chosen the usual background

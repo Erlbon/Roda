@@ -145,9 +145,17 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (_slides && _shown != null && Screens() != _shown.Length) _ = ChangeSlides();
         }
 
+        /// <summary>1852A: the background type shown now: the desktop's own, or the main one (DesktopManager sets it as the shell).</summary>
+        public Func<string> BackgroundType;
+
+        private string TypeNow => BackgroundType != null ? BackgroundType() : _settings.DesktopBackgroundType;
+
+        /// <summary>Another desktop is shown: its slideshow starts, or the one that ran stops.</summary>
+        public void BackgroundChanged() => SlidesOnOrOff();
+
         private void SlidesOnOrOff()
         {
-            bool on = _settings.DesktopBackgroundType == Settings.SlideshowType;
+            bool on = TypeNow == Settings.SlideshowType;
             if (on == _slides) return;
             _slides = on;
             ShellLogger.Info($"WheelWallpaper: the slideshow is {(on ? "the wallpaper; Windows' picture is kept" : "no longer the wallpaper")}");

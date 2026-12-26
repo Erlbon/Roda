@@ -607,5 +607,52 @@ namespace Roda.Settings.Tests
             Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
             Assert.True(settings.WheelShows(asShell: true));
         }
+
+        // 1852A
+        [Fact]
+        public void A_desktop_has_a_wallpaper_of_its_own_until_it_is_taken_off_and_the_others_use_the_main_one()
+        {
+            Guid one = Guid.NewGuid(), two = Guid.NewGuid();
+            var settings = new RodaSettings { DesktopBackgroundType = RodaSettings.SolidColour };
+            Assert.Equal(RodaSettings.SolidColour, settings.BackgroundTypeOn(one));
+
+            settings.DesktopWallpapers = DesktopWallpaperChoices.With(settings.DesktopWallpapers, one, new DesktopWallpaper(DesktopWallpaper.Picture, "x y|z.png"));
+            settings.DesktopWallpapers = DesktopWallpaperChoices.With(settings.DesktopWallpapers, two, new DesktopWallpaper(DesktopWallpaper.Colour, "#112233"));
+            Assert.Equal(new DesktopWallpaper(DesktopWallpaper.Picture, "x y|z.png"), settings.WallpaperOfDesktop(one));
+            Assert.Equal(DesktopWallpaper.Colour, settings.BackgroundTypeOn(two));
+            Assert.Equal(RodaSettings.SolidColour, settings.BackgroundTypeOn(Guid.NewGuid()));
+            Assert.Equal(RodaSettings.SolidColour, settings.BackgroundTypeOn(null));
+
+            settings.DesktopWallpapers = DesktopWallpaperChoices.With(settings.DesktopWallpapers, one, new DesktopWallpaper(DesktopWallpaper.Wheel));
+            Assert.Equal(new DesktopWallpaper(DesktopWallpaper.Wheel), settings.WallpaperOfDesktop(one));
+            settings.DesktopWallpapers = DesktopWallpaperChoices.With(settings.DesktopWallpapers, one, null);
+            settings.DesktopWallpapers = DesktopWallpaperChoices.With(settings.DesktopWallpapers, two, null);
+            Assert.Null(settings.DesktopWallpapers);
+            Assert.Null(settings.WallpaperOfDesktop(one));
+        }
+
+        [Fact]
+        public async Task A_slideshow_of_one_desktop_runs_over_the_main_wallpaper_and_stops_when_another_desktop_is_shown()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { SlideshowFolder = "x" };
+            using var service = windows.Start(settings, asShell: true);
+            Guid slides = Guid.NewGuid();
+            Guid? shown = slides;
+            service.BackgroundType = () => settings.BackgroundTypeOn(shown);
+            service.Screens = () => 1;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.DrawSlides = () => { };
+
+            settings.DesktopWallpapers = DesktopWallpaperChoices.With(null, slides, new DesktopWallpaper(DesktopWallpaper.Slideshow));
+            await service.SlidesChanging;
+            Assert.Equal(new[] { "a.jpg" }, service.SlidePictures);
+
+            shown = Guid.NewGuid();
+            service.BackgroundChanged();
+            Assert.Null(service.SlidePictures);
+            Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+        }
     }
 }

@@ -69,6 +69,19 @@ namespace Roda.Common
             set => Set(ref _slideshowShuffle, value);
         }
 
+        // 1852A: the virtual desktops that have a wallpaper of their own (DesktopWallpaperChoices). Null = every desktop uses the main one.
+        private string _desktopWallpapers;
+        public string DesktopWallpapers
+        {
+            get => _desktopWallpapers;
+            set => Set(ref _desktopWallpapers, value);
+        }
+
+        public DesktopWallpaper WallpaperOfDesktop(System.Guid? desktop) => DesktopWallpaperChoices.Get(DesktopWallpapers, desktop);
+
+        /// <summary>The background type shown on a desktop: its own kind, or the main wallpaper's.</summary>
+        public string BackgroundTypeOn(System.Guid? desktop) => WallpaperOfDesktop(desktop)?.Kind ?? DesktopBackgroundType;
+
         /// <summary>The wheel is the wallpaper now: it is on, and no solid colour or slideshow lies over it.</summary>
         public bool WheelShows(bool asShell) => DayCycle.IsOn(WheelWallpaper, asShell) && DesktopBackgroundType != SolidColour && DesktopBackgroundType != SlideshowType;
 

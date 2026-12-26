@@ -82,7 +82,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (_started) return;
             _started = true;
             _colour = _settings.DesktopBackgroundType == Settings.SolidColour;
-            _slides = _settings.DesktopBackgroundType == Settings.SlideshowType;
+            _slides = TypeNow == Settings.SlideshowType;
             _lastSeen = Chosen();
             _clock.ShareChanged += ShareChanged;
             _settings.PropertyChanged += Settings_PropertyChanged;
@@ -278,6 +278,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                     else if (!WheelTicked && !(_slides && !DrawsItself())) TurnOff();   // on, but a colour lies over it: it comes when the colour goes. Under a slideshow beside Explorer Windows shows its pictures: the one from before comes back when it ends
                     break;
                 case nameof(Settings.DesktopBackgroundType):
+                case nameof(Settings.DesktopWallpapers):
                     SlidesOnOrOff();
                     ColourOnOrOff();
                     break;
