@@ -3,10 +3,9 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Threading;
+using System.Windows;
 using System.Windows.Interop;
 using ManagedShell.AppBar;
-using ManagedShell.Common.Helpers;
 using Roda.Common;
 using Xunit;
 using RodaSettings = Roda.Common.Settings;
@@ -58,27 +57,33 @@ namespace Roda.Settings.Tests
             Assert.False(AppBars.PointerStopsAt(AppBarEdge.Top, under, new[] { main, under }));
         }
 
-        /// <summary>3981A: a game that covered the screen for a moment and then went into its tab brought the hidden bars back
-        /// over the tabs. The window is off the screens and disabled, so even a fault shows nothing and takes no keyboard.</summary>
-        [Fact]
-        public void A_hidden_bar_stays_hidden_when_a_full_screen_window_goes()
+        /// <summary>3981A: a game that covered the screen for a moment and then went into its tab brought the hidden bars back over
+        /// the tabs, and a bar that was not hidden took the keyboard from the game.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void When_a_full_screen_window_goes_a_bar_is_on_top_again_as_it_was_and_the_game_keeps_the_keyboard(bool hidden) => StartupMarksTests.OnHiddenDesktop(_ =>
         {
-            bool visible = true;
-            var thread = new Thread(() =>
-            {
-                const int popup = unchecked((int)0x80000000), disabled = 0x08000000, topmost = 0x8, toolWindow = 0x80;
-                using var bar = new HwndSource(new HwndSourceParameters("bar", 1, 1)
-                    { WindowStyle = popup | disabled, ExtendedWindowStyle = topmost | toolWindow, PositionX = -32000, PositionY = -32000 });
-                bar.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) => { AppBars.ComeBackQuietly(hwnd, msg, l); return IntPtr.Zero; });
-                AppBars.RaiseQuietly(() => WindowHelper.ShowWindowTopMost(bar.Handle));   // ManagedShell's own call
-                visible = IsWindowVisible(bar.Handle);
-            });
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            thread.Join();
-            Assert.False(visible);
-        }
+            var game = new Window { Width = 300, Height = 200, ShowInTaskbar = false };
+            var bar = new Window { Width = 60, Height = 200, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None };
+            bar.Show();
+            game.Show();
+            IntPtr handle = new WindowInteropHelper(bar).Handle, front = new WindowInteropHelper(game).Handle;
+            HwndSource.FromHwnd(handle).AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) => { AppBars.InsistOnTopmost(msg, l); return IntPtr.Zero; });
+            if (hidden) ShowWindow(handle, 0);
+            Assert.Equal(front, SetActiveWindow(front));
 
+            AppBars.RaiseQuietly(bar, handle);
+
+            Assert.Equal(front, GetActiveWindow());
+            Assert.Equal(!hidden, IsWindowVisible(handle));
+            Assert.NotEqual(0, GetWindowLongW(handle, -20) & 8);   // WS_EX_TOPMOST
+        }, "bar raised " + hidden);
+
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+        [DllImport("user32.dll")] private static extern IntPtr SetActiveWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern IntPtr GetActiveWindow();
+        [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr hwnd, int index);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
     }
 }
