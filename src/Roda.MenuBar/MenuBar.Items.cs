@@ -83,6 +83,9 @@ namespace Roda.MenuBar
             return line;
         }
 
+        // not by a missing id: the developer channel's icon has none either, and was hidden as a line
+        private static bool IsGroupLine(FrameworkElement child) => !(child is UserControl);
+
         private IEnumerable<UserControlMenuBarExtension> OrderedMenuBarExtensions()
         {
             var order = MenuBarItemOrder.Parse(_settings.MenuBarItemOrder);
