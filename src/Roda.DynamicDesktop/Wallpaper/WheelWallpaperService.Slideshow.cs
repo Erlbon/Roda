@@ -184,7 +184,8 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 if (IsOn) Apply(tookOver: false);
                 string now = Picture();
-                if (IsSlide(now) || DayCycle.IsUnder(now, _settings.SlideshowFolder)) PutBackBefore();   // not the first picture, which may be the wheel's own
+                bool wheel = IsOn && WheelPictureFiles.IsWheelPicture(now);   // the wheel's own folder can be the slideshow's
+                if (!wheel && (IsSlide(now) || DayCycle.IsUnder(now, _settings.SlideshowFolder))) PutBackBefore();
             }
             if (!IsSlide(Picture())) _slideSet.Clear();
             _slideBase = null;
