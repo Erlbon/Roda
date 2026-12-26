@@ -335,7 +335,9 @@ FunctionEnd
 ; 1982C: ends every Roda.exe that runs from the folder (after /quit only helpers and stragglers are left; other folders' Roda is not touched)
 !macro EndMcpHelpers Dir
   ${If} "${Dir}" != ""
-    nsExec::Exec "$\"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe$\" -NoProfile -NonInteractive -Command $\"Get-Process Roda -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '${Dir}\Roda.exe' } | Stop-Process -Force$\""
+    ; the folder goes as a variable: a quote in its name would end the text in the command
+    System::Call 'kernel32::SetEnvironmentVariable(t "RODA_HELPERS_IN", t "${Dir}")'
+    nsExec::Exec "$\"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe$\" -NoProfile -NonInteractive -Command $\"Get-Process Roda -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq ($$env:RODA_HELPERS_IN + '\Roda.exe') } | Stop-Process -Force$\""
     Pop $0
   ${EndIf}
 !macroend
