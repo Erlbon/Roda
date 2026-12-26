@@ -734,7 +734,7 @@ namespace Roda.Taskbar
             // As in Windows: a click on the window in front minimises it; any other click brings it to the front.
             if (entry.State == RodaBarState.Active)
             {
-                RodaBarNative.Minimize(entry.Handle);
+                if (RodaBarNative.CanMinimize(entry.Handle)) RodaBarNative.Minimize(entry.Handle);
             }
             else
             {
@@ -937,7 +937,7 @@ namespace Roda.Taskbar
             switch (action)
             {
                 case WindowNumberAction.NewCopy: RunAsAdministrator.StartNewCopy(entry.ExePath); break;
-                case WindowNumberAction.Minimise: RodaBarNative.Minimize(entry.Handle); break;
+                case WindowNumberAction.Minimise: if (RodaBarNative.CanMinimize(entry.Handle)) RodaBarNative.Minimize(entry.Handle); break;
                 default: bar.Activate(entry); break;
             }
             bar.QueueRefresh();
