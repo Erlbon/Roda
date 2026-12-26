@@ -1,0 +1,21 @@
+{
+  "id": "agy",
+  "name": "Antigravity CLI",
+  "kind": "ai",
+  "windows": { "terminal": true, "programs": [], "appIds": [], "sites": [] },
+  "takes": "path",
+  "state": {
+    "report": "hooks",
+    "file": "~/.gemini/config/hooks.json",
+    "format": "json",
+    "note": "PreInvocation (before each call to the model) and PostToolUse: working. PreToolUse for ask_question: waiting. Stop: done. agy has no hook for a permission question or for the end of a session, so those do not show. Read from Google's documents on 26 Dec 2026. Not yet tried with Roda.",
+    "lines": {
+      "roda": {
+        "PreInvocation": [ { "type": "command", "command": "\"{roda}\" --ai-state - working client=agy" } ],
+        "PreToolUse": [ { "matcher": "ask_question", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - waiting client=agy" } ] } ],
+        "PostToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - working client=agy" } ] } ],
+        "Stop": [ { "type": "command", "command": "\"{roda}\" --ai-state - done client=agy" } ]
+      }
+    }
+  }
+}

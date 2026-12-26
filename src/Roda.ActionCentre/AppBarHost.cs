@@ -170,6 +170,14 @@ namespace Roda.ActionCentre
             if (_panel != null && !_panel.IsShown) Open(manual: true);
         }
 
+        /// <summary>Opens the panel when closed, or closes it when open (for the keyboard shortcut).</summary>
+        public void TogglePanel()
+        {
+            if (_panel == null) return;
+            if (_panel.IsShown) Close();
+            else Open(manual: true);
+        }
+
         /// <summary>Opens the panel on a room (2744A: "Use Pixel 8 in Roda?" Yes shows the Phone room).</summary>
         public void OpenRoom(string room)
         {
