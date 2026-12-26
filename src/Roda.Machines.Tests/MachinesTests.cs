@@ -30,6 +30,16 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "Ubuntu", "docker-desktop" }, names);
         }
 
+        [Fact]
+        public void WslRunningForIsTheMachinesUptimeLessTheStartOfTheDistributionsInit()
+        {
+            // read from a running distribution: uptime 152873.50 s, init started 500 ticks (5 s) after the machine
+            string text = "152873.50 2432908.41\n1 (init(docker-des) S 0 0 0 0 -1 4194560 173 139 0 5 9 33 0 2 20 0 2 0 500 3256320 565 1844 2917184\n";
+            Assert.Equal(TimeSpan.FromSeconds(152868.5), WslParse.RunningFor(text));
+            Assert.Null(WslParse.RunningFor("There is no distribution with the supplied name."));
+            Assert.Null(WslParse.RunningFor(""));
+        }
+
         [Theory]
         [InlineData("docker-desktop", true)]
         [InlineData("Docker-Desktop-Data", true)]
