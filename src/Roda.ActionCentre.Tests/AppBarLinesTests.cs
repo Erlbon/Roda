@@ -35,8 +35,8 @@ namespace Roda.ActionCentre.Tests
             public void Refresh() { }
             public void Open(LinuxProgram program) => Opened.Add(program.Name);
             public void OpenTerminal(string system) => Terminals.Add(system);
-            public Task<LinuxSetupOffer> ReadOffer() => Task.FromResult(new LinuxSetupOffer { Distribution = "Ubuntu", DistributionBytes = 418_495_746 });
-            public void Install(LinuxSetupOffer offer) => Installs++;
+            public Task<LinuxSetupOffer> ReadOffer() => Task.FromResult(new LinuxSetupOffer { DistributionBytes = 418_495_746 });
+            public bool Install() => ++Installs > 0;
         }
 
         private sealed class Options : IAppBarOptions
@@ -181,11 +181,11 @@ namespace Roda.ActionCentre.Tests
         public void The_question_names_the_sizes_it_could_read_and_says_so_when_it_could_not()
         {
             Assert.Equal("Windows will download Ubuntu, about 418 MB, from Microsoft's list. Windows may ask to restart.",
-                AppBarPanel.QuestionText(new LinuxSetupOffer { Distribution = "Ubuntu", DistributionBytes = 418_495_746 }));
+                AppBarPanel.QuestionText(new LinuxSetupOffer { DistributionBytes = 418_495_746 }));
             Assert.Equal("Windows will download Ubuntu, about 418 MB, from Microsoft's list. WSL itself comes on top, about 368 MB, from Microsoft's releases on GitHub. Windows may ask to restart.",
-                AppBarPanel.QuestionText(new LinuxSetupOffer { Distribution = "Ubuntu", DistributionBytes = 418_495_746, WslMissing = true, WslBytes = 367_788_032 }));
+                AppBarPanel.QuestionText(new LinuxSetupOffer { DistributionBytes = 418_495_746, WslMissing = true, WslBytes = 367_788_032 }));
             Assert.Equal("Windows will download Ubuntu. The size could not be read. WSL itself comes on top. Its size could not be read. Windows may ask to restart.",
-                AppBarPanel.QuestionText(new LinuxSetupOffer { Distribution = "Ubuntu", WslMissing = true }));
+                AppBarPanel.QuestionText(new LinuxSetupOffer { WslMissing = true }));
         }
 
         // 25 Dec 2026: only the drawing said it (a line under the tab, a mark, a dot, a ground)

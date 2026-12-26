@@ -112,7 +112,7 @@ namespace Roda.ActionCentre
                 TextBlock question = Note(QuestionText(_offer));
                 AutoTranslate.SetKeep(question, true);
                 LinuxList.Children.Add(question);
-                Button yes = AndroidButton("Download and set up", true, () => { _linux.Install(_offer); _step = LinuxStep.Installing; Redraw(); }, primary: true);
+                Button yes = AndroidButton("Download and set up", true, () => { if (_linux.Install()) _step = LinuxStep.Installing; Redraw(); }, primary: true);
                 Button no = AndroidButton("Not now", true, () => { _step = LinuxStep.Offer; Redraw(); });
                 no.Margin = new Thickness(0, 6, 0, 0);
                 LinuxList.Children.Add(yes);
@@ -133,12 +133,7 @@ namespace Roda.ActionCentre
         {
             _step = LinuxStep.Asking;
             Redraw();
-            try { _offer = await _linux.ReadOffer(); }
-            catch (Exception ex)
-            {
-                ManagedShell.Common.Logging.ShellLogger.Warning("Linux room: reading the offer: " + ex.Message);
-                _offer = new LinuxSetupOffer { Distribution = "Ubuntu" };
-            }
+            _offer = await _linux.ReadOffer();
             _step = LinuxStep.Question;
             Redraw();
         }
@@ -153,8 +148,8 @@ namespace Roda.ActionCentre
         internal static string QuestionText(LinuxSetupOffer offer)
         {
             string sentence = offer.DistributionBytes is long size
-                ? string.Format(Text("Windows will download {0}, about {1}, from Microsoft's list."), offer.Distribution, LinuxDrawer.Size(size))
-                : string.Format(Text("Windows will download {0}. The size could not be read."), offer.Distribution);
+                ? string.Format(Text("Windows will download {0}, about {1}, from Microsoft's list."), LinuxSetupParse.Distribution, LinuxDrawer.Size(size))
+                : string.Format(Text("Windows will download {0}. The size could not be read."), LinuxSetupParse.Distribution);
             if (offer.WslMissing)
                 sentence += " " + (offer.WslBytes is long wsl
                     ? string.Format(Text("WSL itself comes on top, about {0}, from Microsoft's releases on GitHub."), LinuxDrawer.Size(wsl))

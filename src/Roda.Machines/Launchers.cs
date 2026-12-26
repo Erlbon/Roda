@@ -177,9 +177,8 @@ namespace Roda.Machines
         public static List<string> RunningNames() =>
             Terminal.Capture(WslPath, "--list --running --quiet", Encoding.Unicode) is string text ? WslParse.Names(text) : null;
 
-        /// <summary>The distributions, from the registry (no process starts, nothing wakes up), with their state from
-        /// "wsl --list --running --quiet". Reading only.</summary>
-        public static List<Machine> ReadMachines()
+        /// <summary>The distributions, from the registry: no process starts, nothing wakes up.</summary>
+        public static List<Machine> Distributions()
         {
             var list = new List<Machine>();
             try
@@ -206,7 +205,13 @@ namespace Roda.Machines
             {
                 return list;
             }
+            return list.OrderBy(m => m.InternalName, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
 
+        /// <summary>The distributions with their state from "wsl --list --running --quiet". Reading only.</summary>
+        public static List<Machine> ReadMachines()
+        {
+            List<Machine> list = Distributions();
             if (list.Count > 0 && File.Exists(WslPath))
             {
                 // wsl.exe writes UTF-16 unless WSL_UTF8 is set
@@ -221,7 +226,7 @@ namespace Roda.Machines
                         m.Started = DateTime.Now - ran;
                 }
             }
-            return list.OrderBy(m => m.InternalName, StringComparer.CurrentCultureIgnoreCase).ToList();
+            return list;
         }
 
         /// <summary>WSL's Connect: Windows Terminal with the distribution, in its home folder. Starts it if stopped.</summary>

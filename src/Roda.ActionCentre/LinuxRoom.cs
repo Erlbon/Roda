@@ -37,10 +37,7 @@ namespace Roda.ActionCentre
     /// <summary>What "Set up Linux programs" would download, asked of Microsoft's lists (2733A: the size is said before it starts).</summary>
     public sealed class LinuxSetupOffer
     {
-        /// <summary>The Linux system to install ("Ubuntu").</summary>
-        public string Distribution { get; set; }
-
-        /// <summary>Its size in bytes; null when it could not be read.</summary>
+        /// <summary>The Linux system's size in bytes; null when it could not be read.</summary>
         public long? DistributionBytes { get; set; }
 
         /// <summary>WSL itself is missing too, and comes on top.</summary>
@@ -74,8 +71,9 @@ namespace Roda.ActionCentre
         /// <summary>Asks Microsoft's list what would be downloaded. Reads only; may take seconds.</summary>
         Task<LinuxSetupOffer> ReadOffer();
 
-        /// <summary>Windows' own installer, in a window the user sees. Only after the user said yes.</summary>
-        void Install(LinuxSetupOffer offer);
+        /// <summary>Windows' own installer, in a window the user sees. Only after the user said yes. False when the user then said no to
+        /// Windows' own question.</summary>
+        bool Install();
     }
 
     /// <summary>Where Roda registers its Linux room. Null = no Linux room (RodaPE has no panel at all).</summary>

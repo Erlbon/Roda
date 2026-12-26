@@ -1925,10 +1925,10 @@ The second pull request of 2296B. AI is now one kind of `Roda.FeatureDesktops`; 
   `EdgeStrip` (a side: the left strip draws its thin line on the right), `EdgeTrigger` (unchanged), and
   `EdgePanelStyles.xaml` (the strip button, icon and pin styles, merged into both panels).
 - `AppBarHost` (one panel, a strip at the left edge of every screen, opens on the screen the pointer rests on, the
-  pin reserves 260 px), `AppBarPanel` (the launcher, right-click menus, drop to pin), `AppBarLines` (which window
-  belongs to which program: its program file or app id), `WindowWatcher` (ManagedShell's window list plus the
+  pin reserves 260 px), `AppBarPanel` (the rooms and their right-click menus),
+  `WindowWatcher` (ManagedShell's window list plus the
   classic-taskbar sweep, as RodaBar; now only for the window search and for a click on a program that runs),
-  `IAppBarPrograms` / `IAppBarOptions`.
+  `IAppBarOptions`.
 - **Changed again (the owner, 26 Dec 2026): there is no Programs room.** The panel's rooms are Linux, Android and Phone.
   The Linux room (`AppBarPanel.Linux.cs`, `LinuxRoom.cs`) lists the shortcuts WSLg put in the Start menu (target
   `wslg.exe`, `ApplicationInfo.IsLinux`), seen through the AppGrabber's list by `LinuxRoomService` (MenuBarExtensions,

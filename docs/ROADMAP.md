@@ -257,7 +257,7 @@ Detail rows: [section 3j](#3j-decided-yes-other-users-and-remote-desktop-6-dec-2
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1809C | Programs run as another user; VM as another user; second session over remote desktop on multi-session editions | medium | Part built | "Run as another user..." is in the program panel (`AppBarPanel.xaml.cs`, `runasuser`) and in the Programs menu, there only while Shift is held when the menu opens (`ProgramsMenu.xaml.cs`; found 25 Dec 2026). Not found: the same line in the search box, which is the launcher, and the multi-session detection | The launcher is 1629B |
+| 1809C | Programs run as another user; VM as another user; second session over remote desktop on multi-session editions | medium | Part built | "Run as another user..." is in the Programs menu, only while Shift is held when the menu opens (`ProgramsMenu.xaml.cs`; found 25 Dec 2026). Not found: the same line in the search box, which is the launcher, and the multi-session detection | The launcher is 1629B |
 | 1812C | Connections into this PC: alert, setting that lets others in, Roda as shell inside an incoming session | medium | Part built: the setting to let others in (`RemoteDesktopSetup.cs`) and the incoming-session alert (`IncomingSessions.cs`) are built; Roda as the shell inside an incoming session is not (audit of 21 Dec 2026) | `fDenyTSConnections` is only read (info stamp); no setting, no alert | VM check of Roda as shell in an incoming session |
 
 ### Section 3k: Wallpaper and signing in
@@ -1100,7 +1100,7 @@ The Welcome window and its four-page tour were Cairo's: Cairo's screenshots and 
 | 2011 | Two or three lines on the setup page: what Roda has changed in Windows (beside Explorer: Windows' taskbar; as the shell: Explorer) and the ways back (Exit Roda, "Start Explorer for this session", the uninstaller, 1859A) | small | - |
 | 2012 | "What is where": one window with a picture of Roda's whole screen and a numbered label on each part, one line each (Roda menu, Programs, Places, Machines, stacks, action centre, launcher Alt+Space, app bar, RodaBar, the desktop's navigation bar and overlay, screen grabber). Opened from the setup page, from the Roda menu ("What is where...") and with `--tour` | medium | - |
 | 2013 | A Keys part in the same window, read from the hotkey services that register them, so it cannot drift from the code | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.Common/HotKeyManager.cs` |
-| 2014 | On the first run Roda brings the Windows taskbar's pinned programs into the app bar's pins by itself (check first whether Cairo's import lives only in the App Grabber dialog), and the setup page says so in one line | small | - |
+| 2014 | On the first run Roda brings the Windows taskbar's pinned programs into the app bar's pins by itself (check first whether Cairo's import lives only in the App Grabber dialog), and the setup page says so in one line. **Taken out 26 Dec 2026 (the owner):** the panel holds no Windows programs and no pins | small | - |
 
 Answers while building (first-run session, branch `claude/first-run-2460c0`, 6 Dec 2026; page `roda-first-run` (outside the repo), all as recommended). Also decided in chat: the desktop's navigation bar is deleted, and with it browsing into folders on the desktop; a folder opened on the desktop opens in a window (the owner: "A - get it the hell out"). It is not in "What is where".
 

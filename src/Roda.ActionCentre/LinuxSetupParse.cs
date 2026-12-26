@@ -15,22 +15,24 @@ namespace Roda.ActionCentre
         public const string DistributionListUrl = "https://raw.githubusercontent.com/microsoft/WSL/master/distributions/DistributionInfo.json";
         public const string WslReleaseUrl = "https://api.github.com/repos/microsoft/WSL/releases/latest";
 
-        /// <summary>Ubuntu's default entry: the name "wsl --install -d" takes and the address of its file, or (null, null).</summary>
-        public static (string Name, string Url) Ubuntu(string json, bool arm64)
+        /// <summary>The system that is set up. Never a name read from the list: it goes on a command line with administrator rights.</summary>
+        public const string Distribution = "Ubuntu";
+
+        /// <summary>The address of the file "wsl --install -d Ubuntu" downloads, or null.</summary>
+        public static string FileUrl(string json, bool arm64)
         {
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.GetProperty("ModernDistributions").TryGetProperty("Ubuntu", out JsonElement entries)) return (null, null);
+                if (!doc.RootElement.GetProperty("ModernDistributions").TryGetProperty(Distribution, out JsonElement entries)) return null;
                 foreach (JsonElement e in entries.EnumerateArray())
                 {
-                    if (!(e.TryGetProperty("Default", out JsonElement def) && def.ValueKind == JsonValueKind.True)) continue;
-                    if (!e.TryGetProperty(arm64 ? "Arm64Url" : "Amd64Url", out JsonElement address)) return (null, null);
-                    return (e.GetProperty("Name").GetString(), address.GetProperty("Url").GetString());
+                    if (e.GetProperty("Name").GetString() != Distribution) continue;
+                    return e.GetProperty(arm64 ? "Arm64Url" : "Amd64Url").GetProperty("Url").GetString();
                 }
             }
             catch (Exception ex) when (ex is JsonException || ex is KeyNotFoundException || ex is InvalidOperationException) { }
-            return (null, null);
+            return null;
         }
 
         /// <summary>The size of the .msi that carries WSL, from the latest release's assets; null when there is none.</summary>

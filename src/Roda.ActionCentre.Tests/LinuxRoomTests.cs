@@ -18,16 +18,16 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void Ubuntu_is_the_default_entry_of_Microsofts_list_with_the_file_for_this_processor()
+        public void The_size_is_of_the_file_Microsofts_list_has_for_Ubuntu_and_this_processor()
         {
             const string list = @"{""ModernDistributions"":{""Ubuntu"":[
                 {""Name"":""Ubuntu-24.04"",""Default"":false,""Amd64Url"":{""Url"":""https://example.test/old-amd64.wsl""},""Arm64Url"":{""Url"":""https://example.test/old-arm64.wsl""}},
                 {""Name"":""Ubuntu"",""Default"":true,""Amd64Url"":{""Url"":""https://example.test/new-amd64.wsl""},""Arm64Url"":{""Url"":""https://example.test/new-arm64.wsl""}}],
                 ""Debian"":[{""Name"":""Debian"",""Default"":true}]}}";
-            Assert.Equal(("Ubuntu", "https://example.test/new-amd64.wsl"), LinuxSetupParse.Ubuntu(list, arm64: false));
-            Assert.Equal(("Ubuntu", "https://example.test/new-arm64.wsl"), LinuxSetupParse.Ubuntu(list, arm64: true));
-            Assert.Equal((null, null), LinuxSetupParse.Ubuntu("not json", arm64: false));
-            Assert.Equal((null, null), LinuxSetupParse.Ubuntu(@"{""ModernDistributions"":{}}", arm64: false));
+            Assert.Equal("https://example.test/new-amd64.wsl", LinuxSetupParse.FileUrl(list, arm64: false));
+            Assert.Equal("https://example.test/new-arm64.wsl", LinuxSetupParse.FileUrl(list, arm64: true));
+            Assert.Null(LinuxSetupParse.FileUrl("not json", arm64: false));
+            Assert.Null(LinuxSetupParse.FileUrl(@"{""ModernDistributions"":{}}", arm64: false));
         }
 
         [Fact]

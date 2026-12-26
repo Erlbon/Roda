@@ -49,7 +49,7 @@ namespace Roda.MenuBarExtensions
 
         public void Refresh()
         {
-            List<Machine> distributions = Wsl.ReadMachines().Where(m => !m.Hidden).ToList();
+            List<Machine> distributions = Wsl.Distributions().Where(m => !m.Hidden).ToList();
             _wslInstalled = WslFolderExists();
             _programs = (_appGrabber.InstalledApps ?? Array.Empty<ApplicationInfo>())
                 .Where(a => a != null && a.IsLinux)
@@ -75,7 +75,7 @@ namespace Roda.MenuBarExtensions
 
         public void OpenTerminal(string system)
         {
-            Machine m = Wsl.ReadMachines().FirstOrDefault(x => !x.Hidden && x.InternalName == system);
+            Machine m = Wsl.Distributions().FirstOrDefault(x => !x.Hidden && x.InternalName == system);
             if (m != null) Wsl.Connect(m);
         }
 
@@ -84,20 +84,18 @@ namespace Roda.MenuBarExtensions
         public async Task<LinuxSetupOffer> ReadOffer()
         {
             bool arm64 = RuntimeInformation.OSArchitecture == Architecture.Arm64;
-            var offer = new LinuxSetupOffer { Distribution = "Ubuntu", WslMissing = !_wslInstalled };
+            var offer = new LinuxSetupOffer { WslMissing = !_wslInstalled };
             try
             {
                 string list = await Http.GetStringAsync(LinuxSetupParse.DistributionListUrl);
-                (string name, string url) = LinuxSetupParse.Ubuntu(list, arm64);
-                if (name != null) offer.Distribution = name;
-                if (url != null)
+                if (LinuxSetupParse.FileUrl(list, arm64) is string url)
                 {
                     using var head = new HttpRequestMessage(HttpMethod.Head, url);
                     using HttpResponseMessage answer = await Http.SendAsync(head);
                     if (answer.IsSuccessStatusCode) offer.DistributionBytes = answer.Content.Headers.ContentLength;
                 }
             }
-            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException) { ShellLogger.Warning("Linux room: Microsoft's list: " + ex.Message); }
+            catch (Exception ex) { ShellLogger.Warning("Linux room: Microsoft's list: " + ex.Message); }
 
             if (offer.WslMissing)
             {
@@ -108,16 +106,20 @@ namespace Roda.MenuBarExtensions
                     using HttpResponseMessage answer = await Http.SendAsync(request);
                     if (answer.IsSuccessStatusCode) offer.WslBytes = LinuxSetupParse.WslMsiBytes(await answer.Content.ReadAsStringAsync(), arm64);
                 }
-                catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException) { ShellLogger.Warning("Linux room: WSL's release: " + ex.Message); }
+                catch (Exception ex) { ShellLogger.Warning("Linux room: WSL's release: " + ex.Message); }
             }
             return offer;
         }
 
         /// <summary>Windows' own installer in a console window the user sees; Windows asks (UAC) and may ask to restart.</summary>
-        public void Install(LinuxSetupOffer offer)
+        public bool Install()
         {
-            try { Process.Start(new ProcessStartInfo("wsl.exe", "--install -d " + offer.Distribution) { UseShellExecute = true, Verb = "runas" })?.Dispose(); }
-            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { }   // the user said no to UAC
+            try
+            {
+                Process.Start(new ProcessStartInfo(Wsl.WslPath, "--install -d " + LinuxSetupParse.Distribution) { UseShellExecute = true, Verb = "runas" })?.Dispose();
+                return true;
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return false; }   // the user said no to UAC
         }
     }
 }
