@@ -3027,7 +3027,7 @@
   "The folder and the timing of the Slideshow above. It begins again each time this desktop is shown.": "Mappen og tidsrommet til lysbildefremvisningen over. Den begynner på nytt hver gang dette skrivebordet vises.",
   "Windows has no virtual desktops here.": "Windows har ingen virtuelle skrivebord her.",
   "This desktop shows the main wallpaper.": "Dette skrivebordet viser hovedbakgrunnen.",
-  "Roda draws one wallpaper for all screens. It follows the desktop on the main screen.": "Roda tegner én bakgrunn for alle skjermene. Den følger skrivebordet på hovedskjermen.",
+  "A desktop with a wallpaper of its own shows it on all screens. It follows the desktop on the main screen.": "Et skrivebord med egen bakgrunn viser den på alle skjermene. Den følger skrivebordet på hovedskjermen.",
   "Wallpaper": "Bakgrunnsbilde",
   "The same picture on every screen": "Samme bilde på alle skjermer",
   "A picture for each screen": "Ett bilde for hver skjerm",

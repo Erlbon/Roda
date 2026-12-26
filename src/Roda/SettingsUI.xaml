@@ -980,9 +980,6 @@
                         </StackPanel>
                     </StackPanel>
                     <!-- Roda change (6 Dec 2026, the owner): the "dynamic desktop navigation toolbar" tick is gone with the toolbar -->
-
-
-
                 </StackPanel>
             </TabItem>
 
@@ -1071,7 +1068,7 @@
                     </StackPanel>
 
                     <!-- Roda addition (7 Dec 2026, 1995D 2032-2039): Roda's wheel wallpaper and the day cycle, built in
-                         SettingsWheelPanel.cs. Here until the wallpaper page is built (2036A, 1850B). -->
+                         SettingsWheelPanel.cs. -->
                     <StackPanel Name="pnlWheel"
                                 Orientation="Vertical" />
                 </StackPanel>

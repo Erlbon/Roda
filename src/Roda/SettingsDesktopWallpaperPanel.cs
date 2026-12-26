@@ -55,7 +55,7 @@ namespace Roda
             pnlWheel.Children.Add(note);
             pnlWheel.Children.Add(new TextBlock
             {
-                Text = "Roda draws one wallpaper for all screens. It follows the desktop on the main screen.",
+                Text = "A desktop with a wallpaper of its own shows it on all screens. It follows the desktop on the main screen.",
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(5, 0, 5, 8), Opacity = 0.8,
             });
 

@@ -49,7 +49,7 @@ namespace Roda
             _screensRow.Children.Add(new TextBlock { Text = "Screens:" });
             _screensRow.Children.Add(_ways);
 
-            _screenDrawing = new ScreenDrawingPicker(null, 440, 150) { HorizontalAlignment = HorizontalAlignment.Left };
+            _screenDrawing = new ScreenDrawingPicker(everyScreen(), 440, 150) { HorizontalAlignment = HorizontalAlignment.Left };
             _screenDrawing.ScreenClicked += pickScreenPicture;
             _screenLines = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(5, 0, 5, 8), Opacity = 0.8 };
             _screensEach = new StackPanel { Orientation = Orientation.Vertical, Visibility = Visibility.Collapsed };
@@ -119,9 +119,11 @@ namespace Roda
             showWays();
         }
 
+        private static System.Collections.Generic.IEnumerable<int> everyScreen() => Enumerable.Range(0, Screen.AllScreens.Length);
+
         private void pickScreenPicture(int index, System.Drawing.Rectangle bounds)
         {
-            _screenDrawing.SetSelectedIndices(new[] { index });
+            _screenDrawing.SetSelectedIndices(everyScreen());   // a click asks for a picture, it singles out no screen
             Screen screen = Screen.AllScreens.FirstOrDefault(s => s.Bounds == bounds);
             if (screen == null) return;
             using var dialog = new OpenFileDialog { Filter = GetImageFilter() };

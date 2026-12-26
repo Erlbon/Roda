@@ -116,7 +116,7 @@ namespace Roda.MenuBar
                 {
                     Width = w,
                     Height = h,
-                    Content = label,
+                    Content = new Viewbox { Child = label, StretchDirection = StretchDirection.DownOnly },   // a narrow screen shows its whole size
                     Padding = new Thickness(2),
                     Tag = picked ? "sel" : null,
                 };

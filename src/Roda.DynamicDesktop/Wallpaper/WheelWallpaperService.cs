@@ -597,6 +597,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                     {
                         string monitor = wallpaper.GetMonitorDevicePathAt(i);
                         wallpaper.GetMonitorRECT(monitor, out Rect r);
+                        if (r.Right <= r.Left) continue;   // Windows remembers screens that are not connected now
                         screens.Add(new Screen(monitor, new System.Drawing.Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), wallpaper.GetWallpaper(monitor)));
                     }
                     return (wallpaper.GetPosition().ToString(), screens);
