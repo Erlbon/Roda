@@ -3214,7 +3214,7 @@
   "Choose the folder that the tools work in": "Velg mappen verktøyene skal arbeide i",
   "Changes pictures: their size, type, shape and light. It has no window of its own; Effingo is the window in front of it.": "Endrer bilder: størrelse, type, form og lys. Har ikke noe eget vindu; Effingo er vinduet foran.",
   "ImageMagick License, a program of its own by ImageMagick Studio LLC, fetched from ImageMagick's own releases and checked against GitHub's fingerprint; Roda never ships it": "ImageMagick License, et eget program fra ImageMagick Studio LLC, hentet fra ImageMagicks egne utgivelser og kontrollert mot GitHubs fingeravtrykk; Roda leverer det aldri selv",
-  "Makes copies of your pictures: smaller, as another type, cropped, turned, in better light, or several on one page. The originals are never changed.": "Lager kopier av bildene dine: mindre, som en annen type, beskåret, snudd, i bedre lys, eller flere på én side. Originalene endres aldri.",
+  "Makes copies of your pictures: smaller, as another type, cropped, turned, in better light, or several on one page. The originals are never changed. It needs the .NET 10 Desktop Runtime.": "Lager kopier av bildene dine: mindre, som en annen type, beskåret, snudd, i bedre lys, eller flere på én side. Originalene endres aldri. Trenger .NET 10 Desktop Runtime.",
   "Apache-2.0, like Roda; carries the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)": "Apache-2.0, som Roda; har med skriftene Jost og Atkinson Hyperlegible Next (SIL Open Font License 1.1)",
   "VNC computers and QEMU screens in Roda's own window (Machines menu)": "VNC-datamaskiner og QEMU-skjermer i Rodas eget vindu (Maskiner-menyen)",
   "Could not connect to {0}": "Kunne ikke koble til {0}",

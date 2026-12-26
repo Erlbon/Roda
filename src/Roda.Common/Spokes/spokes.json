@@ -417,7 +417,7 @@
       "id": "effingo",
       "name": "Spoke-Effingo",
       "kind": "spoke",
-      "about": "Makes copies of your pictures: smaller, as another type, cropped, turned, in better light, or several on one page. The originals are never changed.",
+      "about": "Makes copies of your pictures: smaller, as another type, cropped, turned, in better light, or several on one page. The originals are never changed. It needs the .NET 10 Desktop Runtime.",
       "repository": "Erlbon/Spoke-Effingo",
       "asset": "Spoke-Effingo-*-win-x64.zip",
       "folder": "programs:Spoke-Effingo",
