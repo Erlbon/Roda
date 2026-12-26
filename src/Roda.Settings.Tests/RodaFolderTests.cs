@@ -53,6 +53,21 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_Home_left_behind_is_fetched_only_when_Roda_is_gone_from_there()
+        {
+            string old = Temp("old"), here = Temp("here");
+            Directory.CreateDirectory(Path.Combine(old, "Home", "me"));
+            Assert.Null(RodaFolder.LeftBehindIn(old, here, "me"));   // no settings
+            File.WriteAllText(Path.Combine(old, "Home", "me", "settings.json"), "{}");
+            Assert.Equal(old, RodaFolder.LeftBehindIn(old, here, "me"));
+            Assert.Null(RodaFolder.LeftBehindIn(old, old, "me"));
+            Assert.Null(RodaFolder.LeftBehindIn(null, here, "me"));
+            Directory.CreateDirectory(Path.Combine(old, "System"));
+            File.WriteAllText(Path.Combine(old, "System", "Roda.exe"), "");
+            Assert.Null(RodaFolder.LeftBehindIn(old, here, "me"));   // a Roda of its own stands there: its settings stay with it
+        }
+
+        [Fact]
         public void The_old_small_files_move_into_Home_one_by_one_and_one_in_use_stays()
         {
             string old = Temp("Local"), home = Temp("Home");

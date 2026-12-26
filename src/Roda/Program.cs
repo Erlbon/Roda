@@ -349,7 +349,7 @@ namespace Roda
             // 2318A (7 Dec 2026): the setup an earlier "Update now" downloaded is deleted (logged)
             Roda.Updates.RodaUpdater.CleanUp();
             // 2776A 2777A: Windows' entries follow this copy of Roda, and after a move the paths in Roda's own files do
-            RodaFolderHandover.AtStart(RodaFolderHandover.MovedFrom(args), app.Dispatch);
+            RodaFolderHandover.AtStart(RodaFolderHandover.MovedFrom(args) ?? RodaPaths.HomeFetchedFrom, app.Dispatch);
             // 1995D 2039A (7 Dec 2026): the wheel wallpaper tells what it changes in Windows' wallpaper
             Roda.DynamicDesktop.Wallpaper.WheelWallpaperService.PostAlert = (key, title, message, actionText, act) =>
                 PostActionCentreAlert("Wallpaper", key, title, message, red: false, actionText, act);
