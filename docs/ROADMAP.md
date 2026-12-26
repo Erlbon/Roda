@@ -507,7 +507,7 @@ Decided rows that were in the detailed sections but not in this table. Evidence 
 |---|---|---|---|---|---|
 | 2706A | No Roda on-screen display for now; wait for the VM round to show whether Windows' own volume pop-up is missing | - | Not built (deliberately) | Nothing to build until the VM round | The logon-shell VM round |
 | 3090A-3094A | Install programs button, boxes with tiers, rows, list, the Program updates window | - | Part built | The licences and stamps of the list are a first proposal for the owner to read (not checked) | The owner reading the list |
-| 2698A | A limit for an idle Roda, checked with the wake-up counter before each release | - | Built | `dev/idle-check/Test-IdleRoda.ps1` measures the running Roda against the written limits and says OVER or ok for each | - |
+| 2698A | A limit for an idle Roda, checked with the wake-up counter before each release | - | Built | `dev/idle-check/Test-IdleRoda.ps1` measures the running Roda against the written limits and says OVER or ok for each. Its first runs found Roda over the limit; the causes are mended, and a quiet network no longer lights the network lights (the owner, 26 Dec 2026: "Only real traffic", 10 KB a second). In a virtual machine on 26 Dec 2026 all five figures were within the limits in four runs with the network on and one with it off. The network lights are drawn while they are lit, so a run with real traffic goes over: the check counts those seconds and says that Roda was not idle | - |
 
 ## Built or settled, moved out of "Decided, not built"
 
@@ -1670,13 +1670,13 @@ front program (its mouse pointer and text cursor, 0 to 25 a second), and about 3
 **The limit (2698A), an idle Roda** (desktop build, the mouse at rest, nothing open, measured five minutes or more after
 start, on a PC with the laptop's two screens or fewer):
 
-| What | Limit | Measured after the fixes |
-|---|---|---|
-| Wake-ups a second, all of Roda's threads (thread switches) | 100 | 61 to 86 |
-| Wake-ups a second, the UI thread | 80 | 30 to 71 |
-| Processor share of one core | 1.5 percent | 0.7 percent (the first three minutes after start run higher: update check, program list) |
-| Wake-up causes a second named by the counter (posted messages, dispatcher jobs, WinEvents) | 30 | about 20 |
-| Timers at 500 ms or faster running with no panel open | none | none |
+| What | Limit | Measured after the fixes, 11 Dec 2026 | In a virtual machine, 26 Dec 2026, network on / off |
+|---|---|---|---|
+| Wake-ups a second, all of Roda's threads (thread switches) | 100 | 61 to 86 | 57 to 66 / 68 |
+| Wake-ups a second, the UI thread | 80 | 30 to 71 | 9 to 10 / 9 |
+| Processor share of one core | 1.5 percent | 0.7 percent (the first three minutes after start run higher: update check, program list) | 0.43 to 0.80 / 0.54 percent |
+| Wake-up causes a second named by the counter (posted messages, dispatcher jobs, WinEvents) | 30 | about 20 | 17 to 21 / 18 |
+| Timers at 500 ms or faster running with no panel open | none | none | none / none |
 
 Check it with `dev/idle-check/Test-IdleRoda.ps1` before each release: it reads the counter (the build handover, "Counting what
 wakes an idle Roda") and counts the thread switches over two minutes. A figure above the limit is looked at before the release goes out; a cause that must stay
