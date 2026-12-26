@@ -957,7 +957,7 @@ namespace Roda.MenuBar
             if (!(e.OriginalSource is MenuItem || e.OriginalSource is DecoBorder)) return;
             e.Handled = true;
 
-            FrameworkElement next = Neighbour(Stops(this), (FrameworkElement)e.OriginalSource, this, e.Key);
+            FrameworkElement next = NextStop(Stops(this).ToList(), (FrameworkElement)e.OriginalSource, e.Key);
             if (next != null)
             {
                 next.Focus();
@@ -971,9 +971,21 @@ namespace Roda.MenuBar
             }
         }
 
-        /// <summary>The nearest row that way, or null. Up and Down stay in their column; Left and Right take the next
-        /// column's row nearest in height. (WPF's PredictFocus finds none inside a menu.)</summary>
-        internal static T Neighbour<T>(IEnumerable<T> rows, T from, UIElement menu, Key key) where T : FrameworkElement
+        /// <summary>Where the arrow goes. The lines of the strip on top differ in length, so Up and Down take them one by one there,
+        /// and from the list up into the last of them.</summary>
+        private FrameworkElement NextStop(List<FrameworkElement> stops, FrameworkElement from, Key key)
+        {
+            bool OnTop(FrameworkElement stop) => stop != null && topGroups.IsAncestorOf(stop);
+            FrameworkElement straight = Neighbour(stops, from, this, key);
+            if (key == Key.Left || key == Key.Right || !OnTop(from) && straight != null && !OnTop(straight)) return straight;
+            return Neighbour(stops.Where(OnTop), from, this, key, true) ?? straight
+                ?? (OnTop(from) && key == Key.Down ? Neighbour(stops, from, this, key, true) : null);   // an icon to the right of the whole list
+        }
+
+        /// <summary>The nearest row that way, or null. Up and Down stay in their column, or with nextLine go to the next line's
+        /// item nearest sideways; Left and Right take the next column's row nearest in height. (WPF's PredictFocus finds none
+        /// inside a menu.)</summary>
+        internal static T Neighbour<T>(IEnumerable<T> rows, T from, UIElement menu, Key key, bool nextLine = false) where T : FrameworkElement
         {
             Rect Place(T item) => new Rect(item.TranslatePoint(new Point(), menu), item.RenderSize);
             Rect at = Place(from);
@@ -985,8 +997,8 @@ namespace Roda.MenuBar
                 Rect r = Place(row);
                 double along = key switch { Key.Up => at.Top - r.Bottom, Key.Down => r.Top - at.Bottom, Key.Left => at.Left - r.Right, _ => r.Left - at.Right };
                 double gap = vertical ? Math.Max(r.Left - at.Right, at.Left - r.Right) : Math.Max(r.Top - at.Bottom, at.Top - r.Bottom);
-                if (along < -1 || vertical && gap > -1) continue;
-                double cost = along + 4 * Math.Max(0, gap);
+                if (along < -1 || vertical && !nextLine && gap > -1) continue;
+                double cost = nextLine ? 1000 * along + Math.Max(-1, gap) : along + 4 * Math.Max(0, gap);
                 if (cost >= bestCost) continue;
                 best = row;
                 bestCost = cost;
