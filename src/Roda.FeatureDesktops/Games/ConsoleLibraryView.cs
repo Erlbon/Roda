@@ -54,13 +54,13 @@ namespace Roda.FeatureDesktops.Games
 
     public sealed class ConsoleLibraryView : Grid
     {
-        internal static readonly Brush Back = Frozen(Color.FromRgb(0x0e, 0x14, 0x20));
-        internal static readonly Brush Panel = Frozen(Color.FromRgb(0x16, 0x21, 0x3a));
-        internal static readonly Brush Line = Frozen(Color.FromRgb(0x2c, 0x3d, 0x63));
-        internal static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
-        internal static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
-        internal static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
-        private static readonly Brush Warn = Frozen(Color.FromRgb(0xe0, 0xa0, 0x40));
+        internal static readonly Brush Back = Frozen(Color.FromRgb(0x12, 0x17, 0x1F));
+        internal static readonly Brush Panel = Frozen(Color.FromRgb(0x1E, 0x25, 0x35));
+        internal static readonly Brush Line = Frozen(Color.FromRgb(0x31, 0x3B, 0x4F));
+        internal static readonly Brush Text = Frozen(Color.FromRgb(0xD8, 0xDD, 0xE6));
+        internal static readonly Brush Dim = Frozen(Color.FromRgb(0xAB, 0xB5, 0xC5));
+        internal static readonly Brush Accent = Frozen(Color.FromRgb(0xE8, 0xA3, 0x3D));
+        private static readonly Brush Warn = Frozen(Color.FromRgb(0xE8, 0xA3, 0x3D));
 
         private const double TileWidth = 132, TileHeight = 184;   // box pictures stand about 5 by 7
 
@@ -118,12 +118,14 @@ namespace Roda.FeatureDesktops.Games
 
         public ConsoleLibraryView()
         {
-            Background = Back;
+            SetResourceReference(BackgroundProperty, "RodaBarBack");
             _content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Grid.SetRow(_hero, 0);
-            _lineBorder = new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
+            _lineBorder = new Border { BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
+            _lineBorder.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            _lineBorder.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             Grid.SetRow(_lineBorder, 1);
             _shelvesScroll = new ScrollViewer
             {
@@ -256,7 +258,7 @@ namespace Roda.FeatureDesktops.Games
                 _hero.Children.Add(_poster);
                 return;
             }
-            _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
+            _hero.SetResourceReference(BackgroundProperty, "RodaBarRise");
             if (_playerFor == g.Path)
             {
                 _hero.Children.Add(_player);
@@ -413,7 +415,10 @@ namespace Roda.FeatureDesktops.Games
             });
             panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true)));
             panel.Children.Add(Flat("Not now", false, true, () => CoversAnswered?.Invoke(false)));
-            return new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
+            var coversBox = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
+            coversBox.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            coversBox.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            return coversBox;
         }
 
         private FrameworkElement Tile(GameEntry g, bool isSel)
@@ -429,20 +434,22 @@ namespace Roda.FeatureDesktops.Games
                 var name = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap };
                 AutoTranslate.SetKeep(name, true);
                 words.Children.Add(name);
-                inner = new Border { Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70), Child = words };
+                var card = new Border { Child = words };
+                card.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
+                inner = card;
             }
-            var tile = new Border
+            var tile = new DecoBorder
             {
                 Width = TileWidth,
                 Height = TileHeight,
                 Margin = new Thickness(4),
                 CornerRadius = new CornerRadius(4),
-                BorderThickness = new Thickness(isSel ? 3 : 0),
-                BorderBrush = Accent,
-                ClipToBounds = true,
+                BorderThickness = new Thickness(isSel ? 2 : 1),
+                ClipContent = true,
                 Child = inner,
                 Cursor = Cursors.Hand,
             };
+            tile.SetResourceReference(Border.BorderBrushProperty, isSel ? "RodaBarAmber" : "RodaBarLine");
             tile.SetBinding(ToolTipProperty, new Binding { Source = g.Name });
             tile.MouseLeftButtonDown += (s, e) =>
             {

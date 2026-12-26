@@ -32,7 +32,7 @@ namespace Roda.Ai.Tests
     {
         private static string Shipped => Path.Combine(AppContext.BaseDirectory, ProfileStore.FolderName);
 
-        private static readonly string[] AiPrograms = { "chatgpt", "claude-app", "claude-code", "codex-cli", "copilot", "gemini", "gemini-cli", "lm-studio", "ollama" };
+        private static readonly string[] AiPrograms = { "agy", "chatgpt", "claude-app", "claude-code", "codex-cli", "copilot", "gemini", "gemini-cli", "lm-studio", "ollama" };
 
         private static readonly string[] Tools =   // 4324A
         {
@@ -185,6 +185,15 @@ namespace Roda.Ai.Tests
             Assert.Equal("abc-123", m.Session);
             Assert.Equal(@"C:\Code\Roda", m.Cwd);
             Assert.Equal(AiState.Done, m.State);
+        }
+
+        [Fact]
+        public void DashReadsAgysConversation()
+        {
+            string hook = "{\"conversationId\":\"0b1c-9\",\"cwd\":\"D:\\\\work\",\"hookEventName\":\"Stop\"}";
+            var m = AiStateMessage.FromArgs(new[] { "-", "done", "client=agy" }, () => hook);
+            Assert.Equal("0b1c-9", m.Session);
+            Assert.Equal(@"D:\work", m.Cwd);
         }
 
         [Fact]
