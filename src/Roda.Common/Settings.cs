@@ -248,6 +248,9 @@ namespace Roda.Common
             set => Set(ref _enableTaskbar, value);
         }
 
+        /// <summary>933: window bar mode 3 hides the bar only while the window in front reaches under it (mode 2 hides it always).</summary>
+        public const int WindowBarHidesWhenNeeded = 3;
+
         private int _taskbarMode;
         // 867: not the old name in the file. The window bar did not follow the choice until then, so an old file can hold a 2
         // that nobody saw work, and the bar would begin to hide after an update.
@@ -259,7 +262,7 @@ namespace Roda.Common
             {
                 if (_taskbarMode != value)
                 {
-                    if (value == 2 && EnableMenuBarAutoHide && TaskbarEdge == MenuBarEdge)
+                    if (value >= 2 && EnableMenuBarAutoHide && TaskbarEdge == MenuBarEdge)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         EnableMenuBarAutoHide = false;
@@ -284,7 +287,7 @@ namespace Roda.Common
                         return;
                     }
 
-                    if (EnableMenuBarAutoHide && TaskbarMode == 2 && value == MenuBarEdge)
+                    if (EnableMenuBarAutoHide && TaskbarMode >= 2 && value == MenuBarEdge)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         EnableMenuBarAutoHide = false;
@@ -879,7 +882,7 @@ namespace Roda.Common
             {
                 if (_enableMenuBarAutoHide != value)
                 {
-                    if (value && TaskbarEdge == MenuBarEdge && TaskbarMode == 2)
+                    if (value && TaskbarEdge == MenuBarEdge && TaskbarMode >= 2)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         TaskbarEdge = MenuBarEdge == AppBarEdge.Top ? AppBarEdge.Bottom : AppBarEdge.Top;
@@ -904,7 +907,7 @@ namespace Roda.Common
                         return;
                     }
 
-                    if (EnableMenuBarAutoHide && TaskbarEdge == value && TaskbarMode == 2)
+                    if (EnableMenuBarAutoHide && TaskbarEdge == value && TaskbarMode >= 2)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         EnableMenuBarAutoHide = false;

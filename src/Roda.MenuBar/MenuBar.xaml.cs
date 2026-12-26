@@ -223,6 +223,7 @@ namespace Roda.MenuBar
             setupMachinesMenu();
             setupTaskMenu();
             setupSettingsMenu();
+            setupStickButton();   // Roda addition (25 Dec 2026, 4319C)
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A): in the middle since 10 Dec (2610C)
             setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): right of the middle since 10 Dec (2612B)
             setupPowerTools();   // Roda addition (22 Dec 2026, 3986A)
@@ -237,8 +238,24 @@ namespace Roda.MenuBar
         private MachinesMenu _machinesMenu;
         private TaskMenu _taskMenu;
         private SettingsMenu _settingsMenu;
+        private StickButton _stick;
         private HotKey _settingsMenuHotKey;
 #endif
+
+        /// <summary>4319C: after the menus on the left; there only while a stick is in. Not on a feature desktop's short bar.</summary>
+        private void setupStickButton()
+        {
+#if !RODAPE
+            if (_stick == null)
+            {
+                _stick = new StickButton(DriveList.Shared, root => _commandService.InvokeCommand("OpenLocationInWindow", ("Path", root)));
+                _stick.Root.IsVisibleChanged += (s, e) => queueRoomCheck();
+                ((Menu)RodaMenu.Parent).Items.Add(_stick.Root);
+                DriveList.Shared.Read();
+            }
+            _stick.Wanted = !IsFeatureBar;
+#endif
+        }
 
         // Roda addition (7 Dec 2026, 2040A): the word menu "Settings" right after Machines (or after Places, the About
         // menu here, while Machines is not on the bar), before the stacks. Its tick is EnableSettingsMenu; its key
@@ -800,6 +817,7 @@ namespace Roda.MenuBar
 #if !RODAPE
             if (Screen.Primary) Roda.Machines.MachinesHost.Control = null;
             _taskMenu?.Detach();
+            _stick?.Detach();   // 4319C
             // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
             if (_settingsMenu != null)
             {

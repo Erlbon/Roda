@@ -46,6 +46,7 @@ namespace Roda.MenuBar
             setupPlacesMenu();
             setupMachinesMenu();   // 2120
             setupTaskMenu();
+            setupStickButton();
 #if RODAPE
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
 #endif
@@ -234,19 +235,21 @@ namespace Roda.MenuBar
         {
             var item = new MenuItem { Header = header, MinHeight = 27, Padding = new Thickness(0, 5, 0, 0) };
             string data = RodaMenuIcon(id);
-            if (data != null)
-            {
-                var icon = new System.Windows.Shapes.Path
-                {
-                    Data = Geometry.Parse(data), Width = 16, Height = 16, StrokeThickness = 1.2, Stretch = Stretch.None,
-                    StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
-                };
-                icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "MenuItemForeground");
-                item.Icon = icon;
-            }
+            if (data != null) item.Icon = MenuLineIcon(data);
             string hint = RodaMenuHint(id);
             if (hint != null) item.InputGestureText = hint;
             return item;
+        }
+
+        private static System.Windows.Shapes.Path MenuLineIcon(string data)
+        {
+            var icon = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(data), Width = 16, Height = 16, StrokeThickness = 1.2, Stretch = Stretch.None,
+                StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            };
+            icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "MenuItemForeground");
+            return icon;
         }
 
 #if !RODAPE

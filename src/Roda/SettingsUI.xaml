@@ -1152,6 +1152,11 @@
                                          Checked="radTaskbarMode2_Checked">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeAutoHide)}" />
                             </RadioButton>
+                            <RadioButton GroupName="rdoTaskbarMode"
+                                         Name="radTaskbarMode3"
+                                         Checked="radTaskbarMode3_Checked">
+                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_DisplayModeWhenNeeded)}" />
+                            </RadioButton>
                         </StackPanel>
                     </StackPanel>
                     <CheckBox IsChecked="{Binding Path=ShowTaskbarBadges, UpdateSourceTrigger=PropertyChanged}"
