@@ -1932,7 +1932,10 @@ The second pull request of 2296B. AI is now one kind of `Roda.FeatureDesktops`; 
 - **Changed again (the owner, 26 Dec 2026): there is no Programs room.** The panel's rooms are Linux, Android and Phone.
   The Linux room (`AppBarPanel.Linux.cs`, `LinuxRoom.cs`) lists the shortcuts WSLg put in the Start menu (target
   `wslg.exe`, `ApplicationInfo.IsLinux`), seen through the AppGrabber's list by `LinuxRoomService` (MenuBarExtensions,
-  registered in `LinuxRooms.Current`, as the Android and Phone rooms). Listing never starts a stopped system. No WSL: the
+  registered in `LinuxRooms.Current`, as the Android and Phone rooms). Listing never starts a stopped system. A Linux window
+  belongs to WSL's own `msrdc.exe` ("Remote Desktop"), so its program's name and icon come from the window (`LinuxWindows`).
+  `wsl --install` on a PC without WSL ends without Ubuntu and wants a restart (`LinuxState.NeedsRestart`); with WSL there its
+  window stays open as Ubuntu's terminal, so the room looks for the system, not for the end of the installer. No WSL: the
   set-up offer (`LinuxSetupParse` reads Microsoft's `DistributionInfo.json` for Ubuntu's size). Favourites, folders, all
   programs, pins, drop to pin and the taskbar-pin import are removed; `IAppBarPrograms` is gone, `IAppBarOptions`
   stays. A saved AppConfig.xml with a Quick Launch category still loads (the category is kept, shown nowhere). The

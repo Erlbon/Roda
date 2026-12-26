@@ -13,6 +13,7 @@ using System.Windows.Media.Imaging;
 using ManagedShell.Common.Logging;
 using ManagedShell;
 using ManagedShell.WindowsTasks;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -76,14 +77,15 @@ namespace Roda.ActionCentre
                 string appId = PackagedAppId(mw) ?? ProcessAppId(h, exe);
                 string title = GetTitle(h);
                 if (string.IsNullOrEmpty(title) && mw != null) title = mw.Title ?? "";
+                bool linux = LinuxWindows.Is(exe);
                 list.Add(new OpenWindow
                 {
                     Handle = h,
                     Title = title,
                     ExePath = exe,
                     AppId = string.IsNullOrEmpty(appId) ? null : appId,
-                    ProgramName = ProgramName(exe, appId, mw),
-                    Icon = (object)SafeIcon(mw) ?? FileIcon(exe),
+                    ProgramName = linux ? LinuxWindows.NameOf(h) : ProgramName(exe, appId, mw),
+                    Icon = linux ? FileIcon(LinuxWindows.IconFileOf(h)) : (object)SafeIcon(mw) ?? FileIcon(exe),
                     DesktopId = desktops?.DesktopOf(h),                     // 2195A
                     OnEveryDesktop = desktops?.IsOnEveryDesktop(h) ?? false, // 2200A
                 });

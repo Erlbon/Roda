@@ -1474,6 +1474,8 @@
   "Windows may ask to restart.": "Windows kan be om omstart.",
   "Windows will download {0}, about {1}, from Microsoft's list.": "Windows laster ned {0}, omtrent {1}, fra Microsofts liste.",
   "Windows will download {0}. The size could not be read.": "Windows laster ned {0}. Størrelsen kunne ikke leses.",
+  "Starting {0}": "Starter {0}",
+  "WSL is in place. Windows must restart before the Linux system can be installed. After the restart, press Set up Linux programs here again.": "WSL er på plass. Windows må starte på nytt før Linux-systemet kan installeres. Trykk Sett opp Linux-programmer her igjen etter omstarten.",
   "Windows' installer is open in its own window. When it is done, the Linux programs you install show here.": "Windows' installasjonsprogram er åpent i et eget vindu. Når det er ferdig, vises Linux-programmene du installerer her.",
   "Writing down what is open...": "Skriver ned hva som er åpent...",
   "Roda could not write down what is open, so nothing was closed.": "Roda kunne ikke skrive ned hva som er åpent, så ingenting ble lukket.",

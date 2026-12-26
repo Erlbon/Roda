@@ -468,21 +468,7 @@ namespace Roda
         }
 
         // the window's own app id (site apps, apps that set one)
-        private static string WindowAppId(IntPtr h)
-        {
-            var iid = typeof(IPropertyStore).GUID;
-            if (SHGetPropertyStoreForWindow(h, ref iid, out IPropertyStore store) != 0 || store == null) return null;
-            try
-            {
-                var key = new PROPERTYKEY { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };
-                var pv = new PROPVARIANT();
-                if (store.GetValue(ref key, out pv) != 0) return null;
-                try { return pv.vt == VT_LPWSTR ? Marshal.PtrToStringUni(pv.p) : null; }
-                finally { PropVariantClear(ref pv); }
-            }
-            catch (Exception) { return null; }
-            finally { Marshal.ReleaseComObject(store); }
-        }
+        private static string WindowAppId(IntPtr h) => Roda.Interop.WindowInterop.GetAppUserModelText(h, 5);
 
         // ---- Win32 ----
 
@@ -498,7 +484,6 @@ namespace Roda
         private const uint KEYEVENTF_KEYUP = 0x2;
         private const uint KEYEVENTF_UNICODE = 0x4;
         private const ushort VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12, VK_LWIN = 0x5B, VK_RWIN = 0x5C, VK_V = 0x56;
-        private const ushort VT_LPWSTR = 31;
 
         private delegate void WinEventDelegate(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
         private delegate bool EnumWindowsProc(IntPtr h, IntPtr l);
@@ -516,21 +501,6 @@ namespace Roda
 
         [StructLayout(LayoutKind.Sequential)]
         private struct INPUT { public uint type; public InputUnion u; }
-
-        [StructLayout(LayoutKind.Sequential)] private struct PROPERTYKEY { public Guid fmtid; public uint pid; }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct PROPVARIANT { public ushort vt; public ushort r1, r2, r3; public IntPtr p; public IntPtr p2; }
-
-        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IPropertyStore
-        {
-            [PreserveSig] int GetCount(out uint count);
-            [PreserveSig] int GetAt(uint index, out PROPERTYKEY key);
-            [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT value);
-            [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PROPVARIANT value);
-            [PreserveSig] int Commit();
-        }
 
         [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventDelegate proc, uint pid, uint thread, uint flags);
         [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hook);
@@ -558,8 +528,6 @@ namespace Roda
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
         private static extern bool QueryFullProcessImageName(IntPtr p, int flags, StringBuilder sb, ref int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetApplicationUserModelId(IntPtr p, ref int len, StringBuilder sb);
-        [DllImport("shell32.dll")] private static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, out IPropertyStore store);
-        [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PROPVARIANT pv);
     }
 }
 #endif
