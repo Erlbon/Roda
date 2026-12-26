@@ -67,7 +67,8 @@ namespace Roda.MenuBarExtensions
             Roda.Common.IconFrame.Attach(IconHit, IconHit);
             Roda.Common.IconFrame.MakeFocusable(IconHit, () => ClickFromKeyboard(MouseButton.Left), () => ClickFromKeyboard(MouseButton.Right));
             AllowDrop = true;   // 874: another icon dropped here takes this one's place
-            DragOver += Icon_DragOver;
+            // the panel and the menu bar refuse all but their own objects before an icon is asked, so handledEventsToo
+            AddHandler(DragDrop.PreviewDragOverEvent, new DragEventHandler(Icon_DragOver), true);
             Drop += Icon_Drop;
         }
 

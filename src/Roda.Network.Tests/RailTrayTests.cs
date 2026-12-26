@@ -297,6 +297,28 @@ namespace Roda.Network.Tests
         });
 
         [Fact]
+        public void An_icon_dragged_over_another_may_be_dropped_there_though_the_bar_refuses_all_but_its_own_objects() => OnSta(() =>
+        {
+            NotificationArea area = NewAreaWithOwnIcons();
+            foreach ((uint id, string title) in new[] { (1u, "Backup"), (2u, "Mail") }) Say(area, (IntPtr)1, id, title);
+            var mail = new SystemTrayIcon { DataContext = area.TrayIcons.Single(i => i.Title == "Mail") };
+            var bar = new Grid { Children = { mail } };
+            BarObjectUi.AcceptDrops(bar, BarPlace.Panel);
+
+            DragDropEffects Over(UIElement place)
+            {
+                var data = new DataObject(TrayOrder.DragFormat, area.TrayIcons.Single(i => i.Title == "Backup"));
+                var e = (DragEventArgs)Activator.CreateInstance(typeof(DragEventArgs), BindingFlags.Instance | BindingFlags.NonPublic, null,
+                    new object[] { data, DragDropKeyStates.None, DragDropEffects.Move, place, new Point() }, null);
+                e.RoutedEvent = DragDrop.PreviewDragOverEvent;
+                place.RaiseEvent(e);
+                return e.Effects;
+            }
+            Assert.Equal(DragDropEffects.Move, Over(mail));
+            Assert.Equal(DragDropEffects.None, Over(bar));
+        });
+
+        [Fact]
         public void The_sweep_takes_off_icons_whose_program_has_ended_and_leaves_the_others() => OnSta(() =>
         {
             NotificationArea area = NewAreaWithOwnIcons();
