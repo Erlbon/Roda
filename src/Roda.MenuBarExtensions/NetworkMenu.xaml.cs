@@ -24,7 +24,6 @@ namespace Roda.MenuBarExtensions
 
         private NetworkService _svc;
         private DispatcherTimer _coalesce;
-        private DispatcherTimer _ledTick;
         private System.Net.NetworkInformation.NetworkInterface _ledLink;
         private readonly ActivityLed _sent = new ActivityLed(), _received = new ActivityLed();
         private WifiState _wifi = new WifiState { Availability = WifiAvailability.Error };
@@ -55,7 +54,7 @@ namespace Roda.MenuBarExtensions
             // many changes come in a burst (an address, then a gateway, then a scan): read the state once after them
             _coalesce = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, Coalesce_Tick, Dispatcher);
             _coalesce.Stop();
-            _ledTick = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, LedTick_Tick, Dispatcher);
+            Roda.Common.EverySecond.Start(LedTick_Tick);
 
             btnMore.Visibility = RodaShellRole.IsPE && File.Exists(WifiWindowScript) ? Visibility.Visible : Visibility.Collapsed;
             btnSettings.Visibility = RodaShellRole.IsPE ? Visibility.Collapsed : Visibility.Visible;
@@ -66,8 +65,7 @@ namespace Roda.MenuBarExtensions
         {
             _coalesce?.Stop();
             _coalesce = null;
-            _ledTick?.Stop();
-            _ledTick = null;
+            Roda.Common.EverySecond.Stop(LedTick_Tick);
             PutLedsOut();
             if (_svc != null)
             {

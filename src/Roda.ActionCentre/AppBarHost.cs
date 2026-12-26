@@ -28,7 +28,6 @@ namespace Roda.ActionCentre
         // 2690A (11 Dec 2026): as in ActionCentreHost, the 100 ms edge check runs only while it has work (EdgePolling),
         // and the slow job (the panel's place) runs once a second.
         private readonly DispatcherTimer _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-        private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private AppBarPanel _panel;
         private readonly PanelSide _side;
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
@@ -72,8 +71,7 @@ namespace Roda.ActionCentre
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnTick;
-            _slowTimer.Tick += OnSlowTick;
-            _slowTimer.Start();
+            Roda.Common.EverySecond.Start(OnSlowTick);
             if (!_edges.Any) _edgeTimer.Start();   // no strips (the preview rig): the old check, all the time
             Roda.Interop.DockedWindows.Listed = () => AndroidRooms.Current?.DockedWindows ?? Array.Empty<IntPtr>();
             Roda.Interop.DockedWindows.Show = ShowDocked;
@@ -92,7 +90,7 @@ namespace Roda.ActionCentre
         private void End()
         {
             _edgeTimer.Stop();
-            _slowTimer.Stop();
+            Roda.Common.EverySecond.Stop(OnSlowTick);
             _edges.StripEntered -= OnStripEntered;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
