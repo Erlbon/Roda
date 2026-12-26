@@ -10,7 +10,10 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Shape = System.Windows.Shapes.Path;
@@ -471,62 +474,205 @@ namespace Roda.FeatureDesktops.Deck
             if (dialog.ShowDialog() == true) Inserted(() => picked(dialog.FileName));
         }
 
-        /// <summary>Everything on the band, with a box to narrow it: channel lists are long.</summary>
+        /// <summary>Everything on the band, styled in Roda's cut-corner DecoBorder look, with a search box to narrow it.</summary>
         private void OpenList()
         {
             DialBand band = _deck.Band;
             var names = _deck.Names;
-            var find = new TextBox { Margin = new Thickness(0, 0, 0, 6) };
+            int current = _deck.Tuned;
+
+            var headerRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var countText = new TextBlock
+            {
+                Text = names.Count.ToString(),
+                FontFamily = RodaFonts.Small,
+                FontSize = RodaFonts.SmallSize,
+                Opacity = 0.65,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            countText.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            DockPanel.SetDock(countText, Dock.Right);
+            headerRow.Children.Add(countText);
+            var heading = new TextBlock
+            {
+                Text = band == DialBand.Radio ? "Radio stations" : band == DialBand.Tv ? "TV channels" : "Tracks",
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.LargeSize,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            headerRow.Children.Add(heading);
+
+            // Roda search field inside a cut-corner DecoBorder
+            var searchBox = new DecoBorder
+            {
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(8, 5, 8, 5),
+                Margin = new Thickness(0, 0, 0, 8),
+            };
+            searchBox.SetResourceReference(Border.BackgroundProperty, "SettingsTextBoxBackground");
+            searchBox.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            var searchGrid = new Grid();
+            var hint = new TextBlock
+            {
+                Text = "Filter...",
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.MediumSize,
+                Opacity = 0.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+            };
+            hint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            var find = new TextBox
+            {
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.MediumSize,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            if (Application.Current?.TryFindResource("RodaSearchBox") != null)
+                find.SetResourceReference(StyleProperty, "RodaSearchBox");
             AutomationProperties.SetName(find, "Find in the list");
-            var list = new ListBox { Height = 300, DisplayMemberPath = "Name" };
+            searchGrid.Children.Add(hint);
+            searchGrid.Children.Add(find);
+            searchBox.Child = searchGrid;
+
+            var list = new ListBox
+            {
+                Height = 252,
+                BorderThickness = new Thickness(1),
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.MediumSize,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            };
             VirtualizingPanel.SetIsVirtualizing(list, true);
-            void Fill() => list.ItemsSource = names.Where(n => find.Text.Length == 0 || n.Name.Contains(find.Text, StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+            // Clean station/track row with an accent indicator for the currently tuned entry
+            var itemTemplate = new DataTemplate(typeof(DeckItem));
+            var rowFactory = new FrameworkElementFactory(typeof(DockPanel));
+            rowFactory.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 3, 4, 3));
+            var labelFactory = new FrameworkElementFactory(typeof(TextBlock));
+            labelFactory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
+            labelFactory.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+            labelFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            rowFactory.AppendChild(labelFactory);
+            itemTemplate.VisualTree = rowFactory;
+            list.ItemTemplate = itemTemplate;
+
+            void Fill()
+            {
+                hint.Visibility = find.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                var shown = names.Where(n => find.Text.Length == 0 || n.Name.Contains(find.Text, StringComparison.CurrentCultureIgnoreCase)).ToList();
+                list.ItemsSource = shown;
+                countText.Text = shown.Count.ToString();
+                if (current >= 0 && current < names.Count && shown.Contains(names[current]))
+                {
+                    list.SelectedItem = names[current];
+                    list.ScrollIntoView(names[current]);
+                }
+            }
             find.TextChanged += (s, e) => Fill();
             Fill();
-            list.MouseLeftButtonUp += (s, e) =>
+
+            void PickSelected()
             {
                 if (list.SelectedItem is not DeckItem item) return;
                 _list.IsOpen = false;
                 Inserted(() => _deck.Tune(names.ToList().IndexOf(item)));
+            }
+            list.MouseLeftButtonUp += (s, e) => PickSelected();
+            list.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Enter) { PickSelected(); e.Handled = true; }
+                else if (e.Key == Key.Escape) { _list.IsOpen = false; e.Handled = true; }
+            };
+            find.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape) { _list.IsOpen = false; e.Handled = true; }
+                else if (e.Key == Key.Down && list.Items.Count > 0)
+                {
+                    if (list.SelectedIndex < 0) list.SelectedIndex = 0;
+                    list.Focus();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Enter && list.Items.Count > 0)
+                {
+                    if (list.SelectedItem == null) list.SelectedIndex = 0;
+                    PickSelected();
+                    e.Handled = true;
+                }
             };
 
-            var stack = new StackPanel { Width = 340 };
-            stack.Children.Add(find);
+            var stack = new StackPanel { Width = 360 };
+            stack.Children.Add(headerRow);
+            stack.Children.Add(searchBox);
             stack.Children.Add(list);
-            void Under(string header, Action click)
+
+            var actions = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+            Button ActionButton(string header, Action click, bool hot = false)
             {
-                var b = new Button { Content = header, Margin = new Thickness(0, 6, 0, 0) };
+                var b = new Button
+                {
+                    Content = header,
+                    Margin = new Thickness(0, 6, 0, 0),
+                    Padding = new Thickness(12, 6, 12, 6),
+                    FontFamily = RodaFonts.Text,
+                    FontSize = RodaFonts.MediumSize,
+                    HorizontalContentAlignment = HorizontalAlignment.Center,
+                };
+                if (hot && Application.Current?.TryFindResource("RodaButtonHot") != null)
+                    b.SetResourceReference(StyleProperty, "RodaButtonHot");
+                else if (Application.Current?.TryFindResource("RodaButton") != null)
+                    b.SetResourceReference(StyleProperty, "RodaButton");
                 b.Click += (s, e) =>
                 {
                     _list.IsOpen = false;
                     click();
                 };
-                stack.Children.Add(b);
+                return b;
             }
+
             if (band == DialBand.Radio)
             {
-                Under("Add a station...", () =>
+                actions.Children.Add(ActionButton("Add a station...", () =>
                 {
                     var box = new DeckAddressBox("Add a station", withName: true);
                     if (box.ShowDialog() == true) _deck.AddStation(box.EnteredName, box.Address);
-                });
-                if (names.Count > 0) Under("Remove the station tuned in", () => _deck.RemoveStation(_deck.Memory.Station));
+                }, hot: names.Count == 0));
+                if (names.Count > 0)
+                    actions.Children.Add(ActionButton("Remove the station tuned in", () => _deck.RemoveStation(_deck.Memory.Station)));
             }
             else if (band == DialBand.Tv)
             {
-                Under("Channel list from an address...", () =>
+                actions.Children.Add(ActionButton("Channel list from an address...", () =>
                 {
                     var box = new DeckAddressBox("TV channel list (M3U)", withName: false);
                     if (box.ShowDialog() == true) _ = _deck.SetChannels(box.Address);
-                });
-                Under("Channel list from a file...", () => PickList("TV channel list", f => _ = _deck.SetChannels(f)));
+                }, hot: names.Count == 0));
+                actions.Children.Add(ActionButton("Channel list from a file...", () => PickList("TV channel list", f => _ = _deck.SetChannels(f))));
             }
+            if (actions.Children.Count > 0) stack.Children.Add(actions);
 
-            var frame = new Border { Padding = new Thickness(8), BorderThickness = new Thickness(1), Child = stack };
+            var frame = new DecoBorder
+            {
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(14),
+                Margin = new Thickness(8, 8, 8, 6),
+                Child = stack,
+                Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 4, Opacity = 0.45, Color = Colors.Black },
+            };
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            frame.SetResourceReference(DecoBorder.RuleProperty, "RodaBarLine");
+            if (Application.Current?.TryFindResource("RodaButton") != null)
+                ButtonLook.Use(frame);
+            frame.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { _list.IsOpen = false; e.Handled = true; } };
+
             _list.Child = frame;
             _list.IsOpen = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => { find.Focus(); Keyboard.Focus(find); }));
         }
 
         #endregion
@@ -640,11 +786,11 @@ namespace Roda.FeatureDesktops.Deck
         #endregion
     }
 
-    /// <summary>A name and an address, or an address alone: a station or a channel list.</summary>
+    /// <summary>A name and an address, or an address alone: a station or a channel list, in Roda's dialog look.</summary>
     internal sealed class DeckAddressBox : Window
     {
-        private readonly TextBox _name = new TextBox { Width = 360 };
-        private readonly TextBox _address = new TextBox { Width = 360 };
+        private readonly TextBox _name = new TextBox { Width = 380, FontFamily = RodaFonts.Text, FontSize = RodaFonts.MediumSize };
+        private readonly TextBox _address = new TextBox { Width = 380, FontFamily = RodaFonts.Text, FontSize = RodaFonts.MediumSize };
 
         public string EnteredName => _name.Text.Trim().Length > 0 ? _name.Text.Trim() : Address;
         public string Address => _address.Text.Trim();
@@ -653,30 +799,83 @@ namespace Roda.FeatureDesktops.Deck
         {
             Title = title;
             SetResourceReference(StyleProperty, "RodaDialogWindow");
+            if (Application.Current?.TryFindResource("RodaButton") != null)
+                ButtonLook.Use(this);
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = false;
             Topmost = true;
 
-            var stack = new StackPanel { Margin = new Thickness(14) };
+            SourceInitialized += (s, e) =>
+            {
+                bool dark = Background is SolidColorBrush b && (0.299 * b.Color.R + 0.587 * b.Color.G + 0.114 * b.Color.B) < 128;
+                WindowsMode.SetTitleBar(new WindowInteropHelper(this).Handle, dark);
+            };
+            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { DialogResult = false; e.Handled = true; } };
+
+            var stack = new StackPanel { Margin = new Thickness(18, 16, 18, 18) };
+            stack.Children.Add(new TextBlock
+            {
+                Text = title,
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.LargeSize,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 10),
+            });
+
             void Row(string label, TextBox box)
             {
-                stack.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 4, 0, 2) });
+                stack.Children.Add(new TextBlock
+                {
+                    Text = label,
+                    FontFamily = RodaFonts.Small,
+                    FontSize = RodaFonts.SmallSize,
+                    Opacity = 0.8,
+                    Margin = new Thickness(0, 6, 0, 4),
+                });
                 AutomationProperties.SetName(box, label);
                 stack.Children.Add(box);
             }
             if (withName) Row("Name on the dial", _name);
             Row("Address (http...)", _address);
-            var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = "Paste a stream address starting with http:// or https://",
+                FontFamily = RodaFonts.Small,
+                FontSize = RodaFonts.SmallSize,
+                Opacity = 0.6,
+                Margin = new Thickness(0, 6, 0, 0),
+            });
+
+            var ok = new Button
+            {
+                Content = "OK",
+                IsDefault = true,
+                MinWidth = 88,
+                Padding = new Thickness(14, 5, 14, 5),
+                Margin = new Thickness(0, 0, 8, 0),
+                IsEnabled = false,
+            };
+            if (Application.Current?.TryFindResource("RodaButtonHot") != null)
+                ok.SetResourceReference(StyleProperty, "RodaButtonHot");
             _address.TextChanged += (s, e) => ok.IsEnabled = Address.Contains("://");
             ok.Click += (s, e) => DialogResult = true;
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+
+            var cancel = new Button
+            {
+                Content = "Cancel",
+                IsCancel = true,
+                MinWidth = 88,
+                Padding = new Thickness(14, 5, 14, 5),
+            };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
             buttons.Children.Add(ok);
-            buttons.Children.Add(new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 });
+            buttons.Children.Add(cancel);
             stack.Children.Add(buttons);
             Content = stack;
-            Loaded += (s, e) => (withName ? _name : _address).Focus();
+            Loaded += (s, e) => { var first = withName ? _name : _address; first.Focus(); Keyboard.Focus(first); };
         }
     }
 }

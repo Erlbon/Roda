@@ -115,6 +115,18 @@ namespace Roda.FeatureDesktops.Deck
             var t = TimeSpan.FromSeconds(Math.Max(0, Math.Floor(seconds)));
             return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
         }
+
+        /// <summary>Starter public internet radio stations so the RADIO dial is ready out of the box.</summary>
+        public static readonly IReadOnlyList<DeckItem> StarterStations = new[]
+        {
+            new DeckItem("NRK P1", "https://lyd.nrk.no/nrk_radio_p1_ostlandssendingen_mp3_h"),
+            new DeckItem("NRK P2", "https://lyd.nrk.no/nrk_radio_p2_mp3_h"),
+            new DeckItem("NRK P3", "https://lyd.nrk.no/nrk_radio_p3_mp3_h"),
+            new DeckItem("NRK Jazz", "https://lyd.nrk.no/nrk_radio_jazz_mp3_h"),
+            new DeckItem("NRK Klassisk", "https://lyd.nrk.no/nrk_radio_klassisk_mp3_h"),
+            new DeckItem("Radio Paradise", "https://stream.radioparadise.com/aac-320"),
+            new DeckItem("SomaFM Groove", "https://ice1.somafm.com/groovesalad-128-mp3"),
+        };
     }
 
     /// <summary>What the deck remembers: one small file in the Roda folder.</summary>
@@ -132,6 +144,7 @@ namespace Roda.FeatureDesktops.Deck
         /// <summary>The TV channel list: an M3U file or an http(s) address of one.</summary>
         public string Channels { get; set; }
         public List<DeckItem> Stations { get; set; } = new List<DeckItem>();
+        public bool StationsSeeded { get; set; }
         public int Station { get; set; }
         public int Channel { get; set; }
 

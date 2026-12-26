@@ -38,6 +38,11 @@ namespace Roda.FeatureDesktops.Deck
                 ShellLogger.Warning("Deck: what it remembered could not be read, so it starts empty: " + ex.Message);
                 Memory = new DeckMemory();
             }
+            if (!Memory.StationsSeeded && Memory.Stations.Count == 0)
+            {
+                Memory.Stations.AddRange(DeckRules.StarterStations);
+                Memory.StationsSeeded = true;
+            }
             _player.State += state => _ui.BeginInvoke(new Action(() => OnState(state)));
             _player.Error += text => _ui.BeginInvoke(new Action(() => { Problem = text; Changed?.Invoke(); }));
         }
@@ -228,6 +233,7 @@ namespace Roda.FeatureDesktops.Deck
         {
             if (index < 0 || index >= Memory.Stations.Count) return;
             Memory.Stations.RemoveAt(index);
+            Memory.StationsSeeded = true;
             Memory.Station = Math.Clamp(Memory.Station, 0, Math.Max(0, Memory.Stations.Count - 1));
             Save();
             Changed?.Invoke();
