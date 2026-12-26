@@ -57,7 +57,7 @@ namespace Roda.ActionCentre
             if (open != null)
             {
                 FolderBack.Children.Add(InfoLine("‹  All programs", null, true, () => { _folder = null; _launcherDirty = true; RebuildLauncher(); }));
-                Launcher.Children.Add(Heading(open.Name, keepName: true));
+                Launcher.Children.Add(GroupHeading(open.Name, keepName: true));
                 Launcher.Children.Add(Tiles(open.Programs, pins.Count));
                 return;
             }
@@ -65,7 +65,7 @@ namespace Roda.ActionCentre
 
             if (pins.Count > 0)
             {
-                Launcher.Children.Add(Heading("Favourites"));
+                Launcher.Children.Add(GroupHeading("Favourites"));
                 var favourites = new UniformGrid { Columns = AndroidDrawer.Columns(RoomWidth() - 24), VerticalAlignment = VerticalAlignment.Top };
                 for (int i = 0; i < pins.Count; i++) favourites.Children.Add(ProgramTile(pins[i], i, pins.Count));
                 Launcher.Children.Add(favourites);
@@ -73,7 +73,7 @@ namespace Roda.ActionCentre
             IReadOnlyList<ProgramFolder> folders = _programs.Folders;
             if (folders.Count > 0)
             {
-                Launcher.Children.Add(Heading("Folders"));
+                Launcher.Children.Add(GroupHeading("Folders"));
                 var grid = new UniformGrid { Columns = AndroidDrawer.Columns(RoomWidth() - 24), VerticalAlignment = VerticalAlignment.Top };
                 foreach (ProgramFolder folder in folders) grid.Children.Add(FolderTile(folder));
                 Launcher.Children.Add(grid);
@@ -81,7 +81,7 @@ namespace Roda.ActionCentre
             IReadOnlyList<PinnedProgram> all = _programs.All;
             if (all.Count > 0)
             {
-                Launcher.Children.Add(Heading("All programs"));
+                Launcher.Children.Add(GroupHeading("All programs"));
                 Launcher.Children.Add(Tiles(all, pins.Count));
             }
             Empty(pins.Count + all.Count == 0, "No programs yet. Drop a program or a shortcut here to pin it.");
@@ -93,7 +93,7 @@ namespace Roda.ActionCentre
             LauncherEmpty.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private TextBlock Heading(string text, bool keepName = false)
+        private TextBlock GroupHeading(string text, bool keepName = false)
         {
             TextBlock heading = Muted(text);
             heading.Margin = new Thickness(2, 10, 2, 4);
@@ -123,7 +123,12 @@ namespace Roda.ActionCentre
             {
                 // 868: Ctrl+Shift+click starts it as administrator, as on Windows' own taskbar
                 if (Roda.Common.RunAsAdministrator.IsRequested(Keyboard.Modifiers) && CanRunElevated(p)) StartAsAdministrator(p);
-                else Start(p);
+                else if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0) Start(p);   // a new copy, as today
+                else GoToOrStart(p);
+            };
+            b.PreviewMouseUp += (s, e) =>
+            {
+                if (e.ChangedButton == MouseButton.Middle) { e.Handled = true; Start(p); }
             };
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, ProgramMenu(p, favourite, favourites)); };
             return b;

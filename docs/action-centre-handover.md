@@ -1263,7 +1263,7 @@ least if we have a number of desktops to chose from". This changes 494 and 2195A
 - RodaBar: `RodaBar.Desktops.cs` follows `VirtualDesktopTaskbarFilter`; marks and goes to other desktops' windows.
 - Feature desktops: `FeatureDesktopHost.EveryDesktop.cs` (2202A), given back on stop and exit.
 - Settings: the "Desktop" menu-bar tick with the reach line; three key rows. Control channel: `/ctl desktops ...`.
-- Everything is under `#if !RODAPE`. The 1925A window menu exists since 10 Dec 2026 (FrontProgramMenu: restore/maximise, minimise, move to screen, move to desktop, close). Its two "on every desktop" lines (the window-menu half of 2200A, the UX review's W3) were added on 11 Dec 2026: "Show this window on every desktop" and "Show <program> on every desktop", ticked when on. They come from `EveryDesktopLines` in Roda.VirtualDesktops, the same code the app bar's right-click menu uses, so the two menus cannot drift apart. Nothing from 2200A is left unbuilt.
+- Everything is under `#if !RODAPE`. The 1925A window menu exists since 10 Dec 2026 (FrontProgramMenu: restore/maximise, minimise, move to screen, move to desktop, close). Its two "on every desktop" lines (the window-menu half of 2200A, the UX review's W3) were added on 11 Dec 2026: "Show this window on every desktop" and "Show <program> on every desktop", ticked when on. They come from `EveryDesktopLines` in Roda.VirtualDesktops, through `DesktopMenuLines`, the same code the window bar's right-click menu uses (since 2596A; the program panel no longer lists open programs), so the two menus cannot drift apart. Nothing from 2200A is left unbuilt.
 - Tried live on build 26200 (reach Full): new desktop, rename, move a window to it, the app bar's "this desktop" and
   "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
 
@@ -1926,19 +1926,29 @@ The second pull request of 2296B. AI is now one kind of `Roda.FeatureDesktops`; 
   `EdgeStrip` (a side: the left strip draws its thin line on the right), `EdgeTrigger` (unchanged), and
   `EdgePanelStyles.xaml` (the strip button, icon and pin styles, merged into both panels).
 - `AppBarHost` (one panel, a strip at the left edge of every screen, opens on the screen the pointer rests on, the
-  pin reserves 260 px), `AppBarPanel` (the lines, right-click menus, drop to pin), `AppBarLines` (pinned first, then
-  open programs in the order they appeared; windows matched by program file or app id; pure and tested),
-  `WindowWatcher` (ManagedShell's window list plus the classic-taskbar sweep, as RodaBar; last-used window; names and
-  icons), `IAppBarPrograms` / `IAppBarOptions`.
+  pin reserves 260 px), `AppBarPanel` (the launcher, right-click menus, drop to pin), `AppBarLines` (which window
+  belongs to which program: its program file or app id), `WindowWatcher` (ManagedShell's window list plus the
+  classic-taskbar sweep, as RodaBar; now only for the window search and for a click on a program that runs),
+  `IAppBarPrograms` / `IAppBarOptions`.
+- **Changed by 2596A (26 Dec 2026): the Programs room is a launcher, not a list of open programs.** Favourites (the Quick
+  Launch category), folders (the Programs list's own groups, opened in place under a back line) and all programs A to Z,
+  as tiles with the name beneath and the Android room's search bar (`AppBarPanel.Launcher.cs`; the list and the
+  search rule are `ProgramList` in Roda.AppGrabber, shared with the Programs menu). A click goes to the program's
+  window when it runs on this desktop (the one in front most recently, `OpenWindows.Running`), else starts it;
+  Shift+click and middle-click start a new copy; Ctrl+Shift+click runs as administrator. The open programs, their
+  windows, the desktop marks, "Show all desktops" (`AppBarAllDesktops`) and the "Close window(s)" lines are gone from
+  the panel: the window bar has them. Its right-click menu got "Move to desktop" and the two "on every desktop"
+  lines (`DesktopMenuLines`, shared with the front-program menu). Texts below about lines, open programs and the
+  window menus describe the panel before this change.
 - In Roda: `AppBarAdapters.cs` (MenuBarExtensions) keeps the pin in `AppBarPinned` and the pins in the Programs list's
   Quick Launch category (the Windows taskbar pins taken over at the first start); `MenuBarExtensionsShellExtension`
   starts and stops it with `EnableAppBar` (the tick, 1821A) and tells it about full-screen programs. RodaPE: none
   (`#if !RODAPE`, the tick hidden).
 - Right-click on a program: Start (or Start a new copy), "Run as another user..." (1809C; Windows' own box, cancelling
-  is not an error; not for Store apps), Unpin / Move up / Move down or Pin, Close window(s). On a window title: Bring
-  forward, Minimise, Close.
+  is not an error; not for Store apps), Unpin / Move up / Move down or Pin. Since 2596A the panel has no window lines
+  and no Close lines.
 - Control channel: `Roda.exe /ctl appbar open|close|pin|unpin|state` (state lists the lines), `picture appbar`, and
-  `status` has an `appBar` part. Roda.Mcp has `roda_appbar`. `appbar open` opens on the screen the pointer last
+  `status` has an `appBar` part. After 2596A `state` lists the favourites, not lines. Roda.Mcp has `roda_appbar`. `appbar open` opens on the screen the pointer last
   rested on.
 - Found and fixed in the live test: Windows taskbar pins read by a 32-bit program name "Program Files (x86)" for
   64-bit programs (Chrome), so a pin's program file is looked for in the other Program Files folder before windows are

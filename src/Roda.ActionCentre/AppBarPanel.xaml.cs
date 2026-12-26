@@ -48,6 +48,7 @@ namespace Roda.ActionCentre
         private bool _slideOpening;
         private System.Drawing.Rectangle _target;
         private readonly PanelSide _side;
+        private readonly Func<PinnedProgram, OpenWindow> _running;
         private const int SlideMs = 170;
 
         private ContextMenu _openMenu;
@@ -64,9 +65,12 @@ namespace Roda.ActionCentre
         public event Action PinChanged;
 
         /// <param name="side">The edge the panel stands on: the left one, or the right one when the sides are swapped.</param>
-        public AppBarPanel(IAppBarOptions options, IAppBarPrograms programs, PanelSide side = PanelSide.Left)
+        /// <param name="running">The window of a program that runs on this desktop (the one used last), or null; a click goes to it
+        /// instead of starting a second copy, as today. Null = a click always starts.</param>
+        public AppBarPanel(IAppBarOptions options, IAppBarPrograms programs, PanelSide side = PanelSide.Left, Func<PinnedProgram, OpenWindow> running = null)
         {
             _side = side;
+            _running = running;
 #if !RODAPE
             // 1878B (6 Dec 2026): see-through at the theme's step, blur behind (SurfaceGlass); the PE build stays solid
             AllowsTransparency = true;
@@ -176,6 +180,13 @@ namespace Roda.ActionCentre
         }
 
         // ---- Actions ----
+
+        private void GoToOrStart(PinnedProgram program)
+        {
+            OpenWindow open = _running?.Invoke(program);
+            if (open != null) OpenWindows.GoTo(open.Handle);
+            else Start(program);
+        }
 
         private void Start(PinnedProgram program)
         {

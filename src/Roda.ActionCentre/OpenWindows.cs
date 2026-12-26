@@ -55,6 +55,25 @@ namespace Roda.ActionCentre
                 .ToList();
         }
 
+        /// <summary>The window of this program on this desktop that was in front most recently, or null when it does not run
+        /// (the program panel's click goes to it, 1817A). With one desktop, or when Windows does not say, every window counts.</summary>
+        public static OpenWindow Running(ShellManager shell, PinnedProgram program)
+        {
+            string key = AppBarLines.KeyOf(program);
+            if (key == null) return null;
+            _watcher ??= new WindowWatcher(shell);
+            List<OpenWindow> all;
+            try { all = _watcher.Read(); }
+            catch { return null; }
+
+            Guid? here = DesktopService.Instance?.Current?.Id;
+            Dictionary<IntPtr, int> order = ZOrder();
+            return all
+                .Where(w => AppBarLines.KeyOf(w) == key && (here == null || w.OnEveryDesktop || w.DesktopId == null || w.DesktopId == here))
+                .OrderBy(w => order.TryGetValue(w.Handle, out int z) ? z : int.MaxValue)
+                .FirstOrDefault();
+        }
+
         /// <summary>Whether every word is in the window's title or its program's name (case ignored).</summary>
         public static bool Matches(OpenWindow w, string[] words)
         {

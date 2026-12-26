@@ -31,12 +31,14 @@ namespace Roda.ActionCentre
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private AppBarPanel _panel;
         private readonly PanelSide _side;
+        private readonly ShellManager _shell;
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
 
         private AppBarHost(IAppBarOptions options, IAppBarPrograms programs, ShellManager shell)
         {
             _options = options;
             _programs = programs;
+            _shell = shell;
             // a file dragged onto a strip opens the app bar there, so it can be dropped to pin it (1820A)
             // the program panel takes the edge the status panel leaves: the left one, or the right one when swapped
             _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Right : PanelSide.Left;
@@ -65,7 +67,7 @@ namespace Roda.ActionCentre
 
         private void Begin()
         {
-            _panel = new AppBarPanel(_options, _programs, _side);
+            _panel = new AppBarPanel(_options, _programs, _side, p => OpenWindows.Running(_shell, p));
             _panel.PinChanged += OnPinChanged;
             _panel.WidthChanged += OnWidthChanged;
             _programs.PinnedChanged += OnProgramsChanged;

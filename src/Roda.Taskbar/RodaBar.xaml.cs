@@ -1013,6 +1013,10 @@ namespace Roda.Taskbar
                 menu.Items.Add(MenuEntry(kept ? "Stop keeping in sight" : "Keep in sight", "IconSight", true,
                     () => { if (kept) Roda.VirtualDesktops.KeepInSight.Stop(); else Roda.VirtualDesktops.KeepInSight.Keep(entry.Handle, GoToKept); }));
             }
+            // 2200A, 2201A: the program panel no longer lists open programs, so its desktop lines are here (the menu bar's front-program menu has the same)
+            var desktopLines = Roda.VirtualDesktops.DesktopMenuLines.Build(entry.Handle, entry.ProgramName);
+            if (desktopLines.Count > 0) menu.Items.Add(new Separator());
+            foreach (object line in desktopLines) menu.Items.Add(line);
 #endif
             menu.Items.Add(new Separator());
             // Roda addition (12 Dec 2026): a new copy as administrator (Windows asks; also Ctrl+Shift+click, 868)

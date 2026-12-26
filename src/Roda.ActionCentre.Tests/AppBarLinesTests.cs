@@ -120,7 +120,7 @@ namespace Roda.ActionCentre.Tests
                 var programs = new Programs { All = new[] { Prog("Excel"), Prog("Notepad"), Prog("Paint") }, Pinned = new[] { Prog("Excel", true) } };
                 var panel = new AppBarPanel(new Options(), programs);
 
-                panel.SearchBox.Text = "pa";
+                panel.SearchBox.Text = "pai";
                 Assert.Equal("Paint", Shown(panel));   // no headings while searching: the hits only
                 panel.SearchBox.Text = "zzz";
                 Assert.Equal("No program matches.", panel.LauncherEmpty.Text);
@@ -154,6 +154,24 @@ namespace Roda.ActionCentre.Tests
                 ((Button)panel.FolderBack.Children[0]).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                 Assert.StartsWith("Folders:", Shown(panel));
                 Assert.Empty(panel.FolderBack.Children);
+                panel.Close();
+            });
+        }
+
+        [Fact]
+        public void A_click_on_a_program_that_runs_goes_to_its_window_and_starts_no_second_copy()
+        {
+            OnPanelThread(() =>
+            {
+                var programs = new Programs { All = new[] { Prog("Excel"), Prog("Paint") } };
+                var asked = new List<string>();
+                var panel = new AppBarPanel(new Options(), programs, PanelSide.Left, p => { asked.Add(p.Name); return p.Name == "Excel" ? new OpenWindow { Handle = IntPtr.Zero } : null; });
+
+                Tile(panel, "Excel").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Tile(panel, "Paint").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+                Assert.Equal(new[] { "Excel", "Paint" }, asked);
+                Assert.Equal(new[] { "Paint" }, programs.Started.Select(p => p.Name));
                 panel.Close();
             });
         }
