@@ -115,7 +115,7 @@ namespace Roda.Settings.Tests
             var accounts = new[] { new OtherUsersShell.Account(Sid + "1001", "ann", @"D:\Accounts\ann"), new OtherUsersShell.Account(Sid + "1002", "bob", @"D:\Accounts\bob"),
                 new OtherUsersShell.Account(Sid + "1003", "cy", @"D:\Accounts\cy"), new OtherUsersShell.Account(Sid + "1004", "ann", @"D:\Other\ann") };
             string script = null;
-            var outcome = OtherUsersShell.Run(Exe, accounts, true, (s, pipe) =>
+            var outcome = OtherUsersShell.Run(Exe, Sid + "1000", accounts, true, (s, pipe) =>
             {
                 script = s;
                 return new[] { "reset\t" + Sid + "1001", "stuck\t" + Sid + "1002", "failed\t" + Sid + "1003\tits registry could not be opened", "none\t" + Sid + "1004", "failed\tS-1-5-21-9-9-9-1\tnot ours" };
@@ -126,12 +126,12 @@ namespace Roda.Settings.Tests
             Assert.Empty(RunPowerShell("$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(), [ref]$null, [ref]$errors); $errors | ForEach-Object { $_.Message }", script));
 
             // an account that gave no answer could not be answered for; answers go by SID, not by folder name
-            var silent = OtherUsersShell.Run(Exe, accounts, true, (s, pipe) => new[] { "reset\t" + Sid + "1001" });
+            var silent = OtherUsersShell.Run(Exe, Sid + "1000", accounts, true, (s, pipe) => new[] { "reset\t" + Sid + "1001" });
             Assert.Equal(new[] { "bob", "cy", "ann" }, silent.Failed);
 
-            Assert.Equal(OtherUsersShell.Status.NotRun, OtherUsersShell.Run(Exe, accounts, true, (s, pipe) => null).Status);   // No at Windows' question
+            Assert.Equal(OtherUsersShell.Status.NotRun, OtherUsersShell.Run(Exe, Sid + "1000", accounts, true, (s, pipe) => null).Status);   // No at Windows' question
             bool called = false;
-            var unasked = OtherUsersShell.Run(Exe, accounts, false, (s, pipe) => { called = true; return Array.Empty<string>(); });
+            var unasked = OtherUsersShell.Run(Exe, Sid + "1000", accounts, false, (s, pipe) => { called = true; return Array.Empty<string>(); });
             if (!OtherUsersShell.IsAdministrator())
             {
                 Assert.False(called);
@@ -167,6 +167,19 @@ namespace Roda.Settings.Tests
                 var found = OtherUsersShell.OtherAccounts(_user, "S-1-5-21-1-2-3-1000");
                 Assert.Equal(new[] { "S-1-5-21-1-2-3-1001" }, found.Select(a => a.Sid));
                 Assert.Equal(Path.GetFileName(folder), found[0].Name);
+
+                // the administrator script's own filter gives the same accounts: not the own SID, no .bak, no system account
+                string listed = AdministratorScript.OnlyWindowsCommands + OtherUsersShell.SidPatternLine + OtherUsersShell.Functions
+                    + $"\n$list = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('{_path}\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList')\n"
+                    + "Get-Accounts $list 'S-1-5-21-1-2-3-1000' | ForEach-Object { [Console]::WriteLine($_.Sid + '|' + $_.Path) }\n";
+                Assert.Equal(found.Select(a => a.Sid + "|" + a.Profile), RunPowerShell(listed));
+
+                // a reset that failed and a hive Windows kept open are both reported: the failure decides
+                var one = new[] { new OtherUsersShell.Account("S-1-5-21-1-2-3-1001", "ann", folder) };
+                var both = OtherUsersShell.Run(Exe, "S-1-5-21-1-2-3-1000", one, true, (s, pipe) => new[] { "failedstuck\tS-1-5-21-1-2-3-1001", "failed\tS-1-5-21-1-2-3-1001" });
+                Assert.Equal(OtherUsersShell.Status.NotAllDone, both.Status);
+                Assert.Equal(new[] { "ann" }, both.Failed);
+                Assert.Equal(new[] { "ann" }, both.Restart);
             }
             finally { Directory.Delete(folder, true); }
         }

@@ -398,13 +398,13 @@ Section "Uninstall"
     ${If} $0 != "0"
       Call un.ReadShellsFile
       ${If} $UnRestart != ""
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Explorer was put back, but Windows kept the registry of these accounts open: $UnRestart$\r$\n$\r$\nRestart this PC before they sign in." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Windows kept the registry of these accounts open after Roda looked at it: $UnRestart$\r$\n$\r$\nRestart this PC before they sign in." /SD IDOK
       ${EndIf}
       ${If} $0 != "3"
         ${If} $0 == "1"
           StrCpy $2 "Roda could not put Explorer back for these accounts: $UnOthers"
         ${ElseIf} $0 == "2"
-          StrCpy $2 "Roda did not look at the other accounts on this PC, because administrator rights were not given: $UnOthers"
+          StrCpy $2 "Roda did not look at the other accounts on this PC, because the step that needs administrator rights did not run (the rights were not given, or it could not start): $UnOthers"
         ${Else}
           StrCpy $2 "Roda could not look at the other accounts on this PC."
         ${EndIf}

@@ -36,6 +36,7 @@ namespace Roda.Common
 
         private const string ProfileListKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
         private const string AccountSidPattern = @"^S-1-(5-21|12-1)(-\d+)+$";
+        internal const string SidPatternLine = "$sidPattern = '" + AccountSidPattern + "'\n";
         private static readonly Regex AccountSid = new(AccountSidPattern);
 
         /// <summary>The accounts with a profile besides <paramref name="ownSid"/>, from the machine's profile list (readable
@@ -64,13 +65,13 @@ namespace Roda.Common
         /// <summary>Puts Explorer back for every account whose Shell names <paramref name="roda"/>. Runs the administrator step,
         /// which Windows asks about when <paramref name="mayAsk"/> and this process is not elevated yet; without
         /// <paramref name="mayAsk"/> a process that is not elevated tries nothing.</summary>
-        public static Outcome Run(string roda, IReadOnlyList<Account> accounts, bool mayAsk, Func<string, string, IEnumerable<string>> step = null)
+        public static Outcome Run(string roda, string ownSid, IReadOnlyList<Account> accounts, bool mayAsk, Func<string, string, IEnumerable<string>> step = null)
         {
             var none = Array.Empty<string>();
             if (accounts.Count == 0) return new Outcome(Status.Done, none, none);
             if (!mayAsk && !IsAdministrator()) return new Outcome(Status.NotRun, accounts.Select(a => a.Name).ToList(), none);
             string pipe = "roda-shells-" + Guid.NewGuid().ToString("N");
-            var answers = (step ?? ElevatedStep)(Script(roda, pipe), pipe);
+            var answers = (step ?? ElevatedStep)(Script(roda, ownSid, pipe), pipe);
             if (answers == null) return new Outcome(Status.NotRun, accounts.Select(a => a.Name).ToList(), none);
 
             var answered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -83,7 +84,7 @@ namespace Roda.Common
                 string name = accounts.First(a => string.Equals(a.Sid, part[1], StringComparison.OrdinalIgnoreCase)).Name;
                 answered.Add(part[1]);
                 if (part[0] == "failed") failed.Add(name);
-                else if (part[0] == "stuck") restart.Add(name);
+                else if (part[0] == "stuck" || part[0] == "failedstuck") restart.Add(name);
             }
             failed.AddRange(accounts.Where(a => !answered.Contains(a.Sid)).Select(a => a.Name));
             return new Outcome(failed.Count == 0 ? Status.Done : Status.NotAllDone, failed, restart);
@@ -91,12 +92,13 @@ namespace Roda.Common
 
         /// <summary>The script that runs with administrator rights. Only the path of the Roda that goes (compared, never run)
         /// and a pipe name go in.</summary>
-        internal static string Script(string roda, string pipe)
+        internal static string Script(string roda, string ownSid, string pipe)
         {
             if (!Regex.IsMatch(pipe, "^roda-shells-[0-9a-f]{32}$")) throw new ArgumentException("not a pipe name: " + pipe);
+            if (!AccountSid.IsMatch(ownSid)) throw new ArgumentException("not an account: " + ownSid);
             if (!Path.IsPathRooted(roda) || roda.Any(char.IsControl)) throw new ArgumentException("not a path: " + roda);
             return AdministratorScript.OnlyWindowsCommands + "\n$ErrorActionPreference = 'Stop'\n"
-                + $"$roda = {AdministratorScript.PsLiteral(roda)}\n$pipe = '{pipe}'\n$sidPattern = '{AccountSidPattern}'\n$profileList = '{ProfileListKey}'\n"
+                + $"$roda = {AdministratorScript.PsLiteral(roda)}\n$pipe = '{pipe}'\n$own = '{ownSid}'\n{SidPatternLine}$profileList = '{ProfileListKey}'\n"
                 + Functions + Main;
         }
 
@@ -141,9 +143,22 @@ function Reset-Account([string]$sid, [string]$profile, [string]$roda) {
         $closed = ($LASTEXITCODE -eq 0)
         if (-not $closed) { Start-Sleep -Milliseconds 300 }
     }
-    if (-not $closed) { return 'stuck' }
+    if (-not $closed) { if ($null -ne $failure) { return 'failedstuck' } else { return 'stuck' } }
     if ($null -ne $failure) { throw $failure }
     return $result
+}
+
+# The accounts to look at: a profile list's accounts with a profile folder, except $own (the account that uninstalls,
+# which the uninstaller has seen to itself; given by the caller, never read here: this may run as another administrator).
+function Get-Accounts($list, [string]$own) {
+    foreach ($sid in $list.GetSubKeyNames()) {
+        if ($sid -notmatch $sidPattern -or $sid -ieq $own) { continue }
+        $one = $list.OpenSubKey($sid)
+        $path = $one.GetValue('ProfileImagePath')
+        $one.Dispose()
+        if (-not $path -or -not [System.IO.Directory]::Exists($path)) { continue }
+        [pscustomobject]@{ Sid = $sid; Path = $path }
+    }
 }
 """;
 
@@ -153,14 +168,13 @@ $client = New-Object System.IO.Pipes.NamedPipeClientStream('.', $pipe, [System.I
 $client.Connect(10000)
 $writer = New-Object System.IO.StreamWriter($client, (New-Object System.Text.UTF8Encoding($false)))
 $list = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($profileList)
-foreach ($sid in $list.GetSubKeyNames()) {
-    if ($sid -notmatch $sidPattern) { continue }
-    $one = $list.OpenSubKey($sid)
-    $path = $one.GetValue('ProfileImagePath')
-    $one.Dispose()
-    if (-not $path -or -not [System.IO.Directory]::Exists($path)) { continue }
-    try { $writer.WriteLine((Reset-Account $sid $path $roda) + "`t" + $sid) }
-    catch { $writer.WriteLine("failed`t" + $sid + "`t" + $_.Exception.Message) }
+foreach ($a in @(Get-Accounts $list $own)) {
+    try {
+        $answer = Reset-Account $a.Sid $a.Path $roda
+        $writer.WriteLine($answer + "`t" + $a.Sid)
+        if ($answer -eq 'failedstuck') { $writer.WriteLine("failed`t" + $a.Sid) }
+    }
+    catch { $writer.WriteLine("failed`t" + $a.Sid + "`t" + $_.Exception.Message) }
     $writer.Flush()
 }
 $writer.Dispose()

@@ -48,7 +48,7 @@ namespace Roda
                 return true;
             }
 
-            var outcome = OtherUsersShell.Run(Path.GetFullPath(roda), accounts, mode == "ask");
+            var outcome = OtherUsersShell.Run(Path.GetFullPath(roda), me.User.Value, accounts, mode == "ask");
             Write(file, outcome.Failed.Select(n => "F" + n).Concat(outcome.Restart.Select(n => "R" + n)));
             exitCode = outcome.Status switch
             {
