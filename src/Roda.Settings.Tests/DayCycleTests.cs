@@ -670,12 +670,14 @@ namespace Roda.Settings.Tests
             }
         }
 
-        [Fact]
-        public async Task A_picture_picked_in_Windows_ends_the_slideshow_and_stays()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task A_picture_picked_in_Windows_ends_the_slideshow_and_stays(bool asShell)
         {
             var windows = new FakeWindows { File = Mine, Named = Mine };
             var settings = new RodaSettings { WheelWallpaper = false, SlideshowFolder = "x" };
-            using var service = windows.Start(settings, asShell: false);
+            using var service = windows.Start(settings, asShell);
             service.Screens = () => 1;
             service.ListPictures = _ => Three;
             service.CanRead = _ => true;

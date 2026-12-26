@@ -230,7 +230,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// <summary>A picture picked in Windows wins over the slideshow, as over the wheel (2039A).</summary>
         private void CheckSlidesPicked()
         {
-            if (DrawsItself()) return;
+            if (DrawsItself() && _settings.DesktopBackgroundType != Settings.SlideshowType) return;   // one desktop's own slideshow (1852A) lies over the picture
             string now = Picture();
             if (IsShown(now) || !IsUsers(now)) return;
             ShellLogger.Info($"WheelWallpaper: a picture was picked in Windows ({now}); the slideshow goes off");

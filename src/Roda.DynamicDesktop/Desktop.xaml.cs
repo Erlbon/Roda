@@ -651,7 +651,8 @@ namespace Roda.DynamicDesktop
             int width = 0;
             if (scaled)
             {
-                var frame = BitmapDecoder.Create(uri, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+                using var file = File.OpenRead(uri.LocalPath);   // given the uri itself, the decoder keeps the file open until it is collected
+                var frame = BitmapDecoder.Create(file, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
                 width = WallpaperDecode.Width(frame.PixelWidth, frame.PixelHeight, area.Width, area.Height, scaled);
             }
 

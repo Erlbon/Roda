@@ -1071,6 +1071,11 @@
                          SettingsWheelPanel.cs. -->
                     <StackPanel Name="pnlWheel"
                                 Orientation="Vertical" />
+                    <Button HorizontalAlignment="Left"
+                            Margin="5,12,5,5"
+                            Padding="10,2"
+                            Click="btnDesktopSettings_Click"
+                            Content="{Binding Path=(l10n:DisplayString.sDesktop_Personalize)}" />
                 </StackPanel>
             </TabItem>
 

@@ -1136,6 +1136,9 @@ namespace Roda
             _commandService.InvokeCommand("OpenLocationInWindow", ("Path", RodaApplication.LogsFolder));
         }
 
+        // 1850B: the desktop's right-click opens the Wallpaper page; the Desktop page is one click further
+        private void btnDesktopSettings_Click(object sender, RoutedEventArgs e) => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "desktop"));
+
         #region Desktop Background
         private void loadDesktopBackgroundSettings()
         {
