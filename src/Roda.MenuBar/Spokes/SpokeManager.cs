@@ -264,7 +264,8 @@ namespace Roda.MenuBar.Spokes
                 if (text == null) return new PartLookup { Error = error };
                 (fits, newerRodaFits) = SpokeList.FitsRelease(text, RodaVersion);
             }
-            var small = part.Shared == null || Find(SpokeList.DotNetId) == null ? null : release.Find(part.Shared);
+            var small = part.Shared != null && Find(SpokeList.DotNetId) is PartEntry net && SpokeRecords.MayShare(part, IsThere(net), AppContext.BaseDirectory)
+                ? release.Find(part.Shared) : null;
             ShellLogger.Info($"Spokes: {part.Id}: {release.Repository} {release.Tag}, file {(small ?? file)?.Name ?? "none"}{(fits ? "" : ", does not fit this Roda")}");
             return new PartLookup { Release = release, File = small ?? file, FullFile = small == null ? null : file, Fits = fits, NewerRodaFits = newerRodaFits };
         }
