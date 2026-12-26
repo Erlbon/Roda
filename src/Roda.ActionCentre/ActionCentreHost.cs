@@ -214,6 +214,7 @@ namespace Roda.ActionCentre
             _panel.CommandRequested += id => _runCommand?.Invoke(id);
             _panel.PinChanged += OnPinChanged;
             _panel.MouseEnter += (s, e) => StartEdgeCheck();
+            _panel.Closed += (s, e) => { _slowTimer.Stop(); _edgeTimer.Stop(); };   // when Roda ends its windows close before End: one more tick would show a closed window
             Center.ToastRequested += OnToast;
             BuildStrips();
             _panel.Rest(Target());
