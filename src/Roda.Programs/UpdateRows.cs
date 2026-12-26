@@ -86,7 +86,7 @@ namespace Roda.Programs
             }
             ImageSource icon = null;
             if (file != null)
-                icon = await IconWork.Shared.Run(IconWork.KindOf(file), () => Frozen(IconImageConverter.GetImageFromHIcon(IconHelper.GetIconByFilename(file, IconSize.Large), false))).ConfigureAwait(false);
+                icon = await IconWork.Shared.Run(IconWork.KindOf(file), () => Frozen(IconImageConverter.GetImageFromHIcon(ShellIcons.ForFile(file, IconSize.Large), false))).ConfigureAwait(false);
             if (icon == null && program != null)
                 icon = await IconWork.Shared.Run(program.IconKind, () => Frozen(program.GetIconImageSource(IconSize.Large, false))).ConfigureAwait(false);
             try { return icon ?? Frozen(IconImageConverter.GetDefaultIcon()); }
