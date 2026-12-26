@@ -125,9 +125,14 @@ namespace Roda.FeatureDesktops
             if (!IsWindow(h) || _cannotMove.Contains(h)) return;
             string on = MonitorIdOf(Native.ScreenOf(h).Device);
             if (!string.Equals(on, featureMonitor, StringComparison.OrdinalIgnoreCase) || _set.ForMonitor(on) == null) return;
+            CannotMove(h, _set.ForMonitor(on));
+        }
+
+        private void CannotMove(IntPtr h, FeatureDesktop room)
+        {
             string title = WinApi.Title(h);
             if (string.IsNullOrWhiteSpace(title)) title = "A window";
-            _cannotMove.Add(h, title, FeatureKinds.DisplayName(_set.ForMonitor(on).Kind), Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(h)) == true);
+            _cannotMove.Add(h, title, FeatureKinds.DisplayName(room.Kind), Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(h)) == true);
         }
 
         /// <summary>Brings the notes in the status panel up to date. The safety scan calls it once at its end, so many windows

@@ -89,7 +89,7 @@ namespace Roda
                     if (host.Make(screen, Arg(args, "kind", "ai")) == null)
                         throw new ControlException(host.WhyNot(host.PageScreens().FirstOrDefault(p => p.DeviceName == screen)?.MonitorId) ?? "That screen is not there");
                     break;
-                case "stop": host.Unmake(Desktop().MonitorId); break;
+                case "stop": host.Unmake(Desktop()); break;
                 case "layout":
                     host.SetLayout(Desktop(), Enum.TryParse(Arg(args, "name", ""), true, out Roda.FeatureDesktops.FeatureLayout l) ? l : throw new ControlException("name is front, grid or largewithstrip"));
                     break;

@@ -328,6 +328,49 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void With_one_screen_a_desktop_can_be_a_room_and_only_while_it_is_shown() // 2353A
+        {
+            Guid second = Guid.NewGuid();
+            string[] one = { "MON-A" };
+            var set = new FeatureDesktopSet();
+            FeatureDesktop room = set.MakeOnDesktop(second, "MON-A", FeatureKinds.Media);
+            WindowVerdict Opening(string program) => WindowRule.Decide(new WindowFacts { ProgramPath = program, MonitorId = "MON-A" }, WindowEvent.Opened,
+                set.Present(one).ToList(), Programs, WindowRule.FreeMonitor(one, set.Present(one).ToList(), "MON-A")).Verdict;
+
+            Assert.Null(set.ForMonitor("MON-A"));   // the first desktop is shown
+            Assert.Equal(WindowVerdict.Stay, Opening("notepad.exe"));
+
+            set.ShownDesktop = second;
+            Assert.Same(room, set.ForMonitor("MON-A"));
+            Assert.Equal(WindowVerdict.ToOrdinaryDesktop, Opening("notepad.exe"));
+            Assert.Equal(WindowVerdict.Stay, Opening("Spotify.exe"));
+
+            set.ShownDesktop = Guid.NewGuid();
+            Assert.Empty(set.Present(one));
+        }
+
+        [Fact]
+        public void Rooms_on_desktops_are_kept_with_their_desktop_and_never_take_the_main_screen() // 2353A
+        {
+            Guid second = Guid.NewGuid(), third = Guid.NewGuid();
+            var set = new FeatureDesktopSet();
+            set.Make("MON-B", "Side", FeatureKinds.Web, new[] { "MON-A", "MON-B" }, "MON-A");
+            set.MakeOnDesktop(second, "MON-A", FeatureKinds.Games);
+            set.MakeOnDesktop(third, "MON-A", FeatureKinds.Media);
+            Assert.Null(set.MakeOnDesktop(second, "MON-A", FeatureKinds.Data));
+
+            string text = set.ToText();
+            Assert.DoesNotContain("MON-A", text);   // an older Roda would make a room of the whole main screen
+            FeatureDesktopSet again = FeatureDesktopSet.FromText(text);
+            again.MainScreenIs("MON-C");
+            Assert.Equal(new[] { FeatureKinds.Web, FeatureKinds.Games, FeatureKinds.Media }, again.Desktops.Select(d => d.Kind));
+            Assert.Null(again.ForMonitor("MON-C"));
+            again.ShownDesktop = third;
+            Assert.Equal(FeatureKinds.Media, again.ForMonitor("MON-C").Kind);
+            Assert.Equal(FeatureKinds.Web, again.ForMonitor("MON-B").Kind);
+        }
+
+        [Fact]
         public void A_stranger_dragged_there_goes_back_to_where_the_drag_began() // 1963B
         {
             WindowDecision d = D(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" }, WindowEvent.Moved, "MON-C");

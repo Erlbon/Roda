@@ -347,6 +347,8 @@ namespace Roda.MenuBarExtensions
                 Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
                 Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
                 Roda.ActionCentre.ScreenRoles.FillRooms = host.FillRooms;
+                Roda.ActionCentre.ScreenRoles.DesktopRoom = host.DesktopRoom;
+                Roda.ActionCentre.ScreenRoles.FillDesktopRooms = host.FillDesktopRooms;
                 Roda.ActionCentre.ScreenRoles.Screens = host.ScreenList;
                 Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
                 // Roda addition (7 Dec 2026, 2165A-2169A): the Settings page, and the desktop's right-click
@@ -407,6 +409,8 @@ namespace Roda.MenuBarExtensions
             Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
             Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
             Roda.ActionCentre.ScreenRoles.FillRooms = null;
+            Roda.ActionCentre.ScreenRoles.DesktopRoom = null;
+            Roda.ActionCentre.ScreenRoles.FillDesktopRooms = null;
             Roda.ActionCentre.ScreenRoles.Screens = null;
             Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
             Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = null;
