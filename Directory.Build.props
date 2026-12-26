@@ -21,5 +21,7 @@
        name. Set here, not in code, because WPF reads it once, when it is first asked about an element. -->
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="Switch.System.Windows.Controls.ItemsControlDoesNotSupportAutomation" Value="true" />
+    <!-- .NET's idle worker threads go to sleep at once. By default each wake is followed by a run of short waits, which was most of an idle Roda's thread switches (2698A) -->
+    <RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.UnfairSemaphoreSpinLimit" Value="0" />
   </ItemGroup>
 </Project>

@@ -14,6 +14,7 @@ namespace Roda.Common
     {
         private static readonly uint Question = RegisterWindowMessageW("Roda.StillThere");
         private static EventWaitHandle _answer;
+        private const string WindowTitle = "Roda still there";
         private static HwndSource _window;
 
         private static string AnswerName(int pid) => @"Local\Roda.StillThere." + pid;
@@ -24,7 +25,7 @@ namespace Roda.Common
             _answer = NewAnswer();
             // a window of its own, so that the loops of message boxes and menus deliver the question too; top-level
             // and never shown, as the watchdog only finds top-level windows
-            _window = new HwndSource(new HwndSourceParameters("Roda still there") { WindowStyle = 0, Width = 0, Height = 0 });
+            _window = new HwndSource(new HwndSourceParameters(WindowTitle) { WindowStyle = 0, Width = 0, Height = 0 });
             _window.AddHook((IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled) =>
             {
                 if ((uint)message == Question) _answer?.Set();
@@ -68,7 +69,7 @@ namespace Roda.Common
                 {
                     GetWindowThreadProcessId(hWnd, out uint owner);
                     if (owner != (uint)pid) return true;
-                    if (answer != null) PostMessageW(hWnd, Question, IntPtr.Zero, IntPtr.Zero);
+                    if (answer != null && TitleOf(hWnd) == WindowTitle) PostMessageW(hWnd, Question, IntPtr.Zero, IntPtr.Zero);   // no other window answers it
                     if (SendMessageTimeoutW(hWnd, WM_NULL, IntPtr.Zero, IntPtr.Zero, SMTO_BLOCK_ABORTIFHUNG, (uint)timeoutMs, out _) != IntPtr.Zero) return true;
                     var name = new StringBuilder(256);
                     GetClassNameW(hWnd, name, name.Capacity);
@@ -83,6 +84,13 @@ namespace Roda.Common
             }
         }
 
+        private static string TitleOf(IntPtr hWnd)
+        {
+            var title = new StringBuilder(64);
+            GetWindowTextW(hWnd, title, title.Capacity);
+            return title.ToString();
+        }
+
         private const uint WM_NULL = 0;
         private const uint SMTO_BLOCK_ABORTIFHUNG = 0x0001 | 0x0002;
 
@@ -91,6 +99,7 @@ namespace Roda.Common
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr hWnd, StringBuilder name, int max);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(IntPtr hWnd, StringBuilder text, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern uint RegisterWindowMessageW(string name);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
