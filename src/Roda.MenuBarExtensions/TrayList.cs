@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Media;
 using ManagedShell.WindowsTray;
 using Roda.ActionCentre;
 using Roda.Common;
@@ -92,8 +93,7 @@ namespace Roda.MenuBarExtensions
                 Margin = new Thickness(4, 2, 4, 2);
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                for (int c = 0; c < 4; c++) ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
                 name.SetBinding(TextBlock.TextProperty, new Binding(nameof(NotifyIcon.Title)));
                 name.SetResourceReference(TextBlock.ForegroundProperty, "SearchTitleText");
@@ -101,8 +101,9 @@ namespace Roda.MenuBarExtensions
                 _room.ToolTip = "The room whose bar shows this icon";
                 _room.Items.Add(new ComboBoxItem { Content = "Main tray", Tag = "" });
                 foreach (string kind in FeatureDesktopHost.AllKinds.Where(FeatureDesktopHost.IsBuilt)) _room.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(kind), Tag = kind });
-                SetColumn(name, 1); SetColumn(_room, 2); SetColumn(_tick, 3);
-                Children.Add(_icon); Children.Add(name); Children.Add(_room); Children.Add(_tick);
+                Button up = StepButton("Move up", "M6,19 L24,7 L42,19", -1), down = StepButton("Move down", "M6,7 L24,19 L42,7", 1);
+                SetColumn(name, 1); SetColumn(up, 2); SetColumn(down, 3); SetColumn(_room, 4); SetColumn(_tick, 5);
+                Children.Add(_icon); Children.Add(name); Children.Add(up); Children.Add(down); Children.Add(_room); Children.Add(_tick);
 
                 DataContextChanged += (s, e) => Load();
                 _room.SelectionChanged += (s, e) => { if (!_loading) SaveRoom(); };
@@ -112,6 +113,19 @@ namespace Roda.MenuBarExtensions
             }
 
             private NotifyIcon Icon => DataContext as NotifyIcon;
+
+            /// <summary>874: the button for the keyboard and for a drag that is not wanted, one place up or down in this list.</summary>
+            private Button StepButton(string name, string chevron, int by)
+            {
+                var line = new System.Windows.Shapes.Path { Data = Geometry.Parse(chevron), StrokeThickness = 3, StrokeStartLineCap = PenLineCap.Round,
+                                                            StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Stretch = Stretch.Uniform, Width = 12, Height = 8 };
+                line.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarText");
+                var button = new Button { Content = line, Width = 22, Height = 22, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = name };
+                button.SetResourceReference(StyleProperty, "RodaIconButton");
+                System.Windows.Automation.AutomationProperties.SetName(button, Roda.Common.Localization.AutoTranslate.Text(name));
+                button.Click += (s, e) => { if (Icon != null) TrayOrder.Current?.Step(Icon, by); };
+                return button;
+            }
 
             private void Load()
             {

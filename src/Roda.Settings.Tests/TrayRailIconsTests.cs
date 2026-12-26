@@ -1,4 +1,5 @@
 // Roda addition (17 Dec 2026, card 3707A): which program icons sit on the rail, the rest being in the tray list.
+using System.Linq;
 using Roda.Common;
 using Xunit;
 
@@ -60,6 +61,25 @@ namespace Roda.Settings.Tests
             Assert.Equal("", TrayRoomIcons.RoomOf(list, "c.exe"));     // chosen: the main tray
             Assert.Null(TrayRoomIcons.RoomOf(list, "d.exe"));          // never chosen
             Assert.Equal("data", TrayRoomIcons.RoomOf(list, "a=b.exe"));
+        }
+
+        [Fact]
+        public void IconsStandInTheOrderTheyWereGivenNewOnesAfterThemAndTwoOfOneProgramKeepTheirOrder()
+        {
+            string[] running = { "new.exe", "b.exe", "a.exe", "b.exe", "c.exe" };
+            string[] shown = TrayIconOrder.Arrange(running, "a.exe|b.exe|b.exe|c.exe").Select(i => i + ":" + running[i]).ToArray();
+            Assert.Equal(new[] { "2:a.exe", "1:b.exe", "3:b.exe", "4:c.exe", "0:new.exe" }, shown);
+            Assert.Equal(new[] { 0, 1, 2, 3, 4 }, TrayIconOrder.Arrange(running, ""));   // nothing given: as they came
+        }
+
+        [Fact]
+        public void AProgramThatIsNotRunningKeepsItsPlaceWhenOthersAreMoved()
+        {
+            string saved = "a.exe|gone.exe|b.exe|c.exe";
+            string moved = TrayIconOrder.With(saved, new[] { "c.exe", "a.exe", "b.exe" });
+            Assert.Equal("c.exe|a.exe|gone.exe|b.exe", moved);   // it stays after the icon that stood before it
+            Assert.Equal("gone.exe|a.exe", TrayIconOrder.With("gone.exe", new[] { "a.exe" }));
+            Assert.Equal(new[] { 1, 0 }, TrayIconOrder.Arrange(new[] { "gone.exe", "a.exe" }, "a.exe|gone.exe"));   // and is back in place when it starts again
         }
 
         [Fact]

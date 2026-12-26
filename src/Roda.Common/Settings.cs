@@ -676,6 +676,14 @@ namespace Roda.Common
             set => Set(ref _trayRailOff, value ?? "");
         }
 
+        // 874: the order the person gave the program icons by dragging them, see TrayIconOrder. Empty = the order they arrive in.
+        private string _trayIconOrder = "";
+        public string TrayIconOrder
+        {
+            get => _trayIconOrder;
+            set => Set(ref _trayIconOrder, value ?? "");
+        }
+
         private bool _actionCentreFullAlert;
         public bool ActionCentreFullAlert
         {
