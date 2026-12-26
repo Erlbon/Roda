@@ -102,8 +102,11 @@ namespace Roda.FeatureDesktops
             // a program the user just started gets the keyboard a moment after its window shows: then Roda goes along with it
             if (!_leaving.Add(hwnd)) return;
             var soon = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
+            int waits = 0;
             soon.Tick += (s, e) =>
             {
+                // Windows says only some time after a window shows which desktop it is on
+                if (IsTopWindow(hwnd) && DesktopService.Instance.DesktopOf(hwnd) == null && ++waits < 8) return;
                 soon.Stop();
                 _leaving.Remove(hwnd);
                 if (IsTopWindow(hwnd) && CanLeaveDesktop(hwnd)) LeaveDesktop(hwnd, follow: Native.GetForegroundWindow() == hwnd);

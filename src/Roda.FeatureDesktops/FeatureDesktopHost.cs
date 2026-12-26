@@ -891,7 +891,7 @@ namespace Roda.FeatureDesktops
             string free = WindowRule.FreeMonitor(Screens().Select(s => s.MonitorId), present, _lastWorkedMonitor);
             WindowDecision d = WindowRule.Decide(facts, what, present, _programs, free, dragStart);
             if (d.Verdict == WindowVerdict.ToLastScreen && Native.IsIconic(hwnd)) return;   // moving it would bring it up: the safety scan moves it once it is
-            if (d.Verdict == WindowVerdict.ToOrdinaryDesktop && !CanLeaveDesktop(hwnd)) return;
+            if (d.Verdict == WindowVerdict.ToOrdinaryDesktop && what != WindowEvent.Opened && !CanLeaveDesktop(hwnd)) return;   // a new window is asked a moment later
             if (what == WindowEvent.Opened || d.Verdict != WindowVerdict.Stay)
                 ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + " (app id " + (facts.AppId ?? "none") + "): " +
                     "kind=" + (WindowRule.ProgramOf(facts, _programs)?.Kind ?? "none") + ", " + d.Verdict +
@@ -946,13 +946,15 @@ namespace Roda.FeatureDesktops
             if (!IsTopWindow(hwnd)) return null;
             string path = Native.ProgramPath(hwnd, out uint pid);
             IntPtr owner = Native.GetWindow(hwnd, Native.GW_OWNER);
+            uint ownerPid = 0;
+            string ownerPath = owner != IntPtr.Zero ? Native.ProgramPath(owner, out ownerPid) : null;
             return new WindowFacts
             {
                 ProgramPath = path,
                 AppId = pid == (uint)Environment.ProcessId ? null : WinApi.WindowAppId(hwnd) ?? WinApi.ProcessAppId(pid),
-                IsRodaWindow = pid == (uint)Environment.ProcessId,
+                IsRodaWindow = pid == (uint)Environment.ProcessId || ownerPid == (uint)Environment.ProcessId,   // a game in the library's tabs is the library's
                 MonitorId = MonitorIdOf(Native.ScreenOf(hwnd).Device),
-                OwnerProgramPath = owner != IntPtr.Zero ? Native.ProgramPath(owner, out _) : null,
+                OwnerProgramPath = ownerPath,
 #if !RODAPE
                 SessionKind = owner == IntPtr.Zero ? SessionKindOf(hwnd) : null,
 #endif
