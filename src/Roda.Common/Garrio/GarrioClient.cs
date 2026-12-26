@@ -438,7 +438,7 @@ namespace Roda.Common.Garrio
             return false;
         }
 
-        /// <summary>Ends this client. The engine keeps running (3110B): only "Stop Garrio" (the quit command) or logoff ends it.</summary>
+        /// <summary>Ends this client. The engine keeps running (3110B): only the quit command or logoff ends it.</summary>
         public void Dispose()
         {
             if (_disposed) return;
