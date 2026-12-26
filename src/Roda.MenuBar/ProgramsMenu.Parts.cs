@@ -148,28 +148,29 @@ namespace Roda.MenuBar
             RebuildGroups();
         }
 
-        private static double TopWidthFor(int columns) => Math.Max(3, columns) * ColumnWidth;
+        /// <summary>The room the strip on top has over so many columns: that of three at least, but never more than the menu gets on its screen.</summary>
+        internal static double TopWidthFor(int columns, double widest) => Math.Min(Math.Max(3, columns) * ColumnWidth, widest);
 
         /// <summary>4320A: the strip's own icons and Most used fit side by side.</summary>
-        private static bool OnOneLine(int tiles, int used, int columns) =>
-            tiles > 0 && used > 0 && (tiles + used) * TileWidth + UsedGap <= TopWidthFor(columns) - 26;
+        internal static bool OnOneLine(int tiles, int used, double width) =>
+            tiles > 0 && used > 0 && (tiles + used) * TileWidth + UsedGap <= width - 26;
 
-        /// <summary>The height of the strip on top of a menu so many columns wide.</summary>
-        private static double TopHeightFor(int tiles, int used, int columns, bool editing)
+        /// <summary>The height of a strip on top with so much room.</summary>
+        internal static double TopHeightFor(int tiles, int used, double width, bool editing)
         {
             if (tiles + used == 0) return 0;
-            int perRow = Math.Max(1, (int)((TopWidthFor(columns) - 26) / TileWidth));
+            int perRow = Math.Max(1, (int)((width - 26) / TileWidth));
             double rows = Math.Ceiling(tiles / (double)perRow);
-            if (used > 0 && !OnOneLine(tiles, used, columns)) rows++;   // at most six, so never more than one row
+            if (used > 0 && !OnOneLine(tiles, used, width)) rows++;   // at most six, so never more than one row
             return rows * TileHeight + 14 + (used > 0 ? UsedHeading : 0) + (editing ? 20 : 0);
         }
 
-        private void ShowTop(int columns, bool searching)
+        private void ShowTop(double width, bool searching)
         {
             int count = _top.Count + (_editing && !IsPE ? 1 : 0);
             topPanel.Visibility = count + _used.Count > 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
-            topPanel.Width = TopWidthFor(columns) - 8;
-            topGroups.Orientation = OnOneLine(count, _used.Count, columns) ? Orientation.Horizontal : Orientation.Vertical;
+            topPanel.Width = width - 8;
+            topGroups.Orientation = OnOneLine(count, _used.Count, width) ? Orientation.Horizontal : Orientation.Vertical;
             usedPanel.Visibility = _used.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             txtTopHint.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
             txtTopHint.Text = _adding
@@ -224,7 +225,7 @@ namespace Roda.MenuBar
             }
         }
 
-        private void ShowLeftOut(int columns)
+        private void ShowLeftOut(double width)
         {
             leftOutPanel.Visibility = Visibility.Collapsed;
 #if !RODAPE
@@ -247,7 +248,7 @@ namespace Roda.MenuBar
             // what may be missed first; uninstallers and help files last
             string last = ReasonText(ProgramFilter.Helper);
             leftOutList.ItemsSource = lines.OrderBy(l => l.Reason == last).ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            leftOutPanel.Width = TopWidthFor(columns) - 8;
+            leftOutPanel.Width = width - 8;
             leftOutPanel.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 #endif
         }
@@ -303,7 +304,8 @@ namespace Roda.MenuBar
             // mode they stay where they are, greyed
             bool editing = _editing;
             bool searching = !string.IsNullOrEmpty(txtSearch.Text);
-            int maxColumns = Math.Max(1, (int)((WorkWidth() - 40) / ColumnWidth));
+            double widest = WorkWidth() - 40;
+            int maxColumns = Math.Max(1, (int)(widest / ColumnWidth));
 
             // each program is shown once: on top, or in its category; what is not a program of its own is left out, also in
             // edit mode (which lists it at the end)
@@ -330,17 +332,17 @@ namespace Roda.MenuBar
             int guess = maxColumns;
             for (int round = 0; round < 2; round++)
             {
-                _topHeight = TopHeightFor(tiles, _used.Count, guess, editing);
+                _topHeight = TopHeightFor(tiles, _used.Count, TopWidthFor(guess, widest), editing);
                 SetMaxHeight();
                 double room = programsScroller.MaxHeight - 8;
                 columns = list != null ? ListColumns(list, room, maxColumns) : CategoryColumns(sections, room, maxColumns);
                 guess = Math.Max(1, columns.Count);
             }
-            _topHeight = TopHeightFor(tiles, _used.Count, guess, editing);
+            _topHeight = TopHeightFor(tiles, _used.Count, TopWidthFor(guess, widest), editing);
             SetMaxHeight();
 
-            ShowTop(columns.Count, searching);
-            ShowLeftOut(columns.Count);
+            ShowTop(TopWidthFor(guess, widest), searching);
+            ShowLeftOut(TopWidthFor(guess, widest));
             ShowView();
 
             var from = new List<object> { editing };
