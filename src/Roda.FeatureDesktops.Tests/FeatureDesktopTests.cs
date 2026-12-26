@@ -568,5 +568,38 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(-1900, back.Windows[0].Left);
             Assert.Null(FoldedScreens.Parse(""));
         }
+
+        /// <summary>Netflix and NRK TV stood on their heads in the Media room (test VM, 26 Dec 2026).</summary>
+        [Theory]
+        [InlineData(2)]    // from the bottom up
+        [InlineData(-2)]   // from the top down
+        public void An_icon_is_the_right_way_up_whichever_way_Windows_stores_its_rows(int height)
+        {
+            var header = new BitmapHeader { Size = 40, Width = 1, Height = height, Planes = 1, BitCount = 32 };
+            IntPtr bitmap = CreateDIBSection(IntPtr.Zero, ref header, 0, out IntPtr bits, IntPtr.Zero, 0);
+            try
+            {
+                const int red = unchecked((int)0xFFFF0000), blue = unchecked((int)0xFF0000FF);
+                System.Runtime.InteropServices.Marshal.WriteInt32(bits, 0, height > 0 ? blue : red);   // red is the top row of the picture
+                System.Runtime.InteropServices.Marshal.WriteInt32(bits, 4, height > 0 ? red : blue);
+
+                var rows = new int[2];
+                ProgramFinder.WithAlpha(bitmap).CopyPixels(rows, 4, 0);
+                Assert.Equal(new[] { red, blue }, rows);
+            }
+            finally { DeleteObject(bitmap); }
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct BitmapHeader
+        {
+            public int Size, Width, Height;
+            public short Planes, BitCount;
+            public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
+        }
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapHeader header, int usage, out IntPtr bits, IntPtr section, int offset);
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
     }
 }
