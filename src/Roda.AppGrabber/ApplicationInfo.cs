@@ -446,11 +446,11 @@ namespace Roda.AppGrabber
                 return storeApp.GetIconImageSource(size);
             }
 
-            IntPtr hIcon = IconHelper.GetIconByFilename(Path, size);
+            IntPtr hIcon = ShellIcons.ForFile(Path, size);
             if (hIcon == IntPtr.Zero && Path.EndsWith(".lnk") && !string.IsNullOrEmpty(Target))
             {
                 // Retry with target if this is a shortcut
-                hIcon = IconHelper.GetIconByFilename(Target, size);
+                hIcon = ShellIcons.ForFile(Target, size);
             }
 
             return IconImageConverter.GetImageFromHIcon(hIcon, returnDefault);
