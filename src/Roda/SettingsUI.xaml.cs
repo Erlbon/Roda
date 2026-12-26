@@ -424,6 +424,7 @@ namespace Roda
             }
 
 #if RODAPE
+            TabDeveloper.Visibility = Visibility.Collapsed;              // 1806B / 3915A: never in RodaPE (it runs as SYSTEM)
             chkEnableDeveloperTools.Visibility = Visibility.Collapsed;   // 1806B: never in RodaPE (it runs as SYSTEM)
             chkKeepDeveloperChannelOn.Visibility = Visibility.Collapsed;
             chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)

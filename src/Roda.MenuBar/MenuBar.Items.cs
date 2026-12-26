@@ -160,11 +160,11 @@ namespace Roda.MenuBar
             ("Tools", new[] { "", "ShowRunDialog", "StartTaskManager" }),
             ("This PC", new[] { "Restart", "ShutDown" }),
 #else
-            // 3022B as changed (13 Dec 2026): under the Roda card, in two columns; Check for updates, Spokes, Windows
-            // Settings and Control Panel left the menu; Check this PC came with 2503C (the card says when an update is ready, 3024A)
+            // 3910A, 3911A, 3913A (26 Dec 2026): full-width header card across both columns; system-menu Tools holds
+            // PC/OS helpers only (apps like Change board, SoMe and Quaero live in Programs/rooms).
             ("This PC", new[] { "Lock", "Sleep", "Hibernate", "SwitchUser", "LogOff", "Restart", "ShutDown" }),
-            ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "OpenChangeBoard", "ExitRoda" }),
-            ("Tools", new[] { "", "FindDuplicates", "CheckThisPc", "OpenStartupList", "OpenSoMe", "OpenQuaero", "ShowRunDialog", "StartTaskManager" }),
+            ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "ExitRoda" }),
+            ("Tools", new[] { "", "FindDuplicates", "CheckThisPc", "OpenStartupList", "ShowRunDialog", "StartTaskManager" }),
 #endif
         };
 
@@ -200,18 +200,18 @@ namespace Roda.MenuBar
             }
         }
 
-        /// <summary>A few words on what a less obvious entry does.</summary>
+        /// <summary>A few words on what a less obvious entry does (shown as a tooltip, never in the shortcut slot).</summary>
         private static string RodaMenuHint(string id)
         {
             switch (id)
             {
                 case "ShowWhatIsWhere": return AutoTranslate.Text("Tour of the screen");
-                case "OpenChangeBoard": return AutoTranslate.Text("Cards for a project's changes");
+                case "OpenChangeBoard": return AutoTranslate.Text("Track planned changes");
                 case "FindDuplicates": return AutoTranslate.Text("Copies, empty folders, broken files");
-                case "CheckThisPc": return AutoTranslate.Text("Run Vigil checks");
+                case "CheckThisPc": return AutoTranslate.Text("Run health checks on this PC");
                 case "OpenStartupList": return AutoTranslate.Text("What starts by itself");
-                case "OpenSoMe": return AutoTranslate.Text("Chat with the Garrio engine");
-                case "OpenQuaero": return AutoTranslate.Text("SQL on CSV files");
+                case "OpenSoMe": return AutoTranslate.Text("Messages and chat");
+                case "OpenQuaero": return AutoTranslate.Text("View and query CSV tables");
                 case "ShowRunDialog": return AutoTranslate.Text("Start by name");
                 case "StartTaskManager": return AutoTranslate.Text("See what's running");
                 default: return null;
@@ -233,49 +233,103 @@ namespace Roda.MenuBar
                 item.Icon = icon;
             }
             string hint = RodaMenuHint(id);
-            if (hint != null) item.InputGestureText = hint;
+            if (hint != null) item.ToolTip = hint;
             return item;
         }
 
 #if !RODAPE
-        /// <summary>3022B as changed (13 Dec 2026): the card across the top of the Roda menu, Roda's mark, its version and
-        /// how it runs on this PC; under it, only while an update is ready, the line that opens Updates (3024A).</summary>
+        /// <summary>3910A &amp; 3913A (26 Dec 2026): full-width header card across both columns showing Roda's version,
+        /// live update status, and a one-click Check now / Update button (revisiting 3022B).</summary>
         private void AddRodaCard()
         {
+            var spokes = Spokes.SpokeManager.Instance;
+            int partsReady = spokes.UpdatesReady().Count;
+            string ready = RodaCardText.Ready(spokes.RodaReady, partsReady);
+
+            string statusText;
+            bool hasUpdate = ready != null;
+            if (hasUpdate)
+                statusText = ready;
+            else if (!string.IsNullOrEmpty(Spokes.SpokeManager.LastUpdateError))
+                statusText = AutoTranslate.Text("Could not check for updates");
+            else if (Spokes.SpokeManager.LastCheckedAt is DateTime checkedAt)
+                statusText = string.Format(AutoTranslate.Text("Up to date · checked {0}"), checkedAt.ToString("HH:mm"));
+            else
+                statusText = AutoTranslate.Text("Not checked yet");
+
             var wheel = new WheelMark();
             wheel.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");
             wheel.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");
-            var name = new TextBlock { Text = string.Format("Roda {0}", Spokes.SpokeManager.Instance.RodaVersion), FontSize = 17, FontWeight = FontWeights.SemiBold };
-            var about = new TextBlock
+
+            var name = new TextBlock
             {
-                Text = RodaCardText.Line(RodaSince, DateTime.Today, WindowsName.Value, ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell),
-                FontSize = 13, Opacity = 0.75,
+                Text = string.Format("Roda {0}", spokes.RodaVersion),
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
             };
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Children = { name, about } };
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 8, 6), Children = { new Viewbox { Width = 34, Height = 34, Child = wheel }, words } };
-            var card = new MenuItem { Header = row, StaysOpenOnClick = true, Focusable = false, IsHitTestVisible = false };
-            MenuBoxes.SetLead(card, true);   // 16 Dec 2026: the card heads the left column, This PC under it; Roda and Tools stand right
+            var status = new TextBlock
+            {
+                Text = statusText,
+                FontSize = 12,
+                Opacity = hasUpdate ? 1.0 : 0.78,
+            };
+            if (hasUpdate)
+                status.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+
+            var words = new StackPanel
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(12, 0, 12, 0),
+                Children = { name, status },
+            };
+
+            var action = new Button
+            {
+                Content = DisplayString.Translate(hasUpdate ? "Update..." : "Check now"),
+                Padding = new Thickness(10, 3, 10, 3),
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = Cursors.Hand,
+            };
+            action.Click += async (s, e) =>
+            {
+                e.Handled = true;
+                RodaMenu.IsSubmenuOpen = false;
+                if (hasUpdate)
+                {
+                    if (Spokes.SpokeManager.ShowUpdater != null) Spokes.SpokeManager.ShowUpdater();
+                    else _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "updates"));
+                }
+                else if (Spokes.SpokeManager.CheckForUpdates != null)
+                {
+                    status.Text = AutoTranslate.Text("Checking...");
+                    await Spokes.SpokeManager.CheckForUpdates();
+                    if (Spokes.SpokeManager.Instance.RodaReady != null || Spokes.SpokeManager.Instance.UpdatesReady().Count > 0)
+                        Spokes.SpokeManager.ShowUpdater?.Invoke();
+                }
+                else
+                {
+                    _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "updates"));
+                }
+            };
+
+            var grid = new Grid { Margin = new Thickness(6, 6, 8, 6), HorizontalAlignment = HorizontalAlignment.Stretch };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var mark = new Viewbox { Width = 32, Height = 32, Child = wheel, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(mark, 0);
+            Grid.SetColumn(words, 1);
+            Grid.SetColumn(action, 2);
+            grid.Children.Add(mark);
+            grid.Children.Add(words);
+            grid.Children.Add(action);
+
+            var card = new MenuItem { Header = grid, StaysOpenOnClick = true, Focusable = false };
+            MenuBoxes.SetPlain(card, true);
             RodaMenu.Items.Add(card);
-
-            var spokes = Spokes.SpokeManager.Instance;
-            string ready = RodaCardText.Ready(spokes.RodaReady, spokes.UpdatesReady().Count);
-            if (ready == null) return;
-            MenuItem line = RodaMenuLine("RodaReady", ready);
-            line.FontWeight = FontWeights.SemiBold;
-            line.Click += (s, e) => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "updates"));
-            MenuBoxes.SetPlain(line, true);
-            RodaMenu.Items.Add(line);
         }
-
-        /// <summary>When Roda came to this PC: its folder's creation date, which an update keeps.</summary>
-        private static DateTime RodaSince => System.IO.Directory.GetCreationTime(AppContext.BaseDirectory);
-
-        private static readonly Lazy<string> WindowsName = new Lazy<string>(() =>
-        {
-            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
-            int.TryParse(key?.GetValue("CurrentBuildNumber") as string, out int build);
-            return RodaCardText.WindowsName(key?.GetValue("ProductName") as string, build);
-        });
 #endif
 
         /// <summary>The heading of a box in the Roda menu.</summary>
@@ -293,7 +347,12 @@ namespace Roda.MenuBar
             {
                 case "OpenRodaSettings": return "Roda settings";
                 case "ShowWhatIsWhere": return "What is where...";
+                case "OpenChangeBoard": return "Change board";
+                case "FindDuplicates": return "Find duplicates";
                 case "CheckThisPc": return "Check this PC";
+                case "OpenStartupList": return "Startup list";
+                case "OpenSoMe": return "Social messages";
+                case "OpenQuaero": return "Data tables (CSV)";
                 case "ShowRunDialog": return "Run...";
                 case "StartTaskManager": return "Task Manager";
                 case "Sleep": return "Sleep";

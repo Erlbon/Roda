@@ -187,19 +187,19 @@ namespace Roda
             showSpokes();
         }
 
-        private System.Threading.Tasks.Task updateNow() => installRelease(UpdateLook.Found, back: false);
+        private System.Threading.Tasks.Task updateNow(bool confirm = true) => installRelease(UpdateLook.Found, back: false, confirm: confirm);
 
         /// <summary>"Update now", and "Go back to ..." (<paramref name="back"/>): download the release's setup, check it,
-        /// ask once, run it.</summary>
-        private async System.Threading.Tasks.Task installRelease(ReleaseInfo release, bool back)
+        /// optionally ask once, and run it.</summary>
+        private async System.Threading.Tasks.Task installRelease(ReleaseInfo release, bool back, bool confirm = true)
         {
             if (release?.Setup == null) return;
             _btnCheck.IsEnabled = false;
             _btnUpdate.IsEnabled = false;
             _btnUpdateAll.IsEnabled = false;   // showUpdateState gives it back
             if (_btnGoBack != null) _btnGoBack.IsEnabled = false;
-            string what = string.Format(DisplayString.Translate("Downloading {0} ({1}) from github.com/Erlbon/Roda to {2}"),
-                release.Setup.Name, UpdateRules.SizeText(release.Setup.Size), RodaUpdater.DownloadFolder);
+            string what = string.Format(DisplayString.Translate("Downloading Roda {0} ({1})"),
+                release.Version, UpdateRules.SizeText(release.Setup.Size));
             _txtUpdateStatus.Text = what + "...";
             var progress = new Progress<int>(p => _txtUpdateStatus.Text = $"{what}... {p}%");
             var (path, error) = await RodaUpdater.DownloadAsync(release, progress);
@@ -210,7 +210,18 @@ namespace Roda
                 showUpdateState();
                 return;
             }
-            _txtUpdateStatus.Text = string.Format(DisplayString.Translate("{0} is downloaded and matches SHA256SUMS.txt."), release.Setup.Name);
+            _txtUpdateStatus.Text = string.Format(DisplayString.Translate("Roda {0} is downloaded and verified."), release.Version);
+
+            if (!confirm)
+            {
+                if (!RodaUpdater.RunSetup(path))
+                {
+                    _txtUpdateStatus.Text = DisplayString.Translate("Not updated: the setup could not be started.");
+                    _btnCheck.IsEnabled = true;
+                    showUpdateState();
+                }
+                return;
+            }
 
             RodaMessage.ShowOkCancel(this,
                 back

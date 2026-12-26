@@ -37,6 +37,18 @@ namespace Roda.MenuBar.Spokes
         /// <summary>As <see cref="ShowPage"/>, and starts the part's Add there ("Get Spoke-Quadrum..."). Set beside it.</summary>
         public static Action<string> AddPart { get; set; }
 
+        /// <summary>3913A: runs one update check from the Roda menu header card. Set by Roda's settings service.</summary>
+        public static Func<Task> CheckForUpdates { get; set; }
+
+        /// <summary>3914A: opens the dedicated Update window from the Roda menu header card. Set by Roda's settings service.</summary>
+        public static Action ShowUpdater { get; set; }
+
+        /// <summary>3913A: plain error from the most recent update check, or null when it succeeded.</summary>
+        public static string LastUpdateError { get; set; }
+
+        /// <summary>3913A: when the last update check succeeded, for display in the Roda menu header card.</summary>
+        public static DateTime? LastCheckedAt { get; set; }
+
         /// <summary>3253A: for a part's program that may be running, the question to ask before Update or Remove (null when
         /// nothing runs), and what stops it. Set by Roda's settings service.</summary>
         public static Func<string, string> RunningQuestion { get; set; }

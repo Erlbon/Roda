@@ -22,6 +22,8 @@ namespace Roda.Common.Updates
         public bool Prerelease { get; init; }
         public DateTime Published { get; init; }
         public string PageUrl { get; init; }
+        /// <summary>The release notes markdown body from GitHub (3914A: shown inline in the Update window).</summary>
+        public string Body { get; init; }
         public IReadOnlyList<ReleaseFile> Assets { get; init; } = Array.Empty<ReleaseFile>();
         /// <summary>3341A: the files are on the project's own server, each checked against the "&lt;file&gt;.sha256" beside
         /// it, not a SHA256SUMS (<see cref="ReleaseRules.OnOwnServer"/>).</summary>
@@ -149,6 +151,7 @@ namespace Roda.Common.Updates
                 Prerelease = Bool(r, "prerelease"),
                 Published = published,
                 PageUrl = GitHubPageOnly(Str(r, "html_url")) ?? (repository != null ? ReleasesPage(repository) : null),
+                Body = Str(r, "body"),
                 Assets = files,
             };
         }

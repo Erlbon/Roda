@@ -286,11 +286,7 @@ namespace Roda
                 showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
                 return false;
             }
-            showSpokeProgress(part.Id, string.Format(DisplayString.Translate(part.IsPinned
-                ? "{0} matches the checksum in Roda's parts list and is in place."
-                : part.Download != null
-                ? "{0} matches the checksum published beside it and is in place."
-                : "{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
+            showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} is verified and ready."), part.ShownName));
             afterPartChanged(part);
             return true;
         }
@@ -341,16 +337,33 @@ namespace Roda
                 + (roda ? " " + DisplayString.Translate("Roda itself is updated last: it closes and starts again.") : ""),
                 DisplayString.Translate("Update all"), DisplayString.Translate("Download"));
             if (!yes) return;
+            var failed = new List<string>();
             setSpokeBusy(true);
             try
             {
-                foreach (var part in parts) await installPart(part);
+                foreach (var part in parts)
+                {
+                    if (!await installPart(part)) failed.Add(part.ShownName);
+                }
             }
             finally
             {
                 setSpokeBusy(false);
             }
-            if (roda) await updateNow();
+            if (!roda) return;
+            if (failed.Count > 0)
+            {
+                bool goOn = await askAsync(
+                    string.Format(DisplayString.Translate("Some parts could not be updated: {0}. Update Roda now anyway?"), string.Join(", ", failed)),
+                    DisplayString.Translate("Update Roda"),
+                    DisplayString.Translate("Update Roda"));
+                if (!goOn)
+                {
+                    _txtUpdateStatus.Text = string.Format(DisplayString.Translate("Not updated: some parts failed ({0})."), string.Join(", ", failed));
+                    return;
+                }
+            }
+            await updateNow(confirm: false);
         }
 
         /// <summary>What a part's change does at once: the wheel reads its picture list again.</summary>

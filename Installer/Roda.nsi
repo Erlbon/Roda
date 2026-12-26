@@ -343,7 +343,15 @@ Function CloseRodaIfRunning
     IfFileExists "$1\Roda.exe" 0 forceClose
       nsExec::Exec /TIMEOUT=4000 '"$1\Roda.exe" /quit'
       Pop $0
-      Sleep 500
+      ; Wait up to 5 seconds for Roda to restore Explorer/save settings and release its mutex before forcing a kill.
+      StrCpy $R2 0
+      ${DoWhile} $R2 < 20
+        System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
+        IntPtrCmp $R1 0 done
+        System::Call 'kernel32::CloseHandle(p $R1)'
+        Sleep 250
+        IntOp $R2 $R2 + 1
+      ${Loop}
     forceClose:
     ; every remaining Roda.exe at once: the shell and its watchdog (card 482).
     nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Roda.exe'
@@ -365,7 +373,14 @@ Section "Uninstall"
     IfFileExists "$INSTDIR\Roda.exe" 0 forceCloseUn
       nsExec::Exec /TIMEOUT=4000 '"$INSTDIR\Roda.exe" /quit'
       Pop $0
-      Sleep 500
+      StrCpy $R2 0
+      ${DoWhile} $R2 < 20
+        System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
+        IntPtrCmp $R1 0 notRunning
+        System::Call 'kernel32::CloseHandle(p $R1)'
+        Sleep 250
+        IntOp $R2 $R2 + 1
+      ${Loop}
     forceCloseUn:
     nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Roda.exe'
     Pop $0

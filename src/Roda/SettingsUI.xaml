@@ -478,8 +478,14 @@
                     <StackPanel Name="pnlUpdates" Orientation="Vertical" />
                     <StackPanel Name="pnlParts" Orientation="Vertical" />
                     <StackPanel Name="pnlUpdatesFoot" Orientation="Vertical" />
-                    <!-- 3013A (13 Dec 2026): of Advanced's lines only the developer channel stays, at the foot of Roda's
-                         own page, with the log folder. 1806B: desktop build only. -->
+                </StackPanel>
+            </TabItem>
+
+            <!-- 3915A (26 Dec 2026, revisiting 3013A): Developer channel and log folder live on their own tab
+                 so Roda and its parts stays clean and novice-friendly. 1806B: desktop build only. -->
+            <TabItem Header="Developer"
+                     Name="TabDeveloper">
+                <StackPanel Orientation="Vertical">
                     <CheckBox IsChecked="{Binding Path=EnableDeveloperTools, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableDeveloperTools"
                               ToolTip="Lets scripts and AI assistants run by you control Roda through a private channel only your Windows user can open.">
