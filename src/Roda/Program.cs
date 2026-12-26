@@ -112,6 +112,11 @@ namespace Roda
             {
                 return panelExit;
             }
+            // 1859A: "/shells-back ..." (the uninstaller) puts Explorer back for other accounts that chose Roda, and starts nothing
+            if (OtherUsersShellCommand.TryRunFromCommandLine(args, out int shellsBackExit))
+            {
+                return shellsBackExit;
+            }
             // 11 Dec 2026: "/cursors-back" (the uninstaller) puts one's own mouse cursors back and starts nothing
             if (RodaCursorService.TryRunFromCommandLine(args))
             {

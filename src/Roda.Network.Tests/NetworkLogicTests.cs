@@ -1,5 +1,6 @@
 // Roda addition (new file). Licensed under the Apache License 2.0.
 using Roda.Clock;
+using Roda.Common;
 using Roda.MenuBarExtensions;
 using System.Collections.Generic;
 using System.Linq;
@@ -988,10 +989,10 @@ namespace Roda.Network.Tests
         [Fact]
         public void A_connection_name_cannot_end_the_elevated_PowerShell_string_early()
         {
-            Assert.Equal("'Home'", NetworkService.PsLiteral("Home"));
-            Assert.Equal("'Owner''s'", NetworkService.PsLiteral("Owner's"));
-            Assert.Equal("'Owner’’s LAN'", NetworkService.PsLiteral("Owner’s LAN"));
-            Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
+            Assert.Equal("'Home'", AdministratorScript.PsLiteral("Home"));
+            Assert.Equal("'Owner''s'", AdministratorScript.PsLiteral("Owner's"));
+            Assert.Equal("'Owner’’s LAN'", AdministratorScript.PsLiteral("Owner’s LAN"));
+            Assert.Equal("'‘‘x‚‚‛‛'", AdministratorScript.PsLiteral("‘x‚‛"));
         }
 
         /// <summary>The bar under a sound (RodaSeekBar) is a slider, so a click, the arrow keys and a screen reader move it. It is drawn as the

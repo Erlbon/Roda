@@ -67,6 +67,7 @@ namespace Roda.ActionCentre
             SearchBox.TextChanged += (s, e) =>
             {
                 SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (_room == PanelRooms.Programs) { _launcherDirty = true; RebuildLauncher(); return; }
                 if (_android?.Store != null) { _storeTyped.Stop(); _storeTyped.Start(); return; }
                 _drawerDirty = true;
                 RebuildDrawer();
@@ -82,8 +83,14 @@ namespace Roda.ActionCentre
             {
                 if (e.Key == Key.Escape)
                 {
-                    if (SearchBox.Text.Length == 0 && _android?.Store != null) CloseStore();
+                    if (SearchBox.Text.Length == 0 && _room == PanelRooms.Android && _android?.Store != null) CloseStore();
                     SearchBox.Text = "";
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Enter && _room == PanelRooms.Programs)
+                {
+                    PinnedProgram first = _programs.Find(SearchBox.Text).FirstOrDefault();
+                    if (first != null) Start(first);
                     e.Handled = true;
                 }
                 else if (e.Key == Key.Enter && _android?.Store != null) { SearchTyped(); e.Handled = true; }
@@ -150,6 +157,7 @@ namespace Roda.ActionCentre
         {
             room = PanelRooms.Pick(room, _android != null, _phone != null);
             bool wasPhone = _room == PanelRooms.Phone;
+            if (room != _room) SearchBox.Text = "";   // a search belongs to the room it was typed in
             _room = room;
             if (remember) _options.Room = room;
             bool android = room == PanelRooms.Android, phone = room == PanelRooms.Phone;
@@ -158,10 +166,18 @@ namespace Roda.ActionCentre
             PhoneView.Visibility = phone ? Visibility.Visible : Visibility.Collapsed;
             if (phone != wasPhone || phone) OnPhoneRoomShown(phone);
             UpdateDock();
-            UpdateDesktopsRow();
             MarkTabs();
+            if (!phone) MoveSearchTo(android ? AndroidSearchSlot : ProgramsSearchSlot);
+            if (!android && !phone)
+            {
+                SearchPill.Visibility = Visibility.Visible;
+                SearchHint.Text = "Search programs";
+                _launcherDirty = true;
+                RebuildLauncher();
+            }
             if (android)
             {
+                SearchHint.Text = "Search apps";
                 _drawerDirty = true;
                 RebuildDrawer();
                 DrawStore();
@@ -173,6 +189,7 @@ namespace Roda.ActionCentre
         private void OnOpenedRooms()
         {
             if (_room == PanelRooms.Android) { _android?.Refresh(); DrawStore(); }
+            if (_room == PanelRooms.Programs) RebuildLauncher();
             if (_room == PanelRooms.Phone) OnPhoneRoomShown(true);
         }
 
@@ -273,23 +290,31 @@ namespace Roda.ActionCentre
                 dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
                 iconBox.Children.Add(dot);
             }
+            Button b = TileButton(iconBox, app.Name, app.IsRunning ? string.Format(Text("{0} (running)"), app.Name) : app.Name, app.IsRunning ? Text("Running") : "", app);
+            b.Click += (s, e) => OpenApp(app);
+            b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, TileMenu(app)); };
+            return b;
+        }
+
+        /// <summary>A tile of a grid, as Android draws its drawer (2662A): the icon, the name in small text beneath.</summary>
+        private Button TileButton(FrameworkElement iconBox, string text, string tip, string status, object tag)
+        {
+            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             stack.Children.Add(iconBox);
             var name = new TextBlock
             {
-                Text = app.Name, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = text, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
             AutoTranslate.SetKeep(name, true);
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             stack.Children.Add(name);
 
-            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = tag, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center };
-            b.SetBinding(ToolTipProperty, new Binding { Source = app.IsRunning ? string.Format(Text("{0} (running)"), app.Name) : app.Name });
-            Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
-            System.Windows.Automation.AutomationProperties.SetItemStatus(b, app.IsRunning ? Text("Running") : "");
-            b.Click += (s, e) => OpenApp(app);
-            b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, TileMenu(app)); };
+            b.SetBinding(ToolTipProperty, new Binding { Source = tip });
+            Roda.Common.Localization.AccessibleNames.Say(b, text);   // not the letter drawn while there is no icon
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, status);
             return b;
         }
 
