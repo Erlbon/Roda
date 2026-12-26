@@ -186,7 +186,7 @@ Detail rows: [section 3](#3-decided-yes-from-muelle-3-dec-ideas-only-our-own-c).
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 933 | **"Hide only when needed"**: a third choice beside the other two on Settings' Window bar page, off at first. The bar hides only while the window in front lies in the bar's place by more than two pixels (moved or sized over it, or maximised), and is shown otherwise. It slides and comes back as in 867, and the pointer at the edge always brings it. The desktop and Roda's own windows in front, and a minimised window, count as no window, so the bar is shown. Each screen's bar looks only at its own place. The look is made at once when another window comes to the front (a window ManagedShell lists), and by the sweep that runs every second for a window that is moved or sized | medium | Built 25 Dec 2026 | Tests cover the rule for when a window reaches the bar. Tried in a VM on 26 Dec 2026 with one screen, at the bottom and at the top: it hides about a second after a window reaches in, stays for an edge up to 2 pixels in, and the pointer at the edge brought it back in half a second every time | Two screens; RodaPE |
-| 934 | Replace a bar that has stopped responding (hung) | medium | Part built | `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, then starts it again (14 Dec, not tried live). It does not replace one bar alone | VM: `fault kind=hang` |
+| 934 | Replace a bar that has stopped responding (hung) | medium | Built | Nothing left to build (26 Dec 2026): all of Roda's bars run on one thread, so one of them cannot stop alone, and the watchdog starts Roda again (2827). Not tried live | VM: `fault kind=hang` |
 
 ### Section 3b: From the shell survey
 
@@ -729,7 +729,7 @@ Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Window
 | Card | What | Effort | Note |
 |---|---|---|---|
 | 933 | "Hide only when needed": the bar hides only while the active window reaches under it. **Built** (25 Dec 2026), see section 3 | medium | A third mode beside always visible and auto-hide. |
-| 934 | Replace a bar that has stopped responding (hung, not crashed) | medium | Extends the 482 watchdog: a timed check that Roda's windows answer, then the crash rule. |
+| 934 | Replace a bar that has stopped responding (hung, not crashed) | medium | Extends the 482 watchdog: a timed check that Roda's windows answer, then the crash rule. **Built**: all of Roda's bars run on one thread, so one of them cannot stop alone, and the watchdog starts Roda again (2827) |
 | 935 | Menu bar: a sign when the microphone or camera is in use (and by which program); battery levels of wireless mice and headsets that report them | medium | Both parts Yes (935A). 1926B adds location and screen capture (section 3t). |
 
 ## 3b. Decided Yes, from the shell survey (4 Dec 2026)
