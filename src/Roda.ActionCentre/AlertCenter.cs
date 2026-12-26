@@ -111,6 +111,19 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>
+        /// The active alert with this key says something else from now on. It is not news: it keeps its time and place, stays
+        /// seen and as the reader folded it, and no toast comes. Nothing happens when it has been dismissed.
+        /// </summary>
+        public void Reword(string key, string title, string message)
+        {
+            Alert a = _active.FirstOrDefault(x => x.Key == key);
+            if (a == null) return;
+            a.Title = title;
+            a.Message = message;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>
         /// 6 Dec 2026 (1877B): the alert's own button. The alert is dismissed, then its action runs. False when the
         /// alert is gone or has no action.
         /// </summary>

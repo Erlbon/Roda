@@ -28,6 +28,12 @@ namespace Roda.ActionCentre
         /// <summary>No WSL, or WSL without a Linux system: the offer to set it up (2733A).</summary>
         NotSetUp,
 
+        /// <summary>Windows' installer runs, since InstallingSince.</summary>
+        Installing,
+
+        /// <summary>The installer put WSL in place and ended; Windows must restart before a Linux system can come.</summary>
+        NeedsRestart,
+
         /// <summary>A Linux system, but WSLg has made no shortcut: one line and a button for its terminal.</summary>
         NoPrograms,
 
@@ -51,6 +57,9 @@ namespace Roda.ActionCentre
     {
         LinuxState State { get; }
 
+        /// <summary>When the installer was started (UTC), while State is Installing.</summary>
+        DateTime InstallingSince { get; }
+
         /// <summary>The Linux programs, A to Z; empty unless State is Programs.</summary>
         IReadOnlyList<LinuxProgram> Programs { get; }
 
@@ -62,8 +71,9 @@ namespace Roda.ActionCentre
 
         void Refresh();
 
-        /// <summary>A click: starts the program (WSLg starts the distribution if it is stopped).</summary>
-        void Open(LinuxProgram program);
+        /// <summary>A click: starts the program (WSLg starts the distribution if it is stopped, which takes about ten seconds). The task
+        /// ends when a Linux window is there, or after a minute without one.</summary>
+        Task Open(LinuxProgram program);
 
         /// <summary>The terminal of one of the Systems.</summary>
         void OpenTerminal(string system);
@@ -71,8 +81,8 @@ namespace Roda.ActionCentre
         /// <summary>Asks Microsoft's list what would be downloaded. Reads only; may take seconds.</summary>
         Task<LinuxSetupOffer> ReadOffer();
 
-        /// <summary>Windows' own installer, in a window the user sees. Only after the user said yes. False when the user then said no to
-        /// Windows' own question.</summary>
+        /// <summary>Windows' own installer, in a window the user sees. Only after the user said yes. State is Installing until it ends.
+        /// False when the user then said no to Windows' own question.</summary>
         bool Install();
     }
 

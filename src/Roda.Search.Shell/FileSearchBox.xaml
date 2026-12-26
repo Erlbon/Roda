@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Roda.Search.Shell"
-             xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common">
+             xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+             xmlns:load="clr-namespace:Roda.Common.Loading;assembly=Roda.Common">
     <!-- Roda's search box in the menu bar (desktop build, 825B, 826A). Same shape and theme styles as the old Windows
          Search box: programs from the Programs list first, then files and folders from RodaSearchHost. -->
     <UserControl.Resources>
@@ -30,6 +31,30 @@
                        HorizontalAlignment="Left"
                        MaxWidth="310"
                        Text="{Binding Title}" />
+        </DataTemplate>
+
+        <!-- "Searching..." from the first second on -->
+        <DataTemplate x:Key="WaitRowTemplate">
+            <StackPanel Orientation="Horizontal"
+                        Margin="15,0"
+                        VerticalAlignment="Center">
+                <!-- the wheel sets its own size, which a template cannot change -->
+                <Viewbox Width="32"
+                         Height="32"
+                         Margin="0,0,10,0">
+                    <load:RodaWheel />
+                </Viewbox>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                               FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                               Text="{Binding Time}" />
+                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                               FontSize="{DynamicResource ResourceKey=MediumFontSize}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                               Text="{Binding Subtitle}" />
+                </StackPanel>
+            </StackPanel>
         </DataTemplate>
 
         <!-- A program, a file or folder, "Show all", "Turn on" -->
@@ -70,6 +95,7 @@
         <local:SearchRowTemplateSelector x:Key="RowTemplateSelector"
                                          Header="{StaticResource HeaderRowTemplate}"
                                          Message="{StaticResource MessageRowTemplate}"
+                                         Wait="{StaticResource WaitRowTemplate}"
                                          Item="{StaticResource ItemRowTemplate}" />
     </UserControl.Resources>
 

@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Roda.Search.Shell"
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        xmlns:load="clr-namespace:Roda.Common.Loading;assembly=Roda.Common"
         Title="Roda search"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -42,6 +43,30 @@
                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                        TextWrapping="Wrap"
                        Text="{Binding Title}" />
+        </DataTemplate>
+
+        <!-- "Searching..." from the first second on -->
+        <DataTemplate x:Key="WaitRowTemplate">
+            <StackPanel Orientation="Horizontal"
+                        Margin="28,8"
+                        VerticalAlignment="Center">
+                <!-- the wheel sets its own size, which a template cannot change -->
+                <Viewbox Width="36"
+                         Height="36"
+                         Margin="0,0,16,0">
+                    <load:RodaWheel />
+                </Viewbox>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                               FontSize="{DynamicResource ResourceKey=MediumTitleFontSize}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                               Text="{Binding Time}" />
+                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                               FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                               Text="{Binding Subtitle}" />
+                </StackPanel>
+            </StackPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="ItemRowTemplate">
@@ -93,6 +118,7 @@
         <local:SearchRowTemplateSelector x:Key="RowTemplateSelector"
                                          Header="{StaticResource HeaderRowTemplate}"
                                          Message="{StaticResource MessageRowTemplate}"
+                                         Wait="{StaticResource WaitRowTemplate}"
                                          Item="{StaticResource ItemRowTemplate}" />
 
         <Style x:Key="HintText"

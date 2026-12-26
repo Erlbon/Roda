@@ -119,6 +119,44 @@ namespace Roda.Interop
             return GetClassName(hWnd, sb, sb.Capacity) > 0 ? sb.ToString() : string.Empty;
         }
 
+        /// <summary>One of the texts a program put on its window for the taskbar (System.AppUserModel, propkey.h): 3 = the icon's file,
+        /// 4 = the program's name, 5 = the app id. Null when the window has none.</summary>
+        public static string? GetAppUserModelText(IntPtr hWnd, uint property)
+        {
+            var iid = typeof(IPropertyStore).GUID;
+            if (SHGetPropertyStoreForWindow(hWnd, ref iid, out IPropertyStore? store) != 0 || store == null) return null;
+            try
+            {
+                var key = new PROPERTYKEY { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = property };
+                if (store.GetValue(ref key, out PROPVARIANT value) != 0) return null;
+                try { return value.vt == VT_LPWSTR ? Marshal.PtrToStringUni(value.p) : null; }
+                finally { PropVariantClear(ref value); }
+            }
+            catch (Exception) { return null; }
+            finally { Marshal.ReleaseComObject(store); }
+        }
+
+        private const ushort VT_LPWSTR = 31;
+
+        [StructLayout(LayoutKind.Sequential)] private struct PROPERTYKEY { public Guid fmtid; public uint pid; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PROPVARIANT { public ushort vt; public ushort r1, r2, r3; public IntPtr p; public IntPtr p2; }
+
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPropertyStore
+        {
+            [PreserveSig] int GetCount(out uint count);
+            [PreserveSig] int GetAt(uint index, out PROPERTYKEY key);
+            [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT value);
+        }
+
+        [DllImport("shell32.dll")]
+        private static extern int SHGetPropertyStoreForWindow(IntPtr hWnd, ref Guid iid, out IPropertyStore? store);
+
+        [DllImport("ole32.dll")]
+        private static extern int PropVariantClear(ref PROPVARIANT value);
+
         public static bool IsShellClass(IntPtr hWnd)
         {
             string cls = GetWindowClassName(hWnd);

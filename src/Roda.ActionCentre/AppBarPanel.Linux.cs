@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -22,7 +23,7 @@ namespace Roda.ActionCentre
         private LinuxSetupOffer _offer;
         private LinuxStep _step;
 
-        private enum LinuxStep { Offer, Asking, Question, Installing }
+        private enum LinuxStep { Offer, Asking, Question }
 
         private void AttachLinux()
         {
@@ -52,6 +53,17 @@ namespace Roda.ActionCentre
             SearchPill.Visibility = state == LinuxState.Programs ? Visibility.Visible : Visibility.Collapsed;
 
             if (state == LinuxState.NotSetUp) { DrawOffer(); return; }
+            if (state == LinuxState.Installing)
+            {
+                LinuxList.Children.Add(Wait(Text("Windows' installer is open in its own window. When it is done, the Linux programs you install show here."), _linux.InstallingSince));
+                return;
+            }
+            if (state == LinuxState.NeedsRestart)
+            {
+                LinuxList.Children.Add(Note("WSL is in place. Windows must restart before the Linux system can be installed. After the restart, press Set up Linux programs here again."));
+                LinuxList.Children.Add(AndroidButton("Restart the PC", true, Roda.Common.SystemPower.ShowRebootConfirmation, primary: true));
+                return;
+            }
             if (state == LinuxState.NoPrograms)
             {
                 IReadOnlyList<string> systems = _linux.Systems;
@@ -88,6 +100,14 @@ namespace Roda.ActionCentre
             return note;
         }
 
+        private WaitLine Wait(string text, DateTime? since = null)
+        {
+            var wait = new WaitLine { Margin = new Thickness(2, 14, 2, 6) };
+            wait.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");   // its texts take it from here: the panel has no colour of its own to give
+            wait.Begin(text, since: since);
+            return wait;
+        }
+
         private TextBlock GroupHeading(string text, bool keepName = false)
         {
             TextBlock heading = Muted(text);
@@ -102,9 +122,7 @@ namespace Roda.ActionCentre
         {
             if (_step == LinuxStep.Asking)
             {
-                var wait = new WaitLine { Margin = new Thickness(2, 14, 2, 6) };
-                wait.Begin(Text("Asking Microsoft's list what Windows would download"));
-                LinuxList.Children.Add(wait);
+                LinuxList.Children.Add(Wait(Text("Asking Microsoft's list what Windows would download")));
                 return;
             }
             if (_step == LinuxStep.Question && _offer != null)
@@ -112,17 +130,11 @@ namespace Roda.ActionCentre
                 TextBlock question = Note(QuestionText(_offer));
                 AutoTranslate.SetKeep(question, true);
                 LinuxList.Children.Add(question);
-                Button yes = AndroidButton("Download and set up", true, () => { if (_linux.Install()) _step = LinuxStep.Installing; Redraw(); }, primary: true);
+                Button yes = AndroidButton("Download and set up", true, () => { if (_linux.Install()) _step = LinuxStep.Offer; Redraw(); }, primary: true);
                 Button no = AndroidButton("Not now", true, () => { _step = LinuxStep.Offer; Redraw(); });
                 no.Margin = new Thickness(0, 6, 0, 0);
                 LinuxList.Children.Add(yes);
                 LinuxList.Children.Add(no);
-                return;
-            }
-            if (_step == LinuxStep.Installing)
-            {
-                LinuxList.Children.Add(Note("Windows' installer is open in its own window. When it is done, the Linux programs you install show here."));
-                LinuxList.Children.Add(AndroidButton("Check again", true, () => _linux?.Refresh()));
                 return;
             }
             LinuxList.Children.Add(Note("Linux programs run on Windows through WSL. Set it up, install a Linux program in it, and it shows here with the others."));
@@ -193,9 +205,21 @@ namespace Roda.ActionCentre
             return b;
         }
 
-        private void OpenLinux(LinuxProgram p)
+        private async void OpenLinux(LinuxProgram p)
         {
-            try { _linux.Open(p); }
+            try
+            {
+                Task open = _linux.Open(p);
+                await Task.WhenAny(open, Task.Delay(1500));   // with the Linux system running the window is there before that
+                if (!open.IsCompleted)
+                {
+                    WaitLine wait = Wait(string.Format(Text("Starting {0}"), p.Name));
+                    LinuxList.Children.Insert(0, wait);
+                    await open;
+                    LinuxList.Children.Remove(wait);
+                }
+                await open;
+            }
             catch (Exception ex) { Failed($"Linux room: start {p.Name}", ex, string.Format(Text("Could not start {0}"), p.Name)); }
         }
 

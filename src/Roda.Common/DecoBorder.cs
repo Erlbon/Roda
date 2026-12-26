@@ -151,7 +151,8 @@ namespace Roda.Common
                     Geometry outer = DecoGeometry.Chamfer(new Rect(size), CornerRadius, new Thickness(0));
                     Geometry inner = framed ? DecoGeometry.Chamfer(new Rect(size), CornerRadius, t) : outer;
                     if (Background != null) dc.DrawGeometry(Background, null, inner);
-                    if (framed) dc.DrawGeometry(BorderBrush, null, new CombinedGeometry(GeometryCombineMode.Exclude, outer, inner));
+                    // outer less inner; a CombinedGeometry works that out at every drawing, over a second for the Settings menu's Edit
+                    if (framed) dc.DrawGeometry(BorderBrush, null, new GeometryGroup { FillRule = FillRule.EvenOdd, Children = { outer, inner } });
                 }
             }
             DrawRule();

@@ -437,7 +437,7 @@ namespace Roda.Taskbar
                     if (entry.ProgramTextMode == 3 && string.IsNullOrEmpty(entry.ProgramName))
                         entry.ProgramName = ProgramNames.Resolve(entry.Handle, entry.ExePath);
 
-                    if (entry.Icon == null && mw?.Icon != null)
+                    if (entry.Icon == null && mw?.Icon != null && !LinuxWindows.Is(entry.ExePath))
                     {
                         entry.Icon = mw.Icon; // ManagedShell's icon costs nothing here: always taken when it comes
                     }
@@ -507,7 +507,9 @@ namespace Roda.Taskbar
         public static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window) => IconOf(window, SafeExePath(window));
 
         private static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window, string exe) =>
-            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () => RodaBarNative.GetWindowIcon(window) ?? RodaBarNative.GetFileIcon(exe));
+            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () => LinuxWindows.Is(exe)
+                ? RodaBarNative.GetFileIcon(LinuxWindows.IconFileOf(window))
+                : RodaBarNative.GetWindowIcon(window) ?? RodaBarNative.GetFileIcon(exe));
 
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         private const uint MONITOR_DEFAULTTONEAREST = 2;

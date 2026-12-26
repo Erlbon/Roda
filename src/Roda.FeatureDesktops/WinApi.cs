@@ -46,20 +46,7 @@ namespace Roda.FeatureDesktops
             finally { CloseHandle(p); }
         }
 
-        internal static string WindowAppId(IntPtr h)
-        {
-            var iid = typeof(IPropertyStore).GUID;
-            if (SHGetPropertyStoreForWindow(h, ref iid, out IPropertyStore store) != 0 || store == null) return null;
-            try
-            {
-                var key = new PROPERTYKEY { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };
-                if (store.GetValue(ref key, out PROPVARIANT pv) != 0) return null;
-                try { return pv.vt == VT_LPWSTR ? Marshal.PtrToStringUni(pv.p) : null; }
-                finally { PropVariantClear(ref pv); }
-            }
-            catch (Exception) { return null; }
-            finally { Marshal.ReleaseComObject(store); }
-        }
+        internal static string WindowAppId(IntPtr h) => Roda.Interop.WindowInterop.GetAppUserModelText(h, 5);
 
         /// <summary>The window's rectangle as the eye sees it (without the invisible resize borders), physical pixels.</summary>
         internal static Rectangle VisibleRect(IntPtr h)
@@ -188,7 +175,6 @@ namespace Roda.FeatureDesktops
         private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
-        private const ushort VT_LPWSTR = 31;
 
 
         [StructLayout(LayoutKind.Sequential)]
@@ -209,21 +195,6 @@ namespace Roda.FeatureDesktops
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
         }
 
-        [StructLayout(LayoutKind.Sequential)] private struct PROPERTYKEY { public Guid fmtid; public uint pid; }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct PROPVARIANT { public ushort vt; public ushort r1, r2, r3; public IntPtr p; public IntPtr p2; }
-
-        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IPropertyStore
-        {
-            [PreserveSig] int GetCount(out uint count);
-            [PreserveSig] int GetAt(uint index, out PROPERTYKEY key);
-            [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT value);
-            [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PROPVARIANT value);
-            [PreserveSig] int Commit();
-        }
-
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder sb, int max);
@@ -237,7 +208,5 @@ namespace Roda.FeatureDesktops
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetApplicationUserModelId(IntPtr p, ref int len, StringBuilder sb);
-        [DllImport("shell32.dll")] private static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, out IPropertyStore store);
-        [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PROPVARIANT pv);
     }
 }

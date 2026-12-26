@@ -110,6 +110,20 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void Reword_keepsTheAlertSeen_andNeverBringsBackADismissedOne()
+        {
+            AlertCenter c = Make();
+            Alert a = c.Post(A("5 windows", key: "stuck"));
+            c.Post(A("other"));
+            c.MarkSeen();
+            c.Reword("stuck", "4 windows", "which");
+            Assert.Equal(("4 windows", "which", AlertMark.None), (a.Title, a.Message, c.Mark));
+
+            c.Dismiss(a.Id);
+            c.Reword("stuck", "3 windows", "which");
+            Assert.Equal("other", c.Active.Single().Title);
+        }
+        [Fact]
         public void DismissKey_endsThatAlertOnly_intoHistory()
         {
             AlertCenter c = Make();

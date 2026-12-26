@@ -1,6 +1,7 @@
 using Roda.AppGrabber;
 using Roda.Common;
 using Roda.Common.Aliquid;
+using Roda.Common.Loading;
 using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Roda.Clock;
@@ -10,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -44,6 +46,9 @@ namespace Roda.Search.Shell
         private readonly DispatcherTimer _debounce;
         private readonly StaReader<List<ApplicationInfo>> _programReader;
         private List<ApplicationInfo> _programs;
+        private readonly DispatcherTimer _wait;
+        private DateTime? _askedAt;   // since when the helper has owed an answer
+        private Task _asking = Task.CompletedTask;
         private int _generation;
         private bool _userMoved;
         private bool _turningOn;
@@ -78,6 +83,8 @@ namespace Roda.Search.Shell
                 _debounce.Stop();
                 RunSearch();
             };
+            _wait = new DispatcherTimer(DispatcherPriority.Normal, _list.Dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
+            _wait.Tick += (s, e) => ShowWait();
         }
 
         // ---- searching ----
@@ -88,6 +95,7 @@ namespace Roda.Search.Shell
             if (string.IsNullOrWhiteSpace(_input.Text))
             {
                 _generation++;
+                EndWait();
                 _rows.Clear();
                 return;
             }
@@ -97,7 +105,29 @@ namespace Roda.Search.Shell
         public void Dispose()
         {
             _debounce.Stop();
+            EndWait();
             _generation++;
+        }
+
+        /// <summary>From the first second on: a wheel and the time in the place of "Searching...".</summary>
+        private void ShowWait()
+        {
+            if (!_isOpen())
+            {
+                EndWait();
+                return;
+            }
+            TimeSpan waited = DateTime.UtcNow - _askedAt.Value;
+            if (waited.TotalSeconds < 1) return;
+            int last = _rows.Count - 1;
+            if (_rows[last].Kind != SearchRowKind.Wait) _rows[last] = new SearchRow { Kind = SearchRowKind.Wait, Subtitle = _rows[last].Title };
+            _rows[last].Time = WaitLine.Format(waited);
+        }
+
+        private void EndWait()
+        {
+            _wait.Stop();
+            _askedAt = null;
         }
 
         private void PopulateQuickRows(string raw, string text)
@@ -122,6 +152,7 @@ namespace Roda.Search.Shell
             _userMoved = false;
             if (text.Length == 0)
             {
+                EndWait();
                 _rows.Clear();
                 return;
             }
@@ -143,14 +174,22 @@ namespace Roda.Search.Shell
             _rows.Add(SearchRow.Header("Files and folders"));
             _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
             SelectFirst();   // a clock request is chosen, so Enter acts on it
+            _askedAt ??= DateTime.UtcNow;
+            _wait.Start();
+            ShowWait();
 
             // Files: from RodaSearchHost, off the UI thread.
             var query = new SearchQuery { Text = text, MaxResults = _maxFiles };
-            Task.Run(() => SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 400))
-                .ContinueWith(t =>
+            // One at a time: the helper has three places, and a slow answer to each letter would fill them.
+            var asked = _asking.ContinueWith(_ => generation == Volatile.Read(ref _generation) ? SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }) : null,
+                TaskScheduler.Default);
+            _asking = asked;
+            asked.ContinueWith(t =>
                 {
                     if (t.IsFaulted) _ = t.Exception;   // observe fault to prevent UnobservedTaskException
-                    if (generation != _generation || !_isOpen()) return; // the text changed or the list closed meanwhile
+                    if (generation != _generation) return;   // the text changed meanwhile
+                    EndWait();
+                    if (!_isOpen()) return;
                     ShowFiles(text, t.IsFaulted ? null : t.Result);
                 }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -992,6 +1031,7 @@ namespace Roda.Search.Shell
                         // providers as RunSearch so both paths stay consistent, otherwise open the search window.
                         _debounce.Stop();
                         _generation++;   // a file search of an earlier text must not fill the rows below
+                        EndWait();
                         string raw = _input.Text;
                         string trimmed = raw.Trim();
                         _rows.Clear();
