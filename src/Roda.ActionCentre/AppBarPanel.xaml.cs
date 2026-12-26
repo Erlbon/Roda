@@ -13,9 +13,9 @@ using Roda.Common.Localization;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// The program panel (1798A): a launcher, as Android's app drawer (2596A): the favourites, the folders and all
-    /// programs A to Z, with a search bar (AppBarPanel.Launcher.cs); the open programs are the window bar's. Slides in from
-    /// the left edge; never takes focus except while its right-click menu is open.
+    /// The program panel (1798A): rooms, as Android's app drawer: Linux (the programs WSLg put in the Start menu,
+    /// AppBarPanel.Linux.cs), Android and Phone; the open programs are the window bar's. Slides in from the left edge; never
+    /// takes focus except while its right-click menu is open.
     /// </summary>
     public partial class AppBarPanel : Window
     {
@@ -39,7 +39,6 @@ namespace Roda.ActionCentre
         }
 
         private readonly IAppBarOptions _options;
-        private readonly IAppBarPrograms _programs;
         private readonly IntPtr _hwnd;
 
         private readonly DispatcherTimer _slideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
@@ -48,7 +47,6 @@ namespace Roda.ActionCentre
         private bool _slideOpening;
         private System.Drawing.Rectangle _target;
         private readonly PanelSide _side;
-        private readonly Func<PinnedProgram, OpenWindow> _running;
         private const int SlideMs = 170;
 
         private ContextMenu _openMenu;
@@ -65,12 +63,9 @@ namespace Roda.ActionCentre
         public event Action PinChanged;
 
         /// <param name="side">The edge the panel stands on: the left one, or the right one when the sides are swapped.</param>
-        /// <param name="running">The window of a program that runs on this desktop (the one used last), or null; a click goes to it
-        /// instead of starting a second copy, as today. Null = a click always starts.</param>
-        public AppBarPanel(IAppBarOptions options, IAppBarPrograms programs, PanelSide side = PanelSide.Left, Func<PinnedProgram, OpenWindow> running = null)
+        public AppBarPanel(IAppBarOptions options, PanelSide side = PanelSide.Left)
         {
             _side = side;
-            _running = running;
 #if !RODAPE
             // 1878B (6 Dec 2026): see-through at the theme's step, blur behind (SurfaceGlass); the PE build stays solid
             AllowsTransparency = true;
@@ -83,7 +78,6 @@ namespace Roda.ActionCentre
                 PanelFrame.RuleEdge = Dock.Left;
             }
             _options = options;
-            _programs = programs;
             _hwnd = Native.MakeNoActivate(this);
             Roda.Common.MenuKeyboard.Follow(this);
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open app bar
@@ -181,19 +175,6 @@ namespace Roda.ActionCentre
 
         // ---- Actions ----
 
-        private void GoToOrStart(PinnedProgram program)
-        {
-            OpenWindow open = _running?.Invoke(program);
-            if (open != null) OpenWindows.GoTo(open.Handle);
-            else Start(program);
-        }
-
-        private void Start(PinnedProgram program)
-        {
-            try { _programs.Start(program); }
-            catch (Exception ex) { Failed($"App bar: could not start {program.Name}", ex, string.Format(Text("Could not start {0}"), program.Name)); }
-        }
-
         private static string Text(string english) => Roda.Common.Localization.AutoTranslate.Text(english);
 
         /// <summary>Writes a failed action to the log; with <paramref name="tell"/> the user is told too (a click that does nothing says nothing otherwise).</summary>
@@ -201,50 +182,6 @@ namespace Roda.ActionCentre
         {
             ManagedShell.Common.Logging.ShellLogger.Warning(log + ": " + ex.Message);
             if (tell != null) Roda.Common.RodaMessage.Show(tell + Environment.NewLine + ex.Message, "Roda", Roda.Common.RodaMessageImage.Warning);
-        }
-
-        private void StartAsOtherUser(PinnedProgram program)
-        {
-            try { _programs.StartAsOtherUser(program); }
-            catch (Exception ex) { Failed($"App bar: run as another user, {program.Name}", ex); }   // also when the box is cancelled, so the user is not told
-        }
-
-        /// <summary>868 and the "Run as administrator" line: Windows asks (UAC); answering no is not an error.</summary>
-        private void StartAsAdministrator(PinnedProgram program)
-        {
-            try { _programs.StartAsAdministrator(program); }
-            catch (Exception ex) { Failed($"App bar: run as administrator, {program.Name}", ex); }
-        }
-
-        private static bool CanRunElevated(PinnedProgram program) => !program.IsStoreApp;
-
-        /// <param name="favourite">Its place among the favourites, or -1 when it is not shown there (it cannot be moved).</param>
-        /// <param name="favourites">How many favourites there are.</param>
-        private List<object> ProgramMenu(PinnedProgram program, int favourite, int favourites)
-        {
-            var items = new List<object>
-            {
-                Item("Start", true, () => Start(program)),
-                Item("Run as administrator", CanRunElevated(program), () => StartAsAdministrator(program)),
-                Item("Run as another user...", CanRunElevated(program), () => StartAsOtherUser(program)),
-                new Separator(),
-            };
-            if (program.IsPinned)
-            {
-                items.Add(Item("Unpin from the program panel", true, () => _programs.Unpin(program)));
-                if (favourite >= 0)
-                {
-                    items.Add(Item("Move up", favourite > 0, () => _programs.Move(program, -1)));
-                    items.Add(Item("Move down", favourite < favourites - 1, () => _programs.Move(program, +1)));
-                }
-            }
-            else
-            {
-                string file = program.IsStoreApp ? null : string.IsNullOrEmpty(program.Path) ? program.Target : program.Path;
-                string appId = program.IsStoreApp ? program.Target : null;
-                items.Add(Item("Pin to the program panel", file != null || appId != null, () => _programs.Pin(file, appId)));
-            }
-            return items;
         }
 
         private static MenuItem Item(string text, bool enabled, Action action)
@@ -268,21 +205,18 @@ namespace Roda.ActionCentre
             {
                 if (_openMenu == menu) _openMenu = null;
                 RebuildDrawer();   // a change that came while the menu was open
-                RebuildLauncher();
+                RebuildLinux();
             };
             menu.IsOpen = true;
         }
 
-        // ---- Dropping a program or shortcut pins it (1820A) ----
+        // ---- Dropping an APK adds it to the Android room (2652B) ----
 
         private void OnDrop(object sender, DragEventArgs e)
         {
             if (!(e.Data.GetData(DataFormats.FileDrop) is string[] files) || files.Length == 0) return;
             e.Handled = true;
-            files = TakeApks(files);   // 2652B: APKs are added to the Android room, the rest pinned
-            if (files.Length == 0) return;
-            try { _programs.PinFiles(files); }
-            catch (Exception ex) { Failed("App bar: pinning dropped files", ex, Text("Could not pin the dropped files")); }
+            TakeApks(files);
         }
     }
 }

@@ -1925,10 +1925,19 @@ The second pull request of 2296B. AI is now one kind of `Roda.FeatureDesktops`; 
   `EdgeStrip` (a side: the left strip draws its thin line on the right), `EdgeTrigger` (unchanged), and
   `EdgePanelStyles.xaml` (the strip button, icon and pin styles, merged into both panels).
 - `AppBarHost` (one panel, a strip at the left edge of every screen, opens on the screen the pointer rests on, the
-  pin reserves 260 px), `AppBarPanel` (the launcher, right-click menus, drop to pin), `AppBarLines` (which window
-  belongs to which program: its program file or app id), `WindowWatcher` (ManagedShell's window list plus the
+  pin reserves 260 px), `AppBarPanel` (the rooms and their right-click menus),
+  `WindowWatcher` (ManagedShell's window list plus the
   classic-taskbar sweep, as RodaBar; now only for the window search and for a click on a program that runs),
-  `IAppBarPrograms` / `IAppBarOptions`.
+  `IAppBarOptions`.
+- **Changed again (the owner, 26 Dec 2026): there is no Programs room.** The panel's rooms are Linux, Android and Phone.
+  The Linux room (`AppBarPanel.Linux.cs`, `LinuxRoom.cs`) lists the shortcuts WSLg put in the Start menu (target
+  `wslg.exe`, `ApplicationInfo.IsLinux`), seen through the AppGrabber's list by `LinuxRoomService` (MenuBarExtensions,
+  registered in `LinuxRooms.Current`, as the Android and Phone rooms). Listing never starts a stopped system. No WSL: the
+  set-up offer (`LinuxSetupParse` reads Microsoft's `DistributionInfo.json` for Ubuntu's size). Favourites, folders, all
+  programs, pins, drop to pin and the taskbar-pin import are removed; `IAppBarPrograms` is gone, `IAppBarOptions`
+  stays. A saved AppConfig.xml with a Quick Launch category still loads (the category is kept, shown nowhere). The
+  Programs menu lists no Linux or Android program (their keys go in its `elsewhere` set); search finds them with
+  `ApplicationInfo.KindTag`. The text below about 2596A's launcher describes the panel before this change.
 - **Changed by 2596A (26 Dec 2026): the Programs room is a launcher, not a list of open programs.** Favourites (the Quick
   Launch category), folders (the Programs list's own groups, opened in place under a back line) and all programs A to Z,
   as tiles with the name beneath and the Android room's search bar (`AppBarPanel.Launcher.cs`; the list and the
