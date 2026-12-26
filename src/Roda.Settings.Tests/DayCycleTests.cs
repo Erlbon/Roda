@@ -629,6 +629,7 @@ namespace Roda.Settings.Tests
             settings.DesktopWallpapers = DesktopWallpaperChoices.With(settings.DesktopWallpapers, two, null);
             Assert.Null(settings.DesktopWallpapers);
             Assert.Null(settings.WallpaperOfDesktop(one));
+            Assert.Null(DesktopWallpaperChoices.Get(one + "|colour|grey", one));   // a damaged colour counts as none: drawing it would fail
         }
 
         [Fact]

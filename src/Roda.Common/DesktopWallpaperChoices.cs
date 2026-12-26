@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Roda.Common
 {
@@ -36,7 +37,8 @@ namespace Roda.Common
             foreach (string line in (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
                 string[] part = line.Split('|', 3);
-                if (part.Length == 3 && Guid.TryParse(part[0], out Guid id) && part[1] is DesktopWallpaper.Picture or DesktopWallpaper.Colour or DesktopWallpaper.Wheel or DesktopWallpaper.Slideshow)
+                if (part.Length == 3 && Guid.TryParse(part[0], out Guid id) && part[1] is DesktopWallpaper.Picture or DesktopWallpaper.Colour or DesktopWallpaper.Wheel or DesktopWallpaper.Slideshow
+                    && (part[1] != DesktopWallpaper.Colour || Regex.IsMatch(part[2], "^#[0-9A-Fa-f]{6}$")))
                     yield return (id, new DesktopWallpaper(part[1], part[2] == "" ? null : part[2]));
             }
         }
