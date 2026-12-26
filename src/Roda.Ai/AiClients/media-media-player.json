@@ -1,0 +1,8 @@
+{
+  "id": "media-media-player",
+  "name": "Media Player",
+  "kind": "media",
+  "windows": { "programs": [ "Microsoft.Media.Player.exe" ], "appIds": [ "Microsoft.ZuneMusic_8wekyb3d8bbwe" ], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

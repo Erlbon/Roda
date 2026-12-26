@@ -9,12 +9,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ManagedShell.Common.Logging;
 using Microsoft.Win32;
+using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
@@ -31,7 +33,7 @@ namespace Roda.FeatureDesktops
 
     public static class ProgramFinder
     {
-        private static Dictionary<string, string> _links, _packages;
+        private static Dictionary<string, string> _links, _packages, _siteLinks;
         private static DateTime _readAt;
 
         /// <summary>The installed programs of the list, in the list's order.</summary>
@@ -41,16 +43,18 @@ namespace Roda.FeatureDesktops
             // Media list were kept instead, so no AI program was ever found)
             if (_links == null || DateTime.UtcNow - _readAt > TimeSpan.FromMinutes(1))
             {
-                _links = StartMenuTargets();
+                _links = StartMenuTargets(out _siteLinks);
                 _packages = StorePackages();
                 _readAt = DateTime.UtcNow;
             }
-            return Find(list, _links, _packages);
+            return Find(list, _links, _packages, _siteLinks);
         }
 
         /// <param name="links">Program file name to full path.</param>
         /// <param name="packages">Store package family name to its app's id.</param>
-        public static List<InstalledProgram> Find(IEnumerable<KindProgram> list, Dictionary<string, string> links, Dictionary<string, string> packages)
+        /// <param name="siteLinks">The browser's app id to the Start menu shortcut of the site app (1962A).</param>
+        public static List<InstalledProgram> Find(IEnumerable<KindProgram> list, Dictionary<string, string> links, Dictionary<string, string> packages,
+            Dictionary<string, string> siteLinks = null)
         {
             var found = new List<InstalledProgram>();
             foreach (KindProgram p in list)
@@ -61,7 +65,12 @@ namespace Roda.FeatureDesktops
                     path = AppPath(file) ?? (links.TryGetValue(file, out string t) ? t : null);
                     if (path != null) break;
                 }
+                // the shortcut starts the site app, and gives its icon
+                foreach (string site in p.Sites)
+                    if (path == null && siteLinks != null) siteLinks.TryGetValue(SiteApps.AppId(site), out path);
                 if (path != null) { found.Add(new InstalledProgram { Program = p, Path = path }); continue; }
+                string sitePackage = packages.Keys.FirstOrDefault(family => p.Sites.Any(site => SiteApps.IsPackageOf(family, site)));
+                if (sitePackage != null) { found.Add(new InstalledProgram { Program = p, AppUserModelId = sitePackage + "!" + packages[sitePackage] }); continue; }
                 foreach (string id in p.AppIds)
                 {
                     string family = id.Split('!')[0];
@@ -90,10 +99,13 @@ namespace Roda.FeatureDesktops
             return null;
         }
 
+        private static readonly Regex AppIdArgument = new Regex("--app-id=([a-p]{32})", RegexOptions.CultureInvariant);
+
         /// <summary>File name (vlc.exe) to the full path, from the Start menu's shortcuts (the user's and everyone's).</summary>
-        private static Dictionary<string, string> StartMenuTargets()
+        private static Dictionary<string, string> StartMenuTargets(out Dictionary<string, string> siteApps)
         {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            siteApps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             Type shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType == null) return map;
             // the Start menu can hold a link folder that nobody may list ("Programmer" on a Norwegian Windows)
@@ -113,7 +125,11 @@ namespace Roda.FeatureDesktops
                     {
                         try
                         {
-                            string target = (string)shell.CreateShortcut(lnk).TargetPath;
+                            dynamic link = shell.CreateShortcut(lnk);
+                            string target = (string)link.TargetPath;
+                            // Edge and Chrome start a site app with --app-id=<id> (the first one found wins)
+                            Match appId = AppIdArgument.Match((string)link.Arguments ?? "");
+                            if (appId.Success) siteApps.TryAdd(appId.Groups[1].Value, lnk);
                             if (!string.IsNullOrEmpty(target) && target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(target))
                                 map.TryAdd(System.IO.Path.GetFileName(target), target);
                         }
@@ -212,7 +228,7 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The shell gives a 32-bit picture with see-through edges (premultiplied); WPF's own conversion of a
         /// bitmap handle drops the see-through part and draws it black, so the pixels are copied as they are.</summary>
-        private static ImageSource WithAlpha(IntPtr hbitmap)
+        internal static BitmapSource WithAlpha(IntPtr hbitmap)
         {
             if (GetObject(hbitmap, Marshal.SizeOf<BITMAP>(), out BITMAP b) == 0 || b.bmBitsPixel != 32 || b.bmBits == IntPtr.Zero)
             {
@@ -220,10 +236,14 @@ namespace Roda.FeatureDesktops
                 plain.Freeze();
                 return plain;
             }
-            int height = Math.Abs(b.bmHeight), stride = b.bmWidthBytes;
-            var pixels = new byte[stride * height];
-            Marshal.Copy(b.bmBits, pixels, 0, pixels.Length);
-            BitmapSource src = BitmapSource.Create(b.bmWidth, height, 96, 96, PixelFormats.Pbgra32, null, pixels, stride);
+            // the shell stores some icons from the top down and some from the bottom up, and GetObject says "bottom up" of both;
+            // Windows itself knows, so it is asked for the rows from the top (a height below zero)
+            var topDown = new BITMAPINFOHEADER { biSize = Marshal.SizeOf<BITMAPINFOHEADER>(), biWidth = b.bmWidth, biHeight = -b.bmHeight, biPlanes = 1, biBitCount = 32 };
+            var pixels = new byte[b.bmWidthBytes * b.bmHeight];
+            IntPtr dc = GetDC(IntPtr.Zero);
+            GetDIBits(dc, hbitmap, 0, b.bmHeight, pixels, ref topDown, 0);
+            ReleaseDC(IntPtr.Zero, dc);
+            BitmapSource src = BitmapSource.Create(b.bmWidth, b.bmHeight, 96, 96, PixelFormats.Pbgra32, null, pixels, b.bmWidthBytes);
             src.Freeze();
             return src;
         }
@@ -236,7 +256,18 @@ namespace Roda.FeatureDesktops
             public IntPtr bmBits;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BITMAPINFOHEADER
+        {
+            public int biSize, biWidth, biHeight;
+            public short biPlanes, biBitCount;
+            public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant;
+        }
+
         [DllImport("gdi32.dll")] private static extern int GetObject(IntPtr obj, int size, out BITMAP bitmap);
+        [DllImport("gdi32.dll")] private static extern int GetDIBits(IntPtr dc, IntPtr bitmap, int start, int lines, byte[] bits, ref BITMAPINFOHEADER info, int usage);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
 
         [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int cx, cy; }
 

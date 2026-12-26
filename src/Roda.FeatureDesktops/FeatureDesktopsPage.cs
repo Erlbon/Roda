@@ -233,23 +233,19 @@ namespace Roda.FeatureDesktops
             }
 #endif
             // the kind's list (2150B: a program that is not installed is greyed)
-            IReadOnlyList<KindProgram> list = KindPrograms.Media;
             string listKind = FeatureKinds.Media;
 #if !RODAPE
-            if (string.Equals(kindNow, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase))
-            {
-                list = AiPrograms.List();
-                listKind = FeatureKinds.Ai;
-            }
+            if (string.Equals(kindNow, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase)) listKind = FeatureKinds.Ai;
 #endif
             if (!string.Equals(kindNow, listKind, StringComparison.OrdinalIgnoreCase)) return;   // Games reads Steam; the others have no list
+            IReadOnlyList<KindProgram> list = new ProfilePrograms(listKind).List();
             IReadOnlyList<InstalledProgram> installed = ProgramFinder.Installed(list);
             var programs = new Expander
             {
                 Header = (listKind == FeatureKinds.Ai ? "The Code list (" : "The Media list (") + list.Count + " programs, " + installed.Count + " installed)",
                 IsExpanded = false,
             };
-            var names = new WrapPanel { MaxWidth = 470, Margin = new Thickness(4, 4, 0, 0) };
+            var names = new WrapPanel { MaxWidth = 415, Margin = new Thickness(4, 4, 0, 0) };
             foreach (KindProgram p in list)
             {
                 bool here = installed.Any(i => i.Program == p);
@@ -257,9 +253,16 @@ namespace Roda.FeatureDesktops
             }
             programs.Content = names;
             _details.Children.Add(Row("Programs", programs));
+            var folder = new Button { Content = "Open the profiles folder", Padding = new Thickness(10, 1, 10, 1), HorizontalAlignment = HorizontalAlignment.Left };
+            folder.Click += (s, e) =>
+            {
+                try { ManagedShell.Common.Helpers.ShellHelper.StartProcess(Roda.Ai.AiHub.ReadyUserProfilesFolder()); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Feature desktops: could not open the profiles folder: " + ex.Message); }
+            };
+            _details.Children.Add(Row("", folder));
             _details.Children.Add(new TextBlock
             {
-                Text = "Changing the list comes later. Machine and Hardware come in later builds.",
+                Text = "To add a program, put a profile file for it in your profiles folder. Machine and Hardware come in later builds.",
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,

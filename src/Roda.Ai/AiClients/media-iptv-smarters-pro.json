@@ -1,0 +1,8 @@
+{
+  "id": "media-iptv-smarters-pro",
+  "name": "IPTV Smarters Pro",
+  "kind": "media",
+  "windows": { "programs": [ "IPTVSmartersPro.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

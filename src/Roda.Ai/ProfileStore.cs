@@ -52,8 +52,9 @@ namespace Roda.Ai
             return store;
         }
 
-        /// <summary>The client a window belongs to, or null.</summary>
-        public ClientProfile ForWindow(string programPath, string appId) =>
-            _byId.Values.FirstOrDefault(p => p.Matches(programPath, appId));
+        /// <summary>The client a window belongs to, or null. With a kind, only the profiles of that kind count.</summary>
+        public ClientProfile ForWindow(string programPath, string appId, string kind = null) =>
+            _byId.Values.FirstOrDefault(p => (kind == null || string.Equals(p.Kind ?? "ai", kind, StringComparison.OrdinalIgnoreCase))
+                && p.Matches(programPath, appId));
     }
 }

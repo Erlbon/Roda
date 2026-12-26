@@ -1,0 +1,8 @@
+{
+  "id": "media-windows-media-player-legacy",
+  "name": "Windows Media Player Legacy",
+  "kind": "media",
+  "windows": { "programs": [ "wmplayer.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}
