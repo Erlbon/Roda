@@ -5333,7 +5333,7 @@
   "Change": "Endre",
   "Change {0}": "Endre {0}",
   "Change {0}...": "Endre {0}...",
-  "To add a program, put a profile file for it in your profiles folder (Settings, AI, Client profiles, Open the profiles folder). Machine and Hardware come in later builds.": "For å legge til et program, legg en profilfil for det i profilmappen din (Innstillinger, AI, Klientprofiler, Åpne profilmappen). Maskin og Maskinvare kommer i senere versjoner.",
+  "To add a program, put a profile file for it in your profiles folder. Machine and Hardware come in later builds.": "For å legge til et program, legg en profilfil for det i profilmappen din. Maskin og Maskinvare kommer i senere versjoner.",
   "Copy address of this page": "Kopier adressen til denne siden",
   "Edge's web engine (WebView2) could not be started: {0}": "Edges nettlesermotor (WebView2) kunne ikke startes: {0}",
   "Every hour": "Hver time",

@@ -14,6 +14,14 @@ namespace Roda.Ai
         public static string UserProfilesFolder =>
             Roda.Places.RodaFolder.InLocalData(ProfileStore.FolderName);
 
+        /// <summary>For an "Open the profiles folder" button: the folder, made and watched from now on.</summary>
+        public static string ReadyUserProfilesFolder()
+        {
+            Directory.CreateDirectory(UserProfilesFolder);
+            WatchProfiles();
+            return UserProfilesFolder;
+        }
+
         /// <summary>AiClients beside Roda.exe: the profiles Roda ships.</summary>
         public static string ShippedProfilesFolder => Path.Combine(AppContext.BaseDirectory, ProfileStore.FolderName);
 
@@ -38,7 +46,7 @@ namespace Roda.Ai
 
         private static FileSystemWatcher _watcher;
 
-        /// <summary>Watches the user's profiles folder once it exists (the settings page makes it on "Open").</summary>
+        /// <summary>Watches the user's profiles folder once it exists (ReadyUserProfilesFolder makes it).</summary>
         public static void WatchProfiles()
         {
             if (_watcher != null || !Directory.Exists(UserProfilesFolder)) return;

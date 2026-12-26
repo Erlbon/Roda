@@ -88,12 +88,7 @@ namespace Roda
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(SmallButton("Open the profiles folder", (s, e) =>
             {
-                try
-                {
-                    Directory.CreateDirectory(AiHub.UserProfilesFolder);
-                    AiHub.WatchProfiles();
-                    ShellHelper.StartProcess(AiHub.UserProfilesFolder);
-                }
+                try { ShellHelper.StartProcess(AiHub.ReadyUserProfilesFolder()); }
                 catch (Exception ex) { ShellLogger.Warning($"AI settings: could not open the profiles folder: {ex.Message}"); }
             }));
             pnlAi.Children.Add(row);

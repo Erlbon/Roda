@@ -253,9 +253,16 @@ namespace Roda.FeatureDesktops
             }
             programs.Content = names;
             _details.Children.Add(Row("Programs", programs));
+            var folder = new Button { Content = "Open the profiles folder", Padding = new Thickness(10, 1, 10, 1), HorizontalAlignment = HorizontalAlignment.Left };
+            folder.Click += (s, e) =>
+            {
+                try { ManagedShell.Common.Helpers.ShellHelper.StartProcess(Roda.Ai.AiHub.ReadyUserProfilesFolder()); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Feature desktops: could not open the profiles folder: " + ex.Message); }
+            };
+            _details.Children.Add(Row("", folder));
             _details.Children.Add(new TextBlock
             {
-                Text = "To add a program, put a profile file for it in your profiles folder (Settings, AI, Client profiles, Open the profiles folder). Machine and Hardware come in later builds.",
+                Text = "To add a program, put a profile file for it in your profiles folder. Machine and Hardware come in later builds.",
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,

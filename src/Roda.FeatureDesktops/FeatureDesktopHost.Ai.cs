@@ -265,7 +265,7 @@ namespace Roda.FeatureDesktops
             {
                 string path = Native.ProgramPath(w, out uint pid);
                 ClientProfile p = null;
-                try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid)); }
+                try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid), FeatureKinds.Ai); }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI profile of a window: " + ex.Message); }
                 return new AiWindowInfo { Hwnd = w.ToInt64(), Client = p?.Id, ClientName = p?.Name, Title = WinApi.Title(w) };
             }).ToList();
