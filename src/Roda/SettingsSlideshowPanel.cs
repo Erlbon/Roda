@@ -7,7 +7,7 @@ using Roda.Common.Localization;
 
 namespace Roda
 {
-    // Roda addition (25 Dec 2026, 1853A): the lines of the Slideshow choice under Background type on the Desktop page, built in
+    // Roda addition (25 Dec 2026, 1853A): the lines of the Slideshow choice under Background type on the Wallpaper page, built in
     // code so the XAML stays as it is: the folder, how often, in order or shuffled, and how many pictures the folder has.
     public partial class SettingsUI
     {

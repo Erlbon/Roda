@@ -211,10 +211,15 @@ namespace Roda.DynamicDesktop.Wallpaper
                 ShellLogger.Info($"WheelWallpaper: slideshow off; no picture from before to put back, Windows keeps {Picture()}");
                 return;
             }
-            if (!IsOn) _settings.WallpaperBefore = null;
+            string screens = _settings.WallpaperBeforeScreens;
+            if (!IsOn)
+            {
+                _settings.WallpaperBefore = null;
+                _settings.WallpaperBeforeScreens = null;
+            }
             _lastSeen = path;
             ShellLogger.Info($"WheelWallpaper: slideshow off; Windows' wallpaper set back to {path} (style {style}, tile {tile})");
-            SetBack(path, style, tile);
+            PutBack(path, style, tile, screens);
         }
 
         /// <summary>A picture picked in Windows wins over the slideshow, as over the wheel (2039A).</summary>

@@ -224,6 +224,7 @@ namespace Roda.Settings.Tests
         private sealed class FakeWindows
         {
             public string File, Named;
+            public string Screens, ScreensPut;   // 1851C: Windows' pictures on each screen as the text kept, and what was put back
             public bool Hidden;
 
             public WheelWallpaperService Start(RodaSettings settings, bool asShell)
@@ -246,6 +247,8 @@ namespace Roda.Settings.Tests
                         if (!asShell) Hidden = false;
                     },
                     SetPicture = path => File = Named = path,
+                    ScreensBefore = () => Screens,
+                    SetBackScreens = text => ScreensPut = text,
                 };
                 service.Start();
                 return service;
@@ -461,6 +464,53 @@ namespace Roda.Settings.Tests
             settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
             windows.Shows(Mine);
             Assert.Null(settings.WallpaperBefore);
+        }
+
+        // 1851C: pictures that differ per screen must not be lost when the slideshow (or the wheel) goes over them
+        [Fact]
+        public async Task Pictures_that_differ_per_screen_are_kept_beside_the_picture_before_and_put_back_screen_by_screen()
+        {
+            string screens = DayCycle.ScreensBeforeText("Span", new[] { ("m1", "a.jpg"), ("m2", "b.jpg") });
+            var windows = new FakeWindows { File = Mine, Named = Mine, Screens = screens };
+            var settings = new RodaSettings { WheelWallpaper = false, SlideshowFolder = "x" };
+            using var service = windows.Start(settings, asShell: false);
+            service.Screens = () => 2;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.SetOnScreens = p => windows.Named = p[0];
+
+            settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            await service.SlidesChanging;
+            Assert.Equal(screens, settings.WallpaperBeforeScreens);
+            Assert.Equal(Mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);   // a Roda from before reads the first picture as it always did
+
+            settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
+            Assert.Equal(screens, windows.ScreensPut);
+            Assert.Null(settings.WallpaperBeforeScreens);
+        }
+
+        [Fact]
+        public void The_pictures_of_the_screens_are_read_back_as_they_were_kept()
+        {
+            var (position, screens) = DayCycle.ParseScreensBefore(DayCycle.ScreensBeforeText("Fill", new[] { ("m1", @"C:\Pictures\a.jpg"), ("m2", @"C:\Pictures\b.jpg") }));
+            Assert.Equal("Fill", position);
+            Assert.Equal(new[] { ("m1", @"C:\Pictures\a.jpg"), ("m2", @"C:\Pictures\b.jpg") }, screens);
+            Assert.Empty(DayCycle.ParseScreensBefore(null).Screens);
+        }
+
+        // 1851C: one picture for each screen, kept by the screen's name
+        [Fact]
+        public void A_screen_has_a_picture_of_its_own_until_it_is_taken_off_and_the_others_keep_theirs()
+        {
+            string text = ScreenPictureChoices.With(null, @"\\.\DISPLAY1", @"C:\Pictures\a b.jpg");
+            text = ScreenPictureChoices.With(text, @"\\.\DISPLAY2", @"C:\Pictures\c.jpg");
+            Assert.Equal(@"C:\Pictures\a b.jpg", ScreenPictureChoices.Get(text, @"\\.\display1"));
+            text = ScreenPictureChoices.With(text, @"\\.\DISPLAY1", @"C:\Pictures\d.jpg");
+            Assert.Equal(@"C:\Pictures\d.jpg", ScreenPictureChoices.Get(text, @"\\.\DISPLAY1"));
+            Assert.Equal(@"C:\Pictures\c.jpg", ScreenPictureChoices.Get(text, @"\\.\DISPLAY2"));
+            text = ScreenPictureChoices.With(ScreenPictureChoices.With(text, @"\\.\DISPLAY1", null), @"\\.\DISPLAY2", null);
+            Assert.Null(text);
+            Assert.Null(ScreenPictureChoices.Get("broken line", @"\\.\DISPLAY1"));
         }
 
         // Windows may register the user's own picture under the name TranscodedWallpaper: it is kept like any other

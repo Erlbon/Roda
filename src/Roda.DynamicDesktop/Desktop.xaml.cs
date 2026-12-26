@@ -244,6 +244,8 @@ namespace Roda.DynamicDesktop
                     case "DesktopBackgroundType":
                     case "BackgroundImagePath":
                     case "BackgroundImageStyle":
+                    case "PictureEach":
+                    case "ScreenPictures":
                         EndFade();   // or the wheel's last picture would lie over the new choice for up to a minute
                         ReloadBackground();
                         break;
@@ -517,39 +519,39 @@ namespace Roda.DynamicDesktop
             try
             {
                 wallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "Wallpaper", "") as string;
-                string regWallpaperStyle = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", "") as string;
-                string regTileWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", "") as string;
-
-                // https://docs.microsoft.com/en-us/windows/desktop/Controls/themesfileformat-overview
-                switch ($"{regWallpaperStyle}{regTileWallpaper}")
-                {
-                    case "01": // Tiled { WallpaperStyle = 0; TileWallpaper = 1 }
-                        style = RodaWallpaperStyle.Tile;
-                        break;
-                    case "00": // Centered { WallpaperStyle = 0; TileWallpaper = 0 }
-                        style = RodaWallpaperStyle.Center;
-                        break;
-                    case "60": // Fit { WallpaperStyle = 6; TileWallpaper = 0 }
-                        style = RodaWallpaperStyle.Fit;
-                        break;
-                    case "100": // Fill { WallpaperStyle = 10; TileWallpaper = 0 }
-                        style = RodaWallpaperStyle.Fill;
-                        break;
-                    case "220": // Span { WallpaperStyle = 22; TileWallpaper = 0 }
-                        style = RodaWallpaperStyle.Span;
-                        break;
-                    case "20": // Stretched { WallpaperStyle = 2; TileWallpaper = 0 }
-                    default:
-                        style = RodaWallpaperStyle.Stretch;
-                        break;
-                }
+                style = WindowsWallpaper.Fit();
             }
             catch (Exception ex)
             {
                 ShellLogger.Debug("Problem loading Windows background", ex);
             }
 
-            return GetRodaBackgroundBrush_Image(wallpaper, style, area) ?? GetRodaBackgroundBrush_Color();
+            return GetRodaBackgroundBrush_Screens(wallpaper, style) ?? GetRodaBackgroundBrush_Image(wallpaper, style, area) ?? GetRodaBackgroundBrush_Color();
+        }
+
+        /// <summary>1851C: with two screens or more, Windows' picture is fitted to each screen on its own, as Windows does; with
+        /// "a picture for each screen" each screen has its own. Span stays one picture over all. Null when this does not apply.</summary>
+        private Brush GetRodaBackgroundBrush_Screens(string wallpaper, RodaWallpaperStyle style)
+        {
+            System.Windows.Forms.Screen[] screens = System.Windows.Forms.Screen.AllScreens;
+            if (screens.Length < 2 || style == RodaWallpaperStyle.Span) return null;
+
+            System.Drawing.Rectangle all = SystemInformation.VirtualScreen;
+            var group = new DrawingGroup();
+            foreach (System.Windows.Forms.Screen screen in screens)
+            {
+                string picture = _settings.PictureEach ? ScreenPictureChoices.Get(_settings.ScreenPictures, screen.DeviceName) ?? wallpaper : wallpaper;
+                Brush one = GetRodaBackgroundBrush_Image(picture, style, screen.Bounds.Size);
+                if (one == null) continue;
+                var part = new DrawingGroup { Transform = new TranslateTransform(screen.Bounds.X - all.X, screen.Bounds.Y - all.Y) };
+                part.Children.Add(new GeometryDrawing(one, null, new RectangleGeometry(new Rect(0, 0, screen.Bounds.Width, screen.Bounds.Height))));
+                group.Children.Add(part);
+            }
+            if (group.Children.Count == 0) return null;
+
+            var brush = new DrawingBrush(group) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, all.Width, all.Height), Stretch = Stretch.Fill };
+            brush.Freeze();
+            return brush;
         }
 
         private Brush GetRodaBackgroundBrush_Image(System.Drawing.Size area)

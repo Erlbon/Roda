@@ -11,7 +11,7 @@ using Roda.VirtualDesktops;
 
 namespace Roda
 {
-    // Roda addition (26 Dec 2026, 1852A): "Wallpaper per desktop" on the Desktop page, built in code under the wheel's lines. A virtual
+    // Roda addition (26 Dec 2026, 1852A): "Wallpaper per desktop" on the Wallpaper page, built in code under the wheel's lines. A virtual
     // desktop may have a picture, a solid colour, the wheel or the slideshow of its own; the others use the main wallpaper. Only as
     // the shell: beside Explorer Windows keeps each desktop's picture and Roda cannot set or give it back in a documented way.
     public partial class SettingsUI
@@ -92,7 +92,7 @@ namespace Roda
                     DesktopWallpaper.Picture => own.Value,
                     DesktopWallpaper.Colour => own.Value,
                     DesktopWallpaper.Wheel => "The wheel's picture for the theme and the time of day.",
-                    DesktopWallpaper.Slideshow => "The folder and the timing chosen under Background type. It begins again each time this desktop is shown.",
+                    DesktopWallpaper.Slideshow => "The folder and the timing of the Slideshow above. It begins again each time this desktop is shown.",
                     _ => d == null ? "Windows has no virtual desktops here." : "This desktop shows the main wallpaper.",
                 };
             }

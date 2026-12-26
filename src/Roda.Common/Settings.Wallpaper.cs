@@ -1,7 +1,7 @@
 namespace Roda.Common
 {
     // Roda addition (7 Dec 2026, 1995D 2032-2039): Roda's wheel wallpaper and its day cycle, in a file of their own.
-    // The settings are on the Desktop page (2036A) until the wallpaper page (1850B) is built.
+    // The settings are on the Wallpaper page (1850B).
     public partial class Settings
     {
         #region Wheel wallpaper and the day cycle
@@ -40,6 +40,30 @@ namespace Roda.Common
         {
             get => _wallpaperBefore;
             set => Set(ref _wallpaperBefore, value);
+        }
+
+        // 1851C: Windows' per-screen pictures as they were, when they differed, kept beside WallpaperBefore (DayCycle.ScreensBeforeText).
+        // A separate setting, so that a Roda from before reads WallpaperBefore as it always did. Only meant with a WallpaperBefore.
+        private string _wallpaperBeforeScreens;
+        public string WallpaperBeforeScreens
+        {
+            get => _wallpaperBeforeScreens;
+            set => Set(ref _wallpaperBeforeScreens, value);
+        }
+
+        // 1851C: each screen has a picture of its own (ScreenPictureChoices). Span is not here: it is still the fit "Span", as before.
+        private bool _pictureEach;
+        public bool PictureEach
+        {
+            get => _pictureEach;
+            set => Set(ref _pictureEach, value);
+        }
+
+        private string _screenPictures;
+        public string ScreenPictures
+        {
+            get => _screenPictures;
+            set => Set(ref _screenPictures, value);
         }
 
         // 1854A: the DesktopBackgroundType of a solid colour, and of what Windows shows. The colour itself is Windows' own.

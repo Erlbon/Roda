@@ -16,14 +16,19 @@ using static Roda.Machines.MachinesText;
 namespace Roda.MenuBar
 {
     /// <summary>2563A: proportional drawing of this PC's screens; clicking a screen toggles it in the selection.</summary>
-    internal sealed class ScreenDrawingPicker : Border
+    public sealed class ScreenDrawingPicker : Border
     {
-        private readonly Canvas _canvas = new Canvas { Width = 320, Height = 104 };
+        /// <summary>1851C: a screen was clicked (its index and where it lies); the Wallpaper page picks a picture for it.</summary>
+        public event Action<int, System.Drawing.Rectangle> ScreenClicked;
+
+        private readonly Canvas _canvas;
         private readonly HashSet<int> _selected = new HashSet<int>();
         private readonly List<(int index, int left, int top, int width, int height, bool primary)> _monitors;
 
-        public ScreenDrawingPicker(IEnumerable<int> initialIndices)
+        /// <param name="width">The drawing's size: the Wallpaper page draws larger, to name each screen's picture (1851C).</param>
+        public ScreenDrawingPicker(IEnumerable<int> initialIndices, double width = 320, double height = 104)
         {
+            _canvas = new Canvas { Width = width, Height = height };
             _monitors = EnumerateMonitors();
             if (initialIndices != null)
             {
@@ -128,6 +133,7 @@ namespace Roda.MenuBar
                         _selected.Add(idx);
                     }
                     Redraw();
+                    ScreenClicked?.Invoke(idx, new System.Drawing.Rectangle(mon.left, mon.top, mon.width, mon.height));
                 };
 
                 Canvas.SetLeft(btn, x);

@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
@@ -53,6 +54,13 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         /// <summary>A picture becomes Windows' picture on every screen, filling it.</summary>
         public Action<string> SetPicture = WindowsWallpaper.Set;
+
+        /// <summary>1851C: Windows' pictures per screen as they are now, when they differ; null when they do not. The COM calls run on a
+        /// thread of the pool and the UI thread waits: the pictures must be kept before they are changed.</summary>
+        public Func<string> ScreensBefore = () => System.Threading.Tasks.Task.Run(WindowsWallpaper.ScreensBeforeText).GetAwaiter().GetResult();
+
+        /// <summary>1851C: the pictures kept by <see cref="ScreensBefore"/> are Windows' pictures again.</summary>
+        public Action<string> SetBackScreens = text => System.Threading.Tasks.Task.Run(() => WindowsWallpaper.SetBackScreens(text)).GetAwaiter().GetResult();
 
         public Func<bool> Slideshow = WindowsWallpaper.IsSlideshow;
 
@@ -155,8 +163,8 @@ namespace Roda.DynamicDesktop.Wallpaper
                 var (before, _, _) = DayCycle.ParseBefore(_settings.WallpaperBefore);
                 // whole sentences, so the action centre finds them in texts.json (AutoTranslate)
                 string message = string.IsNullOrEmpty(before)
-                    ? "Roda changes the picture at 04, 10, 16 and 22 o'clock. Turn the wheel off on the Desktop page of Roda's settings."
-                    : $"Roda changes the picture at 04, 10, 16 and 22 o'clock. Your picture before ({before}) is kept and comes back when you turn the wheel off on the Desktop page of Roda's settings.";
+                    ? "Roda changes the picture at 04, 10, 16 and 22 o'clock. Turn the wheel off on the Wallpaper page of Roda's settings."
+                    : $"Roda changes the picture at 04, 10, 16 and 22 o'clock. Your picture before ({before}) is kept and comes back when you turn the wheel off on the Wallpaper page of Roda's settings.";
                 Alert("wheel:on", "Roda's wheel is your wallpaper", message, null, null);
             }
         }
@@ -168,6 +176,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (string.IsNullOrEmpty(now) || WheelPictureFiles.IsWheelPicture(now) || _slideSet.Contains(now)) return;
             if (!string.IsNullOrEmpty(_settings.WallpaperBefore) && !(tookOver && IsUsers(now))) return;
             _settings.WallpaperBefore = WindowsWallpaper.Before(now);
+            _settings.WallpaperBeforeScreens = ScreensBefore();
             ShellLogger.Info($"WheelWallpaper: kept Windows' wallpaper before the wheel: {_settings.WallpaperBefore}");
         }
 
@@ -220,7 +229,14 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (!lost || !File.Exists(path)) return;
             _lastSeen = path;
             ShellLogger.Info($"WheelWallpaper: Windows' wallpaper set back to {path} (style {style}, tile {tile}; it was {now})");
+            PutBack(path, style, tile, _settings.WallpaperBeforeScreens);
+        }
+
+        /// <summary>The kept picture is Windows' picture again, and so is each screen's own when Windows had one for each (1851C).</summary>
+        private void PutBack(string path, string style, string tile, string screens)
+        {
             SetBack(path, style, tile);
+            if (!string.IsNullOrEmpty(screens)) SetBackScreens(screens);
         }
 
         /// <summary>The kept picture is let go once Windows names the user's picture itself. As the shell it stays: Explorer
@@ -252,7 +268,9 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
 
             var (path, style, tile) = DayCycle.ParseBefore(_settings.WallpaperBefore);
+            string screens = _settings.WallpaperBeforeScreens;
             _settings.WallpaperBefore = null;
+            _settings.WallpaperBeforeScreens = null;
             if (string.IsNullOrEmpty(path) || !File.Exists(path))
             {
                 ShellLogger.Info($"WheelWallpaper: off; the picture before ({path}) is not there, Windows keeps {WindowsWallpaper.Current()}");
@@ -260,7 +278,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
             _lastSeen = path;
             ShellLogger.Info($"WheelWallpaper: off; Windows' wallpaper set back to {path} (style {style}, tile {tile})");
-            SetBack(path, style, tile);
+            PutBack(path, style, tile, screens);
             Alert("wheel:off", "Your wallpaper is back", $"Roda's wheel is off; Windows shows {path} again.", null, null);
         }
 
@@ -323,6 +341,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         {
             try
             {
+                WindowsWallpaper.Look();
                 if (!_told && !_asShell) CatchUp();
                 if (_slides)
                 {
@@ -396,6 +415,11 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         /// <summary>1854A: the colour was set in Roda; Roda's own desktop draws it.</summary>
         public static event Action ColourChanged;
+
+        /// <summary>1850B: Roda looked at Windows' wallpaper (every 10 seconds, and when Windows says it changed): the Wallpaper page reads it again.</summary>
+        public static event Action Looked;
+
+        public static void Look() => Looked?.Invoke();
 
         /// <summary>Windows' background colour: a solid wallpaper, and the edges around a picture that does not fill the
         /// screen. Black when Windows has none.</summary>
@@ -474,6 +498,22 @@ namespace Roda.DynamicDesktop.Wallpaper
             return Registry.GetValue(DesktopKey, "WallPaper", "") as string;
         }
 
+        /// <summary>How Windows' picture sits, as the registry says (https://docs.microsoft.com/en-us/windows/desktop/Controls/themesfileformat-overview).</summary>
+        public static RodaWallpaperStyle Fit()
+        {
+            string style = Registry.GetValue(DesktopKey, "WallpaperStyle", "") as string;
+            string tile = Registry.GetValue(DesktopKey, "TileWallpaper", "") as string;
+            return $"{style}{tile}" switch
+            {
+                "01" => RodaWallpaperStyle.Tile,
+                "00" => RodaWallpaperStyle.Center,
+                "60" => RodaWallpaperStyle.Fit,
+                "100" => RodaWallpaperStyle.Fill,
+                "220" => RodaWallpaperStyle.Span,
+                _ => RodaWallpaperStyle.Stretch,
+            };
+        }
+
         public static string Before(string picture) => DayCycle.BeforeText(picture,
             Registry.GetValue(DesktopKey, "WallpaperStyle", "") as string,
             Registry.GetValue(DesktopKey, "TileWallpaper", "") as string);
@@ -537,6 +577,118 @@ namespace Roda.DynamicDesktop.Wallpaper
             {
                 ShellLogger.Warning($"WheelWallpaper: the slideshow's pictures could not be set: {e.Message}");
             }
+        }
+
+        /// <summary>1851C: one screen of Windows, as IDesktopWallpaper names it, with where it lies and the picture it shows.</summary>
+        public sealed record Screen(string Monitor, System.Drawing.Rectangle Bounds, string Picture);
+
+        /// <summary>The screens Windows has, each with its own picture, and how the picture sits (DWPOS name). Null when Windows cannot say
+        /// (as the shell there is no Explorer to ask). Runs COM calls: never on the UI thread.</summary>
+        public static (string Position, System.Collections.Generic.IReadOnlyList<Screen> Screens)? ReadScreens()
+        {
+            try
+            {
+                var wallpaper = (IDesktopWallpaper)new DesktopWallpaperClass();
+                try
+                {
+                    var screens = new System.Collections.Generic.List<Screen>();
+                    uint count = wallpaper.GetMonitorDevicePathCount();
+                    for (uint i = 0; i < count; i++)
+                    {
+                        string monitor = wallpaper.GetMonitorDevicePathAt(i);
+                        wallpaper.GetMonitorRECT(monitor, out Rect r);
+                        screens.Add(new Screen(monitor, new System.Drawing.Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), wallpaper.GetWallpaper(monitor)));
+                    }
+                    return (wallpaper.GetPosition().ToString(), screens);
+                }
+                finally
+                {
+                    Marshal.ReleaseComObject(wallpaper);
+                }
+            }
+            catch (Exception e)
+            {
+                ShellLogger.Debug($"WheelWallpaper: the screens' pictures could not be read ({e.Message})");
+                return null;
+            }
+        }
+
+        /// <summary>1851C: Windows' pictures per screen, to be kept when they differ; null when the screens show one picture (that one is
+        /// kept already, as the picture before).</summary>
+        public static string ScreensBeforeText()
+        {
+            var now = ReadScreens();
+            if (now is not { } read || read.Screens.Select(s => s.Picture).Distinct(StringComparer.OrdinalIgnoreCase).Count() < 2) return null;
+            return DayCycle.ScreensBeforeText(read.Position, read.Screens.Select(s => (s.Monitor, s.Picture)));
+        }
+
+        /// <summary>1851C: each screen shows its own picture (a screen gone is skipped); the fit is one for all screens.</summary>
+        public static void SetScreens(System.Collections.Generic.IEnumerable<(string Monitor, string Picture)> pictures, RodaWallpaperStyle fit)
+        {
+            Ask(w =>
+            {
+                w.SetPosition(Position(fit));
+                foreach (var (monitor, picture) in pictures) w.SetWallpaper(monitor, picture);
+            });
+            KeepRegistryAtFit(fit);
+        }
+
+        /// <summary>1851C: the fit alone, for every screen (the pictures stay).</summary>
+        public static void SetFit(RodaWallpaperStyle fit)
+        {
+            Ask(w => w.SetPosition(Position(fit)));
+            KeepRegistryAtFit(fit);
+        }
+
+        /// <summary>1851C: one picture spread across all screens (DWPOS_SPAN), as Windows' own Span.</summary>
+        public static void SetSpan(string path)
+        {
+            if (!Ask(w =>
+            {
+                w.SetPosition(DesktopWallpaperPosition.Span);
+                w.SetWallpaper(null, path);
+            }))
+            {
+                Registry.SetValue(DesktopKey, "WallpaperStyle", "22");
+                Registry.SetValue(DesktopKey, "TileWallpaper", "0");
+                SetOld(path);
+                return;
+            }
+            Registry.SetValue(DesktopKey, "WallPaper", path);
+            KeepRegistryAtFit(RodaWallpaperStyle.Span);
+        }
+
+        /// <summary>1851C: the pictures kept by <see cref="ScreensBeforeText"/> are Windows' pictures again.</summary>
+        public static void SetBackScreens(string text)
+        {
+            var (position, screens) = DayCycle.ParseScreensBefore(text);
+            if (screens.Count == 0) return;
+            Ask(w =>
+            {
+                foreach (var (monitor, picture) in screens)
+                    if (System.IO.File.Exists(picture)) w.SetWallpaper(monitor, picture);
+                if (Enum.TryParse(position, out DesktopWallpaperPosition p)) w.SetPosition(p);
+            });
+        }
+
+        private static DesktopWallpaperPosition Position(RodaWallpaperStyle fit) => Enum.Parse<DesktopWallpaperPosition>(fit.ToString());
+
+        /// <summary>The registry's WallpaperStyle and TileWallpaper for a fit (the older way Roda reads and writes it).</summary>
+        public static (string Style, string Tile) StyleValues(RodaWallpaperStyle fit) => fit switch
+        {
+            RodaWallpaperStyle.Tile => ("0", "1"),
+            RodaWallpaperStyle.Center => ("0", "0"),
+            RodaWallpaperStyle.Fit => ("6", "0"),
+            RodaWallpaperStyle.Fill => ("10", "0"),
+            RodaWallpaperStyle.Span => ("22", "0"),
+            _ => ("2", "0"),
+        };
+
+        private static void KeepRegistryAtFit(RodaWallpaperStyle fit)
+        {
+            var (style, tile) = StyleValues(fit);
+            Registry.SetValue(DesktopKey, "WallpaperStyle", style);
+            Registry.SetValue(DesktopKey, "TileWallpaper", tile);
         }
 
         // Windows may leave the registry's record at the old picture; programs that read it (W11PPI's panel,
