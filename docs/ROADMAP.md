@@ -2762,6 +2762,23 @@ Spoke-Otium reads the files (0.1.0.2). Read so far: Monkey Island 1 (CD) and 2, 
 
 Tried in the test VM on 23 Dec 2026: the list, the switch, a tick and a name that are still there after a restart, Next past a track with no tick, getting DOSBox Staging from the player, and the pause when a game starts. The VM has no sound device, so playing was tried outside Roda only, on a PC with speakers. Windows plays Ogg files only with a codec pack, so Otium decodes the CD tracks of Monkey Island 1 with NVorbis (MIT; the owner, 23 Dec 2026: "Add NVorbis"). Not built: sounds a game has only for an AdLib card (about 50 short ones in Monkey Island 2); the effects in the talking versions' voice file, which are mixed with the voices; the person's own MT-32 ROMs for this player. A web game started from the library (3bf) pauses the music too; built 23 Dec 2026, not tried in the VM. Other games to read later: The Dig, Full Throttle, Curse of Monkey Island, the games before Monkey Island, and Sierra's.
 
+## 3bh. Decided: a tape and CD deck in the Media room (26 Dec 2026, cards 4342-4349, all answered)
+
+The owner: "Can we add an old-fashioned car tape/cd deck to this?" The look, with a photo of a 1970s silver-faced receiver with wood sides, a blue dial and two blue meters: "not strictly a car deck, but this is the esthetique". Roda's own drawing, no maker's name or model. After the cards: "download libvlc as a seperate component? this can also play video?", "Build with video", and "This should also open us up to IPTV streams".
+
+| Card | What | State |
+|---|---|---|
+| 4342B | A player of its own as well as a front panel for whatever else plays. The engine is VLC's (libVLC), in a program of its own, Spoke-Fruor; VLC is its own part, fetched from VideoLAN when asked for. This is also 2158C | Being built |
+| 4343B | A band along the bottom of the room; the players stand above it; a button folds it away, and Roda remembers that | Being built |
+| 4344C | The CD slot takes a real disc in the drive, and album folders; a tape is a playlist or a folder | Being built |
+| 4345C | The dial is a radio dial and a position dial, with a switch | Being built |
+| 4346A | Two real needles, left and right, read only while the deck is on the screen | Being built |
+| 4347A | The volume knob is Windows' own volume | Being built |
+| 4348B | Bass, treble, balance and volume are always drawn; a knob that cannot work just now is dimmed | Being built |
+| 4349B | The clunk of the buttons and of a tape or disc going in, with a tick in Settings | Being built |
+| (video) | Video opens in the room's large place, above the deck; the deck's buttons drive it | Being built |
+| (IPTV) | IPTV channel lists (M3U) play in the deck. Where they sit on the dial is not the owner's choice yet: built as a third position of the dial's switch, TV | Being built |
+
 ## 4. Later (ask again when this list is planned)
 
 - Facebook reels played inside the chat itself (the owner, 22 Dec 2026). Built so far: a play button on the message opens Facebook's player in a window of its own, which plays a public reel with no sign-in (tried 22 Dec 2026). Inside the bubble needs a web view that draws in Garrio's see-through window: WebView2CompositionControl, which needs a newer Windows target than Roda builds for. Not tried: a `share/r` link.
