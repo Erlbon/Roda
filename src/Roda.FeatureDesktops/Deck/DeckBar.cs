@@ -286,15 +286,28 @@ namespace Roda.FeatureDesktops.Deck
             stripCols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             stripCols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(volumeColumnWidth) });
 
-            // Column 2 (directly centered under the VOLUME wheel): LOAD push-bar opening the unified Roda Art Deco media menu
-            var loadKey = StripKey("Load a file, folder, disc or TV list", "LOAD", OpenLoad, width: 76, loadStyle: true);
-            AutomationProperties.SetName(loadKey, "Load media");
-            _loadPopup.PlacementTarget = loadKey;
-            loadKey.HorizontalAlignment = HorizontalAlignment.Center;
-            Grid.SetColumn(loadKey, 2);
-            stripCols.Children.Add(loadKey);
+            // Column 0 (centered neatly beneath the two VU meters): MODE push-bar opening the Tone & Balance popover
+            _toneDotHalo.Child = _toneDot;
+            var modeLabel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            modeLabel.Children.Add(_toneDotHalo);
+            modeLabel.Children.Add(new TextBlock { Text = "MODE", VerticalAlignment = VerticalAlignment.Center });
+            var modeKey = StripKey("Tone and balance: bass, treble and balance", modeLabel, ToggleTone, width: 68);
+            modeKey.HorizontalAlignment = HorizontalAlignment.Center;
+            _tonePopup.PlacementTarget = modeKey;
+            Grid.SetColumn(modeKey, 0);
+            stripCols.Children.Add(modeKey);
+            BuildTonePopup();
 
-            // Column 1 (aligned cleanly beneath the dial glass): transport/LIST/TONE bank on left, RADIO/FILE/TV bank on right
+            // Column 2 (directly centered under the VOLUME wheel): OPEN push-bar opening the band-aware Roda Art Deco panel
+            var openKey = StripKey("Open a file, folder, disc or list", "OPEN", OpenPressed, width: 76, loadStyle: true);
+            AutomationProperties.SetName(openKey, "Open media");
+            _loadPopup.PlacementTarget = openKey;
+            _list.PlacementTarget = openKey;
+            openKey.HorizontalAlignment = HorizontalAlignment.Center;
+            Grid.SetColumn(openKey, 2);
+            stripCols.Children.Add(openKey);
+
+            // Column 1 (aligned cleanly beneath the dial glass): stereo transport glyphs on left, RADIO/FILE/TV bank on right
             var dialStrip = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
 
             var bandRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
@@ -344,20 +357,6 @@ namespace Roda.FeatureDesktops.Deck
 
             transportRow.Children.Add(StripKey("On 10 seconds", Glyph("ff", 12), () => _deck.Wind(10), width: 44));
             transportRow.Children.Add(StripKey("Next", Glyph("next", 14), () => _deck.Skip(true), width: 46));
-
-            var listKey = StripKey("The list: tracks, stations or channels", "LIST", OpenList, width: 48);
-            _list.PlacementTarget = listKey;
-            transportRow.Children.Add(listKey);
-
-            _toneDotHalo.Child = _toneDot;
-            var toneLabel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            toneLabel.Children.Add(_toneDotHalo);
-            toneLabel.Children.Add(new TextBlock { Text = "TONE", VerticalAlignment = VerticalAlignment.Center });
-            var toneKey = StripKey("Tone and balance: bass, treble and balance", toneLabel, ToggleTone, width: 56);
-            toneKey.Margin = new Thickness(8, 0, 0, 0);
-            _tonePopup.PlacementTarget = toneKey;
-            transportRow.Children.Add(toneKey);
-            BuildTonePopup();
 
             dialStrip.Children.Add(transportRow);
             Grid.SetColumn(dialStrip, 1);
@@ -480,18 +479,31 @@ namespace Roda.FeatureDesktops.Deck
             Content = box;
         }
 
-        /// <summary>Unified LOAD popup in Roda's Art Deco look: open a music or video file, a folder, a playlist, a CD /
-        /// album folder, an IPTV or radio list, or eject.</summary>
+        /// <summary>OPEN adapts to the active band: IPRD station directory on RADIO, iptv-org channel directory on TV,
+        /// and the file/folder/disc/track picker on FILE.</summary>
+        private void OpenPressed()
+        {
+            if (_deck.Band == DialBand.Radio || _deck.Band == DialBand.Tv)
+            {
+                if (_list.IsOpen) { _list.IsOpen = false; return; }
+                OpenList();
+                return;
+            }
+            OpenLoad();
+        }
+
+        /// <summary>FILE band OPEN popup in Roda's Art Deco look: jump tracks (when a folder/playlist is loaded), open a
+        /// music or video file, folder, playlist, CD / album folder, or eject.</summary>
         private void OpenLoad()
         {
             _list.IsOpen = false;
             _tonePopup.IsOpen = false;
             if (_loadPopup.IsOpen) { _loadPopup.IsOpen = false; return; }
 
-            var stack = new StackPanel { Width = 280 };
+            var stack = new StackPanel { Width = 310 };
             var heading = new TextBlock
             {
-                Text = "Load media",
+                Text = "Open media",
                 FontFamily = RodaFonts.Text,
                 FontSize = RodaFonts.LargeSize,
                 FontWeight = FontWeights.SemiBold,
@@ -499,6 +511,35 @@ namespace Roda.FeatureDesktops.Deck
             };
             heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             stack.Children.Add(heading);
+
+            if (_deck.Names.Count > 1)
+            {
+                var tracks = new ListBox
+                {
+                    MaxHeight = 160,
+                    BorderThickness = new Thickness(1),
+                    FontFamily = RodaFonts.Text,
+                    FontSize = RodaFonts.SmallSize,
+                    Margin = new Thickness(0, 0, 0, 8),
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    ItemsSource = _deck.Names,
+                    DisplayMemberPath = "Name",
+                };
+                VirtualizingPanel.SetIsVirtualizing(tracks, true);
+                if (_deck.Tuned >= 0 && _deck.Tuned < _deck.Names.Count)
+                {
+                    tracks.SelectedIndex = _deck.Tuned;
+                    tracks.ScrollIntoView(_deck.Names[_deck.Tuned]);
+                }
+                tracks.MouseLeftButtonUp += (s, e) =>
+                {
+                    if (tracks.SelectedIndex < 0) return;
+                    int idx = tracks.SelectedIndex;
+                    _loadPopup.IsOpen = false;
+                    Inserted(() => _deck.Tune(idx));
+                };
+                stack.Children.Add(tracks);
+            }
 
             void AddAction(string header, Action click, bool enabled = true, bool hot = false)
             {
@@ -538,23 +579,6 @@ namespace Roda.FeatureDesktops.Deck
                 AddAction($"Play the disc in {letter}", () => Inserted(() => _deck.PutInDisc(letter)), drive.IsReady);
             }
             AddAction("Open a CD album folder...", () => PickFolder("The CD: an album's folder", f => _deck.PutInDisc(f)));
-
-            AddRule();
-            AddAction("Channel list from an address...", () =>
-            {
-                var box = new DeckAddressBox("TV channel list (M3U)", withName: false);
-                if (box.ShowDialog() == true) { _deck.SetBand(DialBand.Tv); _ = _deck.SetChannels(box.Address); }
-            });
-            AddAction("Channel list from a file...", () => PickList("TV channel list", f =>
-            {
-                _deck.SetBand(DialBand.Tv);
-                _ = _deck.SetChannels(f);
-            }));
-            AddAction("Radio list from an address...", () =>
-            {
-                var box = new DeckAddressBox("Radio station list (M3U)", withName: false);
-                if (box.ShowDialog() == true) { _deck.SetBand(DialBand.Radio); _ = _deck.SetRadioDirectory(box.Address); }
-            });
 
             bool loaded = _deck.Memory.Tape != null || _deck.Memory.Disc != null;
             if (loaded)
@@ -1079,8 +1103,8 @@ namespace Roda.FeatureDesktops.Deck
                 }
                 else _dial.ShowNames(band, _deck.Names.Select(n => n.Name).ToList(), _deck.Tuned,
                     band == DialBand.Radio
-                        ? (_deck.LoadingRadio ? "Loading stations..." : "No stations yet: LIST, then Add a station")
-                        : (_deck.LoadingChannels ? "Loading channels..." : "No channels yet: LIST, then choose a channel list"),
+                        ? (_deck.LoadingRadio ? "Loading stations..." : "No stations yet: press OPEN to choose or add a station")
+                        : (_deck.LoadingChannels ? "Loading channels..." : "No channels yet: press OPEN to choose a channel list"),
                     isPlaying);
             }
 
@@ -1110,16 +1134,16 @@ namespace Roda.FeatureDesktops.Deck
             if (band == DialBand.Radio)
                 return _deck.Names.Count > 0
                     ? $"{_deck.Names[Math.Clamp(_deck.Tuned, 0, _deck.Names.Count - 1)].Name} — press play"
-                    : _deck.LoadingRadio ? "Loading stations..." : "Radio — open LIST to add a station.";
+                    : _deck.LoadingRadio ? "Loading stations..." : "Radio — press OPEN to choose or add a station.";
             if (band == DialBand.Tv)
                 return _deck.Names.Count > 0
                     ? $"{_deck.Names[Math.Clamp(_deck.Tuned, 0, _deck.Names.Count - 1)].Name} — press play"
-                    : _deck.LoadingChannels ? "Loading channels..." : "TV — open LIST to choose a channel list.";
+                    : _deck.LoadingChannels ? "Loading channels..." : "TV — press OPEN to choose a channel list.";
             if (_deck.Memory.Tape is string tape)
                 return $"{Label(tape)} — press play";
             if (_deck.Memory.Disc is string disc)
-                return $"{Label(disc)} — open LOAD to play";
-            return "Press LOAD to open a file, folder or disc, or switch to RADIO or TV.";
+                return $"{Label(disc)} — press play";
+            return "Press OPEN to pick a file, folder or disc, or switch to RADIO or TV.";
         }
 
         private static string Label(string source)

@@ -67,7 +67,13 @@ namespace Roda.FeatureDesktops.Deck
             _process.BeginOutputReadLine();
         }
 
-        public void Open(IReadOnlyList<DeckItem> items, int index) => Send(new { cmd = "open", items = items.Select(i => i.Source).ToArray(), index });
+        public void Open(IReadOnlyList<DeckItem> items, int index) => Send(new
+        {
+            cmd = "open",
+            items = items.Select(i => i.Source).ToArray(),
+            names = items.Select(i => i.Name).ToArray(),
+            index,
+        });
 
         public void Disc(string drive) => Send(new { cmd = "disc", drive });
 
