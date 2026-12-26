@@ -491,18 +491,16 @@ namespace Roda.MenuBar
             MenuBoxes.SetFolded(heading, true);   // the panel draws a heading with no line under it only when folded
             System.Windows.Automation.AutomationProperties.SetName(heading,
                 string.Format(AutoTranslate.Text("{0} box: Ctrl+Up or Ctrl+Down moves it, Delete takes it off the menu"), title));
-            // the visual under the pointer: InputHitTest gives a TextBlock's Run for the text of ▲ ▼ ×, and a Run has no Name
-            string PartAt(MouseEventArgs e) => VisualTreeHelper.HitTest(heading, e.GetPosition(heading))?.VisualHit is FrameworkElement part ? part.Name : null;
             heading.PreviewMouseLeftButtonDown += (s, e) =>
             {
                 e.Handled = true;   // the menu must not take the press and close
-                if (PartAt(e) is not ("editUp" or "editDown" or "editRemove")) WatchDrag(heading, key);
+                if (MenuBoxes.PartAt(heading, e) is not ("editUp" or "editDown" or "editRemove")) WatchDrag(heading, key);
             };
             heading.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
                 if (_carrying) return;
-                switch (PartAt(e))
+                switch (MenuBoxes.PartAt(heading, e))
                 {
                     case "editUp": Change(FilesMenuList.Move(Keys(), key, -1)); break;
                     case "editDown": Change(FilesMenuList.Move(Keys(), key, 1)); break;

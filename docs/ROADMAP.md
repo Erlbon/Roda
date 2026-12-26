@@ -2688,6 +2688,17 @@ A web app is a shortcut in the user's Start menu folder "Web apps", as an Androi
 | 4222 | Install is a page of its own with a Back button. Programs already on the PC stay in their place, greyed and marked "installed", so nothing moves when Roda has read the PC's programs (they were left out before) | **Built 23 Dec 2026** |
 | 4223 | A web app is added by its address, in the last line of the Install page's Web apps box; its name and icon come from the site. Replaces "Add a web app..." in edit mode and the Web page room's box there (3912B). "Open in my browser" (3911A) is on the app's right-click menu. Reload is no longer offered for a web app; a shortcut made with it keeps it | **Built 23 Dec 2026** |
 
+**The Programs menu, one box (26 Dec 2026, answered on a decision page with working drawings; no card numbers).** The owner: "all of these needs a modular approach. We want to be able to edit them, rearrange the boxes and decide whether they will start folded or not", and "It needs to look as if they were made by the same corporation". Answers: the columns the menu has today, tidied up; the icons on top always have a heading; a box taken off goes to "Left out of the menu"; Programs first, the other top bar menus after.
+
+| What | State |
+|---|---|
+| Every part of the menu is the same box with the heading Files and Settings have: your icons, Most used, each category, what a search finds, Left out, and the boxes of the Install page. Press a heading and the box folds, in Edit too (there it used to hide the category) | **Built 26 Dec 2026** |
+| Edit: every box is moved by its heading, with ▲ ▼ or Ctrl+Up and Ctrl+Down, and taken off with × or Delete. It waits as a button in Left out and goes back to its old place | **Built 26 Dec 2026** |
+| Edit: every box starts Open, Folded or As I left it. Folding one by hand that has a start of its own holds until the menu closes | **Built 26 Dec 2026** |
+| Files, Machines, Settings and Tasks get the same Edit | Not started |
+
+Tried 26 Dec 2026 with the real menu and made-up programs on a hidden desktop: folding, moving, dragging, taking off and putting back, the start choices, the keyboard, search, A to Z and the Install page; Metal Light and Dark, English and Norwegian. The Files and Settings menus, which share the heading, were tried there too. Then in a running Roda beside Explorer in a test VM (Metal Light, English) with the VM's own programs: the same, and renaming a category of one's own (its place and its start follow the name), dragging a program onto the icons on top, what is remembered after a restart, quitting with Edit open, and the Files menu's Edit. Two things mended on the way: a program pulled quickly off its row was not picked up, and the heading of one's own category was taller than the others. Not tried: Roda as the only shell, more than one screen, and RodaPE.
+
 ## 3bc. Decided: the task manager, a Tasks menu and window (21 Dec 2026, questions 3960-3968, all answered)
 
 Answers, 21 Dec 2026: **3960A 3961A 3962A 3963A 3964A 3965A 3966C 3967A 3968A**, every one the recommendation except 3962, where the page's later recommendation was D (PID shown from the start); the owner's answer was A. **Changed 23 Dec 2026 to D** (the owner: "the task window is not showing pid", "that was a mistake"): PID shows from the start.
@@ -2734,13 +2745,19 @@ The games are two parts from https://github.com/Erlbon/Roda-Games: LittleJS Arca
 
 **Changed 23 Dec 2026, the owner: "yes, one Web Games tab with East Delta in it."** One tab, "Web Games", holds every package's games together; this replaces 3950B and 3951 below. The line under a picked game says whom it is from. With some packages missing, "Add more games" at the foot of the shelves gets those only.
 
+**Changed 26 Dec 2026, the owner: "there should be an arcade wallpaper, not the game".** A picked web game keeps the room's arcade poster behind its name, instead of a plain blue field with the board's picture. The board's picture stays on the game's card.
+
+**Changed 26 Dec 2026, the owner: "Why can we not scroll the entire page?"** On Web Games, Consoles, ScummVM and DOS the picture, the picked game's line and the shelves scroll as one page; until then only the shelves did, in a strip one shelf high once a game was picked. The picture and the line take the top 40% whether or not a game is picked, so a pick does not move the cards, and the line with Play stops at the top. The music player (4224A) keeps its big space. Steam, Epic and GOG are as before.
+
+**Changed 26 Dec 2026, the owner, on lines with only a few games on them: "why not flowing?"** The web games fill every line, one kind going on where the one before it ends, with the kind's name over its first game; this replaces 3952B's shelf per kind. The consoles keep a shelf each (2805B).
+
 Page "Roda: web games in the Games room" (outside the repo; it numbered these 3930-3934). Answers: **3950B, 3951 "LittleJS" and "Puzzles" (typed), 3952B, 3953A, 3954A**.
 
 | Card | What | State |
 |---|---|---|
 | 3950B | Two new tabs on the Games room's switch, after DOS: one for each package. The page drew the split by kind ("Puzzles" and the rest); with the typed names it is read as one tab per package, so LittleJS's own puzzle games are on the LittleJS tab | Replaced 23 Dec by one Web Games tab. Built, seen in the test VM 23 Dec |
 | 3951 | The tabs are called "LittleJS" and "Puzzles", the projects' own names | Replaced 23 Dec: the tab is "Web Games" |
-| 3952B | Shelves by kind, each game a card with a picture of its own board, made when the package is built. The packages' shelves of the same kind are one shelf | Built, seen in the test VM 23 Dec. East Delta has its picture from v0.1.1 (23 Dec), which also put it under Apache 2.0 (the owner: "Yes, Apache 2.0") |
+| 3952B | Shelves by kind, each game a card with a picture of its own board, made when the package is built. The packages' shelves of the same kind are one shelf | The shelves were replaced 26 Dec by lines that flow, the cards stay. Built, seen in the test VM 23 Dec. East Delta has its picture from v0.1.1 (23 Dec), which also put it under Apache 2.0 (the owner: "Yes, Apache 2.0") |
 | 3953A | Only the finished games, 79 in all: the three that copy a famous game and the 21 their maker marks "Under Construction" are left out | Released as Roda-Games v1.0.0 (21 Dec) and v1.1.0 (22 Dec, new graphics) |
 | 3954A | The tabs are always there; with no games, one "Add the games" button gets every part after one question that gives the size (411) | Built; in the test VM 23 Dec all three parts came down from their releases (Roda-Games v1.1.0, East Delta v0.1.0) and the games showed at once. On 21 Dec one part had failed because Windows refused to rename a folder just unpacked into; the part installer now waits and tries again |
 | 3955 | The Games room's switch and tab strip take the theme's bar colour (answered in chat: "Theme's bar colour"). Their text already followed the theme, so a light theme's was unreadable on the library's dark ground | Built, seen in the test VM 21 Dec in Dark and Metal Light |

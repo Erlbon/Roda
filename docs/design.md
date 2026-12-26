@@ -335,6 +335,11 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls; a flyout's switch (`RodaSwitch`) and the status panel's alarm switch (`SlideSwitch`) have a button's frame around them instead (`RodaSwitchFocus`, desktop build), since one that is on is all accent colour. A row in the window list and a window in Switch have the hover's ground too. The button and tick classes show a second accent frame 4 px outside their own (`RodaKeyFocus`), since one that is on or is the one to press now is accent colour already; only when the keyboard brought the focus | 13 Dec 2026. The switches' frame: 4280B, the owner, 24 Dec 2026. `RodaKeyFocus`: 4332A, 25 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
 
+**Boxes in a menu: one box (26 Dec 2026).** Everything in a menu stands in a box with the shared heading (`MenuBoxes`):
+icon, name, count, and an arrow; a press folds it. In Edit every box has the same tools: the grip, ▲ ▼, ×, and how it starts
+(Open, Folded, As I left it). A box taken off waits in "Left out of the menu" and goes back to its old place. The Programs
+menu follows this; Files, Machines, Settings and Tasks come after it.
+
 **Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
 `RodaButton` (an action), `RodaButtonHot` (the one to press now: the button's own ground with an accent border and semibold text, 4335A), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
 marks the one shown), `RodaIconButton` (drawn by `IconFrame`) and `RodaLinkButton`. All six follow the states above. A new

@@ -114,8 +114,19 @@ namespace Roda.Common
         public static string GetGlyph(DependencyObject d) => (string)d.GetValue(GlyphProperty);
         public static void SetGlyph(DependencyObject d, string value) => d.SetValue(GlyphProperty, value);
 
+        /// <summary>A drawn icon (16 x 16, strokes) before the title, in place of a font's Glyph: the Programs menu's.</summary>
+        public static readonly DependencyProperty GlyphPathProperty =
+            DependencyProperty.RegisterAttached("GlyphPath", typeof(Geometry), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static Geometry GetGlyphPath(DependencyObject d) => (Geometry)d.GetValue(GlyphPathProperty);
+        public static void SetGlyphPath(DependencyObject d, Geometry value) => d.SetValue(GlyphPathProperty, value);
+
+        /// <summary>The name of the heading's part under the pointer: arrow, editUp, editDown, editRemove. Found by the visual:
+        /// InputHitTest gives a TextBlock's Run for the text of ▲ ▼ ×, and a Run has no Name.</summary>
+        public static string PartAt(Visual heading, MouseEventArgs e) =>
+            VisualTreeHelper.HitTest(heading, e.GetPosition((IInputElement)heading))?.VisualHit is FrameworkElement part ? part.Name : null;
+
         /// <summary>3840A (18 Dec 2026, the Files menu's Edit mode): the heading shows its grip, ▲ ▼ and ×; the menu draws
-        /// nothing of what they do, it hears the clicks on the elements named editUp, editDown and editRemove.</summary>
+        /// nothing of what they do, it hears the clicks on the elements named editUp, editDown and editRemove (PartAt).</summary>
         public static readonly DependencyProperty EditingProperty =
             DependencyProperty.RegisterAttached("Editing", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
         public static bool GetEditing(DependencyObject d) => (bool)d.GetValue(EditingProperty);

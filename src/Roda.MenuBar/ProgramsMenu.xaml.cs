@@ -53,12 +53,13 @@ namespace Roda.MenuBar
         private bool _keepEditing;
         private readonly HashSet<string> _markedKeys = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, ApplicationInfo> _marked = new Dictionary<string, ApplicationInfo>(StringComparer.Ordinal);
-        private List<ProgramsMenuColumn> _columns = new List<ProgramsMenuColumn>();
         private Dictionary<string, ApplicationInfo> _menuByKey = new Dictionary<string, ApplicationInfo>(StringComparer.Ordinal);
 
         private Point _dragStart;
         private ApplicationInfo _dragApp;    // pressed in edit mode: dragged once the pointer has moved far enough
         private ApplicationInfo _dragging;
+        private ProgramsMenuSection _dragBox, _carried;   // the same for a box, by its heading
+        private string _pressedBox;
         private DateTime _suppressClickUntil = DateTime.MinValue;
 
         /// <summary>The menu item around the menu takes the mouse, so a button inside it never gets its click: the
@@ -82,8 +83,10 @@ namespace Roda.MenuBar
         private void editToggle_Changed(object sender, RoutedEventArgs e)
         {
             _editing = editToggle.IsChecked == true;
+            KeepFocusOutOf(topBands);   // the rows are made anew at once, by their other template
+            KeepFocusOutOf(programsScroller);
             SetEditing(programsScroller, _editing);
-            SetEditing(topPanel, _editing);
+            SetEditing(topBands, _editing);
             _adding = false;
             editToggle.Content = AutoTranslate.Text(_editing ? "Done" : "Edit");
             editBar.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
@@ -103,10 +106,10 @@ namespace Roda.MenuBar
         private void UpdateEditBar()
         {
 #if RODAPE
-            txtEditHint.Text = AutoTranslate.Text("Click a program or a heading to show or hide it. Drag a program to another category.");
+            txtEditHint.Text = AutoTranslate.Text("Drag a box by its heading, or use ▲ ▼. × takes it off. Click a program to show or hide it, or drag it to another category.");
             btnUninstall.Visibility = Visibility.Collapsed;
 #else
-            txtEditHint.Text = AutoTranslate.Text("Click a program or a heading to show or hide it. Drag a program to another category. The bin marks it to be uninstalled.");
+            txtEditHint.Text = AutoTranslate.Text("Drag a box by its heading, or use ▲ ▼. × takes it off. Click a program to show or hide it, or drag it to another category. The bin marks it to be uninstalled.");
             btnUninstall.Visibility = _marked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             txtUninstall.Text = _marked.Count == 1
                 ? AutoTranslate.Text("Uninstall 1 program...")
@@ -160,9 +163,8 @@ namespace Roda.MenuBar
                 }
             }
 
-            foreach (ProgramsMenuSection section in _columns.SelectMany(c => c.Sections))
+            foreach (ProgramsMenuSection section in Boxes)
             {
-                section.IsHidden = section.Owners.Count > 0 && section.Owners.All(o => o.IsHidden);
                 foreach (ProgramsMenuGroup group in section.Groups)
                 {
                     if (group.Owner == null) continue;
@@ -208,39 +210,58 @@ namespace Roda.MenuBar
         private void heading_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
-            PressHeading((FrameworkElement)sender);
+            PressHeading((ProgramsMenuHeading)((FrameworkElement)sender).DataContext);
         }
 
+        /// <summary>Enter and Space press a heading. In edit mode Delete takes a box off the menu, Ctrl+Up and Ctrl+Down move it,
+        /// and Delete on a finer heading hides or shows it.</summary>
         private void heading_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (e.Key != Key.Enter && e.Key != Key.Space) return;
+            var heading = (ProgramsMenuHeading)((FrameworkElement)sender).DataContext;
+            var box = heading as ProgramsMenuSection;
+            if (e.Key == Key.Enter || e.Key == Key.Space) PressHeading(heading);
+            else if (box?.IsEditing == true && e.Key == Key.Delete)
+            {
+                string next = Beside(box.Key, 1) ?? Beside(box.Key, -1);
+                PutBox(box, false);
+                if (next != null) FocusBox(next);
+            }
+            else if (box?.IsEditing == true && Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.Up || e.Key == Key.Down))
+            {
+                MoveBox(box.Key, Beside(box.Key, e.Key == Key.Up ? -1 : 1));
+                FocusBox(box.Key);
+            }
+            else if (_editing && e.Key == Key.Delete && heading is ProgramsMenuGroup { CanHide: true } group) ShowOrHide(group);
+            else return;
             e.Handled = true;
-            PressHeading((FrameworkElement)sender);
         }
 
-        /// <summary>A heading folds or unfolds its programs; in edit mode it hides or shows them, now and later (2385A).</summary>
-        private void PressHeading(FrameworkElement line)
+        /// <summary>A heading folds or unfolds its programs, in edit mode too; on the Install page it ticks them (16 Dec 2026).</summary>
+        private void PressHeading(ProgramsMenuHeading heading)
         {
-            var heading = (ProgramsMenuHeading)line.DataContext;
-            if (TickOffers(heading)) return;   // Roda (16 Dec 2026): in install mode a heading ticks all of its programs
-            if (!GetEditing(line))
-            {
-                Fold(heading);   // Roda (11 Dec 2026)
-                return;
-            }
-            if (!heading.CanHide) return;
-            if (heading is ProgramsMenuSection section)
-            {
-                bool hide = !section.Owners.All(o => o.IsHidden);
-                foreach (Category owner in section.Owners) owner.IsHidden = hide;
-            }
-            else if (heading is ProgramsMenuGroup group)
-            {
-                if (group.Finer == null) group.Owner.IsHidden = !group.Owner.IsHidden;
-                else if (!group.Owner.HiddenFiner.Remove(group.Finer)) group.Owner.HiddenFiner.Add(group.Finer);
-            }
+            if (!TickOffers(heading)) Fold(heading);
+        }
+
+        /// <summary>The arrow of a finer heading folds it, on the Install page too.</summary>
+        private void groupFold_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            Fold((ProgramsMenuHeading)((FrameworkElement)sender).DataContext);
+        }
+
+        private void groupTick_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            ShowOrHide((ProgramsMenuGroup)((FrameworkElement)sender).DataContext);
+        }
+
+        /// <summary>Edit mode: hides or shows the programs under a finer heading, now and later (2385A).</summary>
+        private void ShowOrHide(ProgramsMenuGroup group)
+        {
+            if (group.Finer == null) group.Owner.IsHidden = !group.Owner.IsHidden;
+            else if (!group.Owner.HiddenFiner.Remove(group.Finer)) group.Owner.HiddenFiner.Add(group.Finer);
             Grabber.Save();
-            ApplyMarks();
+            RebuildGroups();   // a box with nothing left to show goes to Left out
         }
 
         #region Dragging (2389A)
@@ -254,36 +275,27 @@ namespace Roda.MenuBar
             }
         }
 
-        private void programRow_PreviewMouseMove(object sender, MouseEventArgs e)
-        {
-            if (_dragApp == null || e.LeftButton != MouseButtonState.Pressed) return;
-            Point now = e.GetPosition(this);
-            if (Math.Abs(now.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
-                Math.Abs(now.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-
-            // Roda change (12 Dec 2026): dragged inside the menu, not with DragDrop.DoDragDrop. That takes the mouse from
-            // the open menu, and a menu that loses the mouse closes, with every place to drop in it.
-            _dragging = _dragApp;
-            _dragApp = null;
-            Mouse.Capture(this, CaptureMode.SubTree);   // else a button let go outside the menu is the menu's own, and closes it
-            Mouse.OverrideCursor = Cursors.SizeAll;
-        }
-
-        /// <summary>The end of a drag: the program goes to the group, main heading or strip on top under the pointer.</summary>
+        /// <summary>The end of a drag: the program goes to the group, main heading or icons on top under the pointer, the box to
+        /// the place of the one it is let go on.</summary>
         private void menu_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
+            _dragApp = null;
+            _dragBox = null;
+            if (_carried != null)
+            {
+                string carried = _carried.Key, target = BoxAt(e.GetPosition(this))?.Key;
+                EndDrag();
+                e.Handled = true;
+                MoveBox(carried, target);
+                return;
+            }
             if (_dragging == null) return;
             ApplicationInfo app = _dragging;
             EndDrag();
             e.Handled = true;
             _suppressClickUntil = DateTime.UtcNow.AddMilliseconds(400);
-            for (var d = InputHitTest(e.GetPosition(this)) as DependencyObject; d != null; d = VisualTreeHelper.GetParent(d))
+            for (DependencyObject d = VisualTreeHelper.HitTest(this, e.GetPosition(this))?.VisualHit; d != null; d = VisualTreeHelper.GetParent(d))
             {
-                if (ReferenceEquals(d, topPanel))
-                {
-                    PutOnTop(app);
-                    return;
-                }
                 if (!(d is FrameworkElement fe)) continue;
                 if (fe.DataContext is ProgramsMenuGroup group && group.Owner != null)
                 {
@@ -292,21 +304,52 @@ namespace Roda.MenuBar
                 }
                 if (fe.DataContext is ProgramsMenuSection section)
                 {
-                    if (section.Owners.Count == 1) MoveTo(app, section.Owners[0], null);
+                    if (section.Key == IconsBox) PutOnTop(app);
+                    else if (section.Owners.Count == 1) MoveTo(app, section.Owners[0], null);
                     return;
                 }
             }
         }
 
-        /// <summary>A button let go outside the menu, or the menu closed, ends a drag without a move.</summary>
+        /// <summary>Carries the program, or the box by its heading, that was pressed; heard here and not at the row, which a
+        /// quick pull leaves before the first move. A button let go outside the menu, or the menu closed, ends a drag without
+        /// a move.</summary>
         private void menu_PreviewMouseMove(object sender, MouseEventArgs e)
         {
-            if (_dragging != null && e.LeftButton != MouseButtonState.Pressed) EndDrag();
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                _dragApp = null;
+                _dragBox = null;
+                if (_dragging != null || _carried != null) EndDrag();
+                return;
+            }
+            Point now = e.GetPosition(this);
+            if ((_dragApp != null || _dragBox != null) &&
+                (Math.Abs(now.X - _dragStart.X) >= SystemParameters.MinimumHorizontalDragDistance ||
+                 Math.Abs(now.Y - _dragStart.Y) >= SystemParameters.MinimumVerticalDragDistance))
+            {
+                // Roda change (12 Dec 2026): dragged inside the menu, not with DragDrop.DoDragDrop. That takes the mouse from
+                // the open menu, and a menu that loses the mouse closes, with every place to drop in it.
+                _dragging = _dragApp;
+                _carried = _dragBox;
+                _dragApp = null;
+                _dragBox = null;
+                if (_carried != null) _carried.IsCarried = true;
+                Mouse.Capture(this, CaptureMode.SubTree);   // else a button let go outside the menu is the menu's own, and closes it
+                Mouse.OverrideCursor = Cursors.SizeAll;
+            }
+            if (_carried != null) MarkDrop(BoxAt(now));
         }
 
         private void EndDrag()
         {
             _dragging = null;
+            if (_carried != null)
+            {
+                MarkDrop(null);
+                _carried.IsCarried = false;
+                _carried = null;
+            }
             Mouse.OverrideCursor = null;
             if (IsMouseCaptured) ReleaseMouseCapture();
         }
@@ -679,7 +722,11 @@ namespace Roda.MenuBar
 #endif
                 // Roda (8 Dec 2026): edit mode ends when the menu closes, unless it closed for one of edit mode's questions
                 if (args.NewValue is bool shown && !shown && _editing && !_keepEditing) editToggle.IsChecked = false;
-                if (args.NewValue is bool open && !open) EndDrag();
+                if (args.NewValue is bool open && !open)
+                {
+                    EndDrag();
+                    if (!_keepEditing) _foldedByHand.Clear();
+                }
                 // Roda (11 Dec 2026): opening shows what is right now, also when the start has not built the menu yet;
                 // after closing, the columns are filled anew when a category was folded (neither costs anything otherwise)
                 if (args.NewValue is bool now && now)
@@ -762,7 +809,7 @@ namespace Roda.MenuBar
             }));
         }
 
-        /// <summary>Roda addition (8 Dec 2026, 2383A 2385A): a heading's hidden state, for its tick in edit mode.</summary>
+        /// <summary>What a box and a finer heading in it have in common: they fold.</summary>
         public abstract class ProgramsMenuHeading : System.ComponentModel.INotifyPropertyChanged
         {
             // Roda addition (11 Dec 2026): folded to its heading, and the name that is remembered by
@@ -774,13 +821,6 @@ namespace Roda.MenuBar
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
             protected void Changed(string name) => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
 
-            private bool _hidden, _underHidden;
-            public bool IsHidden { get => _hidden; set { if (_hidden == value) return; _hidden = value; Changed(nameof(IsHidden)); Changed(nameof(IsShownInMenu)); } }
-            /// <summary>The heading above it is hidden (a finer heading under a hidden main one).</summary>
-            public bool IsUnderHidden { get => _underHidden; set { if (_underHidden == value) return; _underHidden = value; Changed(nameof(IsShownInMenu)); } }
-            public bool IsShownInMenu => !_hidden && !_underHidden;
-            /// <summary>False for All programs: nothing to hide there by heading.</summary>
-            public abstract bool CanHide { get; }
             /// <summary>The category the user made that this heading names, or null.</summary>
             public abstract Category OwnCategory { get; }
             public bool HasOwnCategory => OwnCategory != null;
@@ -798,7 +838,15 @@ namespace Roda.MenuBar
             public Category Owner { get; set; }
             public string Finer { get; set; }
             public override int Count => CountOf(Category);
-            public override bool CanHide => Owner != null;
+            private bool _hidden, _underHidden;
+            public bool IsHidden { get => _hidden; set { if (_hidden == value) return; _hidden = value; Changed(nameof(IsHidden)); Changed(nameof(IsShownInMenu)); } }
+            /// <summary>The heading above it is hidden (a finer heading under a hidden main one).</summary>
+            public bool IsUnderHidden { get => _underHidden; set { if (_underHidden == value) return; _underHidden = value; Changed(nameof(IsShownInMenu)); } }
+            public bool IsShownInMenu => !_hidden && !_underHidden;
+            /// <summary>False for All programs: nothing to hide there by heading.</summary>
+            public bool CanHide => Owner != null;
+            /// <summary>The Windows Settings pages a search found (881), not programs.</summary>
+            public bool HoldsSettings { get; set; }
             public override Category OwnCategory => Owner != null && IsOwn(Owner) ? Owner : null;
         }
 
@@ -847,7 +895,7 @@ namespace Roda.MenuBar
         /// leave the panel that holds them, and all above it, with the old size: the next opening cut off the last column.</summary>
         private void MeasureColumnsAgain()
         {
-            foreach (ItemsControl list in new[] { groupedProgramsList, topList, usedList })
+            foreach (ItemsControl list in new[] { topBands, bandsList })
             {
                 DependencyObject part = list;
                 while (VisualTreeHelper.GetChildrenCount(part) > 0 && !(part is Panel)) part = VisualTreeHelper.GetChild(part, 0);
@@ -874,6 +922,8 @@ namespace Roda.MenuBar
             e.Handled = true;
         }
 
+        private List<ApplicationInfo> _found = new List<ApplicationInfo>();
+
         private void UpdateResults()
         {
             string query = (txtSearch.Text ?? "").Trim();
@@ -885,29 +935,33 @@ namespace Roda.MenuBar
             }
             if (query.Length == 0)
             {
-                resultsList.ItemsSource = null;
+                foundList.ItemsSource = null;
+                _found = new List<ApplicationInfo>();
                 resultsScroller.Visibility = Visibility.Collapsed;
                 RebuildGroups();
                 return;
             }
 
-            var results = ProgramList.Find(Grabber.CategoryList, _findable, query, MaxResults);
-
-            resultsList.ItemsSource = results;
-            txtNoResults.Visibility = results.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _found = ProgramList.Find(Grabber.CategoryList, _findable, query, MaxResults);
+            ProgramsMenuSection FoundIn(string key, string heading, string icon, System.Collections.ICollection rows) => new ProgramsMenuSection
+            {
+                Key = key, Heading = heading, Icon = IconFor(icon),
+                Groups = { new ProgramsMenuGroup { Title = "", Category = rows, TitleVisibility = Visibility.Collapsed, HoldsSettings = key == SettingsBox } },
+            };
+            var found = new List<ProgramsMenuSection> { FoundIn(FoundBox, AutoTranslate.Text("Programs"), "", _found) };
+            if (_found.Count == 0) found[0].Hint = AutoTranslate.Text("No program matches.");
             // 881: Windows Settings pages that match, under the programs (not where Windows Settings cannot
             // open, 484; not in the PE, which has no Settings app)
             var pages = IsPE || !Roda.Common.WindowsAppsHost.SettingsCanOpen
                 ? new List<Roda.Common.WindowsSettings.SettingsPage>()
                 : Roda.Common.WindowsSettings.SettingsMenuRules.SearchLinks(Roda.Common.WindowsSettings.WindowsSettingsPages.All,
                       query, Roda.Common.WindowsSettings.PcParts.Last, MaxSettingsResults);
-            settingsList.ItemsSource = pages;
-            txtSettingsHead.Visibility = pages.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (pages.Count > 0) found.Add(FoundIn(SettingsBox, AutoTranslate.Text("Settings"), "Settings", pages));
+            foundList.ItemsSource = MarkFolded(found, false);
             SetMaxHeight();
             resultsScroller.MaxHeight = programsScroller.MaxHeight;
             resultsScroller.Visibility = Visibility.Visible;
-            programsScroller.Visibility = Visibility.Collapsed;
-            txtNoPrograms.Visibility = Visibility.Collapsed;
+            topBands.Visibility = programsScroller.Visibility = txtNoPrograms.Visibility = Visibility.Collapsed;
         }
 
         private void txtSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -915,11 +969,11 @@ namespace Roda.MenuBar
             switch (e.Key)
             {
                 case Key.Enter:
-                    if (resultsList.ItemsSource is List<ApplicationInfo> results && results.Count > 0)
+                    if (_found.Count > 0)
                     {
                         e.Handled = true;
                         MenuBar.ProgramsMenu.IsSubmenuOpen = false;
-                        Grabber.LaunchProgram(results[0]);
+                        Grabber.LaunchProgram(_found[0]);
                     }
                     break;
                 case Key.Escape:
@@ -961,7 +1015,8 @@ namespace Roda.MenuBar
         private void menu_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (e.Key != Key.Up && e.Key != Key.Down && e.Key != Key.Left && e.Key != Key.Right) return;
-            if (!(e.OriginalSource is MenuItem || e.OriginalSource is DecoBorder)) return;
+            if (!(e.OriginalSource is MenuItem || e.OriginalSource is DecoBorder || e.OriginalSource is Separator)) return;
+            if (_editing && Keyboard.Modifiers == ModifierKeys.Control) return;   // moves a box (heading_KeyDown)
             e.Handled = true;
 
             FrameworkElement next = NextStop(Stops(this).ToList(), (FrameworkElement)e.OriginalSource, e.Key);
@@ -974,15 +1029,27 @@ namespace Roda.MenuBar
             }
         }
 
-        /// <summary>Where the arrow goes. The lines of the strip on top differ in length, so Up and Down take them one by one there,
-        /// and from the list up into the last of them.</summary>
+        /// <summary>Where the arrow goes. The lines of icons differ in length, so Up and Down take them one by one there, and
+        /// from a list into the nearest of them.</summary>
         private FrameworkElement NextStop(List<FrameworkElement> stops, FrameworkElement from, Key key)
         {
-            bool OnTop(FrameworkElement stop) => stop != null && topGroups.IsAncestorOf(stop);
+            static bool AmongIcons(FrameworkElement stop)
+            {
+                DependencyObject d = stop;
+                while (d != null && !(d is FrameworkElement { DataContext: ProgramsMenuSection })) d = VisualTreeHelper.GetParent(d);
+                return d != null && ((ProgramsMenuSection)((FrameworkElement)d).DataContext).Tiles != null;
+            }
+            double Away(FrameworkElement stop)
+            {
+                double y = stop.TranslatePoint(new Point(), this).Y, at = from.TranslatePoint(new Point(), this).Y;
+                return key == Key.Up ? at - y - stop.RenderSize.Height : y - at - from.RenderSize.Height;
+            }
             FrameworkElement straight = Neighbour(stops, from, this, key);
-            if (key == Key.Left || key == Key.Right || !OnTop(from) && straight != null && !OnTop(straight)) return straight;
-            return Neighbour(stops.Where(OnTop), from, this, key, true) ?? straight
-                ?? (OnTop(from) && key == Key.Down ? Neighbour(stops, from, this, key, true) : null);   // an icon to the right of the whole list
+            if (key == Key.Left || key == Key.Right || !AmongIcons(from) && straight != null && !AmongIcons(straight)) return straight;
+            FrameworkElement icons = Neighbour(stops.Where(AmongIcons), from, this, key, true);
+            if (icons != null && straight != null) return Away(icons) <= Away(straight) ? icons : straight;
+            return icons ?? straight
+                ?? (AmongIcons(from) && key == Key.Down ? Neighbour(stops, from, this, key, true) : null);   // an icon to the right of the whole list
         }
 
         /// <summary>The nearest row that way, or null. Up and Down stay in their column, or with nextLine go to the next line's
@@ -1016,7 +1083,7 @@ namespace Roda.MenuBar
             {
                 DependencyObject child = VisualTreeHelper.GetChild(root, i);
                 if (child is UIElement element && !element.IsVisible) continue;
-                if (child is MenuItem || child is DecoBorder { Focusable: true }) yield return (FrameworkElement)child;
+                if (child is MenuItem || child is DecoBorder { Focusable: true } || child is Separator { Focusable: true }) yield return (FrameworkElement)child;
                 else
                     foreach (FrameworkElement below in Stops(child)) yield return below;
             }
@@ -1026,16 +1093,40 @@ namespace Roda.MenuBar
         public sealed class ProgramsMenuSection : ProgramsMenuHeading
         {
             public string Heading { get; set; }
-            public override int Count => Groups.Sum(g => CountOf(g.Category));
-            public Visibility HeadingVisibility => string.IsNullOrEmpty(Heading) ? Visibility.Collapsed : Visibility.Visible;
+            public override int Count => Tiles?.Count ?? Groups.Sum(g => CountOf(g.Category)) + (Taken?.Count ?? 0) + (LeftOut?.Count ?? 0);
+            /// <summary>In edit mode the heading's buttons take the count's room.</summary>
+            public string CountText => IsEditing ? null : Count.ToString();
             public Geometry Icon { get; set; }
+
+            // 26 Dec 2026: what the other kinds of box hold, null in those that do not
+            /// <summary>Large icons: programs of the user's, or offers on the Install page.</summary>
+            public System.Collections.IList Tiles { get; set; }
+            /// <summary>Boxes taken off the menu, and the programs that are not in it ("Left out of the menu").</summary>
+            public List<ProgramsMenuSection> Taken { get; set; }
+            public List<ProgramsMenuLeftOut> LeftOut { get; set; }
+            public string Hint { get; set; }
+
+            /// <summary>Edit mode: the box can be moved, taken off, and told how to start.</summary>
+            public bool IsEditing { get; set; }
+            public string SpokenName => IsEditing
+                ? string.Format(AutoTranslate.Text("{0} box: Ctrl+Up or Ctrl+Down moves it, Delete takes it off the menu"), Heading) : Heading;
+
+            private string _start = "";
+            public string Start { get => _start; set { _start = value; Changed(nameof(OpenTag)); Changed(nameof(FoldedTag)); Changed(nameof(AsLeftTag)); } }
+            public string OpenTag => _start == StartsOpen ? "sel" : null;
+            public string FoldedTag => _start == StartsFolded ? "sel" : null;
+            public string AsLeftTag => _start.Length == 0 ? "sel" : null;
+
+            private DropMark _dropMark;
+            public DropMark DropMark { get => _dropMark; set { if (_dropMark == value) return; _dropMark = value; Changed(nameof(DropMark)); } }
+            private bool _carried;
+            public bool IsCarried { get => _carried; set { _carried = value; Changed(nameof(IsCarried)); } }
             public List<ProgramsMenuGroup> Groups { get; } = new List<ProgramsMenuGroup>();
             /// <summary>4223: the address line of the Web apps box on the Install page; null for every other box.</summary>
             public object WebLine { get; set; }
             public bool HasWebLine => WebLine != null;
             /// <summary>Roda addition (8 Dec 2026, 2385A): the menu's groups under this heading (none for All programs).</summary>
             public List<Category> Owners { get; } = new List<Category>();
-            public override bool CanHide => Owners.Count > 0;
             public override Category OwnCategory => Owners.Find(o => o.Name == Heading && IsOwn(o));
 
             // 2979B: the colour chosen in Settings for the Programs menu's boxes; the template uses it only when one is chosen
@@ -1052,7 +1143,7 @@ namespace Roda.MenuBar
             public bool HasBoxColour => Chosen != null;
             public Brush BoxBackground => BrushOf(Chosen.Value.back);
             public Brush BoxLine => BrushOf(Chosen.Value.line);
-            public Brush BoxHeading => BrushOf(Chosen.Value.text);
+            public Brush BoxHeading => Chosen is { } colour ? BrushOf(colour.text) : null;
 #else
             public bool HasBoxColour => false;
             public Brush BoxBackground => null;
@@ -1066,7 +1157,14 @@ namespace Roda.MenuBar
         /// <summary>Roda addition (8 Dec 2026, 2375B): one column of the menu, holding one or more sections.</summary>
         public sealed class ProgramsMenuColumn
         {
+            public double Width { get; set; } = ColumnWidth;
             public List<ProgramsMenuSection> Sections { get; } = new List<ProgramsMenuSection>();
+        }
+
+        /// <summary>A row of columns: categories, or the boxes with icons that share a line.</summary>
+        public sealed class ProgramsMenuBand
+        {
+            public List<ProgramsMenuColumn> Columns { get; set; } = new List<ProgramsMenuColumn>();
         }
 
         // Drawn icons (16 x 16, stroke only, the RodaBar style), chosen by the heading's words or its freedesktop name.
@@ -1076,6 +1174,9 @@ namespace Roda.MenuBar
 
         private static readonly Dictionary<string, string> IconPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            // the boxes with icons
+            { IconsBox, "M2,2.5 h4.5 v4.5 h-4.5 z M9.5,2.5 h4.5 v4.5 h-4.5 z M2,9.5 h4.5 v4.5 h-4.5 z M9.5,9.5 h4.5 v4.5 h-4.5 z" },
+            { UsedBox, "M2,14 v-4 h3.5 v4 M5.5,14 v-7.5 h4 v7.5 M9.5,14 v-12 h4 v12 M1,14 h14" },
             // sections
             { "rescue", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M8,5 v6 M5,8 h6" },
             { "temp work", ToolboxIcon },
@@ -1119,7 +1220,9 @@ namespace Roda.MenuBar
         private const double ColumnWidth = 262;
 
         // Roda addition (8 Dec 2026, 2375B): the rows' heights, to fill the columns evenly within the screen's height
-        private const double SectionHeadingHeight = 30;
+        private const double SectionHeadingHeight = 38;   // with the double line under it
+        private const double StartsHeight = 24;   // edit mode's line under the heading
+        private const double HintHeight = 36;
         private const double GroupHeadingHeight = 24;
         private const double ProgramHeight = 24;
         private const double SectionGap = 18;   // the box's own edges and the space under it
@@ -1496,7 +1599,11 @@ namespace Roda.MenuBar
             category.Type == AppCategoryType.Standard && !FreedesktopCategories.IsColumn(category.Name) && category.Name != ProgramSorter.NewGroupName;
 
         /// <summary>The menu item around the menu takes the mouse, so the press is handled here and the release opens the list.</summary>
-        private void ownCategory_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
+        private void ownCategory_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            _dragBox = null;
+        }
 
         private void ownCategory_Click(object sender, RoutedEventArgs e)
         {
@@ -1504,8 +1611,6 @@ namespace Roda.MenuBar
             var button = (FrameworkElement)sender;
             var heading = (ProgramsMenuHeading)button.DataContext;
             Category category = heading.OwnCategory;
-            List<List<Category>> places = PlacesOf(heading);
-            int at = places.FindIndex(p => p.Contains(category));
 
             var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
             void Add(string text, bool can, Action act)
@@ -1515,27 +1620,21 @@ namespace Roda.MenuBar
                 menu.Items.Add(item);
             }
             Add(DisplayString.sInterface_Rename, true, () => RenameCategory(category));
-            Add(DisplayString.sInterface_MoveUp, at > 0, () => PutBefore(places[at], places[at - 1][0]));
-            Add(DisplayString.sInterface_MoveDown, at < places.Count - 1, () => PutBefore(places[at + 1], places[at][0]));
+            if (heading is ProgramsMenuGroup group)   // a box is moved by its own heading
+            {
+                List<Category> places = Boxes.First(b => b.Groups.Contains(group)).Groups.Select(g => g.Owner).ToList();
+                int at = places.IndexOf(category);
+                Add(DisplayString.sInterface_MoveUp, at > 0, () => PutBefore(category, places[at - 1]));
+                Add(DisplayString.sInterface_MoveDown, at < places.Count - 1, () => PutBefore(places[at + 1], category));
+            }
             menu.Items.Add(new Separator());
             Add(DisplayString.sInterface_Delete, true, () => DeleteCategory(category));
             menu.IsOpen = true;
         }
 
-        /// <summary>What a heading changes places with, in the menu's order: the main headings, or the grey ones in its box; each
-        /// with the categories under it. "Uncategorized" is always last.</summary>
-        private List<List<Category>> PlacesOf(ProgramsMenuHeading heading)
+        private void PutBefore(Category moved, Category other)
         {
-            List<ProgramsMenuSection> sections = _columns.SelectMany(c => c.Sections).Where(s => s.Owners[0].Type == AppCategoryType.Standard).ToList();
-            return heading is ProgramsMenuGroup group
-                ? sections.Find(s => s.Groups.Contains(group)).Groups.Select(g => new List<Category> { g.Owner }).ToList()
-                : sections.Select(s => s.Owners).ToList();
-        }
-
-        private void PutBefore(List<Category> moved, Category other)
-        {
-            int at = Grabber.CategoryList.IndexOf(other);
-            foreach (Category category in moved) Grabber.CategoryList.Move(Grabber.CategoryList.IndexOf(category), at++);
+            Grabber.CategoryList.Move(Grabber.CategoryList.IndexOf(moved), Grabber.CategoryList.IndexOf(other));
             Grabber.Save();
         }
 
@@ -1548,7 +1647,9 @@ namespace Roda.MenuBar
                 {
                     if (result != true || !UsableName(name.Text, Grabber.CategoryList, category)) return;
                     ProgramSorter.RenameMoves(category.Name, name.Text);   // Roda (8 Dec 2026, 2382C)
+                    string box = BoxKeyOf(category);
                     category.Name = name.Text;
+                    RenameBox(box, BoxKeyOf(category));
                     Grabber.Save();
                 }));
         }

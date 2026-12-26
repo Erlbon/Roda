@@ -367,8 +367,8 @@ namespace Roda.MenuBarExtensions
                     Message = message,
                     Colour = Roda.ActionCentre.AlertColour.Yellow,
                 });
-                // 2295A: a window Roda may not move off a feature screen (an administrator's window) gets one note,
-                // taken away once it has gone or been moved off by hand (folded from the AI desktop)
+                // 2295A: the windows Roda may not move off a feature screen (an administrator's windows) get one note,
+                // taken away once they have gone or been moved off by hand (folded from the AI desktop)
                 host.Note += (key, source, title, message) =>
                 {
                     var alert = Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
@@ -381,6 +381,7 @@ namespace Roda.MenuBarExtensions
                     });
                     if (alert != null) _featureNotes[key] = alert.Id;
                 };
+                host.NoteReworded += (key, title, message) => Roda.ActionCentre.ActionCentreHost.Instance?.Center.Reword(key, title, message);
                 host.NoteGone += key =>
                 {
                     if (_featureNotes.Remove(key, out System.Guid id)) Roda.ActionCentre.ActionCentreHost.Instance?.Center.Dismiss(id);
