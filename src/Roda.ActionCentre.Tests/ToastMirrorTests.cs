@@ -53,6 +53,26 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void AListedToast_isReadOnce_andOneThatFailedIsTriedAgain()
+        {
+            var known = new Dictionary<uint, ToastInfo>();
+            var asked = new List<uint>();
+            bool twoFails = true;
+            uint[] Shown(params uint[] listed) => ToastMirror.ReadNew(known, listed, id => id, id =>
+            {
+                asked.Add(id);
+                return id == 2 && twoFails ? null : T(id);
+            }).Select(t => t.Id).ToArray();
+
+            Assert.Equal(new uint[] { 1 }, Shown(1, 2));
+            twoFails = false;
+            Assert.Equal(new uint[] { 1, 2 }, Shown(1, 2));
+            Assert.Equal(new uint[] { 2 }, Shown(2));
+            Assert.Equal(new uint[] { 1, 2, 2 }, asked);
+            Assert.Equal(new uint[] { 2 }, known.Keys);   // what left Windows' list is not kept
+        }
+
+        [Fact]
         public void ToastsOfOneApp_shareAGroup_otherAppsDoNot()
         {
             ToastMirror m = Make();

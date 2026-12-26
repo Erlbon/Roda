@@ -39,6 +39,9 @@ namespace Roda.ActionCentre
         private UserNotificationListener _listener;
         private ToastMirror _mirror;
         private bool _busy, _bannersHidden;
+        // What was read of each notification Windows lists. Every field is a call to another process, a dozen for each, and the
+        // mirror takes a notification as it was when it came: read again every 2 seconds they kept an idle Roda busy (2698A).
+        private readonly Dictionary<uint, ToastInfo> _read = new Dictionary<uint, ToastInfo>();
         // Already logged: the list is read every 2 seconds, and the same fault would fill the log
         private readonly HashSet<uint> _unreadable = new HashSet<uint>();
         private string _pollFault;
@@ -112,7 +115,7 @@ namespace Roda.ActionCentre
                 if (_options.MirrorWindowsToasts)
                 {
                     IReadOnlyList<UserNotification> list = await _listener.GetNotificationsAsync(NotificationKinds.Toast);
-                    List<ToastInfo> toasts = list.Select(ReadOrNull).Where(t => t != null).ToList();
+                    List<ToastInfo> toasts = ToastMirror.ReadNew(_read, list, n => n.Id, ReadOrNull);
                     _mirror.Sync(toasts);
                     if (_options.ToastHideBanners)
                     {
