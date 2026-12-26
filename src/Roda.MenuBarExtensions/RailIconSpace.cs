@@ -40,6 +40,7 @@ namespace Roda.MenuBarExtensions
         private readonly HashSet<NotifyIcon> _watched = new HashSet<NotifyIcon>();
         private readonly HashSet<NotifyIcon> _changedOutOfView = new HashSet<NotifyIcon>();
         private int _rows, _shown, _offset;
+        private bool _chevrons;
 
         /// <summary>Raised when icons come or go.</summary>
         public event Action ItemsChanged;
@@ -176,6 +177,7 @@ namespace Roda.MenuBarExtensions
             _rows = (int)Math.Round(_scroll.DesiredSize.Height / RowHeight);
             (int shown, bool chevrons, double height) = RailLayout.Space(available.Height, _rows, RowHeight, ChevronHeight);
             _shown = shown;
+            _chevrons = chevrons;
             _offset = RailLayout.Scroll(_offset, 0, _rows, _shown);
             _up.Measure(new Size(width, chevrons ? ChevronHeight : 0));
             _down.Measure(new Size(width, chevrons ? ChevronHeight : 0));
@@ -185,13 +187,12 @@ namespace Roda.MenuBarExtensions
 
         protected override Size ArrangeOverride(Size final)
         {
-            bool chevrons = _rows > _shown && _shown > 0;
             double y = 0;
-            _up.Arrange(chevrons ? new Rect(0, 0, final.Width, ChevronHeight) : new Rect());
-            if (chevrons) y += ChevronHeight;
+            _up.Arrange(_chevrons ? new Rect(0, 0, final.Width, ChevronHeight) : new Rect());
+            if (_chevrons) y += ChevronHeight;
             _scroll.Arrange(new Rect(0, y, final.Width, _shown * RowHeight));
             y += _shown * RowHeight;
-            _down.Arrange(chevrons ? new Rect(0, y, final.Width, ChevronHeight) : new Rect());
+            _down.Arrange(_chevrons ? new Rect(0, y, final.Width, ChevronHeight) : new Rect());
             double target = _offset * RowHeight;
             if (Math.Abs(_scroll.VerticalOffset - target) > 0.5) _scroll.ScrollToVerticalOffset(target);
             _up.IsEnabled = _offset > 0;
