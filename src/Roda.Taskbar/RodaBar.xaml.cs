@@ -81,6 +81,7 @@ namespace Roda.Taskbar
             : base(rodaApplication, shellManager, windowManager, screen, settings.TaskbarEdge, modeSetting, BarHeight)
         {
             InitializeComponent();
+            _onlyWhenNeeded = modeSetting == Settings.WindowBarHidesWhenNeeded;
             if (AppBarMode == AppBarMode.AutoHide) SetUpHiding(settings);
 #if RODAPE
             Title = "RodaPE window bar";
@@ -152,6 +153,8 @@ namespace Roda.Taskbar
         #region Hiding by itself (867)
         private ContextMenu _menu;
         private bool _mayHide;
+        private readonly bool _onlyWhenNeeded;   // 933: hides only while the window in front lies in the bar's place
+        private bool _reached;
 
         private void SetUpHiding(Settings settings)
         {
@@ -172,7 +175,7 @@ namespace Roda.Taskbar
         }
 
         protected override bool ShouldAllowAutoHide() =>
-            base.ShouldAllowAutoHide() && !listPopup.IsOpen && !switchPopup.IsOpen && _menu?.IsOpen != true
+            base.ShouldAllowAutoHide() && (!_onlyWhenNeeded || _reached) && !listPopup.IsOpen && !switchPopup.IsOpen && _menu?.IsOpen != true
             // a pressed button keeps WPF's focus, though the bar never comes to the front by a press
             && !(IsKeyboardFocusWithin && RodaBarNative.GetForegroundWindow() == Handle)
 #if !RODAPE
@@ -336,6 +339,16 @@ namespace Roda.Taskbar
         {
             _refreshQueued = false;
             _tick++;
+            if (_onlyWhenNeeded)
+            {
+                // the sweep that is there already, and at once when ManagedShell's shell hook reports another window in front
+                bool reached = RodaBarNative.ActiveWindowReachesInto(Handle);
+                if (reached != _reached)
+                {
+                    _reached = reached;
+                    HideOrStay();
+                }
+            }
             try
             {
                 // ManagedShell's windows (they carry the "asking for attention" state from the shell hook).
